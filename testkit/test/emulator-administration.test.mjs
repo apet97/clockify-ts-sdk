@@ -205,6 +205,24 @@ test("a list of people finds a name in any letter case, shows the settings and n
     assert.deepEqual(await labels(), ["observed", "inferred"]);
 });
 
+test("a list of people does not say that a manager manages nobody when the seed does not say whom he manages", async () => {
+    for (const [role, formatterRoleName] of [["TEAM_MANAGER", "Team manager"], ["PROJECT_MANAGER", "Project manager"]]) {
+        const e = createClockifyEmulator(quiet), member = e.asRole("member"), { userId } = e.asRole(role.toLowerCase()), manager = e.state.users.find(({ id }) => id === userId);
+        const shown = async () => {
+            const [list, filter] = [await e.fetch(root(e) + "/users?include-roles=true"), await e.fetch(root(e) + "/users/info", { method: "POST", body: JSON.stringify({ includeRoles: true }) })];
+            const [{ roles }, other] = await Promise.all([list, filter].map(async reply => (await reply.json()).find(({ id }) => id === userId)));
+            assert.deepEqual(other.roles, roles);
+            return [roles, list.headers.get("X-Clockify-Emulator-Evidence")];
+        };
+        assert.deepEqual(manager.roles, [{ role }]);
+        assert.deepEqual(await shown(), [[{ formatterRoleName, role }], "inferred"]);
+        const { data: managers } = await send(e, `${root(e)}/users/${member.userId}/managers`);
+        assert.deepEqual(managers.map(({ id }) => id), role === "TEAM_MANAGER" ? [userId] : []);
+        manager.roles = [{ role, entities: [] }];
+        assert.deepEqual(await shown(), [[{ formatterRoleName, role, entities: [] }], role === "TEAM_MANAGER" ? null : "inferred"]);
+    }
+});
+
 test("webhooks of any event follow the recorded session", async () => {
     const e = createClockifyEmulator(quiet);
     // One webhook without a name existed in the recorded workspace. An empty list does not show what a page below 0 means.

@@ -372,7 +372,7 @@ The [private report controls](../scripts/live/elevation-calendar.mjs) cover seve
 
 The caller’s role, billable rate visibility and whether they own the report matter. Use the caller’s own workspace settings because a manager may receive a different value for `onlyAdminsSeeBillableRates` than the owner. For tests against another user’s report, supply `seed.sharedReports` with its creator’s `userId`, private status and both empty audience lists. The model never shares a report, retrieves a public link or contacts a recipient. See the [four-role tests](../testkit/test/emulator-sharing.test.mjs) for complete request bodies and the recorded permissions available in this version.
 
-Read the `X-Clockify-Emulator` response header. Recognized operations with a valid caller also record the marker in `local.requests`. An `observed` result uses a recorded HTTP outcome. When it also has `X-Clockify-Emulator-Evidence: inferred`, the status is recorded and a part of the body is not. One reply has this: a list of people with a project manager (the `formatterRoleName` and the `entities` of that role). A `synthetic` result comes from a clock control or the local caller identity. An `unknown` result is a local HTTP 501 with code `emulator_unknown`. Its body names the `operation`, the `parameter` that decided the refusal (such as `query.status`, `body.memberships`, `path.projectId`, `settings.timeTrackingMode`, `seed.users` or `role`), the `reason`, and `closest` when the emulator knows what it answers instead. The `message` repeats them, and the `X-Clockify-Emulator-Operation` header holds the operation. Each refusal is in `local.requests` with the same fields as `refusal`. The [package README](../testkit/README.md#emulate-a-workspace) shows the body. In particular, the unknown marker differs from a recorded HTTP 400 with numeric Clockify code 501. Unsupported requests never fall through to a permissive mock or live transport.
+Read the `X-Clockify-Emulator` response header. Recognized operations with a valid caller also record the marker in `local.requests`. An `observed` result uses a recorded HTTP outcome. When it also has `X-Clockify-Emulator-Evidence: inferred`, the status is recorded and a part of the body is not. Examples are a list of people with a project manager (the `formatterRoleName` and the `entities` of that role), and one with a manager whose seeded role has no `entities`, which the list then leaves out. A `synthetic` result comes from a clock control or the local caller identity. An `unknown` result is a local HTTP 501 with code `emulator_unknown`. Its body names the `operation`, the `parameter` that decided the refusal (such as `query.status`, `body.memberships`, `path.projectId`, `settings.timeTrackingMode`, `seed.users` or `role`), the `reason`, and `closest` when the emulator knows what it answers instead. The `message` repeats them, and the `X-Clockify-Emulator-Operation` header holds the operation. Each refusal is in `local.requests` with the same fields as `refusal`. The [package README](../testkit/README.md#emulate-a-workspace) shows the body. In particular, the unknown marker differs from a recorded HTTP 400 with numeric Clockify code 501. Unsupported requests never fall through to a permissive mock or live transport.
 
 A plain `GET /user` returns the bound local caller’s ID and any seeded name and email.
 This synthetic reply consumes one request. The workspace roster supplies roles separately.
@@ -413,10 +413,12 @@ the matching assignment. The recorded owner has both `WORKSPACE_OWN` and
 `WORKSPACE_OWN`, but Clockify never answers that code. Only
 one active owner is allowed. An `admin` has only `WORKSPACE_ADMIN`. Managers can
 hold `TEAM_MANAGER`, `PROJECT_MANAGER` or both. Use `role: "team_manager+project_manager"`
-for the combined caller and two separate grants in the roster. Members have an
-explicit empty roles list. A missing list leaves the role
-unverified. Secondary callers also need a name. The loopback server always uses
-the primary caller.
+for the combined caller and two separate grants in the roster. Say in the seed whom a
+team manager manages: `{ role: "TEAM_MANAGER", entities: [{ id: userId }] }`. Without
+`entities`, `GET /users/{userId}/managers` names him for everybody, and a request that
+needs to know it answers 501. Members have an explicit empty roles list. A missing
+list leaves the role unverified. Secondary callers also need a name. The loopback
+server always uses the primary caller.
 
 When a roster includes workspace memberships, the caller must have exactly one
 active membership in this workspace. A conflicting user ID, an inactive membership

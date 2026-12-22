@@ -44,13 +44,15 @@ export const listedWorkspace = (workspace, state) => ({ ...workspace,
 /**
  * The roles of a person as a list shows them (live-roles.json, rows 8 to 15). An administrator's role names the workspace.
  * No recording lists a project manager with its projects: that form follows the one of a team manager, and the reply has the label "inferred".
+ * It also has the label when the seed does not say whom or what a manager manages. The role then has no `entities`: an empty list would say nobody,
+ * while the read of a person's team managers names him for everybody.
  */
 export function rolesView({ roles }, ctx) {
     const { state, workspaceId } = ctx;
-    return roles.map(({ role, entities = [] }) => role === "TEAM_MANAGER" || role === "PROJECT_MANAGER" ?
+    return roles.map(({ role, entities }) => role === "TEAM_MANAGER" || role === "PROJECT_MANAGER" ?
         { formatterRoleName: role === "TEAM_MANAGER" ? "Team manager" : "Project manager", role,
-            entities: entities.map(({ id, name = "", source = null }) => ({ id, name,
-                membershipStatus: role === "TEAM_MANAGER" && find(state.users, id) ? membershipState(id, ctx) : "", source })) } :
+            ...(entities && { entities: entities.map(({ id, name = "", source = null }) => ({ id, name,
+                membershipStatus: role === "TEAM_MANAGER" && find(state.users, id) ? membershipState(id, ctx) : "", source })) }) } :
         { formatterRoleName: "Admin", role: role === "OWNER" ? "WORKSPACE_OWN" : role,
             entities: [{ id: workspaceId, name: "", membershipStatus: "", source: null }] });
 }
