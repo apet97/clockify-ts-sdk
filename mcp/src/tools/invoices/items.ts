@@ -5,7 +5,8 @@ import { z } from "zod";
 
 import { zNumberLike } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
-import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../../result.js";
+import { confirmLine, lineToDelete } from "../../invoice-line.js";
+import { checkedWrite, dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../../result.js";
 
 const INVOICE_ITEM_TAXES = ["TAX1", "TAX2", "TAX1TAX2", "NONE"] as const satisfies readonly ClockifyApi.ApplyTaxes[];
 
@@ -126,10 +127,11 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
             },
         },
         {
-            preview: (args) => ({
+            preview: async (args) => ({
                 action: "delete",
                 entity: "invoice_item",
                 id: String(args.order),
+                line: await lineToDelete(ctx, args),
                 request: {
                     workspaceId: ctx.workspaceId,
                     invoiceId: args.invoiceId,
@@ -137,7 +139,10 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
                 } satisfies ClockifyApi.DeleteInvoiceItemsRequest,
             }),
             execute: async (preview) => {
-                await dispatchedWrite(() => ctx.client.invoiceItems.delete(preview.request));
+                await checkedWrite(
+                    () => confirmLine(ctx, preview.request, preview.line),
+                    () => ctx.client.invoiceItems.delete(preview.request),
+                );
                 return successResult(
                     "clockify_invoices_items_delete",
                     { deleted: true, order: preview.id },
