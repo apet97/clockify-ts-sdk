@@ -125,30 +125,43 @@ function submit(action, { params, body }, ctx) {
     });
 }
 
+/** A resubmission. The recording sends each refused body first for the caller and then for another person. */
 function resubmit(action, { params, body }, ctx) {
-    const target = params.userId ?? ctx.userId;
-    if (body.type === undefined || body.type === null) return refusal(400, 501, "type is null but nullable is false");
-    if (!text(body.periodStart)) return outside("No recording resubmits with a type and without periodStart.", "body.periodStart");
-    if (!["TIMESHEET", everything].includes(body.type)) return outside("A resubmission is recorded only with these types.", "body.type", ["TIMESHEET", everything]);
+    const { state, workspace, workspaceId, userId } = ctx, { type, period = "WEEKLY", periodStart } = body, forUser = params.userId !== undefined, target = params.userId ?? userId;
+    const row = first => live + (first + (forUser ? 1 : 0)), kinds = forUser ? ["TIMESHEET", "EXPENSE"] : [everything, "TIMESHEET", "EXPENSE"];
     if (!readable(body)) return;
-    if (body.period !== undefined && body.period !== "WEEKLY") return outside("A resubmission is recorded only with period WEEKLY.", "body.period", ["WEEKLY"]);
-    if (params.userId !== undefined) {
-        const allowed = actsFor(ctx, target);
-        if (allowed !== true) return allowed === false ? denied : undefined;
+    // Every role gets these two refusals (write-errors-approvals.json rows 10 to 14 and 20 to 24, role-access-matrix.json rows 131, 314, 486 and 663).
+    if (periodStart === undefined) return refusal(400, 501, "The periodStart parameter is required.", row(type === undefined ? 140 : 142));
+    if (type === undefined || type === null) return refusal(400, 501, "type is null but nullable is false", row(136));
+    const allowed = !forUser || actsFor(ctx, target);
+    if (allowed === undefined) return;
+    if (!kinds.includes(type)) {
+        if (!allowed) return outside("No recording shows whether Clockify checks this value or the role first.", "body.type", kinds);
+        return forUser ? refusal(400, 501, 'must match "TIMESHEET|EXPENSE"', live + 139) : outOfSet("type", kinds, { empty: true, none: true }, live + 138);
     }
-    const period = range(body.periodStart, target, ctx);
-    if (!period) return;
-    const [row, ...more] = requests(ctx.state, target, period);
-    if (more.length || (row && !sameWeek(row, period))) return outside("No recording resubmits a week with more than one request.", "seed.approvals");
-    // A pending request stays as it is, also its type.
-    if (row?.status?.state === "PENDING") {
-        return success(200, params.userId === undefined ? "effects-r13-effect.json#/rows/106" : "reads-effect-e2-admin.json#/rows/77", row);
+    if (type === everything) return outside("A resubmission is recorded only with these types.", "body.type", ["TIMESHEET", "EXPENSE"]);
+    if (period !== "WEEKLY") return outside("A resubmission is recorded only with period WEEKLY.", "body.period", ["WEEKLY"]);
+    if (!periodStart.includes("T")) return outside("A resubmission is recorded only with an instant as its start.", "body.periodStart");
+    if ((workspace.workspaceSettings?.approvalSettings?.approvalPeriod ?? "WEEKLY") !== "WEEKLY") {
+        return outside("Approval requests are recorded only in a workspace with weekly approval.", "settings.approvalSettings");
     }
-    if (row && row.status?.state !== "WITHDRAWN_SUBMISSION") {
-        return outside("A resubmission is not recorded for a request in this state.", "seed.approvals");
+    if (!allowed) return denied;
+    if (!find(state.users, target)) return refusal(400, 501, "User doesn't belong to Workspace", live + 155);
+    const window = range(periodStart, target, ctx);
+    if (!window) return;
+    const open = requests(state, target, window).filter(item => ["PENDING", "APPROVED"].includes(item.status?.state));
+    // The type TIMESHEET also finds a request for everything (rows 146 and 147).
+    const found = open.find(item => typeOf(item) === type) ?? (type === "TIMESHEET" ? open.find(item => typeOf(item) === everything) : undefined);
+    if (found ? found.status.state !== "PENDING" || !sameWeek(found, window) : open.length) {
+        return outside("A resubmission is recorded only for a week with a pending request of the type, or without a pending or an approved request.", "seed.approvals");
     }
-    return refusal(400, 501, `Cannot resubmit entries for user ${target}, workspace ${ctx.workspaceId}, period ` +
-        `${seconds(period.start)} - ${seconds(period.end - 1000)}`);
+    if (!found) {
+        return refusal(400, 501, `Cannot resubmit entries for user ${target}, workspace ${workspaceId}, period ${seconds(window.start)} - ${seconds(window.end - 1000)}`, live + (forUser ? 154 : 134));
+    }
+    // The request stays as it is, also its type. The reply puts the name of the caller beside the IDs of the persons who made and changed it (row 146).
+    const { name: userName = "", email: userEmail = "" } = find(state.users, userId) ?? {};
+    return success(200, forUser ? live + 146 : type === "EXPENSE" ? live + 135 : "effects-r13-effect.json#/rows/106",
+        { ...found, status: { ...found.status, updatedByUserName: userName }, creator: { ...found.creator, userName, userEmail } });
 }
 
 const states = ["WITHDRAWN_SUBMISSION", "WITHDRAWN_APPROVAL", "REJECTED", "APPROVED", "PENDING"];

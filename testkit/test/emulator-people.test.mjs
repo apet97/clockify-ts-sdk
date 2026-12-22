@@ -369,15 +369,17 @@ test("a second submission is answered only as a repeat of the first one", async 
     }
 });
 
-test("a resubmission of a decided week has no recording", async () => {
+test("a resubmission of a decided week is refused, and has no recording after an approval", async () => {
     const { local, users, send, unrecorded } = await people(), path = "/approval-requests/resubmit-entries-for-approval";
     const { body } = recorded("effects-r13-effect#19").request;
     entry(local, users.admin, body.periodStart.replace("T00", "T09"));
     const { reply } = await send("admin", "POST", "/approval-requests", body), row = local.state.approvals.find(({ id }) => id === reply.id);
-    for (const state of ["REJECTED", "APPROVED", "WITHDRAWN_APPROVAL"]) {
+    for (const state of ["REJECTED", "WITHDRAWN_APPROVAL"]) {
         row.status = { ...row.status, state };
-        await unrecorded("seed.approvals", "admin", "POST", path, body);
+        assert.match((await send("admin", "POST", path, body)).reply.message, /^Cannot resubmit entries for user /);
     }
+    row.status = { ...row.status, state: "APPROVED" };
+    await unrecorded("seed.approvals", "admin", "POST", path, body);
 });
 
 test("a request past the balance is accepted only from a policy that allows a negative balance", async () => {
@@ -731,8 +733,8 @@ test("the twin gives a 501 with its reason for each request that no recording de
         ["body.occursAnnually", "admin", "POST", "/holidays", { ...holiday, occursAnnually: true }], ["body.users.ids", "admin", "POST", "/holidays", { ...holiday, users: ids(none) }],
         ["body.period", "admin", "POST", again, { ...week, type: "TIMESHEET", period: "MONTHLY" }], ["body.periodStart", "admin", "POST", approval, { ...week, periodStart: "2021-01-11T08:00:00Z" }],
         ["body.periodStart", "admin", "POST", approval, { ...week, periodStart: "2021-01-12T00:00:00Z" }],
-        ["body.type", "admin", "POST", again, { ...week, type: "EXPENSE" }],
-        ["body.periodStart", "admin", "POST", again, { type: "TIMESHEET" }], ["body.periodStart", "admin", "POST", again, { ...week, type: "TIMESHEET", periodStart: "2021-01-12T00:00:00Z" }],
+        ["seed.approvals", "admin", "POST", again, { ...week, type: "EXPENSE" }],
+        ["body.periodStart", "admin", "POST", again, { ...week, type: "TIMESHEET", periodStart: "2021-01-12T00:00:00Z" }],
         ["body.state", "admin", "PATCH", approval + "/" + submitted, { state: null }],
         ["seed.entries", "admin", "GET", approval],
     ]) await unrecorded(parameter, role, ...request);
