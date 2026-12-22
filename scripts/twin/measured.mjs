@@ -227,6 +227,11 @@ export async function replaySession(file, run, messages, accept) {
         known.set(id, local);
         origin.set(id, "caller");
         callers.set(role, id);
+        // The team manager of the developer workspace manages two people, and neither of them is a caller (live-roles.json row 8).
+        if (role === "team_manager" && run.environment === "developer") {
+            person.roles.find(binding => binding.role === "TEAM_MANAGER").entities = [];
+            actors.delete(role);
+        }
     }
     // A recording of a changed setting names the values before the change (context.baseline), and marks the rows of that time.
     let before = false;
