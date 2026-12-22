@@ -20,7 +20,6 @@ import { reportKind, reportRefusal } from "./emulator-report-rules.mjs";
 import { sharedReportRefusal } from "./emulator-shared-reports.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
 import { enabledWebhook, modeledWebhookInput } from "./emulator-webhooks.mjs";
-import { PAGING } from "./emulator-behavior.generated.mjs";
 import { explained, outside, plain, unaccepted } from "./emulator-values.mjs";
 
 let compiled;
