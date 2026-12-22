@@ -1,6 +1,7 @@
 // Sends the requests of a session that scripts/live/whole-reply-probe.mjs recorded to a twin again.
 import { readFileSync } from "node:fs";
 
+import { grants } from "../../scripts/twin/replay.mjs";
 import { emulateAddon } from "../addon.mjs";
 import { roleBindings } from "../emulator-environment.mjs";
 import { createClockifyEmulator } from "../index.mjs";
@@ -30,7 +31,7 @@ function peopleOf(rows) {
  * With the `scopes` of an add-on, a row that was sent with an installation token is sent with one again.
  */
 export function recordedSession(name, { scopes } = {}) {
-    const { context, recordedAt, rows } = read(name);
+    const { context, environment, recordedAt, rows } = read(name), scope = grants[environment];
     const workspaceId = rows.find(({ request }) => request.path.startsWith("/workspaces/")).request.path.split("/")[2], { callers, rates, timeZones, plan, workspaceSettings } = context, people = peopleOf(rows);
     // The people whom the team manager manages, when the session asks for each person's managers and names them (live-manager-attendance.json rows 0 to 9).
     const managed = rows.filter(({ path, response }) => /\/managers$/.test(path) && response.some(({ id: manager }) => manager === callers.team_manager))
@@ -62,7 +63,7 @@ export function recordedSession(name, { scopes } = {}) {
     };
     return { rows, twin, async send({ role, method, observed, credential, settings, request: { path, query, body }, status, response }) {
         settle(settings === "baseline");
-        const caller = role === "owner" ? twin : twin.asUser(callers[role], { settings: twin.settings });
+        const caller = role === "owner" ? twin : twin.asUser(callers[role], { settings: twin.settings, ...(scope && { scope }) });
         const init = { method, headers: scopes && credential === "installation token" ? { "X-Addon-Token": twin.authToken } : {} };
         // A request for approval says when it changed. The clock of Clockify and the one of the recorder differ by some tenths of a second. After a
         // resubmission it still has the time of the submission.

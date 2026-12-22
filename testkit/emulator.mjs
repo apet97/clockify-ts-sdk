@@ -21,7 +21,7 @@ import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { assigneeRefusal, estimateRefusal, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
-import { administers, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
+import { administers, assignedTask, creationRefused, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
 import { explained, find, malformedId, nameTaken, notInSet, unseen } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
@@ -217,7 +217,7 @@ function memberRateRefusal(projectId, userId, { projects, users, groups }, eleva
     return malformed(userId, "path.userId", null) ?? (find(groups, userId) ?
         unseen("No recording sets the rate of a user group that is no member of the project.", "path.userId") : refused("User doesn't belong to Project"));
 }
-function projectRefusal(verb, input, seed, { projectId: id, userId }, elevated) {
+function projectRefusal(verb, input, seed, { projectId: id, userId }, elevated, reserved) {
     const { projects, users, groups } = seed;
     if (/^updateUser(Hourly|Cost)Rate$/.test(verb)) return memberRateRefusal(id, userId, seed, elevated);
     if (verb !== "createFromTemplate") {
@@ -226,6 +226,11 @@ function projectRefusal(verb, input, seed, { projectId: id, userId }, elevated) 
             if (elevated) return refused("Project doesn't belong to Workspace");
             const foreign = foreignProject(id);
             return Object.assign(verb === "updateTemplate" && !foreign.why ? denied() : foreign, { [measuredFirst]: true });
+        }
+        // Where only administrators create projects, only they mark a template (clears-roles-member.json row 15, live-project-writes.json rows 147, 148).
+        if (verb === "updateTemplate" && reserved) return denied();
+        if (elevated && verb === "updateMemberships" && input && input.memberships === undefined && input.userGroups === undefined) {
+            return refused("Memberships are required"); // live-project-writes.json row 85
         }
         // input-limits.json, project.time-fraction.
         if (elevated && verb === "updateEstimate" && /\.\d+[HM]/.test(input?.timeEstimate?.estimate)) return json(400, { code: 3002,
@@ -245,13 +250,14 @@ function projectRefusal(verb, input, seed, { projectId: id, userId }, elevated) 
     const required = input && (!named(input.templateProjectId) ? "Template project id is required." : !named(input.name) && "Project name is required");
     if (required) return Object.assign(refused(required), { [measuredFirst]: true });
     const template = input && projects.find(row => row.id === input.templateProjectId);
+    if (input && template && reserved) return denied(); // effects-w-e1.json rows 78, 90 and 95, live-project-writes.json rows 160 and 161
     if (!input || (template && !elevated)) return undefined;
     if (!template) return elevated ? refused("Project doesn't belong to Workspace") : denied();
     if (template.template !== true) return json(403, { code: 403, message: "You don't have permission to perform this action." }, {}, "observed");
     const conflict = recordConflict("projects.createFromTemplate", {}, input, seed);
     return conflict && refused(conflict);
 }
-function writeRefusal(route, body, seed, role, { settings, userId }) {
+function writeRefusal(route, body, seed, role, { settings, userId, scope }) {
     const elevated = role === "owner" || role === "admin";
     const first = response => Object.assign(response, { [measuredFirst]: true });
     const [table, verb] = route.action.split(".");
@@ -269,7 +275,7 @@ function writeRefusal(route, body, seed, role, { settings, userId }) {
         return refusal && verb === "update" && find(seed.clients, input.clientId)?.archived === true ?
             Object.assign(refusal, { [storedRate]: input.hourlyRate }) : refusal;
     }
-    if (table === "projects") return projectRefusal(verb, input, seed, params, elevated);
+    if (table === "projects") return projectRefusal(verb, input, seed, params, elevated, !elevated && creationRefused(role, settings, scope, "onlyAdminsCreateProject"));
     if (table === "tasks" && verb === "create" && input && named(input.status) && !taskStates.includes(input.status) && elevated) {
         return refused(notInSet("status", taskStates, "can't"));
     }
@@ -287,6 +293,10 @@ function writeRefusal(route, body, seed, role, { settings, userId }) {
             if (!elevated) return task ? undefined : denied();
             return !task ? refused("Task doesn't belong to Project") : task.status === "ACTIVE" ? refused("Cannot delete an active task") : undefined;
         }
+        // Omit `assigneeIds`, and a PUT empties the list. A team manager or a member may not do that (omit-defaults-roles.json rows 78 and 108,
+        // live-project-writes.json rows 204 and 205), while a project manager may (row 96).
+        if (task && verb === "update" && ["team_manager", "member"].includes(role) && input && assignedTask(task) && !assignedTask(input) &&
+            seesProject(project, seed, userId)) return json(403, { code: 403, message: "You don't have permission to perform this action." }, {}, "observed");
         // A taken name is refused after the role: only a caller who may write tasks in this project sees it.
         const writes = elevated || (settings.onlyAdminsCreateTask === false && !tasksReserved(settings) && seesProject(project, seed, userId));
         return writes && input ? conflict() : undefined;
@@ -926,7 +936,7 @@ export function createClockifyEmulator(options = {}, addon) {
         if (missingRead) return missingRead.why ? measured(missingRead) : rule(missingRead);
         // Under model decisions a seed without templates is a workspace without templates.
         const known = environment.decisions === "model" ? { ...seed, templates: seed.templates ?? [] } : seed;
-        const measuredWrite = writeRefusal(route, request.body, known, owner ? "owner" : role, { settings, userId });
+        const measuredWrite = writeRefusal(route, request.body, known, owner ? "owner" : role, { settings, userId, scope: local.scope });
         // A recorded refusal with the same status answers with the measured body instead of a summary; a check Clockify
         // makes before the role answers first.
         const refusedReplace = (prediction.http === null || prediction.http < 400) ?
