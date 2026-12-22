@@ -20,6 +20,7 @@ const routes = [
     ["timeOff.submit", "POST", "/time-off/policies/{policyId}/requests"],
     ["timeOff.withdraw", "DELETE", "/time-off/policies/{policyId}/requests/{requestId}"],
     ["users.giveRole", "POST", "/users/{userId}/roles"],
+    ["workspaces.updateUserStatus", "PUT", "/users/{userId}"],
     ["users.removeRole", "DELETE", "/users/{userId}/roles"],
     ["users.filterWorkspaceUsers", "POST", "/users/info"],
     ["users.findUserTeamManagers", "GET", "/users/{userId}/managers"],
@@ -1946,7 +1947,7 @@ test("an answer of the behaviour model may cite any recording its claims come fr
     assert.throws(() => cites(undefined, 400, true, null), /needs a recorded row/);
 });
 
-test("a measured rule may cite a recording of the pool derive that the evidence list lacks, and none of another pool", () => {
+test("a measured rule may cite a training run that the evidence list lacks, and no recording of another pool", () => {
     const cassettes = { derive: "developer-walk-1", heldOut: "capabilities-validation-1", interrupted: "capabilities-sweep-1", timing: "testkit-1", other: "reports-1" };
     const at = pool => folder + cassettes[pool] + ".json";
     const records = new Map(Object.keys(cassettes).map(pool => [at(pool), { pool, cassette: at(pool), sha256: "digest", calls: 2, feature: "developer-walk" }]));
@@ -1954,9 +1955,10 @@ test("a measured rule may cite a recording of the pool derive that the evidence 
     const cites = (pool, row = 0, action = "timeEntries.listForUser") =>
         check({ status: "restricted", http: 400, code: 501, source: at(pool) + "#/rows/" + row }, action, "member");
     cites("derive");
+    cites("interrupted");
     // The row must show this answer to this operation.
     for (const [row, action] of [[1], [2], [0, "timeEntries.get"]]) assert.throws(() => cites("derive", row, action), /missing, invalid or withheld/);
-    for (const pool of ["heldOut", "interrupted", "timing", "other"]) assert.throws(() => cites(pool), /missing, invalid or withheld/);
+    for (const pool of ["heldOut", "timing", "other"]) assert.throws(() => cites(pool), /missing, invalid or withheld/);
 });
 
 test("the report tells apart what decided the HTTP status", () => {
@@ -1972,6 +1974,20 @@ test("the report tells apart what decided the HTTP status", () => {
         manifest: { records: {} }, campaign: { deferred: 0 }, differential: { checked: 0, skipped: 0 }, fixtures: [], replayExamples: [],
     } });
     assert.match(rendered, /behaviour model decides [^|]*\| 1\/2 \(50\.00%\)/);
+});
+
+test("an accepted status change is in the roster of the next request, also when its reply shows no person", async () => {
+    const change = status => call("workspaces.updateUserStatus", { request: { path: `/workspaces/${workspaceId}/users/${project}`, query: {}, body: { status } } });
+    const people = { ...roster, response: [...roster.response, { id: project, status: "ACTIVE", roles: [] }] };
+    const seen = [];
+    await collect([snapshot, people, change("INACTIVE"), { ...change("ACTIVE"), status: 403 }, change("ACTIVE"), change("INACTIVE")], { model: {
+        predictClockifyRequest(request, { seed }) {
+            if (request.method === "PUT") seen.push(seed.users.find(user => user.id === project).status);
+            return abstain;
+        },
+        createClockifyEmulator: noTransport,
+    } });
+    assert.deepEqual(seen, ["ACTIVE", "INACTIVE", "INACTIVE", "ACTIVE"]);
 });
 
 test("a derived refusal needs its rule and every anchor, and never supplies HTTP", () => {

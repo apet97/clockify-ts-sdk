@@ -17,6 +17,8 @@ The next release of `@apet97/clockify115-sdk` is 1.0.0, with the CLI and the tes
 | `page` of `timeOffPolicies.list`, and `page` and `limit` of the three `entityChangesExperimental` lists, are numbers, as in every other list. The text sent to Clockify is the same. | Send `page: 1` instead of `page: "1"`, and delete the cast in a paging helper. `callOperation` refuses the text form. |
 | Every time entry type has `type: TimeEntryType`: `REGULAR`, `BREAK`, `HOLIDAY` or `TIME_OFF`, as Clockify documents it. `TimeEntry.type` had `TIMEOFF` and `OVERTIME`, which neither the document nor a recording holds. | Compare with `TIME_OFF`. Delete a branch for `OVERTIME`. |
 | `UserDtoV1.roles` is `UserRoleDtoV1[]`: `role` is one of the four recorded codes, and any other field is `unknown`. `RoleAssignmentDtoV1.role`, the reply of `users.giveRole`, is an object `{ id, name, source }`, as recorded, not a string. | Compare `role.role` with `WORKSPACE_OWN`, not `OWNER`. Read `assignment.role?.name` for the code. |
+| `isConnectionError` is also true for `ClockifyApiTimeoutError` and for a failed call that `promoteApiError` has not promoted. | Move a separate timeout branch before the `isConnectionError` branch. If that branch repeats the call, let it repeat only a read: after a write ask `classifyWriteOutcome` and read the record back. Check `isClockifyApiError` before you read `body` or `rawResponse`. |
+| `clockifyErrorDetail` returns Clockify's sentence alone, without the class name and the status line. | Read `err.name` and `err.statusCode` if you need them. |
 | `MAX_WALK_PAGES`, `LAST_PAGE`, `DEFAULT_REPORT_PAGE_SIZE` and `MAX_REPORT_PAGE_SIZE` are typed `number`, not literal types. | Compare at run time or widen your own type to `number`. The values are unchanged. |
 
 The invoice money helpers (`invoiceItemToWire`, `invoiceItemFromWire`, `invoiceUpdate`) keep their behaviour. Their scales now come from the behaviour model (policies `money.invoiceQuantity`, `money.invoiceUnitPrice` and `money.invoicePercent`), recorded in `spec/evidence/recordings/invoice-units.json`.
@@ -39,6 +41,7 @@ The invoice money helpers (`invoiceItemToWire`, `invoiceItemFromWire`, `invoiceU
 | Deleting an archived project also deletes its tasks and assignments. | Expect them gone after the delete. |
 | In `decisions: "model"`, scheduling assignments are answered from local state. | Seed the assignments a model-mode test reads. |
 | Non-admin workspace reads show member `costRate` (and, with `onlyAdminsSeeBillableRates`, `hourlyRate`) as `null`. | Read rates as an admin, or handle `null`. |
+| `GET /users?include-roles=true` gives the default owner the recorded code `WORKSPACE_OWN` instead of `OWNER`. | Compare with `WORKSPACE_OWN`, as against Clockify. |
 | New records carry the recorded extra fields: entry `timeInterval.timeZone`, project and task null rates, client `currencyId` and `currencyCode`. | Compare only the fields a test asserts. |
 | Replay reports say `body-not-retained` and `request-withheld` instead of `status-only` and `no-request`. | Rename the two labels in report consumers. |
 | Lifecycle calls no longer carry `clockify-signature`, and webhook deliveries no longer carry `clockify-webhook-signature`. | Verify a lifecycle call by `x-addon-lifecycle-token` and a delivery by `clockify-signature`. |

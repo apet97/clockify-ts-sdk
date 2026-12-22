@@ -332,6 +332,13 @@ function remember(state, action, row, run, index) {
         }
         return;
     }
+    if (action === "workspaces.updateUserStatus") {
+        // The recordings hold no person in the reply. Clockify accepted the write, so the person has the status that it names.
+        const { userId } = routeParams(row.path, request.path);
+        const person = state.seed.users.get(userId);
+        if (person) state.seed.users.set(userId, { ...person, status: request.body.status });
+        return;
+    }
     const objects = state.seed[collections.get(family)];
     if (!objects) return;
     for (const [caller, userId] of identities(action, { ...row, entity: undefined })) rememberActor(state, caller, userId);

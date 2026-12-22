@@ -83,8 +83,9 @@ export function actorMatches(actor, role) {
     return activeRosterUser(actor) && explicitRole(actor) === role;
 }
 
-const claimsOwnership = user => user?.status === "ACTIVE" && Array.isArray(user.roles) &&
-    user.roles.some(binding => ["OWNER", "WORKSPACE_OWN"].includes(binding?.role));
+/** Whether the roster gives the user the role of the owner. Clockify names it WORKSPACE_OWN; an older seed can say OWNER. */
+export const namedOwner = user => Array.isArray(user?.roles) && user.roles.some(binding => ["OWNER", "WORKSPACE_OWN"].includes(binding?.role));
+const claimsOwnership = user => user?.status === "ACTIVE" && namedOwner(user);
 
 export function rosterAssignment(users, id, workspaceId) {
     const found = users.filter(row => row?.id === id);

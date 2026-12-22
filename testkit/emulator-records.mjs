@@ -677,8 +677,8 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     function page(rows, zeroBased = false, at = query, limit = measured?.maxPageSize ?? maxPageSize) {
         const offset = !zeroBased && ["0", "-1"].includes(at.page) && firstPageAlso.has(action) ? 0 : Number(at.page ?? (zeroBased ? 0 : 1)) - (zeroBased ? 0 : 1);
         const size = Math.min(limit, Number(at["page-size"] ?? at.pageSize ?? at.size ?? measured?.defaultSize ?? defaultPageSize));
-        // Without a row, every page is empty, whatever its number means.
-        if (Number.isSafeInteger(offset) && !rows.length) {
+        // Without a row, every page is empty, whatever its number and its size mean (admin-domain-reads.json row 79 has size 0).
+        if (Number.isSafeInteger(offset) && Number.isSafeInteger(size) && !rows.length) {
             headers["Last-Page"] = "true";
             return [];
         }

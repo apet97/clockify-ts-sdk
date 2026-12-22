@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { createClockifyEmulator } from "../index.mjs";
+import { measuredRefusal } from "../emulator-measured-refusals.generated.mjs";
 import { EMPTY_BODY_REFUSALS, MISSING_ID_REFUSALS } from "../emulator-write-refusals.mjs";
 
 // The role keys' measured answers (spec/evidence/recordings/write-errors-*.json, reads-*.json, effects-*.json and
@@ -103,4 +104,12 @@ test("a workspace custom-field list with several fields, or a field created with
     } finally {
         await e.close();
     }
+});
+
+test("every refusal in the tables of the twin has a recording row to cite", () => {
+    const answers = [...Object.entries(EMPTY_BODY_REFUSALS),
+        ...Object.entries(MISSING_ID_REFUSALS).flatMap(([action, parameters]) =>
+            Object.values(parameters).flatMap(roles => Object.values(roles).map(answer => [action, answer])))];
+    assert.ok(answers.length > 100);
+    for (const [action, { status, code }] of answers) assert.ok(measuredRefusal(action, status, code), [action, status, code].join(" "));
 });

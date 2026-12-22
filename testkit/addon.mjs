@@ -150,6 +150,8 @@ function receiver({ handler, addonUrl, manifest, dispatchTimeoutMs = maxDispatch
 const roleClaims = { owner: "OWNER", admin: "ADMIN" };
 const elevated = role => role === "owner" || role === "admin";
 const plain = role => role === "team_manager" || role === "member";
+// The callers whose user token was recorded on webhooks.list, the only operation closed to add-ons that was tried with one.
+const triedWebhooks = role => elevated(role) || role === "member";
 const answer = (status, code, message) => ({ status, body: { code, message } });
 const denied = answer(403, 501, "Access Denied");
 const invalidToken = answer(401, 4017, "Token is not valid");
@@ -296,7 +298,7 @@ function timeOffPayload(local, event, row) {
     // Recorded: each administrator receives the request with a count of 1. After the decision the requester stands
     // before them and each count is 0. A withdrawn request has no recipient, and its status is still PENDING.
     const administrators = local.state.users.filter(item => item.status === "ACTIVE" &&
-        item.roles?.some(binding => ["OWNER", "WORKSPACE_ADMIN"].includes(binding?.role))).map(item => item.id);
+        item.roles?.some(binding => binding?.role === "WORKSPACE_ADMIN")).map(item => item.id);
     const recipients = withdrawn ? [] : decider ? [...new Set([row.userId, ...administrators])] : administrators;
     const changedAt = decider ? status.changedAt ?? new Date(local.now()).toISOString() : null;
     return {
@@ -689,14 +691,18 @@ export function emulateAddon(options) {
         return { event, path };
     });
     let urls = services(options.serviceOrigin === undefined ? serviceOrigin(region, developer) : localServices(options));
-    let commit;
+    let commit, holderOf;
     const trash = new Map(), changedAt = new Map(), unshown = new Map(), invented = new Map();
     const local = createClockifyEmulator({ ...options, region: "global", tokenType: "apiKey" }, {
         operationPath, refusal, exchange, send,
+        ownUser: id => id === addonUserId,
         installation: token => tokens.read(token)?.kind === "installation",
         bearer: token => tokens.read(token)?.bearer,
         notifications: (...args) => notifications({ ...local, changedAt, unshown, invented }, ...args),
-        connect: deliver => commit = deliver,
+        connect(deliver, holder) {
+            commit = deliver;
+            holderOf = holder;
+        },
         /** The state that a write is about to change. A write replaces a stored record and never edits it. */
         snapshot({ action, params }) {
             const { entries, expenses, projects, tasks, timeOffRequests } = local.state;
@@ -739,12 +745,20 @@ export function emulateAddon(options) {
         if (bearer.addonUser && action !== "users.getCurrentUser") {
             return { reason: "Only the current user was read with a user token of the add-on's own user." };
         }
-        if (kind === "viewer" && !elevated(bearer.role) && permissions.get(action)?.status === "unreachable") {
-            // An owner and an admin get "API is not accessible." A person without the right is refused first.
-            return action === "webhooks.list" && plain(bearer.role) ? denied :
-                { reason: "No recording shows this operation with the user token of a " + bearer.role + ".", parameter: "role" };
-        }
         const message = scopeRefusal(action, scopes, ids.addonId);
+        if (message && kind === "viewer") {
+            if (permissions.get(action).status !== "unreachable") {
+                return { reason: "The manifest lacks the scope " + permissions.get(action).scope +
+                    ". Clockify refuses the installation token for that, and no recording shows its answer to a user token.",
+                parameter: "header.X-Addon-Token" };
+            }
+            if (action !== "webhooks.list" || !triedWebhooks(bearer.role)) {
+                return { reason: "Clockify closes this operation to add-ons. No recording shows its answer to the user token of a " +
+                    bearer.role + ".", parameter: "role" };
+            }
+            // Recorded: a person without the right is refused before the add-on.
+            if (!elevated(bearer.role)) return denied;
+        }
         if (message) return answer(401, 401, message);
         // Without a user, an add-on token asks for everybody's expenses, and that needs an administrator.
         if (action === "expenses.list" && !elevated(bearer.role) && query["user-id"] === undefined) {
@@ -762,7 +776,11 @@ export function emulateAddon(options) {
         if (!match) return;
         if (!unversioned) return answer(404, 3000, `No static resource v1/addon/user/${id}/token.`);
         const token = headers.get("X-Addon-Token");
-        if ((token === null) === (headers.get("X-Api-Key") === null)) return answer(401, 1000, "Multiple or none auth tokens present");
+        const apiKey = headers.get("X-Api-Key");
+        if (token !== null && apiKey !== null) {
+            return { reason: "No recording shows this exchange with two credentials, an add-on token and an API key.", parameter: "header.X-Api-Key" };
+        }
+        if (token === null && apiKey === null) return answer(401, 1000, "Multiple or none auth tokens present");
         if (token === null) return denied;
         const caller = tokens.read(token)?.bearer;
         if (!caller) return invalidToken;
@@ -775,7 +793,10 @@ export function emulateAddon(options) {
                 { role: "owner", addonUser: true }) };
         }
         if (!local.state.users.some(user => user.id === id)) {
-            return answer(400, 501, /^[0-9a-f]{24}$/.test(id) ? "User doesn't belong to Workspace" : "state should be: hexString has 24 characters");
+            // Recorded for a lower-case hexadecimal ID that nobody has, and for an ID of another length.
+            if (/^[0-9a-f]{24}$/.test(id)) return answer(400, 501, "User doesn't belong to Workspace");
+            return id.length === 24 ? { reason: "No recording shows this exchange for an ID of 24 characters that is not lower-case hexadecimal." } :
+                answer(400, 501, "state should be: hexString has 24 characters");
         }
         if (!roleOf(id)) return { reason: "No recording shows this exchange for a person who is not an active member with one known role." };
         return { status: 200, text: viewerToken({ user: id }) };
@@ -851,10 +872,13 @@ export function emulateAddon(options) {
     /** The person who looks at the page: the named user, a holder of the named role, or the emulator's user. */
     function viewerOf({ user, role }) {
         if (role !== undefined && !emulatorRoles.includes(role)) throw new TypeError("Unknown emulator role.");
-        const id = user ?? (role === undefined ? userId : local.asRole(role).userId);
+        const id = user ?? (role === undefined ? userId : holderOf(role));
         if (!local.state.users.some(member => member.id === id)) throw new TypeError("The viewer is not a workspace member.");
         const held = roleOf(id);
-        if (!held) throw new TypeError("The viewer is not an active member with one known role.");
+        if (!held) {
+            throw new TypeError(`User ${id} is not an active member with one known role. Seed the person with a name, status: "ACTIVE" ` +
+                `and the role, for example roles: [] for a member or roles: [{ role: "WORKSPACE_ADMIN" }] for an admin.`);
+        }
         if (role !== undefined && role !== held) {
             throw new TypeError(`User ${id} holds the role ${held}, not ${role}. Give user or role, or give that user the role in the seed.`);
         }

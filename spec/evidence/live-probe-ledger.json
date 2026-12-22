@@ -9316,6 +9316,20 @@
       "calls": 0
     },
     {
+      "cassette": "spec/evidence/recordings/addon-user-tokens.json",
+      "sha256": "97b563f3bd86a586ef682ccdcb6ad0e3a53e9b7348c906bf66d95c4742de4a76",
+      "feature": "token",
+      "pool": "supplemental",
+      "calls": 0
+    },
+    {
+      "cassette": "spec/evidence/recordings/addon-user-tokens-expenses.json",
+      "sha256": "d74b56c9690ad14ddeed96171eda3ad581ec48fa04f7fa08830312dad582417f",
+      "feature": "token",
+      "pool": "supplemental",
+      "calls": 0
+    },
+    {
       "cassette": "spec/evidence/recordings/reads-role-admin-nulls.json",
       "sha256": "148deae1eff316cd1728a6918740fdb2c1a36f0276e1437048acf0132493a836",
       "feature": "nulls",

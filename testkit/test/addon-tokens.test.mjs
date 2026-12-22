@@ -65,33 +65,43 @@ function requestOf(row, people, ids, local) {
         .replaceAll(people.owner, ids.owner).replaceAll(people.member, ids.member)
         .replaceAll("000000000000000000000009", local.fixtures.projects.public.id));
     const path = fill(row.path).replace("/workspaces/000000000000000000000001", root(local))
-        .replace(/(time-entries\/)\d{24}$/, "$1" + entry).replace(/(approval-requests\/)\d{24}$/, "$1" + absentId);
+        .replace(/(time-entries\/)\d{24}$/, "$1" + entry).replace(/(approval-requests\/)\d{24}$/, "$1" + absentId)
+        .replace(/(expenses\/)\d{24}$/, "$1" + local.state.expenses.find(expense => expense.userId === ids[row.role])?.id);
     const query = row.query ? "?" + new URLSearchParams(fill(row.query)) : "";
-    // The redaction of the recording leaves out the state of an approval and the filter of a shared report.
+    // The redaction of the recording leaves out the state of an approval, and the type and the filter of a shared report.
     const body = row.operation === "approvals.updateStatus" ? { state: "APPROVED" } : row.body && fill(row.body);
+    if (row.operation === "sharedReports.create") {
+        Object.assign(body, { type: "SUMMARY", fixedDate: true, filter: { dateRangeStart: "2024-02-06T00:00:00.000Z",
+            dateRangeEnd: "2024-02-06T23:59:59.999Z", timeZone: "UTC", exportType: "JSON", amountShown: "EARNED",
+            projects: { ids: [local.fixtures.projects.public.id], contains: "CONTAINS", status: "ALL" }, summaryFilter: { groups: ["USER"] } } });
+    }
     return [path + query, { method: row.method, ...(body && { body: JSON.stringify(body) }) }];
 }
 
-// Recorded answers that the twin does not hold, for a person's API key either. A row leaves this list when the twin learns it.
-const open = new Set(["owner reports.summary", "admin reports.summary", "admin timeEntries.update", "team_manager timeEntries.update",
-    "member timeEntries.update", "team_manager projects.create", "member approvals.updateStatus"]);
+// The recorded 403 of projects.create shows that the role of this team manager does not let them create a project.
+const scope = { teamManagerCreation: false };
 
 test("a user token gets the recorded answer of each compared operation, and the answer of its person's API key where both are the same", async () => {
     const worlds = new Map();
     const world = (role, credential) => {
         const name = role + " " + credential;
         if (!worlds.has(name)) {
-            const made = twin({ decisions: "model", settings: { ...emulatorSettings(),
+            const made = twin({ decisions: "model", scope, settings: { ...emulatorSettings(),
                 onlyAdminsCreateProject: recording.context.workspaceSettings.onlyAdminsCreateProject } });
             const ids = { owner: made.local.userId, member: made.local.fixtures.otherUserId };
             ids[role] ??= made.local.asRole(role).userId;
+            const { roles } = made.local.state.users.find(({ id }) => id === ids[role]);
+            if (role === "team_manager") roles[0].entities = [{ id: ids.member }];
+            made.local.state.expenseCategories.push({ id: "5eed00000000000000000001", name: "Travel", archived: false, hasUnitPrice: false, priceInCents: 0, unit: "" });
+            made.local.state.expenses.push({ id: "5eed00000000000000000002", userId: ids[role], date: "2026-11-10T12:00:00Z", quantity: 5, total: 500,
+                projectId: made.local.fixtures.projects.public.id, categoryId: "5eed00000000000000000001", billable: true, notes: "Seeded" });
             worlds.set(name, { ...made, ids });
         }
         return worlds.get(name);
     };
-    const wrong = [], unanswered = new Set();
+    const wrong = [];
     for (const { people, comparisons } of [recording, expenseRecording]) {
-        for (const row of comparisons.filter(({ operation }) => operation !== "sharedReports.create" && operation !== "expenses.get")) {
+        for (const row of comparisons) {
             const name = row.role + " " + row.operation;
             const got = {};
             for (const credential of ["apiKey", "userToken"]) {
@@ -100,21 +110,18 @@ test("a user token gets the recorded answer of each compared operation, and the 
                 // The recorded entry already belonged to the project that the update names.
                 const { own, other } = local.fixtures.entries, project = row.operation === "timeEntries.update" ? local.fixtures.projects.public.id : null;
                 for (const entry of local.state.entries) if ([own.id, other.id].includes(entry.id)) entry.projectId = project;
-                const reply = await answered(credential === "apiKey" ? await local.asRole(row.role).fetch(path, init) :
+                const reply = await answered(credential === "apiKey" ? await local.asRole(row.role, { scope }).fetch(path, init) :
                     await local.fetch(path, { ...init, headers: auth(await page({ user: ids[row.role] })) }));
                 const { status, code, message } = row[credential];
-                got[credential] = reply.data?.code === "emulator_unknown" ? "open" : reply;
-                if (got[credential] === "open") unanswered.add(name);
-                else if (reply.status !== status || (status >= 400 && status !== 404 && (reply.data.code !== code || reply.data.message !== message))) {
+                got[credential] = reply;
+                if (reply.status !== status || (status >= 400 && status !== 404 && (reply.data.code !== code || reply.data.message !== message))) {
                     wrong.push([name, credential, reply.status, reply.data?.message, "recorded", status, message]);
                 }
             }
-            if (row.equal && (got.apiKey === "open") !== (got.userToken === "open")) wrong.push([name, "one credential is answered, the other is not", got.apiKey, got.userToken]);
-            if (row.equal && row.method === "GET" && got.apiKey !== "open") assert.deepEqual(got.userToken, got.apiKey, name);
+            if (row.equal && row.method === "GET") assert.deepEqual(got.userToken, got.apiKey, name);
         }
     }
     assert.deepEqual(wrong, []);
-    assert.deepEqual([...unanswered].filter(name => !open.has(name)), []);
 });
 
 test("each kind of token reads the recorded current user", async () => {
@@ -141,6 +148,9 @@ test("the installation token acts as the workspace owner, also when the emulator
         const { local, call } = twin({ role });
         const owner = (await call(local.authToken, "/user")).data.id;
         assert.equal(owner === local.userId, role === "owner");
+        // Each recorded owner has these two codes.
+        const { data: people } = await call(local.authToken, root(local) + "/users?include-roles=true");
+        if (role === "member") assert.deepEqual(people.find(({ id }) => id === owner).roles.map(binding => binding.role), ["WORKSPACE_OWN", "WORKSPACE_ADMIN"]);
         const at = new Date(local.now() - 3_600_000).toISOString().replace(/\.\d+Z/, "Z"), end = new Date(local.now()).toISOString().replace(/\.\d+Z/, "Z");
         const made = await call(local.authToken, root(local) + "/time-entries", write("POST", { start: at, end, description: "Logged by a job" }));
         assert.equal(made.status, 201);
@@ -249,4 +259,159 @@ test("a change of the workspace reaches a viewer who was already seen", async ()
     local.configure({ currencies: [{ code: "RSD", isDefault: true }] });
     assert.notDeepEqual(before, ["RSD"]);
     assert.deepEqual(await currencies(), ["RSD"]);
+});
+
+test("a page for a role leaves a caller that the test bound with asUser as it was", async () => {
+    const { local, page } = twin();
+    const member = local.fixtures.otherUserId;
+    const caller = local.asUser(member, { settings: { ...emulatorSettings(), onlyAdminsCreateTag: true } });
+    const tags = async () => (await caller.fetch(root(local) + "/tags")).status;
+    assert.equal(await tags(), 200);
+    await page({ role: "member" });
+    assert.equal(await tags(), 200);
+});
+
+test("the emulator's own user loses the exchange and every request with the role that the token was signed for", async () => {
+    const { local, page, call, exchange } = twin();
+    const token = await page();
+    const owner = local.state.users.find(user => user.id === local.userId);
+    const member = local.fixtures.otherUserId;
+    assert.equal((await exchange(auth(token), member)).status, 200);
+    owner.roles = [];
+    for (const reply of [await answered(await exchange(auth(token), member)), await call(token, "/user")]) {
+        assert.equal(reply.status, 501);
+        assert.match(reply.data.reason, /no longer holds the role/);
+    }
+    // A page that this person opens now names the new role. The emulator still runs with the old one.
+    const moved = await call(await page(), "/user");
+    assert.equal(moved.status, 501);
+    assert.match(moved.data.reason, /Create the emulator with that role/);
+});
+
+test("the installation token gets a reason when the roster has an owner who cannot act", async () => {
+    for (const broken of [{ status: "INACTIVE" }, { name: "redacted" }]) {
+        const users = [{ id: "0000000000000000000000aa", name: "Olive", status: "ACTIVE", roles: [{ role: "OWNER" }], ...broken }];
+        const { local, call, exchange } = twin({ role: "member", seed: { users } });
+        for (const reply of [await call(local.authToken, "/user"), await answered(await exchange(auth(local.authToken), local.userId))]) {
+            assert.equal(reply.status, 501, JSON.stringify(broken));
+            assert.equal(reply.data.parameter, "seed.users");
+            assert.match(reply.data.reason, /owner/);
+        }
+        assert.throws(() => local.asRole("owner"), /already has an owner/);
+    }
+});
+
+test("a user token gets no guessed answer for a missing scope or for an operation that is closed to add-ons", async () => {
+    // Recorded with a user token: webhooks.list only, for an owner, an admin and a member, with every scope.
+    const all = twin(), none = twin({ manifest: { key: "example.tokens", scopes: [], components: [{ path: "/page" }] } });
+    const list = root(all.local) + "/webhooks";
+    for (const role of ["owner", "admin", "member"]) {
+        const { status, code, message } = recording.comparisons.find(row => row.role === role && row.operation === "webhooks.list").userToken;
+        assert.deepEqual(await all.call(await all.page({ role }), list), { status, data: { code, message } }, role);
+    }
+    for (const role of ["team_manager", "project_manager"]) {
+        const reply = await all.call(await all.page({ role }), list);
+        assert.deepEqual([reply.status, reply.data.parameter], [501, "role"], role);
+    }
+    for (const role of ["owner", "member"]) {
+        assert.equal((await all.call(await all.page({ role }), list + "/" + absentId)).status, 501, role);
+        const reply = await none.call(await none.page({ role }), root(none.local) + "/invoices");
+        assert.equal(reply.status, 501, role);
+        assert.match(reply.data.reason, /INVOICE_READ/);
+    }
+    assert.equal((await none.call(none.local.authToken, root(none.local) + "/invoices")).status, 401);
+});
+
+test("the exchange answers only a recorded kind of malformed ID", async () => {
+    const { local, exchange } = twin();
+    for (const id of ["0000000000000000000000B2", "z".repeat(24)]) {
+        const { status, data } = await answered(await exchange(auth(local.authToken), id));
+        assert.equal(status, 501, id);
+        assert.match(data.reason, /24 characters/);
+    }
+});
+
+test("the exchange answers no request with two credentials", async () => {
+    const { local, exchange } = twin();
+    const { status, data } = await answered(await exchange({ ...auth(local.authToken), "X-Api-Key": "local" }, local.fixtures.otherUserId));
+    assert.deepEqual([status, data.parameter], [501, "header.X-Api-Key"]);
+});
+
+test("a viewer whose seed record names no role is refused with the way to name one", async () => {
+    const { local, page } = twin();
+    const member = local.state.users.find(user => user.id === local.fixtures.otherUserId);
+    delete member.roles;
+    await assert.rejects(async () => page({ user: member.id }), /roles: \[\] for a member/);
+});
+
+test("the installation token gets the recorded answer of each operation that means the caller", async () => {
+    const { local, call } = twin({ decisions: "model" });
+    const people = { ...recording.people, "add-on user": "000000000000000000000007" };
+    const ids = { "000000000000000000000001": local.workspaceId, [people.owner]: local.userId, [people.member]: local.fixtures.otherUserId,
+        [people["add-on user"]]: local.addonUserId, "000000000000000000000009": local.fixtures.projects.public.id,
+        "000000000000000000000024": local.fixtures.entries.own.id, "000000000000000000000041": absentId };
+    const fill = value => JSON.parse(JSON.stringify(value).replace(/0{22}\d\d/g, id => ids[id] ?? id));
+    // The redaction of the recording leaves these bodies empty. The probe sends them.
+    const sent = { "approvals.updateStatus": { state: "APPROVED" },
+        "timeOff.submit": { note: "", timeOffPeriod: { period: { start: "2024-02-06T00:00:00Z", end: "2024-02-06T23:59:59Z" } } } };
+    for (const row of recording.installation) {
+        const body = sent[row.operation] ?? (row.body && fill(row.body));
+        const query = row.query ? "?" + new URLSearchParams(row.query) : "";
+        const reply = await call(local.authToken, fill(row.path) + query, { method: row.method, ...(body && { body: JSON.stringify(body) }) });
+        assert.equal(reply.status, row.status, row.operation + ", " + row.case + ": " + JSON.stringify(reply.data));
+        if (row.status >= 400) {
+            assert.deepEqual(reply.data, row.message === undefined ? null : { code: row.code, message: row.message
+                .replace("<workspace>", local.workspaceId).replace("<add-on user>", local.addonUserId) }, row.case);
+        } else if (row.response?.userId) assert.equal(reply.data.userId, fill(row.response.userId), row.case);
+    }
+});
+
+test("the exchange answers 501 for each request that no recording holds", async () => {
+    const { local, page, exchange } = twin();
+    const member = local.fixtures.otherUserId, token = local.authToken;
+    const unknown = async (reply, reason) => {
+        const { status, data } = await answered(reply);
+        assert.equal(status, 501, String(reason));
+        assert.match(data.reason, reason);
+    };
+    await unknown(await exchange(auth(await page({ role: "project_manager" })), member), /project_manager/);
+    const own = await (await exchange(auth(token), local.addonUserId)).text();
+    await unknown(await exchange(auth(own), member), /add-on's own user/);
+    delete local.state.users.find(user => user.id === member).roles;
+    await unknown(await exchange(auth(token), member), /known role/);
+    await unknown(await local.fetch(apiRoot + "/addon/user/" + member + "/token", { headers: auth(token) }), /No operation/);
+});
+
+test("an expired-token environment also refuses the exchange", async () => {
+    const { local, exchange } = twin();
+    local.configure({ token: "expired" });
+    assert.equal((await exchange(auth(local.authToken), local.fixtures.otherUserId)).status, 401);
+});
+
+test("a project manager's user token gets no guessed expense list", async () => {
+    const { local, page, call } = twin();
+    const reply = await call(await page({ role: "project_manager" }), root(local) + "/expenses");
+    assert.deepEqual([reply.status, reply.data.parameter], [501, "role"]);
+});
+
+test("all tokens of one add-on share one request budget, and a person's API key has its own", async () => {
+    const { local, page, call } = twin({ rateLimit: { limit: 2, windowMs: 60_000 } });
+    const tags = root(local) + "/tags";
+    const statuses = [];
+    for (const token of [await page({ role: "admin" }), await page({ role: "member" }), local.authToken]) statuses.push((await call(token, tags)).status);
+    assert.deepEqual(statuses, [200, 200, 429]);
+    assert.equal((await local.asRole("member").fetch(tags)).status, 200);
+});
+
+test("a token's request leaves a caller that the test bound with asUser as it was", async () => {
+    const { local, page, call } = twin();
+    const caller = local.asUser(local.fixtures.otherUserId, { settings: { ...emulatorSettings(), onlyAdminsCreateTag: true } });
+    assert.equal((await call(await page({ user: local.fixtures.otherUserId }), root(local) + "/tags")).status, 200);
+    assert.equal((await caller.fetch(root(local) + "/tags")).status, 200);
+});
+
+test("a token that Clockify did not sign reads the recorded text on every route", async () => {
+    const { local, call } = twin();
+    const recorded = JSON.parse(recording.exchange.find(row => row.case.startsWith("a token that Clockify did not sign")).body);
+    assert.deepEqual(await call("e30.e30.e30", root(local) + "/tags"), { status: 401, data: recorded });
 });

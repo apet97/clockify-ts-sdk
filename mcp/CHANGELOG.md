@@ -18,6 +18,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
+- `error.message` of a refused call is Clockify's sentence alone, such as `Can't edit locked time entry.`, without the error class and the status line before it. The status stays in `error.status`.
 - `clockify_entity_changes_list` takes `page` and `limit` as numbers, as the other list tools do. A number sent as text still works; other text is refused before the call.
 - The `rate_limited` and `rate_limited_retry_after` diagnoses say to retry a read once and to read a write's record back instead of resending it (AM-4).
 - Tool page sizes and page ceilings, body and timeout limits, the rate-limit wait budget, the forwarded `Retry-After` bounds, the audit window and the membership-status and invoice-status error matchers are read from the SDK's generated behaviour policy (`@apet97/clockify115-sdk/behavior`). The values are the same.

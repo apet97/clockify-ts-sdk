@@ -6,11 +6,11 @@ This table lists all 175 operations of the [corrected spec](../spec/corrected/cl
 
 | State | Operations |
 | --- | ---: |
-| Answered, with a recording as the proof | 117 |
+| Answered, with a recording as the proof | 139 |
 | Cannot be measured | 5 |
-| Open | 53 |
+| Open | 31 |
 
-For 39 of the answered operations, only the reduced reply of a cassette matches. The table marks them `yes, reduced reply`, and [their differences](#only-a-reduced-reply-matches) are listed below.
+For 15 of the answered operations, only the reduced reply of a cassette matches. The table marks them `yes, reduced reply`, and [their differences](#only-a-reduced-reply-matches) are listed below.
 
 The script sends every recorded request to the twin and compares the two replies. No state is written by hand.
 
@@ -31,25 +31,22 @@ The twin gives none of these operations a success with a recording behind it. Ea
 ### Open: Workspaces, webhooks and other administration
 
 - `workspaces.list` (GET `/workspaces`). Only the role matrix has this read, with a status and no reply. Record one reply, and let the twin answer a path without a workspace. Not compared: 16 rows, the recording does not keep the request ([role-access-matrix row 1](../spec/evidence/role-access-matrix.json)).
-- `workspaces.updateUserStatus` (PUT `/workspaces/{workspaceId}/users/{userId}`). The twin refuses the three recorded status changes, because it asks for an admin as the caller. Largest difference: 3 rows, the twin answers 501: workspaces.updateUserStatus (role): This operation is recorded only for an admin who acts on another admin or on the owner ([capabilities-sweep-new-actions-user-status-20261216035329273 row 25](../spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-user-status-20261216035329273.json)).
-- `webhooks.listForAddon` (GET `/workspaces/{workspaceId}/addons/{addonId}/webhooks`). The one recorded reply with fields is for an installed add-on that the replay does not have. Record a list whose add-on the recording shows. Not compared: 50 rows, the recording does not keep the reply ([capabilities-sweep-manager-edit-20261214023458281 row 1794](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json)).
-- `webhooks.searchLogs` (POST `/workspaces/{workspaceId}/webhooks/{webhookId}/logs`). The twin matches only empty logs. The recorded logs of a delivered webhook have no counterpart in the twin. 537 recorded successes match, but none of them shows a field. The twin accepts 8 recorded requests and answers them in another way than Clockify. Largest difference: 6 rows, the twin does not send [].id, [].webhookId, [].webhookEventStatusId, [].statusCode and 3 more ([reads-role-admin-nulls row 49](../spec/evidence/recordings/reads-role-admin-nulls.json)).
-- `webhooks.getWebhookEventStatusesWithLatestLog` (GET `/workspaces/{workspaceId}/webhooks/{webhookId}/statuses`). The twin matches only empty lists. The recorded delivery statuses have no counterpart in the twin. 533 recorded successes match, but none of them shows a field. The twin accepts 8 recorded requests and answers them in another way than Clockify. Largest difference: 6 rows, the twin does not send [].id, [].webhookId, [].status, [].retryCount and 5 more ([reads-role-admin-nulls row 42](../spec/evidence/recordings/reads-role-admin-nulls.json)).
-- `entityChangesExperimental.listCreated` (GET `/workspaces/{workspaceId}/entities/created`). The twin matches only empty lists. It does not send the records of the two recorded lists that have some. 234 recorded successes match, but none of them shows a field. The twin accepts 2 recorded requests and answers them in another way than Clockify. Largest difference: 2 rows, the twin does not send [].auditMetadata, [].auditMetadata.updatedAt, [].auditMetadata.createdAt, [].documentCode and 35 more ([reads-role-admin-nulls row 32](../spec/evidence/recordings/reads-role-admin-nulls.json)).
-- `entityChangesExperimental.listDeleted` (GET `/workspaces/{workspaceId}/entities/deleted`). Every recorded list is empty. Record a list after a deletion. 251 recorded successes match, but none of them shows a field. Largest difference: 1 row, the twin answers 501: entityChangesExperimental.listDeleted (query.type): The twin follows changes of the types PROJECTS, TAGS, CLIENTS, TASKS, TIME_ENTRIES, TIME_ENTRY only. For another documented type it answers only a period that ends be ([reads-r13-admin row 15](../spec/evidence/recordings/reads-r13-admin.json)).
-- `entityChangesExperimental.listUpdated` (GET `/workspaces/{workspaceId}/entities/updated`). Every recorded list is empty. Record a list after an update. 251 recorded successes match, but none of them shows a field. Largest difference: 1 row, the twin answers 501: entityChangesExperimental.listUpdated (query.type): The twin follows changes of the types PROJECTS, TAGS, CLIENTS, TASKS, TIME_ENTRIES, TIME_ENTRY only. For another documented type it answers only a period that ends be ([reads-r13-admin row 16](../spec/evidence/recordings/reads-r13-admin.json)).
-- `files.uploadImage` (POST `/file/image`). Four uploads are recorded. The twin answers only a path that names its workspace. Largest difference: 4 rows, the twin answers 501: files.uploadImage: The twin answers only the operations that name its workspace in the path ([effects-w-e2 row 5](../spec/evidence/recordings/effects-w-e2.json)).
+- `workspaces.updateUserStatus` (PUT `/workspaces/{workspaceId}/users/{userId}`). The twin refuses the three recorded status changes, because it asks for an admin as the caller. The twin accepts 1 recorded requests and answers them in another way than Clockify. Largest difference: 3 rows, the twin answers 400: User doesn't belong to Workspace ([capabilities-sweep-new-actions-user-status-20261216035329273 row 25](../spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-user-status-20261216035329273.json)).
+- `workspaces.updateUserCostRate` (PUT `/workspaces/{workspaceId}/users/{userId}/cost-rate`). The recorded rate changes name a member whom the replay does not add to the twin's workspace, so the twin answers that the user does not belong to it. Let the replay add the member that a recorded success names. The twin accepts 6 recorded requests and answers them in another way than Clockify. Largest difference: 36 rows, the twin answers 400: User doesn't belong to Workspace ([capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658 row 68](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658.json)).
+- `workspaces.updateUserHourlyRate` (PUT `/workspaces/{workspaceId}/users/{userId}/hourly-rate`). The recorded rate changes name a member whom the replay does not add to the twin's workspace, so the twin answers that the user does not belong to it. Let the replay add the member that a recorded success names. 4 recorded successes match, but none of them shows a field. The twin accepts 2 recorded requests and answers them in another way than Clockify. Largest difference: 36 rows, the twin answers 400: User doesn't belong to Workspace ([capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658 row 55](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658.json)).
+- `webhooks.searchLogs` (POST `/workspaces/{workspaceId}/webhooks/{webhookId}/logs`). The twin matches only empty logs. The recorded logs of a delivered webhook have no counterpart in the twin. 541 recorded successes match, but none of them shows a field. The twin accepts 8 recorded requests and answers them in another way than Clockify. Largest difference: 6 rows, the twin does not send [].id, [].webhookId, [].webhookEventStatusId, [].statusCode and 3 more ([reads-role-admin-nulls row 49](../spec/evidence/recordings/reads-role-admin-nulls.json)).
+- `webhooks.getWebhookEventStatusesWithLatestLog` (GET `/workspaces/{workspaceId}/webhooks/{webhookId}/statuses`). The twin matches only empty lists. The recorded delivery statuses have no counterpart in the twin. 536 recorded successes match, but none of them shows a field. The twin accepts 8 recorded requests and answers them in another way than Clockify. Largest difference: 6 rows, the twin does not send [].id, [].webhookId, [].status, [].retryCount and 5 more ([reads-role-admin-nulls row 42](../spec/evidence/recordings/reads-role-admin-nulls.json)).
+- `entityChangesExperimental.listCreated` (GET `/workspaces/{workspaceId}/entities/created`). The twin matches only empty lists. It does not send the records of the two recorded lists that have some. 237 recorded successes match, but none of them shows a field. The twin accepts 11 recorded requests and answers them in another way than Clockify. Largest difference: 4 rows, the twin does not send [].auditMetadata, [].auditMetadata.updatedAt, [].auditMetadata.createdAt, [].documentCode and 4 more ([admin-domain-changes row 1](../spec/evidence/recordings/admin-domain-changes.json)).
+- `entityChangesExperimental.listDeleted` (GET `/workspaces/{workspaceId}/entities/deleted`). Every recorded list is empty. Record a list after a deletion. 262 recorded successes match, but none of them shows a field. The twin accepts 5 recorded requests and answers them in another way than Clockify. Not compared: 14 rows, the recorder kept only a summary of the reply ([reads-role-admin-paging row 16](../spec/evidence/recordings/reads-role-admin-paging.json)).
+- `entityChangesExperimental.listUpdated` (GET `/workspaces/{workspaceId}/entities/updated`). Every recorded list is empty. Record a list after an update. 262 recorded successes match, but none of them shows a field. The twin accepts 5 recorded requests and answers them in another way than Clockify. Not compared: 14 rows, the recorder kept only a summary of the reply ([reads-role-admin-paging row 8](../spec/evidence/recordings/reads-role-admin-paging.json)).
+- `files.uploadImage` (POST `/file/image`). Four uploads are recorded. The twin answers only a path that names its workspace. Largest difference: 4 rows, the twin answers 501: files.uploadImage: The twin answers only the operations that name its workspace in the path, and the link of a shared report ([effects-w-e2 row 5](../spec/evidence/recordings/effects-w-e2.json)).
 
 ### Open: Users, groups, clients and tags
 
 - `users.getCurrentUser` (GET `/user`). Only the role matrix has this read, with a status and no reply. Record one reply for each role. The twin answers a plain request with a success, and no recording shows Clockify's reply. Not compared: 16 rows, the recording does not keep the request ([role-access-matrix row 0](../spec/evidence/role-access-matrix.json)).
 - `users.updateUserCustomFieldValue` (PUT `/workspaces/{workspaceId}/users/{userId}/custom-field/{customFieldId}/value`). The cassettes hold a reply that the probe wrote. The twin refuses the raw recorded writes, because of the custom fields in its seed. Largest difference: 4 rows, the twin answers 501: users.updateUserCustomFieldValue (seed.customFields): A profile is recorded only when the seed lists its users and at most one custom field ([input-limits-more row 19](../spec/evidence/recordings/input-limits-more.json)).
-- `users.giveRole` (POST `/workspaces/{workspaceId}/users/{userId}/roles`). The twin has no answer for the recorded role grants. Largest difference: 11 rows, the twin answers 501: users.giveRole: The twin holds no response or state change for this operation ([capabilities-sweep-combined-managed-reference-20261216045328837 row 25](../spec/evidence/cassettes/elevation/capabilities-sweep-combined-managed-reference-20261216045328837.json)).
-- `users.removeRole` (DELETE `/workspaces/{workspaceId}/users/{userId}/roles`). The twin has no answer for the recorded role removals. Largest difference: 8 rows, the twin answers 501: users.removeRole: The twin holds no response or state change for this operation ([capabilities-sweep-combined-managed-reference-20261216045328837 row 153](../spec/evidence/cassettes/elevation/capabilities-sweep-combined-managed-reference-20261216045328837.json)).
-- `userGroups.addMembers` (POST `/workspaces/{workspaceId}/user-groups/{groupId}/users`). The twin has no answer for the recorded additions. Largest difference: 8 rows, the twin answers 501: userGroups.addMembers: The twin holds no response or state change for this operation ([capabilities-sweep-new-actions-groups-20261216034817349 row 31](../spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-groups-20261216034817349.json)).
-- `userGroups.removeMember` (DELETE `/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}`). The twin has no answer for the recorded removals. Largest difference: 8 rows, the twin answers 501: userGroups.removeMember: The twin holds no response or state change for this operation ([capabilities-sweep-new-actions-groups-20261216034817349 row 34](../spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-groups-20261216034817349.json)).
-- `memberProfiles.get` (GET `/workspaces/{workspaceId}/member-profile/{userId}`). The twin's profile does not have all recorded fields, for example weekStart. It refuses the profiles with other custom fields. The twin accepts 25 recorded requests and answers them in another way than Clockify. Largest difference: 14 rows, the twin does not send .weekStart ([capabilities-access-20261213044300889 row 51](../spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json)).
-- `memberProfiles.update` (PATCH `/workspaces/{workspaceId}/member-profile/{userId}`). The twin refuses the raw recorded writes, because of the custom fields in its seed. Largest difference: 6 rows, the twin answers 501: memberProfiles.update (seed.customFields): The one custom field of the seed is recorded only as a visible USER text field with an ID of its own ([clears-admin row 41](../spec/evidence/recordings/clears-admin.json)).
+- `users.giveRole` (POST `/workspaces/{workspaceId}/users/{userId}/roles`). The twin has no answer for the recorded role grants. The twin accepts 3 recorded requests and answers them in another way than Clockify. Largest difference: 8 rows, the twin answers 501: users.giveRole: A model decision admits this request, and the twin holds no state change for its input ([capabilities-sweep-combined-managed-reference-20261216045328837 row 25](../spec/evidence/cassettes/elevation/capabilities-sweep-combined-managed-reference-20261216045328837.json)).
+- `memberProfiles.update` (PATCH `/workspaces/{workspaceId}/member-profile/{userId}`). The twin refuses the raw recorded writes, because of the custom fields in its seed. The twin accepts 17 recorded requests and answers them in another way than Clockify. Largest difference: 7 rows, the twin sends .weekStart string, .workCapacity string, which no recorded reply has ([clears-admin row 41](../spec/evidence/recordings/clears-admin.json)).
 
 ### Open: Projects, tasks and custom fields
 
@@ -57,47 +54,25 @@ The twin gives none of these operations a success with a recording behind it. Ea
 
 ### Open: Invoices and expenses
 
-- `invoices.list` (GET `/workspaces/{workspaceId}/invoices`). The twin matches only empty lists. It does not list the invoices of the recordings with fields. 104 recorded successes match, but none of them shows a field. The twin accepts 10 recorded requests and answers them in another way than Clockify. Largest difference: 3 rows, the twin does not send .invoices[].id, .invoices[].number, .invoices[].status, .invoices[].issuedDate and 7 more ([reads-role-admin-nulls row 8](../spec/evidence/recordings/reads-role-admin-nulls.json)).
-- `invoices.filter` (POST `/workspaces/{workspaceId}/invoices/info`). The twin's invoices do not have some recorded fields, for example daysOverdue. No recording has some of the fields that it sends. 84 recorded successes match, but none of them shows a field. The twin accepts 17 recorded requests and answers them in another way than Clockify. Largest difference: 4 rows, the twin sends .invoices[].containsImportedExpenses boolean, .invoices[].containsImportedTimes boolean, .invoices[].items array, .invoices[].userId string, which no recorded reply has ([repeats-admin-fixes2 row 14](../spec/evidence/recordings/repeats-admin-fixes2.json)).
-- `invoiceItems.import` (POST `/workspaces/{workspaceId}/invoices/{invoiceId}/items/import`). The twin matches only an import that adds no item. It refuses an import that adds items. 4 recorded successes match, but none of them shows a field. Largest difference: 5 rows, the twin answers 501: invoiceItems.import (seed.entries): No recording shows an import that adds items. An entry of these projects starts in the range ([invoice-units row 4](../spec/evidence/recordings/invoice-units.json)).
-- `invoicePayments.list` (GET `/workspaces/{workspaceId}/invoices/{invoiceId}/payments`). The twin matches only empty lists. It has no payment, because it cannot create one. 903 recorded successes match, but none of them shows a field. The twin accepts 2 recorded requests and answers them in another way than Clockify. Largest difference: 2 rows, the twin does not send [].id, [].amount, [].date, [].note and 1 more ([reads-writes-admin row 40](../spec/evidence/recordings/reads-writes-admin.json)).
-- `invoicePayments.create` (POST `/workspaces/{workspaceId}/invoices/{invoiceId}/payments`). The twin has no answer for the recorded payments. Largest difference: 11 rows, the twin answers 501: invoicePayments.create: For payments, the twin holds a response only for the list ([capabilities-sweep-new-actions-payments-20261216035024394 row 37](../spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-payments-20261216035024394.json)).
-- `invoicePayments.delete` (DELETE `/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}`). The twin has no answer for the recorded payment deletions. Largest difference: 4 rows, the twin answers 501: invoicePayments.delete: For payments, the twin holds a response only for the list ([capabilities-sweep-new-actions-payments-20261216035024394 row 40](../spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-payments-20261216035024394.json)).
-- `invoiceSettings.get` (GET `/workspaces/{workspaceId}/invoices/settings`). The cassettes show no field. The twin refuses the reads that show the labels, the defaults and the export fields. 84 recorded successes match, but none of them shows a field. The twin accepts 3 recorded requests and answers them in another way than Clockify. Largest difference: 8 rows, the twin answers 403: Access Denied ([clears-r13-effect row 57](../spec/evidence/recordings/clears-r13-effect.json)).
-- `invoiceSettings.update` (PUT `/workspaces/{workspaceId}/invoices/settings`). The twin has no answer for the six recorded updates. Largest difference: 6 rows, the twin answers 501: invoiceSettings.update: The twin holds no recorded case for this operation ([effects-r13-effect row 94](../spec/evidence/recordings/effects-r13-effect.json)).
-- `expenses.list` (GET `/workspaces/{workspaceId}/expenses`). The twin matches only lists without a recorded field. 286 recorded successes match, but none of them shows a field. The twin accepts 16 recorded requests and answers them in another way than Clockify. Largest difference: 6 rows, the twin does not send .expenses.expenses, .expenses.expenses[].id, .expenses.expenses[].workspaceId, .expenses.expenses[].userId and 33 more ([reads-role-admin-nulls row 9](../spec/evidence/recordings/reads-role-admin-nulls.json)).
+- `invoicePayments.delete` (DELETE `/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}`). The twin has no answer for the recorded payment deletions. Largest difference: 4 rows, the twin answers 400: Invoice doesn't belong to Workspace ([capabilities-sweep-new-actions-payments-20261216035024394 row 40](../spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-payments-20261216035024394.json)).
+- `expenses.list` (GET `/workspaces/{workspaceId}/expenses`). The twin matches only lists without a recorded field. 286 recorded successes match, but none of them shows a field. The twin accepts 30 recorded requests and answers them in another way than Clockify. Largest difference: 6 rows, the twin does not send .expenses.expenses[].id, .expenses.expenses[].workspaceId, .expenses.expenses[].userId, .expenses.expenses[].date and 29 more ([reads-role-admin-nulls row 9](../spec/evidence/recordings/reads-role-admin-nulls.json)).
+- `expenses.downloadReceipt` (GET `/workspaces/{workspaceId}/expenses/{expenseId}/files/{fileId}`). The recorded downloads name an expense that the replay does not add to the twin's workspace, so the twin answers that it does not exist. Let the replay add the expense that a recorded success names. Largest difference: 42 rows, the twin answers 404: EXPENSE with ID '000000000000000000000243' not found ([capabilities-sweep-cost-rates-off-20261214011217437 row 1402](../spec/evidence/cassettes/elevation/capabilities-sweep-cost-rates-off-20261214011217437.json)).
 
 ### Open: Time off, holidays, scheduling and approvals
 
-- `timeOff.submit` (POST `/workspaces/{workspaceId}/time-off/policies/{policyId}/requests`). No recorded submission can be sent again: each one lost its body or its policy. Record one with both. The twin accepts 4 recorded requests and answers them in another way than Clockify. Not compared: 68 rows, the recording does not keep the request ([role-access-matrix row 52](../spec/evidence/role-access-matrix.json)).
-- `timeOff.changeTimeOffRequestStatus` (PATCH `/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}`). The twin holds no request to decide, because the recorded submission lost its body. Record a submission and its decision together. Largest difference: 54 rows, the twin answers 501: timeOff.changeTimeOffRequestStatus (seed.timeOffRequests): The seed holds no time-off request with this ID for this policy ([capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658 row 137](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658.json)).
-- `timeOff.withdraw` (DELETE `/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}`). The twin holds no request to withdraw, because the recorded submission lost its body. Record a submission and its withdrawal together. Largest difference: 180 rows, the twin answers 501: timeOff.withdraw (seed.timeOffRequests): The seed holds no time-off request with this ID for this policy ([capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658 row 133](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658.json)).
-- `timeOff.submitForUser` (POST `/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests`). No recorded submission can be sent again: each one lost its body or its policy. Record one with both. The twin accepts 4 recorded requests and answers them in another way than Clockify. Not compared: 204 rows, the recording does not keep the request ([role-access-matrix row 118](../spec/evidence/role-access-matrix.json)).
-- `balances.listForPolicy` (GET `/workspaces/{workspaceId}/time-off/balance/policy/{policyId}`). The twin's balances have no negativeBalanceAmount and no negativeBalanceUsed, and it sends null for negativeBalanceLimit. The recordings show a number, a number and a boolean. 1 recorded successes match, but none of them shows a field. The twin accepts 5 recorded requests and answers them in another way than Clockify. Largest difference: 3 rows, the twin does not send .balances[].id, .balances[].workspaceId, .balances[].policyId, .balances[].policyName and 10 more ([reads-role-member-nulls row 38](../spec/evidence/recordings/reads-role-member-nulls.json)).
-- `balances.getForUser` (GET `/workspaces/{workspaceId}/time-off/balance/user/{userId}`). The twin's balances have no negativeBalanceAmount and no negativeBalanceUsed, and it sends null for negativeBalanceLimit. The recordings show a number, a number and a boolean. 10 recorded successes match, but none of them shows a field. The twin accepts 19 recorded requests and answers them in another way than Clockify. Largest difference: 6 rows, the twin sends .balances[].negativeBalanceLimit null, which no recorded reply has ([reads-role-admin-paging row 56](../spec/evidence/recordings/reads-role-admin-paging.json)).
-- `balanceAssignment.createBalanceAssignment` (POST `/workspaces/{workspaceId}/time-off/balance/assignment`). The recordings show the status 201 and no body. The twin sends a list of assignments, which no recording proves. The twin accepts 17 recorded requests and answers them in another way than Clockify. Largest difference: 8 rows, the twin sends [].balance number, [].id string, [].note string, [].policyId string and 2 more, which no recorded reply has ([omissions-balances-admin row 4](../spec/evidence/recordings/omissions-balances-admin.json)).
-- `balanceAssignment.getBalanceAssignmentsForUserAndPolicy` (GET `/workspaces/{workspaceId}/time-off/balance/assignment/user/{userId}/policy/{policyId}`). The twin sends fields, for example note, that no recorded list shows. Record a list with an assignment. 394 recorded successes match, but none of them shows a field. The twin accepts 20 recorded requests and answers them in another way than Clockify. Largest difference: 17 rows, the twin sends [].note string, which no recorded reply has ([omissions-balances-admin row 5](../spec/evidence/recordings/omissions-balances-admin.json)).
+- `timeOff.submit` (POST `/workspaces/{workspaceId}/time-off/policies/{policyId}/requests`). No recorded submission can be sent again: each one lost its body or its policy. Record one with both. 2 recorded successes match, but none of them shows a field. Largest difference: 4 rows, the twin answers 501: timeOff.submit (seed.policies): No recording requests time off for a user outside the policy ([repeats-member-r13 row 32](../spec/evidence/recordings/repeats-member-r13.json)).
+- `timeOff.changeTimeOffRequestStatus` (PATCH `/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}`). The twin holds no request to decide, because the recorded submission lost its body. Record a submission and its decision together. Largest difference: 54 rows, the twin answers 501: timeOff.changeTimeOffRequestStatus (path.requestId): The twin holds no time-off request with this ID. Clockify answered the owner with 403 for an ID without a request (developer-timeoff-a-20261219171413209.json rows 23 ([capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658 row 137](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658.json)).
+- `timeOff.withdraw` (DELETE `/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}`). The twin holds no request to withdraw, because the recorded submission lost its body. Record a submission and its withdrawal together. 2 recorded successes match, but none of them shows a field. Largest difference: 212 rows, the twin answers 501: timeOff.withdraw (path.requestId): The twin holds no time-off request with this ID. Clockify answered the owner with 403 for an ID without a request (developer-timeoff-a-20261219171413209.json rows 23 and 24), and the  ([capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658 row 133](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658.json)).
+- `timeOff.submitForUser` (POST `/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests`). No recorded submission can be sent again: each one lost its body or its policy. Record one with both. Not compared: 204 rows, the recording does not keep the request ([role-access-matrix row 118](../spec/evidence/role-access-matrix.json)).
 - `balanceAssignment.updateBalanceAssignment` (PUT `/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}`). The recordings do not show the ID of the assignment that they change. Record a creation with its list, then the update. Largest difference: 1 row, the twin answers 404: BALANCE_ASSIGNMENT with ID '000000000000000000000029' not found ([capabilities-sweep-new-actions-balances-20261216034932601 row 36](../spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-balances-20261216034932601.json)).
 - `balanceAssignment.deleteBalanceAssignment` (DELETE `/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}`). The recordings do not show the ID of the assignment that they delete. Record a creation with its list, then the deletion. Largest difference: 1 row, the twin answers 404: BALANCE_ASSIGNMENT with ID '000000000000000000000029' not found ([capabilities-sweep-new-actions-balances-20261216034932601 row 38](../spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-balances-20261216034932601.json)).
-- `holidays.create` (POST `/workspaces/{workspaceId}/holidays`). The twin accepts a holiday only for an empty group. The recorded replies of those requests were written by the probe, so they prove no field. It refuses the raw recorded creations. Largest difference: 6 rows, the twin answers 501: holidays.create (body.users): The one recorded body of this request has users &#123;"contains":"CONTAINS","status":"ACTIVE","ids":[]} ([developer-holidays-a-20261219171716553 row 1](../spec/evidence/cassettes/elevation/developer-holidays-a-20261219171716553.json)).
-- `holidays.listInPeriod` (GET `/workspaces/{workspaceId}/holidays/in-period`). The twin matches only empty lists. It refuses the creation of the holidays that the recorded lists show. 662 recorded successes match, but none of them shows a field. The twin accepts 48 recorded requests and answers them in another way than Clockify. Largest difference: 40 rows, the twin does not send [].id, [].name ([lag-people-admin row 163](../spec/evidence/recordings/lag-people-admin.json)).
-- `holidays.update` (PUT `/workspaces/{workspaceId}/holidays/{holidayId}`). The twin accepts only the holiday that it can create, and the recorded replies of those requests were written by the probe. It refuses the raw recorded updates. Largest difference: 20 rows, the twin answers 501: holidays.update (seed.holidays): The seed holiday is recorded only with the fields and the default values that the twin writes ([omissions-holiday-admin row 8](../spec/evidence/recordings/omissions-holiday-admin.json)).
-- `scheduling.listOnProject` (GET `/workspaces/{workspaceId}/scheduling/assignments/projects/totals/{projectId}`). The twin sends no field where the one recorded reply with fields has the project totals. 486 recorded successes match, but none of them shows a field. The twin accepts 11 recorded requests and answers them in another way than Clockify. Largest difference: 1 row, the twin does not send .workspaceId, .projectId, .taskId ([developer-scheduling-a-20261219171655400 row 8](../spec/evidence/cassettes/elevation/developer-scheduling-a-20261219171655400.json)).
-- `schedulingDeprecated.getProjectTotals` (GET `/workspaces/{workspaceId}/scheduling/assignments/projects/totals`). The twin matches only empty lists. It returns no totals where the recording has them. 154 recorded successes match, but none of them shows a field. The twin accepts 2 recorded requests and answers them in another way than Clockify. Largest difference: 2 rows, the twin does not send [].workspaceId, [].projectId, [].projectName, [].projectColor and 10 more ([reads-role-admin-nulls row 37](../spec/evidence/recordings/reads-role-admin-nulls.json)).
-- `approvals.list` (GET `/workspaces/{workspaceId}/approval-requests`). The twin sends the fields of a request at the top of each item. The recorded items do not have them there. 108 recorded successes match, but none of them shows a field. The twin accepts 551 recorded requests and answers them in another way than Clockify. Largest difference: 264 rows, the twin does not send [].billableAmount, [].costAmount ([capabilities-sweep-manager-edit-20261214023458281 row 81](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json)).
-- `approvals.submit` (POST `/workspaces/{workspaceId}/approval-requests`). The twin has no answer for the recorded submissions. Largest difference: 8 rows, the twin answers 501: approvals.submit: The twin holds no response or state change for this operation ([reads-effect-e1-admin row 76](../spec/evidence/recordings/reads-effect-e1-admin.json)).
-- `approvals.resubmit` (POST `/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval`). The twin has no answer for the recorded resubmissions. Largest difference: 6 rows, the twin answers 501: approvals.resubmit: The twin holds no recorded case of this operation ([effects-r13-effect row 106](../spec/evidence/recordings/effects-r13-effect.json)).
-- `approvals.submitForUser` (POST `/workspaces/{workspaceId}/approval-requests/users/{userId}`). The twin has no answer for the recorded submissions for another user. Largest difference: 2 rows, the twin answers 501: approvals.submitForUser: The twin holds no response or state change for this operation ([repeats-approvals row 10](../spec/evidence/recordings/repeats-approvals.json)).
-- `approvals.resubmitForUser` (POST `/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval`). The twin has no answer for the recorded resubmissions for another user. Largest difference: 2 rows, the twin answers 501: approvals.resubmitForUser: The twin holds no recorded case of this operation ([repeats-approvals3 row 11](../spec/evidence/recordings/repeats-approvals3.json)).
-- `approvals.submitForUserWithType` (POST `/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}`). The twin has no answer for the recorded submissions for another user with a type. Largest difference: 4 rows, the twin answers 501: approvals.submitForUserWithType: The twin holds no response or state change for this operation ([reads-effect-e1-admin row 120](../spec/evidence/recordings/reads-effect-e1-admin.json)).
-- `approvals.submitWithType` (POST `/workspaces/{workspaceId}/approval-requests/{approvalRequestId}`). The twin has no answer for the recorded submissions with a type. Largest difference: 1 row, the twin answers 501: approvals.submitWithType: The twin holds no response or state change for this operation ([repeats-approvals row 14](../spec/evidence/recordings/repeats-approvals.json)).
-- `approvals.updateStatus` (PATCH `/workspaces/{workspaceId}/approval-requests/{approvalRequestId}`). The recordings do not show the ID of the approval request that they decide. Record a submission and its decision together. Not compared: 17 rows, the request names a record that the recording does not show ([effects-r13-effect row 17](../spec/evidence/recordings/effects-r13-effect.json)).
-
-### Open: Reports
-
-- `expenseReport.generateDetailedReportV1` (POST `/workspaces/{workspaceId}/reports/expenses/detailed`). The twin's totals do not have the recorded fields. The twin accepts 22 recorded requests and answers them in another way than Clockify. Largest difference: 5 rows, the twin does not send .totals.expensesCount, .totals.totalAmountBillable, .totals.totalAmountByCurrency[].currency, .totals.totalAmountByCurrency[].amount and 17 more ([reports row 90](../spec/evidence/recordings/reports.json)).
-- `sharedReports.view` (GET `/shared-reports/{sharedReportId}`). The twin answers only a path that names its workspace, and this path does not. Largest difference: 6 rows, the twin answers 501: sharedReports.view: The twin answers only the operations that name its workspace in the path ([reports row 137](../spec/evidence/recordings/reports.json)).
-- `sharedReports.update` (PUT `/workspaces/{workspaceId}/shared-reports/{sharedReportId}`). The replies in the cassettes were written by the probe. The twin refuses most of the raw recorded updates, and its reply has no fixedDate. 4 recorded successes match, but none of them shows a field. The twin accepts 4 recorded requests and answers them in another way than Clockify. Largest difference: 7 rows, the twin answers 501: sharedReports.update (body.name): The twin writes a shared report only under a name that no seeded shared report holds ([omissions-sharedreport-admin row 4](../spec/evidence/recordings/omissions-sharedreport-admin.json)).
+- `approvals.submit` (POST `/workspaces/{workspaceId}/approval-requests`). The twin has no answer for the recorded submissions. 2 recorded successes match, but none of them shows a field. Largest difference: 4 rows, the twin answers 400: No time or expenses in this period ([reads-effect-e1-admin row 76](../spec/evidence/recordings/reads-effect-e1-admin.json)).
+- `approvals.resubmit` (POST `/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval`). The twin has no answer for the recorded resubmissions. Largest difference: 2 rows, the twin answers 501: approvals.resubmit (body.periodStart): An approval period is recorded only with a start at midnight UTC ([repeats-approvals3 row 4](../spec/evidence/recordings/repeats-approvals3.json)).
+- `approvals.submitForUser` (POST `/workspaces/{workspaceId}/approval-requests/users/{userId}`). The twin has no answer for the recorded submissions for another user. Largest difference: 2 rows, the twin answers 400: No time or expenses in this period ([repeats-approvals row 10](../spec/evidence/recordings/repeats-approvals.json)).
+- `approvals.resubmitForUser` (POST `/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval`). The twin has no answer for the recorded resubmissions for another user. Largest difference: 2 rows, the twin answers 501: approvals.resubmitForUser (body.periodStart): An approval period is recorded only with a start at midnight UTC ([repeats-approvals3 row 11](../spec/evidence/recordings/repeats-approvals3.json)).
+- `approvals.submitForUserWithType` (POST `/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}`). The twin has no answer for the recorded submissions for another user with a type. Largest difference: 4 rows, the twin answers 400: No time or expenses in this period ([reads-effect-e1-admin row 120](../spec/evidence/recordings/reads-effect-e1-admin.json)).
+- `approvals.submitWithType` (POST `/workspaces/{workspaceId}/approval-requests/{approvalRequestId}`). The twin has no answer for the recorded submissions with a type. The twin accepts 1 recorded requests and answers them in another way than Clockify. Largest difference: 1 row, the twin sends .creator object, .creator.userEmail string, .creator.userId string, .creator.userName string and 15 more, which no recorded reply has ([repeats-approvals row 14](../spec/evidence/recordings/repeats-approvals.json)).
+- `approvals.updateStatus` (PATCH `/workspaces/{workspaceId}/approval-requests/{approvalRequestId}`). The recordings do not show the ID of the approval request that they decide. Record a submission and its decision together. 2 recorded successes match, but none of them shows a field. Not compared: 15 rows, the recording does not keep the request ([role-access-matrix row 49](../spec/evidence/role-access-matrix.json)).
 
 ## Cannot be measured
 
@@ -115,45 +90,21 @@ The rules for live calls forbid a successful request. The twin gives no success 
 
 The twin answers these operations as a cassette shows them. The full recorded replies have a difference that the cassette cannot show. Each line gives the largest one.
 
-- `workspaces.updateUserHourlyRate`. Full replies that match: 0 of 1. Largest difference: 1 row, the twin does not send .memberships[].costRate.amount, .memberships[].costRate.currency, .workspaceSettings.projectGroupingLabel, .workspaceSettings.companyAddress and 15 more ([reads-r13-admin row 37](../spec/evidence/recordings/reads-r13-admin.json)).
-- `webhooks.list`. Full replies that match: 0 of 5. Largest difference: 4 rows, the twin does not send .webhooks[].id, .webhooks[].userId, .webhooks[].workspaceId, .webhooks[].name and 9 more ([reads-role-admin-nulls row 11](../spec/evidence/recordings/reads-role-admin-nulls.json)).
-- `webhooks.create`. Full replies that match: 0 of 3. Largest difference: 3 rows, the twin does not send .disabledReasons ([reads-effect-e3-admin row 45](../spec/evidence/recordings/reads-effect-e3-admin.json)).
-- `webhooks.update`. Full replies that match: 0 of 2. Largest difference: 2 rows, the twin does not send .disabledReasons ([reads-writes-admin row 26](../spec/evidence/recordings/reads-writes-admin.json)).
-- `webhooks.updateToken`. Full replies that match: 0 of 2. Largest difference: 2 rows, the twin does not send .disabledReasons ([reads-writes-admin row 27](../spec/evidence/recordings/reads-writes-admin.json)).
-- `users.filterWorkspaceUsers`. Full replies that match: 0 of 9. Largest difference: 5 rows, the twin does not send [].settings.sendNewsletter, [].settings.weeklyUpdates, [].settings.longRunning, [].settings.scheduledReports and 28 more ([reads-role-admin-nulls row 44](../spec/evidence/recordings/reads-role-admin-nulls.json)).
-- `projects.updateEstimate`. Full replies that match: 0 of 4. Largest difference: 2 rows, the twin does not send .memberships[].targetId, .memberships[].membershipType, .color, .estimate and 6 more ([reads-writes-admin row 12](../spec/evidence/recordings/reads-writes-admin.json)).
-- `projects.setMembers`. Full replies that match: 0 of 2. Largest difference: 2 rows, the twin answers 501: projects.setMembers (seed.projects): The recorded project is public and active. It has no client, no cost rate, a zero or absent hourly rate, duration PT0S and one membership ([reads-writes-admin row 13](../spec/evidence/recordings/reads-writes-admin.json)).
-- `projects.updateMemberships`. Full replies that match: 0 of 6. Largest difference: 4 rows, the twin answers 501: projects.updateMemberships (seed.projects): The recorded project is public and active. It has no client, no cost rate, a zero or absent hourly rate, duration PT0S and one membership ([omit-defaults-roles row 13](../spec/evidence/recordings/omit-defaults-roles.json)).
-- `projects.updateTemplate`. Full replies that match: 0 of 4. Largest difference: 4 rows, the twin answers 501: projects.updateTemplate (seed.projects): The recorded project is public and active. It has no client, no cost rate, a zero or absent hourly rate, duration PT0S and one membership ([reads-writes-admin row 17](../spec/evidence/recordings/reads-writes-admin.json)).
+- `webhooks.list`. Full replies that match: 0 of 6. Largest difference: 4 rows, the twin does not send .webhooks[].id, .webhooks[].userId, .webhooks[].workspaceId, .webhooks[].name and 9 more ([reads-role-admin-nulls row 11](../spec/evidence/recordings/reads-role-admin-nulls.json)).
+- `users.filterWorkspaceUsers`. Full replies that match: 0 of 10. Largest difference: 6 rows, the twin does not send [].settings.sendNewsletter, [].settings.weeklyUpdates, [].settings.longRunning, [].settings.scheduledReports and 28 more ([admin-domain-reads row 9](../spec/evidence/recordings/admin-domain-reads.json)).
+- `projects.createFromTemplate`. Full replies that match: 0 of 3. Largest difference: 2 rows, the twin does not send .memberships[].targetId, .memberships[].membershipType, .color, .estimate and 13 more ([probe-project-records row 26](../spec/evidence/recordings/probe-project-records.json)).
+- `projects.updateEstimate`. Full replies that match: 0 of 8. Largest difference: 2 rows, the twin does not send .memberships[].targetId, .memberships[].membershipType, .color, .estimate and 8 more ([probe-project-lists row 11](../spec/evidence/recordings/probe-project-lists.json)).
+- `projects.updateMemberships`. Full replies that match: 0 of 8. Largest difference: 3 rows, the twin does not send .memberships[].targetId, .memberships[].membershipType, .color, .estimate and 12 more ([omit-defaults-roles row 9](../spec/evidence/recordings/omit-defaults-roles.json)).
+- `projects.updateTemplate`. Full replies that match: 0 of 6. Largest difference: 4 rows, the twin does not send .memberships[].targetId, .memberships[].membershipType, .color, .estimate and 6 more ([reads-writes-admin row 17](../spec/evidence/recordings/reads-writes-admin.json)).
 - `projects.updateUserCostRate`. Full replies that match: 0 of 3. Largest difference: 2 rows, the twin does not send .memberships[].targetId, .memberships[].membershipType, .color, .estimate and 6 more ([reads-writes-admin row 16](../spec/evidence/recordings/reads-writes-admin.json)).
 - `projects.updateUserHourlyRate`. Full replies that match: 0 of 3. Largest difference: 2 rows, the twin does not send .memberships[].targetId, .memberships[].membershipType, .color, .estimate and 6 more ([reads-writes-admin row 15](../spec/evidence/recordings/reads-writes-admin.json)).
-- `tasks.delete`. Full replies that match: 0 of 2. Largest difference: 2 rows, the twin does not send .assigneeIds, .estimate, .budgetEstimate ([reads-writes-admin row 56](../spec/evidence/recordings/reads-writes-admin.json)).
-- `customFields.updateForWorkspace`. Full replies that match: 0 of 4. Largest difference: 2 rows, the twin does not send .placeholder, .allowedValues, .workspaceDefaultValue, .projectDefaultValues ([reads-writes-admin row 29](../spec/evidence/recordings/reads-writes-admin.json)).
-- `customFields.listForProject`. Full replies that match: 0 of 6. Largest difference: 4 rows, the twin does not send [].id, [].workspaceId, [].name, [].description and 12 more ([reads-role-admin-nulls row 22](../spec/evidence/recordings/reads-role-admin-nulls.json)).
-- `customFields.updateForProject`. Full replies that match: 0 of 2. Largest difference: 2 rows, the twin does not send .placeholder, .allowedValues, .workspaceDefaultValue, .projectDefaultValues and 3 more ([reads-writes-admin row 30](../spec/evidence/recordings/reads-writes-admin.json)).
-- `timeEntries.listInProgress`. Full replies that match: 0 of 6. Largest difference: 3 rows, the twin does not send [].id, [].description, [].tagIds, [].userId and 29 more ([reads-role-admin-nulls row 15](../spec/evidence/recordings/reads-role-admin-nulls.json)).
+- `timeEntries.listInProgress`. Full replies that match: 0 of 10. Largest difference: 3 rows, the twin sends [].projectId string, and the recorded reply has another type ([entry-rules-2026-12-22 row 82](../spec/evidence/recordings/entry-rules-2026-12-22.json)).
+- `timeEntries.listForUser`. Full replies that match: 0 of 234. Largest difference: 200 rows, the twin does not send [].id, [].description ([lag-entries-admin row 11](../spec/evidence/recordings/lag-entries-admin.json)).
 - `timeEntries.startTimer`. Full replies that match: 0 of 2. Largest difference: 2 rows, the twin does not send [].customFieldValues[].customFieldId, [].customFieldValues[].timeEntryId, [].customFieldValues[].value, [].customFieldValues[].name and 1 more ([reads-writes-admin row 7](../spec/evidence/recordings/reads-writes-admin.json)).
-- `timeEntries.updateForUser`. Full replies that match: 0 of 3. Largest difference: 3 rows, the twin answers 501: timeEntries.updateForUser (path.userId): The seeded user has no running timer ([reads-effect-e1-admin row 129](../spec/evidence/recordings/reads-effect-e1-admin.json)).
-- `timeEntries.deleteMany`. Full replies that match: 0 of 7. Largest difference: 4 rows, the twin answers 501: timeEntries.deleteMany: A model decision admits this request, and the twin holds no response or state change for its input ([reads-effect-e1-admin row 82](../spec/evidence/recordings/reads-effect-e1-admin.json)).
-- `invoices.get`. Full replies that match: 0 of 78. Largest difference: 32 rows, the twin answers 400: The behaviour model refuses invoices.get for the admin role with HTTP 400 given invoiceStatus=UNSENT. No recording covers this request ([omissions-invoice-admin row 7](../spec/evidence/recordings/omissions-invoice-admin.json)).
-- `invoices.update`. Full replies that match: 0 of 9. Largest difference: 4 rows, the twin does not send .tax, .discount ([input-limits-more row 44](../spec/evidence/recordings/input-limits-more.json)).
-- `invoices.duplicate`. Full replies that match: 0 of 3. Largest difference: 2 rows, the twin does not send .number, .issuedDate, .dueDate, .calculationType and 17 more ([reads-writes-admin row 44](../spec/evidence/recordings/reads-writes-admin.json)).
-- `invoiceItems.create`. Full replies that match: 0 of 7. Largest difference: 4 rows, the twin does not send .items, .items[].order, .items[].description, .items[].quantity and 7 more ([input-limits row 127](../spec/evidence/recordings/input-limits.json)).
-- `invoiceItems.delete`. Full replies that match: 0 of 2. Largest difference: 2 rows, the twin does not send .calculationType, .subtotal, .discount, .tax and 14 more ([reads-writes-admin row 42](../spec/evidence/recordings/reads-writes-admin.json)).
-- `expenses.create`. Full replies that match: 0 of 6. Largest difference: 6 rows, the twin answers 501: expenses.create (body): An expense write is recorded only as a multipart form with the measured text fields ([input-limits row 117](../spec/evidence/recordings/input-limits.json)).
-- `expenses.update`. Full replies that match: 0 of 1. Largest difference: 1 row, the twin answers 501: expenses.update (body): An expense write is recorded only as a multipart form with the measured text fields ([input-limits-more row 37](../spec/evidence/recordings/input-limits-more.json)).
-- `expenseCategories.update`. Full replies that match: 0 of 3. Largest difference: 2 rows, the twin does not send .priceInCents, .unit ([reads-writes-admin row 33](../spec/evidence/recordings/reads-writes-admin.json)).
-- `expenseCategories.archive`. Full replies that match: 0 of 2. Largest difference: 2 rows, the twin does not send .priceInCents, .unit ([reads-writes-admin row 34](../spec/evidence/recordings/reads-writes-admin.json)).
+- `timeEntries.updateForUser`. Full replies that match: 0 of 10. Largest difference: 3 rows, the twin answers 404: Currently running time entry doesn't exist on workspace 000000000000000000000001 for user 5eed00000000000000000003 ([reads-effect-e1-admin row 129](../spec/evidence/recordings/reads-effect-e1-admin.json)).
+- `timeEntries.deleteMany`. Full replies that match: 0 of 11. Largest difference: 7 rows, the twin answers 400: Time entry doesn't belong to Workspace ([reads-effect-e1-admin row 82](../spec/evidence/recordings/reads-effect-e1-admin.json)).
 - `timeOff.list`. Full replies that match: 0 of 5. Largest difference: 3 rows, the twin does not send .requests[].userId ([effects-r13-effect row 66](../spec/evidence/recordings/effects-r13-effect.json)).
-- `holidays.delete`. Full replies that match: 0 of 2. Largest difference: 2 rows, the twin answers 501: holidays.delete (seed.groups): The recorded holiday is for one seed group that has no members and no team managers ([reads-writes-admin row 51](../spec/evidence/recordings/reads-writes-admin.json)).
-- `scheduling.list`. Full replies that match: 0 of 90. Largest difference: 36 rows, the twin does not send [].note, [].startTime ([omissions-scheduling-admin row 5](../spec/evidence/recordings/omissions-scheduling-admin.json)).
-- `scheduling.listPerProject`. Full replies that match: 0 of 3. Largest difference: 2 rows, the twin does not send [].workspaceId, [].projectId, [].projectName, [].projectColor and 10 more ([reads-role-admin-nulls row 46](../spec/evidence/recordings/reads-role-admin-nulls.json)).
-- `scheduling.getUsersCapacityFiltered`. Full replies that match: 0 of 7. Largest difference: 4 rows, the twin sends [].workingDays string, and the recorded reply has another type ([reads-role-admin-nulls row 47](../spec/evidence/recordings/reads-role-admin-nulls.json)).
-- `scheduling.getUserCapacity`. Full replies that match: 0 of 9. Largest difference: 3 rows, the twin sends .workingDays string, and the recorded reply has another type ([reads-r13-admin row 26](../spec/evidence/recordings/reads-r13-admin.json)).
-- `reports.attendance`. Full replies that match: 0 of 12. Largest difference: 8 rows, the twin answers 501: reports.attendance (body.timeZone): Attendance reports are recorded with only a date range and a first page. The twin answers: body.attendanceFilter, body.dateRangeStart, body.dateRangeEnd ([reports row 71](../spec/evidence/recordings/reports.json)).
-- `reports.detailed`. Full replies that match: 0 of 84. Largest difference: 38 rows, the twin answers 501: reports.detailed (body.projects.status): No recording covers the "status" key of the projects filter. The twin answers: body.projects.ids, body.projects.contains ([reports row 33](../spec/evidence/recordings/reports.json)).
-- `reports.summary`. Full replies that match: 0 of 52. Largest difference: 40 rows, the twin answers 501: reports.summary (body.projects.status): No recording covers the "status" key of the projects filter. The twin answers: body.projects.ids, body.projects.contains ([reports row 20](../spec/evidence/recordings/reports.json)).
-- `reports.weekly`. Full replies that match: 0 of 7. Largest difference: 3 rows, the twin answers 501: reports.weekly (body.users): This report is recorded for one user: users.ids with one ID, and contains CONTAINS ([reports row 107](../spec/evidence/recordings/reports.json)).
+- `approvals.list`. Full replies that match: 0 of 6. Largest difference: 2 rows, the twin does not send [].status, [].status.state, [].status.note ([clears-approvals row 0](../spec/evidence/recordings/clears-approvals.json)).
 
 ## All operations
 
@@ -163,14 +114,14 @@ The twin answers these operations as a cassette shows them. The full recorded re
 | --- | --- | ---: | --- | --- | --- |
 | `list` | open | none compared | none recorded | — | — |
 | `create` | cannot be measured | none compared | none recorded | — | — |
-| `get` | yes | 326 of 815 | none recorded | owner, admin, team manager, project manager, member | [capabilities-sweep-manager-edit-20261214023458281 row 37](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `updateCostRate` | yes | 41 of 53 | 2 of 4, not 400, 400/501 | owner, admin | [capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658 row 42](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658.json) |
-| `updateBillableRate` | yes | 45 of 56 | 1 of 2, not 400/501 | owner, admin | [capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658 row 28](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658.json) |
+| `get` | yes | 329 of 820 | none recorded | owner, admin, team manager, project manager, member | [capabilities-sweep-manager-edit-20261214023458281 row 37](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `updateCostRate` | yes | 41 of 53 | 3 of 4, not 403 | owner, admin | [capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658 row 42](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658.json) |
+| `updateBillableRate` | yes | 45 of 56 | 2 of 2 | owner, admin | [capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658 row 28](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658.json) |
 | `addLimitedUsersWithInfo` | cannot be measured | none compared | 1 of 1 | — | — |
-| `addUser` | cannot be measured | none compared | 0 of 2, not 400, 400/501 | — | — |
+| `addUser` | cannot be measured | none compared | 2 of 2 | — | — |
 | `updateUserStatus` | open | 0 of 3 | 2 of 2 | not owner | — |
-| `updateUserCostRate` | yes | 36 of 51 | 2 of 2 | owner, admin | [capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658 row 68](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658.json) |
-| `updateUserHourlyRate` | yes, reduced reply | 40 of 51 | 2 of 2 | owner, admin | [capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658 row 55](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658.json) |
+| `updateUserCostRate` | open | 0 of 51 | 2 of 2 | not owner, admin | — |
+| `updateUserHourlyRate` | open | 4 of 51 | 2 of 2 | not owner, admin | — |
 
 ### `workspaceDeprecated`
 
@@ -182,15 +133,15 @@ The twin answers these operations as a cassette shows them. The full recorded re
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `listForAddon` | open | none compared | 1 of 1 | — | — |
-| `list` | yes, reduced reply | 2,847 of 3,020 | 1 of 2, not 404/501 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1943](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `create` | yes, reduced reply | 495 of 501 | 4 of 4 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1942](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `get` | yes | 797 of 837 | 1 of 2, not 400/501 | owner, admin; not team manager, project manager, member | [capabilities-sweep-manager-edit-20261214023458281 row 1944](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `update` | yes, reduced reply | 92 of 94 | 1 of 2, not 400/501 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1945](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `delete` | yes, no body | 484 of 484 | 2 of 2 | owner, admin | [capabilities-sweep-manager-edit-20261214023458281 row 1949](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `searchLogs` | open | 537 of 545 | 1 of 1 | not owner, admin | — |
-| `getWebhookEventStatusesWithLatestLog` | open | 533 of 541 | 1 of 1 | not owner, admin | — |
-| `updateToken` | yes, reduced reply | 71 of 79 | 2 of 2 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1996](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `listForAddon` | yes | 1 of 1 | 2 of 2 | owner | [admin-domain-reads row 89](../spec/evidence/recordings/admin-domain-reads.json) |
+| `list` | yes, reduced reply | 2,847 of 3,021 | 1 of 2, not 404/501 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1943](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `create` | yes | 480 of 487 | 4 of 4 | owner; not admin | [admin-domain-webhooks row 0](../spec/evidence/recordings/admin-domain-webhooks.json) |
+| `get` | yes | 797 of 819 | 2 of 2 | owner, admin; not team manager, project manager, member | [reads-role-admin-nulls row 30](../spec/evidence/recordings/reads-role-admin-nulls.json) |
+| `update` | yes | 95 of 97 | 2 of 2 | owner; not admin | [admin-domain-webhooks row 13](../spec/evidence/recordings/admin-domain-webhooks.json) |
+| `delete` | yes, no body | 487 of 487 | 2 of 2 | owner, admin | [capabilities-sweep-manager-edit-20261214023458281 row 1949](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `searchLogs` | open | 541 of 549 | 2 of 2 | not owner, admin | — |
+| `getWebhookEventStatusesWithLatestLog` | open | 536 of 544 | 2 of 2 | not owner, admin | — |
+| `updateToken` | yes | 80 of 80 | 2 of 2 | owner, admin | [admin-domain-webhooks row 18](../spec/evidence/recordings/admin-domain-webhooks.json) |
 
 ### `auditLogReport`
 
@@ -202,9 +153,9 @@ The twin answers these operations as a cassette shows them. The full recorded re
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `listCreated` | open | 234 of 236 | 2 of 2 | not owner, admin | — |
-| `listDeleted` | open | 251 of 252 | 2 of 2 | not owner, admin | — |
-| `listUpdated` | open | 251 of 252 | 2 of 2 | not owner, admin | — |
+| `listCreated` | open | 237 of 248 | 3 of 3 | not owner, admin | — |
+| `listDeleted` | open | 262 of 262 | 3 of 4, not 400 | not owner, admin | — |
+| `listUpdated` | open | 262 of 262 | 3 of 4, not 400 | not owner, admin | — |
 
 ### `files`
 
@@ -217,77 +168,77 @@ The twin answers these operations as a cassette shows them. The full recorded re
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
 | `getCurrentUser` | open | none compared | none recorded | — | — |
-| `list` | yes | 276 of 290 | 2 of 2 | owner, admin, team manager, project manager, member | [capabilities-project-timers-20261213065831388 row 3](../spec/evidence/cassettes/elevation/capabilities-project-timers-20261213065831388.json) |
-| `filterWorkspaceUsers` | yes, reduced reply | 16 of 25 | 2 of 2 | owner, team manager, project manager, member; not admin | [capabilities-access-20261213044300889 row 10](../spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json) |
+| `list` | yes | 276 of 297 | 3 of 3 | owner, admin, team manager, project manager, member | [capabilities-project-timers-20261213065831388 row 3](../spec/evidence/cassettes/elevation/capabilities-project-timers-20261213065831388.json) |
+| `filterWorkspaceUsers` | yes, reduced reply | 16 of 26 | 2 of 2 | owner, team manager, project manager, member; not admin | [capabilities-access-20261213044300889 row 10](../spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json) |
 | `updateUserCustomFieldValue` | open | 0 of 9 | 1 of 1 | not owner, admin | — |
-| `findUserTeamManagers` | yes | 25 of 34 | 2 of 2 | owner; not admin | [capabilities-access-20261213082625980 row 8](../spec/evidence/cassettes/elevation/capabilities-access-20261213082625980.json) |
-| `giveRole` | open | 0 of 15 | 2 of 3, not 403/403 | not owner, admin | — |
-| `removeRole` | open | 0 of 13 | 2 of 2 | not owner, admin | — |
+| `findUserTeamManagers` | yes | 27 of 27 | 2 of 3, not 400 | owner; not admin | [capabilities-access-20261213082625980 row 8](../spec/evidence/cassettes/elevation/capabilities-access-20261213082625980.json) |
+| `giveRole` | open | 0 of 15 | 3 of 3 | not owner, admin | — |
+| `removeRole` | yes, no body | 3 of 14 | 2 of 2 | owner; not admin | [repeats-fixes3 row 6](../spec/evidence/recordings/repeats-fixes3.json) |
 
 ### `userGroups`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `list` | yes | 5,196 of 5,279 | 2 of 2 | owner, admin, team manager, project manager, member | [capabilities-sweep-manager-edit-20261214023458281 row 846](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `create` | yes | 593 of 593 | 3 of 3 | owner, admin | [capabilities-sweep-manager-edit-20261214023458281 row 845](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `update` | yes | 79 of 79 | 2 of 2 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1413](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `delete` | yes | 570 of 570 | 2 of 2 | owner, admin | [capabilities-sweep-manager-edit-20261214023458281 row 944](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `addMembers` | open | 0 of 10 | 1 of 1 | not owner, admin | — |
-| `removeMember` | open | 0 of 10 | 2 of 2 | not owner, admin | — |
+| `list` | yes | 5,223 of 5,308 | 3 of 3 | owner, admin, team manager, project manager, member | [capabilities-sweep-manager-edit-20261214023458281 row 846](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `create` | yes | 605 of 605 | 3 of 3 | owner, admin | [capabilities-sweep-manager-edit-20261214023458281 row 845](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `update` | yes | 81 of 81 | 2 of 2 | owner; not admin | [directory-user-groups row 65](../spec/evidence/recordings/directory-user-groups.json) |
+| `delete` | yes | 570 of 572 | 2 of 2 | owner, admin | [directory-user-groups row 85](../spec/evidence/recordings/directory-user-groups.json) |
+| `addMembers` | yes | 19 of 23 | 2 of 2 | owner, admin | [directory-client-links row 16](../spec/evidence/recordings/directory-client-links.json) |
+| `removeMember` | yes | 9 of 13 | 3 of 3 | owner, admin | [directory-user-groups row 79](../spec/evidence/recordings/directory-user-groups.json) |
 
 ### `memberProfiles`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `get` | open | 0 of 41 | 1 of 1 | not owner, admin, project manager | — |
-| `update` | open | 0 of 18 | 2 of 2 | not owner, admin | — |
+| `get` | yes | 6 of 51 | 1 of 1 | owner; not admin, project manager | [report-surface-people row 2](../spec/evidence/recordings/report-surface-people.json) |
+| `update` | open | 0 of 17 | 2 of 2 | not owner, admin | — |
 
 ### `clients`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `list` | yes | 1,026 of 1,058 | 1 of 1 | owner, admin, team manager, project manager, member | [reads-role-admin-nulls row 1](../spec/evidence/recordings/reads-role-admin-nulls.json) |
-| `create` | yes | 857 of 870 | 3 of 3 | owner, admin, team manager, project manager, member | [reads-nulls row 0](../spec/evidence/recordings/reads-nulls.json) |
-| `get` | yes | 815 of 838 | 2 of 2 | owner, admin, team manager, project manager, member | [reads-nulls row 2](../spec/evidence/recordings/reads-nulls.json) |
-| `update` | yes | 929 of 971 | 2 of 2 | owner, admin; not team manager, project manager, member | [reads-nulls row 5](../spec/evidence/recordings/reads-nulls.json) |
-| `delete` | yes | 815 of 843 | 2 of 2 | owner; not admin, team manager, project manager, member | [capabilities-sweep-manager-edit-20261214023458281 row 229](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `list` | yes | 1,206 of 1,251 | 2 of 2 | owner, admin, team manager, project manager, member | [reads-role-admin-nulls row 1](../spec/evidence/recordings/reads-role-admin-nulls.json) |
+| `create` | yes | 938 of 950 | 3 of 3 | owner, admin, team manager, project manager, member | [directory-client-links row 0](../spec/evidence/recordings/directory-client-links.json) |
+| `get` | yes | 892 of 919 | 2 of 2 | owner, admin, team manager, project manager, member | [directory-client-links row 3](../spec/evidence/recordings/directory-client-links.json) |
+| `update` | yes | 1,014 of 1,027 | 2 of 2 | owner, admin | [directory-client-links row 2](../spec/evidence/recordings/directory-client-links.json) |
+| `delete` | yes | 858 of 872 | 2 of 2 | owner, admin | [directory-client-links row 8](../spec/evidence/recordings/directory-client-links.json) |
 
 ### `tags`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `list` | yes | 912 of 954 | 1 of 1 | owner, admin, team manager, project manager, member | [capabilities-sweep-targets-timer-mode-20261214070656640 row 992](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-timer-mode-20261214070656640.json) |
-| `create` | yes | 1,274 of 1,280 | 2 of 2 | owner, admin, team manager, project manager, member | [capabilities-sweep-manager-edit-20261214023458281 row 6](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `get` | yes | 584 of 594 | 1 of 2, not 500/500 | owner, admin, team manager, project manager, member | [capabilities-sweep-manager-edit-20261214023458281 row 231](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `update` | yes | 154 of 154 | 2 of 2 | owner, admin | [capabilities-sweep-manager-edit-20261214023458281 row 232](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `delete` | yes | 1,210 of 1,239 | 2 of 3, not 404 | owner, admin; not team manager, project manager, member | [capabilities-sweep-manager-edit-20261214023458281 row 19](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `list` | yes | 1,143 of 1,164 | 2 of 2 | owner, admin, team manager, project manager, member | [developer-walk-001-20261221210901542 row 147](../spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json) |
+| `create` | yes | 1,367 of 1,371 | 2 of 2 | owner, admin, team manager, project manager, member | [developer-walk-001-20261221210901542 row 10](../spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json) |
+| `get` | yes | 724 of 734 | 1 of 2, not 500/500 | owner, admin, team manager, project manager, member | [developer-walk-001-20261221210901542 row 29](../spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json) |
+| `update` | yes | 185 of 185 | 2 of 2 | owner, admin | [developer-walk-001-20261221210901542 row 277](../spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json) |
+| `delete` | yes | 1,255 of 1,263 | 2 of 3, not 404 | owner, admin | [developer-walk-001-20261221210901542 row 279](../spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json) |
 
 ### `projects`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `list` | yes | 2,141 of 2,316 | 1 of 1 | owner, admin, team manager, project manager, member | [reads-nulls row 10](../spec/evidence/recordings/reads-nulls.json) |
-| `create` | yes | 3,638 of 3,678 | 4 of 4 | owner, team manager, project manager, member; not admin | [capabilities-sweep-reference-reports-20261214002911512 row 6](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-reports-20261214002911512.json) |
-| `createFromTemplate` | yes | 256 of 264 | 1 of 2, not 403/501 | owner, team manager, project manager, member; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 851](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `get` | yes | 9,283 of 9,452 | 2 of 3, not 404 | owner, admin, team manager, project manager, member | [reads-nulls row 9](../spec/evidence/recordings/reads-nulls.json) |
-| `update` | yes | 3,968 of 4,050 | 2 of 2 | owner, admin; not team manager, project manager, member | [reads-nulls row 11](../spec/evidence/recordings/reads-nulls.json) |
-| `delete` | yes | 3,827 of 3,898 | 2 of 2 | owner; not admin, team manager, project manager, member | [webhook-redelivery row 21](../spec/evidence/recordings/webhook-redelivery.json) |
-| `updateEstimate` | yes, reduced reply | 114 of 146 | 2 of 3, not 400/3002 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 764](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `setMembers` | yes, reduced reply | 82 of 85 | 1 of 2, not 400/501 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 858](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `updateMemberships` | yes, reduced reply | 80 of 92 | 2 of 3, not 500/500 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 866](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `updateTemplate` | yes, reduced reply | 585 of 610 | 1 of 3, not 400/501, 400/3002 | owner, team manager, project manager, member; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 849](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `updateUserCostRate` | yes, reduced reply | 82 of 85 | 2 of 3, not 404/501 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 763](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `updateUserHourlyRate` | yes, reduced reply | 83 of 86 | 2 of 3, not 404/501 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 762](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `list` | yes | 2,282 of 2,504 | 1 of 1 | owner, admin, team manager, project manager, member | [developer-walk-001-20261221210901542 row 402](../spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json) |
+| `create` | yes | 3,677 of 3,760 | 4 of 4 | owner, admin, team manager, project manager, member | [developer-walk-001-20261221210901542 row 5](../spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json) |
+| `createFromTemplate` | yes, reduced reply | 258 of 269 | 3 of 3 | owner, team manager, project manager, member; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 851](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `get` | yes | 9,361 of 9,533 | 2 of 3, not 404 | owner, admin, team manager, project manager, member | [directory-user-groups row 61](../spec/evidence/recordings/directory-user-groups.json) |
+| `update` | yes | 4,033 of 4,129 | 2 of 2 | owner, admin; not project manager | [webhook-redelivery row 20](../spec/evidence/recordings/webhook-redelivery.json) |
+| `delete` | yes | 3,884 of 3,934 | 2 of 2 | owner, admin | [webhook-redelivery row 21](../spec/evidence/recordings/webhook-redelivery.json) |
+| `updateEstimate` | yes, reduced reply | 118 of 156 | 3 of 3 | owner; not admin, project manager | [capabilities-sweep-manager-edit-20261214023458281 row 764](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `setMembers` | yes | 88 of 94 | 2 of 2 | owner; not admin | [directory-client-links row 12](../spec/evidence/recordings/directory-client-links.json) |
+| `updateMemberships` | yes, reduced reply | 85 of 101 | 2 of 3, not 500/500 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 866](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `updateTemplate` | yes, reduced reply | 602 of 620 | 3 of 3 | owner, team manager, project manager, member; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 849](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `updateUserCostRate` | yes, reduced reply | 82 of 87 | 2 of 3, not 404/501 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 763](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `updateUserHourlyRate` | yes, reduced reply | 83 of 88 | 2 of 3, not 404/501 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 762](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
 
 ### `tasks`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `list` | yes | 730 of 780 | 1 of 3, not 400, 404 | owner, team manager, project manager, member; not admin | [reads-nulls row 16](../spec/evidence/recordings/reads-nulls.json) |
-| `create` | yes | 1,652 of 1,667 | 2 of 2 | owner, team manager, project manager, member; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 5](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `get` | yes | 797 of 814 | 2 of 2 | owner, admin, team manager, project manager, member | [reads-nulls row 15](../spec/evidence/recordings/reads-nulls.json) |
-| `update` | yes | 734 of 766 | 2 of 3, not 403/403 | owner, admin, team manager, project manager, member | [capabilities-sweep-manager-edit-20261214023458281 row 759](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `delete` | yes, reduced reply | 137 of 150 | 2 of 2 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 761](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `list` | yes | 740 of 894 | 2 of 3, not 404/501 | owner, admin, team manager, project manager, member | [probe-project-lists row 54](../spec/evidence/recordings/probe-project-lists.json) |
+| `create` | yes | 1,721 of 1,730 | 2 of 2 | owner, admin, team manager, project manager, member | [probe-project-writes row 12](../spec/evidence/recordings/probe-project-writes.json) |
+| `get` | yes | 862 of 880 | 2 of 2 | owner, admin, team manager, project manager, member | [probe-project-writes row 13](../spec/evidence/recordings/probe-project-writes.json) |
+| `update` | yes | 802 of 816 | 3 of 4, not 403/403 | owner, admin, team manager, project manager, member | [probe-project-writes row 16](../spec/evidence/recordings/probe-project-writes.json) |
+| `delete` | yes | 156 of 162 | 2 of 2 | owner, admin | [capabilities-sweep-manager-edit-20261214023458281 row 761](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
 | `updateCostRate` | yes | 96 of 96 | 2 of 2 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 758](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
 | `updateBillableRate` | yes | 97 of 97 | 2 of 2 | owner; not admin | [capabilities-sweep-reference-entities-20261214003135378 row 129](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-entities-20261214003135378.json) |
 
@@ -295,13 +246,13 @@ The twin answers these operations as a cassette shows them. The full recorded re
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `listForWorkspace` | yes | 6,795 of 6,958 | none recorded | owner, admin; not team manager, project manager, member | [capabilities-sweep-manager-edit-20261214023458281 row 967](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `createForWorkspace` | yes | 1,179 of 1,191 | 4 of 4 | owner; not admin, team manager, project manager, member | [capabilities-sweep-manager-edit-20261214023458281 row 965](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `updateForWorkspace` | yes, reduced reply | 226 of 231 | 2 of 3, not 500/500 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1807](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `deleteForWorkspace` | yes, no body | 1,154 of 1,160 | 2 of 2 | owner, admin | [capabilities-sweep-manager-edit-20261214023458281 row 980](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `listForProject` | yes, reduced reply | 2,687 of 2,693 | 1 of 1 | owner, team manager, project manager, member; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 973](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `updateForProject` | yes, reduced reply | 770 of 784 | 1 of 2, not 400/501 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 970](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `removeFromProject` | yes | 79 of 83 | 2 of 2 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 974](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `listForWorkspace` | yes | 6,202 of 7,007 | 1 of 1 | owner, admin, team manager, member; not project manager | [directory-custom-fields row 104](../spec/evidence/recordings/directory-custom-fields.json) |
+| `createForWorkspace` | yes | 1,206 of 1,235 | 5 of 6, not 400/4033 | owner, admin | [directory-custom-field-use row 3](../spec/evidence/recordings/directory-custom-field-use.json) |
+| `updateForWorkspace` | yes | 208 of 260 | 2 of 4, not 400/4033, 500/500 | owner, admin | [directory-custom-fields row 116](../spec/evidence/recordings/directory-custom-fields.json) |
+| `deleteForWorkspace` | yes, no body | 1,148 of 1,166 | 2 of 2 | owner, admin | [capabilities-sweep-manager-edit-20261214023458281 row 980](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `listForProject` | yes | 2,493 of 2,713 | 2 of 2 | owner, admin, team manager, project manager, member | [directory-custom-fields row 101](../spec/evidence/recordings/directory-custom-fields.json) |
+| `updateForProject` | yes | 811 of 812 | 2 of 3, not 400/400 | owner, admin | [directory-custom-fields row 81](../spec/evidence/recordings/directory-custom-fields.json) |
+| `removeFromProject` | yes | 87 of 87 | 2 of 2 | owner; not admin | [directory-custom-fields row 106](../spec/evidence/recordings/directory-custom-fields.json) |
 
 ### `templateDeprecated`
 
@@ -310,120 +261,120 @@ The twin answers these operations as a cassette shows them. The full recorded re
 | `getTemplates` | open | 818 of 822 | none recorded | not owner, admin, team manager, project manager, member | — |
 | `createMany` | yes | 237 of 241 | 2 of 2 | owner, team manager, project manager, member; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1641](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
 | `getTemplate` | yes | 236 of 238 | 0 of 1, not 500/500 | owner, team manager, project manager, member; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1642](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `update` | yes | 236 of 236 | 0 of 1, not 500/500 | owner, team manager, project manager, member; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1643](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `delete1` | yes | 235 of 237 | 0 of 1, not 500/500 | owner, team manager, project manager, member; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1644](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `update` | yes | 236 of 236 | 1 of 1 | owner, team manager, project manager, member; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1643](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `delete1` | yes | 235 of 237 | 1 of 1 | owner, team manager, project manager, member; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1644](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
 
 ### `timeEntries`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `create` | yes | 13,009 of 13,040 | 3 of 3 | owner, admin, team manager, project manager, member | [capabilities-sweep-reference-field-checkbox-20261214005736608 row 33](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005736608.json) |
-| `getMultipleTimeEntries` | yes | 1,226 of 1,236 | 2 of 3, not 400 | owner, admin, team manager, project manager, member | [reads-role-admin-nulls row 48](../spec/evidence/recordings/reads-role-admin-nulls.json) |
-| `markInvoiced` | yes, no body | 155 of 155 | 3 of 4, not 400 | owner, admin | [capabilities-sweep-manager-edit-20261214023458281 row 433](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `listInProgress` | yes, reduced reply | 2,171 of 2,188 | 1 of 3, not 400, 400/501 | owner; not admin, team manager, project manager, member | [capabilities-sweep-reference-field-single-20261214004940392 row 107](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-single-20261214004940392.json) |
-| `get` | yes | 7,101 of 7,166 | 2 of 3, not 404 | owner, admin, team manager, project manager, member | [reads-sweep-nulls row 31](../spec/evidence/recordings/reads-sweep-nulls.json) |
-| `update` | yes | 1,882 of 1,951 | 4 of 6, not 403/4005, 404 | owner, admin, team manager, project manager, member | [capabilities-sweep-manager-edit-20261214023458281 row 397](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `delete` | yes, no body | 15,391 of 15,477 | 3 of 5, not 404, 404/501 | owner, admin, team manager, project manager, member | [capabilities-sweep-manager-edit-20261214023458281 row 9](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `listForUser` | yes | 17,073 of 17,321 | 2 of 2 | owner, admin, team manager, project manager, member | [capabilities-sweep-targets-timer-mode-20261214070656640 row 122](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-timer-mode-20261214070656640.json) |
-| `createForUser` | yes | 2,564 of 2,612 | 3 of 4, not 403/1003 | owner, team manager, project manager, member; not admin | [capabilities-sweep-reference-field-checkbox-20261214005736608 row 26](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005736608.json) |
-| `startTimer` | yes, reduced reply | 1,166 of 1,177 | 3 of 5, not 400, 403/1003 | owner, team manager, project manager, member; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 442](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `updateForUser` | yes, reduced reply | 1,958 of 2,019 | 3 of 4, not 404/404 | owner, team manager, project manager, member; not admin | [capabilities-sweep-reference-field-checkbox-20261214005736608 row 414](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005736608.json) |
-| `deleteMany` | yes, reduced reply | 379 of 392 | 1 of 4, not 400, 400/501, 403/1003 | owner, team manager, project manager, member; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 435](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `duplicate` | yes | 542 of 603 | 3 of 4, not 403/1003 | owner, team manager, project manager, member; not admin | [reads-writes-member row 5](../spec/evidence/recordings/reads-writes-member.json) |
+| `create` | yes | 12,798 of 13,236 | 3 of 3 | owner, admin, team manager, project manager, member | [directory-custom-field-use row 39](../spec/evidence/recordings/directory-custom-field-use.json) |
+| `getMultipleTimeEntries` | yes | 1,226 of 1,240 | 2 of 3, not 400 | owner, admin, team manager, project manager, member | [reads-role-admin-nulls row 48](../spec/evidence/recordings/reads-role-admin-nulls.json) |
+| `markInvoiced` | yes, no body | 163 of 163 | 3 of 4, not 400 | owner, admin | [capabilities-sweep-manager-edit-20261214023458281 row 433](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `listInProgress` | yes, reduced reply | 2,172 of 2,192 | 2 of 2 | owner; not admin, team manager, project manager, member | [capabilities-sweep-reference-field-single-20261214004940392 row 107](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-single-20261214004940392.json) |
+| `get` | yes | 6,543 of 7,380 | 2 of 3, not 404 | owner, admin, team manager, project manager, member | [directory-custom-field-use row 40](../spec/evidence/recordings/directory-custom-field-use.json) |
+| `update` | yes | 1,967 of 1,996 | 5 of 6, not 403/4005 | owner, admin, team manager, project manager, member | [developer-walk-001-20261221210901542 row 39](../spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json) |
+| `delete` | yes, no body | 15,498 of 15,532 | 4 of 5, not 404/501 | owner, admin, team manager, project manager, member | [developer-walk-001-20261221210901542 row 116](../spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json) |
+| `listForUser` | yes, reduced reply | 17,220 of 17,870 | 2 of 2 | owner, admin, team manager, project manager, member | [developer-walk-001-20261221210901542 row 2198](../spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json) |
+| `createForUser` | yes | 2,426 of 2,612 | 4 of 4 | owner, team manager, project manager, member; not admin | [capabilities-sweep-reference-field-checkbox-20261214005736608 row 26](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005736608.json) |
+| `startTimer` | yes, reduced reply | 1,175 of 1,177 | 4 of 5, not 403/1003 | owner, team manager, project manager, member; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 442](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `updateForUser` | yes, reduced reply | 1,924 of 2,032 | 4 of 4 | owner, team manager, project manager, member; not admin | [developer-walk-001-20261221210901542 row 321](../spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json) |
+| `deleteMany` | yes, reduced reply | 385 of 396 | 3 of 4, not 403/1003 | owner, team manager, project manager, member; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 435](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `duplicate` | yes | 598 of 610 | 4 of 4 | owner, admin, team manager, project manager, member | [reads-writes-member row 5](../spec/evidence/recordings/reads-writes-member.json) |
 
 ### `invoices`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `list` | open | 104 of 107 | 2 of 2 | not owner, admin | — |
-| `create` | yes | 551 of 558 | 3 of 3 | owner; not admin, team manager, project manager, member | [capabilities-sweep-manager-edit-20261214023458281 row 1258](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `filter` | open | 84 of 92 | 2 of 3, not 400/501 | not owner, admin | — |
-| `get` | yes, reduced reply | 23 of 109 | 2 of 2 | owner; not admin, team manager, project manager, member | [capabilities-finance-20261213053150397 row 81](../spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json) |
-| `update` | yes, reduced reply | 75 of 138 | 2 of 2 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1266](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `delete` | yes, no body | 635 of 637 | 2 of 2 | owner, admin | [capabilities-sweep-manager-edit-20261214023458281 row 1265](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `duplicate` | yes, reduced reply | 79 of 82 | 2 of 2 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1263](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `export` | yes, no body | 75 of 75 | 1 of 1 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1262](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `updateStatus` | yes, no body | 65 of 82 | 2 of 2 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1345](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `list` | yes | 136 of 139 | 2 of 2 | owner; not admin | [money-list-sorts row 14](../spec/evidence/recordings/money-list-sorts.json) |
+| `create` | yes | 185 of 723 | 4 of 4 | owner, admin | [directory-clients row 158](../spec/evidence/recordings/directory-clients.json) |
+| `filter` | yes | 134 of 139 | 3 of 3 | owner, admin | [money-list-sorts row 51](../spec/evidence/recordings/money-list-sorts.json) |
+| `get` | yes | 179 of 226 | 2 of 2 | owner, admin; not team manager, project manager, member | [money-import-ranges row 120](../spec/evidence/recordings/money-import-ranges.json) |
+| `update` | yes | 89 of 165 | 4 of 4 | owner, admin | [money-items row 33](../spec/evidence/recordings/money-items.json) |
+| `delete` | yes, no body | 211 of 824 | 2 of 2 | owner, admin | [input-limits-more row 71](../spec/evidence/recordings/input-limits-more.json) |
+| `duplicate` | yes | 27 of 103 | 2 of 2 | owner, admin | [money-imports row 25](../spec/evidence/recordings/money-imports.json) |
+| `export` | yes, no body | 2 of 77 | 2 of 2 | owner; not admin | [money-invoices row 35](../spec/evidence/recordings/money-invoices.json) |
+| `updateStatus` | yes, no body | 112 of 184 | 2 of 2 | owner, admin | [money-list-sorts row 4](../spec/evidence/recordings/money-list-sorts.json) |
 
 ### `invoiceItems`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `create` | yes, reduced reply | 254 of 266 | 1 of 1 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1268](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `import` | open | 4 of 12 | 1 of 1 | not owner, admin | — |
-| `delete` | yes, reduced reply | 254 of 256 | 2 of 2 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1270](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `create` | yes | 86 of 343 | 4 of 4 | owner; not admin | [money-import-ranges row 118](../spec/evidence/recordings/money-import-ranges.json) |
+| `import` | yes | 75 of 83 | 2 of 2 | owner, admin | [money-import-ranges row 12](../spec/evidence/recordings/money-import-ranges.json) |
+| `delete` | yes | 17 of 269 | 3 of 3 | owner; not admin | [money-imports row 23](../spec/evidence/recordings/money-imports.json) |
 
 ### `invoicePayments`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `list` | open | 903 of 908 | 1 of 1 | not owner, admin | — |
-| `create` | open | 0 of 11 | 2 of 2 | not owner, admin | — |
+| `list` | yes | 22 of 930 | 1 of 1 | owner, admin | [money-payments row 7](../spec/evidence/recordings/money-payments.json) |
+| `create` | yes | 53 of 59 | 3 of 4, not 500/500 | owner; not admin | [money-list-sorts row 13](../spec/evidence/recordings/money-list-sorts.json) |
 | `delete` | open | 0 of 4 | 1 of 1 | not owner | — |
 
 ### `invoiceSettings`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `get` | open | 84 of 102 | 1 of 1 | not owner, admin, team manager, project manager, member | — |
-| `update` | open | 0 of 6 | 1 of 2, not 400/501 | not owner, admin | — |
+| `get` | yes | 98 of 104 | 1 of 1 | owner, admin; not team manager, project manager, member | [money-settings row 0](../spec/evidence/recordings/money-settings.json) |
+| `update` | yes, no body | 1 of 11 | 2 of 2 | owner; not admin | [money-settings row 10](../spec/evidence/recordings/money-settings.json) |
 
 ### `expenses`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `list` | open | 286 of 297 | 2 of 2 | not owner, admin, team manager, project manager, member | — |
-| `create` | yes, reduced reply | 654 of 686 | 2 of 5, not 400/501, 400/4015, 404/501 | owner; not admin, team manager, project manager, member | [capabilities-sweep-manager-edit-20261214023458281 row 1215](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `get` | yes | 1,114 of 1,155 | 2 of 4, not 400/501, 404/501 | owner, admin, team manager, project manager, member | [capabilities-sweep-manager-edit-20261214023458281 row 1216](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `update` | yes, reduced reply | 160 of 179 | 2 of 5, not 400/404, 400/501, 404/501 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1217](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `delete` | yes, no body | 645 of 667 | 2 of 2 | owner, team manager, project manager, member; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1218](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `downloadReceipt` | yes, no body | 120 of 132 | 2 of 2 | owner, team manager; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1402](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `list` | open | 286 of 311 | 3 of 3 | not owner, admin, team manager, project manager, member | — |
+| `create` | yes | 632 of 738 | 5 of 5 | owner; not admin, team manager, project manager, member | [money-expenses row 7](../spec/evidence/recordings/money-expenses.json) |
+| `get` | yes | 1,058 of 1,170 | 3 of 4, not 404/501 | owner, admin, team manager, project manager, member | [money-expenses row 8](../spec/evidence/recordings/money-expenses.json) |
+| `update` | yes | 215 of 216 | 5 of 5 | owner; not admin | [money-expenses row 43](../spec/evidence/recordings/money-expenses.json) |
+| `delete` | yes, no body | 626 of 721 | 2 of 2 | owner, team manager, project manager, member; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1218](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `downloadReceipt` | open | 0 of 132 | 0 of 2, not 403/403, 403/501 | not owner, admin, team manager | — |
 
 ### `expenseCategories`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `list` | yes | 45 of 98 | 2 of 2 | owner, admin, team manager, project manager, member | [reads-role-admin-nulls row 10](../spec/evidence/recordings/reads-role-admin-nulls.json) |
-| `create` | yes | 485 of 500 | 3 of 3 | owner; not admin, team manager, project manager, member | [capabilities-sweep-manager-edit-20261214023458281 row 1189](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `update` | yes, reduced reply | 78 of 93 | 2 of 2 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1190](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `delete` | yes, no body | 450 of 463 | 2 of 2 | owner, admin | [capabilities-sweep-manager-edit-20261214023458281 row 1192](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `archive` | yes, reduced reply | 465 of 473 | 1 of 3, not 400/501, 400/3002 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1191](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `list` | yes | 60 of 111 | 3 of 3 | owner, admin, team manager, project manager, member | [reads-nulls row 32](../spec/evidence/recordings/reads-nulls.json) |
+| `create` | yes | 515 of 517 | 3 of 3 | owner, admin | [money-expenses row 4](../spec/evidence/recordings/money-expenses.json) |
+| `update` | yes | 101 of 101 | 2 of 2 | owner, admin | [reads-writes-admin row 33](../spec/evidence/recordings/reads-writes-admin.json) |
+| `delete` | yes, no body | 471 of 483 | 2 of 2 | owner, admin | [capabilities-sweep-manager-edit-20261214023458281 row 1192](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `archive` | yes | 488 of 494 | 3 of 3 | owner, admin | [money-expenses row 108](../spec/evidence/recordings/money-expenses.json) |
 
 ### `timeOff`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `submit` | open | none compared | 0 of 2, not 400/400, 403/501 | — | — |
+| `submit` | open | 2 of 6 | 1 of 1 | not team manager, project manager, member | — |
 | `changeTimeOffRequestStatus` | open | 0 of 69 | 1 of 1 | not owner, team manager | — |
-| `withdraw` | open | 0 of 278 | 1 of 2, not 400/400 | not owner, team manager, project manager, member | — |
-| `submitForUser` | open | none compared | 2 of 2 | — | — |
-| `list` | yes, reduced reply | 23 of 65 | 2 of 2 | owner, team manager; not admin, project manager, member | [capabilities-access-20261213044300889 row 30](../spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json) |
+| `withdraw` | open | 2 of 280 | 1 of 2, not 400/400 | not owner, team manager, project manager, member | — |
+| `submitForUser` | open | none compared | 1 of 2, not 403/501 | — | — |
+| `list` | yes, reduced reply | 34 of 114 | 2 of 2 | owner; not admin, team manager, project manager, member | [capabilities-access-20261213044014330 row 25](../spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json) |
 
 ### `timeOffPolicies`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
 | `list` | yes | 171 of 604 | 2 of 3, not 403 | owner, admin; not team manager, project manager, member | [developer-timeoff-a-20261219171413209 row 5](../spec/evidence/cassettes/elevation/developer-timeoff-a-20261219171413209.json) |
-| `create` | yes | 338 of 341 | 5 of 5 | owner, admin | [capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658 row 130](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658.json) |
-| `get` | yes | 383 of 495 | 1 of 2, not 404/501 | owner, admin, team manager; not project manager, member | [capabilities-sweep-manager-edit-20261214023458281 row 1461](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `update` | yes | 149 of 149 | 2 of 3, not 400/400 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1466](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `updateStatus` | yes | 323 of 331 | 2 of 4, not 400/3002, 404/501 | owner; not admin | [capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658 row 202](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658.json) |
-| `delete` | yes, no body | 270 of 317 | 2 of 3, not 400/400 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1468](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `create` | yes | 330 of 349 | 5 of 5 | owner; not admin | [probe-reads-by-id row 12](../spec/evidence/recordings/probe-reads-by-id.json) |
+| `get` | yes | 493 of 501 | 2 of 2 | owner, admin, team manager; not project manager, member | [omissions-timeoff-owner row 5](../spec/evidence/recordings/omissions-timeoff-owner.json) |
+| `update` | yes | 77 of 149 | 3 of 3 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1466](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `updateStatus` | yes | 304 of 334 | 4 of 4 | owner; not admin | [capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658 row 202](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658.json) |
+| `delete` | yes, no body | 313 of 320 | 3 of 3 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1468](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
 
 ### `balances`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `listForPolicy` | open | 1 of 6 | 1 of 1 | not owner, admin, team manager, project manager, member | — |
-| `update` | yes, no body | 24 of 24 | 2 of 3, not 404/501 | owner, admin | [capabilities-sweep-new-actions-balances-20261216034932601 row 41](../spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-balances-20261216034932601.json) |
-| `getForUser` | open | 10 of 29 | 2 of 2 | not owner, admin, team manager, project manager, member | — |
+| `listForPolicy` | yes | 3 of 15 | 1 of 1 | owner, admin; not team manager, project manager, member | [reads-role-admin-nulls row 40](../spec/evidence/recordings/reads-role-admin-nulls.json) |
+| `update` | yes, no body | 22 of 24 | 3 of 3 | owner, admin | [developer-timeoff-a-20261219171413209 row 11](../spec/evidence/cassettes/elevation/developer-timeoff-a-20261219171413209.json) |
+| `getForUser` | yes | 17 of 89 | 2 of 2 | owner, admin; not team manager, project manager, member | [reads-r13-admin row 29](../spec/evidence/recordings/reads-r13-admin.json) |
 
 ### `balanceAssignment`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `createBalanceAssignment` | open | 0 of 17 | 4 of 4 | not owner, admin | — |
-| `getBalanceAssignmentsForUserAndPolicy` | open | 394 of 421 | 1 of 1 | not owner, admin, team manager, project manager, member | — |
+| `createBalanceAssignment` | yes, no body | 8 of 8 | 3 of 4, not 403 | owner, admin | [omissions-balances-admin row 4](../spec/evidence/recordings/omissions-balances-admin.json) |
+| `getBalanceAssignmentsForUserAndPolicy` | yes | 338 of 436 | 1 of 1 | owner, admin; not team manager, project manager, member | [omissions-balances-admin row 17](../spec/evidence/recordings/omissions-balances-admin.json) |
 | `updateBalanceAssignment` | open | 0 of 1 | 1 of 1 | not owner | — |
 | `deleteBalanceAssignment` | open | 0 of 4 | 1 of 1 | not owner | — |
 
@@ -431,68 +382,68 @@ The twin answers these operations as a cassette shows them. The full recorded re
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `list` | yes | 415 of 474 | none recorded | owner, admin; not team manager, project manager, member | [omissions-holiday-admin row 7](../spec/evidence/recordings/omissions-holiday-admin.json) |
-| `create` | open | 0 of 17 | 3 of 3 | not owner, admin | — |
-| `listInPeriod` | open | 662 of 708 | 0 of 2, not 400/501, 403/403 | not owner, admin, team manager, project manager, member | — |
-| `update` | open | 0 of 24 | 1 of 4, not 400/501, 404, 500/500 | not owner, admin | — |
-| `delete` | yes, reduced reply | 246 of 258 | 2 of 2 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1551](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `list` | yes | 457 of 477 | none recorded | owner, admin; not team manager, project manager, member | [omissions-holiday-admin row 7](../spec/evidence/recordings/omissions-holiday-admin.json) |
+| `create` | yes | 25 of 32 | 3 of 3 | owner, admin | [reads-writes-admin row 22](../spec/evidence/recordings/reads-writes-admin.json) |
+| `listInPeriod` | yes | 702 of 708 | 0 of 2, not 400/501, 403/403 | owner, admin; not team manager, project manager, member | [lag-people-admin row 163](../spec/evidence/recordings/lag-people-admin.json) |
+| `update` | yes | 9 of 37 | 3 of 3 | owner, admin | [reads-writes-admin row 23](../spec/evidence/recordings/reads-writes-admin.json) |
+| `delete` | yes | 179 of 262 | 2 of 2 | owner, admin | [reads-writes-admin row 51](../spec/evidence/recordings/reads-writes-admin.json) |
 
 ### `scheduling`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `list` | yes, reduced reply | 2,445 of 2,649 | 2 of 3, not 403 | owner; not admin, team manager, project manager, member | [capabilities-sweep-manager-edit-20261214023458281 row 1706](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `listPerProject` | yes, reduced reply | 157 of 160 | 2 of 3, not 403 | owner; not admin, project manager | [developer-scheduling-a-20261219171655400 row 9](../spec/evidence/cassettes/elevation/developer-scheduling-a-20261219171655400.json) |
-| `listOnProject` | open | 486 of 487 | 1 of 3, not 400/501, 403 | not owner, admin, project manager | — |
-| `publish` | yes, no body | 73 of 73 | 4 of 4 | owner, admin | [capabilities-sweep-manager-edit-20261214023458281 row 1782](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `createRecurring` | yes | 261 of 268 | 2 of 3, not 400 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1705](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `updateRecurring` | yes | 68 of 100 | 1 of 2, not 400 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1707](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `deleteRecurring` | yes | 328 of 333 | 1 of 1 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1711](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `changeRecurringPeriod` | yes | 66 of 72 | 1 of 1 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1713](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `getUsersCapacityFiltered` | yes, reduced reply | 9 of 26 | 2 of 2 | owner, team manager, member; not admin, project manager | [capabilities-access-20261213044300889 row 35](../spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json) |
-| `getUserCapacity` | yes, reduced reply | 1 of 26 | 2 of 2 | owner; not admin | [developer-scheduling-a-20261219171655400 row 10](../spec/evidence/cassettes/elevation/developer-scheduling-a-20261219171655400.json) |
-| `copy` | yes | 68 of 68 | 1 of 1 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1709](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `list` | yes | 2,491 of 2,655 | 3 of 4, not 403 | owner, admin, project manager; not team manager, member | [admin-domain-scheduling row 18](../spec/evidence/recordings/admin-domain-scheduling.json) |
+| `listPerProject` | yes | 159 of 162 | 2 of 3, not 403 | owner; not admin, project manager | [admin-domain-scheduling row 21](../spec/evidence/recordings/admin-domain-scheduling.json) |
+| `listOnProject` | yes | 489 of 489 | 2 of 2 | owner; not admin, project manager | [admin-domain-scheduling row 19](../spec/evidence/recordings/admin-domain-scheduling.json) |
+| `publish` | yes, no body | 70 of 73 | 4 of 4 | owner, admin | [capabilities-sweep-manager-edit-20261214023458281 row 1782](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `createRecurring` | yes | 269 of 271 | 4 of 4 | owner; not admin | [admin-domain-scheduling row 6](../spec/evidence/recordings/admin-domain-scheduling.json) |
+| `updateRecurring` | yes | 70 of 105 | 2 of 2 | owner; not admin | [admin-domain-scheduling row 25](../spec/evidence/recordings/admin-domain-scheduling.json) |
+| `deleteRecurring` | yes | 337 of 348 | 1 of 1 | owner; not admin | [admin-domain-series row 3](../spec/evidence/recordings/admin-domain-series.json) |
+| `changeRecurringPeriod` | yes | 73 of 79 | 1 of 1 | owner; not admin | [admin-domain-scheduling row 33](../spec/evidence/recordings/admin-domain-scheduling.json) |
+| `getUsersCapacityFiltered` | yes | 99 of 105 | 2 of 2 | owner, team manager, project manager, member; not admin | [reads-role-project-manager-nulls row 44](../spec/evidence/recordings/reads-role-project-manager-nulls.json) |
+| `getUserCapacity` | yes | 482 of 491 | 3 of 3 | owner; not admin, team manager, project manager, member | [admin-domain-scheduling row 23](../spec/evidence/recordings/admin-domain-scheduling.json) |
+| `copy` | yes | 68 of 68 | 3 of 3 | owner; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 1709](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
 
 ### `schedulingDeprecated`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `getProjectTotals` | open | 154 of 156 | 2 of 2 | not owner, admin, project manager | — |
+| `getProjectTotals` | yes | 156 of 158 | 3 of 3 | owner; not admin, project manager | [admin-domain-scheduling row 22](../spec/evidence/recordings/admin-domain-scheduling.json) |
 
 ### `approvals`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `list` | open | 108 of 656 | 3 of 3 | not owner, admin, team manager | — |
-| `submit` | open | 0 of 14 | 1 of 1 | not owner, admin, team manager, project manager, member | — |
+| `list` | yes, reduced reply | 140 of 607 | 3 of 3 | owner; not admin, team manager | [capabilities-sweep-manager-edit-82-20261216043026323 row 32](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json) |
+| `submit` | open | 2 of 14 | 1 of 1 | not owner, admin, team manager, project manager, member | — |
 | `resubmit` | open | 0 of 6 | 1 of 1 | not owner, admin, team manager, project manager, member | — |
 | `submitForUser` | open | 0 of 3 | 1 of 1 | not owner, admin | — |
 | `resubmitForUser` | open | 0 of 3 | 1 of 1 | not owner, admin | — |
 | `submitForUserWithType` | open | 0 of 4 | 1 of 1 | not owner, admin | — |
 | `submitWithType` | open | 0 of 1 | 1 of 1 | not owner | — |
-| `updateStatus` | open | none compared | none recorded | — | — |
+| `updateStatus` | open | 2 of 2 | 1 of 1 | not owner | — |
 
 ### `reports`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `attendance` | yes, reduced reply | 311 of 325 | 2 of 2 | owner, team manager, project manager, member; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 61](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `detailed` | yes, reduced reply | 2,479 of 2,773 | 3 of 3 | owner, team manager, project manager, member; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 283](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `summary` | yes, reduced reply | 2,503 of 2,600 | 2 of 2 | owner, team manager, project manager, member; not admin | [capabilities-sweep-manager-edit-20261214023458281 row 279](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
-| `weekly` | yes, reduced reply | 2,484 of 2,509 | 2 of 2 | owner, team manager, project manager, member; not admin | [capabilities-sweep-reference-reports-20261214002911512 row 28](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-reports-20261214002911512.json) |
+| `attendance` | yes | 309 of 412 | 4 of 4 | owner, admin, project manager, member; not team manager | [report-surface-attendance-expenses-shared row 111](../spec/evidence/recordings/report-surface-attendance-expenses-shared.json) |
+| `detailed` | yes | 121 of 2,921 | 4 of 4 | owner, team manager, project manager, member; not admin | [reports-measures-subjects-20261213062624362 row 23](../spec/evidence/cassettes/elevation/reports-measures-subjects-20261213062624362.json) |
+| `summary` | yes | 2,689 of 2,720 | 4 of 4 | owner, admin, team manager, project manager, member | [report-surface-edges row 80](../spec/evidence/recordings/report-surface-edges.json) |
+| `weekly` | yes | 1,406 of 2,542 | 3 of 3 | owner, admin, team manager, project manager, member | [report-surface-detailed row 133](../spec/evidence/recordings/report-surface-detailed.json) |
 
 ### `expenseReport`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `generateDetailedReportV1` | open | 0 of 22 | none recorded | not owner, admin, team manager, project manager, member | — |
+| `generateDetailedReportV1` | yes | 8 of 77 | 2 of 2 | owner; not admin, team manager, project manager, member | [report-surface-attendance-expenses-shared row 143](../spec/evidence/recordings/report-surface-attendance-expenses-shared.json) |
 
 ### `sharedReports`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `view` | open | 0 of 6 | 0 of 1, not 404/404 | not owner, member | — |
-| `list` | yes | 34 of 59 | none recorded | owner; not admin, team manager, project manager, member | [reports row 136](../spec/evidence/recordings/reports.json) |
-| `create` | yes | 9 of 12 | 4 of 5, not 400/501 | admin; not owner | [effects-m-gap2 row 7](../spec/evidence/recordings/effects-m-gap2.json) |
-| `update` | open | 4 of 18 | 1 of 2, not 400/400 | not owner, admin | — |
-| `delete` | yes, no body | 254 of 258 | 2 of 2 | owner, admin, team manager, project manager, member | [capabilities-sweep-manager-edit-20261214023458281 row 1595](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
+| `view` | yes | 4 of 6 | 1 of 1 | owner, member | [reports row 137](../spec/evidence/recordings/reports.json) |
+| `list` | yes | 59 of 89 | 2 of 2 | owner, admin, member; not team manager, project manager | [report-surface-attendance-expenses-shared row 187](../spec/evidence/recordings/report-surface-attendance-expenses-shared.json) |
+| `create` | yes | 21 of 23 | 5 of 6, not 403 | owner, admin | [reads-effect-e3-admin row 89](../spec/evidence/recordings/reads-effect-e3-admin.json) |
+| `update` | yes | 32 of 32 | 3 of 3 | owner, admin | [report-surface-attendance-expenses-shared row 218](../spec/evidence/recordings/report-surface-attendance-expenses-shared.json) |
+| `delete` | yes, no body | 263 of 268 | 2 of 2 | owner, admin, team manager, project manager, member | [capabilities-sweep-manager-edit-20261214023458281 row 1595](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
