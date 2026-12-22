@@ -114,6 +114,7 @@ const unanswered = [
     [{ timeOffRequests: [absence({ timeOffPeriod: undefined })] }, "attendance", {}, /needs timeOffPeriod\.period/],
     [{ timeOffRequests: [absence()], holidays: [holiday()] }, "attendance", {}, /two kinds of time off/],
     [{ holidays: [holiday({ occursAnnually: true, datePeriod: { startDate: "2025-12-01", endDate: "2025-12-01" } })] }, "attendance", {}, /yearly holiday/],
+    [{ holidays: [holiday({ datePeriod: undefined })] }, "attendance", {}, /Holiday 0{23}8 needs a datePeriod/],
     [{ timeOffRequests: [absence()] }, "attendance", { attendanceFilter: { groups: ["USER"], hasTimeOff: true } }, /grouped attendance with or without time off/],
     [{ entries: [entry({ type: "TIME_OFF" })] }, "attendance", {}, /type TIME_OFF is recorded in attendance alone, on a day/],
     [{ entries: [entry({ type: "HOLIDAY" }), entry({ id: hex(17) })], holidays: [holiday()] }, "attendance", {}, /type HOLIDAY is recorded in attendance alone/],
