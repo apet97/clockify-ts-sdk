@@ -77,10 +77,6 @@
     "kind": "open",
     "reason": "The twin matches only lists without a recorded field."
   },
-  "expenses.downloadReceipt": {
-    "kind": "open",
-    "reason": "The recorded downloads name an expense that the replay does not add to the twin's workspace, so the twin answers that it does not exist. Let the replay add the expense that a recorded success names."
-  },
   "timeOff.submit": {
     "kind": "open",
     "reason": "No recorded submission can be sent again: each one lost its body or its policy. Record one with both."
