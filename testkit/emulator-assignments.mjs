@@ -1,5 +1,6 @@
 import { isDeepStrictEqual as equal } from "node:util";
 import { sharesSchedule } from "./emulator-controls.mjs";
+import { onWeekdays } from "./emulator-member-profiles.mjs";
 import { inCalendar, membershipState } from "./emulator-people-rules.mjs";
 import { outside, plain, stamp, text, unaccepted } from "./emulator-values.mjs";
 
@@ -176,14 +177,15 @@ function publication(body, ctx) {
  * The list of assignments (live-plan-lists.json rows 22 to 44). `name` finds a part of the name of a project or of a person. The list stands by
  * the name of the person if the request names no column. Of equal rows those that begin in the period come first, and then those that began before it
  * (live-edges-of-a-period.json row 132), also when the order is descending. Both stand by the text of their start and of their end, in which 08:00:00.750Z
- * is before 08:00:00Z, and then as they were made (live-time-forms.json rows 112 to 120). In a long list equal rows change their order with the page size.
+ * is before 08:00:00Z, and then as they were made (live-time-forms.json rows 112 to 120).
  * A role that reads the list because everyone sees all assignments gets no draft (live-settings-all-assignments.json rows 16 and 22).
  */
+const sortKeys = { USER: "userName", PROJECT: "projectName", ID: "id" };
 function assignmentList({ start, end, name = "", "sort-column": column = "USER", "sort-order": order }, state, shared) {
     const from = stamp(start), place = ({ period }) => [period.start < from ? 1 : 0, period.start, period.end].join(" ");
     const rows = state.assignments.filter(row => overlaps(row, { start, end }) && !(shared && row.published === false) && named(row, name, state))
         .sort((a, b) => place(a) < place(b) ? -1 : place(a) > place(b) ? 1 : 0).map(row => listed(row, state));
-    const key = { USER: "userName", PROJECT: "projectName", ID: "id" }[column], turn = order === "DESCENDING" ? -1 : 1;
+    const key = sortKeys[column], turn = order === "DESCENDING" ? -1 : 1;
     return rows.sort((a, b) => turn * alphabetical(a[key], b[key]));
 }
 
@@ -191,10 +193,18 @@ function assignmentList({ start, end, name = "", "sort-column": column = "USER",
  * Prepare an assignment read or write from state. emulator-administration.mjs decides the status of each request: a request that
  * reaches this function names records of the seed, and its caller may see and change them.
  */
-export function assignment({ verb, params, query, body, page }, { state, workspaceId, nextId, role, workspace }) {
+export function assignment({ verb, params, query, body, page, headers }, { state, workspaceId, nextId, role, workspace }) {
     const rows = state.assignments;
     if (fields[verb] && !only(body, fields[verb])) return unaccepted("body", body, fields[verb]);
-    if (verb === "list") return page(assignmentList(query, state, sharesSchedule(role, workspace.workspaceSettings)));
+    if (verb === "list") {
+        const all = assignmentList(query, state, sharesSchedule(role, workspace.workspaceSettings)), shown = page(all), key = sortKeys[query["sort-column"] ?? "USER"];
+        // The last page has the order of the whole list. Before it, equal rows stand in another order on each page (live-assignments-order.json rows 34 to 42).
+        if (headers["Last-Page"] === "false" && shown?.some(row => all.some(other => other !== row && alphabetical(other[key], row[key]) === 0))) {
+            return outside("Before the last page, Clockify gives equal assignments in an order that no recording explains, so its pages can repeat one and leave " +
+                "out another. Sort by ID to get each one once.", "query.sort-column", ["ID"]);
+        }
+        return shown;
+    }
     if (verb === "publish") {
         const drafts = publication(body, { state, workspace });
         return drafts && (() => {
@@ -202,6 +212,8 @@ export function assignment({ verb, params, query, body, page }, { state, workspa
             return null;
         });
     }
+    /** Whether the twin knows the days without work, which each of these rows leaves out unless it includes them. */
+    const datable = (userId, ...included) => included.every(item => item === true) || onWeekdays(userId, { state, workspace }, "An assignment without the days without work is");
     /** Writes the row of each week of a series, or the one row of an assignment that does not repeat. */
     const spread = (row, recurring) => {
         if (!recurring) return [Object.assign(row, { recurring: null })];
@@ -215,7 +227,7 @@ export function assignment({ verb, params, query, body, page }, { state, workspa
     };
     if (verb === "createRecurring") {
         const recurring = recurrence(body.recurringAssignment ?? {});
-        if (recurring === undefined) return undefined;
+        if (recurring === undefined || !datable(body.userId, body.includeNonWorkingDays)) return undefined;
         const project = state.projects.find(row => row.id === body.projectId);
         return () => {
             const row = { id: nextId(), workspaceId, userId: body.userId, projectId: body.projectId, period: span(body),
@@ -244,6 +256,7 @@ export function assignment({ verb, params, query, body, page }, { state, workspa
     if (verb === "updateRecurring") {
         const project = state.projects.find(row => row.id === target.projectId);
         if (body.billable === undefined && !project) return outside("The seed holds no project for this assignment, and the billable flag comes from it.", table);
+        if (!datable(target.userId, body.includeNonWorkingDays)) return undefined;
         return () => {
             const { start } = target.period, move = row => span(body, Date.parse(row.period.start) - Date.parse(start));
             const recurring = chosen.length === 1 && option !== "ALL" ? null : target.recurring && { ...target.recurring,
@@ -261,6 +274,7 @@ export function assignment({ verb, params, query, body, page }, { state, workspa
         if (chosen.length === 1 && target.recurring && option !== "THIS_ONE" && option !== undefined) {
             return outside("No recording copies the last row of a series with " + option + ".", "body.seriesUpdateOption");
         }
+        if (!datable(body.userId, ...chosen.map(row => row.includeNonWorkingDays))) return undefined;
         return () => {
             const from = chosen.toSorted((a, b) => Date.parse(a.period.start) - Date.parse(b.period.start)), several = from.length > 1;
             const recurring = several ? { ...target.recurring, weeks: from.length, occurrences: from.length, until: from.at(-1).period.start, seriesId: nextId() } : null;
@@ -278,6 +292,7 @@ export function assignment({ verb, params, query, body, page }, { state, workspa
         const undated = Object.entries({ start, end }).find(([, value]) => value !== undefined && !isTime(value));
         if (undated) return outside("The " + undated[0] + " of this request is recorded only as a time with seconds and with Z or an offset.", "body." + undated[0]);
         const first = series.toSorted((a, b) => Date.parse(a.period.start) - Date.parse(b.period.start))[0];
+        if (!datable(first.userId, first.includeNonWorkingDays)) return undefined;
         return () => {
             for (const row of series) if (row !== first) rows.splice(rows.indexOf(row), 1);
             return spread(first, recurring && { ...recurring, seriesId: nextId() });

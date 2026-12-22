@@ -48,6 +48,11 @@ export const KNOWN_PAGINATED_METHODS = [
     { resource: "users", method: "list" },
 ] as const;
 
+/**
+ * Every item of a list, page by page. The request is sent as given. For `scheduling.list` set `"sort-column": "ID"` in it: without that sort
+ * Clockify gives equal rows in another order on each page, so a walk can repeat one assignment and leave out another
+ * (spec/evidence/recordings/live-assignments-order.json rows 39 to 42).
+ */
 export async function* iterAll<TRequest, TItem>(
     fetcher: PageFetcher<TRequest, TItem>,
     baseRequest: Omit<TRequest, "page" | "page-size">,

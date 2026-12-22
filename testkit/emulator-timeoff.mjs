@@ -6,11 +6,11 @@ import { createHash } from "node:crypto";
 import { entriesOfApproval, entriesOfRejection } from "./emulator-automatic-entries.mjs";
 import { administers, holdsRole, namedOwner } from "./emulator-controls.mjs";
 import { dated, datesBetween, holidaysOf } from "./emulator-holidays.mjs";
-import { workingTime, workweek } from "./emulator-member-profiles.mjs";
+import { onWeekdays, workingTime } from "./emulator-member-profiles.mjs";
 import { activePeople, actsFor, assigned, byName, day, denied, inCalendar, inSetOrder, limitOrRole, listedInSetOrder, manages, membershipState, noSuchDay, objectId, onlyQuery,
-    pageRefusals, refusal, success, unless, withoutText } from "./emulator-people-rules.mjs";
+    pageRefusals, refusal, refusedId, success, unless, withoutText } from "./emulator-people-rules.mjs";
 import { localDate, localTime } from "./emulator-report-entries.mjs";
-import { find, instant, nameTaken, outside, plain, stamp, text, unaccepted } from "./emulator-values.mjs";
+import { find, instant, malformedId, nameTaken, outside, plain, stamp, text, unaccepted } from "./emulator-values.mjs";
 import { wallClockInstant } from "./report-rows.mjs";
 
 const units = ["DAYS", "HOURS"];
@@ -301,10 +301,7 @@ function submit({ params, body }, ctx) {
         if (forUser && administers(role)) return unless([!policy && noPolicy(params.policyId), !user && refusal(404, 501, `USER with ID '${target}' not found`)], "path");
         return role === "project_manager" || !itself ? outside("An unknown policy in this request is not recorded for this role.", "path.policyId") : denied;
     }
-    const { workingDays = workweek } = find(state.memberProfiles, target) ?? {};
-    if (workingDays.length !== workweek.length || !workweek.every(name => workingDays.includes(name))) {
-        return outside("Time off is recorded only for a user who works from Monday to Friday.", "seed.memberProfiles");
-    }
+    if (!onWeekdays(target, ctx, "Time off is")) return;
     if (body.note !== undefined && body.note !== null && typeof body.note !== "string") return outside("The note of a request is recorded only as text.", "body.note");
     if (!dated(state)) return;
     const active = activePeople([target], ctx, "path.userId"), ending = expires(policy);
@@ -348,12 +345,12 @@ const createdOnly = ["policyName", "timeUnit", "userName", "userEmail", "userTim
 const changedReply = record => Object.fromEntries(Object.entries(record).filter(([key]) => !createdOnly.includes(key)));
 
 const requestOf = ({ requestId, policyId }, state) => state.timeOffRequests.find(row => row.id === requestId && row.policyId === policyId);
-const noRequestId = refusal(400, 501, "state should be: hexString has 24 characters");
 
 /** A withdrawal deletes the request (live-time-off.json rows 116 to 141). */
 function withdraw({ params }, ctx) {
     const { state, role, userId, now } = ctx;
-    if (!objectId(params.requestId)) return noRequestId;
+    const malformed = malformedId(params.requestId, "path.requestId");
+    if (malformed) return refusedId(malformed); // Row 141.
     // An ID that names no request, one of another policy or one that is withdrawn already.
     const record = requestOf(params, state), status = record?.status?.statusType;
     if (!record) return denied;
@@ -400,7 +397,8 @@ function changeStatus({ params, body }, ctx) {
     if (!approve && body.status !== "REJECTED") {
         return notOneOf(["APPROVED", "REJECTED"]);
     }
-    if (!objectId(params.requestId)) return administers(role) ? noRequestId : outside("A malformed ID in this request is recorded only for the owner.", "path.requestId");
+    const malformed = malformedId(params.requestId, "path.requestId");
+    if (malformed) return administers(role) ? refusedId(malformed) : outside("A malformed ID in this request is recorded only for the owner.", "path.requestId");
     if (body.note !== undefined && body.note !== null && typeof body.note !== "string") return outside("The note of a decision is recorded only as text.", "body.note");
     const record = requestOf(params, state), status = record?.status?.statusType;
     if (!record) return denied;

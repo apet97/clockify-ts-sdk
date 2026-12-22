@@ -223,7 +223,9 @@ Measured on 2026-12-20 with the owner's API key ([recording](../spec/evidence/re
 | Entries | An end before the start and an entry over 999 hours are refused. Zero length, over 24 hours, across midnight, overlapping and future entries are accepted. |
 | Bulk | An empty ID list is refused. 1000 unknown IDs are checked one by one. 500 IDs in a bulk delete's query get an HTML 400. |
 
-- Names are trimmed. A blank name is `... is required`.
+- Names are trimmed. An empty or a blank one is refused with `... is required`, for a holiday with `must not be blank`
+  and for a task with the message about its length. For a project, a custom field and the currency of a new invoice, the
+  same request gets either of two messages, that it is missing or that it is too short (`live-empty-names.json`).
 - A name with `<`, other characters and then `>`, such as `a<b>`, is refused with 400 in each of these records and
   in a user group, on create and update. `a<b`, `a>b` and `a<>b` are stored (`live-renamed-tags.json`).
 - A duplicate (also padded or archived) of a tag, client, project, task, custom field, category or policy is refused.

@@ -1,6 +1,7 @@
 import { ADDON_SCOPE_CASSETTE } from "./addon-scope-cassette.js";
 import type { AddonScope } from "./addon-scopes.js";
 import { inputLimitProblems } from "./input-limits.js";
+import { formBesideNull } from "./internal/form-beside-null.js";
 import { isRecord } from "./internal/is-record.js";
 import type { ClockifyService } from "./internal/routing.js";
 import { OPERATION_ROWS, type OPERATION_NAMES } from "./operations-data.js";
@@ -206,7 +207,8 @@ function limitProblem(schema: OperationSchema, value: unknown): string | undefin
     return undefined;
 }
 
-function problemsIn(schema: OperationSchema, value: unknown, at: string): string[] {
+function problemsIn(field: OperationSchema, value: unknown, at: string): string[] {
+    const schema = value === null ? field : formBesideNull(field);
     if (schema.format === "binary")
         return value instanceof Blob || value instanceof Uint8Array ? [] : [`${at} must be a file (a Blob or bytes)`];
     if (schema.anyOf !== undefined && !schema.anyOf.some((form) => problemsIn(form, value, at).length === 0))

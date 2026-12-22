@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {compact,table,citationFindings,checkRoleMatrix,normalPath,recordingState,renderTwin,stateApplies,stateOf,decide,gateOf,PLANNING,ROLES} from "./role-matrix.mjs";
+import {compact,table,citationFindings,checkRoleMatrix,normalPath,recordingState,renderTwin,stateApplies,stateOf,decide,gateOf,PLANNING,ROLES,renderDocs} from "./role-matrix.mjs";
 import {measuredRoleAnswer,roleOperationId} from "../../testkit/emulator-roles.generated.mjs";
 
 const official=JSON.parse(readFileSync(new URL("../../spec/official/clockify.official.2026-12-18.openapi.json",import.meta.url),"utf8"));
@@ -173,6 +173,13 @@ test("a disabled feature refuses every role with 403 code 501 on reads; a write 
         assert.equal(row.decision,"unknown");
         assert.deepEqual(row.answers.map(a=>[a.status,a.code,a.gate]),[[400,501,"not-reached"]]);
     }
+});
+
+test("the page says that a hidden rate is a null, which the owner too gets for a cost rate that is not set", () => {
+    const {role,status,response:[project]}=JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-outside-projects.json",import.meta.url),"utf8")).rows[97];
+    assert.deepEqual([role,status,project.costRate],["owner",200,null]);
+    const page=renderDocs(table());
+    assert.match(page.slice(0,page.indexOf("## Setting states")),/`hidden` with null\. The owner too gets null for a cost rate that nobody has set/);
 });
 
 test("members see hourlyRate only when onlyAdminsSeeBillableRates is false", () => {

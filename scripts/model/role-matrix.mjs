@@ -610,7 +610,9 @@ export function renderDocs(t) {
         "| `unproven` | No recording shows the cause, or whose record it was. |",
         "",
         "A refusal is HTTP 401 or 403; `[code N]` gives a body code other than 501 or the status. A note such as",
-        "`hourlyRate hidden` says that the accepted reply had no value in that field. Owner and admin behave the same, except that an admin cannot deactivate",
+        "`hourlyRate hidden` is about the accepted reply: a rate is `visible` with a value and",
+        "`hidden` with null. The owner too gets null for a cost rate that nobody has set, so `hidden` alone does not show that a role may not see",
+        "it. Owner and admin behave the same, except that an admin cannot deactivate",
         "other admins or the owner (owner-stated). Where only one of the two was measured, its answer stands for the other, marked",
         "`(owner-stated)`. Nothing is filled for `"+OWNER_ADMIN_EXCEPTIONS.map(sdkCall).join("` or `")+"`. "+
         (t.ownerStated.conflicts.length?`${t.ownerStated.conflicts.length} measured cells contradict the rule: `+

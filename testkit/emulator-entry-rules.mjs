@@ -3,7 +3,7 @@
 // write-errors*.json); a rule from elsewhere names its file.
 import { listInstant } from "./emulator-admission.mjs";
 import { inApprovedWeek, isApproved } from "./emulator-approval-records.mjs";
-import { administers, assignedTask, holdsRole, rosterAssignment } from "./emulator-controls.mjs";
+import { administers, assignedTask, coversPerson, holdsRole, roleForGroup, rosterAssignment } from "./emulator-controls.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { boundRefusal } from "./emulator-entry-list.mjs";
 import { moment } from "./emulator-money.mjs";
@@ -150,12 +150,12 @@ function badUser(id, { state, role }, recorded) {
  * Whether a manager with canManagerEditUsersTime may write this user's entries. An answer 403 is recorded only for a user
  * that the manager does not manage (capabilities-sweep-manager-edit-20261214023458281.json#rows/2110). A roster that does
  * not name the managed users counts as one that holds the user, as in rows 400 and 402 there. Undefined when the scope
- * speaks of another user, or the roster names a group.
+ * speaks of another user, or the user is in a group that the roster names.
  */
 function manages(target, { state, userId, scope }) {
     if (typeof scope?.managedUser === "boolean") return scope.userId === target ? scope.managedUser : undefined;
-    const entities = find(state.users, userId)?.roles?.find(binding => binding.role === "TEAM_MANAGER")?.entities ?? [{ id: target }];
-    if (entities.every(item => (item?.type ?? item?.entityType ?? "USER") === "USER")) return entities.some(item => item?.id === target);
+    const entities = find(state.users, userId)?.roles?.find(binding => binding.role === "TEAM_MANAGER")?.entities;
+    return !entities || coversPerson(entities, target, state.groups);
 }
 
 /**
@@ -178,7 +178,8 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
     // Without canManagerEditUsersTime no manager writes another user's entry; a project manager and a member never do.
     const edits = person => elevated || person === userId ||
         (teamManager && settings.canManagerEditUsersTime !== false && manages(person, ctx) !== false);
-    const foreign = !edits(target);
+    const foreign = !edits(target), writes = !/^(?:get|list)/.test(verb);
+    if (writes && teamManager && !foreign && ctx.scope?.managedUser === undefined && target !== userId && manages(target, ctx) === undefined) return unseen(...roleForGroup);
     // A member who sees only its own entries is told neither what another list has nor that an entry does not exist (live-settings-entries.json).
     const hidden = role === "member" && settings.onlyAdminsSeeAllTimeEntries === true, recordedId = id => /^[0-9a-f]{24}$/.test(id);
     const keeps = row => foreign || (!elevated && automatic(row) && row.userId === userId) ? denied : holdsAutomatic([row.id], ctx);

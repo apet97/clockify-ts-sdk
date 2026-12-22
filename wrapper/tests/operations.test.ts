@@ -255,7 +255,7 @@ describe("operationInputProblems", () => {
             problems("webhooks.searchLogs", { workspaceId: "w", path: { webhookId: "h" }, body: { sortByNewest } });
         expect(logs(null)).toEqual([]);
         expect(logs(true)).toEqual([]);
-        expect(logs("yes")).toEqual(["body.sortByNewest has none of the accepted forms"]);
+        expect(logs("yes")).toEqual(["body.sortByNewest must be boolean"]);
         const field = { workspaceId: "w", path: { userId: "u", customFieldId: "f" } };
         expect(problems("users.updateUserCustomFieldValue", { ...field, body: { value: null } })).toEqual([]);
         expect(problems("tags.create", { workspaceId: "w", body: { name: null } })).toEqual(["body.name must be string"]);
@@ -328,6 +328,36 @@ describe("operationInputProblems", () => {
         for (const { status, request, response } of rows.slice(59, 61)) {
             expect([status, response.message]).toEqual([400, expect.stringContaining("'timeUnit'")]);
             expect(problems("timeOffPolicies.create", { workspaceId: "w", body: request.body } as OperationInput)).toEqual(["body.timeUnit is missing"]);
+        }
+    });
+
+    it("says what is wrong with the value of a field that can also be null", () => {
+        const holiday = (automaticTimeEntryCreation: unknown) => problems("holidays.create", { workspaceId: "w",
+            body: { name: "Day", datePeriod: { startDate: "2026-01-01", endDate: "2026-01-01" }, automaticTimeEntryCreation } } as OperationInput);
+        expect(holiday({ enabled: true })).toEqual(["body.automaticTimeEntryCreation.defaultEntities is missing"]);
+        expect(holiday(null)).toEqual([]);
+        expect(problems("projects.update", { workspaceId: "w", path: { projectId: "p" }, body: { clientId: 7 } })).toEqual(["body.clientId must be string"]);
+    });
+
+    it("takes null where Clockify accepted a recorded request with null", () => {
+        // Recorded requests with a null that the official document does not allow. scripts/spec/sdk-document.test.mjs has all fields. Two rows are
+        // not here, because the SDK refuses another part of them: a budget with a fraction of a cent, and a client whose email the recorder hid.
+        const accepted: Record<string, number[]> = {
+            "live-holiday-parts": [2, 5, 7, 10], "live-time-off-entries": [22], "live-project-details": [13],
+            "probe-project-lists": [64, 65, 66], "report-surface-detailed": [90], "live-empty-report-filters": [64, 65], "directory-clients": [90],
+            "live-project-writes": [175], "live-plan-lists": [144], "live-tag-null": [11, 15],
+            "live-rates-after-updates": [74],
+        };
+        type Row = { operationId: string; status: number; request: { body: object } };
+        const hasNull = (value: unknown): boolean => value === null || (typeof value === "object" && Object.values(value).some(hasNull));
+        for (const [name, indexes] of Object.entries(accepted)) {
+            const { rows } = JSON.parse(readFileSync(new URL(`../../spec/evidence/recordings/${name}.json`, import.meta.url), "utf8")) as { rows: Row[] };
+            for (const index of indexes) {
+                const { operationId, status, request: { body } } = rows[index]!, operation = all.find((item) => item.operationId === operationId)!;
+                const path = Object.fromEntries((operation.input.properties?.path?.required ?? []).map((key) => [key, "x"]));
+                expect([Math.floor(status / 100), hasNull(body)], `${name} ${index}`).toEqual([2, true]);
+                expect(operationInputProblems(operation, { workspaceId: "w", path, body } as OperationInput), `${name} ${index}`).toEqual([]);
+            }
         }
     });
 

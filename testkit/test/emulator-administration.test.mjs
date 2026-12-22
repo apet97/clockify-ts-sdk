@@ -129,11 +129,18 @@ const withoutDropped = ({ dropped, response, ...row }) => {
 for (const name of ["live-assignment-filters", "live-assignments-order", "live-capacity", "live-edges-of-a-period", "live-list-pages", "live-missing-fields", "live-plan-order", "live-plan-lists", "live-schedule-days",
     "live-settings-all-assignments"]) {
     test("the schedule follows the recorded session " + name, async () => {
-        // Clockify has no order for equal assignments on a page that is shorter than the list, unless the request sorts by ID (live-assignments-order.json).
-        const { e, ids } = staffed(name), other = /^(managers|field|project-fields|invoice|payment|payments|tag|updated|deleted)\b|^list\.pages-of-[23]\.(?!by-id)/;
+        const { e, ids } = staffed(name), other = /^(managers|field|project-fields|invoice|payment|payments|tag|updated|deleted)\b/;
+        // Before the last page, equal assignments stand in another order on each page, unless the request sorts by ID.
+        const unsettled = row => /^list\.pages-of-[23]\.(?!by-id)/.test(row.case) && row.headers["last-page"] === "false";
         // The recording holds a letter that is in the name of one person only. Its replacement here has the same place in the name that the recording gives that person.
         const rows = recording(name).filter(row => !other.test(row.case)).map(withoutDropped).map(row => JSON.parse(JSON.stringify(row).replace(/"(name|search)":"u"/, '"$1":"n 01"').replace('"name":"U"', '"name":"N 01"')));
-        await replay(e, name, { ids, rows, compare: listLength });
+        await replay(e, name, { ids, rows: rows.filter(row => !unsettled(row)), compare: listLength });
+        const pages = rows.filter(unsettled);
+        assert.equal(pages.length, name === "live-assignments-order" ? 12 : 0);
+        for (const { request: { query } } of pages) {
+            const { status, data } = await send(e, schedule(e) + "all?" + new URLSearchParams(query));
+            assert.deepEqual([status, data.parameter], [501, "query.sort-column"], JSON.stringify(query));
+        }
     });
 }
 

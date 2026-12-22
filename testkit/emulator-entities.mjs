@@ -5,7 +5,7 @@
 // open the team page (capabilities-sweep-member-team-off-*.json).
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
 import { administers, holdsRole } from "./emulator-controls.mjs";
-import { find, nameTaken, outside, plain, unseen } from "./emulator-values.mjs";
+import { find, malformedId, nameTaken, outside, plain, unseen } from "./emulator-values.mjs";
 
 const flag = "java.lang.Boolean";
 // `successes` names the row of each operation's first recorded success in `recording`. The request log cites it. `filters` names the
@@ -159,7 +159,8 @@ function memberRefusal(verb, { userId }, body, { seed, role, workspaceId }, grou
     if (!group) return refused("User group doesn't belong to Workspace");
     if (verb === "removeMember") return find(seed.users, userId) ? undefined : refused(`USER with ID '${userId}' not found`, 501, 404);
     if (body.userId === undefined) return refused("Some users do not belong to workspace with id " + workspaceId);
-    if (!/^[0-9a-f]{24}$/i.test(body.userId)) return refused("state should be: hexString has 24 characters");
+    const malformed = malformedId(body.userId, "body.userId");
+    if (malformed) return malformed.message ? refused(malformed.message) : malformed;
     return find(seed.users, body.userId) ? undefined : refused("User doesn't belong to Workspace");
 }
 

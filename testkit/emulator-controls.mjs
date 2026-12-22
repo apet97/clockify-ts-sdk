@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
+import { outside } from "./emulator-values.mjs";
 import { fieldInstant } from "./entry-shapes.mjs";
 
 const backdatedOffsetMs = 65_000;
@@ -25,6 +26,16 @@ export function managesProject({ role, users, userId }, projectId) {
     const entities = users?.find(user => user.id === userId)?.roles?.find(held => held?.role === "PROJECT_MANAGER")?.entities;
     if (!Array.isArray(entities) || entities.some(item => !item?.id || (item.type ?? item.entityType ?? "PROJECT") !== "PROJECT")) return undefined;
     return projectId === undefined ? entities.length > 0 : entities.some(item => item.id === projectId);
+}
+
+/** Why the twin has no answer about the people of a group for which somebody is team manager. Clockify gives such a role (reads-effect-e1-admin.json row 38). */
+export const roleForGroup = ["No recording shows what a team manager with a role for a user group may do for the people of the group.", "seed.users"];
+/** Whether the entities of a TEAM_MANAGER role cover the person. Undefined, with the reason, for a person in a user group that the role names. */
+export function coversPerson(entities, personId, groups) {
+    if (entities.some(item => item?.id === personId)) return true;
+    const named = entities.filter(item => (item?.source?.type ?? item?.type ?? item?.entityType ?? "USER") !== "USER");
+    if (named.every(({ id }) => groups?.find(group => group.id === id)?.userIds?.includes(personId) === false)) return false;
+    return outside(...roleForGroup);
 }
 
 /**
