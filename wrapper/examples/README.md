@@ -52,6 +52,7 @@ An example that calls Clockify exits with a message if a variable is missing.
 | [`list-all-projects.ts`](./list-all-projects.ts) | `iterAll`, `client.projects.list` | Reads every page of projects. The SDK stops on the `Last-Page` header. |
 | [`operation-catalog.ts`](./operation-catalog.ts) | `searchOperations`, `operationInputProblems`, `callOperation` | Finds an operation by words, checks the input against its schema and calls it by name. Runs against a mock. |
 | [`nightly-export.ts`](./nightly-export.ts) | `resolvePeriod`, `detailedFilter`, `detailedEntries` | Writes each entry of yesterday's detailed report as NDJSON. Runs against a mock. |
+| [`per-request-overrides.ts`](./per-request-overrides.ts) | `requestOptions` (timeout, maxRetries, abortSignal, headers) | A short timeout, no retries for one call, cancellation and one extra header. |
 
 ### Write to the workspace
 
@@ -60,10 +61,7 @@ An example that calls Clockify exits with a message if a variable is missing.
 | [`log-time-entry.ts`](./log-time-entry.ts) | `client.timeEntries.*` | Creates a 1-minute time entry with a timestamp slug, then deletes it. |
 | [`create-project.ts`](./create-project.ts) | `client.projects.*` | Creates a project, archives it, then deletes it. |
 | [`upload-image.ts`](./upload-image.ts) | `client.files.uploadImage` | Uploads a 1-byte image to exercise the multipart format. |
-| [`per-request-overrides.ts`](./per-request-overrides.ts) | `requestOptions` (timeout, maxRetries, abortSignal, headers) | A short timeout, no retries for one call, cancellation and one extra header. |
-| [`idempotency.ts`](./idempotency.ts) | `Idempotency-Key` header + `ConflictError` | The `Idempotency-Key` pattern. Clockify does not honor the header today. |
 | [`bulk-archive.ts`](./bulk-archive.ts) | `iterAll` + bounded parallelism + `promoteApiError` | Archives stale projects with concurrency 4 and isolates the error of each item. Dry run unless you pass `--apply`. |
-| [`pass-idempotency-key.ts`](./pass-idempotency-key.ts) | `RequestOptions.headers` | Sets an `Idempotency-Key` header on one write. |
 | [`start-stop-timer.ts`](./start-stop-timer.ts) | `client.timeEntries.create/delete`, `stopRunningEntry` | Starts a timer, stops it with `stopRunningEntry` from `/timer`, then deletes it. |
 | [`safe-update.ts`](./safe-update.ts) | `projectUpdate`, `UnsafeUpdateError` | Changes one field of a project on a route that replaces the record. Runs against a mock. |
-| [`bulk-import.ts`](./bulk-import.ts) | `iterAll`, `classifyWriteOutcome` | Imports NDJSON time entries and skips those already there, so you can run it again after a failure. Runs against a mock. Writes only with `--apply`. |
+| [`bulk-import.ts`](./bulk-import.ts) | `entryListBounds`, `iterAll`, `classifyWriteOutcome` | Imports NDJSON time entries. It reads the existing entries first and skips them, so you can run it again after a failure. Runs against a mock. Writes only with `--apply`. |

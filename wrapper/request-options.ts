@@ -18,6 +18,7 @@ export function withHeaders(headers: ClockifyRequestHeaders): ClockifyRequestOpt
     return { headers: stringified };
 }
 
+/** Sends `Idempotency-Key`. Clockify ignores it, so it does not prevent a second record. Use it for a proxy that deduplicates. */
 export function withIdempotencyKey(key: string): ClockifyRequestOptions {
     const trimmed = key.trim();
     if (!trimmed) {

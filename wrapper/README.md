@@ -1046,9 +1046,14 @@ The factory still wraps your `fetch` with `composedFetch`. If your proxy adds `U
 
 ## Idempotency keys
 
-The Clockify server ignores `Idempotency-Key`. The SDK sends it unchanged when you set it, for proxies that deduplicate:
-`client.tags.create(request, { headers: { "Idempotency-Key": randomUUID() } })`. See
-[`pass-idempotency-key.ts`](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/examples/pass-idempotency-key.ts).
+Clockify ignores `Idempotency-Key`, so the header does not prevent a second record. To run a job again, read the existing
+records and skip them, as
+[`bulk-import.ts`](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/examples/bulk-import.ts) does for time
+entries. `ensureTag`, `ensureProject` and `ensureClient` do it by name. `ws.apply` with a journal continues a
+[plan](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/plan.md) after a stop.
+
+The SDK sends the header unchanged when you set it, for a proxy that deduplicates:
+`client.tags.create(request, withIdempotencyKey(randomUUID()))`.
 
 ## ESM, CommonJS and response headers
 

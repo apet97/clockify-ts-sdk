@@ -56,7 +56,7 @@ SDK scripts are in `wrapper/examples/`. For webhooks, exports, bulk imports and 
 | **Any operation**: find it and call it | `operation-catalog.ts` | `clk115 operations list/show/call` | `clockify_operation_guide` | Read the schema and the effect first. |
 | **Safe update**: change one field | `safe-update.ts` | `clk115 projects update <id>` | `clockify_projects_update` | An incomplete read sends nothing. |
 | **Bulk**: import and export | `bulk-import.ts`, `nightly-export.ts` | `clk115 batch`, `clk115 reports detailed --output csv` | `clockify_reports_detailed` | Every row is checked before the first request. An unknown outcome stops the batch. |
-| **Retries and idempotency** | `retry-custom.ts`, `idempotency.ts`, `pass-idempotency-key.ts` | check the receipt, then retry in the shell | recovery hints | Creates are never retried on their own. |
+| **Retries, and a second run without duplicates** | `retry-custom.ts`; `bulk-import.ts` reads the existing entries and skips them | check the receipt, then retry in the shell | recovery hints | Creates are never retried on their own. Clockify ignores `Idempotency-Key`. |
 | **Observability** | `structured-logging.ts`, `middleware-datadog.ts` | `--output ndjson`, exit codes | `structuredContent`, `changed`, `warnings`, `next`, `recovery` | Keep the request id and the stable error code. |
 | **Errors** | `typed-errors.ts`, `handle-rate-limit.ts`, `handle-abort.ts` | `--json` errors with `code`, `recovery` and `retryable` | error envelopes with `error.code` and `recovery` | Use the recovery hint before you try anything else. |
 | **Demo**: seed, then clean up | `bulk-archive.ts` | create and delete commands | `clockify_demo_seed`, `clockify_demo_cleanup` | Sandbox only. The cleanup receipt is the proof. |

@@ -35,9 +35,6 @@ try {
     clearTimeout(timer);
 }
 
-const idempotencyKey = randomUUID();
-await client.tags.create(
-    { workspaceId, name: `example-${idempotencyKey.slice(0, 8)}` },
-    { headers: { "Idempotency-Key": idempotencyKey } },
-);
-console.log(`(4) tags.create sent with Idempotency-Key: ${idempotencyKey}`);
+const requestId = randomUUID();
+await client.tags.list({ workspaceId }, { headers: { "X-Request-Id": requestId } });
+console.log(`(4) tags.list sent with X-Request-Id: ${requestId}`);
