@@ -217,13 +217,14 @@ function ownRecord(table, record, twin, known) {
  * Bind the IDs of a row that no earlier create bound, from what earlier rows showed (seen, and `caller` for the user
  * who sends the row) or the probe named as missing (absent). Returns how each was bound.
  */
-// The answer to a role grant shows no more of the project or the group than its ID, a new entry no more of its project, and the answer to the write of a
-// person's value shows of the field its name and its type. The success says that the record was there before the recording began, so the replay takes a
-// plain one for it.
+// The answer to a role grant shows no more of the project or the group than its ID, a new or changed entry no more of its project, and the answer to the
+// write of a person's value shows of the field its name and its type. The success says that the record was there before the recording began, so the replay
+// takes a plain one for it.
 const plainProject = { name: "Local project", public: true, archived: false, template: false, memberships: [] };
 const plainRecords = {
     "users.giveRole": { projects: plainProject, groups: { name: "Local group", userIds: [], teamManagers: [] } },
     "timeEntries.create": { projects: plainProject },
+    "timeEntries.startTimer": { projects: plainProject },
     "users.updateUserCustomFieldValue": { customFields: { name: "Local field", type: "TXT", entityType: "USER", status: "VISIBLE", required: false,
         onlyAdminCanEdit: false, description: null, placeholder: null, allowedValues: [], workspaceDefaultValue: null, projectDefaultValues: [] } },
 };
@@ -248,6 +249,8 @@ function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
         if (currency) known.set(record.currencyId, currency.id);
         const seed = fresh("5eed"); // A record can name itself, such as an entry in its custom fields. Clockify shows no workspace of a task.
         const local = { ...translate(structuredClone(record), new Map([...known, [id, seed]])), id: seed, ...(table !== "tasks" && { workspaceId }) };
+        // A probe that kept a few fields of an entry left out its person, and the request that writes the entry names this person.
+        if (table === "entries") local.userId ??= known.get(route.params.userId);
         const own = ownRecord(table, local, twin, known);
         if (own) return keep(own.id, "created");
         twin.state[table].push(local);
@@ -317,7 +320,7 @@ const zonesOf = ({ rows, context = {} }) => context.timeZones ?? Object.fromEntr
 function callersOf(file, { producer, rows, context = {} }) {
     const named = context.callers ?? namedCallers[file.split("/").at(-1)];
     if (named) return named;
-    const alone = /scripts\/live\/(?:repeat|input-limits|update-omission)[\w-]*\.mjs/.test(producer), ofRole = context.role?.replaceAll("-", "_") ?? "owner";
+    const alone = /scripts\/live\/(?:repeat|input-limits|update-omission)[\w-]*\.mjs|\/raw-gap\d\//.test(producer), ofRole = context.role?.replaceAll("-", "_") ?? "owner";
     const makers = new Map(rows.filter(ownEntry).map(row => [row.response?.id, roleOf(row, context)]));
     const own = rows.filter(({ status }) => status < 300).flatMap(row => {
         const { path = "", query, body } = row.request ?? {}, role = roleOf(row, context);

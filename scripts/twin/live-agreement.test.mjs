@@ -188,6 +188,13 @@ test("the replay seeds a task, an entry and a client as Clockify shows them, sen
     assert.deepEqual(rows.filter(({ recording, index }) => places[recording].includes(index)).map(({ recording, index }) => recording + " " + index), []);
 });
 
+test("the replay sends a bulk update as the person of its path, for a project that only the request names", async () => {
+    // The probe kept four fields of the entry, without its person, and no row shows the project. Clockify accepted each of these updates.
+    const { rows } = await replayRecordings(["omissions-gap2-admin.json", "omissions-gap2-member.json"]);
+    const updates = rows.filter(({ action, index, recorded }) => action === "timeEntries.startTimer" && index > 6 && recorded.status < 300);
+    assert.deepEqual(updates.filter(({ twin }) => twin.status >= 400 && twin.status !== 501).map(({ recording, index, twin }) => [recording, index, twin.status]), []);
+});
+
 test("each rule skips what the recorder or Clockify makes, and nothing beside it", () => {
     assert.deepEqual(Object.keys(cases), Object.keys(skipped));
     for (const [rule, [[recorded, twin, options], [nearRecorded, nearTwin, nearOptions, differences]]] of Object.entries(cases)) {
