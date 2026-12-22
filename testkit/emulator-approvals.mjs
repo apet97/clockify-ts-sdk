@@ -2,9 +2,9 @@
 // Measured per role in spec/evidence/recordings/effects-w-e1.json, effects-w-e2.json, effects-r13-effect.json,
 // repeats-approvals.json, repeats-approvals3.json and reads-effect-e1-*.json. Clockify checks the body first, then the role.
 import { administers } from "./emulator-controls.mjs";
-import { actsFor, denied, inCalendar, manages, objectId, onlyQuery, refusal, success } from "./emulator-people-rules.mjs";
+import { listAnswer } from "./emulator-approval-list.mjs";
+import { actsFor, denied, inCalendar, objectId, onlyQuery, refusal, success } from "./emulator-people-rules.mjs";
 import { find, outside, text } from "./emulator-values.mjs";
-import { isoDuration, zonedWallClock } from "./entry-shapes.mjs";
 
 const week = 7 * 86_400_000;
 const seconds = time => new Date(time).toISOString().replace(/\.\d+Z$/, "Z");
@@ -187,81 +187,8 @@ function updateStatus({ params, body }, ctx) {
     });
 }
 
-const elapsed = entries => entries.reduce((sum, { timeInterval: { start, end } }) => sum + Date.parse(end) - Date.parse(start), 0);
-const total = entries => isoDuration(new Date(0).toISOString(), new Date(elapsed(entries)).toISOString());
-
-/** An entry as an approval request shows it (reads-role-admin-nulls.json row 7), or undefined for one that no recording shows. */
-function approvalEntry(entry, row, { state }) {
-    const project = find(state.projects, entry.projectId), { timeInterval: { start, end } } = entry;
-    if (!project || entry.taskId || entry.tagIds?.length || (entry.type ?? "REGULAR") !== "REGULAR" || state.customFields.some(field => field.entityType !== "USER")) {
-        return outside("An approval request is recorded only with regular entries that have a project, no task and no tag. The twin does not " +
-            "show their custom fields.", "seed.entries");
-    }
-    if (entry.hourlyRate?.amount || entry.costRate?.amount) {
-        return outside("The amounts of an approval request are recorded only for entries with rates of 0.", "seed.entries");
-    }
-    const timeZone = row.owner.timeZone ?? "UTC", local = [start, end].map(time => zonedWallClock(time, timeZone));
-    const offset = i => (Date.parse(local[i] + "Z") - Date.parse([start, end][i])) / 1000;
-    return { id: entry.id, description: entry.description ?? "", tags: [], billable: entry.billable === true, task: null,
-        project: { id: project.id, name: project.name, color: project.color, clientId: project.clientId ?? "",
-            clientName: find(state.clients, project.clientId)?.name ?? "" },
-        timeInterval: { start, end, duration: isoDuration(start, end), timeZone, offsetStart: offset(0), offsetEnd: offset(1),
-            zonedStart: local[0], zonedEnd: local[1] },
-        customFieldValues: [], approvalRequestId: row.status.state === "APPROVED" ? row.id : null,
-        hourlyRate: { amount: 0 }, costRate: { amount: 0 }, type: "REGULAR", isLocked: entry.isLocked === true, amount: 0 };
-}
-
-/** One item of the list: the request, its entries and their sums. */
-export function approvalItem(row, ctx) {
-    const from = Date.parse(row.dateRange?.start), to = Date.parse(row.dateRange?.end), pending = row.status?.state === "PENDING";
-    const entries = ctx.state.entries.filter(({ userId, timeInterval }) => userId === row.owner?.userId && timeInterval?.end &&
-        Date.parse(timeInterval.start) >= from && Date.parse(timeInterval.start) <= to);
-    const views = entries.map(entry => approvalEntry(entry, row, ctx));
-    if (views.includes(undefined)) return;
-    if (entries.length && !pending && row.status?.state !== "APPROVED") {
-        return outside("The entries and the sums of a withdrawn or a rejected request are not recorded.", "seed.approvals");
-    }
-    const tracked = total(entries), none = total([]);
-    if (ctx.state.expenses.some(({ userId, date }) => userId === row.owner?.userId && Date.parse(date) >= from && Date.parse(date) <= to)) {
-        return outside("An approval request is recorded only without expenses in its period.", "seed.expenses");
-    }
-    return { approvalRequest: row, entries: views, trackedTime: tracked, pendingTime: pending ? tracked : none, approvedTime: pending ? none : tracked,
-        billableTime: total(entries.filter(entry => entry.billable)), breakTime: none, billableAmount: 0, costAmount: 0,
-        expenses: [], expenseTotal: 0 };
-}
-
-/**
- * The approval requests that the caller sees, the latest week first. Without a status the list holds only the pending ones: the recorded
- * list (reads-role-admin-nulls.json row 7) lacks the approved and the withdrawn requests that the same workspace had, and a withdrawn
- * submission leaves it (repeats-approvals.json rows 22 and 35).
- */
-export function approvalRows({ query = {} }, ctx) {
-    if (!onlyQuery(query, "status", "page", "page-size")) return;
-    const { state, role, userId } = ctx, wanted = query.status ?? "PENDING", rows = [];
-    if (!["PENDING", "APPROVED", "WITHDRAWN_APPROVAL"].includes(wanted)) {
-        return outside("The list is recorded only with the status PENDING, APPROVED or WITHDRAWN_APPROVAL.", "query.status");
-    }
-    for (const row of state.approvals) {
-        if (row.status?.state !== wanted) continue;
-        if (row.owner?.userId !== userId && !administers(role)) {
-            // reads-role-team-manager-nulls.json row 7: a team manager gets two of the four requests that an administrator gets.
-            const managed = manages(ctx, row.owner?.userId);
-            if (managed === undefined) return;
-            if (!managed) continue;
-        }
-        rows.push(row);
-    }
-    return rows.sort((a, b) => Date.parse(b.dateRange?.start) - Date.parse(a.dateRange?.start));
-}
-
-// Every role reads the list without a parameter in reads-role-<role>-nulls.json row 7. approvalRows gives the rows.
-const listed = { owner: "owner", admin: "admin", team_manager: "team-manager" };
-
 export function approvals(action, request, ctx) {
-    if (action === "approvals.list") {
-        const reader = listed[ctx.role];
-        return reader ? success(200, `reads-role-${reader}-nulls.json#/rows/7`) : denied;
-    }
+    if (action === "approvals.list") return listAnswer(request, ctx);
     if (!onlyQuery(request.query)) return;
     if (action === "approvals.updateStatus") return updateStatus(request, ctx);
     return action.startsWith("approvals.resubmit") ? resubmit(action, request, ctx) : submit(action, request, ctx);

@@ -26,7 +26,7 @@ import { invoice } from "./emulator-invoices.mjs";
 import { expense } from "./emulator-expenses.mjs";
 import { fieldResult } from "./emulator-fields.mjs";
 import { timeOffRequests } from "./emulator-timeoff.mjs";
-import { approvalItem, approvalRows } from "./emulator-approvals.mjs";
+import { approvalList } from "./emulator-approval-list.mjs";
 import { directory } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
@@ -35,8 +35,8 @@ import { outside, refused, unaccepted } from "./emulator-values.mjs";
 const maxPageSize = 200;
 const defaultPageSize = 50;
 const timerSchemaDefault = 10;
-// Lists whose pages 0 and -1 are their first page, as page 1 is.
-const firstPageAlso = new Set(["projects.list", "tasks.list"]);
+// The page numbers that give the first page of these lists, as page 1 does (live-approval-requests.json row 25 for the approval requests).
+const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "approvals.list": ["0"] };
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
 const find = (rows, id) => rows.find((row) => row.id === id);
@@ -696,7 +696,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     // A measured list keeps its own default and largest page size.
     const measured = PAGING.operations[action];
     function page(rows, zeroBased = false, at = query, limit = measured?.maxPageSize ?? maxPageSize) {
-        const offset = !zeroBased && ["0", "-1"].includes(at.page) && firstPageAlso.has(action) ? 0 : Number(at.page ?? (zeroBased ? 0 : 1)) - (zeroBased ? 0 : 1);
+        const offset = !zeroBased && firstPageAlso[action]?.includes(at.page) ? 0 : Number(at.page ?? (zeroBased ? 0 : 1)) - (zeroBased ? 0 : 1);
         const size = Math.min(limit, Number(at["page-size"] ?? at.pageSize ?? at.size ?? measured?.defaultSize ?? defaultPageSize));
         // Without a row, every page is empty, whatever its number and its size mean (admin-domain-reads.json row 79 has size 0).
         if (Number.isSafeInteger(offset) && Number.isSafeInteger(size) && !rows.length) {
@@ -736,10 +736,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         const rows = timeOffRequests(request, ctx), shown = rows && page(rows, false, { ...body, page: Math.max(1, body.page ?? 1) });
         return shown && { count: rows.length, requests: shown };
     }
-    if (action === "approvals.list") {
-        const rows = approvalRows(request, ctx), items = rows && page(rows)?.map(row => approvalItem(row, ctx));
-        return items?.includes(undefined) ? undefined : items;
-    }
+    if (action === "approvals.list") return approvalList(request, page, ctx);
     const stated = fromState();
     if (stated !== undefined) return stated;
     if (/^(projects\.updateUser(Hourly|Cost)Rate|tasks\.update(Billable|Cost)Rate|projects\.updateEstimate)$/.test(action)) {

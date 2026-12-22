@@ -22,15 +22,19 @@ function peopleOf(rows) {
 /** A twin with the people, settings and rates of the session. `send` sends a recorded row as its caller, and the answer has the recorded IDs. */
 export function recordedSession(name) {
     const { context, recordedAt, rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8"));
-    const workspaceId = rows[0].request.path.split("/")[2], { callers, rates, timeZones, plan, workspaceSettings } = context, people = peopleOf(rows);
+    const workspaceId = rows.find(({ request }) => request.path.startsWith("/workspaces/")).request.path.split("/")[2], { callers, rates, timeZones, plan, workspaceSettings } = context, people = peopleOf(rows);
     const twin = createClockifyEmulator({ role: "owner", userId: callers.owner, workspaceId, plan, decisions: "model", now: recordedAt, settings: workspaceSettings, rateLimit: false, seed: {
         users: Object.entries(callers).map(([role, userId]) => ({ id: userId, name: people.get(userId)?.name ?? role, email: people.get(userId)?.email ?? role + "@example.invalid", status: "ACTIVE",
-            settings: { timeZone: timeZones[role] }, roles: roleBindings(role),
+            settings: { timeZone: timeZones[role] },
+            // The team manager of the workspace manages two people, and neither of them is a caller (live-roles.json row 8).
+            roles: roleBindings(role).map((binding) => binding.role === "TEAM_MANAGER" ? { ...binding, entities: [] } : binding),
             memberships: [{ userId, targetId: workspaceId, membershipType: "WORKSPACE", membershipStatus: "ACTIVE", ...rates[role] }] })) } });
     const local = new Map(), recorded = new Map(), swap = (text, ids) => text.replace(id, (found) => ids.get(found) ?? found), began = Date.parse(recordedAt);
     return { rows, twin, async send({ role, method, observed, request: { path, query, body }, response }) {
         const caller = role === "owner" ? twin : twin.asUser(callers[role], { settings: twin.settings }), init = { method };
-        if (observed) await twin.advance(Math.max(0, began + observed.receivedMs - twin.now()));
+        // A request for approval says when it changed. The clock of Clockify and the one of the recorder differ by some tenths of a second.
+        const changed = Date.parse(response?.status?.updatedAt);
+        if (observed) await twin.advance(Math.max(0, (changed || began + observed.receivedMs) - twin.now()));
         if (/\/expenses(\/[0-9a-f]{24})?$/.test(path) && body) {
             init.body = new globalThis.FormData();
             for (const [key, value] of Object.entries(body)) init.body.append(key, swap(String(value), local));
