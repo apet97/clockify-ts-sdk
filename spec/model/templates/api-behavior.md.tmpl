@@ -445,7 +445,7 @@ the PUT accepts, and applies only your change. It refuses a record without a fie
 | Tag | Resets `archived` to false, so a rename restores an archived tag |
 | Client | Clears `ccEmails`. Two observations of the currency contradict each other, so it is carried. |
 | Project | Resets `isPublic` and `billable` to false and keeps the rates. Color, note, client and archived flag are unconfirmed, so they are carried. |
-| Task | Clears the assignees and keeps the estimate. While `taskBillableEnabled` is false in the workspace, no update changes `billable`, also not one that sends it. While it is true, the validation sessions of 14 December 2026 show that the owner's update resets `billable` to false (28 of 28) and that one by a team manager, a project manager or a member keeps it. No recording shows an admin. |
+| Task | Clears the assignees and keeps the estimate. While `taskBillableEnabled` is false in the workspace, no update changes `billable`, also not one that sends it. |
 | Invoice | Clears note, subject and addresses, sets tax and discount to zero |
 | Holiday | Refuses a missing name, period or recurrence ("must not be null") and a holiday that applies to nobody. Whether a missing color is cleared is not known. |
 | Time-off policy | Accepts it without `hasExpiration`, `archived` and people. What it sets them to is not known. |
