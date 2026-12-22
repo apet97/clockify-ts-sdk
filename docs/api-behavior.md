@@ -743,9 +743,9 @@ PUT accepts, and applies only your change. A record without a field that the liv
   answers 400 with code 501 and `Cannot resubmit entries for user <userId>, workspace <workspaceId>, period <start> - <end>`
   (`live-approval-requests.json` rows 127 to 130). An APPROVED period got the same answer in an unrecorded live run on
   2026-12-18. After a rejection, submit again: that makes a new request with a new ID.
-- When the last record of a pending request is deleted, Clockify withdraws the request by itself. It is gone from the list, and
-  a withdrawal answers 400 with code 4006 (`live-moved-records.json` rows 13 to 34, `live-pending-changes.json` rows 42 to
-  44).
+- When the last record of a pending request is deleted or moves to another week, Clockify withdraws the request by itself. It
+  is gone from the list, and a withdrawal answers 400 with code 4006 (`live-moved-records.json` rows 13 to 34,
+  `live-pending-records.json` rows 42 to 51).
 - An entry in an APPROVED period cannot be edited or deleted, by the owner either: measured on 2026-12-10, the member's
   PUT and DELETE and the owner's PUT were answered 403 with code 4005 and "Can't edit approved time entry.".
   `classifyClockifyError` says `entry_approved`. Withdraw the approval first (state `WITHDRAWN_APPROVAL`, by

@@ -209,6 +209,12 @@ test("a submission reads the period weekly, an empty one, null and none as WEEKL
     for (const row of [15, 19, 20, 35, 39, 40, 55, 59, 60]) assert.equal(twin.requests.at(row - 70).source, "spec/evidence/recordings/live-person-submission-forms.json#/rows/" + row);
 });
 
+test("a request keeps its order, takes later records behind it, and is withdrawn when its last record leaves the week", async () => {
+    // Rows 10 to 26: four later entries and expenses that were not made in their order. Rows 27 to 41: an entry and an expense get another day of the week.
+    // Rows 42 to 51: the only entry and the only expense go to another week. Rows 52 to 68: expenses leave and join a request for expenses.
+    await replay("live-pending-records", between(10, 68), between(10, 68));
+});
+
 test("a resubmission reads the start, the period and the type as Clockify does, and checks the role before the form of the start", async () => {
     // Rows 84 to 106 send each form for the caller's own week, where the right ones find no request. Rows 107 to 115 are for the week of the owner.
     await replay("live-pending-changes", between(84, 115), between(84, 115));
@@ -435,7 +441,7 @@ test("the twin answers 501 for a write whose effect on an approval request no re
         hourlyRate: { amount: 100, currency: "USD" }, costRate: { amount: 0, currency: "USD" }, timeInterval: { start: day(date).start, end: day(date).end } });
     state.customFields.splice(0);
     state.expenses.splice(0);
-    state.entries.push(entry(21, "08"), entry(22, "09"), entry(23, "15"));
+    state.entries.push(entry(22, "09"));
     const send = async (method, path, body) => {
         const response = await twin.fetch("/workspaces/" + workspaceId + path, { method, ...(body && { body: body instanceof globalThis.FormData ? body : JSON.stringify(body) }) });
         if (response.ok) return response.status;
@@ -447,23 +453,9 @@ test("the twin answers 501 for a write whose effect on an approval request no re
         for (const [key, value] of Object.entries({ amount: 5, date: date + "T00:00:00Z", userId, categoryId: category.id, projectId: project.id, ...more })) form.set(key, String(value));
         return form;
     };
-    // The last record of a request that moves out of its week, and an expense that moves out or in.
-    assert.deepEqual([await send("DELETE", "/time-entries/" + id(21)), await send("PUT", "/time-entries/" + id(22), day("16"))], [204, unknown]);
-    assert.deepEqual([await send("POST", "/expenses", expense("2026-12-15")), await send("POST", "/expenses", expense("2026-12-09"))], [201, 201]);
-    const submit = () => send("POST", "/approval-requests", { periodStart: "2026-12-07T00:00:00Z" }), [outside, inside] = state.expenses, moved = date => expense(date, { changeFields: "DATE" });
-    assert.deepEqual([await submit(), await list()], [201, [11]]);
-    assert.deepEqual([await send("PUT", "/expenses/" + inside.id, moved("2026-12-16")), await send("PUT", "/expenses/" + outside.id, moved("2026-12-10"))], [unknown, unknown]);
-    // Two later expenses, of which the first one that was made is the earlier one. Both are gone again, and the list is known again.
-    assert.deepEqual([await send("POST", "/expenses", expense("2026-12-08")), await send("POST", "/expenses", expense("2026-12-11")), await submit(), await list()], [201, 201, 201, unknown]);
-    for (const { id: gone } of state.expenses.slice(1)) assert.equal(await send("DELETE", "/expenses/" + gone), 200);
-    assert.deepEqual(await list(), [11]);
-    // An entry of the request that gets a later start than the one that stood before it.
-    assert.deepEqual([await send("POST", "/time-entries", { ...day("10"), billable: true }), await submit(), await list()], [201, 201, [11]]);
-    const early = { ...request, id: id(12) };
-    state.approvals.splice(0, Infinity, early);
-    assert.deepEqual([await list(), await send("PUT", "/time-entries/" + id(22), { ...day("11"), billable: true }), await list()], [[12], 200, unknown]);
-    assert.deepEqual([await send("PUT", "/time-entries/" + id(22), { ...day("09"), billable: true }), await list()], [200, [12]]);
-    state.approvals.splice(0, Infinity, request);
+    // An expense of the request that another person gets.
+    assert.deepEqual([await send("POST", "/expenses", expense("2026-12-09")), await send("POST", "/approval-requests", { periodStart: "2026-12-07T00:00:00Z" }), await list()], [201, 201, [11]]);
+    assert.deepEqual(await send("PUT", "/expenses/" + state.expenses[0].id, expense("2026-12-09", { changeFields: "USER", userId: twin.asRole("member").userId })), unknown);
     // An approved week with an entry and an expense that were made after the submission.
     state.entries.push(entry(24, "07"));
     assert.deepEqual([await send("POST", "/expenses", expense("2026-12-10")), await send("PATCH", "/approval-requests/" + id(11), { state: "APPROVED" })], [201, 200]);
