@@ -1280,6 +1280,23 @@ async function pendingWeeks(run, first, count) {
     };
 }
 
+/**
+ * The week of a submission whose start is a Saturday in one zone and a Sunday in the other: a Sunday counts to the next week. Then the
+ * message for an unknown type, several times for each form, in a week without records: Clockify has two messages for it.
+ */
+async function submissionEdges(run) {
+    const { post, weeks, day, body, work, pending, withdraw } = await pendingWeeks(run, "2017-12-04", 3), [first, second, empty] = weeks;
+    for (const [label, from] of [["first-week", first], ["second-week", second]]) await work(label, day(from, 1));
+    for (const [label, periodStart] of [["sunday-in-its-zone", day(first, 6) + "T00:30:00+01:00"], ["sunday-in-utc", day(first, 5) + "T23:30:00-03:00"]]) {
+        const id = await post("member", "zone." + label, "", { periodStart, period: "WEEKLY" });
+        await pending("zone." + label);
+        await withdraw("zone." + label, id);
+    }
+    for (let round = 0; round < 8; round++) {
+        for (const [label, role, tail] of [["submit", "member", ""], ["resubmit", "member", again], ["resubmit-for-member", "owner", "/users/" + run.users.member + again]]) await post(role, "type-unknown." + label, tail, body(empty, "ZZ"), "member");
+    }
+}
+
 /** Pending requests of the member whose last record goes, that are submitted again with more records, and whose records move to another week. */
 async function movedRecords(run) {
     const { call, users } = run, { post, weeks, day, body, entryOf, work, spent, pending, withdraw, report } = await pendingWeeks(run, "2017-07-03", 6);
@@ -1707,6 +1724,7 @@ export const topics = {
     "policy-writes": { description: "The unit of a time-off policy in an update and in a creation: missing, null, the other one, an unknown one.", run: policyWrites },
     "automatic-now": { description: "When Clockify makes the automatic entry of time off for today: for hours that have passed, that have begun, that begin three minutes before a full hour and that begin at it. The run started about five minutes before that hour, and `waited` gives the time after the request.", run: automaticNow },
     "time-off-cases": { description: "Smaller cases of time off: names of policies and holidays that differ by capital letters, balances of an archived policy, several balances that expire, hours off that start with seconds, and a policy for a user who does not exist.", run: timeOffCases },
+    "submission-edges": { description: "Which week a submission means when its start is a Saturday in one zone and a Sunday in the other, and the two messages for an unknown type.", run: submissionEdges },
     "pending-records": { description: "Pending requests of the member: records that come after the submission, get another day or leave the week, submissions of another type, a start whose day depends on its zone, and values that Clockify refuses.", run: pendingRecords },
     "moved-records": { description: "Pending requests of the member: the last record is deleted, more records come after the submission and it is submitted again, and entries move from one week to another.", run: movedRecords },
     "resubmitted-expenses": { description: "The approval columns of two expenses and two entries in the reports, when the second ones came after the submission and the week is submitted again for the time only, then for the expenses.", run: resubmittedExpenses },
