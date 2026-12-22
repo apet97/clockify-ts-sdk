@@ -1537,6 +1537,7 @@ const COVERAGE = [
     ["wrapper/lag.ts", "confirmedAbsent", AMBIG, "Search, ConfirmWait"],
     ["wrapper/internal/plan-engine.ts", "dispatch, settleOutcome", AMBIG, "Attempt, DecideWrite, Absent, NoBlindResend, WriteSentAtMostOnce"],
     ["wrapper/internal/plan-readback.ts", "readBackChange, searchCreated", AMBIG, "Search, Absent"],
+    ["wrapper/internal/name-key.ts", "storedName", AMBIG, "Search, Absent"],
     ["cli/src/commands/batch.ts", "attempt", AMBIG, "ReadRepeats, DecideRead, DecideWrite"],
     ["wrapper/bulk.ts", "mapBoundedStream, streamBounded, start, pull, onAbort", STREAM, "Pull, PullItem, PullEnd, PullError, Settle, Yield, End, ConsumerNext, ConsumerLeave, ReturnDone, Abort"],
     ["cli/src/interrupts.ts", "watchInterrupts", BATCH, "Interrupt, Write"],

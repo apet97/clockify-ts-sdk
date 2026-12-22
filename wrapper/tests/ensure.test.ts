@@ -59,6 +59,16 @@ describe("ensureTag", () => {
         expect(beta.entity.name).toBe("Beta");
     });
 
+    it("finds the record of a create that Clockify refused as a duplicate, when the name has two spaces", async () => {
+        const rows: NamedRecord[] = [];
+        const list = async () => [...rows];
+        const create = async () => {
+            rows.push({ id: "tag-1", name: "Field work" });
+            throw new BadRequestError({ message: "Tag with name 'Field work' already exists", code: 501 });
+        };
+        await expect(ensureTag({ name: "Field  work", list, create })).resolves.toMatchObject({ id: "tag-1", created: false });
+    });
+
     it("coalesces concurrent calls sharing a scopeKey when the name only differs by case/whitespace", async () => {
         let creates = 0;
         const list = async () => [];
