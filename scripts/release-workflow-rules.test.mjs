@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join, matchesGlob, relative } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
+import ts from "typescript";
 import YAML from "yaml";
 
 const dir = new URL("../.github/workflows/", import.meta.url);
@@ -109,6 +112,51 @@ test("a CI job builds and starts the MCP container image on every push, with the
     // The step runs on one leg of the matrix. A condition that names no leg would skip it without a word.
     const [, name, node] = /^matrix\.target\.package == '(\S+)' && matrix\.node == '(\S+)'$/.exec(job.steps.find((step) => step.run?.includes(commands)).if);
     assert.ok(job.strategy.matrix.target.some((target) => target.package === name) && job.strategy.matrix.node.includes(node), `ci.yml: ${name} runs on Node ${node}`);
+});
+
+// The image is built from the files that .dockerignore lets through, and only one CI job builds it. This follows the imports of that build without Docker.
+test(".dockerignore lets through each file that the build of the MCP container image imports", () => {
+    const root = fileURLToPath(new URL("../", import.meta.url));
+    const read = (file) => readFileSync(join(root, file), "utf8");
+    const tracked = new Set(execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 }).split("\n"));
+    const folders = Object.fromEntries(["wrapper", "mcp"].map((folder) => [JSON.parse(read(`${folder}/package.json`)).name, folder]));
+
+    const queue = [];
+    const follow = (commands, folder) => {
+        for (const command of commands.split("&&").map((part) => part.trim())) {
+            const at = folders[/ -w (\S+)/.exec(command)?.[1]] ?? folder;
+            const script = /^npm run (\S+)/.exec(command)?.[1];
+            const config = /\btsc -p (\S+)/.exec(command)?.[1];
+            const program = /^node .*?(\S+\.mjs)/.exec(command)?.[1];
+            if (script) follow(JSON.parse(read(`${at}/package.json`)).scripts[script], at);
+            if (program) queue.push(join(at, program));
+            if (config) {
+                const file = join(root, at, config);
+                queue.push(...ts.parseJsonConfigFileContent(ts.readConfigFile(file, ts.sys.readFile).config, ts.sys, dirname(file)).fileNames.map((name) => relative(root, name)));
+            }
+        }
+    };
+    const steps = read("mcp/Dockerfile.remote").replaceAll("\\\n", " ").matchAll(/^RUN (node .*)$/gm);
+    for (const [, commands] of steps) follow(commands, "");
+
+    const needed = new Set();
+    for (const file of queue) {
+        // The build writes the rest itself, such as wrapper/src.
+        if (needed.has(file) || !tracked.has(file)) continue;
+        needed.add(file);
+        for (const { fileName } of ts.preProcessFile(read(file), true, true).importedFiles) {
+            if (fileName.startsWith(".")) queue.push(...[fileName, fileName.replace(/\.js$/, ".ts")].map((name) => join(dirname(file), name)));
+        }
+    }
+    assert.ok(["scripts/sdk-codegen/model.mjs", "wrapper/updates.ts", "mcp/src/server.ts"].every((file) => needed.has(file)), "the walk reaches the generator, the SDK and the server");
+
+    const rules = read(".dockerignore").split("\n").filter((line) => line && !line.startsWith("#"));
+    const kept = (file) => {
+        const paths = file.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/"));
+        const last = rules.findLast((rule) => paths.some((path) => matchesGlob(path, rule.replace(/^!|\/$/g, ""))));
+        return last === undefined || last.startsWith("!");
+    };
+    assert.deepEqual([...needed].filter((file) => !kept(file)), [], "files that the image build cannot find");
 });
 
 test("one CI job runs make formal-verify in parts that cover every model, on every push and pull request, with the TLC that formal/verify.mjs pins", () => {
