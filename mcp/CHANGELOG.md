@@ -35,6 +35,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_demo_seed` without a date no longer makes an entry in the future. The entry is 09:00 to 09:15 UTC, and before 09:15 UTC it now goes on the day before.
 - `clockify_scheduling_assignments_create` and `clockify_schedule_work` say that `start` and `end` need a time and a zone. Clockify refuses a plain date.
 - `clockify_log_work`, `clockify_entries_log`, `clockify_entries_update`, `clockify_fix_entry`, `clockify_start_work`, `clockify_stop_work` and `clockify_switch_work` refuse a `start` or `end` without a zone, such as `2026-12-15T09:00:00`, before anything is sent. Clockify answered 400, and the recovery then said that the write may already have been applied. `clockify_stop_work` had by then set the other fields it was given.
 - `clockify_time_off_requests_create_for_user` needs a `note` that is not blank and refuses the call without one before anything is sent. Clockify answered every such request with 400 "Note is mandatory". A request for yourself with `clockify_request_time_off` still needs none.

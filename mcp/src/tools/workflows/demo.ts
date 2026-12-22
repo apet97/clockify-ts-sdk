@@ -145,8 +145,11 @@ export async function demoSeed(ctx: Context, args: AnyRecord) {
     );
 }
 
+/** The last UTC day whose demo entry, 09:00 to 09:15, has ended. An entry of today could lie in the future. */
+export const lastDemoDay = (): string => new Date(Date.now() - (9 * 60 + 15) * 60_000).toISOString().slice(0, 10);
+
 function demoDate(value: unknown): string {
-    const date = str(value) || new Date().toISOString().slice(0, 10);
+    const date = str(value) || lastDemoDay();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
         throw new TypeError("date must use YYYY-MM-DD");
     }

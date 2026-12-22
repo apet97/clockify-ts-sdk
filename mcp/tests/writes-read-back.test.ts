@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
 import { createContext } from "../src/client.js";
@@ -347,5 +347,31 @@ describe("a time without a zone", () => {
         expect(text).not.toContain("may already have been applied");
         expect(sent).toEqual([]);
         expect(await client.timeEntries.get({ workspaceId, timeEntryId: timer.id! })).toMatchObject({ description: "Running", timeInterval: { end: null } });
+    });
+});
+
+describe("demo data without a date", () => {
+    afterEach(() => vi.useRealTimers());
+
+    // The demo entry is 09:00 to 09:15 UTC, so until 09:15 UTC today's would lie in the future.
+    it.each([
+        ["2026-12-16T00:00:00Z", "2026-12-15"],
+        ["2026-12-16T09:14:59Z", "2026-12-15"],
+        ["2026-12-16T09:15:00Z", "2026-12-16"],
+        ["2026-12-16T23:59:59Z", "2026-12-16"],
+    ])("has its entry on the last day on which it has ended: at %s on %s", async (now, day) => {
+        vi.useFakeTimers({ toFake: ["Date"], now: new Date(now) });
+        const { client, workspaceId, call } = await session();
+        const entries = async () => (await client.timeEntries.listForUser({ workspaceId, userId: (await client.users.getCurrentUser()).id! }))
+            .filter(({ description }) => description === "DEMO-day-entry");
+
+        const seeded = await call("clockify_demo_seed", { prefix: "DEMO-day" });
+        expect(seeded.isError, seeded.text).toBe(false);
+        expect((await entries()).map(({ timeInterval }) => timeInterval?.end)).toEqual([`${day}T09:15:00Z`]);
+
+        // The cleanup without dates finds it.
+        const preview = await call("clockify_demo_cleanup", { prefix: "DEMO-day", dry_run: true });
+        expect((await call("clockify_demo_cleanup", { prefix: "DEMO-day", confirm_token: preview.data.confirm_token })).isError).toBe(false);
+        expect(await entries()).toEqual([]);
     });
 });
