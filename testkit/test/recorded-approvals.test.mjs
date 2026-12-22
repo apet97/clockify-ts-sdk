@@ -374,6 +374,9 @@ test("the twin answers 501 for a submission that no recording shows", async () =
     assert.deepEqual([await send(""), reason()], [unknown, "No recording submits a week that a request for another week overlaps."]);
     // A caller who may not submit for the person, with a wrong value: which refusal comes first is not recorded.
     assert.deepEqual(await send("/users/" + twin.userId, { period: "ZZ" }, twin.asRole("member")), [501, "body.period"]);
+    // A person whom the workspace does not have, alone and with a wrong value.
+    assert.deepEqual([await send("/users/" + id(99)), await send("/users/" + id(99) + "/TIMESHEET", { period: "ZZ" }), await send("/users/" + id(99), { periodStart: "zz" })],
+        [[400, "User doesn't belong to Workspace"], [501, "body.period"], [501, "body.periodStart"]]);
     twin.settings.approvalSettings.approvalPeriod = "MONTHLY";
     assert.deepEqual(await send("", { period: "MONTHLY" }), [501, "settings.approvalSettings"]);
 });
@@ -400,6 +403,9 @@ test("the twin answers 501 for a resubmission that no recording shows", async ()
     // Clockify's text of row 139 rules the third type out for another user. Whether the role comes before a wrong type is not recorded.
     assert.deepEqual(await send({ type: "TIMESHEET_AND_EXPENSE" }, twin, "/users/" + other.userId), [400, 'must match "TIMESHEET|EXPENSE"']);
     assert.deepEqual(await send({ type: "ZZ" }, other, "/users/" + twin.userId), [501, "body.type"]);
+    // A person whom the workspace does not have, alone and with a wrong value.
+    assert.deepEqual([await send({}, twin, "/users/" + id(99)), await send({ type: "ZZ" }, twin, "/users/" + id(99)), await send({ periodStart: "zz" }, twin, "/users/" + id(99))],
+        [[400, "User doesn't belong to Workspace"], [501, "body.type"], [501, "body.periodStart"]]);
     twin.settings.approvalSettings.approvalPeriod = "MONTHLY";
     assert.deepEqual(await send(), [501, "settings.approvalSettings"]);
 });

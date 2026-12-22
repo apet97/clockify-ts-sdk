@@ -166,9 +166,10 @@ function submit(action, { params, body }, ctx) {
     if (!weekly(workspace)) return;
     const allowed = !forUser || actsFor(ctx, target);
     if (allowed === undefined) return;
-    if (refused && !allowed) return outside("No recording shows whether Clockify checks this value or the role first.", parameter);
+    const known = find(state.users, target);
+    if (refused && !(allowed && known)) return outside(`No recording shows whether Clockify checks this value or the ${allowed ? "person" : "role"} first.`, parameter);
     if (refused || !allowed) return refused ?? denied;
-    if (!find(state.users, target)) return refusal(400, 501, "User doesn't belong to Workspace", live + (typed ? 103 : 96));
+    if (!known) return refusal(400, 501, "User doesn't belong to Workspace", live + (typed ? 103 : 96));
     const period = range(body.periodStart, target, ctx);
     if (!period) return;
     // A resubmission takes the day in UTC (live-pending-changes.json rows 86 and 87). The recorded submissions with an offset do not name their week.
@@ -223,8 +224,10 @@ function resubmit(action, { params, body }, ctx) {
     if (allowed === undefined) return;
     // The role comes before the form of the start (live-pending-changes.json rows 113 to 115).
     if (!allowed) return refused && start === "instant" ? outside("No recording shows whether Clockify checks this value or the role first.", parameter) : denied;
+    const known = find(state.users, target);
+    if (refused && !known) return outside("No recording shows whether Clockify checks this value or the person first.", parameter);
     if (refused) return refused;
-    if (!find(state.users, target)) return refusal(400, 501, "User doesn't belong to Workspace", live + 155);
+    if (!known) return refusal(400, 501, "User doesn't belong to Workspace", live + 155);
     const window = range(periodStart, target, ctx);
     if (!window) return;
     const open = requests(state, target, window).filter(item => ["PENDING", "APPROVED"].includes(item.status?.state));
