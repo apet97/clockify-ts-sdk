@@ -323,9 +323,9 @@ waits, readbacks and selective rate corrections. `lag.confirmProjectMemberRates`
   [recorded walk](../spec/evidence/cassettes/elevation/developer-reports-a-20261219171554010.json) of the time entries,
   page 2 of `page-size=2` held two rows and `Last-Page: true`. In the recordings that keep the
   rows, every list page with `Last-Page: false` is full.
-- Unknown: No recording shows a short page before the last one, so nothing says whether such a page lost rows. `iterAll`
-  follows the header: it reads the next page and reports nothing. To notice such a page, walk with `iterPages` and check
-  for `hasNextPage` with fewer `items` than `pageSize`. Do not report that list as complete.
+- Unknown: No recording shows a short page before the last one, so nothing says whether such a page lost rows. `iterAll`,
+  `iterPages` and `paginatedList` follow the header, read the next page and call `onPartialPage`. Throw there when you
+  need the whole list. `collect()` sets `partial`. Do not report that list as complete.
 - Page numbers start at 1. For the entity changes and a webhook's delivery log the official document gives 0 as the default,
   but page 0 answers the same as page 1 (`live-entity-changes.json` rows 19 to 30, `live-webhooks.json` rows 47, 48, 58 and
   59): a walk that starts at 0 reads the first page twice. The page size has other names too: `limit` for the entity changes,

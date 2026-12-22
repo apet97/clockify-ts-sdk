@@ -32,7 +32,7 @@ export const errorsMatchSdkLocked = /* @__PURE__ */ deepFreeze({"id":"sdk.locked
 export const errorsMatchSdkEnableRates = /* @__PURE__ */ deepFreeze({"id":"sdk.enable-rates","input":"detail","statuses":[403],"pattern":"enable rates in your workspace settings","flags":"i","sample":"Enable rates in your workspace settings.","claim":"text.rates","source":7});
 
 /** Item `sdk.feature` of policy `errors.match`. */
-export const errorsMatchSdkFeature = /* @__PURE__ */ deepFreeze({"id":"sdk.feature","input":"detail","statuses":[400],"pattern":"original time view is disabled|break feature is not enabled|not supported on current plan","flags":"i","sample":"Break feature is not enabled","claim":"text.feature","source":8});
+export const errorsMatchSdkFeature = /* @__PURE__ */ deepFreeze({"id":"sdk.feature","input":"detail","statuses":[400],"pattern":"original time view is disabled|break feature is not enabled|not supported on current plan|is not available on your current plan|to access [^\\n]* upgrade to [a-z]+ plan|don't have a permission for attendance reports|don't have permission to update time entry billability","flags":"i","sample":"Break feature is not enabled","claim":"text.feature","source":8});
 
 /** Item `sdk.missing` of policy `errors.match`. */
 export const errorsMatchSdkMissing = /* @__PURE__ */ deepFreeze({"id":"sdk.missing","input":"detail","statuses":[400],"pattern":"does(?:n'?t| not) (?:belong to|exist)","flags":"i","sample":"Client doesn't belong to Workspace","claim":"text.absent","source":9});
