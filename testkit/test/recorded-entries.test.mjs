@@ -37,11 +37,18 @@ test("an ID that is no 24 hexadecimal digits is refused by its length or its fir
 });
 
 test("a lock date refuses every write below administrator that touches an entry before it, and nothing after it", async () => {
-    const locks = (body) => [body].flat().filter((item) => item?.timeInterval).map(({ isLocked }) => isLocked);
+    // A bulk update answers in either order (live-timers.json rows 128 and 135).
+    const locks = (body) => JSON.stringify([body].flat().filter((item) => item?.timeInterval).map(({ id, isLocked }) => [id, isLocked]).sort());
     const reads = (row) => row.method === "GET" || row.case === "batch";
-    const right = (row, reply) => same(row, reply) && (row.status >= 300 || reads(row) || JSON.stringify(locks(reply.body)) === JSON.stringify(locks(row.response)));
+    const right = (row, reply) => same(row, reply) && (row.status >= 300 || reads(row) || locks(reply.body) === locks(row.response));
     // The expenses and the reports have their own tests.
     assert.deepEqual(await differences("live-settings-lock", (row) => !/^(managers|expense|category|report|request)/.test(row.case), right), []);
+});
+
+test("a lock date locks each expense before it, and refuses every write below administrator that touches one", async () => {
+    const shown = (body) => JSON.stringify([body?.expenses?.expenses ?? body].flat().filter((item) => item?.date).map(({ date, locked }) => [date, locked]));
+    const right = (row, reply) => same(row, reply) && (row.status >= 300 || shown(reply.body) === shown(row.response));
+    assert.deepEqual(await differences("live-settings-lock", (row) => row.case.startsWith("expense."), right), []);
 });
 
 test("a person's entries start at page 1 for page 0, page -1 and no page, and an unknown person is refused for each role", async () => {

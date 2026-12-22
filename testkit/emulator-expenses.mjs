@@ -242,10 +242,9 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
         if (own(current.userId) || (recorded === 200 && scope?.managedUser)) return current.fileId === params.fileId ? undefined : forbidden;
         return refused(current.userId, forbidden);
     }
-    if (settings.lockTimeEntries != null || settings.automaticLock != null) {
-        return outside(unlocked, settings.lockTimeEntries != null ? "settings.lockTimeEntries" : "settings.automaticLock");
-    }
-    if (current && (current.locked || current.isLocked || current.invoiced || ![undefined, null, "UNSUBMITTED"].includes(current.approvalStatus))) {
+    if (settings.automaticLock != null) return outside("This request is recorded only when automaticLock is null in the settings.", "settings.automaticLock");
+    const early = [...(current ? [current] : []), ...(write ? [body] : [])].map(item => lockedOn(item.date, settings));
+    if (current && (((current.locked || current.isLocked) && !early[0]) || current.invoiced || ![undefined, null, "UNSUBMITTED"].includes(current.approvalStatus))) {
         return outside("No recording writes to an expense that is locked, submitted or invoiced.", table);
     }
     // An update of such an expense is recorded for the owner and a member (live-invoiced.json rows 97 and 99), and the delete of the only one.
@@ -260,6 +259,13 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
         return recorded === 200 ? undefined : refused(holder, denied);
     }
     if (inactive(holder)) return noRole();
+    if (!administers(role) && early.includes(true)) {
+        // live-settings-lock.json rows 182 to 194, 226 and 230.
+        if (unmeasured()) return;
+        if (verb === "update" && !early[1]) return outside("No recording moves an expense out of the locked time below administrator.", "body.date");
+        if (verb === "update" && !early[0] && !named.includes("DATE")) return outside("No recording sends a locked date that the update does not change.", "body.date");
+        return refusal(verb === "update" ? "Can't set expense to locked date." : "Can't edit locked expense.", 403, 1006);
+    }
     if (!write) return;
     const problem = referenceRefusal(verb, body, state, inactive);
     if (problem) return problem;
@@ -302,7 +308,8 @@ const dayText = time => new Date(time).toISOString().slice(0, 10);
  * The list of one user's expenses, the newest date first. The totals cover each week of the caller's calendar that the page touches.
  * Without a user, an API key lists the caller's expenses and an add-on token lists everybody's (addon-user-tokens-expenses.json).
  */
-function listed({ query, page }, { state, userId, addonToken }) {
+function listed({ query, page }, ctx) {
+    const { state, userId, addonToken } = ctx;
     const wanted = query["user-id"] ?? (addonToken ? undefined : userId);
     const rows = state.expenses.map((row, order) => ({ row, order, time: Date.parse(row.date) }))
         .filter(({ row }) => wanted === undefined || row.userId === wanted).sort((a, b) => b.time - a.time || b.order - a.order);
@@ -319,14 +326,20 @@ function listed({ query, page }, { state, userId, addonToken }) {
         return [...totals].sort(([a], [b]) => a - b);
     };
     return {
-        expenses: { expenses: shown.map(({ row }) => expenseRow(row, state)), count: rows.length },
+        expenses: { expenses: shown.map(({ row }) => expenseRow(row, ctx)), count: rows.length },
         weeklyTotals: sums(weekOf).map(([time, total]) => ({ date: dayText(time), total })),
         dailyTotals: sums(dayOf).map(([time, total]) => ({ date: dayText(time), total, dateAsInstant: stamp(time) })),
     };
 }
 
+/**
+ * Whether the lock date holds a date (live-settings-lock.json rows 180 to 211, for every role), or undefined for a workspace without one. The answer
+ * to a create says false also for an administrator's expense before that date (rows 198 and 206).
+ */
+const lockedOn = (date, { lockTimeEntries }) => lockTimeEntries == null ? undefined : Date.parse(date) < Date.parse(lockTimeEntries);
+
 /** An expense as the list of expenses and a list of approval requests show it. */
-export function expenseRow({ projectId, taskId, categoryId, ...row }, state) {
+export function expenseRow({ projectId, taskId, categoryId, ...row }, { state, workspace }) {
     const project = find(state.projects, projectId), task = find(state.tasks, taskId), category = find(state.expenseCategories, categoryId);
     return { id: row.id, workspaceId: row.workspaceId, userId: row.userId, date: row.date,
         project: project ? { id: project.id, name: project.name, color: project.color, clientId: project.clientId || "",
@@ -335,7 +348,8 @@ export function expenseRow({ projectId, taskId, categoryId, ...row }, state) {
         notes: row.notes ?? null,
         // Without a unit price the list shows the total as the quantity; a read of the expense shows 1.
         quantity: category?.hasUnitPrice ? row.quantity : row.total,
-        billable: row.billable, fileId: row.fileId ?? null, fileName: state.receipts?.get(row.fileId)?.name ?? null, total: row.total, locked: row.locked ?? false };
+        billable: row.billable, fileId: row.fileId ?? null, fileName: state.receipts?.get(row.fileId)?.name ?? null, total: row.total,
+        locked: lockedOn(row.date, workspace.workspaceSettings) ?? row.locked ?? false };
 }
 
 export function expense({ verb, params, query, body, page }, ctx) {
@@ -353,8 +367,9 @@ export function expense({ verb, params, query, body, page }, ctx) {
         return item;
     };
     const index = state.expenses.findIndex(item => item.id === params.expenseId), current = state.expenses[index];
+    const shown = item => ({ ...item, locked: lockedOn(item.date, ctx.workspace.workspaceSettings) ?? item.locked });
     switch (verb) {
-        case "get": return current;
+        case "get": return shown(current);
         case "downloadReceipt": {
             const receipt = state.receipts?.get(params.fileId);
             return receipt ? new Blob([receipt.bytes], { type: "application/octet-stream" }) :
@@ -364,7 +379,7 @@ export function expense({ verb, params, query, body, page }, ctx) {
             const named = listOf(body.changeFields);
             const next = Object.assign({ ...current }, ...named.map(field => taken[field](body, state)));
             if (named.includes("FILE") && body.file) next.fileId = keep(body.file);
-            return state.expenses[index] = next;
+            return shown(state.expenses[index] = next);
         };
         case "delete": return () => {
             // The invoice keeps the line, with the ID of the expense, and its amount. Only the flag changes (live-invoiced-records.json row 19).
