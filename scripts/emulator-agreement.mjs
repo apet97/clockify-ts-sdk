@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { pathToFileURL } from "node:url";
+import { Worker, isMainThread } from "node:worker_threads";
 
 import { checkLedger } from "./model/recordings.mjs";
 import { verifyPools } from "./model/pools.mjs";
@@ -403,35 +405,82 @@ export function scorecard() {
     };
 }
 
-async function benchmark(model, selected) {
-    const { records, legacy, policyFiles, settingSources, actionFor, deliveries, supplemental, inputSha256 } = recordingInventory();
-    const evidence = model.emulatorEvidence();
+/** Replays one registered recording at a time: `replay(file)` gives its scored rows, each checked for a valid citation. */
+export function recordingReplay(model) {
+    const { records, legacy, policyFiles, settingSources, actionFor } = recordingInventory();
     const recorded = new Map();
     const measured = (file) => {
         if (!MEASURED_FOLDERS.some(folder => file.startsWith(folder) && fileName.test(file.slice(folder.length)))) return undefined;
         if (!recorded.has(file)) recorded.set(file, existsSync(new URL(file, root)) ? measuredAnswers(JSON.parse(read(file))) : undefined);
         return recorded.get(file);
     };
-    const validate = checkProvenance(records, evidence, policyFiles, settingSources, measured);
+    const validate = checkProvenance(records, model.emulatorEvidence(), policyFiles, settingSources, measured);
+    return async (file) => {
+        const run = loadRecording(records.get(file), legacy), rows = [];
+        for await (const row of compareRecording({ run, historical: file === matrix, actionFor, model })) {
+            validate(row.predicted, row.action, row.role);
+            if (row.permission) validate({ ...row.permission, http: null, code: null }, row.action, row.role);
+            if (row.transport != null) validate({ source: row.transportSource, http: row.transport, code: null,
+                httpSource: row.transportHttpSource, entryReceiptSource: row.transportEntryReceiptSource }, row.action, row.role);
+            rows.push(row);
+        }
+        return rows;
+    };
+}
+
+/**
+ * The rows of every recording, in registered order. No recording depends on another one, so threads replay them, the
+ * largest first. VERIFY_MAX_WORKERS caps the threads.
+ */
+async function* replayAll(records) {
+    const threads = Math.min(Number(process.env.VERIFY_MAX_WORKERS) || 4, availableParallelism(), records.size);
+    const queue = [...records.values()].sort((a, b) => b.calls - a.calls).map(({ cassette }) => cassette);
+    const answers = new Map([...records.keys()].map(file => [file, Promise.withResolvers()]));
+    const workers = Array.from({ length: threads }, () => new Worker(new URL("emulator-agreement-worker.mjs", import.meta.url)));
+    const fail = (error) => answers.forEach(({ promise, reject }) => {
+        promise.catch(() => {});
+        reject(error);
+    });
+    try {
+        for (const worker of workers) {
+            const next = () => queue.length && worker.postMessage(queue.shift());
+            worker.on("error", fail).on("message", ({ file, rows, error }) => {
+                if (error) return fail(new (error.name === "BenchmarkError" ? BenchmarkError : Error)(error.message));
+                answers.get(file).resolve(rows);
+                next();
+            });
+            next();
+        }
+        for (const [file, record] of records) {
+            yield [record, await answers.get(file).promise];
+            answers.delete(file);
+        }
+    } finally {
+        await Promise.all(workers.map(worker => worker.terminate()));
+    }
+}
+
+async function* replayOne(model, record) {
+    yield [record, await recordingReplay(model)(record.cassette)];
+}
+
+async function benchmark(model, selected) {
+    const { records, legacy, actionFor, deliveries, supplemental, inputSha256 } = recordingInventory();
+    const evidence = model.emulatorEvidence();
     const card = scorecard();
     const visibility = {};
     const totalVisibility = {};
     const totalSamples = evidence.totals.flatMap(({ samples }) => samples);
     const incompleteTotals = evidence.totals.flatMap(({ file, unfinished }) => unfinished.map(row => ({ file, ...row })));
     requireThat(!selected || records.has(selected), "expected a registered recording path");
-    for (const [file, record] of records) {
-        if (selected && selected !== file) continue;
-        const run = loadRecording(record, legacy);
+    for await (const [record, rows] of selected ? replayOne(model, records.get(selected)) : replayAll(records)) {
         const counter = card.recording(record);
-        const times = run.feature === "testkit-timing" ? await visibilityTrial(model, run, actionFor) : undefined;
+        const timed = ["testkit-timing", "testkit-totals"].includes(record.feature) && loadRecording(record, legacy);
+        const times = record.feature === "testkit-timing" ? await visibilityTrial(model, timed, actionFor) : undefined;
         if (times) recordVisibility(visibility, times);
-        const durations = run.feature === "testkit-totals" ? await totalVisibilityTrial(run, totalSamples) : undefined;
+        const durations = record.feature === "testkit-totals" ? await totalVisibilityTrial(timed, totalSamples) : undefined;
         if (durations) recordTotalVisibility(totalVisibility, durations);
-        for await (const row of compareRecording({ run, historical: file === matrix, actionFor, model })) {
-            validate(row.predicted, row.action, row.role);
-            if (row.permission) validate({ ...row.permission, http: null, code: null }, row.action, row.role);
-            if (row.transport != null) validate({ source: row.transportSource, http: row.transport, code: null,
-                httpSource: row.transportHttpSource, entryReceiptSource: row.transportEntryReceiptSource }, row.action, row.role);
+        for (const row of rows) {
             if (selected) console.log(JSON.stringify({ ...row, visibility: times?.get(row.index),
                 totalVisibility: durations?.get(row.index) }));
             counter.append(row);
@@ -717,7 +766,7 @@ async function main(args) {
         agreement(result.totals.http) + ". Support " + agreement(result.totals.support) + ".");
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMainThread && process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     try {
         await main(process.argv.slice(2));
     } catch (error) {
