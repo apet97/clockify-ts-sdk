@@ -78,7 +78,7 @@ test("an administrator's update without the billable flag takes that of the proj
 
 test("unmeasured series and an exhausted quota leave the draft inventory alone", async () => {
     const { input, local, request, remove } = await fixture({ rateLimit: { limit: 2, windowMs: 5000 } });
-    for (const change of [{ hoursPerDay: true }, { recurringAssignment: { repeat: true, weeks: 2, interval: 2 } },
+    for (const change of [{ hoursPerDay: false }, { recurringAssignment: { repeat: true, weeks: 2, interval: 2 } },
         { recurringAssignment: { frequency: "MONTHLY", occurrences: 2 } }, { recurringAssignment: { recurringEndType: "ON_DATE", until: period.end } }]) {
         assert.equal((await request("recurring", "POST", { ...input, ...change })).status, 501);
     }
