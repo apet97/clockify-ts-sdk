@@ -35,6 +35,13 @@ export function outside(reason, parameter, closest) {
 /** The same for a rule that returns its answer: the reason of the 501, and the parameter that decides. */
 export const unseen = (reason, parameter) => ({ why: { reason, parameter } });
 
+/**
+ * The reason and the parameter of a cost rate that no recording writes while cost rates are off. Clockify then refuses the one of a task and the one of
+ * a project member (capabilities-sweep-cost-rates-off-20261214011217437.json rows 757 and 762). For every other cost rate that is not recorded.
+ */
+export const costRatesOff = ({ workspaceSettings }) => workspaceSettings?.isCostRateActive === false &&
+    ["No recording writes this cost rate while cost rates are off.", "settings.isCostRateActive"];
+
 /** Clockify's text for a word that is none of the known ones. `empty` says whether the field "can" or "can't" be empty. */
 export const notInSet = (field, values, empty) => `You entered invalid value for field: [${field}]. This field ${empty} be empty and can be null. ` +
     `Make sure that every value representing: [${field}] must be from the following set: ${values.join(", ")}.`;
