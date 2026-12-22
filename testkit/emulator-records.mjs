@@ -8,7 +8,6 @@ import {
 } from "./emulator-admission.mjs";
 import { administrationReads, administrationWrite } from "./emulator-administration.mjs";
 import { administers } from "./emulator-controls.mjs";
-import { changedEntries } from "./emulator-entry-controls.mjs";
 import { heldByInvoice, releaseEntry } from "./emulator-money.mjs";
 import { reportKind } from "./emulator-report-rules.mjs";
 import { report } from "./emulator-reports.mjs";
@@ -546,12 +545,6 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     // recorded reads, copies and bulk deletes show a string.
     const read = row => row?.description === null ? { ...row, description: "" } : row;
     const shown = row => entryReply(read(masked && row ? { ...row, hourlyRate: null, costRate: null } : row));
-    // Recorded for an entry of an invoice: an update and `invoiced: false` (live-invoiced.json rows 96, 98 and 100), and a
-    // deletion, which leaves the invoice as it is (live-invoiced-records.json rows 30 and 31).
-    const recorded = ["update", "delete"].includes(verb) || (verb === "markInvoiced" && body.invoiced === false);
-    if (!recorded && changedEntries("timeEntries." + verb, params, { body, query }).some(key => heldByInvoice(state, key))) {
-        return outside("No recording shows this write for a time entry that an invoice line holds.", "seed.invoices");
-    }
     if (verb === "get") {
         const reply = shown(find(visible, id));
         return reply && query.hydrated === "true" ? hydratedEntry(reply, ctx) : reply ?? notVisible;
@@ -617,10 +610,16 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     if (verb === "markInvoiced") {
         const marked = body.timeEntryIds.map(key => find(state.entries, key));
         if (!marked.every(Boolean)) return absent("entries");
+        // An invoice that holds an entry stays as it is after every write to the entry but one: `invoiced: false` takes the entry off
+        // (live-invoice-entry-writes.json rows 15 to 47).
+        const holders = body.invoiced ? [] : [...new Set(marked.map(row => heldByInvoice(state, row.id)))].filter(Boolean);
+        if (holders.some(invoice => invoice.items.some(line => line.timeEntryIds?.some(key => !body.timeEntryIds.includes(key))))) {
+            return outside("No recording takes one of several time entries off an invoice.", "seed.invoices");
+        }
         return () => {
             for (const { invoiced: _, ...row } of marked) {
                 const invoice = heldByInvoice(state, row.id);
-                if (invoice) releaseEntry(invoice, row.id);
+                if (invoice && !body.invoiced) releaseEntry(invoice, row.id);
                 view.writeUnlisted("entries", row.id, { ...row, ...(body.invoiced && { invoiced: true }) });
             }
             return null;

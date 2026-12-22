@@ -1,4 +1,5 @@
 // Sends the requests of a session that scripts/live/whole-reply-probe.mjs recorded to a twin again.
+import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { emulateAddon } from "../addon.mjs";
@@ -53,11 +54,11 @@ export function recordedSession(name, { scopes } = {}) {
         if (/\/expenses(\/[0-9a-f]{24})?$/.test(path) && body) {
             init.body = new globalThis.FormData();
             for (const [key, value] of Object.entries(body)) {
-                if (value?.base64) init.body.append(key, new globalThis.File([Buffer.from(value.base64, "base64")], value.name, { type: value.type }));
+                if (value?.base64 !== undefined) init.body.append(key, new globalThis.File([Buffer.from(value.base64, "base64")], value.name, { type: value.type }));
                 else init.body.append(key, swap(String(value), local));
             }
         } else if (body) Object.assign(init, { body: swap(JSON.stringify(body), local), headers: { ...init.headers, "Content-Type": "application/json" } });
-        const keys = Object.entries(query ?? {}).flatMap(([key, value]) => [value].flat().map((item) => [key, item]));
+        const keys = Object.entries(query ?? {}).flatMap(([key, value]) => [value].flat().map((item) => [key, swap(String(item), local)]));
         const reply = await caller.fetch(swap(path, local) + (keys.length ? "?" + new URLSearchParams(keys) : ""), init), text = await reply.text();
         const table = method === "POST" && reply.status === 501 && status < 300 && tables.find(([route]) => route.test(path))?.[1];
         if (table) {
@@ -65,11 +66,34 @@ export function recordedSession(name, { scopes } = {}) {
             return { status, body: response };
         }
         if (method === "GET" && Array.isArray(response)) response.forEach(bring);
-        const made = method === "POST" && reply.status < 300 && response?.id ? JSON.parse(text) : {};
+        const made = ["POST", "PUT"].includes(method) && reply.status < 300 && response?.id ? JSON.parse(text) : {};
+        const learn = (theirs, ours) => { local.set(theirs, ours); recorded.set(ours, theirs); };
         // An expense also makes the ID of its receipt.
-        for (const key of ["id", "fileId"]) if (response?.[key] && made[key]) { local.set(response[key], made[key]); recorded.set(made[key], response[key]); }
-        return { status: reply.status, body: text ? JSON.parse(swap(text, recorded)) : null };
+        for (const key of ["id", "fileId"]) if (response?.[key] && made[key]) learn(response[key], made[key]);
+        // The reply to a payment is the invoice. Only the list of the payments shows their IDs.
+        if (method === "GET" && /\/payments$/.test(path) && reply.status < 300) JSON.parse(text).forEach((payment, index) => response[index] && learn(response[index].id, payment.id));
+        // The recorder keeps no file, so the content of a download is null as in the recording.
+        return { status: reply.status, body: text && /json/.test(reply.headers.get("Content-Type")) ? JSON.parse(swap(text, recorded)) : null };
     } };
+}
+
+/**
+ * Sends a whole session again. Each answer has the recorded status and refusal, and what `part` takes from a recorded reply is in the reply
+ * of the twin too. The cases that `left` matches are sent and not compared.
+ */
+export async function sameAnswers(name, part, left) {
+    const { rows, send, twin } = recordedSession(name);
+    try {
+        for (const [index, row] of rows.entries()) {
+            const { status, body } = await send(row), at = index + " " + row.case;
+            if (left?.test(row.case)) continue;
+            assert.equal(status, row.status, at + " " + JSON.stringify(body)?.slice(0, 300));
+            if (status >= 400) assert.deepEqual([body.code, body.message], [row.response.code, row.response.message], at);
+            else assert.deepEqual(part(comparable(body, row.response), row), part(row.response, row), at);
+        }
+    } finally {
+        await twin.close();
+    }
 }
 
 /**
