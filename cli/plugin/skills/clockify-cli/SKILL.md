@@ -35,17 +35,13 @@ Never ask for a key in chat, and never put one in an argument, a file or a commi
 Prefer a named command. If none fits, search the operation catalog. Both work without credentials.
 
 ```sh
-clk115 commands --output csv --fields command,risk  # every command
-clk115 reports summary --help                       # the options of one command
+clk115 commands --output csv --fields command,risk  # every command; then --help
 clk115 operations list "archive a project" --json   # ranked search
-clk115 operations show projects.update --json       # input schema, effect, method and path
+clk115 operations show projects.update --json       # schema, route; --fields cli: the command
 ```
 
 `risk` and `effect` say what a call can do: `read`, `local`, `write` and `destructive` for commands;
 `read`, `business_write`, `privileged`, `external_side_effect` and `destructive` for operations.
-
-`operations show` can print more than 20,000 characters. For only the command and the required body fields, add
-`--fields cli,input.properties.body.required`.
 
 ## Read
 
@@ -57,9 +53,8 @@ clk115 entries list --limit 200 --output csv --fields id,description,start > ent
 
 `--json` prints one document, `--output ndjson` one line per record, `--output csv` a spreadsheet. Full records are
 large, so keep only the fields that you need with `--fields a,b.c`. A `WARN Unknown --fields` on stderr names the
-available fields. `reports detailed` and `entries list` read one page and warn when the page is full: read on with
-`--page`. `entries list` gives 25 entries, or up to 200 with `--limit`. If the role cannot see amounts, a
-report runs again without them and warns.
+available fields. `reports detailed` and `entries list` (25 rows, `--limit` up to 200) warn when a page is full: read
+on with `--page`. If the role cannot see amounts, a report runs again without them and warns.
 
 ## Write
 
