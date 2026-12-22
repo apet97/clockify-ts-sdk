@@ -44395,7 +44395,7 @@
       "type": "integer"
      },
      "pageSize": {
-      "description": "Specifies page size.",
+      "description": "At most 201.",
       "format": "int32",
       "minimum": 1,
       "type": "integer"
@@ -44622,7 +44622,7 @@
    "op": "replace",
    "path": "/components/schemas/AttendanceReportRequest/properties/dateRangeEnd/description",
    "was": "3b830dcc65191660",
-   "value": "Strict RFC3339 UTC timestamp with milliseconds, for example 2018-11-01T00:00:00.000Z."
+   "value": "Last millisecond of a day in UTC: 2018-11-30T23:59:59.999Z."
   },
   {
    "op": "replace",
@@ -44644,7 +44644,7 @@
    "op": "replace",
    "path": "/components/schemas/AttendanceReportRequest/properties/dateRangeStart/description",
    "was": "3b830dcc65191660",
-   "value": "Strict RFC3339 UTC timestamp with milliseconds, for example 2018-11-01T00:00:00.000Z."
+   "value": "First millisecond of a day in UTC: 2018-11-01T00:00:00.000Z."
   },
   {
    "op": "replace",
@@ -49206,7 +49206,7 @@
    "op": "replace",
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/timeUnit/description",
    "was": "d37b3beaff3f1ef3",
-   "value": "Time unit of the policy. Clockify requires it: a create without it gets 400, and there is no default."
+   "value": "Time unit of the policy. Clockify requires it and has no default: it refuses a create without it with 400 code 501, \"You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]\". An update does not change it."
   },
   {
    "op": "order",

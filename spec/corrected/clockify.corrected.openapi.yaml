@@ -15158,7 +15158,7 @@ components:
           minimum: 1
           type: integer
         pageSize:
-          description: Specifies page size.
+          description: At most 201.
           format: int32
           minimum: 1
           type: integer
@@ -15234,12 +15234,12 @@ components:
           example: 2018-11-01
           type: string
         dateRangeEnd:
-          description: Strict RFC3339 UTC timestamp with milliseconds, for example 2018-11-01T00:00:00.000Z.
+          description: "Last millisecond of a day in UTC: 2018-11-30T23:59:59.999Z."
           example: 2018-11-30T23:59:59.999Z
           minLength: 1
           type: string
         dateRangeStart:
-          description: Strict RFC3339 UTC timestamp with milliseconds, for example 2018-11-01T00:00:00.000Z.
+          description: "First millisecond of a day in UTC: 2018-11-01T00:00:00.000Z."
           example: 2018-11-01T00:00:00.000Z
           minLength: 1
           type: string
@@ -16561,7 +16561,7 @@ components:
         negativeBalance:
           $ref: "#/components/schemas/NegativeBalanceRequest"
         timeUnit:
-          description: Indicates time unit of the policy.
+          description: "Time unit of the policy. Clockify refuses a create without it with 400 code 501: \"You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]\"."
           enum:
             - DAYS
             - HOURS

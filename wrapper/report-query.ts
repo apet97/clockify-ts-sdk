@@ -7,7 +7,7 @@ import { reportAmounts, type ReportAmountBreakdown } from "./internal/report-mon
 import {
     DEFAULT_REPORT_PAGE_SIZE, LAST_PAGE, MAX_REPORT_PAGE_SIZE, reportPages, type ReportPageOptions,
 } from "./internal/report-pages.js";
-import { compareReport, type ReportReconciliation } from "./internal/report-reconciliation.js";
+import { compareReport, provenTotals, type ReportReconciliation } from "./internal/report-reconciliation.js";
 import {
     detailedEntries, detailedFilter, HIDE_AMOUNT, runTimeReport, summaryFilter, weeklyFilter,
     type TimeReportRun,
@@ -45,6 +45,10 @@ export type ReportKind = "summary" | "detailed" | "weekly";
 export interface ReportTimeTotals {
     readonly entriesCount?: number;
     readonly seconds?: DurationSeconds;
+    /**
+     * Absent when the report shows COST, PROFIT or HIDE_AMOUNT and gives 0: Clockify answers 0 there whatever the time is.
+     * Only a reconciliation that `compareEarned` explains shows this 0, with the billable time of the EARNED report.
+     */
     readonly billableSeconds?: DurationSeconds;
 }
 
@@ -158,7 +162,7 @@ function timeTotals(data: ClockifyApi.WeeklyReportResponse["totals"]): ReportTim
 function result<Request, Data extends { totals?: (ClockifyApi.TimeEntryReportTotals | null)[] }>(
     run: TimeReportRun<Request, Data>, rows?: readonly unknown[],
 ): ReportResult<Request, Data> {
-    return { ...run, totals: timeTotals(run.data.totals), amounts: reportAmounts(run.data.totals, rows) };
+    return { ...run, totals: provenTotals(timeTotals(run.data.totals), (run.request as { amountShown?: unknown }).amountShown), amounts: reportAmounts(run.data.totals, rows) };
 }
 
 function build(ws: Workspace, state: QueryState): ReportQuery {
@@ -220,7 +224,8 @@ function build(ws: Workspace, state: QueryState): ReportQuery {
         async reconcile(kind = "summary", options) {
             const earned = options?.compareEarned === true ? () => change({ measure: "EARNED" })[kind]() : undefined;
             const run = await ({ summary, detailed, weekly }[kind])();
-            return compareReport(kind, run, matchingReportEntries(ws, window, state.filters),
+            // The comparison with EARNED explains the 0 of a COST or PROFIT report, so it reads the totals as Clockify sent them.
+            return compareReport(kind, { ...run, totals: timeTotals(run.data.totals) }, matchingReportEntries(ws, window, state.filters),
                 () => change({ round: false, ...(run.amountsHidden && { measure: HIDE_AMOUNT }) })[kind](), earned);
         },
     };

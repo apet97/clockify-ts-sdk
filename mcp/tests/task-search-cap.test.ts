@@ -38,14 +38,14 @@ describe("a task searched across projects", () => {
 
     it("names how many projects the stopped search read", async () => {
         const list = ({ page = 1 }: { page?: number }) => {
-            const items = Array.from({ length: 10 }, (_, index) => ({ id: `p${page}-${index}`, name: `P${page}-${index}`, tasks: [] }));
+            const items = Array.from({ length: 200 }, (_, index) => ({ id: `p${page}-${index}`, name: `P${page}-${index}`, tasks: [] }));
             return Object.assign(Promise.resolve(items), {
                 withRawResponse: async () => ({ data: items, rawResponse: { headers: new Headers({ "Last-Page": "false" }) } }),
             });
         };
         const ctx = { workspaceId: "ws", client: { projects: { list } } } as unknown as Context;
         const err = await resolveTaskAcrossProjects(ctx, "Design").catch((error: unknown) => error);
-        expect((err as GuidedError).message, "five pages of ten that Clockify marks as not the last one are fifty projects, not a thousand").toMatch(/after 50 projects/);
+        expect((err as GuidedError).message, "five full pages of two hundred").toMatch(/after 1000 projects/);
     });
 
     it("still finds a unique task when every project was read", async () => {

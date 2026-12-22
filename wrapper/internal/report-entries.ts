@@ -6,7 +6,11 @@ import type { ClockifyApi } from "../requests.js";
 import { looksLikeClockifyId } from "../resolve.js";
 import type { Workspace } from "../scoped-client.js";
 
-const pages = { pageSize: paging.entryRead };
+/** A comparison with a report needs every row. */
+const pages = {
+    pageSize: paging.entryRead,
+    onPartialPage({ page }: { page: number }) { throw new Error(`Page ${page} is incomplete; the report cannot be compared.`); },
+};
 
 async function* roster(ws: Workspace): AsyncGenerator<string, void, void> {
     const users = iterAll(

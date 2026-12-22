@@ -14,7 +14,10 @@ export interface IterOptions {
     maxPages?: number;
     startPage?: number;
     onPage?: (info: { page: number; count: number }) => void;
-    /** Called for partial, oversized or skipped pages. Throw here to require a complete list. */
+    /**
+     * Called for a partial, short, oversized or skipped page. A short page has fewer rows than `pageSize` and is not
+     * the last one, so rows may be missing. Throw here to require a complete list.
+     */
     onPartialPage?: (info: { page: number; count: number }) => void;
     onTruncated?: (info: { lastPage: number; pageSize: number }) => void;
 }
@@ -207,7 +210,7 @@ export async function* iterPages<TRequest, TItem>(
             .find(value => value !== undefined && value !== page);
         const hasNextPage = !(lastPageHeader ?? count !== pageSize);
         const skipped = received !== undefined || (hasNextPage && !count);
-        if (partial || count > pageSize || skipped) options.onPartialPage?.({ page, count });
+        if (partial || count > pageSize || skipped || (hasNextPage && count < pageSize)) options.onPartialPage?.({ page, count });
         if (skipped) throw new IncompletePagesError({
             kind: "skipped-page", page,
             ...typeof received === "number" && { requested: page, received },

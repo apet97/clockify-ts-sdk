@@ -1015,18 +1015,18 @@ describe("workflow tools", () => {
         expect(creates).toHaveLength(1);
     });
 
-    it("record_expense resolves a category after a short non-final envelope page", async () => {
+    it("record_expense resolves a category after a full non-final envelope page", async () => {
         const ctx = fakeContext();
         const pages: number[] = [];
         (ctx.client.expenseCategories as { list: unknown }).list = (request: { page: number }) => {
             pages.push(request.page);
             return request.page === 1
                 ? responseAware(
-                      { categories: [{ id: "cat-other", name: "Other" }], count: 2 },
+                      { categories: Array.from({ length: 200 }, (_, i) => ({ id: `cat-${i}`, name: `Other ${i}` })), count: 201 },
                       false,
                   )
                 : responseAware(
-                      { categories: [{ id: "cat-meals", name: "Meals" }], count: 2 },
+                      { categories: [{ id: "cat-meals", name: "Meals" }], count: 201 },
                       true,
                   );
         };

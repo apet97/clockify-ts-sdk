@@ -145,7 +145,9 @@ it("MCP-21 retries an unresolved identity and reads a timer only for a resolved 
 
 it("MCP-22 refuses an identical terminal page of holidays", async () => {
     let pages = 0;
-    const app = await session(wire(async () => Response.json([{ id: userId }], {
+    // Full pages: a short page before the last one is refused as incomplete.
+    const holidays = Array.from({ length: 200 }, (_, i) => ({ id: `holiday-${i}` }));
+    const app = await session(wire(async () => Response.json(holidays, {
         headers: { "Last-Page": String(++pages === 2) },
     })));
     expect(await app.call("clockify_holidays_list")).toMatchObject({ ok: false,

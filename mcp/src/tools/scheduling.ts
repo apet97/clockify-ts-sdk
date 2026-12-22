@@ -103,7 +103,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                     page,
                     "page-size": 200,
                 }),
-            { pageSize: 200, requireComplete: true },
+            { pageSize: 200 },
         );
         return rows.flatMap((r) => (r.id?.trim() ? [{
             id: r.id,

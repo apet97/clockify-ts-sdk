@@ -24,6 +24,12 @@ test("match explicit settings, record state and retained request options without
     }
     assert.equal(applies(context,{...recorded,run:{...recorded.run,recordedAt:"2026-01-01T00:00:00Z"}}),false);
 });
+test("a claim of the developer workspace's recordings does not carry the label of the other workspace",()=>{
+    const developer={...recorded,run:{...recorded.run,environment:"developer"}};
+    assert.equal(contextOf(developer).environment,"developer");
+    assert.equal(applies({environment:"production"},developer),false);
+    assert.throws(()=>contextOf({...developer,row:{...recorded.row,environment:"production"}}),/environment disagrees/);
+});
 test("reject identifiers, unknown settings, full vectors and unknown pattern operators",()=>{
     const names=new Set(["a","b"]);
     for(const bad of [{region:"profile-1"},{state:{mode:"profile-2"}},{settings:{a:"0".repeat(24)}}]) {
