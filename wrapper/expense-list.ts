@@ -34,6 +34,9 @@ export interface ExpenseListOptions {
 export const EXPENSE_CLIENT_FILTER_WARNING =
     "Clockify ignores expense start/end query parameters; date bounds were applied client-side across bounded pages.";
 
+export const EXPENSE_PARTIAL_PAGE_WARNING =
+    "Clockify answered a page that is incomplete or shorter than asked for before the last page; expenses may be missing.";
+
 const DEFAULT_PAGE_SIZE = paging.expenseDefault;
 const DEFAULT_LIMIT = paging.expenseLimit;
 const DEFAULT_MAX_PAGES = paging.expensePages;
@@ -162,6 +165,7 @@ export async function listExpensesFiltered<TExpense extends { date?: string }>(
 
     const items: TExpense[] = [];
     let previousFingerprint: string | undefined;
+    let incomplete = false;
     let scanState: ExpenseScanState = {
         kind: "scanning",
         currentPage: page,
@@ -172,9 +176,10 @@ export async function listExpensesFiltered<TExpense extends { date?: string }>(
     while (scanState.kind === "scanning") {
         const { currentPage } = scanState;
         const pending = fetcher({ ...request, page: currentPage, "page-size": pageSize });
-        const { data: envelope, lastPageHeader } = await readPage(pending);
+        const { data: envelope, lastPageHeader, partial } = await readPage(pending);
 
         const pageItems = envelope.expenses?.expenses ?? [];
+        incomplete ||= partial === true || (lastPageHeader === false && pageItems.length < pageSize);
         const fingerprint = pageItems.length ? pageFingerprint(pageItems) : undefined;
         if (fingerprint !== undefined && fingerprint === previousFingerprint) {
             throw new RepeatedPageError(currentPage, pageItems.length, "listExpensesFiltered");
@@ -235,7 +240,10 @@ export async function listExpensesFiltered<TExpense extends { date?: string }>(
 
     return {
         items,
-        warnings: start !== undefined || end !== undefined ? [EXPENSE_CLIENT_FILTER_WARNING] : [],
+        warnings: [
+            ...(start !== undefined || end !== undefined ? [EXPENSE_CLIENT_FILTER_WARNING] : []),
+            ...(incomplete ? [EXPENSE_PARTIAL_PAGE_WARNING] : []),
+        ],
         meta,
     };
 }

@@ -116,9 +116,23 @@ function answerOf(status,response) {
     return a;
 }
 
-// A 2xx passed the role gate, a 401/403 is the gate (or a setting's gate) answering;
-// any other status (400 validation, 404 unknown id, 5xx) does not settle the role.
-export const gateOf=status=>status>=200&&status<300?"passed":status===401||status===403?"denied":"not-reached";
+// A refusal whose code or text names a cause other than the role: an approved entry (4005) and a missing plan refuse
+// every role. A lock (1003) and the timer-only mode (4030) are answers of the state where that setting is on.
+function otherCause({code,message}={},when={}) {
+    return code===4005||/^wrong subscription plan$/i.test(message??"")||(code===1003&&when.lockTimeEntries!=="set")||
+        (code===4030&&when.timeTrackingMode!=="STOPWATCH_ONLY");
+}
+
+// A 2xx passed the role gate, a 401/403 is the gate (or the gate of a setting in `when`) answering;
+// any other status (400 validation, 404 unknown id, 5xx) and a 401/403 with another cause do not settle the role.
+export const gateOf=(status,response,when)=>status>=200&&status<300?"passed":
+    (status===401||status===403)&&!otherCause(response??{},when)?"denied":"not-reached";
+
+// A recording that changed a setting names it on the row (`setting`), under the start settings of the workspace.
+function changedState(setting={}) {
+    return Object.fromEntries(Object.entries(setting).filter(([k])=>!k.startsWith("approvalSettings."))
+        .map(([k,v])=>[k.replace(/^entityCreationPermissions\./,""),k==="lockTimeEntries"&&v!==null?"set":v]));
+}
 
 function* measuredRows() {
     const ra=read(ROLE_ACCESS);
@@ -143,7 +157,7 @@ function* measuredRows() {
             const role=r.role??doc.context?.role;
             if(!ROLES.includes(role)||typeof r.status!=="number"||gateOf(r.status)==="not-reached")continue;
             yield {method:r.method,path:r.path,operationId:r.operationId,role,status:r.status,response:r.response,
-                when:snapshotState(doc.context?.workspaceSettings)??developer,plan:doc.context?.plan,case:r.case,source:`${file}#/rows/${i}`};
+                when:{...(snapshotState(doc.snapshots?.[r.snapshot]??doc.context?.workspaceSettings)??developer),...changedState(r.setting)},plan:doc.context?.plan,case:r.case,source:`${file}#/rows/${i}`};
         }
     }
 }
@@ -159,7 +173,7 @@ export function build() {
         const k=key(op.operationId,row.role,row.when);
         let cell=cells.get(k);
         if(!cell)cells.set(k,cell={operation:op.operationId,action:op.action,role:row.role,when:row.when,answers:[]});
-        const answer={...answerOf(row.status,row.response),gate:gateOf(row.status)};
+        const answer={...answerOf(row.status,row.response),gate:gateOf(row.status,row.response,row.when)};
         if(row.plan)answer.plan=row.plan;
         if(row.case)answer.case=row.case;
         answer.source=row.source;
@@ -300,7 +314,8 @@ export function renderDocs(t) {
         "",
         "Decisions: `allow` some request passed the role gate; `deny` every request that reached the gate was refused;",
         "`varies` the answer depends on the entity (own or another user's, managed or not); `unknown` no request reached the gate",
-        "(a 400 validation or 404 answer comes before the role gate and does not settle it).",
+        "(a 400 validation or 404 answer comes before the role gate, and a 403 for a lock, an approval, the timer-only mode",
+        "or the plan has another cause than the role; these do not settle it).",
         "",
         "Owner and admin behave the same, except that an admin cannot deactivate other admins or the owner (owner-stated).",
         "Where only one of the two was measured for an operation, its answers stand for the other, marked `owner-stated from <role>`",

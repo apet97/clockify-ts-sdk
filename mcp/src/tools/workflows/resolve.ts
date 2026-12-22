@@ -402,7 +402,10 @@ export async function findEntryForFix(
     >(
         (pageRequest) => ctx.client.timeEntries.listForUser(pageRequest),
         request,
-        { pageSize: policy.paging.fixSize },
+        {
+            pageSize: policy.paging.fixSize,
+            onPartialPage() { throw new Error("The time entry list is incomplete, so a match may not be unique; retry, or provide entry_id"); },
+        },
     )) {
         if (scanned >= MAX_FIX_ENTRIES) {
             throw new Error(

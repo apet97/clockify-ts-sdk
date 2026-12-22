@@ -54,7 +54,7 @@ export function normalizeSummaryReport(
         ...appMoney(
             data.totals,
             [...sourceGroups.slice(0, SUMMARY_CHART_SCAN_LIMIT), ...flattened.childRows],
-            reportTotals(data.totals, budget),
+            reportTotals(data.totals, budget, input.amountShown),
             budget,
         ),
         limits: reportLimits(rows.length, flattened.complete ? flattened.count : null),

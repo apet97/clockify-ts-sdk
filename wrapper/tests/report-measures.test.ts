@@ -126,7 +126,9 @@ describe("cost and profit from the trial capture", () => {
             });
             const query = reportQuery(ws, { from: "2026-11-29", through: "2026-12-05", timeZone: "UTC" })
                 .where(filters).amounts(measure);
-            const result = await compareReport(kind, await query[kind](), stream(rows), unexpectedControl);
+            const run = await query[kind]();
+            const asSent = { ...run, totals: { ...run.totals, billableSeconds: durationSeconds(0) } };
+            const result = await compareReport(kind, asSent, stream(rows), unexpectedControl);
             expect(result).toMatchObject({
                 money: "matched", time: "different", warnings: ["unknown-cause"],
                 computed: { earned: [{ currency: "USD", amount: 7200 }], seconds: 7200 },
@@ -137,14 +139,14 @@ describe("cost and profit from the trial capture", () => {
         }
     });
 
-    function replayQuery(kind: ReportKind, measure: ReportMeasure, control?: "owner" | "member") {
+    function replayQuery(kind: ReportKind, measure: ReportMeasure, control?: "owner" | "member", comparesEntries = true) {
         const rows = captureRows("measures-20261213050121455");
         const report = (role: "owner" | "member", amount: ReportMeasure) => rows.find((row) =>
             row.case === "probe" && row.role === role && row.entity?.measure === amount &&
             row.request.path.endsWith("/reports/" + kind));
         const entries = rows.find((row) => row.role === "owner" && row.case === "entry-rates");
         const replay = createReplay({ schemaVersion: 1, rows: [
-            report("owner", measure), entries, ...(control ? [report(control, "EARNED")] : []),
+            report("owner", measure), ...(comparesEntries ? [entries] : []), ...(control ? [report(control, "EARNED")] : []),
         ] });
         onTestFinished(() => replay.assertDone());
         const ws = createClockifyClient({
@@ -178,11 +180,21 @@ describe("cost and profit from the trial capture", () => {
         }
     });
 
+    it("gives a billable total only for the measure that reports it", async () => {
+        const totals = async (measure: ReportMeasure) => (await replayQuery("summary", measure, undefined, false).summary()).totals;
+        for (const measure of ["COST", "PROFIT", "HIDE_AMOUNT"] as const) {
+            expect(await totals(measure)).toEqual({ entriesCount: 2, seconds: 7200 });
+        }
+        expect(await totals("EARNED")).toEqual({ entriesCount: 2, seconds: 7200, billableSeconds: 3600 });
+    });
+
     it("keeps the two-read default and makes no extra request when amounts are hidden or already EARNED", async () => {
         const noOptIn = await replayQuery("summary", "PROFIT").reconcile();
         const disabled = await replayQuery("summary", "COST").reconcile(undefined, { compareEarned: false });
         const hidden = await replayQuery("summary", "HIDE_AMOUNT").reconcile("summary", { compareEarned: true });
-        for (const result of [noOptIn, disabled, hidden]) {
+        expect(hidden).toMatchObject({ time: "unknown", reported: { entriesCount: 2, seconds: 7200 }, differences: [] });
+        expect(hidden.reported).not.toHaveProperty("billableSeconds");
+        for (const result of [noOptIn, disabled]) {
             expect(result.differences).toEqual([{
                 field: "billableSeconds", reported: 0, computed: 3600, delta: -3600, explanation: "unknown",
             }]);

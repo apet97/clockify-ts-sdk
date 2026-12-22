@@ -45,6 +45,23 @@ function clientFor(answer: (request: Sent) => unknown, status = 200) {
     return { client, sent, traces };
 }
 
+const incomplete = (rows: object[]) => createClockifyClient({
+    apiKey: "k",
+    fetch: async (input, init) => new URL(new Request(input, init).url).searchParams.get("page") === "1"
+        ? Response.json(rows, { headers: { "Last-Page": "false" } })
+        : Response.json([{ id: "last" }], { headers: { "Last-Page": "true" } }),
+});
+
+describe("a short page before the last one", () => {
+    it("proves no absence, and still finds a record that was read", async () => {
+        const client = incomplete([{ id: "group" }]);
+        const find = (userGroupId: string) => findUserGroup(client, { workspaceId: "ws", userGroupId });
+        await expect(find("absent")).rejects.toThrow("incomplete page 1");
+        expect(await find("group")).toEqual({ id: "group" });
+        expect(await find("last")).toEqual({ id: "last" });
+    });
+});
+
 const page = (from: number, count: number) => Array.from({ length: count }, (_, i) => ({ id: `id-${from + i}` }));
 
 type Find = (client: never, ref: never, options?: LookupOptions) => Promise<{ id?: string } | undefined>;

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { createClockifyClient } from "../create-client.js";
-import { INPUT_LIMIT_OPERATIONS, inputLimitProblems, inputLimitRefusal } from "../input-limits.js";
+import { INPUT_LIMIT_OPERATIONS, inputLimitProblems, inputLimitRefusal, visibleCustomFieldRefusal } from "../input-limits.js";
 import { callOperation, operationInputProblems, operations } from "../operations.js";
 
 interface Row {
@@ -44,6 +44,31 @@ describe("measured input limits", () => {
     it("names only operations the SDK has", () => {
         const names = new Set(operations().keys());
         expect(INPUT_LIMIT_OPERATIONS.filter((name) => !names.has(name as never))).toEqual([]);
+    });
+
+    // The recorded answers of directory-user-groups.json, rows 0, 5 to 7, 69 and 71.
+    it.each(["userGroups.create", "userGroups.update"])("refuses the group names that Clockify refused in %s", (name) => {
+        const refused = (value: string) => inputLimitRefusal(name, { name: value });
+        const required = { status: 400, code: 501, message: "User group name is required", at: "body.name" };
+        expect(refused("")).toEqual(required);
+        expect(refused(" ")).toEqual(required);
+        expect(refused("x".repeat(101))).toEqual({ ...required, message: "User group name cannot be longer than 100" });
+        expect(refused("x".repeat(100))).toBeUndefined();
+        expect(refused("bravo")).toBeUndefined();
+    });
+
+    // The recorded answers of directory-custom-field-limit.json, rows 11, 12, 15, 16, 19 and 20.
+    it("refuses a sixth visible custom field for time entries, and counts no field for users", () => {
+        const field = (n: number, entityType = "TIMEENTRY", status = "VISIBLE") => ({ id: String(n), entityType, status });
+        const full = [...[1, 2, 3, 4, 5].map((n) => field(n)), field(6, "USER"), field(7, "TIMEENTRY", "INVISIBLE")];
+        const refusal = { status: 400, code: 4033, message: "You reached the limit of 5 visible custom fields.", at: "body.status" };
+        expect(visibleCustomFieldRefusal({ status: "VISIBLE" }, full)).toEqual(refusal);
+        expect(visibleCustomFieldRefusal({ status: "VISIBLE" }, full.slice(1))).toBeUndefined();
+        expect(visibleCustomFieldRefusal({ status: "VISIBLE", entityType: "USER" }, full)).toBeUndefined();
+        expect(visibleCustomFieldRefusal({ status: "INVISIBLE" }, full)).toBeUndefined();
+        expect(visibleCustomFieldRefusal({ status: "VISIBLE" }, full, "7")).toEqual(refusal);
+        expect(visibleCustomFieldRefusal({ status: "VISIBLE" }, full, "1")).toBeUndefined();
+        expect(visibleCustomFieldRefusal({ status: "VISIBLE" }, full, "6")).toBeUndefined();
     });
 
     it("agrees with every recorded answer: refuses what Clockify refused, with its message, and nothing it accepted", () => {

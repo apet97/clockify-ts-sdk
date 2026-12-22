@@ -15,6 +15,9 @@ function page(data: unknown, last: boolean, status = 200) {
     });
 }
 
+/** A page before the last one is full: the lookups ask for 200 rows. */
+const full = (rows: object[]) => [...rows, ...Array.from({ length: 200 - rows.length }, (_, i) => ({ id: `filler-${i}`, name: `Filler ${i}` }))];
+
 describe("intent references from a command or assistant", () => {
     it("passes an explicit ID through without any reads and accepts the same spelling as a literal name", async () => {
         const list = vi.fn(async () => [
@@ -56,7 +59,7 @@ describe("intent references from a command or assistant", () => {
 
     it("preserves Last-Page through expense category envelopes and sends policy page numbers as strings", async () => {
         const categories = vi.fn(({ page: n }: { page: number }) => n === 1
-            ? page({ categories: [{ id: "old", name: "Train tickets" }] }, false)
+            ? page({ categories: full([{ id: "old", name: "Train tickets" }]) }, false)
             : page({ categories: [{ id: "rail", name: "Train" }] }, true));
         const policies = vi.fn(async () => [{ id: "pto", name: "Vacation" }]);
         const api = client({ expenseCategories: { list: categories }, timeOffPolicies: { list: policies } });
@@ -70,7 +73,7 @@ describe("intent references from a command or assistant", () => {
         const email = "pat@example.test";
         const list = vi.fn(({ name, page: n }: { name?: string; page: number }) => {
             if (name) return page([{ id: "b", name: email }], true);
-            return n === 1 ? page([{ id: "a", name: "Pat", email }], false) : page([{ id: "b", name: email }], true);
+            return n === 1 ? page(full([{ id: "a", name: "Pat", email }]), false) : page([{ id: "b", name: email }], true);
         });
         await expect(resolveIntentRef(client({ users: { list } }), workspace, { kind: "user", value: email }))
             .rejects.toMatchObject({ kind: "ambiguous", candidates: [{ id: "a" }, { id: "b" }] });
@@ -78,7 +81,7 @@ describe("intent references from a command or assistant", () => {
     });
 
     it("never discards a partially visible roster to accept just the caller", async () => {
-        const list = vi.fn().mockReturnValueOnce(page([{ id: "other", name: "Pat" }], false)).mockRejectedValue(refused);
+        const list = vi.fn().mockReturnValueOnce(page(full([{ id: "other", name: "Pat" }]), false)).mockRejectedValue(refused);
         const getCurrentUser = vi.fn(async () => ({ id: "self", name: "Pat" }));
         const api = client({ users: { list, getCurrentUser } });
         await expect(resolveIntentRef(api, workspace, { kind: "user", value: "Pat" })).rejects.toMatchObject({ kind: "incomplete" });
@@ -105,7 +108,7 @@ describe("intent references from a command or assistant", () => {
 
     it("rejects a contradictory empty page after an apparent match and a partial category envelope", async () => {
         const tag = { id: "t", name: "Design" };
-        const list = vi.fn().mockReturnValueOnce(page([tag], false)).mockReturnValueOnce(page([], false));
+        const list = vi.fn().mockReturnValueOnce(page(full([tag]), false)).mockReturnValueOnce(page([], false));
         const categories = () => page({ categories: [tag] }, true, 206);
         const api = client({ tags: { list }, expenseCategories: { list: categories } });
         for (const kind of ["tag", "category"] as const) {
@@ -128,10 +131,17 @@ describe("intent references from a command or assistant", () => {
             .rejects.toMatchObject({ kind: "incomplete", reason: "partial" });
     });
 
+    it("does not resolve from a short page that is not the last one", async () => {
+        const list = vi.fn().mockReturnValueOnce(page([{ id: "t", name: "Review" }], false))
+            .mockReturnValueOnce(page([{ id: "u", name: "Other" }], true));
+        await expect(resolveIntentRef(client({ tags: { list } }), workspace, { kind: "tag", name: "Review" }))
+            .rejects.toMatchObject({ kind: "incomplete", reason: "partial" });
+    });
+
     it("does not resolve from repeated or overlapping pages", async () => {
         const only = { id: "t", name: "Review" };
-        for (const next of [[only], [only, { id: "u", name: "Different" }]]) {
-            const list = vi.fn().mockReturnValueOnce(page([only], false)).mockReturnValueOnce(page(next, true));
+        for (const next of [full([only]), [only, { id: "u", name: "Different" }]]) {
+            const list = vi.fn().mockReturnValueOnce(page(full([only]), false)).mockReturnValueOnce(page(next, true));
             const result = resolveIntentRef(client({ tags: { list } }), workspace, { kind: "tag", name: "Review" });
             await expect(result).rejects.toBeInstanceOf(IntentResolutionError);
             await expect(result).rejects.toMatchObject({ kind: "incomplete" });
@@ -149,7 +159,7 @@ describe("intent references from a command or assistant", () => {
 
     it("uses hydrated project pages after a denied list and an incomplete detail, checking parent and child IDs", async () => {
         const get = vi.fn(async () => ({ id: "p", name: "Launch" }));
-        const list = vi.fn().mockReturnValueOnce(page([{ id: "other", tasks: [] }], false)).mockReturnValueOnce(page([
+        const list = vi.fn().mockReturnValueOnce(page(full([{ id: "other", tasks: [] }]), false)).mockReturnValueOnce(page([
             { id: "p", name: "Launch", tasks: [{ id: "good", name: "Build", projectId: "p" }] },
         ], true));
         const api = client({ projects: { get, list }, tasks: { list: vi.fn().mockRejectedValue(refused) } });

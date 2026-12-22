@@ -44353,7 +44353,7 @@
       "type": "integer"
      },
      "pageSize": {
-      "description": "Specifies page size.",
+      "description": "At most 201.",
       "format": "int32",
       "minimum": 1,
       "type": "integer"
@@ -44580,7 +44580,7 @@
    "op": "replace",
    "path": "/components/schemas/AttendanceReportRequest/properties/dateRangeEnd/description",
    "was": "3b830dcc65191660",
-   "value": "Strict RFC3339 UTC timestamp with milliseconds, for example 2018-11-01T00:00:00.000Z."
+   "value": "Last millisecond of a day in UTC: 2018-11-30T23:59:59.999Z."
   },
   {
    "op": "replace",
@@ -44602,7 +44602,7 @@
    "op": "replace",
    "path": "/components/schemas/AttendanceReportRequest/properties/dateRangeStart/description",
    "was": "3b830dcc65191660",
-   "value": "Strict RFC3339 UTC timestamp with milliseconds, for example 2018-11-01T00:00:00.000Z."
+   "value": "First millisecond of a day in UTC: 2018-11-01T00:00:00.000Z."
   },
   {
    "op": "replace",
@@ -49158,7 +49158,7 @@
    "op": "replace",
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/timeUnit/description",
    "was": "d37b3beaff3f1ef3",
-   "value": "Indicates time unit of the policy."
+   "value": "Time unit of the policy. Send it: every accepted create in the recordings names DAYS or HOURS, and none shows what a create without it does. An update without it keeps the unit."
   },
   {
    "op": "order",

@@ -263,7 +263,7 @@
     "templateDeprecated.getTemplate": {"plan":"FREE","features":["timesheets"],"note":"These are timesheet templates. Project templates use the projects API."},
     "templateDeprecated.update": {"plan":"FREE","features":["timesheets"],"note":"These are timesheet templates. Project templates use the projects API."},
     "templateDeprecated.delete1": {"plan":"FREE","features":["timesheets"],"note":"These are timesheet templates. Project templates use the projects API."},
-    "timeEntries.create": {"plan":"FREE","features":["time-tracking"],"when":[{"field":"billable","value":true,"plan":"BASIC","features":["billable-rates"]},{"field":"entryType","value":"BREAK","plan":"BASIC","features":["breaks"]}]},
+    "timeEntries.create": {"plan":"FREE","features":["time-tracking"],"when":[{"field":"billable","value":true,"plan":"BASIC","features":["billable-rates"]},{"field":"customFieldSupplied","value":true,"plan":"PRO","features":["custom-fields"]},{"field":"entryType","value":"BREAK","plan":"BASIC","features":["breaks"]}],"note":"A supplied custom field needs Pro, as documented for custom fields on time entries. No recording shows this create with a custom field on a lower plan."},
     "timeEntries.getMultipleTimeEntries": {"plan":"FREE","features":["time-tracking"]},
     "timeEntries.markInvoiced": {"plan":"STANDARD","features":["invoicing"]},
     "timeEntries.listInProgress": {"plan":"FREE","features":["time-tracking"]},
@@ -498,7 +498,7 @@
     "observed": {"value":"ENTERPRISE_YEAR_2021","source":"spec/evidence/plan-workspace-20261220.json#/featureSubscriptionType"}
   },
   "unavailable": {
-    "scope": "What Clockify answers when a feature is unavailable. featureOff: recorded on Enterprise with the feature's switch off; every role gets 403 code 501 Access Denied, but request validation (400) runs before that gate (spec/evidence/plan-unavailable-20261220.json#/rows/9). settingOn: recorded with a restricting setting on. plan: the answer on a plan without the feature. No recording holds a lower-plan answer, so plan is inferred from featureOff where one exists, else the documented text.plan body with a synthetic 403.",
+    "scope": "What Clockify answers when a feature is unavailable. featureOff: recorded on Enterprise with the feature's switch off; every role gets 403 code 501 Access Denied, but request validation (400) runs before that gate (spec/evidence/plan-unavailable-20261220.json#/rows/9). settingOn: recorded with a restricting setting on. plan: the answer on a plan without the feature. plan is inferred from featureOff where one exists, else the documented text.plan body with a synthetic 403. A FREE workspace also answers 403 \"Access Denied\" to most of the recorded requests that it refuses and 403 \"You don't have permission to perform this action.\" to others (spec/evidence/plan-free-20261222.json). These texts name no plan and a role gets them too, so the SDK classifies them as auth_or_permission. To tell a plan from a role, read the workspace's plan and features with planGuard.",
     "default": {"status":403,"body":{"code":403,"message":"Wrong subscription plan"},"label":"documented-text","source":"spec/model/policies.json#text.plan"},
     "features": {
       "approvals": {"setting":"timeApprovalEnabled","featureOff":{"status":403,"body":{"code":501,"message":"Access Denied"},"label":"recorded","action":"approvals.list","source":"spec/evidence/plan-unavailable-20261220.json#/rows/0"},"plan":"inferred"},

@@ -55,6 +55,17 @@ describe("Reports App model normalization", () => {
         expect(reportsAppModelBytes(model)).toBeLessThanOrEqual(64 * 1_024);
     });
 
+    it("shows no billable time for a measure whose report always gives 0", () => {
+        const billable = (totalBillableTime: number, amountShown?: string) => normalizeSummaryReport(
+            { groupOne: [], totals: [{ totalTime: 3600, totalBillableTime, entriesCount: 1 }] },
+            { ...RANGE, amountShown, groups: ["PROJECT"] },
+        ).totals.billableSeconds;
+        for (const measure of ["COST", "PROFIT", "HIDE_AMOUNT"]) expect(billable(0, measure)).toBeNull();
+        expect(billable(0, "EARNED")).toBe(0);
+        expect(billable(0)).toBe(0);
+        expect(billable(1800, "COST")).toBe(1800);
+    });
+
     it("normalizes both detailed spellings and prunes optional text and tags before rows", () => {
         const huge = "四".repeat(400);
         const entries = Array.from({ length: 50 }, (_, index) => ({

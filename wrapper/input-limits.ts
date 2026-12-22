@@ -2,7 +2,8 @@
  * Clockify's measured input limits for the writes add-ons use most, with the exact refusal Clockify sends.
  *
  * Measured live on the developer workspace with an owner API key (spec/evidence/recordings/input-limits.json and
- * input-limits-more.json; the behaviour model's `<operation>.input-<case>` claims cite the rows). The SDK checks these
+ * input-limits-more.json, for user groups directory-user-groups.json, for the number of visible custom fields
+ * directory-custom-field-limit.json; the behaviour model's `<operation>.input-<case>` claims cite the rows). The SDK checks these
  * before sending (`operationInputProblems`, `callOperation`), and the testkit twin answers them as Clockify does.
  *
  * What is not a rule here because Clockify accepts it: padded names (stored trimmed), a padded time-entry description
@@ -49,6 +50,10 @@ const tagName: readonly Rule[] = [
     { kind: "length", at: "name", min: 1, trim: true, message: "Tag name is required" },
     { kind: "length", at: "name", max: 100, trim: true, message: "Tag name cannot be longer than 100." },
     { kind: "forbid", at: "name", pattern: /[<>]/, message: "You entered wrong value. Don't use \"<\" and \">\" characters" },
+];
+const groupName: readonly Rule[] = [
+    { kind: "length", at: "name", min: 1, trim: true, message: "User group name is required" },
+    { kind: "length", at: "name", max: 100, trim: true, message: "User group name cannot be longer than 100" },
 ];
 const client = (update: boolean): readonly Rule[] => [
     { kind: "length", at: "name", min: 1, trim: true, message: "Client name is required" },
@@ -99,6 +104,8 @@ const users: Rule = { kind: "items", at: "userIds", min: 1, message: "must not b
 const RULES: Readonly<Record<string, readonly Rule[]>> = {
     "tags.create": tagName,
     "tags.update": tagName,
+    "userGroups.create": groupName,
+    "userGroups.update": groupName,
     "clients.create": client(false),
     "clients.update": client(true),
     "projects.create": project,
@@ -261,4 +268,27 @@ export function inputLimitRefusal(operationName: string, body: unknown): InputLi
 export function inputLimitProblems(operationName: string, body: unknown): string[] {
     const refusal = inputLimitRefusal(operationName, body);
     return refusal ? [`${refusal.at}: ${refusal.message} (Clockify ${refusal.status}, code ${refusal.code})`] : [];
+}
+
+/** The most custom fields for time entries that a workspace can have with the status VISIBLE. */
+export const VISIBLE_CUSTOM_FIELD_LIMIT = 5;
+
+/**
+ * Clockify's refusal of `customFields.createForWorkspace` or `customFields.updateForWorkspace` when the workspace
+ * already has five visible custom fields for time entries, or undefined. This limit depends on the workspace, so pass its fields
+ * (`customFields.listForWorkspace`), and for an update the ID of the changed field: a field that is visible already keeps
+ * its place. Fields for users (`entityType` USER) and fields with another status do not count.
+ */
+export function visibleCustomFieldRefusal(
+    body: { readonly status?: unknown; readonly entityType?: unknown },
+    fields: readonly { readonly id?: string; readonly status?: unknown; readonly entityType?: unknown }[],
+    customFieldId?: string,
+): InputLimitRefusal | undefined {
+    const counts = (field: typeof body) => field.status === "VISIBLE" && field.entityType !== "USER";
+    const changed = fields.find(({ id }) => customFieldId !== undefined && id === customFieldId);
+    if (!counts({ ...body, entityType: changed?.entityType ?? body.entityType })) return undefined;
+    if (fields.filter((field) => field !== changed && counts(field)).length < VISIBLE_CUSTOM_FIELD_LIMIT) return undefined;
+    return {
+        status: 400, code: 4033, message: `You reached the limit of ${VISIBLE_CUSTOM_FIELD_LIMIT} visible custom fields.`, at: "body.status",
+    };
 }

@@ -63,3 +63,28 @@ test("the reply to a role grant has the recorded shape", () => {
     for (const grant of grants) for (const key of Object.keys(grant.role)) assert.ok(role.properties[key], "role." + key);
     assert.equal(role.properties.source.nullable, true);
 });
+
+// Each rule below is a sentence of the description and an answer in the recordings.
+test("the descriptions tell the rules that Clockify's refusals name", () => {
+    const operation = id => Object.values(doc.paths).flatMap(item => Object.values(item)).find(op => op?.operationId === id);
+    const refused = (path, text) => rows().filter(row => row.status === 400 && (row.path ?? row.request?.path ?? "").endsWith(path) &&
+        row.response?.message?.includes(text)).length;
+    const weekly = "Please select date range of exactly 7 days for weekly report";
+    const days = "dateRangeStart must be at the beginning of a day, and dateRangeEnd must be at the end of a day";
+    const size = "Maximum page size is 201";
+    assert.ok(refused("/reports/weekly", weekly) > 0);
+    assert.ok(operation("generateWeeklyReport").description.includes(weekly));
+    // The tool of this report is at its size budget, so the fields tell its rules, not the operation.
+    assert.ok(refused("/reports/attendance", days) > 0);
+    assert.match(schemas.AttendanceReportRequest.properties.dateRangeStart.description, /^First millisecond of a day/);
+    assert.match(schemas.AttendanceReportRequest.properties.dateRangeEnd.description, /^Last millisecond of a day/);
+    assert.ok(refused("/reports/attendance", size) > 0);
+    assert.ok(schemas.AttendanceFilter.properties.pageSize.description.includes("At most 201"));
+});
+
+test("the time unit of a policy: every recorded create that Clockify accepted sends it", () => {
+    const creates = rows().filter(row => row.status === 201 && row.operationId === "createTimeOffPolicy" && row.request?.body);
+    assert.ok(creates.length > 10);
+    assert.deepEqual([...new Set(creates.map(row => row.request.body.timeUnit))].sort(), ["DAYS", "HOURS"]);
+    assert.match(schemas.CreateTimeOffPolicyRequest.properties.timeUnit.description, /every accepted create in the recordings names DAYS or HOURS/);
+});

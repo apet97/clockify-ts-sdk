@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { errorCodeForMessage } from "../error-codes.js";
-import { listExpensesFiltered, type ExpenseListFetcher } from "../expense-list.js";
+import { EXPENSE_PARTIAL_PAGE_WARNING, listExpensesFiltered, type ExpenseListFetcher } from "../expense-list.js";
 import { RepeatedPageError } from "../iter.js";
 
 type Expense = { id: string; date?: string };
@@ -54,6 +54,15 @@ describe("listExpensesFiltered", () => {
         expect(calls).toEqual([1, 2, 3]);
         expect(result.items.map((item) => item.id)).toEqual(["first", "middle", "last"]);
         expect(result.meta).toMatchObject({ pagesFetched: 3, lastPage: 3, hasMore: false });
+    });
+
+    it("warns of a page before the last one that is shorter than asked for", async () => {
+        const list = (first: Expense[]) => listExpensesFiltered(
+            ({ page: n }) => n === 1 ? page(first, false) : page([{ id: "last" }], true),
+            { workspaceId: "ws-1" }, { pageSize: 2 },
+        );
+        expect((await list([{ id: "one" }])).warnings).toEqual([EXPENSE_PARTIAL_PAGE_WARNING]);
+        expect((await list([{ id: "one" }, { id: "two" }])).warnings).toEqual([]);
     });
 
     it("continues after an empty intermediate page when Last-Page is false", async () => {

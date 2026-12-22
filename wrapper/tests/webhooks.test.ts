@@ -658,8 +658,11 @@ describe("undeliveredWebhookEvents", () => {
                 return Response.json(ids.map(row), last === null ? {} : { headers: { "Last-Page": last } });
             },
         });
-        const events = await collect(source as unknown as ReturnType<typeof client>, { pageSize: 2 });
+        const onPartialPage = vi.fn();
+        const events = await collect(source as unknown as ReturnType<typeof client>, { pageSize: 2, onPartialPage });
         expect(events.map(({ id }) => id)).toEqual(expected);
+        const short = Object.entries(pages).filter(([, [ids, last]]) => ids.length < 2 && last === "false");
+        expect(onPartialPage.mock.calls).toEqual(short.map(([page, [ids]]) => [{ page: Number(page), count: ids.length }]));
     });
 
     it.each([undefined, "not json"])("keeps a row whose body is %s", async (requestBody) => {

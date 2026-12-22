@@ -89,7 +89,8 @@ function diagnostics(kind, result) {
     const other = ["cost", "profit", "costAmount", "profitAmount"].filter((key) => rows.some((row) => Number.isFinite(row?.[key])));
     const data = {
         entries: numeric(result.totals.entriesCount), seconds: numeric(result.totals.seconds),
-        billable: numeric(result.totals.billableSeconds),
+        // As Clockify sent it: the SDK leaves out a 0 that proves nothing.
+        billable: numeric((result.data.totals ?? []).find((total) => total)?.totalBillableTime),
         usd: amounts ?? {}, unknown: result.amounts.unknown.length, other,
     };
     if (kind === "detailed") {
@@ -573,7 +574,8 @@ export function createComparisonMeasureProbe(mode = "comparison") {
 }
 
 function confirmedReport(kind, measure, result, fixture) {
-    const { entriesCount, seconds, billableSeconds } = result.totals;
+    const { entriesCount, seconds } = result.totals;
+    const billableSeconds = (result.data.totals ?? []).find((total) => total)?.totalBillableTime;
     if (entriesCount !== 1 || seconds !== 3600 || billableSeconds === undefined || billableSeconds > seconds) return false;
     const rows = kind === "detailed" ? detailedEntries(result.data) : result.data.groupOne;
     if (rows?.length !== 1 || !rows[0]) return false;

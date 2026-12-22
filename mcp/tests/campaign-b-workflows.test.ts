@@ -76,9 +76,12 @@ it("BFIX2 B-03 and BFIX3b B2R-08 the offered review continuation reads every iss
 
 it("MCP-30 distinguishes a terminal page at the review cap from a partial scan", async () => {
     let exhausted = false;
+    // Full pages: a short page before the last one is a partial scan. Rows outside the window do not count.
+    const outside = { description: "work", projectId: userId, timeInterval: { start: "2020-01-01T00:00:00Z", end: "2020-01-01T01:00:00Z" } };
+    const filler = Array.from({ length: 199 }, (_, i) => ({ ...outside, id: `outside-${i}` }));
     const listForUser = vi.fn(({ page: n }: { page: number }) => page([{
         id: String(n), description: "work", projectId: userId, timeInterval: { start, end },
-    }], exhausted && n === 1000));
+    }, ...filler], exhausted && n === 1000));
     const call = await session({ timeEntries: { listForUser } });
     for (exhausted of [false, true]) {
         expect(await call("clockify_review_week", { week_start: day })).toMatchObject({
@@ -86,6 +89,17 @@ it("MCP-30 distinguishes a terminal page at the review cap from a partial scan",
         });
     }
     expect(listForUser).toHaveBeenCalledTimes(2000);
+});
+
+it("says that a review can miss entries after a short page that is not the last", async () => {
+    const listForUser = vi.fn(({ page: n }: { page: number }) => page([{
+        id: String(n), description: "work", projectId: userId, timeInterval: { start, end },
+    }], n === 2));
+    const call = await session({ timeEntries: { listForUser } });
+    expect(await call("clockify_review_day", { date: day })).toMatchObject({
+        meta: { count: 2, review: { scan: "partial_page" } }, warnings: [{ code: "partial_scan" }],
+    });
+    expect(await call("clockify_fix_entry", { exact_description: "work", billable: true })).toMatchObject({ ok: false });
 });
 
 it("MCP-44 identifies the effective account-wall-clock bounds and how they were chosen", async () => {

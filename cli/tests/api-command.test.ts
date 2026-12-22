@@ -217,6 +217,7 @@ describe("api command", () => {
         await run(client, ["GET", "/x", "--all", "--page-size", "2"]);
         expect(calls).toHaveLength(2);
         expect(JSON.parse(logged[0] ?? "")).toEqual([{ id: "a" }, { id: "b" }]);
+        expect(errored.join("\n")).toContain("rows may be missing");
     });
 
     it("stops --all on an empty page even when Last-Page is false", async () => {
@@ -226,7 +227,7 @@ describe("api command", () => {
         await run(client, ["GET", "/x", "--all", "--page-size", "2"]);
         expect(calls).toHaveLength(1);
         expect(JSON.parse(logged[0] ?? "")).toEqual([]);
-        expect(errored).toEqual([]);
+        expect(errored.join("\n")).toContain("rows may be missing");
     });
 
     it("lets --all own page and page-size while preserving unrelated query values", async () => {

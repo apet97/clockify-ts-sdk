@@ -228,7 +228,11 @@ it("CLI-18 separates a missing monetary total from the numeric legacy amount", a
 
 function projectPages(pageData: (page: number) => { id: string; name: string }[], lastPage: number) {
     return vi.fn(({ page }: { page: number }) => {
-        const data = pageData(page);
+        const rows = pageData(page);
+        // A page before the last one is full. The lookup asks for 200 rows.
+        const data = page === lastPage ? rows : [
+            ...rows, ...Array.from({ length: 200 - rows.length }, (_, i) => ({ id: `filler-${page}-${i}`, name: "Other" })),
+        ];
         return Object.assign(Promise.resolve(data), {
             withRawResponse: async () => ({
                 data,

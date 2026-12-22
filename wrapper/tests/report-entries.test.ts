@@ -41,6 +41,19 @@ describe("independent entry selection for report reconciliation", () => {
         expect(rows[1]?.timeInterval.end).toBeNull();
     });
 
+    it("refuses to compare a report with an entry list that has a short page before the last one", async () => {
+        const user = id(1);
+        const ws = createClockifyClient({
+            apiKey: "mock", retryPolicy: false,
+            fetch: async (input, init) => {
+                const last = new URL(new Request(input, init).url).searchParams.get("page") !== "1";
+                return Response.json([{ id: id(last ? 3 : 2), userId: user, workspaceId: id(9), timeInterval: interval }],
+                    { headers: { "Last-Page": String(last) } });
+            },
+        }).workspace(id(9));
+        await expect(matchingReportEntries(ws, day, { users: [user] }).next()).rejects.toThrow("Page 1 is incomplete");
+    });
+
     it("uses any selected value in each group and intersects active and archived project links with explicit projects", async () => {
         const row = {
             description: "Review ČAJ sample", timeInterval: interval, projectId: id(10),

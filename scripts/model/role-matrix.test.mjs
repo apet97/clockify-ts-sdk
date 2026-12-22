@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {table,citationFindings,checkRoleMatrix,normalPath,stateOf,decide,ROLES} from "./role-matrix.mjs";
+import {table,citationFindings,checkRoleMatrix,normalPath,stateOf,decide,gateOf,ROLES} from "./role-matrix.mjs";
 import {measuredRoleAnswer} from "../../testkit/emulator-roles.generated.mjs";
 
 const official=JSON.parse(readFileSync(new URL("../../spec/official/clockify.official.2026-12-18.openapi.json",import.meta.url),"utf8"));
@@ -34,6 +34,27 @@ test("recorded path spellings normalise to the catalog's", () => {
     assert.deepEqual(stateOf("baseline features"),{});
     assert.equal(decide([{gate:"not-reached"}]),"unknown");
     assert.equal(decide([{gate:"denied"},{gate:"not-reached"}]),"deny");
+});
+
+test("a 403 with another cause than the role does not settle the role", () => {
+    const locked={message:"Can't edit locked time entry.",code:1003},timer={message:"Manual time tracking disabled on 'x' workspace.",code:4030};
+    assert.equal(gateOf(403,{message:"Access Denied",code:501},dev),"denied");
+    assert.equal(gateOf(403,undefined,dev),"denied");
+    for(const other of [locked,timer,{message:"Can't edit approved time entry.",code:4005},{message:"Wrong subscription plan",code:403}])
+        assert.equal(gateOf(403,other,dev),"not-reached",other.message);
+    assert.equal(gateOf(403,locked,{...dev,lockTimeEntries:"set"}),"denied");
+    assert.equal(gateOf(403,timer,{...dev,timeTrackingMode:"STOPWATCH_ONLY"}),"denied");
+});
+
+test("a refusal recorded with a setting changed belongs to that setting, not to the start settings", () => {
+    const {rows}=table();
+    const base=r=>r.when.lockTimeEntries===null&&r.when.timeTrackingMode==="DEFAULT"&&Object.keys(r.when).length===6;
+    const sources=rows.filter(base).flatMap(r=>(r.answers??[]).filter(a=>a.gate==="denied").map(a=>a.source));
+    assert.ok(sources.length>100);
+    // Rows 15 to 19 have approvals off, 34 to 45 the timer-only mode or a lock, 46 to 73 a module off.
+    assert.deepEqual(sources.filter(s=>/settings-variation\.json#\/rows\/(1[5-9]|3[4-9]|[4-6]\d|7[0-3])$/.test(s)),[]);
+    for(const operation of ["createTimeEntry","getExpenses","getInvoices","getApprovalRequests"])for(const role of ["owner","admin"])
+        assert.equal(rows.find(r=>base(r)&&r.operation===operation&&r.role===role).decision,"allow",operation+"/"+role);
 });
 
 test("onlyAdminsCreateProject governs project and client creation even when the UI lets project managers create", () => {

@@ -254,7 +254,8 @@
     ],
     "./expense-list": [
       "listExpensesFiltered",
-      "EXPENSE_CLIENT_FILTER_WARNING"
+      "EXPENSE_CLIENT_FILTER_WARNING",
+      "EXPENSE_PARTIAL_PAGE_WARNING"
     ],
     "./otel-hooks": [
       "otelHooks"
@@ -605,7 +606,9 @@
     "./input-limits": [
       "INPUT_LIMIT_OPERATIONS",
       "inputLimitRefusal",
-      "inputLimitProblems"
+      "inputLimitProblems",
+      "VISIBLE_CUSTOM_FIELD_LIMIT",
+      "visibleCustomFieldRefusal"
     ]
   },
   "typeExports": {

@@ -173,6 +173,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Fixed
 
+- The twin's role answers come from recordings under the same settings: a refusal that was recorded with a lock, the timer-only mode or a module off does not count for the default settings.
 - Keep client selection and archive status in project-list cassettes. Apply the empty-description filter in multi-currency report fixtures.
 
 ## [0.2.0] — 2026-12-13
