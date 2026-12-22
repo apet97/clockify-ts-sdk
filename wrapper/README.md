@@ -625,7 +625,7 @@ run before it.
 
 The SDK stops a typed body above 32 MiB and a 429 body above 64 KiB. For a raw or binary response, set the client
 `fetch` to `boundedFetch` from `/bounded-fetch`. Its `deadlineMs` lasts until the last decoded byte, and a body above
-`maxResponseBytes` raises `ResponseTooLargeError`. Defaults: 180 s for reads, 30 s for writes, 32 MiB.
+`maxResponseBytes` raises `ResponseTooLargeError`. Defaults: 180 s for a `GET`, 30 s for a `POST` or another write, 32 MiB.
 
 ### Whole-operation deadlines
 
