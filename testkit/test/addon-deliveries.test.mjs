@@ -575,6 +575,98 @@ test("a delivery has the amounts of a project and a task that the reply hides fr
     await local.close();
 });
 
+const approvalEvents = ["NEW_APPROVAL_REQUEST", "APPROVAL_REQUEST_STATUS_UPDATED"];
+const hour = (day, from, more) => {
+    const date = "2026-12-" + String(day).padStart(2, "0");
+    return { start: `${date}T${from}:00:00Z`, end: `${date}T${from + 1}:00:00Z`, description: "Review", ...more };
+};
+
+test("a delivery of an approval request has the entries, the type and the creator of its item in the list", async () => {
+    const twin = workspace(approvalEvents, { forceProjects: false }, { at: "2026-12-16T12:00:00Z", now: "2026-12-16T12:00:00Z" });
+    const { local, call, users: { member }, take } = twin, week = { period: "WEEKLY", periodStart: "2026-12-14T00:00:00Z" };
+    local.state.entries.splice(0);
+    const project = (await call("owner", "POST", "/projects", { name: "zz-project", isPublic: true })).data.id;
+    const log = async body => (await call("member", "POST", "/time-entries", { projectId: project, ...body })).data.id;
+    const finished = await log(hour(14, 10)), running = await log({ start: "2026-12-16T11:00:00Z", description: "Timer" });
+    const { id } = (await call("member", "POST", "/approval-requests", week)).data;
+    const ids = ({ timeEntries }) => timeEntries.map(entry => entry.id);
+    const [{ event, body: made }] = take();
+    assert.deepEqual([event, ids(made), made.type, made.creator.userId], [approvalEvents[0], [finished], "TIMESHEET_AND_EXPENSE", member]);
+    // An entry from after the submission is not in the request, and the approval does not add it.
+    const late = await log(hour(15, 10));
+    const listed = (await call("owner", "GET", "/approval-requests")).data.find(item => item.approvalRequest.id === id);
+    assert.deepEqual(listed.entries.map(entry => entry.id), [finished]);
+    assert.equal((await call("owner", "PATCH", "/approval-requests/" + id, { state: "APPROVED" })).status, 200);
+    assert.deepEqual(take().map(({ event: name, body }) => [name, ids(body)]), [[approvalEvents[1], [finished]]]);
+    assert.ok([running, late].every(entry => local.state.entries.some(row => row.id === entry)));
+    assert.deepEqual(local.unrecorded(), []);
+    await local.close();
+});
+
+test("unrecorded() names what no recording shows of an approval request: expenses, a second submission and Clockify's own withdrawal", async () => {
+    const twin = workspace(approvalEvents, { forceProjects: false }, { at: "2026-12-16T12:00:00Z", now: "2026-12-16T12:00:00Z" });
+    const { local, call, take } = twin, week = { period: "WEEKLY", periodStart: "2026-12-14T00:00:00Z" };
+    local.state.entries.splice(0);
+    const project = (await call("owner", "POST", "/projects", { name: "zz-project", isPublic: true })).data.id;
+    const log = async body => (await call("member", "POST", "/time-entries", { projectId: project, ...body })).data.id;
+    const reasons = () => local.unrecorded().map(({ event, change, reason }) => [event, change, /with expenses|second submission|withdraws a request itself/.exec(reason)?.[0]]);
+    const first = await log(hour(14, 10));
+    assert.equal((await call("member", "POST", "/approval-requests", week)).status, 201);
+    assert.deepEqual(reasons(), []);
+    const second = await log(hour(15, 10));
+    assert.equal((await call("member", "POST", "/approval-requests", week)).status, 201);
+    assert.deepEqual(reasons(), [[approvalEvents[0], "approvals.submit", "second submission"]]);
+    assert.deepEqual(take().map(({ body }) => body.timeEntries.length), [1, 2]);
+    for (const entry of [first, second]) assert.equal((await call("member", "DELETE", "/time-entries/" + entry)).status, 204);
+    assert.equal(local.state.approvals.at(-1).status.state, "WITHDRAWN_SUBMISSION");
+    assert.deepEqual([take(), reasons().at(-1)], [[], [approvalEvents[1], "timeEntries.delete", "withdraws a request itself"]]);
+    await local.close();
+});
+
+test("unrecorded() names the delivery of an entry in the week of an approval request", async () => {
+    const { local, call } = workspace(["TIME_ENTRY_UPDATED"], { forceProjects: false }, { at: "2026-12-16T12:00:00Z", now: "2026-12-16T12:00:00Z" });
+    local.state.entries.splice(0);
+    local.state.approvals.splice(0);
+    const project = (await call("owner", "POST", "/projects", { name: "zz-project", isPublic: true })).data.id;
+    const before = await call("member", "POST", "/time-entries", hour(9, 10, { projectId: project })), inWeek = await call("member", "POST", "/time-entries", hour(14, 10, { projectId: project }));
+    assert.equal((await call("member", "POST", "/approval-requests", { period: "WEEKLY", periodStart: "2026-12-14T00:00:00Z" })).status, 201);
+    const update = async ({ data: { id, timeInterval: { start, end } } }) =>
+        assert.equal((await call("member", "PUT", "/time-entries/" + id, { start, end, projectId: project, description: "Changed" })).status, 200);
+    await update(before);
+    assert.deepEqual(local.unrecorded(), []);
+    await update(inWeek);
+    assert.deepEqual(local.unrecorded().map(({ event, change }) => [event, change]), [["TIME_ENTRY_UPDATED", "timeEntries.update"]]);
+    assert.match(local.unrecorded()[0].reason, /in the week of an approval request/);
+    await local.close();
+});
+
+test("act() submits and decides an approval request as the requests of the API do", async () => {
+    const twin = workspace(approvalEvents, { forceProjects: false }, { at: "2026-12-16T12:00:00Z", now: "2026-12-16T12:00:00Z" });
+    const { local, call, users: { member }, take } = twin, act = async (change, input) => (await local.act(change, input)).record;
+    local.state.entries.splice(0);
+    local.state.approvals.splice(0);
+    const project = (await call("owner", "POST", "/projects", { name: "zz-project", isPublic: true })).data.id;
+    const log = async body => (await call("member", "POST", "/time-entries", { projectId: project, ...body })).data.id;
+    const start = "2026-12-14T08:00:00Z";
+    await assert.rejects(local.act("approvals.submit", { userId: member, start }), /No time or expenses in this period/);
+    const first = await log(hour(14, 10)), made = await act("approvals.submit", { userId: member, start });
+    // The person who is named submits the own week.
+    assert.deepEqual([made.owner.userId, made.creator.userId, made.status.updatedBy, made.type], [member, member, member, "TIMESHEET_AND_EXPENSE"]);
+    // A second submission of the week adds to its request.
+    const second = await log(hour(15, 10));
+    assert.equal((await act("approvals.submit", { userId: member, start })).id, made.id);
+    assert.equal(local.state.approvals.length, 1);
+    await assert.rejects(local.act("timeEntries.split", { timeEntryId: first }), /No recording shows this change in the week of a pending or an approved request/);
+    await act("approvals.updateStatus", { approvalRequestId: made.id, state: "APPROVED" });
+    await assert.rejects(local.act("approvals.updateStatus", { approvalRequestId: made.id, state: "WITHDRAWN_SUBMISSION" }), /Only the owner withdraws/);
+    await act("approvals.updateStatus", { approvalRequestId: made.id, state: "WITHDRAWN_APPROVAL" });
+    // The twin knows what the withdrawn approval held, because it saw the approval.
+    const { status, data } = await call("owner", "GET", "/approval-requests?status=WITHDRAWN_APPROVAL");
+    assert.deepEqual([status, data.map(item => item.entries.map(entry => entry.id))], [200, [[first, second]]]);
+    assert.deepEqual(take().map(({ event }) => event), [approvalEvents[0], approvalEvents[0], approvalEvents[1], approvalEvents[1]]);
+    await local.close();
+});
+
 test("a delivery lists only the active time-entry fields", async () => {
     const { local, call, take } = workspace(["TIME_ENTRY_UPDATED"], { forceProjects: false }, { at: "2026-12-16T12:00:00Z" });
     const { id } = (await call("owner", "POST", "/time-entries", { start: "2026-12-01T10:00:00Z", end: "2026-12-01T11:00:00Z", description: "Review" })).data;

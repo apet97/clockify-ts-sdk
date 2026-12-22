@@ -151,6 +151,10 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- `NEW_APPROVAL_REQUEST` and `APPROVAL_REQUEST_STATUS_UPDATED` list the entries that the request holds, as `approvals.list` does. They listed every entry of the week, also a running timer and an entry from after the submission. They also have the request's own type and creator now.
+- `local.unrecorded()` names what no recording shows of these deliveries: a request with expenses or for one type, a second submission, Clockify's own withdrawal of a request, and the approval status of an entry in the week of a request.
+- `act("approvals.submit")` and `act("approvals.updateStatus")` do what the requests of the API do. A second submission adds to the request of the week, a week without time and expenses is refused, and `userId` names the person who submits the own week. A withdrawn approval that `act()` approved is listed instead of a 501.
+- `act("timeEntries.split")`, `act("timeEntries.restore")` and `act("expenses.restore")` throw in the week of a pending or an approved request, because no recording shows what the request holds then.
 - `approvals.list` shows an entry that starts before the lock date as locked, also one that was written before the lock was set, as recorded. It showed `isLocked: false` for these.
 - `tasks.get` in a private project that the caller does not see answers 403 with "You are not allowed to see the project with ID ….", as recorded. The twin gave the general text "You don't have a permission for that action".
 - `approvals.submit` and `approvals.submitWithType` read the period and the start as recorded for the caller's own week. `period: "weekly"`, an empty period and null are WEEKLY; the twin answered 400 for `weekly`. The start may have milliseconds or an offset, and one without a zone, with a day that is not in the calendar, empty or null gets Clockify's 400. These forms answered 501. For the person in the path they still do, because only the caller's own submission was recorded. A resubmission with `monthly` or another period in small letters answers 501: only `weekly` is recorded so.
