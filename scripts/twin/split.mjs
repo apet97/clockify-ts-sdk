@@ -8,6 +8,8 @@
 // walk (scripts/sealed/ and "Nobody reads a sealed set" in AGENTS.md), and neither of the two lines.
 // The recorder chose the names of most live-*.json files so that they are not held out, because each was made to answer a
 // question. The few that are held out are no sample.
+// live-time-off-cases.json is held out, but its rows are not unseen: live-leave-answers.json records the same cases again,
+// and rules of the twin come from it.
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 
