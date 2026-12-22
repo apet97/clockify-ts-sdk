@@ -645,9 +645,9 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
             if (filters[key] === undefined && filters[key + "-required"] !== "true") continue;
             const field = key + "Id";
             if (rows.some(row => row[field] !== null && typeof row[field] !== "string")) return unfiltered(field, "entries", "text or null");
-            rows = rows.filter(row => filters[key] ? row[field] === filters[key] : Boolean(row[field]));
+            rows = rows.filter(row => filters[key] === undefined ? Boolean(row[field]) : row[field] === filters[key]);
         }
-        if (filters.tags) {
+        if (filters.tags !== undefined) {
             if (rows.some(row => row.tagIds !== null && !Array.isArray(row.tagIds))) return unfiltered("tagIds", "entries", "a list or null");
             // An entry is listed only with every tag of the request (probe-entry-list.json).
             rows = rows.filter(row => [filters.tags].flat().every(id => row.tagIds?.includes(id)));

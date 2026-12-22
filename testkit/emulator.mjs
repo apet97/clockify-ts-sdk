@@ -19,6 +19,7 @@ import { modelDecision, settledDecision, stateFacts } from "./emulator-outcomes.
 import { answersPeople, peopleAnswer, timeOffIsOff } from "./emulator-people.mjs";
 import { newRate, PROJECT_RATE, seededRates } from "./emulator-people-rules.mjs";
 import { queueProbe } from "./emulator-probe-queue.mjs";
+import { readQuery } from "./emulator-query.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { assigneeRefusal, estimateRefusal, isManager, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
@@ -836,11 +837,11 @@ export function createClockifyEmulator(options = {}, addon) {
         const path = addon ? addon.operationPath(url) : url.pathname;
         const discovery = method === "GET" && addon?.discovery(path);
         if (discovery) return discovery;
-        const request = { method, path, query: queryObject(url.searchParams) };
+        const route = matchRoute({ method, path }), sent = readQuery(route?.action, queryObject(url.searchParams));
+        const request = { method, path, query: sent.query };
         // Clockify reads one value with commas as a list (input-limits.json row 97, whose refusal names one of 100 IDs).
         const joined = request.query["time-entry-ids"];
         if (typeof joined === "string" && joined.includes(",")) request.query["time-entry-ids"] = joined.split(",");
-        const route = matchRoute(request);
         const token = incoming.get("X-Addon-Token");
         const bearer = token === null ? undefined : addon?.bearer(token);
         const { actor = bound, reason: unable, parameter: cause } = bearer ? tokenActor(bearer) : {};
@@ -851,6 +852,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const { role, userId, settings } = identity;
         const finish = (reply, evidence) => logged(reply, { ...request, role, userId, route }, evidence);
         const refuse = (reason, parameter, closest) => unknown(route?.action ?? null, { reason, parameter, closest });
+        const inferred = sent.ownerOnly && (role !== "owner" || token !== null) ? { "X-Clockify-Emulator-Evidence": "inferred" } : {};
         if (!bytes) return finish(refuse("The request body is larger than " + maxBodyBytes + " bytes, the most that the twin reads.", "body"));
         // A refusal that a measured rule of the twin decides, not a recorded decision: it cites the first recording row
         // that shows Clockify answering this operation with the same status and body code. The prediction's own source
@@ -1066,7 +1068,8 @@ export function createClockifyEmulator(options = {}, addon) {
         const modelUpdate = environment.decisions !== "model" && prediction.http === null && !approved &&
             ((fullUpdates.has(route.action) && recordedTimes(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode)) ||
                 (["TRIAL", "ENTERPRISE"].includes(identity.plan) && entryAdmission(route, request, entryRules)));
-        const refusedQuery = listQueryRefusal(route.action, request.query);
+        const refusedQuery = sent.refusal ? json(400, { code: sent.refusal.code, message: sent.refusal.message }, inferred, "observed") :
+            listQueryRefusal(route.action, request.query);
         // The rules of the shared reports say what no recording answers. The model knows their roles only, so it answers no other open question.
         const ignored = (strictQueries.has(route.action) && prediction.parameter?.startsWith("query.") && !refusedQuery) ||
             (route.action?.startsWith("sharedReports.") && prediction.parameter !== "role");
@@ -1100,7 +1103,7 @@ export function createClockifyEmulator(options = {}, addon) {
         // The task list of a project that the caller cannot see is refused before its query (developer walk, rows 1585, 2085 and 2211).
         const listed = route.action === "tasks.list" && !owner && !administers(role) && seed.projects.find(row => row.id === route.params.projectId);
         if (status !== "restricted" && (refusedQuery || tooLarge) && listed && !seesProject(listed, seed, userId)) return rule(denied());
-        if (status !== "restricted" && refusedQuery) return rule(refusedQuery);
+        if (status !== "restricted" && refusedQuery) return rule(refusedQuery, sent.refusal?.source);
         if (status !== "restricted" && tooLarge) {
             const { status: refused, code: refusedCode, message } = paging.refusal;
             const reply = json(refused, { code: refusedCode, message }, {}, "observed");
@@ -1113,7 +1116,7 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         if (noAnswer && status !== "restricted") return finish(unknown(route.action, noAnswer), prediction);
         if (http === null && !absent) return finish(unknown(route.action, unmeasured(prediction, role)), prediction);
-        const headers = {};
+        const headers = { ...inferred };
         let prepared;
         if (route.action === "workspaces.list") {
             prepared = [listedWorkspace(workspace, state)];

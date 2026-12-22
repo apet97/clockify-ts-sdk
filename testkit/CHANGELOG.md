@@ -488,6 +488,7 @@ Each item below is also listed, in context, with the change that made it. A test
 - Keep a running timer unlocked when it starts before the cutoff. Apply the lock on a successful stop.
 - Source comments that restated the code are removed; a few short comments keep a reason the code cannot show. The other reasons are in `DECISIONS.md`, in names and types, and in test names and assertion messages. The behavior is the same.
 - The emulator reads each observed status of the SDK capability data as a number and changes it to `supported` or `restricted`. The bundled and gzipped `./emulator` entry is approximately 17 kB smaller. The behavior is the same.
+- A query parameter without a value, such as `?name=`, counts as left out in the 29 lists and single reads that `live-empty-filters.json` measures. The twin refused 13 of these requests and answered about 80 with a 501. The exceptions are as recorded: `strict-name-search=`, `project-required=` and `task-required=` get HTTP 400 with the code 3000, an empty `start` or `end` of the assignment list gets 400, `project=`, `task=` and `tags=` in the time entries of a person match nothing, and `exportType=` of a shared report gets a 501, because its form is recorded only once. Only the owner's key was measured, so the replies of the other roles carry the label `inferred`.
 
 ## [0.5.0] — 2026-12-14
 
