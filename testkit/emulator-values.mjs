@@ -3,6 +3,12 @@ export const text = value => typeof value === "string" && value.trim() !== "";
 export const instant = value => typeof value === "string" && Number.isFinite(Date.parse(value));
 export const plain = value => value !== null && typeof value === "object" && !Array.isArray(value);
 export const find = (rows, id) => rows?.find(row => row.id === id);
+/**
+ * The first day of a person's week: the one of the member profile, else the one of the user's settings. GET /user shows it, and the weeks of approval
+ * requests, of the totals of expenses and of a report's groups follow it. The lists of people, the managers of a person and the person in a time entry
+ * show the settings themselves, which say MONDAY for a person whose profile says WEDNESDAY (live-addon-week-starts.json rows 0 to 4).
+ */
+export const weekStartOf = (userId, { users, memberProfiles }) => find(memberProfiles, userId)?.weekStart ?? find(users, userId)?.settings?.weekStart ?? "MONDAY";
 /** An entry that Clockify makes itself, for a day off or a holiday. */
 export const automatic = entry => ["TIME_OFF", "HOLIDAY"].includes(entry?.type);
 /** Whether another record has the name. Clockify compares the whole name in the same letter case (input-limits.json). */

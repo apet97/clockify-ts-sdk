@@ -10,7 +10,7 @@ import {
     billableFilter, idFilter, localDate, localTime, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval,
     ratesShown, unrecordedField,
 } from "./emulator-report-entries.mjs";
-import { plain, refused, text } from "./emulator-values.mjs";
+import { plain, refused, text, weekStartOf } from "./emulator-values.mjs";
 import { pickColor, projectColor } from "./entry-shapes.mjs";
 import { defaultReportPageSize, maxReportPageSize } from "./report-rows.mjs";
 
@@ -155,7 +155,7 @@ const groupKinds = {
         return { key: date, sort: date, fields: { name: date, color: colorOf(date) } };
     },
     WEEK: (row, { timeZone }, ctx) => {
-        const { dateFormat, ...settings } = profile(ctx), weekStart = ctx.state.memberProfiles.find((row) => row.id === ctx.userId)?.weekStart ?? settings.weekStart;
+        const { dateFormat } = profile(ctx), weekStart = weekStartOf(ctx.userId, ctx.state);
         if (!weekdays.includes(weekStart) || dateFormat !== "DD/MM/YYYY") {
             return refused("A group by week needs the caller's weekStart, and the date format DD/MM/YYYY in the caller's settings.", "seed.users");
         }

@@ -3,7 +3,7 @@ import { administers, holdsRole, rosterAssignment } from "./emulator-controls.mj
 import { categoryView } from "./emulator-categories.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { absent, cents, dated, decimal, denied, first, firstPage, heldByInvoice, invalidChoice, moment, pageRefusal, refusal, required, stamp } from "./emulator-money.mjs";
-import { find, outside } from "./emulator-values.mjs";
+import { find, outside, weekStartOf } from "./emulator-values.mjs";
 
 const nonempty = value => typeof value === "string" && value.trim() !== "";
 const only = (record, keys) => Object.keys(record).every(key => keys.includes(key));
@@ -310,7 +310,7 @@ function listed({ query, page }, { state, userId, addonToken }) {
     if (unknown) return outside("The list needs a date and a total in cents for each seed expense. Expense " + unknown.row.id + " has none.", table);
     const shown = page(rows, false, firstPage(query));
     if (!shown) return;
-    const start = Math.max(0, weekdays.indexOf(find(state.users, userId)?.settings?.weekStart ?? "MONDAY"));
+    const start = Math.max(0, weekdays.indexOf(weekStartOf(userId, state)));
     const weekOf = time => dayOf(time) - (new Date(time).getUTCDay() - start + 7) % 7 * dayMs;
     const weeks = new Set(shown.map(({ time }) => weekOf(time)));
     const sums = key => {

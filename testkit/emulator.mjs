@@ -22,7 +22,7 @@ import { prepareRequest } from "./emulator-records.mjs";
 import { assigneeRefusal, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
 import { administers, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
-import { explained, find, malformedId, nameTaken } from "./emulator-values.mjs";
+import { explained, find, malformedId, nameTaken, weekStartOf } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
@@ -994,7 +994,8 @@ export function createClockifyEmulator(options = {}, addon) {
             prepared = [listedWorkspace(workspace)];
         } else if (self) {
             const user = state.users.find(row => row.id === userId);
-            prepared = { ...personView(user, workspaceId), ...(request.query["include-memberships"] === "true" && { memberships: user.memberships }) };
+            const shown = personView(user, workspaceId), settings = { ...shown.settings, weekStart: weekStartOf(userId, state) };
+            prepared = { ...shown, settings, ...(request.query["include-memberships"] === "true" && { memberships: user.memberships }) };
         } else if (answer && answer.body !== undefined) {
             prepared = answer.body;
         } else if (status === "supported") {
