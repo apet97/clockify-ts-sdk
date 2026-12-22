@@ -60,7 +60,8 @@ These values come from the behaviour model (`spec/model/behavior-model.json`); t
 - Reads retry at most 2 times on HTTP 408, 429, 500, 502, 503, 504, backing off from 1 s up to 60 s and honouring a server hint.
   Add-on workspace calls use 0 retries. Add-on limit: 50 requests per 1 s per workspace.
 - Paginate with `iterAll` or `iterPages` (from `iter`), never one page. Walks start at page 1, request 50 rows (cap 200) and stop after 5000 pages.
-  The first page index is unknown per operation: webhook delivery history starts at page 0.
+  Every list that was measured counts its pages from 1. The delivery log of a webhook and the entity changes take
+  page 0 as page 1, so a walk from 0 reads the first rows twice.
 - Keep every amount with its currency. Amount units, cross-currency totals and minor-unit precision are unknown in the model;
   convert with `toMinor`/`toMajor` and the wire helpers in `money`, and never add amounts in different currencies.
 - Request only the scopes an add-on uses: `scopesForOperations` (from `addon-scopes`). Of 175 operations, 148 have a recorded add-on scope,

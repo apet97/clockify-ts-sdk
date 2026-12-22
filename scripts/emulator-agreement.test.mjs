@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
+import { isDeepStrictEqual } from "node:util";
 
 import { checkFiles, checkProvenance, compareTagDelivery, compareTimeEntryDelivery, partition, recordingReplay, renderJson, scorecard, updateDocumentation } from "./emulator-agreement.mjs";
 import { outcomeClaims } from "./emulator-agreement-claims.mjs";
@@ -22,6 +23,8 @@ const routes = [
     ["timeOff.changeTimeOffRequestStatus", "PATCH", "/time-off/policies/{policyId}/requests/{requestId}"],
     ["timeOff.list", "POST", "/time-off/requests"],
     ["timeOffPolicies.create", "POST", "/time-off/policies"],
+    ["timeOffPolicies.list", "GET", "/time-off/policies"],
+    ["approvals.list", "GET", "/approval-requests"],
     ["users.giveRole", "POST", "/users/{userId}/roles"],
     ["workspaces.updateUserStatus", "PUT", "/users/{userId}"],
     ["users.removeRole", "DELETE", "/users/{userId}/roles"],
@@ -32,6 +35,7 @@ const routes = [
     ["scheduling.list", "GET", "/scheduling/assignments/all"],
     ["scheduling.createRecurring", "POST", "/scheduling/assignments/recurring"],
     ["clients.create", "POST", "/clients"],
+    ["clients.update", "PUT", "/clients/{clientId}"],
     ["invoices.filter", "POST", "/invoices/info"],
     ["invoices.get", "GET", "/invoices/{invoiceId}"],
     ["invoicePayments.list", "GET", "/invoices/{invoiceId}/payments"],
@@ -101,7 +105,8 @@ const updatedSnapshot = call("workspaces.get", { settings: "after",
     response: { id: workspaceId, workspaceSettings: { ...largeProfile, forceDescription: true } } });
 const roster = call("users.list", { response: [{ id: actor, status: "ACTIVE",
     roles: [{ role: "WORKSPACE_OWN" }, { role: "WORKSPACE_ADMIN" }] }] });
-const noTransport = () => ({ configure() {}, fetch: async () =>
+const double = () => ({ configure() {}, state: { invoices: [], expenses: [] } });
+const noTransport = () => ({ ...double(), fetch: async () =>
     new Response(null, { status: 501, headers: { "X-Clockify-Emulator": "unknown" } }) });
 
 async function collect(rows, options = {}) {
@@ -109,7 +114,7 @@ async function collect(rows, options = {}) {
         recordedAt: options.recordedAt, rows };
     const { createClockifyEmulator = () => assert.fail("unexpected transport call"), ...answers } = options.model ?? {};
     const model = { predictClockifyResponse: () => abstain, predictClockifyRequest: () => abstain, ...answers,
-        createClockifyEmulator: (settings) => ({ configure() {}, ...createClockifyEmulator(settings) }) };
+        createClockifyEmulator: (settings) => ({ ...double(), ...createClockifyEmulator(settings) }) };
     return Array.fromAsync(compareRecording({ run, source: options.recording, model, historical: options.historical, actionFor, claims: options.claims, wanted: options.wanted }));
 }
 
@@ -640,6 +645,26 @@ test("invoice reads check paid, items and the payments page against prior eviden
     assert.equal(missing[2].results.transport, "unrecorded-state");
 });
 
+test("a write that names a currency reaches a twin with the currencies that the workspace read showed", async () => {
+    const [usd, eur] = [["4", "USD", true], ["5", "EUR", false]].map(([key, code, isDefault]) => ({ id: key.padStart(24, "0"), code, isDefault }));
+    const read = currencies => call("workspaces.get", { response: { ...snapshot.response, featureSubscriptionType: "TRIAL", currencies } });
+    const create = call("clients.create", { status: 201, response: { id: project, name: "Drafts", workspaceId, archived: false } });
+    create.request.body = { name: "Drafts" };
+    const update = call("clients.update", { response: { ...create.response, currencyId: eur.id } });
+    update.request = { path: update.request.path.replace("{clientId}", project), query: {}, body: { name: "Drafts", archived: false, currencyId: eur.id } };
+    for (const [recorded, held] of [[[usd, eur], [usd, eur]], [[usd, { ...eur, isDefault: undefined }], [{ id: "fixture" }]]]) {
+        let given;
+        await collect([read(recorded), roster, create, update], { model: { createClockifyEmulator() {
+            const workspace = { currencies: [{ id: "fixture" }] };
+            return { workspace, requests: [], fetch: async path => {
+                if (path.includes("/clients/")) given = [...workspace.currencies];
+                return noTransport().fetch();
+            } };
+        } } });
+        assert.deepEqual(given, held);
+    }
+});
+
 test("an empty invoice filter needs a client created earlier in the same recording", async () => {
     const workspace = call("workspaces.get", { response: { ...snapshot.response,
         featureSubscriptionType: "TRIAL", currencies: [{ id: "4".padStart(24, "0"), code: "USD", isDefault: true }] } });
@@ -937,7 +962,7 @@ test("redacted expense forms supply permission facts and never reach the scored 
         assert.equal(row.results.transport, "expense-form-redacted");
         assert.equal(row.results.fields, "expense-form-redacted");
     }
-    const expected = { ...read.response, categoryId: category.response.id, quantity: 1 };
+    const expected = { ...read.response, categoryId: category.response.id, quantity: 1, total: 100 };
     assert.deepEqual(targets, [expected, expected]);
     assert.equal(rows[4].results.fields, true);
     assert.equal(rows[6].results.fields, false);
@@ -957,7 +982,50 @@ test("expense reads never inherit a failed creation, an unseen field or a differ
         },
     } });
     assert.deepEqual(earlier, [undefined, read.response,
-        { ...read.response, categoryId: category.response.id, quantity: 1 }, mismatch.response]);
+        { ...read.response, categoryId: category.response.id, quantity: 1, total: 100 }, mismatch.response]);
+});
+
+test("the total of an expense is known only in a category that was created without a unit price", async () => {
+    const { category, create } = recordedExpense();
+    const total = async (body, response) => {
+        const seen = [];
+        await collect([snapshot, roster, { ...category, request: { ...category.request, body }, response: { ...category.response, ...response } }, create, call("projects.list")],
+            { model: { createClockifyEmulator: modelOnly("projects.list", undefined, seen) } });
+        return seen.at(-1).seed.expenses[0].total;
+    };
+    assert.equal(await total({ name: "Travel" }), 100);
+    assert.equal(await total({ name: "Travel", hasUnitPrice: true, priceInCents: 73 }), undefined);
+    // A reply that shows a price wins over the request.
+    assert.equal(await total({ name: "Travel" }, { hasUnitPrice: true }), undefined);
+});
+
+test("a client that a team manager may or may not create decides its right to create in the rows after it", async () => {
+    const settings = { ...largeProfile, onlyAdminsCreateProject: true };
+    const workspace = call("workspaces.get", { response: { id: workspaceId, workspaceSettings: settings } });
+    const attempt = status => {
+        const row = call("clients.create", { role: "team_manager", status, response: status === 201 ? { id: "9".padStart(24, "0"), workspaceId, name: "zz" } : { code: 501 } });
+        row.request.body = { name: "zz" };
+        return row;
+    };
+    const list = call("projects.list", { role: "team_manager" }), tags = call("tags.create", { role: "team_manager", status: 201, response: { id: project, name: "zz", workspaceId } });
+    tags.request.body = { name: "zz" };
+    const seen = [];
+    await collect([workspace, attempt(403), list, tags, attempt(201), list], { settings, model: {
+        createClockifyEmulator: noTransport,
+        predictClockifyRequest(request, { scope }) {
+            seen.push([request.path.split("/").at(-1), scope.teamManagerCreation]);
+            return abstain;
+        },
+    } });
+    assert.deepEqual(seen.filter(([path]) => path !== workspaceId), [["clients", undefined], ["projects", false], ["tags", undefined], ["clients", false], ["projects", true]]);
+});
+
+test("a listed policy keeps the fields that the recorder dropped from the list", async () => {
+    const id = "5".padStart(24, "0"), policy = { id, workspaceId, name: "zz-policy", allowHalfDay: false, archived: false, userIds: [] };
+    const created = call("timeOffPolicies.create", { status: 201, response: policy }), seen = [];
+    const list = call("timeOffPolicies.list", { response: [{ id, name: "zz-policy", archived: true }] });
+    await collect([snapshot, roster, created, list, call("projects.list")], { model: { createClockifyEmulator: modelOnly("projects.list", undefined, seen) } });
+    assert.deepEqual(seen.at(-1).seed.policies, [{ ...policy, archived: true }]);
 });
 
 test("recorded expense transport requires an earlier roster entry for the target", async () => {
@@ -1050,6 +1118,16 @@ test("dated weekly requests check wire eligibility separately from permission, e
     });
     assert.equal(missing.results.http, "actor-not-established");
     assert.equal(missing.results.support, true);
+});
+
+test("a weekly report whose permission alone is unknown is scored by the answer to the whole request", async () => {
+    const weekly = call("reports.weekly", { entity: { subject: "other" } });
+    weekly.request.body = { dateRangeStart: "2026-01-05T00:00:00Z", dateRangeEnd: "2026-01-11T23:59:59.999Z" };
+    const score = async answer => (await collect([snapshot, roster, weekly], { model: { createClockifyEmulator: noTransport,
+        predictClockifyResponse: () => abstain, predictClockifyRequest: ({ method }) => method === "POST" ? answer : abstain } })).at(-1);
+    const { results, permission } = await score(reply("supported", 200));
+    assert.deepEqual([results.http, results.support, permission], [true, true, undefined]);
+    assert.equal((await score(reply("restricted", 403))).results.support, false);
 });
 
 test("report field checks catch leaked amounts and daily drift despite matching HTTP and totals", async () => {
@@ -1275,6 +1353,38 @@ test("the emulator answers real rows about records that only a list, or no row, 
     assert.deepEqual(reports.slice(2, 4).map(({ http, results }) => [http, results.http, results.transport]), [[200, true, true], [204, true, true]]);
     const approved = await replay(folder + "capabilities-approved-20261213051250912.json");
     assert.deepEqual([3, 6].map(at => approved[at].results.transport), ["unrecorded-state", true]);
+    // A list of approval requests shows the entry that the next row reads.
+    const [, , entry] = await replay(folder + "capabilities-approved-entry-20261213052620101.json");
+    assert.deepEqual([entry.http, entry.results.http, entry.results.support, entry.results.transport], [200, true, true, true]);
+});
+
+test("the entries of an approval request belong to its owner, and a fuller or deleted entry stays as it is", async () => {
+    const entryId = "7".padStart(24, "0"), otherId = "6".padStart(24, "0"), timeInterval = { start: "2026-12-01T08:00:00Z", end: "2026-12-01T09:00:00Z" };
+    const list = call("approvals.list", { response: [{ approvalRequest: { id: otherId, workspaceId, owner: { userId: actor } }, entries: [{ id: entryId, timeInterval }] }] });
+    const request = { path: "/workspaces/" + workspaceId + "/time-entries/" + entryId, query: {} };
+    const full = { id: entryId, workspaceId, userId: project, billable: true, timeInterval };
+    const seeded = async (...rows) => {
+        const seen = [];
+        await collect([snapshot, roster, ...rows, call("projects.list")], { model: { createClockifyEmulator: modelOnly("projects.list", undefined, seen) } });
+        return seen.at(-1).seed.entries;
+    };
+    assert.deepEqual(await seeded(list), [{ id: entryId, timeInterval, workspaceId, userId: actor }]);
+    assert.deepEqual(await seeded(call("timeEntries.get", { request, response: full }), list), [full]);
+    assert.deepEqual(await seeded(call("timeEntries.delete", { request, status: 204 }), list), []);
+});
+
+test("a read of a record that an earlier reply shows but the replay does not remember stays compared", async () => {
+    const model = { createClockifyEmulator: () => {
+        const requests = [];
+        return { requests, fetch: async (path) => {
+            requests.push({ action: path.includes("/projects/") ? "projects.get" : "approvals.list", source });
+            return Response.json({ code: 501 }, { status: 400, headers: { "X-Clockify-Emulator": "observed" } });
+        } };
+    } };
+    const list = (response) => call("approvals.list", { response });
+    const reached = async (row) => (await collect([snapshot, roster, row, call("projects.get")], { model })).at(-1).results.transport;
+    assert.equal(await reached(list([{ entries: [{ project: { id: project } }] }])), false);
+    assert.equal(await reached(list([])), "unrecorded-state");
 });
 
 test("the state of a time-off request comes from its policy and from the accepted changes", async () => {
@@ -1908,6 +2018,11 @@ test("a write with a body that the recorder withheld never reaches the transport
     assert.deepEqual(rows.slice(2).map(row => row.results.transport === "request-body-withheld"), [true, false, false, true]);
     assert.deepEqual(rows.slice(2).map(row => row.withheld), [["timeOffPeriod"], undefined, undefined, ["timeOffPeriod"]]);
     assert.equal(calls, 2);
+    const role = await collect([snapshot, roster, ...["users.giveRole", "users.removeRole"].map(action => {
+        const row = call(action);
+        return { ...row, request: { ...row.request, body: { role: "PROJECT_MANAGER" } } };
+    })], { model: { createClockifyEmulator: () => assert.fail("no project or user of the role is known") } });
+    assert.deepEqual(role.slice(2).map(row => [row.results.transport, row.withheld]), Array(2).fill(["request-body-withheld", ["entityId"]]));
 });
 
 const outcome = (role, status, row, context = {}) => ({ subject: "outcome", label: "observed", context: { role, plan: "TRIAL", ...context },
@@ -2035,6 +2150,10 @@ test("item writes, time-off requests and receipts are known to the rows after th
     const add = write("invoiceItems.create", line), drop = write("invoiceItems.delete", undefined, "1");
     // The shape of a recorded line: capabilities-sweep-targets-invoicing-20261213235709808.json#rows/39.
     assert.deepEqual((await seeds("projects.list", invoice, add)).invoices, [{ ...draft, items: [{ order: 1, ...line }] }]);
+    // The reply to a creation leaves out who made the invoice. Later reads name that person, also to another reader:
+    // money-owners.json rows 11 and 12. A creation by an unknown caller names nobody.
+    assert.equal((await seeds("projects.list", invoice)).invoices[0].userId, actor);
+    assert.equal((await seeds("projects.list", { ...invoice, role: "member" })).invoices[0].userId, undefined);
     assert.deepEqual((await seeds("projects.list", invoice, add, add, drop)).invoices, [{ ...draft, items: [{ order: 1, ...line }] }]);
     // The lines of an invoice from before the recording, or after a write that the recording does not show, are unknown.
     for (const rows of [[add], [invoice, write("invoiceItems.create", {})], [invoice, drop]]) {
@@ -2059,6 +2178,25 @@ test("item writes, time-off requests and receipts are known to the rows after th
     for (const [file, fileId] of [["a.png", null], [undefined, receipt]]) {
         assert.equal(Object.hasOwn((await seeds("projects.list", kept, upload(file, fileId))).expenses[0], "categoryId"), false);
     }
+});
+
+test("the replay gives the twin a number for each invoice and a file for each receipt, unless a number is recorded", async () => {
+    const [first, second, expense, receipt, category] = [3, 5, 9, 4, 8].map(digit => String(digit).padStart(24, "0"));
+    const made = (id, number) => call("invoices.create", { status: 201, response: { id, ...(number && { number }) } });
+    const saved = { id: expense, workspaceId, userId: actor, date: "2026-12-14T02:30:28Z", projectId: null, taskId: null, billable: false, locked: false };
+    const kept = call("expenseCategories.create", { status: 201, response: { id: category, workspaceId, archived: false } });
+    const upload = call("expenses.create", { status: 201, response: { ...saved, fileId: receipt }, request: { path: "/workspaces/" + workspaceId + "/expenses",
+        query: {}, body: { amount: 1, billable: false, date: saved.date, userId: actor, categoryId: category, file: "a.png" } } });
+    const asked = async (...rows) => {
+        let state;
+        await collect([snapshot, roster, ...rows, call("projects.list")], { model: { createClockifyEmulator: ({ seed: { invoices, expenses } }) =>
+            ({ ...noTransport(), state: state = { invoices: structuredClone(invoices), expenses } }) } });
+        return state;
+    };
+    const { invoices, receipts } = await asked(made(first), made(second), kept, upload);
+    assert.deepEqual(invoices.map(({ number }) => number), ["stand-in-1", "stand-in-2"]);
+    assert.deepEqual([...receipts.keys()], [receipt]);
+    assert.deepEqual((await asked(made(first, "INV-7"), made(second))).invoices.map(({ number }) => number), ["INV-7", undefined]);
 });
 
 test("an answer of the behaviour model may cite any recording its claims come from, but no held-out row", () => {
@@ -2271,15 +2409,21 @@ test("the committed list of open requests is the committed report's counts", asy
 test("the check of the whole report refuses a new disagreement and a request that is newly without an answer", async () => {
     const { main } = await import("./emulator-agreement.mjs");
     const committed = readFileSync(new URL("../spec/evidence/emulator-agreement.json", import.meta.url));
+    const written = new URL("../spec/evidence/agreement-reasons/", import.meta.url);
+    const reasons = readdirSync(written).flatMap(name => JSON.parse(readFileSync(new URL(name, written)))).filter(entry => entry.evidence);
     const check = (change = () => {}) => {
         const report = JSON.parse(committed);
         change(report);
-        // The committed rows of each group are its example only.
-        const rowsOf = new Map(report.disagreements.map(group => [group, new Set([group.example])]));
+        // The committed report holds one row of each group. The gate itself checks the rows that the reasons cite.
+        const rowsOf = new Map(report.disagreements.map(group => [group, new Set([group.example, ...reasons
+            .filter(({ match }) => Object.entries(match).every(([key, value]) => isDeepStrictEqual(value, group[key]))).map(({ evidence }) => evidence)])]));
         return main(["--check"], async () => ({ report, rowsOf }));
     };
     await check();
-    await assert.rejects(check(({ disagreements }) => { disagreements[0].observed = 418; }), /disagreement without a reason: .*418/);
+    // A changed group has no reason, and a reason that it had matches no group any more.
+    for (const at of [0, -1]) {
+        await assert.rejects(check(({ disagreements }) => { disagreements.at(at).observed = 418; }), /disagreement without a reason: .*418|entry \d+ matches no disagreement group/);
+    }
     await assert.rejects(check(({ abstained }) => { abstained["tags.none"] = { http: 1, example: training + "#rows/0" }; }), /tags\.none http is 1/);
     await assert.rejects(check(({ totals }) => { totals.http.matched--; }), /mismatches\.http is/);
 });

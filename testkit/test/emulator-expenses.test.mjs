@@ -57,7 +57,7 @@ test("a multipart expense belongs to the selected user until its deletion", asyn
     // A category that an expense uses can be archived, but takes no new expense.
     assert.equal((await archive()).status, 200);
     assert.equal((await send(local, base, fields)).status, 400);
-    await local.fetch(base + "/categories/" + category.id + "/status", { method: "PATCH", body: JSON.stringify({ archived: false }) });
+    assert.equal((await local.fetch(base + "/categories/" + category.id + "/status", { method: "PATCH", body: "{}" })).status, 200);
     const corrected = { ...fields, notes: "Airport bus – return" };
     assert.equal((await edit(member, path, corrected)).status, 403);
     assert.deepEqual(await (await member.fetch(path)).json(), item);

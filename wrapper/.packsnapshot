@@ -86,6 +86,8 @@ dist/cjs/internal/domain-project.d.ts
 dist/cjs/internal/domain-project.js
 dist/cjs/internal/duration.d.ts
 dist/cjs/internal/duration.js
+dist/cjs/internal/entry-links.d.ts
+dist/cjs/internal/entry-links.js
 dist/cjs/internal/host-env.d.ts
 dist/cjs/internal/host-env.js
 dist/cjs/internal/intent-ensure.d.ts
@@ -1747,6 +1749,8 @@ dist/esm/internal/domain-project.d.ts
 dist/esm/internal/domain-project.js
 dist/esm/internal/duration.d.ts
 dist/esm/internal/duration.js
+dist/esm/internal/entry-links.d.ts
+dist/esm/internal/entry-links.js
 dist/esm/internal/host-env.d.ts
 dist/esm/internal/host-env.js
 dist/esm/internal/intent-ensure.d.ts

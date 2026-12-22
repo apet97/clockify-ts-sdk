@@ -1,6 +1,7 @@
 import { inApprovedWeek, recordedChange, withdrawEmpty } from "./emulator-approval-records.mjs";
 import { administers, holdsRole, rosterAssignment } from "./emulator-controls.mjs";
 import { categoryView } from "./emulator-categories.mjs";
+import { seesProject } from "./emulator-entities.mjs";
 import { absent, cents, dated, decimal, denied, first, firstPage, heldByInvoice, invalidChoice, moment, pageRefusal, refusal, required, stamp } from "./emulator-money.mjs";
 import { find, outside } from "./emulator-values.mjs";
 
@@ -196,9 +197,8 @@ function referenceRefusal(verb, body, state, inactive) {
 }
 
 /** Whether the user sees the project, or undefined when the twin cannot tell. */
-function visible(project, userId) {
-    if (!project || project.public === true) return Boolean(project);
-    if (project.memberships?.some(row => row.userId === userId)) return true;
+function visible(project, state, userId) {
+    if (!project || seesProject(project, state, userId)) return Boolean(project);
     return project.public === false && Array.isArray(project.memberships) && !project.userGroups?.length ? false : undefined;
 }
 
@@ -248,8 +248,10 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
     if (current && (current.locked || current.isLocked || current.invoiced || ![undefined, null, "UNSUBMITTED"].includes(current.approvalStatus))) {
         return outside("No recording writes to an expense that is locked, submitted or invoiced.", table);
     }
-    // An update of such an expense is recorded for the owner and a member (live-invoiced.json rows 97 and 99).
-    if (verb === "delete" && heldByInvoice(state, params.expenseId)) return outside("No recording deletes an expense that an invoice line holds.", "seed.invoices");
+    // An update of such an expense is recorded for the owner and a member (live-invoiced.json rows 97 and 99), and the delete of the only one.
+    if (verb === "delete" && heldByInvoice(state, params.expenseId)?.items.some(line => line.expenseIds?.some(id => id !== params.expenseId))) {
+        return outside("No recording deletes one of several expenses that an invoice holds.", "seed.invoices");
+    }
     if (inApprovedWeek(current ?? body, state)) return outside("No recording writes to an expense in an approved week.", "seed.approvals");
     const named = listOf(body.changeFields), changed = { ...current, ...(named.includes("USER") && { userId: body.userId }), ...(named.includes("DATE") && { date: body.date }) };
     if (current && !recordedChange([[current, verb === "delete" ? undefined : changed]], state)) return;
@@ -268,7 +270,7 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
         if (unmeasured()) return;
         return named.includes("USER") ? forbidden : outside("A member or manager is recorded only with their own user ID in the update.", "body.userId");
     }
-    const seen = visible(find(state.projects, moves ? body.projectId : current.projectId), userId);
+    const seen = visible(find(state.projects, moves ? body.projectId : current.projectId), state, userId);
     if (seen === undefined) return outside("The twin does not know if this caller sees the project of the expense.", "seed.projects");
     if (!seen) {
         // Without a project the refusal is recorded for a project manager too.
@@ -365,6 +367,9 @@ export function expense({ verb, params, query, body, page }, ctx) {
             return state.expenses[index] = next;
         };
         case "delete": return () => {
+            // The invoice keeps the line, with the ID of the expense, and its amount. Only the flag changes (live-invoiced-records.json row 19).
+            const invoice = heldByInvoice(state, current.id);
+            if (invoice) invoice.containsImportedExpenses = false;
             state.expenses.splice(index, 1);
             withdrawEmpty(state);
             return null;

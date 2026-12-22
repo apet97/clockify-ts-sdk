@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import pinned from "../twin/baseline-inputs.json" with {type:"json"};
 import catalog from "../../spec/surface/operation-parity.json" with {type:"json"};
 import { verifyPools } from "./pools.mjs";
-import { matchesPath, matchesSharedView } from "./recorded-path.mjs";
+import { holdsMalformedId, matchesOwn, matchesPath, matchesSharedView } from "./recorded-path.mjs";
 import { settingValues } from "../lib/capability-settings.mjs";
 
 const root=new URL("../../",import.meta.url);
@@ -95,11 +95,13 @@ export function measuredUnits(data,feature) {
     // context, or (settings variation) one per row.
     if(data.environment!=="developer" || !Array.isArray(data.rows) || (role!==undefined && !roles.includes(role)) ||
         typeof plan!=="string" || tokenType!=="apiKey") throw new Error("Invalid measured recording");
-    return data.rows.map(({case:name,method,path,status,request,response,entity,readAs,headers,role:caller=role,setting,snapshot,probe,read,readBack})=>{
+    return data.rows.map(({case:name,method,path,status,request,response,entity,readAs,headers,role:caller=role,setting,snapshot,probe,read,readBack,dropped})=>{
         if(!Number.isInteger(status) || !request || typeof request.path!=="string" || !roles.includes(caller)) throw new Error("Invalid measured row");
         const operationId=route({method,route:path});
+        const own=matchesOwn(path,request.path) || matchesSharedView(path,request.path);
         // The raw-effect workers kept the path template, not the concrete path.
-        if(feature==="effects"?request.path!==path:!matchesPath(path,request.path,operationId,entity?.malformedId===true) && !matchesSharedView(path,request.path)) throw new Error("Invalid recorded request path");
+        if(feature==="effects"?request.path!==path:!own && !matchesPath(path,request.path,operationId,entity?.malformedId===true || status>=400)) throw new Error("Invalid recorded request path");
+        const state=feature!=="effects" && !own && holdsMalformedId(path,request.path,operationId)?{...entity,malformedId:true}:entity;
         // A changed setting must hold in the snapshot the row was recorded under.
         if(setting!==undefined) {
             const values=data.snapshots?.[snapshot] && settingValues(data.snapshots[snapshot]);
@@ -107,7 +109,9 @@ export function measuredUnits(data,feature) {
                 throw new Error("Measured setting disagrees with its snapshot");
         }
         return {case:name,operationId,method,path,status,request,response,role:caller,plan,tokenType,environment:"developer",
-            ...(entity?{entity}:{}),...(typeof readAs==="string"?{readAs}:{}),...(headers?{headers}:{}),...(setting?{setting}:{}),...(probe?{probe}:{}),
+            ...(state?{entity:state}:{}),...(typeof readAs==="string"?{readAs}:{}),...(headers?{headers}:{}),...(setting?{setting}:{}),...(probe?{probe}:{}),
+            // How many records of a list the recorder left out, because the run did not make them.
+            ...(dropped?{dropped}:{}),
             // An omissions write names the read field that shows its effect.
             ...(typeof read==="string"?{read}:{}),
             // An effects row may carry the answer of a read made after the write.

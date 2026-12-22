@@ -391,7 +391,7 @@ async function main() {
         process.exitCode = left.length ? 1 : 0;
         return;
     }
-    const topics = Object.assign({}, ...(await Promise.all(["topics", "states", "leave", "areas", "money", "addon"].map((part) => import("./whole-reply-" + part + ".mjs")))).map((part) => part.topics));
+    const topics = Object.assign({}, ...(await Promise.all(["topics", "states", "leave", "areas", "money", "addon", "lists"].map((part) => import("./whole-reply-" + part + ".mjs")))).map((part) => part.topics));
     if (!Object.hasOwn(topics, name ?? "") || !values.out) throw new Error("usage: <" + Object.keys(topics).join("|") + "> --out <file>, or --leftovers [--sweep]");
     await record(topics[name], name, values.out, { keys, send });
 }

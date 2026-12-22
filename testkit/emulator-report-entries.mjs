@@ -1,7 +1,7 @@
 // The entries of a report: which ones a request selects, and what each one counts and costs. Every rule was measured
 // with known entries in spec/evidence/recordings/report-surface-*.json (row.case names the request) unless a comment
 // names another file. A request or a seed record outside them gets a reason instead of an answer.
-import { administers, holdsRole } from "./emulator-controls.mjs";
+import { administers, holdsRole, managesProject } from "./emulator-controls.mjs";
 import { invoicing } from "./emulator-money.mjs";
 import { approvalOf, inApprovalState } from "./emulator-report-approvals.mjs";
 import { plain, refused, text } from "./emulator-values.mjs";
@@ -31,10 +31,19 @@ export function unrecordedField(body, written = {}) {
     if (body.dateRangeType != null && body.dateRangeType !== "ABSOLUTE") return refused("Recorded reports give their own range.", "body.dateRangeType");
 }
 
+const billables = new Map([[true, true], ["true", true], ["TRUE", true], [1, true], [false, false], ["false", false]]);
+/** The billable filter as a test of an entry or an expense. An empty text filters nothing (live-empty-report-filters.json rows 50 to 67). */
+export function billableFilter(value) {
+    if (value == null || value === "") return () => true;
+    if (!billables.has(value)) return refused("Recorded reports send billable as true or false, as \"true\", \"TRUE\" or \"false\", or as 1.", "body.billable");
+    return ({ billable }) => (billable === true) === billables.get(value);
+}
+
 const listed = ["ids", "contains", "status"];
 /**
- * An ID filter as a test of one value. The status had no effect. An empty list of projects, clients or tasks selects nothing. An empty
- * list of users, user groups or tags filters nothing: their own filters say so. Each was recorded with contains CONTAINS only.
+ * An ID filter as a test of one value. The status had no effect. An empty list with DOES_NOT_CONTAIN leaves nothing out. With CONTAINS an
+ * empty list of projects, clients, tasks or categories selects nothing, and one of users, user groups or tags filters nothing: their own
+ * filters say so (live-empty-report-filters.json rows 14 to 49).
  */
 export function idFilter(name, filter, keys = listed) {
     if (filter == null) return () => true;
@@ -43,8 +52,8 @@ export function idFilter(name, filter, keys = listed) {
     if (!plain(filter) || !Array.isArray(filter.ids) || !filter.ids.every((id) => typeof id === "string")) {
         return refused("The " + name + " filter needs a list of ids.", "body." + name);
     }
-    if (!filter.ids.length && (name === "categories" || filter.contains !== "CONTAINS")) {
-        return refused("An empty list of ids is recorded only with contains CONTAINS, and not for categories.", "body." + name + ".ids");
+    if (!filter.ids.length && !["CONTAINS", "DOES_NOT_CONTAIN"].includes(filter.contains)) {
+        return refused("An empty list of ids is recorded only with contains CONTAINS or DOES_NOT_CONTAIN.", "body." + name + ".contains");
     }
     const ids = new Set(filter.ids);
     return filter.contains === "DOES_NOT_CONTAIN" ? (id) => !ids.has(id) : (id) => ids.has(id);
@@ -115,8 +124,7 @@ function seesEntry(entry, project, { role, userId, state, workspace, scope }) {
     if ((settings.onlyAdminsSeePublicProjectsEntries === false || (manager && scope?.managerEntryVisibility === "public")) &&
         project?.public === true) return true;
     if (!manager || !project) return false;
-    const binding = state.users.find((user) => user.id === userId)?.roles?.find((item) => item?.role === "PROJECT_MANAGER");
-    return Array.isArray(binding?.entities) && binding.entities.some((item) => item?.id === project.id);
+    return managesProject({ role, users: state.users, userId }, project.id) === true;
 }
 
 /** The workspace's currency codes, the default one first. */
@@ -168,15 +176,15 @@ export const ratesShown = ({ measures }) => [...new Set(measures.flatMap((measur
 export function reportRows(body, request, ctx, rates = request.hidden ? [] : bothRates) {
     const { view, state, workspace, workspaceId } = ctx, { from, to, round, codes } = request;
     const [clientIds, projectIds, taskIds] = ["clients", "projects", "tasks"].map((name) => idFilter(name, body[name]));
-    const people = peopleFilter(body, ctx), tagged = tagFilter(body.tags), fields = fieldFilter(body.customFields);
-    const invalid = [clientIds, projectIds, taskIds, people, tagged, fields].find((test) => typeof test === "string");
+    const people = peopleFilter(body, ctx), tagged = tagFilter(body.tags), fields = fieldFilter(body.customFields), billable = billableFilter(body.billable);
+    const invalid = [clientIds, projectIds, taskIds, people, tagged, fields, billable].find((test) => typeof test === "string");
     if (invalid) return invalid;
     const index = (table) => new Map(view.read(table).map((record) => [record.id, record]));
     const [projects, clients, tasks, tags] = ["projects", "clients", "tasks", "tags"].map(index);
     const phrase = body.description?.toLowerCase();
     const passes = (row) => people(row.entry.userId) && projectIds(row.entry.projectId ?? null) && clientIds(row.project?.clientId || null) &&
         taskIds(row.entry.taskId ?? null) && tagged(row) && fields(row) &&
-        (body.billable == null || String(row.entry.billable) === String(body.billable)) &&
+        billable(row.entry) &&
         (body.archived == null || Boolean(row.project?.archived) === body.archived) &&
         (!phrase || (row.entry.description ?? "").toLowerCase().includes(phrase)) &&
         (body.withoutDescription !== true || !row.entry.description) &&

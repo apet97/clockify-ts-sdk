@@ -12,6 +12,24 @@ export function activeMembership(targetId, userId, membershipType) {
     return { userId, hourlyRate: null, costRate: null, targetId, membershipType, membershipStatus: "ACTIVE" };
 }
 
+const newColors = ["#039BE5", "#E91E63", "#009688", "#FF5722", "#8D6E63", "#5C6BC0", "#AB47BC", "#1976D2", "#689F38"];
+
+/** One of the colors for an ID, always the same one. */
+export const pickColor = (id, colors) => colors[[...String(id)].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 0) % colors.length];
+
+/** The color of a project. Clockify gave each of 101 projects that were recorded without a color one of these nine, by no rule that shows. */
+export const projectColor = ({ id, color }) => color ?? pickColor(id, newColors);
+
+/** The settings of a person who changed none of them (live-roles.json, row 1), with the time zone of the workspace. */
+export const personSettings = timeZone => ({
+    weekStart: "MONDAY", timeZone, timeFormat: "HOUR24", dateFormat: "DD/MM/YYYY", sendNewsletter: false, weeklyUpdates: false,
+    longRunning: false, scheduledReports: false, approval: false, pto: false, alerts: false, reminders: false, timeTrackingManual: false,
+    summaryReportSettings: { group: "Project", subgroup: "Time Entry" }, isCompactViewOn: false, dashboardSelection: "ME",
+    dashboardViewType: "PROJECT", dashboardPinToTop: false, projectListCollapse: 50, collapseAllProjectLists: false,
+    groupSimilarEntriesDisabled: false, myStartOfDay: "09:00", projectPickerTaskFilter: false, lang: "EN", multiFactorEnabled: false,
+    theme: "DEFAULT", scheduling: false, onboarding: false, invoiceReminders: false, showOnlyWorkingDays: false,
+});
+
 export function isoDuration(startIso, endIso) {
     const seconds = Math.max(0, Math.round((Date.parse(endIso) - Date.parse(startIso)) / 1000));
     return formatDuration(seconds);
@@ -32,6 +50,15 @@ export function zonedWallClock(instant, timeZone) {
         day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
     const part = Object.fromEntries(format.formatToParts(new Date(at)).map(({ type, value }) => [type, value]));
     return part.year + "-" + part.month + "-" + part.day + "T" + part.hour + ":" + part.minute + ":" + part.second;
+}
+
+/** An interval as Clockify's database holds it: the zone, its offsets in seconds and the local times. An open end has neither. */
+export function zonedInterval(start, end, timeZone) {
+    const [from, to] = [start, end].map(time => {
+        const local = time ? zonedWallClock(time, timeZone) : null;
+        return { local, offset: local && Math.round((Date.parse(local + "Z") - Date.parse(time)) / 1000) };
+    });
+    return { timeZone, offsetStart: from.offset, offsetEnd: to.offset, zonedStart: from.local, zonedEnd: to.local };
 }
 
 /**

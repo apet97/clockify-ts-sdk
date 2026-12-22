@@ -5,7 +5,7 @@
 // open the team page (capabilities-sweep-member-team-off-*.json).
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
 import { administers, holdsRole } from "./emulator-controls.mjs";
-import { find, outside, plain, unseen } from "./emulator-values.mjs";
+import { find, nameTaken, outside, plain, unseen } from "./emulator-values.mjs";
 
 const flag = "java.lang.Boolean";
 // `successes` names the row of each operation's first recorded success in `recording`. The request log cites it. `filters` names the
@@ -56,10 +56,13 @@ function mayCreate({ creation }, { role, settings, scope }) {
     return role === "member" || settings.entityCreationPermissions?.[policy] === "ADMINS" ? false : undefined;
 }
 
-/** A caller who is no administrator sees a public project, and a private one that names it or one of its groups as an active member. */
+/**
+ * A caller who is no administrator sees a public project, and a private one that names it or one of its groups as an active member. A
+ * seeded membership without a status is active.
+ */
 export function seesProject(project, { groups = [] }, userId) {
     const own = new Set([userId, ...groups.filter(group => group.userIds?.includes(userId)).map(group => group.id)]);
-    return project.public === true || Boolean(project.memberships?.some(row => own.has(row.userId) && row.membershipStatus === "ACTIVE"));
+    return project.public === true || Boolean(project.memberships?.some(row => own.has(row.userId) && (row.membershipStatus ?? "ACTIVE") === "ACTIVE"));
 }
 
 /** Whether the caller holds a role on a private project without being a member of it. No recording shows what it sees of the project. */
@@ -115,19 +118,30 @@ const conversion = (key, type, value) => refused(`Method parameter '${key}': Fai
     `to required type '${type}'; ${type === "java.lang.Integer" ? `For input string: "${value}"` : `Invalid boolean value [${value}]`}`, 3000);
 const choices = { "sort-column": ["ID", "NAME"], "sort-order": ["ASCENDING", "DESCENDING"] };
 
+/** The refusal of a page or a page size that is no number of Java. */
+export function numberRefusal(query) {
+    const key = ["page", "page-size"].find(name => first(query[name]) !== undefined &&
+        (!/^[+-]?\d+$/.test(first(query[name])) || Math.abs(Number(first(query[name]))) > maxInteger));
+    return key && conversion(key, "java.lang.Integer", first(query[key]));
+}
+
+/** The refusal of a page size that no list has. */
+export function sizeRefusal(query) {
+    const size = Number(first(query["page-size"]) ?? 1);
+    if (size < 1) return refused("Page size must be a positive value");
+    if (size > maxPageSize) return refused("Page size cannot be larger than 5,000.");
+}
+
 /** The list parameters are checked in this order: first the form of each one, then the page size, then the sort. */
 function listRefusal({ table, flags }, query, seed) {
-    for (const key of ["page", "page-size"]) {
-        const value = first(query[key]);
-        if (value !== undefined && (!/^[+-]?\d+$/.test(value) || Math.abs(Number(value)) > maxInteger)) return conversion(key, "java.lang.Integer", value);
-    }
+    const unread = numberRefusal(query);
+    if (unread) return unread;
     for (const [key, type] of Object.entries(flags)) {
         const value = first(query[key]);
         if (value !== undefined && truth(value) === undefined) return conversion(key, type, value);
     }
-    const size = Number(first(query["page-size"]) ?? 1);
-    if (size < 1) return refused("Page size must be a positive value");
-    if (size > maxPageSize) return refused("Page size cannot be larger than 5,000.");
+    const badSize = sizeRefusal(query);
+    if (badSize) return badSize;
     for (const [key, values] of Object.entries(choices)) {
         const value = first(query[key]);
         if (value === undefined || values.includes(value.toUpperCase())) continue;
@@ -203,7 +217,7 @@ export function entityAnswer({ action, params }, { query, body }, ctx, recorded)
     }
     const name = body.name.trim();
     // A group is refused its own name too.
-    if (seed[table].some(row => (row !== record || table === "groups") && row.name === name)) return refused(`${label} with name '${name}' already exists`);
+    if (nameTaken(seed[table], name, table === "groups" ? undefined : record)) return refused(`${label} with name '${name}' already exists`);
     return success;
 }
 
@@ -260,16 +274,18 @@ export function entityRequest({ verb, params, body, query, page }, resource, ctx
     }
     const current = find(state[table], id);
     if (current && !managed(current)) return undefined;
-    const relink = (name, holds, change) => {
-        for (const row of state[name].filter(holds)) view.write(name, row.id, { ...row, ...change(row) });
+    const relink = (name, holds, change, write = view.writeUnlisted) => {
+        for (const row of state[name].filter(holds)) write(name, row.id, { ...row, ...change(row) });
     };
     if (verb === "delete") {
         const holder = table === "groups" && ["policies", "holidays", "sharedReports", "tasks"].find(name => state[name].some(row =>
             [row.userGroupIds, row.userGroups?.ids, row.visibleToUserGroups].some(ids => Array.isArray(ids) && ids.includes(id))));
-        if (holder) return outside("No recording deletes a group that a record in " + holder + " names.", "seed." + holder);
+        // Clockify deletes such a group (capabilities-sweep-kiosk-on-domains-20261214092448714.json row 465, a holiday).
+        if (holder) return outside("No recording shows what a record in " + holder + " holds after the group that it names was deleted.", "seed." + holder);
         return () => {
             view.write(table, id, null);
-            // Clockify takes the deleted record out of the records that name it.
+            // Clockify takes the deleted record out of the records that name it, and that is no update of them (live-change-order.json
+            // rows 76, 83 and 86).
             if (clients) {
                 relink("projects", row => row.clientId === id, () => ({ clientId: "" }));
                 relink("invoices", row => row.clientId === id, () => ({ clientId: null, clientName: null, clientAddress: null }));
@@ -278,6 +294,8 @@ export function entityRequest({ verb, params, body, query, page }, resource, ctx
             } else {
                 relink("projects", row => row.memberships?.some(member => member.userId === id),
                     row => ({ memberships: row.memberships.filter(member => member.userId !== id) }));
+                // The deletion of a group counts as an update of every holiday (live-entity-changes.json row 76).
+                for (const row of state.holidays) view.write("holidays", row.id, row);
             }
             return current;
         };
@@ -319,8 +337,8 @@ export function entityRequest({ verb, params, body, query, page }, resource, ctx
         record.id ??= nextId();
         view.write(table, record.id, record);
         if (cascade) {
-            relink("projects", row => projects.includes(row.id), () => ({ archived: true }));
-            if (done) relink("tasks", row => projects.includes(row.projectId), () => ({ status: "DONE" }));
+            relink("projects", row => projects.includes(row.id), () => ({ archived: true }), view.write);
+            if (done) relink("tasks", row => projects.includes(row.projectId), () => ({ status: "DONE" }), view.write);
         }
         if (table === "tags" && !current) hooks.newTag(record);
         // A create answers with the currency code, as a read does. An update answers without it.

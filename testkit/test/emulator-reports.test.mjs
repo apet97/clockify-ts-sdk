@@ -139,11 +139,29 @@ test("a report outside the recordings names the fact that is missing", async () 
     assert.match((await report(custom, { rounding: true }, 501)).body.message, /round/);
 });
 
-test("an attendance report abstains only when a person of the report has approved time off in its range", async () => {
-    const local = seeded();
-    local.state.timeOffRequests.push({ id: "b".repeat(24), userId: other, status: { statusType: "APPROVED" },
-        timeOffPeriod: { period: { start: "2026-12-01T00:00:00Z", end: "2026-12-01T23:59:59Z" } } });
-    assert.match((await report(local, { attendanceFilter: {} }, 501)).body.message, /time off/);
-    const { body } = await report(local, { attendanceFilter: {}, users: { ids: [paid.userId ?? local.userId], contains: "CONTAINS" } });
-    assert.equal(body.totals.entriesCount, 7);
+test("an attendance report counts its days in the time zone of the request, else in the one of the caller", async () => {
+    const local = seeded({}, [{ ...paid, timeInterval: { ...paid.timeInterval, start: "2026-12-01T23:30:00Z", end: "2026-12-02T00:30:00Z", duration: "PT1H" } }]);
+    local.state.users.find((user) => user.id === local.userId).settings.timeZone = "Europe/Belgrade";
+    const worked = async (timeZone) => (await report(local, { attendanceFilter: {}, timeZone })).body.entities.filter((row) => row.totalDuration > 0)
+        .map((row) => [row.date.slice(0, 10), row.totalDuration, row.zonedStart, row.zonedEnd]);
+    const [utc, belgrade] = [["2026-12-01", 3600, "2026-12-01T23:30:00", "2026-12-02T00:30:00"], ["2026-12-02", 3600, "2026-12-02T00:30:00", "2026-12-02T01:30:00"]];
+    // live-break-reports.json row 10: the same caller asks in UTC. report-surface-attendance-expenses-shared.json row 86: without timeZone.
+    for (const [timeZone, expected] of [["UTC", utc], ["Europe/Belgrade", belgrade], [undefined, belgrade]]) assert.deepEqual(await worked(timeZone), [expected], timeZone);
+});
+
+test("a day off belongs to the days of its person, and a holiday to everyone, to its people or to its groups", async () => {
+    // recorded-reports.test.mjs has every kind of day off that live-attendance-days.json records.
+    const local = seeded(), { state, userId } = local, person = state.users.find((user) => user.id === other);
+    person.settings = { ...person.settings, timeZone: "Europe/Belgrade" };
+    state.timeOffRequests.push({ id: "b".repeat(24), userId: other, status: { statusType: "APPROVED" },
+        timeOffPeriod: { period: { start: "2026-11-30T23:00:00Z", end: "2026-12-01T22:59:59Z" } } });
+    const holiday = (id, date, whose) => ({ id: id.repeat(24), name: id, datePeriod: { startDate: date, endDate: date }, occursAnnually: false, ...whose });
+    state.groups.push({ id: "c".repeat(24), name: "Holiday group", userIds: [other] });
+    state.holidays.push(holiday("d", "2026-12-02", { userGroupIds: ["c".repeat(24)] }), holiday("e", "2026-12-03", { userIds: [userId] }), holiday("f", "2026-12-04", { everyoneIncludingNew: true }));
+    const off = async (timeZone, id) => (await report(local, { attendanceFilter: {}, timeZone, users: { ids: [id], contains: "CONTAINS" } })).body.entities
+        .filter((row) => row.timeOff).map((row) => [row.date.slice(8, 10), row.timeOff, row.capacity]).toReversed();
+    assert.deepEqual(await off("Europe/Belgrade", other), [["01", 28800, 0], ["02", 28800, 0], ["04", 28800, 0]]);
+    // The days of the other person do not matter here. In UTC they would begin an hour before midnight, and no recording shows such a report.
+    assert.deepEqual(await off(state.users.find((user) => user.id === userId).settings.timeZone, userId), [["03", 28800, 0], ["04", 28800, 0]]);
+    assert.match((await report(local, { attendanceFilter: {}, timeZone: "UTC" }, 501)).body.message, /time zone has other days than the report/);
 });

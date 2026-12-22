@@ -54,8 +54,10 @@ export function listAnswer({ query = {} }, ctx) {
     // settingRefusal gives the refusal of a workspace without approval. That it also comes before the values is inferred.
     if (ctx.workspace.workspaceSettings?.timeApprovalEnabled === false) return;
     // `start` and `end` are no parameters of this list, and Clockify ignores them (addon-tokens-approvals.json rows 9, 10, 24 and 25).
-    if (!onlyQuery(query, "status", "types", "sort-column", "sort-order", "page", "page-size", "start", "end")) return;
-    const unclear = ["status", "sort-column", "sort-order"].find(key => Array.isArray(query[key]) || query[key] === "" || query[key]?.includes(","));
+    // Of all keys, only the types are recorded more than once.
+    const { types, ...once } = query;
+    if (!onlyQuery(once, "status", "sort-column", "sort-order", "page", "page-size", "start", "end")) return;
+    const unclear = ["status", "sort-column", "sort-order"].find(key => query[key] === "" || query[key]?.includes(","));
     if (unclear) return outside("This parameter is recorded only with one value.", "query." + unclear);
     if (wrong.length > 1 || (parameter === "types" && typesOf(query).length > 1)) return outside("No recording sends a wrong value beside another one.", "query." + parameter);
     if (refused) return refused;

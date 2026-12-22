@@ -10,7 +10,7 @@
 - `type` (`ClockifyApi.ChangeTrackerDocumentType[]`, required) — see [Common fields](#common-fields)
 - `start` (`string`, optional) — see [Common fields](#common-fields)
 - `end` (`string`, optional) — see [Common fields](#common-fields)
-- `page` (`number`, optional) — Zero-based page index (default 0).
+- `page` (`number`, optional) — 1-based page index. Default 1.
 - `limit` (`number`, optional) — Maximum number of entity change records per page (default 50, max 5000).
 
 ## `listDeleted`
@@ -21,7 +21,7 @@
 - `type` (`ClockifyApi.ChangeTrackerDocumentType[]`, required) — see [Common fields](#common-fields)
 - `start` (`string`, optional) — see [Common fields](#common-fields)
 - `end` (`string`, optional) — see [Common fields](#common-fields)
-- `page` (`number`, optional) — Zero-based page index (default 0).
+- `page` (`number`, optional) — 1-based page index. Default 1.
 - `limit` (`number`, optional) — Maximum number of entity change records per page (default 50, max 5000).
 
 ## `listUpdated`
@@ -32,7 +32,7 @@
 - `type` (`ClockifyApi.ChangeTrackerDocumentType[]`, required) — see [Common fields](#common-fields)
 - `start` (`string`, optional) — see [Common fields](#common-fields)
 - `end` (`string`, optional) — see [Common fields](#common-fields)
-- `page` (`number`, optional) — Zero-based page index (default 0).
+- `page` (`number`, optional) — 1-based page index. Default 1.
 - `limit` (`number`, optional) — Maximum number of entity change records per page (default 50, max 5000).
 
 ## Common fields

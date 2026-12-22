@@ -91,11 +91,22 @@ export function stateOf(label) {
     return when;
 }
 
+// The value of a setting by its path, such as "timeOff.active".
+const settingAt=(settings,path)=>path.split(".").reduce((value,key)=>value?.[key],settings);
+
+// The state of a recording's rows. A recording of a changed setting names in context.baseline what it changed, with the values
+// from before: `before` is the state of the rows that it marks with settings "baseline". Every changed setting is a condition of
+// the rows after the change, also one outside ROLE_SETTINGS. So a 403 while time off is switched off is no answer of the normal workspace.
+export function recordingState({workspaceSettings,baseline={}}={},developer={}) {
+    const now=snapshotState(workspaceSettings)??developer,others=Object.keys(baseline).filter(path=>!ROLE_SETTINGS.includes(path));
+    return {before:{...now,...snapshotState(baseline)},now:{...now,...Object.fromEntries(others.map(path=>[path,settingAt(workspaceSettings,path)]))}};
+}
+
 // A row's state applies to a caller's settings when every recorded value agrees;
 // "set" stands for any lock date, null for no lock.
 export function stateApplies(when,settings={}) {
     return Object.entries(when).every(([k,v])=>{
-        const have=k==="roleProfile"?(settings.roleProfile??"a"):settings[k];
+        const have=k==="roleProfile"?(settings.roleProfile??"a"):settingAt(settings,k);
         if(v==="set")return typeof have==="string"&&have.length>0;
         if(v===null)return have===null||have===undefined;
         return have===v;
@@ -139,11 +150,13 @@ function* measuredRows() {
     for(const name of readdirSync(join(root,RECORDINGS)).filter(f=>f.endsWith(".json")).sort()) {
         const file=`${RECORDINGS}/${name}`,doc=read(file);
         if(!Array.isArray(doc.rows))continue;
+        const {before,now}=recordingState(doc.context,developer);
         for(const [i,r] of doc.rows.entries()) {
-            const role=r.role??doc.context?.role;
+            const role=r.role??r.actor??doc.context?.role; // the owner prepares and removes the records of a role recording (actor)
             if(!ROLES.includes(role)||typeof r.status!=="number"||gateOf(r.status)==="not-reached")continue;
+            if(r.credential!==undefined&&r.credential!=="API key")continue; // an add-on's token has rights of its own
             yield {method:r.method,path:r.path,operationId:r.operationId,role,status:r.status,response:r.response,body:r.request?.body,
-                when:snapshotState(doc.context?.workspaceSettings)??developer,plan:doc.context?.plan,case:r.case,source:`${file}#/rows/${i}`};
+                when:r.settings==="baseline"?before:now,plan:doc.context?.plan,case:r.case,source:`${file}#/rows/${i}`};
         }
     }
 }
@@ -372,7 +385,7 @@ function compact(t) {
 
 const LOOKUP=ts=>`
 const applies = (when${ts?": Readonly<Record<string, unknown>>":""}, settings${ts?": Readonly<Record<string, unknown>>":""}) => Object.entries(when).every(([k, v]) => {
-    const have = k === "roleProfile" ? (settings.roleProfile ?? "a") : settings[k];
+    const have = k === "roleProfile" ? (settings.roleProfile ?? "a") : k.split(".").reduce${ts?"<unknown>":""}((value, key) => (value${ts?" as Readonly<Record<string, unknown>> | undefined":""})?.[key], settings);
     if (v === "set") return typeof have === "string" && have.length > 0;
     if (v === null) return have === null || have === undefined;
     return have === v;

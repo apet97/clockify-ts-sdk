@@ -50,8 +50,9 @@ test("assigned tasks cannot borrow an unassigned request or nested project contr
     assert.equal(decision("/time-entries", linked).http, 201);
     const counts = () => [e.state.tasks.length, e.state.projects.length, e.state.entries.length];
     const before = counts();
-    // An unknown group is refused as recorded: probe-project-writes.json row 5.
-    for (const [assignment, status] of [[{ assigneeId: e.userId }, 501], [{ assigneeIds: [e.userId] }, 501], [{ userGroupIds: ["group"] }, 400]]) {
+    // An unknown group is refused as recorded: probe-project-writes.json row 5. No recording has a group ID that is no ID.
+    for (const [assignment, status] of [[{ assigneeId: e.userId }, 501], [{ assigneeIds: [e.userId] }, 501],
+        [{ userGroupIds: ["f".repeat(24)] }, 400], [{ userGroupIds: ["group"] }, 501]]) {
         const body = { ...create, ...assignment };
         assert.equal(decision(tasks, body).http, null);
         assert.equal((await submit(e, tasks, body)).status, status);
@@ -236,7 +237,8 @@ test("project visibility follows the recorded request variant and the caller's w
                 assert.equal(record.billable, row.response.billable);
                 assert.equal(record.archived, row.response.archived);
                 if (row.response.memberships?.length === 1) {
-                    assert.deepEqual(record.memberships, [{ userId: e.userId, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null }]);
+                    assert.deepEqual(record.memberships, [{ userId: e.userId, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null,
+                        targetId: record.id, membershipType: "PROJECT" }]);
                 }
                 assert.equal(e.state.projects.find((p) => p.id === record.id).public, record.public);
             }
@@ -629,17 +631,16 @@ test("a local caller can identify itself on either transport without a permissio
     const base = await e.listen();
     const member = e.asUser("editor", { settings: e.settings });
     assert.equal((await member.fetch("/user?include-accounts=true")).status, 501);
-    assert.equal((await e.fetch("/workspaces")).status, 501);
     const current = await member.fetch("/user");
-    assert.equal(current.headers.get("X-Clockify-Emulator"), "synthetic");
-    assert.deepEqual(await json(current, 200), { id: member.userId, name: "Editor" });
+    assert.equal(current.headers.get("X-Clockify-Emulator"), "observed");
+    const { id, name } = await json(current, 200);
+    assert.deepEqual({ id, name }, { id: member.userId, name: "Editor" });
     assert.equal((await member.fetch("/user")).status, 429);
     const primary = await json(fetch(base + "/user"), 200);
     assert.equal(primary.id, e.userId);
     assert.ok(primary.email);
     assert.equal(primary.roles, undefined);
-    assert.equal(e.requests.at(-1).kind, "synthetic");
-    assert.equal(e.requests.at(-1).source, undefined);
+    assert.equal(e.requests.at(-1).source, "spec/evidence/recordings/live-roles.json#/rows/0");
     assert.equal(predictClockifyRequest({ method: "GET", path: "/user" },
         { userId: e.userId, workspaceId: e.workspaceId, settings: e.settings, role: e.role, plan: "TRIAL" }).http, null);
     await e.advance(1000);
@@ -668,7 +669,7 @@ test("unmodeled detail options never consume the caller's allowance for plain re
     const e = createClockifyEmulator({ rateLimit: { limit: 2, windowMs: 1000 } });
     const entry = "/time-entries/" + e.fixtures.entries.own.id;
     const project = "/projects/" + e.fixtures.projects.public.id;
-    for (const query of [entry + "?hydrated=true", entry + "?consider-duration-format=true",
+    for (const query of [entry + "?hydrated=yes", entry + "?consider-duration-format=true",
         project + "?expense-limit=many"]) assert.equal((await get(e, query)).status, 501);
     assert.equal((await get(e, entry)).status, 200);
     assert.equal((await get(e, project)).status, 200);

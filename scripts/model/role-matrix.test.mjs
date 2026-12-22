@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {table,citationFindings,checkRoleMatrix,normalPath,stateOf,decide,ROLES} from "./role-matrix.mjs";
+import {table,citationFindings,checkRoleMatrix,normalPath,recordingState,stateApplies,stateOf,decide,ROLES} from "./role-matrix.mjs";
 import {measuredRoleAnswer} from "../../testkit/emulator-roles.generated.mjs";
 
 const official=JSON.parse(readFileSync(new URL("../../spec/official/clockify.official.2026-12-18.openapi.json",import.meta.url),"utf8"));
@@ -105,9 +105,9 @@ test("an operation without a measured row answers unknown", () => {
 
 test("owner-stated: owner and admin stand for each other where only one was measured, except user status and role removal", () => {
     const t=table();
-    const filled=t.rows.find(r=>r.operation==="getLoggedUser"&&r.role==="admin");
-    assert.ok(filled.answers.every(a=>a.evidence==="owner-stated"&&a.measuredAs==="owner"&&a.source.includes("#/rows/")));
-    assert.equal(measuredRoleAnswer("getLoggedUser","admin").decision,"allow");
+    const filled=t.rows.find(r=>r.operation==="uploadImage"&&r.role==="owner");
+    assert.ok(filled.answers.every(a=>a.evidence==="owner-stated"&&a.measuredAs==="admin"&&a.source.includes("#/rows/")));
+    assert.equal(measuredRoleAnswer("uploadImage","owner").decision,"allow");
     for(const op of ["updateUserStatus","deleteUserRole"])
         assert.ok(!t.rows.some(r=>r.operation===op&&r.answers?.some(a=>a.evidence==="owner-stated")),op);
     // Measured cells where owner and admin differ in the same settings state. The role matrix reports them; any other fails.
@@ -116,12 +116,13 @@ test("owner-stated: owner and admin stand for each other where only one was meas
         // request and were each refused on one they do not own, so both answer "varies".
         // deleteSharedReportV1: an admin deletes his own report and gets 403 for the owner's (recordings/report-surface-attendance-expenses-shared.json rows 236 and 234).
         // createProjectFromTemplate: only the owner was measured on a project that is no template (probe-project-records row 27).
-        // downloadFile: only the owner asked for a file that the expense does not have (money-expenses.json), which is a 403 too.
-        // editRecurring and editRecurringPeriod: the owner was refused with 403 on an assignment that does not exist
-        // (admin-domain-scheduling rows 30 and 32). The admin was measured on existing assignments only.
-        [["deleteSharedReportV1","allow","varies"],["editRecurring","varies","allow"],["createApprovalForOtherWithType","allow","varies"],
-            ["editRecurringPeriod","varies","allow"],["createUserRole","varies","allow"],["createProjectFromTemplate","varies","allow"],
-            ["downloadFile","varies","allow"]]);
+        // editRecurringPeriod: the owner was refused with 403 on an assignment that does not exist (admin-domain-scheduling
+        // row 32). The admin was measured on existing assignments only.
+        // getHolidays and getHolidaysInPeriod: only the owner asked for a user who does not exist (live-holidays rows 43 and 67).
+        // createTimeOffRequestForOther: only the owner asked for a person whom the policy does not name (live-time-off row 51).
+        [["getHolidays","varies","allow"],["deleteSharedReportV1","allow","varies"],["getHolidaysInPeriod","varies","allow"],
+            ["createTimeOffRequestForOther","varies","allow"],
+            ["editRecurringPeriod","varies","allow"],["createUserRole","varies","allow"],["createProjectFromTemplate","varies","allow"]]);
 });
 
 test("m-repeat first-call refusals answer per role: webhook create 403/501 for team manager, project manager and member", () => {
@@ -142,4 +143,29 @@ test("a refusal of a report that asked for amounts does not refuse the report it
         for(const name of ["generateDetailedReport","generateSummaryReport","generateWeeklyReport"])
             assert.deepEqual(report(name,settings).map((a)=>[a.decision,a.denial?.status??null]),
                 staff.map(()=>["varies",403]),name+" "+(settings.forceDescription??""));
+});
+
+test("a row that was sent while a setting was changed answers only for that setting", () => {
+    // The owner's 403 for the list of policies while time off is switched off, and the row before the change.
+    const off={workspaceSettings:{...dev,timeOff:{active:false}},baseline:{"timeOff.active":true}},{before,now}=recordingState(off,dev);
+    assert.deepEqual(before,dev);
+    assert.deepEqual(now,{...dev,"timeOff.active":false});
+    assert.equal(stateApplies(now,{...dev,timeOff:{active:true}}),false);
+    assert.equal(stateApplies(now,dev),false);
+    assert.equal(stateApplies(now,off.workspaceSettings),true);
+    // A setting that the table always names moves in both states; another one that changed with it is added.
+    const rates=recordingState({workspaceSettings:{...dev,onlyAdminsSeeBillableRates:false,taskRateEnabled:true},baseline:{onlyAdminsSeeBillableRates:true,taskRateEnabled:false}},dev);
+    assert.deepEqual(rates,{before:dev,now:{...dev,onlyAdminsSeeBillableRates:false,taskRateEnabled:true}});
+    // Without a changed setting, and without any settings, nothing is new.
+    assert.deepEqual(recordingState({workspaceSettings:{...dev,timeOff:{active:true}}},{}),{before:dev,now:dev});
+    assert.deepEqual(recordingState(undefined,dev),{before:dev,now:dev});
+});
+
+test("a record that the owner prepared for a role recording is no answer of that role", () => {
+    // repeats-member-finance.json rows 9 and 22: the owner (actor) creates and deletes the client that the member tries to change.
+    const rows=table().rows.filter(r=>["createClient","deleteClient"].includes(r.operation)&&JSON.stringify(r.when)===JSON.stringify(dev));
+    const cited=(role)=>rows.filter(r=>r.role===role).flatMap(r=>r.answers.map(a=>a.source)).filter(s=>/repeats-member-finance\.json#\/rows\/(?:9|22)$/.test(s));
+    assert.equal(cited("owner").length,2);
+    assert.equal(cited("member").length,0);
+    for(const role of staff)assert.deepEqual(rows.filter(r=>r.role===role).map(r=>r.decision),["deny","deny"],role);
 });

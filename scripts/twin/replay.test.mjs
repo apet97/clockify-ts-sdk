@@ -15,10 +15,10 @@ const read = { ...owner, role: "member", settings: "after", operationId: "getTag
     response: tag, request: { path: tags + "/" + id, query: {} } };
 const list = { ...read, operationId: "getWorkspacesWorkspaceIdTags", request: { path: tags, query: {name:"Test label"} },
     response: [tag] };
-async function trace(rows) {
+async function trace(rows, recordedAt = "2026-12-16T12:00:00Z") {
     const before = emulatorSettings();
     const after = { ...before, onlyAdminsCreateTag: true };
-    const run = { recordedAt: "2026-12-16T12:00:00Z", settings: {before, after}, rows };
+    const run = { recordedAt, settings: {before, after}, rows };
     const results = [];
     const count = await replay(fixture, run, ({ input, reply, projected, score, options }) => results.push({input,reply,projected,score,options}));
     assert.equal(count, rows.length);
@@ -149,4 +149,21 @@ test("a team manager of the developer workspace creates no client while only man
     };
     assert.equal(await status("developer"), 403);
     assert.equal(await status(), 501);
+});
+
+test("the twin gets the lost fields of a body, and a row with a lost field of unknown value is not compared", async () => {
+    const invoice = { ...owner, operationId: "createInvoice", method: "POST", status: 201, response: { id },
+        request: { path: workspace + "/invoices", query: {}, body: { clientId: id, currency: "USD" } } };
+    const timeOff = { ...owner, operationId: "createTimeOffRequest", method: "POST", status: 200, response: { id },
+        request: { path: workspace + "/time-off/policies/" + id + "/requests", query: {}, body: {} } };
+    const [first, second, withheld] = await trace([invoice, invoice, timeOff]);
+    assert.deepEqual(Object.keys(first.input.request.body), ["clientId", "currency", "number", "issuedDate", "dueDate"]);
+    assert.notEqual(first.input.request.body.number, second.input.request.body.number);
+    assert.notEqual(first.score.reason, "request-body-withheld");
+    assert.deepEqual([withheld.score.result, withheld.score.reason], ["not-comparable", "request-body-withheld"]);
+    const batch = { ...owner, operationId: "getMultipleTimeEntries", method: "POST", status: 200, response: [],
+        request: { path: workspace + "/time-entries/batch", query: {}, body: {} } };
+    // The recorder keeps timeEntryIds from 13 December 2026, 09:27:51Z. Before that the body can have lost it.
+    assert.equal((await trace([batch], "2026-12-13T09:27:50Z"))[0].score.reason, "request-body-withheld");
+    assert.notEqual((await trace([batch], "2026-12-13T09:27:51Z"))[0].score.reason, "request-body-withheld");
 });

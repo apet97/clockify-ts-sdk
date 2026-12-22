@@ -1,6 +1,7 @@
 // Topics of whole-reply-probe.mjs about projects, custom fields, user groups, profiles, templates, webhooks, capacity,
 // shared reports and time entries: each operation as every role, its refusals, and the read that shows a change.
 import { ALL_ROLES, HOURS, PAGE, UNKNOWN, emptyRange, iso, noTimers, nowPlus, oneOf, pause, span } from "./whole-reply-helpers.mjs";
+import { projectsWithAmounts } from "./whole-reply-settings.mjs";
 
 const LOWER_ROLES = ["team_manager", "member"];
 const NO_ID = "zz"; // a path segment that is no ID
@@ -593,6 +594,21 @@ async function listPages({ call, make, until, name, users }) {
     }
 }
 
+/** Who sees the budget and the rates of a project and of a task while the settings are as they were. The states of settings-session.mjs ask the same with other settings. */
+async function projectAmounts(run) {
+    const { call, name } = run, { task, ...projects } = await projectsWithAmounts(run), hydrated = { query: { hydrated: "true" } };
+    for (const role of ["member", "team_manager", "admin", "owner"]) {
+        for (const [label, { id }] of Object.entries(projects)) {
+            await call(role, label, "GET", "/projects/" + id);
+            await call(role, label + ".hydrated", "GET", "/projects/" + id, hydrated);
+        }
+        await call(role, "list", "GET", "/projects", { query: { ...PAGE, name: name("") } });
+        await call(role, "list.archived", "GET", "/projects", { query: { ...PAGE, name: name(""), archived: "true" } });
+        await call(role, "task", "GET", "/projects/" + projects.budget.id + "/tasks/" + task.id);
+        await call(role, "tasks", "GET", "/projects/" + projects.budget.id + "/tasks", { query: PAGE });
+    }
+}
+
 export const topics = {
     "project-writes": { description: "Projects: estimate, members, rates of a member, template mark, a copy of a template, lists by a person or a group, and tasks, with what each role is refused.", run: projectWrites },
     fields: { description: "Custom fields made and changed by an admin, on the workspace and on a project, with what each role is refused.", run: fields },
@@ -606,6 +622,7 @@ export const topics = {
     "user-field-defaults": { description: "User fields with a default value: what a profile, the list of people and a person's own record show, before and after the default changes. No value of a person is set.", run: userFieldDefaults },
     "project-details": { description: "Smaller questions about projects, fields and entries: what an estimate leaves behind, the setting of a field on a project, a private project that a group shares, the pages of a person's entries, and the entries of nobody.", run: projectDetails },
     "list-pages": { description: "Lists with two records, one on a page: which records the pages 0, 1, 2 and 3 hold.", run: listPages },
+    "project-amounts": { description: "Who sees the budget and the rates of a project, of its members and of a task, for five projects: with a budget, with a cost rate, with rates of a member, private, and archived.", run: projectAmounts },
     "manager-attendance": { description: "The report of attendance as a team manager, in a week where the manager and a member each have one entry. The manager does not manage this member, but two other people of the workspace.", run: managerAttendance },
     "report-ranges": { description: "How long the range of a report may be: a weekly report around seven days, and the other reports over 5 to 130 years.", run: reportRanges },
     "small-refusals": { description: "Names and filters that differ from a name only in their letter case, and IDs of other forms than those of a record.", run: smallRefusals },

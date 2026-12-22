@@ -144,23 +144,38 @@ const schedule = {
         outside("The working days are recorded only as a list of names of days.", "body.workingDays"),
 };
 
+/**
+ * One field of a person, with the whole field in it (live-member-profiles.json row 1). Without an own value, the person has the default of
+ * the workspace, and Clockify names the workspace as its source (reads-sweep-nulls.json row 17). No recording shows the source of an own value.
+ */
+const personField = (field, userId, own) => ({ customFieldId: field.id, userId,
+    ...(own ? { value: own.value } : { value: field.workspaceDefaultValue ?? null, sourceType: "WORKSPACE" }),
+    name: field.name, type: field.type, customField: field });
+
 /** The whole profile (reads-r13-admin.json row 0, reads-role-owner-nulls.json row 17). */
 function profile(user, state) {
     const { weekStart = null, workCapacity = null, workingDays = workweek, customFieldId, value } = find(state.memberProfiles, user.id) ?? {};
     return { name: user.name ?? "", email: user.email ?? "", weekStart, workCapacity, workingDays, workspaceNumber: 1, imageUrl: user.profilePicture ?? "",
         hasPassword: false, hasPendingApprovalRequest: state.approvals.some(row => row.owner?.userId === user.id && row.status?.state === "PENDING"),
         userCustomFieldValues: state.customFields.filter(field => field.entityType === "USER")
-            .map(field => ({ customFieldId: field.id, userId: user.id, ...(field.id === customFieldId && { value }) })) };
+            .map(field => personField(field, user.id, field.id === customFieldId && { value })) };
 }
 
 /**
  * An administrator reads and changes a whole profile, and Clockify keeps each field that a change leaves out (clears-admin.json rows 41 to 52).
- * It refuses the change of another role before it reads the body (clears-roles-<role>.json, reads-effect-e3-<role>.json row 13).
+ * It refuses the change of another role before it reads the body (clears-roles-<role>.json, reads-effect-e3-<role>.json row 13), and each
+ * read of a member and a team manager, also of the own profile and of an unknown person (live-member-profiles.json rows 11 to 20). A team
+ * manager who also manages a project comes here as a team manager and reads what `shown`, the recorded decision, admits.
  * Undefined without a reason leaves the request to the recorded decisions.
  */
-export function profileAnswer(action, { params, query, body }, { state, role }) {
-    if (!administers(role)) return action === patch ? denied : undefined;
+export function profileAnswer(action, { params, query, body }, { state, role, shown }) {
+    if (!administers(role)) return action === patch || (role !== "project_manager" && shown !== 200) ? denied : undefined;
     const user = find(state.users, params.userId);
+    if (!user && action === get && onlyQuery(query)) {
+        // live-member-profiles.json rows 5, 10 and 21.
+        if (objectId(params.userId)) return refusal(400, 501, "User doesn't belong to Workspace");
+        return params.userId.length === 24 ? undefined : refusal(400, 501, "state should be: hexString has 24 characters");
+    }
     // write-errors-people.json rows 55 and 56. Whether this check comes before the checks of the body is not recorded.
     if (!user && action === patch && objectId(params.userId) && !Object.keys(body).length) {
         return refusal(400, 501, "User doesn't belong to Workspace");

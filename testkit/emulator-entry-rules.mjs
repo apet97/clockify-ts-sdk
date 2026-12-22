@@ -5,7 +5,7 @@ import { listInstant } from "./emulator-admission.mjs";
 import { inApprovedWeek, isApproved } from "./emulator-approval-records.mjs";
 import { administers, assignedTask, holdsRole, rosterAssignment } from "./emulator-controls.mjs";
 import { moment } from "./emulator-money.mjs";
-import { find, plain } from "./emulator-values.mjs";
+import { find, malformedId, plain } from "./emulator-values.mjs";
 
 const refusal = (message, status = 400, code = 501) => ({ status, body: { code, message } });
 const denied = refusal("Access Denied", 403);
@@ -102,10 +102,15 @@ function badList(ids, { state }, userId) {
     }
 }
 
+/** The refusal of a malformed ID, or `{ why }` when no recording shows one. */
+const badId = (...id) => {
+    const bad = malformedId(...id);
+    return bad?.message ? refusal(bad.message) : bad;
+};
 /** The refusal of a user in the path: a malformed ID, or an administrator's request for a user the workspace lacks. */
-function badUser(id, { state, role }, malformed) {
-    if (malformed && /^[0-9a-z]{24}$/i.test(id) && /[g-z]/i.test(id)) return refusal(`invalid hexadecimal character: [${/[g-z]/i.exec(id)[0]}]`);
-    if (administers(role) && !find(state.users, id)) return refusal("User doesn't belong to Workspace");
+function badUser(id, { state, role }, recorded) {
+    if (find(state.users, id)) return undefined;
+    return badId(id, "path.userId", recorded ? undefined : null) ?? (administers(role) ? refusal("User doesn't belong to Workspace") : undefined);
 }
 
 /**
@@ -128,9 +133,6 @@ export const sealed = (entry, { state, role, settings }) => inApprovedWeek(entry
     (settings.lockTimeEntries == null ? settings.automaticLock != null :
         !(Date.parse(entry.start ?? entry.timeInterval?.start) >= Date.parse(settings.lockTimeEntries))));
 
-/** A recorded refusal without a recorded text. */
-const untold = what => "unknown: Clockify's refusal text is not recorded. " + what;
-
 /** Clockify's recorded refusal of a time-entry request, or undefined. */
 export function entryRefusal({ action, params }, { body, query }, ctx) {
     const { state, userId, role, settings, ownUser } = ctx;
@@ -148,9 +150,8 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
             // reads-role-<role>-paging.json, with each of the five role keys, at 5000 and 5001.
             return Number(query?.["page-size"]) > 1000 ? refusal("must be less than or equal to 1000") : undefined;
         case "listForUser":
-            // Rows 790, 1019, 1432, 1956 and 2319 of the walk: the callers' own lists. No project manager sent it.
-            return query?.["page-size"] === "0" && target === userId && !holdsRole(role, "project_manager") ?
-                { ...refusal(untold("page-size must be 1 or more.")), source: "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#/rows/790" } : undefined;
+            return role === "member" && !find(state.users, target) ?
+                { ...refusal("User doesn't belong to Workspace"), source: "spec/evidence/recordings/live-other-entries.json#/rows/57" } : undefined;
         case "get": return entry ? undefined : missingEntry;
         case "getMultipleTimeEntries":
         case "markInvoiced": {
@@ -158,8 +159,8 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
             if (!Array.isArray(ids)) return;
             if (!ids.length) return refusal("At least one time entry must be provided.");
             if (verb === "markInvoiced" && !elevated) return denied;
-            const malformed = ids.find(id => !/^[0-9a-f]{24}$/i.test(id));
-            return malformed === undefined ? badList(ids, ctx) : refusal(`Invalid ObjectId: '${malformed}'`);
+            return ids.filter(id => !find(state.entries, id)).map(id => badId(id, "body.timeEntryIds", verb === "markInvoiced" ? null :
+                `Invalid ObjectId: '${id}'`)).find(Boolean) ?? badList(ids, ctx);
         }
         case "create":
         case "createForUser": {
@@ -221,7 +222,7 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
                 missingField(entry, settings) : undefined);
         case "updateForUser": {
             // The roster lacks the add-on's own user, and Clockify knows it (addon-user-tokens.json, a row of `installation`).
-            const unknown = !ownUser?.(target) && badUser(target, ctx, elevated || teamManager);
+            const unknown = !ownUser?.(target) && (elevated || teamManager) && badUser(target, ctx, true);
             if (unknown) return unknown;
             if (foreign) return denied;
             if (!plain(body) || !given(body.end)) return;

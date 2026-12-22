@@ -150,6 +150,26 @@ test("a record made after the submission or the decision is not in the request, 
     }
 });
 
+test("a resubmission for the time alone leaves the expenses of a request for everything at their submission", async () => {
+    const period = { period: "WEEKLY", periodStart: "2026-10-05T00:00:00Z" }, seed = { entries: [entry(3, "2026-10-06")], expenses: [expense(9, "2026-10-06")] };
+    const again = (send) => send("POST", "/approval-requests/resubmit-entries-for-approval", { ...period, type: "TIMESHEET" });
+    // live-resubmitted-expenses.json rows 23 to 26.
+    const { local, ask, send } = twin(seed);
+    assert.equal((await send("POST", "/approval-requests", period)).status, 201);
+    const { expenses } = (await ask("expenses/detailed")).body;
+    assert.equal(expenses[0].approvalStatus, "UNAPPROVED");
+    assert.ok(expenses[0].approvalSubmissionDate);
+    assert.equal((await again(send)).status, 200);
+    assert.equal((await ask("detailed")).status, 200);
+    assert.deepEqual((await ask("expenses/detailed")).body.expenses, expenses);
+    await local.close();
+    // Expenses with a request of their own are not concerned.
+    const own = twin({ ...seed, approvals: ["TIMESHEET", "EXPENSE"].map((type, index) => request(4 + index, "2026-10-05", "PENDING", { type })) });
+    assert.equal((await again(own.send)).status, 200);
+    assert.equal((await own.ask("expenses/detailed")).body.expenses[0].approvalStatus, "UNAPPROVED");
+    await own.local.close();
+});
+
 test("an approval that no recording shows is a reason and not a row", async () => {
     const entries = [entry(3, "2026-10-06")], expenses = [expense(9, "2026-10-06")], week = "2026-10-05", { status } = request(4, week, "APPROVED");
     const cases = [
