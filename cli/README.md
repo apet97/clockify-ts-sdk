@@ -57,8 +57,8 @@ A higher item in this list wins:
 
 `--region` is `global`, `eu`, `us`, `uk`, `au` or `developer`. `--subdomain` selects a workspace subdomain and needs
 `--region` `eu`, `us`, `uk` or `au`. Neither goes with `--base-url` or `CLOCKIFY_BASE_URL`. Each region follows the base
-URLs in Clockify's [API docs](https://docs.clockify.me/#section/API-URLs). Only `global` is checked live, and the CLI
-says so on stderr when you use another one.
+URLs in Clockify's [API docs](https://docs.clockify.me/#section/API-URLs). `global` and `developer` are checked live. The CLI
+still prints a notice on stderr for each value but `global`.
 
 Do not set `baseUrl` for normal Clockify use. It is for tests against a mock or a gateway on this machine, for example
 with `make mock-clockify`. The CLI accepts only a Clockify host or a loopback host there.

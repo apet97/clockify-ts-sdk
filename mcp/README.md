@@ -60,8 +60,8 @@ use `"command": "node", "args": ["/absolute/path/to/mcp/dist/index.js"]`. To che
 | `CLOCKIFY_MCP_READ_ONLY` | `true` removes every write. |
 
 - `CLOCKIFY_REGION` and `CLOCKIFY_SUBDOMAIN` do not go with `CLOCKIFY_BASE_URL`. Each region follows the base URLs in
-  Clockify's [API docs](https://docs.clockify.me/#section/API-URLs). Only `global` is checked live, and the server says so
-  on stderr at startup when you use another one.
+  Clockify's [API docs](https://docs.clockify.me/#section/API-URLs). `global` and `developer` are checked live. The server
+  still prints a notice on stderr at startup for each value but `global`.
 - Code that calls `loadContext()` can accept a trusted non-Clockify HTTPS proxy with `allowNonClockifyHttpsHost: true`.
   Cleartext destinations that are not loopback stay rejected.
 
