@@ -38,6 +38,12 @@ function kit({ call, make, claim, name, users }) {
 
 /** What a person earns and costs in the lists of people. */
 const ratesOf = (user) => ({ id: user.id, memberships: user.memberships?.map(({ membershipType, hourlyRate, costRate }) => ({ membershipType, hourlyRate, costRate })) });
+/** The two lists of people, cut down to the rates of the run's four people. The rates of anybody else stay out of the file. */
+async function peopleAndRates({ call, users }, role) {
+    const cut = { all: true, keep: (list) => list.filter(({ id }) => Object.values(users).includes(id)).map(ratesOf) };
+    await call(role, "people", "GET", "/users", { query: { ...PAGE, memberships: "WORKSPACE" }, ...cut });
+    await call(role, "people.info", "POST", "/users/info", { body: { memberships: "WORKSPACE", pageSize: 200 }, ...cut });
+}
 
 const rates = {
     change: "everyone may see billable rates (\"Who can see billable rates\"), and tasks have rates (\"Task rates\" on)",
@@ -83,8 +89,8 @@ const rates = {
             await call(role, "project", "GET", "/projects/" + project.id);
             await call(role, "project.hydrated", "GET", "/projects/" + project.id, { query: hydrated });
             await call(role, "projects", "GET", "/projects", { query: { ...PAGE, name: project.name, ...hydrated } });
-            await call(role, "people", "GET", "/users", { query: { ...PAGE, memberships: "WORKSPACE" }, all: true, keep: (list) => list.map(ratesOf) });
-            await call(role, "workspace", "GET", "", { all: true, keep: ({ id, hourlyRate, costRate, memberships }) => ({ id, hourlyRate, costRate, memberships: memberships.map(({ userId, membershipType, ...item }) => ({ userId, membershipType, hourlyRate: item.hourlyRate, costRate: item.costRate })) }) });
+            await peopleAndRates(run, role);
+            await call(role, "workspace", "GET", "", { all: true, keep: ({ id, hourlyRate, costRate, memberships }) => ({ id, hourlyRate, costRate, memberships: memberships.filter(({ userId }) => Object.values(users).includes(userId)).map(({ userId, membershipType, ...item }) => ({ userId, membershipType, hourlyRate: item.hourlyRate, costRate: item.costRate })) }) });
             await call(role, "requests.pending", "GET", "/approval-requests", { query: { ...PAGE, status: "PENDING" } });
             for (const amountShown of ["EARNED", "COST", "PROFIT"]) for (const kind of ["detailed", "summary", "weekly"]) {
                 await report(role, amountShown, kind, { ...reportOf("2016-07-04", 7, oneOf(users.member, users.owner)), amountShown });
@@ -383,7 +389,7 @@ const costs = {
             for (const [label, tail] of Object.entries({ "person-cost": "/users/" + users[role] + "/cost-rate", "workspace-cost": "/cost-rate" })) await call(role, label + ".empty", "PUT", tail, { body: {} });
         }
         for (const role of LOWER_FIRST) {
-            await call(role, "people", "GET", "/users", { query: { ...PAGE, memberships: "WORKSPACE" }, all: true, keep: (list) => list.map(ratesOf) });
+            await peopleAndRates(run, role);
             for (const amountShown of ["EARNED", "COST", "PROFIT"]) for (const kind of ["detailed", "summary", "weekly"]) await report(role, amountShown, kind, { ...reportOf("2017-04-03", 7, oneOf(users.member, users.owner)), amountShown });
         }
     },

@@ -134,10 +134,21 @@ async function expenseWrites({ call, make, claim, name, users }) {
     }
 }
 
+/** The smallest PDF with one empty page, as base64. */
+function smallPdf() {
+    const objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 72 72] >>"], places = [];
+    let text = "%PDF-1.4\n";
+    for (const [i, object] of objects.entries()) {
+        places.push(String(text.length).padStart(10, "0") + " 00000 n \n");
+        text += (i + 1) + " 0 obj\n" + object + "\nendobj\n";
+    }
+    return Buffer.from(text + "xref\n0 4\n0000000000 65535 f \n" + places.join("") + "trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n" + text.length + "\n%%EOF\n").toString("base64");
+}
+
 /** Receipts: an expense with a file for each role, who downloads whose file, another file in its place, and no file. */
-async function receipts({ call, make, name, users }) {
+async function receipts({ call, make, claim, name, users }) {
     const png = { name: "zz-receipt.png", type: "image/png", base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" };
-    const pdf = { name: "zz-receipt.pdf", type: "application/pdf", base64: Buffer.from("%PDF-1.4\n%%EOF\n").toString("base64") }, fileOf = (role) => (role === "member" ? pdf : png);
+    const pdf = { name: "zz-receipt.pdf", type: "application/pdf", base64: smallPdf() }, fileOf = (role) => (role === "member" ? pdf : png);
     const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true });
     const category = await make("category", "owner", "category", { name: name("category") }), own = {};
     const spent = (role, more) => ({ amount: 10, date: "2016-07-12T00:00:00Z", notes: name("receipt-" + role), userId: users[role], categoryId: category.id, projectId: project.id, billable: false, ...more });
@@ -146,7 +157,7 @@ async function receipts({ call, make, name, users }) {
     /** `download` of the row says what came instead of JSON, and whether it is the file that was sent. */
     const download = async (role, label, { id, fileId }, file) => {
         const { status, bytes, headers, row } = await call(role, "download." + label, "GET", "/expenses/" + id + "/files/" + fileId, { keep: () => null });
-        if (status === 200) row.download = { contentType: headers.get("content-type"), contentDisposition: headers.get("content-disposition"), bytes: bytes.length, sameAsSent: file !== undefined && bytes.equals(Buffer.from(file.base64, "base64")) };
+        if (status === 200) row.download = { contentType: headers.get("content-type"), contentDisposition: headers.get("content-disposition"), bytes: bytes.length, startsWith: bytes.subarray(0, 8).toString("hex"), sent: file && Buffer.from(file.base64, "base64").length, sameAsSent: file !== undefined && bytes.equals(Buffer.from(file.base64, "base64")) };
     };
     for (const role of ALL_ROLES) {
         for (const who of ALL_ROLES) await download(role, "of-" + who, own[who], fileOf(who));
@@ -155,6 +166,13 @@ async function receipts({ call, make, name, users }) {
         await download(role, "never-expense", { id: UNKNOWN, fileId: own[role].fileId });
     }
     await download("member", "expense-without-file", { id: bare.id, fileId: UNKNOWN });
+    // Files that are not what their type says, and a type that is no receipt.
+    for (const [label, file] of Object.entries({ "broken-pdf": { ...pdf, base64: Buffer.from("%PDF-1.4\n%%EOF\n").toString("base64") }, "broken-png": { ...png, base64: Buffer.from("zz-no-image").toString("base64") }, text: { name: "zz-receipt.txt", type: "text/plain", base64: Buffer.from("zz-text").toString("base64") }, empty: { ...png, base64: "" } })) {
+        const { data } = await call("owner", "create." + label, "POST", "/expenses", { body: spent("owner", { file }) });
+        if (!data?.id) continue;
+        claim("expense", data.id);
+        if (data.fileId) await download("owner", label, data, file);
+    }
     const change = async (label, id, more) => {
         const { data } = await call("member", label, "PUT", "/expenses/" + id, { body: { ...spent("member", more), changeFields: "FILE" } });
         await call("member", label + ".read", "GET", "/expenses/" + id);
@@ -217,7 +235,58 @@ async function invoicedChanges({ call, make, until, quiet, name, users }) {
     }
 }
 
+/** An import of a project's entries and expenses into an invoice, one line for each. */
+const importOf = (project, from, to) => ({ from: from + "T00:00:00Z", to: to + "T23:59:59Z", importExpenses: true, roundTimeEntryDuration: false, projectFilter: oneOf(project.id), timeEntryGroupType: "DETAILED",
+    timeEntryFieldsForDetailedGroup: ["DESCRIPTION"], expensesGroupType: "DETAILED", expenseFieldsForDetailedGroup: ["NOTE"] });
+
+/** Requests about an entry that an invoice holds: a copy, the same values once more, the mark of an invoiced entry, another project, and a delete in a list. */
+async function invoicedEntry({ call, make, claim, name, users }) {
+    const client = await make("client", "owner", "client", { name: name("client") }), project = await make("project", "owner", "project", { name: name("project"), clientId: client.id, isPublic: true, billable: true, hourlyRate: { amount: 5000, since: "2016-01-01T00:00:00Z" } });
+    const other = await make("project", "owner", "project.other", { name: name("other"), isPublic: true, billable: true }), body = { ...span("2016-06-28T08:00:00Z", HOURS), projectId: project.id, description: name("work"), billable: true };
+    const entry = await make("entry", "owner", "entry", body), invoice = await make("invoice", "owner", "invoice", { clientId: client.id, currency: "USD", number: name("invoice"), issuedDate: "2016-06-30T00:00:00Z", dueDate: "2016-07-30T00:00:00Z" });
+    const at = "/invoices/" + invoice.id, many = "/user/" + users.owner + "/time-entries", one = "/time-entries/" + entry.id;
+    const step = async (label, method, tail, options) => {
+        const { data } = await call("owner", label, method, tail, options);
+        await call("owner", label + ".invoice", "GET", at);
+        await call("owner", label + ".entry", "GET", one);
+        return data;
+    };
+    await step("import", "POST", at + "/items/import", { body: importOf(project, "2016-06-28", "2016-06-28") });
+    const copy = await step("copy", "POST", many + "/" + entry.id + "/duplicate");
+    if (copy?.id) {
+        claim("entry", copy.id, copy.description);
+        await step("copy.delete", "DELETE", "/time-entries/" + copy.id);
+    }
+    await step("same-values", "PUT", many, { body: [{ id: entry.id, ...body }] });
+    for (const invoiced of [true, false]) await step("invoiced-" + invoiced, "PATCH", "/time-entries/invoiced", { body: { timeEntryIds: [entry.id], invoiced } });
+    await step("import-after-the-mark", "POST", at + "/items/import", { body: importOf(project, "2016-06-28", "2016-06-28") });
+    await step("other-project", "PUT", one, { body: { ...body, projectId: other.id } });
+    await step("not-billable", "PUT", one, { body: { ...body, billable: false } });
+    await step("import-again", "POST", at + "/items/import", { body: importOf(project, "2016-06-28", "2016-06-28") });
+    await step("delete-in-a-list", "DELETE", many, { query: { "time-entry-ids": entry.id } });
+}
+
+/** An invoice with two imported entries and two imported expenses, while one after the other is deleted. */
+async function importedExpenses({ call, make, name, users }) {
+    const client = await make("client", "owner", "client", { name: name("client") }), category = await make("category", "owner", "category", { name: name("category") });
+    const project = await make("project", "owner", "project", { name: name("project"), clientId: client.id, isPublic: true, billable: true, hourlyRate: { amount: 5000, since: "2016-01-01T00:00:00Z" } });
+    const parts = [];
+    for (const [kind, text] of [["expense", "first"], ["expense", "second"], ["entry", "first"], ["entry", "second"]]) {
+        const body = kind === "entry" ? { ...span(text === "first" ? "2016-06-21T08:00:00Z" : "2016-06-22T08:00:00Z", HOURS), description: name(text) } : { amount: 20, date: "2016-06-21T00:00:00Z", notes: name(text), userId: users.owner, categoryId: category.id };
+        parts.push([kind + "." + text, (kind === "entry" ? "/time-entries/" : "/expenses/") + (await make(kind, "owner", kind + "." + text, { ...body, projectId: project.id, billable: true })).id]);
+    }
+    const invoice = await make("invoice", "owner", "invoice", { clientId: client.id, currency: "USD", number: name("invoice"), issuedDate: "2016-06-30T00:00:00Z", dueDate: "2016-07-30T00:00:00Z" }), at = "/invoices/" + invoice.id;
+    await call("owner", "import", "POST", at + "/items/import", { body: importOf(project, "2016-06-20", "2016-06-26") });
+    await call("owner", "import.invoice", "GET", at);
+    for (const [label, tail] of parts) {
+        await call("owner", label + ".delete", "DELETE", tail);
+        await call("owner", label + ".delete.invoice", "GET", at);
+    }
+}
+
 export const topics = {
+    "invoice-entry-writes": { description: "An entry on an invoice: a copy, the same values once more, the mark of an invoiced entry, another project, and a delete in a list, each with the invoice and the entry after it.", run: invoicedEntry },
+    "imported-expenses": { description: "An invoice with two imported entries and two imported expenses, read after each of the four is deleted.", run: importedExpenses },
     "expense-receipts": { description: "Receipts of expenses: a file for each role, who downloads whose file, unknown files and expenses, another file in the place of the first one, and an update without a file.", run: receipts },
     "invoiced-changes": { description: "Whether the list of updated records shows a time entry that was only marked as invoiced, and one that was unmarked. A second entry, changed in the same period, shows that the list is up to date.", run: invoicedChanges },
     "invoiced-records": { description: "An invoice with an imported entry and an imported expense, after each change of the two and after their deletion.", run: invoicedRecords },
