@@ -247,8 +247,10 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
     if (current && (current.locked || current.isLocked || current.invoiced || ![undefined, null, "UNSUBMITTED"].includes(current.approvalStatus))) {
         return outside("No recording writes to an expense that is locked, submitted or invoiced.", table);
     }
-    // An update of such an expense is recorded for the owner and a member (live-invoiced.json rows 97 and 99).
-    if (verb === "delete" && heldByInvoice(state, params.expenseId)) return outside("No recording deletes an expense that an invoice line holds.", "seed.invoices");
+    // An update of such an expense is recorded for the owner and a member (live-invoiced.json rows 97 and 99), and the delete of the only one.
+    if (verb === "delete" && heldByInvoice(state, params.expenseId)?.items.some(line => line.expenseIds?.some(id => id !== params.expenseId))) {
+        return outside("No recording deletes one of several expenses that an invoice holds.", "seed.invoices");
+    }
     const holder = (current ?? body).userId;
     if (!own(holder)) {
         return recorded === 200 ? undefined : refused(holder, denied);
@@ -360,6 +362,9 @@ export function expense({ verb, params, query, body, page }, ctx) {
             return state.expenses[index] = next;
         };
         case "delete": return () => {
+            // The invoice keeps the line, with the ID of the expense, and its amount. Only the flag changes (live-invoiced-records.json row 19).
+            const invoice = heldByInvoice(state, current.id);
+            if (invoice) invoice.containsImportedExpenses = false;
             state.expenses.splice(index, 1);
             return null;
         };
