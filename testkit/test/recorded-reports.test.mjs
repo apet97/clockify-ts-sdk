@@ -9,7 +9,7 @@ import { comparable, recordedSession } from "./recorded-session.mjs";
  * UTC yet (owners-rejected). A row about a record that the workspace had before is left out too.
  */
 const sessions = { "live-break-reports": undefined, "live-submissions": undefined, "live-approval-columns": /^owners-rejected/,
-    "live-empty-report-filters": undefined };
+    "live-empty-report-filters": undefined, "live-report-ranges": undefined };
 
 for (const [name, left] of Object.entries(sessions)) {
     test(name, async (t) => {

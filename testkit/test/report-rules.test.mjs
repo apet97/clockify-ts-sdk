@@ -128,6 +128,32 @@ test("the settings that refuse a report refuse it for the recorded roles only", 
     }
 });
 
+test("a weekly report takes the ends around midnight that Clockify takes, and abstains between them and the refused ones", async () => {
+    const midnight = (date, changes) => entry({ ...changes, timeInterval: { start: date + "T00:00:00Z", end: date + "T01:00:00Z", duration: "PT1H", timeZone: "UTC" } });
+    const caller = twin({ entries: [entry(), midnight("2026-12-07", { id: hex(17) })] }), until = (dateRangeEnd) => ask(caller, "weekly", { dateRangeEnd });
+    // live-report-ranges.json rows 8, 9 and 12, and the two ends of the calendar week.
+    const dates = ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"];
+    for (const end of ["2026-12-06T23:59:00Z", "2026-12-06T23:59:59Z", "2026-12-06T23:59:59.999Z"]) {
+        const { status, body } = await until(end);
+        assert.deepEqual([status, body.totals?.[0].totalTime, body.totalsByDay?.map((cell) => cell.date)], [200, 3600, dates], end);
+    }
+    // Rows 10, 11, 13 and 14, and the 29 days of repeats-admin-reads.json.
+    for (const end of ["2026-12-06T00:00:00Z", "2026-12-07T12:00:00Z", "2026-12-13T23:59:59.999Z", "2026-12-29T00:00:00Z"]) {
+        assert.deepEqual(await until(end).then(({ status, body }) => [status, body.code, body.message]), [400, 501, "Please select date range of exactly 7 days for weekly report"], end);
+    }
+    for (const end of ["2026-12-06T00:00:01Z", "2026-12-06T23:58:59Z", "2026-12-07T00:00:02Z", "2026-12-07T11:59:59Z"]) {
+        const { status, body } = await until(end);
+        assert.equal(status, 501, end);
+        assert.match(body.message, /23:59:00 of its seventh day to 00:00:01/);
+    }
+    // The end is inclusive, so an entry of the eighth day can be in the range. It would count in the total and in no day.
+    const empty = twin({ entries: [entry()] });
+    for (const end of ["2026-12-07T00:00:00Z", "2026-12-07T00:00:01Z"]) {
+        assert.match((await until(end)).body.message, /outside its seven days/, end);
+        assert.deepEqual((await ask(empty, "weekly", { dateRangeEnd: end })).body.totalsByDay.map((cell) => cell.date), dates, end);
+    }
+});
+
 test("a weekly report without amounts still shows the owner what each day earned, and needs no cost rate for it", async () => {
     // capabilities-sweep-reference-reports-20261214002911512.json row 111.
     for (const costRate of [usd(4800), null]) for (const amountShown of ["HIDE_AMOUNT", "EARNED"]) {

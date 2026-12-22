@@ -233,6 +233,9 @@ function weeklyReport(body, ctx) {
     if (typeof rows === "string") return rows;
     const dayOf = new Map(rows.map((row) => [row, localDate(row.start, timeZone)]));
     const first = localDate(from, timeZone), dates = Array.from({ length: 7 }, (_, index) => shift(first, index));
+    if (rows.some((row) => !dates.includes(dayOf.get(row)))) {
+        return refused("No recording shows a weekly report over an entry that starts outside its seven days, as at midnight of the eighth.", "body.dateRangeEnd");
+    }
     const label = (list) => visible ? list : list.map((item) => ({ ...item, currency: null, amount: 0 }));
     const cells = (items, { nested = false, totals = false } = {}) => dates.map((date) => {
         const inDay = items.filter((row) => dayOf.get(row) === date), amount = total(inDay, (row) => row.values[measure]);

@@ -519,7 +519,10 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 ## Reports
 
-- A weekly report takes exactly seven days, as an inclusive or an exclusive interval. Its bounds need `HH:MM:SS`, and a `Z` only in upper case.
+- A weekly report takes seven days. Clockify took an end from 23:59:00 of the seventh day to 00:00:01 of the eighth, and refused
+  six days, seven and a half, and more ([recording](../spec/evidence/recordings/live-report-ranges.json) of 2026-12-22). Its bounds need
+  `HH:MM:SS`, and a `Z` only in upper case.
+- The detailed, summary, expense and attendance reports have no longest range: 130 years answered 200 in the same recording.
 - An attendance report needs `attendanceFilter`; an empty object is enough. It needs whole weeks when the overtime period
   is weekly.
 - A detailed report names its rows `timeEntries` or `timeentries`. `detailedEntries` reads both.
