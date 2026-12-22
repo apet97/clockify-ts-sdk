@@ -329,4 +329,23 @@ describe("a time without a zone", () => {
         expect(text).not.toContain("may already have been applied");
         expect(sent).toEqual([]);
     });
+
+    it.each([
+        ["clockify_start_work", { start }],
+        ["clockify_switch_work", { start }],
+        ["clockify_stop_work", { end }],
+        ["clockify_stop_work", { end, description: "Set before the stop" }],
+    ])("is refused before anything is sent while a timer runs: %s %j", async (name, args) => {
+        const { client, workspaceId, call, sent } = await session();
+        const timer = await client.timeEntries.create({ workspaceId, body: { start: `${start}Z`, description: "Running" } });
+        sent.length = 0;
+
+        const { isError, text } = await call(name, args);
+
+        expect(isError, text).toBe(true);
+        expect(text).toContain("with Z or an offset");
+        expect(text).not.toContain("may already have been applied");
+        expect(sent).toEqual([]);
+        expect(await client.timeEntries.get({ workspaceId, timeEntryId: timer.id! })).toMatchObject({ description: "Running", timeInterval: { end: null } });
+    });
 });

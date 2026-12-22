@@ -185,6 +185,7 @@ async function resolveWorkRefs(
 const STOP_FIELDS = ["project", "task", "tag", "description"] as const;
 
 export async function stopWork(ctx: Context, args: AnyRecord) {
+    checkBounds({ end: str(args.end) });
     const userId = await selfId(ctx);
     const end = str(args.end) || new Date().toISOString();
     let outcome: StopOutcome;
