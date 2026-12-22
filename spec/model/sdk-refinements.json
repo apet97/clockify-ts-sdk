@@ -67643,12 +67643,6 @@
    "was": "785f3ec7eb32f30b"
   },
   {
-   "op": "replace",
-   "path": "/components/schemas/UpdateBalanceRequest/properties/value/description",
-   "was": "8c38708e080840cb",
-   "value": "Represents a new balance value."
-  },
-  {
    "op": "order",
    "path": "/components/schemas/UpdateBalanceRequest/properties/value",
    "keys": [
