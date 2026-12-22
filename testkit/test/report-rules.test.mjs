@@ -337,6 +337,21 @@ test("a weekly report reads the date of each entry once", async (t) => {
     assert.ok(made < 2 * entries.length, made + " time zone readings for " + entries.length + " entries");
 });
 
+test("a group of a summary names no project, client or task that its latest entry lacks", async () => {
+    // live-settings-no-project.json rows 40 to 42: an entry with a project that has no client, and a later one without a project.
+    const task = hex(5), later = { start: "2026-12-02T10:00:00Z", end: "2026-12-02T11:00:00Z", duration: "PT1H", timeZone: "UTC" };
+    const caller = twin({ tasks: [{ id: task, name: "Review", projectId: project, status: "ACTIVE" }], entries: [entry({ taskId: task }), entry({ id: hex(17), projectId: null, timeInterval: later })] });
+    const keys = ["_id", "name", "nameLowerCase", "clientName", "projectName", "projectColor", "color"], grey = "#C6D2D9";
+    const shown = (group) => ({ ...Object.fromEntries(keys.filter((key) => key in group).map((key) => [key, group[key]])), ...(group.children && { children: group.children.map(shown) }) });
+    const groups = async (...names) => (await ask(caller, "summary", { summaryFilter: { groups: names } })).body.groupOne.map(shown);
+    const [billing, none] = await groups("PROJECT"), { color } = billing;
+    assert.deepEqual([billing, none], [{ _id: project, name: "Billing", nameLowerCase: "billing", clientName: "", color }, { _id: null, nameLowerCase: "", color: grey }]);
+    assert.deepEqual(await groups("CLIENT", "PROJECT"), [{ _id: "", color: grey, children: [{ ...billing, clientName: null }, { ...none, clientName: null }] }]);
+    const [withTask, withoutTask] = await groups("PROJECT", "TASK"), [review] = withTask.children;
+    assert.deepEqual([withTask, withoutTask], [{ ...billing, children: [{ _id: task, name: "Review", nameLowerCase: "review", projectName: "Billing", projectColor: color, clientName: "", color: review.color }] },
+        { ...none, children: [none] }]);
+});
+
 test("an entry that starts exactly on a bound is in the report", async () => {
     const rows = recording("reports"), made = rows.slice(5, 14).map(({ response }) => response), rate = new Map(rows.slice(1, 3).map(({ response }) => [response.id, response]));
     const caller = twin({ projects: [...rate.values()].map(({ id, clientId }) => ({ id, name: id, public: true, clientId: clientId || null })), clients: [{ id: rows[0].response.id, name: "Client" }],

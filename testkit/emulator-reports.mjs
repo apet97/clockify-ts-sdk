@@ -153,15 +153,16 @@ const weekName = (week) => week.map((date) => date.split("-").reverse().join("/"
 /** A user without a group sorts after every name: he comes first in the default, descending order. */
 const highest = "\uffff";
 
+// groupLevel gives each group the fields of its latest entry. So the group without a task names the project of that entry, and an entry without a project
+// leaves out every field of a project, also the empty name of the group without a client (live-settings-no-project.json rows 37 and 40 to 42).
 const groupKinds = {
     PROJECT: (row, { inClient }) => ({ key: row.project?.id ?? null, sort: row.project ? lower(row.project.name) : null, fields: { currency: row.currency,
-        ...(row.project ? named(row.project.name) : { nameLowerCase: "" }), color: colorOfProject(row.project), clientName: inClient ? null : row.client?.name ?? "" } }),
+        ...(row.project ? named(row.project.name) : { nameLowerCase: "" }), color: colorOfProject(row.project), ...(inClient ? { clientName: null } : row.project && { clientName: row.client?.name ?? "" }) } }),
     CLIENT: (row) => ({ key: row.client?.id ?? "", sort: lower(row.client?.name), fields: { currency: row.currency,
-        ...named(row.client?.name ?? ""), color: row.client ? colorOf(row.client.id) : noColor } }),
-    // The group without a task names the project of its latest entry: groupLevel gives each group the fields of that entry.
+        ...(row.project && named(row.client?.name ?? "")), color: row.client ? colorOf(row.client.id) : noColor } }),
     TASK: (row) => ({ key: row.task?.id ?? null, sort: row.task ? lower(row.task.name) : null, fields: { currency: row.currency,
-        ...(row.task ? named(row.task.name) : { nameLowerCase: "" }), projectName: row.project?.name ?? "", projectColor: colorOfProject(row.project),
-        clientName: row.client?.name ?? "", color: row.task ? colorOf(row.task.id) : noColor } }),
+        ...(row.task ? named(row.task.name) : { nameLowerCase: "" }), ...(row.project && { projectName: row.project.name, projectColor: colorOfProject(row.project), clientName: row.client?.name ?? "" }),
+        color: row.task ? colorOf(row.task.id) : noColor } }),
     USER: (row) => ({ key: row.user.id, sort: lower(row.user.name), fields: { hasMembership: true, ...named(row.user.name),
         sortingField: "1-name", color: colorOf(row.user.id) } }),
     TAG: (row) => {
