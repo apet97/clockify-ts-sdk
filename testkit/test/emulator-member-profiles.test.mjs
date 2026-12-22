@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { memberProfile, profileFacts } from "../emulator-member-profiles.mjs";
@@ -60,16 +61,17 @@ test("local fetch reads back only committed profile values across callers and fo
         name: "Region", type: "TXT", entityType: "USER", status: "VISIBLE", required: false, onlyAdminCanEdit: false,
     });
     const ref = { userId: caller.userId, customFieldId: field.id };
+    const whole = { ...ref, name: "Region", type: "TXT", customField: field };
     const update = value => ({ userCustomFields: [{ customFieldId: field.id, value }] });
-    assert.deepEqual((await send(200, "GET", profile)).userCustomFieldValues, [ref]);
+    assert.deepEqual((await send(200, "GET", profile)).userCustomFieldValues, [{ ...whole, value: null, sourceType: "WORKSPACE" }]);
     const saved = await send(201, "PUT", "/users/" + caller.userId + "/custom-field/" + field.id + "/value", { value: "West" });
     assert.deepEqual(saved, { ...ref, value: "West" });
     await send(501, "PATCH", profile, { ...update("North"), name: "Quinn" });
     await send(429, "PATCH", profile, update("North"));
     await local.advance(1000);
-    assert.deepEqual((await send(200, "GET", profile)).userCustomFieldValues, [saved]);
+    assert.deepEqual((await send(200, "GET", profile)).userCustomFieldValues, [{ ...whole, value: "West" }]);
     const changed = await send(200, "PATCH", profile, update("North"));
-    assert.deepEqual(changed.userCustomFieldValues, [{ ...ref, value: "North" }]);
+    assert.deepEqual(changed.userCustomFieldValues, [{ ...whole, value: "North" }]);
     await send(403, "PATCH", profile, update("South"), caller);
     assert.deepEqual(await send(200, "GET", profile), changed);
     await send(204, "DELETE", "/custom-fields/" + field.id);
@@ -91,8 +93,35 @@ test("a seed restores an existing field value only for its exact member", async 
         users: [fixture().users[1]], customFields: [definition], memberProfiles: [{ id: member, customFieldId, value: "South" }],
     } });
     const get = async userId => (await (await local.fetch(root + "/member-profile/" + userId)).json()).userCustomFieldValues;
-    assert.deepEqual(await get(member), [{ userId: member, customFieldId, value: "South" }]);
-    assert.deepEqual(await get(owner), [{ userId: owner, customFieldId }]);
+    const whole = { customFieldId, name: "Region", type: "TXT", customField: definition };
+    assert.deepEqual(await get(member), [{ ...whole, userId: member, value: "South" }]);
+    assert.deepEqual(await get(owner), [{ ...whole, userId: owner, value: null, sourceType: "WORKSPACE" }]);
+});
+
+test("a profile shows each field of a person whole, and an unknown person is refused, as recorded", async () => {
+    const recorded = name => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8")).rows;
+    const live = recorded("live-member-profiles"), local = createClockifyEmulator({ workspaceId, rateLimit: false });
+    const send = async (client, method, path, body) => {
+        const response = await client.fetch(root + path, { method, ...(body && { body: JSON.stringify(body) }) });
+        return { status: response.status, body: await response.json() };
+    };
+    const { body: field } = await send(local, "POST", "/custom-fields", live[0].request.body);
+    const { userCustomFieldValues: [value] } = (await send(local, "GET", "/member-profile/" + local.userId)).body;
+    const ids = { customFieldId: field.id, userId: local.userId }, [shown] = live[1].response.userCustomFieldValues;
+    assert.deepEqual(value, { ...shown, ...ids, customField: { ...shown.customField, id: field.id, workspaceId } });
+    // The own value of a person has no recorded source. A default of the workspace is the value of everybody else.
+    const choice = { name: "Site", type: "DROPDOWN_SINGLE", entityType: "USER", status: "VISIBLE", allowedValues: ["North", "South"], workspaceDefaultValue: "South" };
+    await send(local, "POST", "/custom-fields", choice);
+    const second = (await send(local, "GET", "/member-profile/" + local.userId)).body.userCustomFieldValues[1];
+    const [, hidden] = recorded("reads-sweep-nulls")[17].response.userCustomFieldValues;
+    assert.deepEqual([hidden.sourceType, hidden.value], ["WORKSPACE", hidden.customField.workspaceDefaultValue]);
+    assert.deepEqual([second.sourceType, second.value], ["WORKSPACE", "South"]);
+    for (const [row, role, target] of [[5, "owner", project], [10, "admin", project], [15, "team_manager", project], [20, "member", project], [21, "owner", "zz"]]) {
+        const { status, response } = live[row];
+        assert.deepEqual(await send(local.asRole(role), "GET", "/member-profile/" + target), { status, body: response }, "row " + row);
+    }
+    // A caller with both manager roles read the profile. The recording has the status 200 and no reply, so this is no refusal.
+    assert.equal((await send(local.asRole("team_manager+project_manager"), "GET", "/member-profile/" + local.userId)).status, 501);
 });
 
 test("profile reads bind the requested identity and never copy account details from users.list", () => {
