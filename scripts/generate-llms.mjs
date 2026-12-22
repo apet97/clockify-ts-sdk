@@ -11,6 +11,10 @@ const RAW="https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/";
 
 // Hand-written pages the index links to. Each must exist; the description is the one line an agent reads.
 const REFERENCE=[
+    ["Work by name","docs/intents.md","log time, run timers and create missing records by name (ws.work, ensure)"],
+    ["Plan and apply","docs/plan.md","review a list of changes, write it and resume an import (ws.plan, ws.apply)"],
+    ["Report queries","docs/report-query.md","query, stream and reconcile reports"],
+    ["Examples by job","examples/README.md","each common job as an SDK script, a CLI command and an MCP tool"],
     ["Operations","docs/openapi-operations.md","every operation with its method and path"],
     ["API behavior","docs/api-behavior.md","what the live API does that its documentation does not say (generated from the model)"],
     ["Behaviour model","docs/behavior-model.md","the model's claim families, evidence labels and how to query them"],
