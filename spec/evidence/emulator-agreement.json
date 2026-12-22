@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "inputSha256": "1eaea89ec09917de62e063daa65606da8439918216a061951f6994c744fc5a70",
+  "inputSha256": "12153877bb7b789ee5edfada6fdbfb3d6097ffe8ced2af46a2e09ee40010a707",
   "modelSources": 290,
   "supplemental": {
     "manifest": {
@@ -279,8 +279,8 @@
       "matched": 34833
     },
     "transport": {
-      "compared": 203246,
-      "matched": 203156
+      "compared": 203247,
+      "matched": 203157
     },
     "fields": {
       "compared": 76488,
@@ -289,12 +289,12 @@
   },
   "decisions": {
     "recorded": {
-      "compared": 206725,
-      "matched": 206653
+      "compared": 206726,
+      "matched": 206654
     },
     "model": {
-      "compared": 2327,
-      "matched": 2316
+      "compared": 2326,
+      "matched": 2315
     }
   },
   "cohorts": {
@@ -338,8 +338,8 @@
         "matched": 21617
       },
       "transport": {
-        "compared": 114616,
-        "matched": 114596
+        "compared": 114617,
+        "matched": 114597
       },
       "fields": {
         "compared": 43068,
@@ -1557,8 +1557,8 @@
         "matched": 6
       },
       "transport": {
-        "compared": 2287,
-        "matched": 2287
+        "compared": 2288,
+        "matched": 2288
       },
       "fields": {
         "compared": 0,
@@ -4703,8 +4703,8 @@
         "matched": 766
       },
       "transport": {
-        "compared": 122963,
-        "matched": 122891
+        "compared": 122964,
+        "matched": 122892
       },
       "fields": {
         "compared": 48203,
@@ -4753,8 +4753,8 @@
         "matched": 1184
       },
       "transport": {
-        "compared": 131038,
-        "matched": 130965
+        "compared": 131039,
+        "matched": 130966
       },
       "fields": {
         "compared": 55166,
@@ -5003,7 +5003,7 @@
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/17"
       },
       "transport-abstained": {
-        "count": 658,
+        "count": 657,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/23"
       },
       "actor-not-established": {
@@ -5041,7 +5041,7 @@
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/0"
       },
       "no-comparable-write-fields": {
-        "count": 126758,
+        "count": 126759,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/1"
       },
       "request-body-withheld": {
@@ -5049,7 +5049,7 @@
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/17"
       },
       "transport-abstained": {
-        "count": 658,
+        "count": 657,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/23"
       },
       "actor-not-established": {
@@ -5174,11 +5174,6 @@
       "http": 3,
       "support": 3
     },
-    "users.list": {
-      "example": "spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-user-status-20261216035329273.json#rows/26",
-      "transport": 3,
-      "fields": 3
-    },
     "timeEntries.get": {
       "example": "spec/evidence/cassettes/elevation/capabilities-sweep-reference-approved-20261214002903793.json#rows/15",
       "http": 24,
@@ -5227,6 +5222,11 @@
       "example": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entities-20261214115016695.json#rows/499",
       "transport": 1,
       "fields": 1
+    },
+    "users.list": {
+      "example": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-field-link-20261214141914611.json#rows/282",
+      "transport": 2,
+      "fields": 2
     },
     "clients.create": {
       "example": "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/56",
@@ -7525,7 +7525,7 @@
     ["spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-invoice-settings-refusals-20261216040200938.json","training",46,46,45,45,45,45,3,3,42,42,6,6],
     ["spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-payments-20261216035024394.json","training",79,79,67,67,67,67,6,6,62,62,10,10],
     ["spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-roles-20261216035004688.json","training",68,68,61,61,61,61,6,6,50,50,9,9],
-    ["spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-user-status-20261216035329273.json","training",64,64,63,63,63,63,3,3,59,59,6,6],
+    ["spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-user-status-20261216035329273.json","training",64,64,63,63,63,63,3,3,60,60,6,6],
     ["spec/evidence/cassettes/elevation/capabilities-sweep-private-default-20261213232424529.json","interrupted",1846,1846,1845,1844,1835,1835,375,375,1816,1815,744,744],
     ["spec/evidence/cassettes/elevation/capabilities-sweep-private-default-20261213233232141.json","training",2040,2040,2039,2039,2035,2035,408,408,2010,2010,820,820],
     ["spec/evidence/cassettes/elevation/capabilities-sweep-project-creation-domains-20261216050220303.json","training",728,728,727,727,725,725,162,162,700,700,237,237],
