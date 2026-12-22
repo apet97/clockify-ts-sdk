@@ -70,9 +70,7 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                 "Create a new time-off policy with optional approval and balance settings.",
             inputSchema: {
                 name: z.string().min(1),
-                timeUnit: z
-                    .enum(["DAYS", "HOURS"])
-                    .describe("The unit in which the policy counts. Clockify requires it and has no default."),
+                timeUnit: z.enum(["DAYS", "HOURS"]),
                 negativeBalanceAllowed: z.boolean().optional(),
                 requiresApproval: z
                     .boolean()

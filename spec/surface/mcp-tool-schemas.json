@@ -8309,7 +8309,8 @@
       "name": "clockify_time_off_policies_create",
       "paramCount": 8,
       "required": [
-        "name"
+        "name",
+        "timeUnit"
       ],
       "inputSchema": {
         "type": "object",
@@ -8356,7 +8357,8 @@
           }
         },
         "required": [
-          "name"
+          "name",
+          "timeUnit"
         ],
         "additionalProperties": false
       }

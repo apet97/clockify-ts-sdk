@@ -28,57 +28,5 @@
     "kind": "cannot be measured",
     "boundary": "a record outside the test workspace",
     "reason": "The path names no workspace, and the API has no operation that deletes an uploaded image. Four earlier uploads are recorded with the status 200, without the file and without the reply."
-  },
-  "timeOff.submit": {
-    "kind": "open",
-    "reason": "No recorded submission can be sent again: each one lost its body or its policy. Record one with both."
-  },
-  "timeOff.changeTimeOffRequestStatus": {
-    "kind": "open",
-    "reason": "The twin holds no request to decide, because the recorded submission lost its body. Record a submission and its decision together."
-  },
-  "timeOff.withdraw": {
-    "kind": "open",
-    "reason": "The twin holds no request to withdraw, because the recorded submission lost its body. Record a submission and its withdrawal together."
-  },
-  "timeOff.submitForUser": {
-    "kind": "open",
-    "reason": "No recorded submission can be sent again: each one lost its body or its policy. Record one with both."
-  },
-  "balanceAssignment.updateBalanceAssignment": {
-    "kind": "open",
-    "reason": "The recordings do not show the ID of the assignment that they change. Record a creation with its list, then the update."
-  },
-  "balanceAssignment.deleteBalanceAssignment": {
-    "kind": "open",
-    "reason": "The recordings do not show the ID of the assignment that they delete. Record a creation with its list, then the deletion."
-  },
-  "approvals.submit": {
-    "kind": "open",
-    "reason": "The twin has no answer for the recorded submissions."
-  },
-  "approvals.resubmit": {
-    "kind": "open",
-    "reason": "The twin has no answer for the recorded resubmissions."
-  },
-  "approvals.submitForUser": {
-    "kind": "open",
-    "reason": "The twin has no answer for the recorded submissions for another user."
-  },
-  "approvals.resubmitForUser": {
-    "kind": "open",
-    "reason": "The twin has no answer for the recorded resubmissions for another user."
-  },
-  "approvals.submitForUserWithType": {
-    "kind": "open",
-    "reason": "The twin has no answer for the recorded submissions for another user with a type."
-  },
-  "approvals.submitWithType": {
-    "kind": "open",
-    "reason": "The twin has no answer for the recorded submissions with a type."
-  },
-  "approvals.updateStatus": {
-    "kind": "open",
-    "reason": "The recordings do not show the ID of the approval request that they decide. Record a submission and its decision together."
   }
 }

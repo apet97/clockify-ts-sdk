@@ -299,8 +299,10 @@ test("emitted request runtime shares replay-safe typed and passthrough execution
         assert.match(requestRuntime, /new TextDecoder\("utf-8", \{ fatal: true \}\)/);
         assert.match(requestRuntime, /if \(bytes > limit\) break;/);
         assert.match(requestRuntime, /throw markBodyError\(response, new ResponseTooLargeError\(limit, response\.status\)\)/);
-        // AM-4: the retry decision never reads a 429 body; a rate-limit message does not prove a write was refused.
-        assert.doesNotMatch(requestRuntime, /isClockifyRateLimitBody\(JSON\.parse/);
+        // AM-4: a 429 body never decides whether a call is repeated. It is read in one place, after that decision, and says
+        // only whether the refused attempt may have applied its write.
+        assert.equal(requestRuntime.match(/isClockifyRateLimitBody\(JSON\.parse/g)?.length, 1);
+        assert.match(requestRuntime, /if \(canRetry\(\) && shouldRetryResponse\(response, repeatable, RETRYABLE_STATUS_CODES\)\) \{\s*const mayHaveApplied = await answerMayHaveApplied\(response, read, signal\);\s*return \{ kind: "retry"/);
         assert.match(requestRuntime, /export function repeatClass\(/);
         assert.doesNotMatch(requestRuntime, /response\.text\(\)|copy\.json\(\)/);
         assert.match(requestRuntime, /validateMaxRetries\(/);
