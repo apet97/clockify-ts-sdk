@@ -229,7 +229,10 @@ export function getStableErrorCode(err: unknown): ClockifyErrorCode | undefined 
     return classifyClockifyError(err)?.code;
 }
 
-/** definitely-failed: the write provably never left the SDK. possibly-committed: it was sent and any answer or failure followed. */
+/**
+ * definitely-failed: the write provably was not applied. It never left the SDK, and Clockify's own rate limit refused
+ * each earlier attempt of the call, if there was one. possibly-committed: it was sent and any answer or failure followed.
+ */
 export type WriteOutcomeClassification = "possibly-committed" | "definitely-failed" | "unknown";
 
 /** What a multi-step operation completed before one of its steps failed. */

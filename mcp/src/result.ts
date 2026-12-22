@@ -10,7 +10,7 @@ import {
 import { classifyWriteOutcome, classifyClockifyError, clockifyErrorDetail, isClockifyRateLimitRefusal, promoteApiError, RateLimitError } from "@apet97/clockify115-sdk/errors";
 import { entityId } from "@apet97/clockify115-sdk/operation-receipt";
 import { UnsafeUpdateError } from "@apet97/clockify115-sdk/updates";
-import { resendRefusedWrite } from "@apet97/clockify115-sdk/write-outcome";
+import { clockifyRefusal, resendRefusedWrite } from "@apet97/clockify115-sdk/write-outcome";
 import { fromJsonSchema, type JsonSchemaType } from "@modelcontextprotocol/server";
 import type { CallToolResult, McpServer, RegisteredTool, ServerContext, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -21,7 +21,7 @@ import { httpRecoveryHint } from "./http-context.js";
 import { listedInputSchema, memoizeListedSchema } from "./listed-schema.js";
 import { canonicalJson, ConfirmationError, ConfirmationTokenStore, type ConfirmationScope } from "./orchestration/confirmation.js";
 import { MCP_RESULT_OUTPUT_SCHEMA } from "./output-schema.js";
-import { rateLimitRefusal, withRateLimitBudget } from "./rate-limit-budget.js";
+import { rateLimitRefusal, refusedByBudget, withRateLimitBudget } from "./rate-limit-budget.js";
 import { offeredActions, readOnlyCall } from "./read-only.js";
 import { currentRequestSignal, throwIfRequestAborted, withRequestSignal } from "./request-cancellation.js";
 import { MissingCredentialsError } from "./setup-error.js";
@@ -204,7 +204,8 @@ const VERIFY_WRITE =
  * Sends a write. While Clockify refuses it for its own rate limit (not applied), it is sent again after a pause through
  * the SDK's `resendRefusedWrite`; any other failure is never resent, and one that may have applied asks for a read-back.
  * `beforeResend` runs after each pause, because another client can change the record during it. What it throws ends the
- * write: Clockify refused every send before it, so nothing was applied.
+ * write: Clockify refused every send before it, so nothing was applied. A write that the call's spent budget holds back
+ * was never sent, and waiting does not free that budget, so it ends at once.
  */
 export async function dispatchedWrite<T>(send: () => PromiseLike<T>, beforeResend?: () => Promise<void>): Promise<T> {
     const signal = currentRequestSignal();
@@ -212,7 +213,7 @@ export async function dispatchedWrite<T>(send: () => PromiseLike<T>, beforeResen
         try {
             return await send();
         } catch (cause) {
-            const outcome = writeOutcome.getStore();
+            const outcome = refusedByBudget(cause) ? undefined : writeOutcome.getStore();
             if (outcome && classifyWriteOutcome(cause) !== "definitely-failed" && !isClockifyRateLimitRefusal(cause)) {
                 outcome.needsVerification = true;
                 const status = (cause as { statusCode?: unknown } | null)?.statusCode;
@@ -220,7 +221,11 @@ export async function dispatchedWrite<T>(send: () => PromiseLike<T>, beforeResen
             }
             throw cause;
         }
-    }, { ...(signal && { signal }), ...(beforeResend && { beforeResend }) });
+    }, {
+        refusal: (error) => refusedByBudget(error) ? undefined : clockifyRefusal(error),
+        ...(signal && { signal }),
+        ...(beforeResend && { beforeResend }),
+    });
 }
 
 /** Sends a write that stands on a check of the current record, such as {@link unchangedSincePreview}: `check` runs before each send. */
