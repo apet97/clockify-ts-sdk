@@ -1,7 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
 import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility } from "./emulator-admission.mjs";
 import { administrationDecision } from "./emulator-administration.mjs";
-import { changedEntries, isApproved, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
+import { inApprovedWeek, keepSubmissions } from "./emulator-approval-records.mjs";
+import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { entryAdmission, entryRefusal, storedEntry } from "./emulator-entry-rules.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
 import { fieldAnswer } from "./emulator-fields.mjs";
@@ -740,10 +741,16 @@ export function createClockifyEmulator(options = {}, addon) {
         // that shows Clockify answering this operation with the same status and body code. The prediction's own source
         // belongs to another answer. Past the request budget the answer is the quota refusal, as everywhere.
         const cited = reply => ({ source: measuredRefusal(route.action, reply.status, bodyCodes.get(reply)) });
-        // A rule can name its own row. Without any row, the refusal is a guess, and the twin does not guess.
-        const rule = (reply, source = cited(reply).source) => source === undefined ?
-            finish(refuse("The twin has a rule that refuses this request with HTTP " + reply.status + ", and no recording shows that refusal.")) :
-            budget.allow() ? finish(reply, { source }) : finish(quota());
+        // A rule can name its own row. Without any row, the refusal is a guess, and the twin does not guess. `store` changes
+        // the state for a refusal that Clockify gives after it stored a part of the request: only an answered refusal runs it.
+        const rule = (reply, source = cited(reply).source, store = () => {}) => {
+            if (source === undefined) {
+                return finish(refuse("The twin has a rule that refuses this request with HTTP " + reply.status + ", and no recording shows that refusal."));
+            }
+            if (!budget.allow()) return finish(quota());
+            store();
+            return finish(reply, { source });
+        };
         /**
          * The answer of a module that decides from the measured rules: its refusal, which may name its own row, or the 501 with
          * its reason. Undefined for a success.
@@ -903,11 +910,12 @@ export function createClockifyEmulator(options = {}, addon) {
             measuredWrite?.status === prediction.http || measuredWrite?.[measuredFirst] ? measuredWrite : undefined;
         if (refusedReplace?.why) return measured(refusedReplace);
         if (refusedReplace) {
-            const amount = refusedReplace[storedRate]?.amount, project = state.projects.find(row => row.id === route.params.projectId);
-            if (Number.isFinite(amount) && amount >= 0 && project?.hourlyRate) {
-                view.write("projects", project.id, { ...project, hourlyRate: { ...project.hourlyRate, amount: Math.trunc(amount) } });
-            }
-            return rule(refusedReplace);
+            return rule(refusedReplace, undefined, () => {
+                const amount = refusedReplace[storedRate]?.amount, project = state.projects.find(row => row.id === route.params.projectId);
+                if (Number.isFinite(amount) && amount >= 0 && project?.hourlyRate) {
+                    view.write("projects", project.id, { ...project, hourlyRate: { ...project.hourlyRate, amount: Math.trunc(amount) } });
+                }
+            });
         }
         // Measured with each role key (spec/evidence/recordings/write-errors-*.json, spec/evidence/samples/write-refusals-repeat-*.json):
         // a write whose body is an empty object is refused this way, for a record the caller can see, by every role that got the
@@ -930,7 +938,7 @@ export function createClockifyEmulator(options = {}, addon) {
         // custom fields, project, tags). Recorded decisions fall back to the model for them instead of abstaining,
         // outside timer-only tracking, whose edit refusals the model does not hold, and outside an approved period. A
         // time-entry request that the measured entry rules admit is answered too, on the two plans that they were measured on.
-        const approved = route.action === "timeEntries.update" && isApproved(seed.entries.find(row => row.id === route.params.timeEntryId) ?? {}, seed);
+        const approved = route.action === "timeEntries.update" && inApprovedWeek(seed.entries.find(row => row.id === route.params.timeEntryId) ?? {}, seed);
         const modelUpdate = environment.decisions !== "model" && prediction.http === null && !approved &&
             ((fullUpdates.has(route.action) && wholeSeconds(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode)) ||
                 (["TRIAL", "ENTERPRISE"].includes(identity.plan) && entryAdmission(route, request, entryRules)));
@@ -1042,6 +1050,7 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         const write = typeof prepared === "function";
         const before = write && addon ? addon.snapshot(route) : undefined;
+        if (write) keepSubmissions(state);
         const entryOwner = find(state.entries, route.params.timeEntryId)?.userId;
         let response;
         try {

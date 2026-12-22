@@ -36,6 +36,12 @@ const read = path => JSON.parse(readFileSync(new URL(path, root), "utf8"));
 const workspaceId = "000000000000000000000001";
 const objectId = /^[0-9a-f]{24}$/;
 const unboundId = "<unbound ID>";
+/**
+ * The name, the address and the own working time of the person with each role in the developer workspace. The same four people send every
+ * live session, whose head names only their IDs, time zones and rates. The rows 1 to 4 of this recording read their profiles.
+ */
+const profileFile = "live-member-profiles.json";
+const people = Object.fromEntries(read("spec/evidence/recordings/" + profileFile).rows.slice(1, 5).map(row => [row.case.replace("of-", ""), row.response]));
 export const measuredPattern = /^(?:write-errors|reads|repeats|lag|omissions|effects|input-limits|settings|clears-roles|probe|directory|money|live)-?.*\.json$|^write-errors\.json$/;
 
 export function measuredFiles() {
@@ -226,6 +232,12 @@ export async function replaySession(file, run, messages, accept) {
         const local = actor(role).userId, person = twin.state.users.find(user => user.id === local);
         if (context.timeZones?.[role]) person.settings.timeZone = context.timeZones[role];
         Object.assign(person.memberships.find(({ membershipType }) => membershipType === "WORKSPACE"), structuredClone(context.rates?.[role]));
+        // The recording of the profiles does not get them, because its rows would then be compared with themselves.
+        if (run.environment === "developer" && people[role] && !file.endsWith(profileFile)) {
+            const { name, email, workCapacity, workingDays } = people[role];
+            Object.assign(person, { name, email });
+            twin.state.memberProfiles.push({ id: local, workCapacity, workingDays });
+        }
         known.set(id, local);
         origin.set(id, "caller");
         callers.set(role, id);
