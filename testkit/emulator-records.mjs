@@ -409,7 +409,7 @@ function entryRates({ userId, projectId, taskId, billable }, { state, workspace 
         costRate: rate(rateSet(project?.costRate) ? project.costRate.amount : 0) };
 }
 
-function entries({ verb, params, body, query, page, entity, source, fromTimer }, ctx) {
+function entries({ verb, params, body, query, page, headers, entity, source, fromTimer }, ctx) {
     const { state, view, nextId, workspaceId, userId, notVisible } = ctx;
     const { timeEntryId: id } = params;
     const visible = view.read("entries");
@@ -431,6 +431,12 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
     if (verb === "listForUser") {
         let rows = visible.filter((r) => r.userId === params.userId);
         if (rows.some(row => !listInstant(row.timeInterval?.start))) return badInstants();
+        // Recorded lists with in-progress=true hold the running timer on every page and ignore every other filter.
+        if (query["in-progress"] === "true") {
+            if (rows.some(row => row.timeInterval.end !== null && !listInstant(row.timeInterval.end))) return badInstants();
+            headers["Last-Page"] = "true";
+            return rows.filter(row => row.timeInterval.end === null).map(shown);
+        }
         for (const key of ["project", "task"]) {
             if (query[key] === undefined && query[key + "-required"] !== "true") continue;
             const field = key + "Id";
@@ -440,10 +446,6 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
         if (query.tags) {
             if (rows.some(row => row.tagIds !== null && !Array.isArray(row.tagIds))) return unfiltered("tagIds", "entries", "a list or null");
             rows = rows.filter(row => row.tagIds?.includes(query.tags));
-        }
-        if (query["in-progress"] === "true") {
-            if (rows.some(row => row.timeInterval.end !== null && !listInstant(row.timeInterval.end))) return badInstants();
-            rows = rows.filter(row => row.timeInterval.end === null);
         }
         rows = matching(rows, "description", query.description, "entries");
         if (!rows) return;
@@ -563,7 +565,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         headers["Last-Page"] = String(start + size >= rows.length);
         return rows.slice(start, start + size);
     }
-    const input = { table, verb, params, query, body, page, entity: prediction.entity, source: prediction.httpSource ?? prediction.source };
+    const input = { table, verb, params, query, body, page, headers, entity: prediction.entity, source: prediction.httpSource ?? prediction.source };
     const modeled = ctx.environment?.decisions === "model";
     // With model decisions, families the recorded controls leave open are answered from state.
     const fromState = () => modeled ? directory(action, { ...request, params }, ctx) : undefined;
