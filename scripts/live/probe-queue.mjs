@@ -7,6 +7,10 @@
 //   node scripts/live/probe-queue.mjs scripts/live/questions/<topic>.jsonl --twin
 //       Sends the same questions to the twin and compares its answers with the recording. Offline. It asks two twins:
 //       "recorded" is the default twin, "model" has the recording's workspace settings and decisions "model".
+//   node scripts/live/probe-queue.mjs <queue>.jsonl --queue
+//       Reads the queue that the twin writes when CLOCKIFY_TWIN_PROBE_QUEUE names a file. For each line it prints what
+//       the twin lacks, and the recorded rows that send the same form as the same role. A line without such a row gets a
+//       question to complete: replace each "?" and put it into a question file. Offline.
 //   node scripts/live/probe-queue.mjs --register
 //       Adds every probe-*.json to the ledger and to the twin's pinned inputs. The maintainer runs it on the merged tree.
 //
@@ -47,6 +51,8 @@ import { setTimeout as wait } from "node:timers/promises";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
+import { shape } from "../../testkit/emulator-probe-queue.mjs";
+import { MEASURED_FOLDERS } from "../model/measured-refusals.mjs";
 import { roleKeys } from "../sealed/live-walk.mjs";
 import { DEVELOPER_WORKSPACE, createSession, evidenceText } from "./developer-recording.mjs";
 import { verifyActorRole } from "./elevation.mjs";
@@ -156,7 +162,9 @@ async function live(file, questions) {
     const recording = { description: "Answers of developer.clockify.me to the questions of " + file + ", sent by scripts/live/probe-queue.mjs with one API key " +
         "for each role. The case of a row is the question; .need, .before and .after rows are the requests around it. Free text is stored as redacted. Every record was removed.",
     environment: "developer", recordedAt: new Date().toISOString(), producer: "scripts/live/probe-queue.mjs",
-    context: { plan: String(before.featureSubscriptionType).split("_")[0], tokenType: "apiKey", workspaceSettings: redact(before.workspaceSettings) }, rows };
+    context: { plan: String(before.featureSubscriptionType).split("_")[0], tokenType: "apiKey", workspaceSettings: redact(before.workspaceSettings),
+        // A list reads its time bounds in the zone of the caller.
+        timeZones: Object.fromEntries(Object.entries(users).map(([role, id]) => [role, roster.find((user) => user.id === id).settings?.timeZone])) }, rows };
     // One key could also be part of a longer text, and an address could sit in a field that the mask keeps.
     const text = evidenceText(recording, [...Object.values(keys), ...people.filter((name) => name.includes("@"))]);
     writeFileSync(new URL(recordingOf(file), root), text.replace(/\n {2,}/g, (indent) => "\n" + " ".repeat((indent.length - 1) / 2)));
@@ -164,11 +172,16 @@ async function live(file, questions) {
     if (run.left.length || run.failed.length) process.exitCode = 1;
 }
 
-/** The questions sent to a new twin with these options. */
-export async function askTwin(questions, options = {}) {
+/** The questions sent to a new twin with these options, whose callers live in the given time zones. */
+export async function askTwin(questions, options = {}, timeZones = {}) {
     const twin = createClockifyEmulator({ role: "owner", plan: "ENTERPRISE", rateLimit: false, ...options });
     try {
         const actors = Object.fromEntries(rolesOf(questions).map((role) => [role, twin.asRole(role)]));
+        for (const [role, { userId }] of Object.entries(actors)) {
+            if (!timeZones[role]) continue;
+            const user = twin.state.users.find((item) => item.id === userId);
+            user.settings = { ...user.settings, timeZone: timeZones[role] };
+        }
         const send = async (role, method, tail, body) => {
             const response = await actors[role].fetch("/workspaces/" + twin.workspaceId + tail, { method,
                 ...(body !== undefined && (body instanceof FormData ? { body } : { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } })) });
@@ -227,12 +240,59 @@ export function compared(questions, recorded, run) {
  */
 export async function twinResults(file, input = new URL(file, root)) {
     const questions = parseQuestions(readFileSync(input, "utf8"));
-    const { context: { plan, workspaceSettings: settings }, recordedAt: now, rows } = JSON.parse(readFileSync(new URL(recordingOf(file), root), "utf8"));
-    const [recorded, model] = [compared(questions, rows, await askTwin(questions, { plan, now })),
-        compared(questions, rows, await askTwin(questions, { plan, now, settings, decisions: "model" }))];
+    const { context: { plan, workspaceSettings: settings, timeZones }, recordedAt: now, rows } = JSON.parse(readFileSync(new URL(recordingOf(file), root), "utf8"));
+    const [recorded, model] = [compared(questions, rows, await askTwin(questions, { plan, now }, timeZones)),
+        compared(questions, rows, await askTwin(questions, { plan, now, settings, decisions: "model" }, timeZones))];
     return questions.map(({ id, undecided }, index) => ({ id, ...(undecided && { undecided }), clockify: recorded[index].clockify,
         recorded: recorded[index], model: model[index],
         open: [recorded[index], model[index]].some((result) => undecided ? !result.refused : result.differs.length > 0) }));
+}
+
+const form = ({ method, path, role, query, body }) => JSON.stringify([method, path, role, [...query].sort(), body ?? null]);
+
+/** The measured rows by the form of their request: the same route, role, query keys and body fields. */
+export function recordedForms(files) {
+    const forms = new Map();
+    for (const [file, { rows, context }] of files) {
+        for (const [index, row] of (Array.isArray(rows) ? rows : []).entries()) {
+            const { query = {}, body } = row.request ?? {};
+            const key = form({ method: row.method, path: (row.path ?? row.route ?? "").split("?")[0],
+                role: (row.role ?? context?.role ?? "owner").replaceAll("-", "_"), query: Object.keys(query), body: body === undefined ? undefined : shape(body) });
+            if (!forms.has(key)) forms.set(key, []);
+            forms.get(key).push({ row: file + "#/rows/" + index, status: row.status });
+        }
+    }
+    return forms;
+}
+
+/** What one queue line needs: the rule that the twin lacks, and the recorded rows of its form or a question to complete. */
+export function queueAnswer(line, forms) {
+    const { operation, role, query, body, path, parameter, reason } = line;
+    const rows = forms.get(form(line)) ?? [];
+    const blank = (value) => Array.isArray(value) ? value.map(blank) : value && typeof value === "object" ?
+        Object.fromEntries(Object.entries(value).map(([key, item]) => [key, blank(item)])) : "?";
+    const params = [...(path ?? "").matchAll(/\{(\w+)\}/g)].map(([, name]) => name).filter((name) => name !== "workspaceId");
+    return { lacks: (parameter ? parameter + ": " : "") + reason, rows, ...(!rows.length && operation && { draft: { id: "?", operation, role,
+        ...(params.length && { params: Object.fromEntries(params.map((name) => [name, "?"])) }),
+        ...(query.length && { query: Object.fromEntries(query.map((name) => [name, "?"])) }), ...(body !== undefined && { body: blank(body) }) } }) };
+}
+
+function reportQueue(file) {
+    const lines = [...new Set(readFileSync(file, "utf8").split("\n").filter(Boolean))].map((line) => JSON.parse(line));
+    const forms = recordedForms(MEASURED_FOLDERS.flatMap((folder) => readdirSync(new URL(folder, root)).filter((name) => name.endsWith(".json"))
+        .map((name) => [folder + name, JSON.parse(readFileSync(new URL(folder + name, root), "utf8"))])));
+    let recorded = 0;
+    for (const line of lines) {
+        const { lacks, rows, draft } = queueAnswer(line, forms);
+        console.log([line.operation ?? "no operation", line.method, line.path ?? "", "as " + line.role].join(" ") + "\n    the twin lacks: " + lacks);
+        if (rows.length) recorded++;
+        for (const status of new Set(rows.map((row) => row.status))) {
+            const same = rows.filter((row) => row.status === status);
+            console.log("    recorded: HTTP " + status + " in " + same.length + " rows, first " + same[0].row);
+        }
+        if (draft) console.log("    not recorded with this form. Ask: " + JSON.stringify(draft));
+    }
+    console.log(lines.length + " questions, " + recorded + " with a recording of the same form");
 }
 
 function register() {
@@ -255,9 +315,10 @@ function register() {
 
 async function main() {
     const { values, positionals: [input] } = parseArgs({ allowPositionals: true, options: { twin: { type: "boolean" }, register: { type: "boolean" },
-        replace: { type: "boolean" }, "dry-run": { type: "boolean" } } });
+        replace: { type: "boolean" }, "dry-run": { type: "boolean" }, queue: { type: "boolean" } } });
     if (values.register) return register();
-    if (!input?.endsWith(".jsonl")) throw new Error("usage: probe-queue.mjs <topic>.jsonl [--twin | --dry-run | --replace], or --register. The top of the file explains it.");
+    if (values.queue && input) return reportQueue(input);
+    if (!input?.endsWith(".jsonl")) throw new Error("usage: probe-queue.mjs <topic>.jsonl [--twin | --dry-run | --replace | --queue], or --register. The top of the file explains it.");
     const file = input.replace(/^.*(?=scripts\/live\/questions\/)/, "");
     const questions = parseQuestions(readFileSync(input, "utf8"));
     if (values["dry-run"]) return console.log(questions.length + " questions, roles " + rolesOf(questions).join(", "));

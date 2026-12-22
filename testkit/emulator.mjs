@@ -8,6 +8,7 @@ import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from 
 import { bodyRefusal, ownerStatedRefusal, planAnswer, planFeatures, refuseUnavailableSettings } from "./emulator-plans.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
 import { modelDecision, privateEntryFallback, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
+import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { rosterAssignment } from "./emulator-controls.mjs";
 import { explained } from "./emulator-values.mjs";
@@ -560,9 +561,10 @@ export function createClockifyEmulator(options = {}, addon) {
         return { role, userId: id, fetch: (input, init) => localFetch(input, init, actor) };
     }
 
-    /** Adds one reply to the request log. A refusal keeps its operation, parameter, reason and closest answer there. */
-    function logged(reply, { method, path, role, userId, action }, evidence) {
-        const refusal = refusals.get(reply);
+    /** Adds one reply to the request log. A refusal keeps its operation, parameter, reason and closest answer there, and joins the probe queue. */
+    function logged(reply, { method, path, role, userId, route, query, body }, evidence) {
+        const refusal = refusals.get(reply), action = route?.action;
+        if (refusal) queueProbe({ method, path, route, query, body, role, refusal });
         if (requests.length >= maxRequests) requests.shift();
         requests.push({ method, role, userId, path, status: reply.status, action: action ?? "unknown",
             at: clock.now(), kind: reply.headers.get(marker) ?? "synthetic", ...(evidence?.source && { source: evidence.source }),
@@ -574,9 +576,9 @@ export function createClockifyEmulator(options = {}, addon) {
     /** The refusal for a request that made the twin throw. The HTTP listener has no caller of its own, so the log names the primary one. */
     function failed(method, url) {
         const path = addon ? addon.operationPath(url) : url.pathname;
-        const action = matchRoute({ method, path })?.action;
-        return logged(unknown(action ?? null, { reason: "The twin raised an error while it answered " + method + " " + path +
-            ". An invalid seed record or a defect of the twin causes this. It is not an answer of Clockify." }), { method, path, action, ...identity });
+        const route = matchRoute({ method, path });
+        return logged(unknown(route?.action ?? null, { reason: "The twin raised an error while it answered " + method + " " + path +
+            ". An invalid seed record or a defect of the twin causes this. It is not an answer of Clockify." }), { ...identity, method, path, route, query: queryObject(url.searchParams) });
     }
 
     async function dispatch(method, url, bytes, incoming, actor = primary, signal) {
@@ -587,7 +589,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const route = matchRoute(request);
         const { identity, local, budget, entryReceipts } = actor;
         const { role, userId, settings } = identity;
-        const finish = (reply, evidence) => logged(reply, { method, path, role, userId, action: route?.action }, evidence);
+        const finish = (reply, evidence) => logged(reply, { ...request, role, userId, route }, evidence);
         const refuse = (reason, parameter, closest) => unknown(route?.action ?? null, { reason, parameter, closest });
         if (!bytes) return finish(refuse("The request body is larger than " + maxBodyBytes + " bytes, the most that the twin reads.", "body"));
         // A refusal that a measured rule of the twin decides, not a recorded decision: it cites the first recording row

@@ -46,6 +46,8 @@ const refused = local.requests.filter((request) => request.kind === "unknown").m
 // [{ operation: "timeEntries.listForUser", parameter: "query.get-week-before", reason: "The twin does not answer ...", closest: ["query.page", ...] }]
 ```
 
+Set the environment variable `CLOCKIFY_TWIN_PROBE_QUEUE` to a file name to collect these questions over a whole test run. Each different refusal adds one JSON line with the operation, method, path template, query keys, body field types, role, parameter and reason. A line holds no value of the request.
+
 Use `GET /user` to identify the bound caller. The ID, name, email and display settings come from the local roster. Add `?include-memberships=true` to include memberships.
 This synthetic reply has no permission evidence. A workspace role still needs a separate check.
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { askTwin, compared, recordedRow } from "./probe-queue.mjs";
+import { askTwin, compared, queueAnswer, recordedForms, recordedRow } from "./probe-queue.mjs";
 import { parseQuestions, runQuestions } from "./probe-run.mjs";
 
 const lines = (...questions) => questions.map((question) => JSON.stringify(question)).join("\n");
@@ -114,4 +114,14 @@ test("the twin answers the same file, and a different answer is named", async ()
     assert.deepEqual(compared(questions, recorded, run), [{ id: "mine", clockify: 200, differs: [] }]);
     recorded.at(-1).response.reverse();
     assert.deepEqual(compared(questions, recorded, run)[0].differs, ["lists [\"early\",\"late\"], twin [\"late\",\"early\"]"]);
+});
+
+test("a queue line names the recorded rows of its form, or gets a question to complete", () => {
+    const line = { operation: "tags.update", method: "PUT", path: "/workspaces/{workspaceId}/tags/{tagId}", query: [], role: "member",
+        body: { archived: "boolean", name: "string" }, parameter: "body.name", reason: "No recording." };
+    const row = (role, body) => ({ method: "PUT", path: line.path, role, status: 403, request: { path: "", body } });
+    const forms = recordedForms([["a.json", { rows: [row("member", { name: "x" }), row("owner", { name: "x", archived: true }), row("member", { archived: false, name: "y" })] }]]);
+    assert.deepEqual(queueAnswer(line, forms), { lacks: "body.name: No recording.", rows: [{ row: "a.json#/rows/2", status: 403 }] });
+    assert.deepEqual(queueAnswer({ ...line, role: "admin" }, forms).draft,
+        { id: "?", operation: "tags.update", role: "admin", params: { tagId: "?" }, body: { archived: "?", name: "?" } });
 });

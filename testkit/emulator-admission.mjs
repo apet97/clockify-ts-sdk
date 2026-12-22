@@ -49,7 +49,7 @@ function model() {
     }
     const routes = data.routes.map(([method, path, action]) => {
         const parts = path.split("/").slice(1);
-        return { method, parts, action, literals: parts.filter((part) => !part.startsWith("{")).length };
+        return { method, path, parts, action, literals: parts.filter((part) => !part.startsWith("{")).length };
     }).sort((a, b) => b.literals - a.literals);
     compiled = { canPerform, outcomes, routes, evidence: data.evidence, entryControls: data.entryControls,
         profiles: data.profiles, projectBilling: data.projectBilling, manualPosts, ownerDeletes, fieldControls,
@@ -179,7 +179,7 @@ export function matchRoute(request) {
             if (!part.startsWith("{")) return parts[i] === part;
             params[part.slice(1, -1)] = parts[i];
             return true;
-        })) return { action: route.action, params };
+        })) return { action: route.action, path: route.path, params };
     }
 }
 
