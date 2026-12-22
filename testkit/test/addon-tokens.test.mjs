@@ -566,6 +566,17 @@ test("a viewer whose seed record names no role is refused with the way to name o
     await assert.rejects(async () => page({ user: member.id }), /roles: \[\] for a member/);
 });
 
+test("the stop of a timer of the add-on's own user gets a 501, and an unknown person the recorded refusal", async () => {
+    for (const decisions of ["recorded", "model"]) {
+        const { local, call } = twin({ decisions });
+        const stop = (user) => call(local.authToken, `/workspaces/${local.workspaceId}/user/${user}/time-entries`, { method: "PATCH", body: JSON.stringify({ end: new Date(local.now()).toISOString().slice(0, 19) + "Z" }) });
+        const own = await stop(local.addonUserId);
+        assert.deepEqual([own.status, own.data.code, own.data.parameter], [501, "emulator_unknown", "path.userId"], decisions);
+        assert.match(own.data.message, /timer of the add-on's own user/);
+        assert.deepEqual([(await stop(absentId)).status, (await stop(local.userId)).status], [400, 404], decisions);
+    }
+});
+
 test("the installation token gets the recorded answer of each operation that means the caller", async () => {
     const { local, call } = twin({ decisions: "model" });
     const people = { ...recording.people, "add-on user": "000000000000000000000007" };
@@ -580,6 +591,8 @@ test("the installation token gets the recorded answer of each operation that mea
         const body = sent[row.operation] ?? (row.body && fill(row.body));
         const query = row.query ? "?" + new URLSearchParams(row.query) : "";
         const reply = await call(local.authToken, fill(row.path) + query, { method: row.method, ...(body && { body: JSON.stringify(body) }) });
+        // The test above: the twin takes no rule from this recording alone.
+        if (row.method === "PATCH" && fill(row.path).endsWith("/user/" + local.addonUserId + "/time-entries")) continue;
         assert.equal(reply.status, row.status, row.operation + ", " + row.case + ": " + JSON.stringify(reply.data));
         if (row.status >= 400) {
             assert.deepEqual(reply.data, row.message === undefined ? null : { code: row.code, message: row.message

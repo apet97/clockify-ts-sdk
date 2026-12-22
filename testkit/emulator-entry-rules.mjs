@@ -347,8 +347,9 @@ function recordedRefusal({ action, params }, { body, query }, ctx) {
                 missingField(entry, settings) : undefined);
         }
         case "updateForUser": {
-            // The roster lacks the add-on's own user, and Clockify knows it (addon-user-tokens.json, a row of `installation`).
-            const unknown = !ownUser?.(target) && (elevated || teamManager) && badUser(target, ctx, true);
+            // The roster lacks the add-on's own user, who is no unknown person to Clockify.
+            if (ownUser?.(target) && (elevated || teamManager)) return unseen("The twin has no rule for the stop of a timer of the add-on's own user.", "path.userId");
+            const unknown = (elevated || teamManager) && badUser(target, ctx, true);
             if (unknown) return unknown;
             if (foreign) return denied;
             if (!plain(body)) return;
