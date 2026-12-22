@@ -85,6 +85,7 @@ test("page 0 is a full page, and a page that is no number, a page size of 0 and 
 });
 
 test("tags sent more than once list the entries that have every tag", async () => {
+    // developer-walk-001-20261221210901542.json: row 262 lists the entry with both tags, and row 91 none of the four that have one of them.
     const { ids } = twin([{ id: "x", at: "2024-03-04T08:00", tagIds: ["x"] }, { id: "both", at: "2024-03-04T09:00", tagIds: ["x", "y"] }, { id: "none", at: "2024-03-04T10:00" }]);
     assert.deepEqual(await ids([["tags", "x"], ["tags", "y"]]), ["both"]);
     assert.deepEqual(await ids([["tags", "y"], ["tags", "x"]]), ["both"]);

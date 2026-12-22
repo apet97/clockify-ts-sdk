@@ -935,6 +935,14 @@ test("an estimate from one open task has the time of that task, and no recording
         const refused = await send(caller, "PATCH", path, body);
         assert.deepEqual([refused.status, refused.data.parameter], [501, parameter], JSON.stringify(body));
     }
+    // The list of changes shows the same estimate as the read of the project.
+    const changed = async () => {
+        const { status: code, data: rows } = await send(one, "GET", "/entities/created?type=PROJECTS");
+        return [code, rows.parameter ?? rows.find(row => row.id === id(4)).timeEstimate.estimate];
+    };
+    assert.deepEqual(await changed(), [200, "PT2H"]);
+    assert.equal((await send(one, "POST", "/projects/" + id(4) + "/tasks", { name: "second", estimate: "PT1H" })).status, 201);
+    assert.deepEqual([await changed(), (await send(one, "GET", "/projects/" + id(4))).status], [[501, "seed.tasks"], 501]);
 });
 
 test("a workspace without cost rates refuses a task's cost rate and stores its hourly rate", async () => {

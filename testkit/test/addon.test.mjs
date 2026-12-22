@@ -1109,6 +1109,24 @@ test("a rate needs the default currency of the workspace, with an add-on in the 
     }
 });
 
+test("a rate whose result no recording shows answers 501, with an add-on in the twin as without one", async () => {
+    const id = n => String(n).padStart(24, "0"), project = { public: true, archived: false, billable: true };
+    const seed = { projects: [{ ...project, id: id(701), name: "zz-plain" }, { ...project, id: id(702), name: "zz-estimated", timeEstimate: { active: true, type: "AUTO", estimate: "PT0S" } }],
+        tasks: [1, 2].map(n => ({ id: id(710 + n), projectId: id(702), name: "zz-task-" + n, status: "ACTIVE", estimate: "PT" + n + "H" })) };
+    const options = { decisions: "model", settings: { isCostRateActive: false }, seed };
+    for (const local of [createClockifyEmulator(options), emulateAddon({ ...options, manifest: { key, scopes: ["PROJECT_WRITE"] } })]) {
+        const answers = [];
+        for (const [path, body] of [
+            ["/projects/" + id(701), { isPublic: true, billable: true, costRate: { amount: 2400 } }],
+            ["/projects/" + id(702), { isPublic: true, billable: true, hourlyRate: { amount: 2400 } }],
+        ]) {
+            const reply = await local.fetch(root(local) + path, write(body, "PUT"));
+            answers.push([reply.status, (await reply.json()).parameter]);
+        }
+        assert.deepEqual(answers, [[501, "settings.isCostRateActive"], [501, "seed.tasks"]]);
+    }
+});
+
 test("project and member rate events identify the modified rates and effective instant", async () => {
     const { local, commit } = subscribed(["PROJECT_UPDATED", "BILLABLE_RATE_UPDATED", "COST_RATE_UPDATED"], ["PROJECT_WRITE"]);
     const id = local.fixtures.projects.public.id;

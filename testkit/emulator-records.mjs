@@ -466,8 +466,8 @@ function rateWrite(action, params, body, ctx) {
     const key = /Cost/.test(action) ? "costRate" : "hourlyRate";
     const memberships = Array.isArray(project.memberships) ? project.memberships : [];
     const store = changes => {
-        // The reply to a PUT counts the entries of the project. The replies to these writes do not: live-change-order.json rows 57 to 67
-        // against rows 53 and 72. A write of the template flag or of a whole list of members is recorded only without entries.
+        // The reply to a PUT counts the entries of the project. The replies to these writes do not: live-null-fields.json rows 66 to 75
+        // against row 65. A write of the template flag is recorded only without entries.
         const updated = { ...project, ...changes }, reply = projectReply({ ...updated, duration: "PT0S" }, ctx);
         return reply && (() => {
             view.write("projects", project.id, updated);
@@ -666,7 +666,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         }
         if (filters.tags !== undefined) {
             if (rows.some(row => row.tagIds !== null && !Array.isArray(row.tagIds))) return unfiltered("tagIds", "entries", "a list or null");
-            // An entry is listed only with every tag of the request (probe-entry-list.json).
+            // An entry is listed only with every tag of the request (developer-walk-001-20261221210901542.json rows 91 and 262).
             rows = rows.filter(row => [filters.tags].flat().every(id => row.tagIds?.includes(id)));
         }
         rows = matching(rows, "description", filters.description, "entries");
@@ -677,9 +677,9 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         const listed = entriesInListWindow(rows, { start, end, "get-week-before": before }, callerZone);
         if (listed.refused) return outside(...listed.refused);
         rows = listed.rows;
-        // Of two entries with the same start the later created one comes first, also after an update (probe-entry-list.json). In a hydrated list
-        // it comes last (live-settings-lock.json rows 45 to 48, 76 to 79, 111 to 114 and 146 to 149). Entries that were created within one
-        // second can come in the other order (live-settings-rates.json rows 98 and 131, live-settings-task-rates.json row 98).
+        // Of two entries with the same start the later created one comes first (live-page-sizes.json row 69), also after an update
+        // (probe-entry-list.json). In a hydrated list it comes last (live-settings-lock.json rows 45 to 48, 76 to 79, 111 to 114 and 146
+        // to 149). Entries that were created within one second can come in the other order (live-settings-rates.json rows 98 and 131, live-settings-task-rates.json row 98).
         if (query.hydrated !== "true") rows.reverse();
         // An entry with parts of a second in its start comes after the others of that second (live-time-forms.json row 66), as in the order of the texts.
         // For two of them in one second that order is inferred.
