@@ -529,7 +529,7 @@ describe("update details", () => {
         [projectUpdate, { color: 5 }, "project update's color"],
         [taskUpdate, { status: "ALL" }, "task update's status"],
         [taskUpdate, { assigneeIds: "u" }, "task update's assigneeIds"],
-        [timeEntryUpdate, { type: "TIMEOFF" }, "time entry update's type"],
+        [timeEntryUpdate, { type: "TIME_OFF" }, "time entry update's type"],
         [webhookUpdate, { name: "x" }, "webhook update's name"],
         [webhookUpdate, { name: "x".repeat(31) }, "webhook update's name"],
         [invoiceUpdate, { taxPercent: "15" }, "invoice update's taxPercent"],
@@ -803,7 +803,7 @@ describe("update details", () => {
     it("writes custom fields back without the source a time entry itself owns", () => {
         const entry = {
             ...ENTRY,
-            type: "TIMEOFF",
+            type: "TIME_OFF",
             customFieldValues: [
                 { customFieldId: " a ", sourceType: "TIMEENTRY", value: null, name: "ignored" },
                 { customFieldId: "b", sourceType: "PROJECT", value: { deep: ["x", 1, true] } },

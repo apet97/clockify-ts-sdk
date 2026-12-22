@@ -2069,20 +2069,22 @@ paths:
             description: Represents the end date in yyyy-MM-ddThh:mm:ssZ format. This parameter is optional; if no end date is provided, the application will set a default end date that matches the start date to create a date range of 30 days.
             example: 2024-11-28T10:00:00Z
             type: string
-        - description: Zero-based page index (integer, default 0), sent as a decimal string.
+        - description: Zero-based page index (default 0).
           in: query
           name: page
           required: false
           schema:
-            default: "0"
-            type: string
-        - description: Maximum number of entity change records per page (integer, default 50, max 5000), sent as a decimal string.
+            default: 0
+            format: int32
+            type: integer
+        - description: Maximum number of entity change records per page (default 50, max 5000).
           in: query
           name: limit
           required: false
           schema:
-            default: "50"
-            type: string
+            default: 50
+            format: int32
+            type: integer
       responses:
         "200":
           content:
@@ -2175,20 +2177,22 @@ paths:
             description: Represents the end date in yyyy-MM-ddThh:mm:ssZ format. This parameter is optional; if no end date is provided, the application will set a default end date that matches the start date to create a date range of 30 days.
             example: 2024-11-28T10:00:00Z
             type: string
-        - description: Zero-based page index (integer, default 0), sent as a decimal string.
+        - description: Zero-based page index (default 0).
           in: query
           name: page
           required: false
           schema:
-            default: "0"
-            type: string
-        - description: Maximum number of entity change records per page (integer, default 50, max 5000), sent as a decimal string.
+            default: 0
+            format: int32
+            type: integer
+        - description: Maximum number of entity change records per page (default 50, max 5000).
           in: query
           name: limit
           required: false
           schema:
-            default: "50"
-            type: string
+            default: 50
+            format: int32
+            type: integer
       responses:
         "200":
           content:
@@ -2281,20 +2285,22 @@ paths:
             description: Represents the end date in yyyy-MM-ddThh:mm:ssZ format. This parameter is optional; if no end date is provided, the application will set a default end date that matches the start date to create a date range of 30 days.
             example: 2024-11-28T10:00:00Z
             type: string
-        - description: Zero-based page index (integer, default 0), sent as a decimal string.
+        - description: Zero-based page index (default 0).
           in: query
           name: page
           required: false
           schema:
-            default: "0"
-            type: string
-        - description: Maximum number of entity change records per page (integer, default 50, max 5000), sent as a decimal string.
+            default: 0
+            format: int32
+            type: integer
+        - description: Maximum number of entity change records per page (default 50, max 5000).
           in: query
           name: limit
           required: false
           schema:
-            default: "50"
-            type: string
+            default: 50
+            format: int32
+            type: integer
       responses:
         "200":
           content:
@@ -10189,8 +10195,9 @@ paths:
           name: page
           required: false
           schema:
-            maxLength: 1000
-            type: string
+            format: int32
+            maximum: 1000
+            type: integer
         - description: Page size.
           example: 50
           in: query
@@ -13044,7 +13051,10 @@ paths:
           content:
             application/json:
               example:
-                - role: TEAM_MANAGER
+                - role:
+                    id: 60f924bafdaf031696ec6218
+                    name: PROJECT_MANAGER
+                    source: null
                   userId: 5a0ab5acb07987125438b60f
                   workspaceId: 64a687e29ae1f428e7ebe303
               schema:
@@ -15441,6 +15451,16 @@ components:
       items:
         $ref: "#/components/schemas/AuditLogEntry"
       type: array
+    AuthorizationSourceDtoV1:
+      properties:
+        id:
+          description: ID of the user group that the grant named.
+          type: string
+        type:
+          enum:
+            - USER_GROUP
+          type: string
+      type: object
     AutomaticAccrualDto:
       description: Represents automatic accrual settings.
       properties:
@@ -20533,14 +20553,26 @@ components:
     RoleAssignmentDtoV1:
       properties:
         role:
-          description: Represents a valid role.
-          type: string
+          $ref: "#/components/schemas/RoleDtoV1"
         userId:
           description: Represents user identifier across the system.
           type: string
         workspaceId:
           description: Represents workspace identifier across the system.
           type: string
+      type: object
+    RoleDtoV1:
+      properties:
+        id:
+          description: "The entityId of the grant. Recorded: a project for PROJECT_MANAGER, and a user group for TEAM_MANAGER with sourceType USER_GROUP."
+          type: string
+        name:
+          description: Role code, such as TEAM_MANAGER.
+          type: string
+        source:
+          $ref: "#/components/schemas/AuthorizationSourceDtoV1"
+          description: The user group of a grant with sourceType USER_GROUP. Recorded as null on a project manager grant.
+          nullable: true
       type: object
     RoundDto:
       additionalProperties: true
@@ -21710,12 +21742,9 @@ components:
         timeInterval:
           $ref: "#/components/schemas/TimeEntriesTimeIntervalDto"
         type:
-          enum:
-            - REGULAR
-            - BREAK
-            - HOLIDAY
-            - TIME_OFF
-          type: string
+          description: Type of the time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+          allOf:
+            - $ref: "#/components/schemas/TimeEntryType"
         userId:
           type: string
         workspaceId:
@@ -21835,13 +21864,9 @@ components:
         timeInterval:
           $ref: "#/components/schemas/DateTimeInterval"
         type:
-          enum:
-            - REGULAR
-            - BREAK
-            - TIMEOFF
-            - HOLIDAY
-            - OVERTIME
-          type: string
+          description: Type of the time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+          allOf:
+            - $ref: "#/components/schemas/TimeEntryType"
         user:
           additionalProperties: true
           description: Hydrated user object, returned with hydrated=true.
@@ -22015,14 +22040,9 @@ components:
         timeInterval:
           $ref: "#/components/schemas/TimeIntervalDtoV1"
         type:
-          description: Represents a time entry type enum.
-          enum:
-            - REGULAR
-            - BREAK
-            - HOLIDAY
-            - TIME_OFF
-          example: BREAK
-          type: string
+          description: Type of the time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+          allOf:
+            - $ref: "#/components/schemas/TimeEntryType"
         userId:
           description: Represents user identifier across the system.
           example: 5a0ab5acb07987125438b60f
@@ -22086,7 +22106,9 @@ components:
         timeInterval:
           $ref: "#/components/schemas/TimeIntervalDto"
         type:
-          $ref: "#/components/schemas/TimeEntryType"
+          description: Type of the time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+          allOf:
+            - $ref: "#/components/schemas/TimeEntryType"
       type: object
     TimeEntryPrimaryGroupBy:
       enum:
@@ -22127,6 +22149,7 @@ components:
         - NONE
       type: string
     TimeEntryType:
+      description: Type of a time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
       enum:
         - REGULAR
         - BREAK
@@ -22220,14 +22243,9 @@ components:
         timeInterval:
           $ref: "#/components/schemas/TimeIntervalDtoV1"
         type:
-          description: Represents a time entry type enum.
-          enum:
-            - REGULAR
-            - BREAK
-            - HOLIDAY
-            - TIME_OFF
-          example: BREAK
-          type: string
+          description: Type of the time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+          allOf:
+            - $ref: "#/components/schemas/TimeEntryType"
         user:
           additionalProperties: true
           description: Hydrated user object, returned with hydrated=true.
@@ -23332,10 +23350,9 @@ components:
         status:
           $ref: "#/components/schemas/AccountStatus"
         roles:
-          description: Included when user responses request role details; shape varies by workspace role surface.
+          description: Returned with include-roles=true. The recordings keep only the role code of each item. Clockify documents that the answer also holds the projects and members that a manager manages, but no recording shows the field, so check what you read. The grant of a role names a project for PROJECT_MANAGER (recorded), and a user group (recorded) or a user (documented) for TEAM_MANAGER.
           items:
-            type: object
-            additionalProperties: true
+            $ref: "#/components/schemas/UserRoleDtoV1"
           type: array
       type: object
       required:
@@ -23564,6 +23581,20 @@ components:
         name:
           description: Represents a user name.
           type: string
+      type: object
+    UserRoleDtoV1:
+      additionalProperties: true
+      properties:
+        role:
+          description: Role code. The recordings hold these four.
+          enum:
+            - WORKSPACE_OWN
+            - WORKSPACE_ADMIN
+            - TEAM_MANAGER
+            - PROJECT_MANAGER
+          type: string
+      required:
+        - role
       type: object
     UserSettingsDtoV1:
       description: Represents user settings object.

@@ -271,7 +271,7 @@ export type EmulatorFault = { readonly remaining: number; readonly caller?: Emul
 export interface ClockifyEmulatorOptions extends Partial<EmulatorRequestContext>,
     Pick<SeedWorkspaceOptions, "lockSchedule" | "customFieldType"> {
     readonly scenarios?: readonly ("locked" | "approved" | "archived" | "required-custom-fields")[];
-    /** IANA time zone of the primary caller's profile, also the default timezone claim of add-on component tokens. Defaults to UTC. */
+    /** IANA time zone of the primary caller's profile. An add-on component token carries no time zone claim; read the zone from the user's settings. Defaults to UTC. */
     readonly timeZone?: string;
     /** Three-letter code of the workspace default currency. Seeded amounts in the previous default are relabelled, not converted. Defaults to USD. */
     readonly currency?: string;

@@ -108,7 +108,7 @@ function request(
         case "client": return client.clients.list({ ...base, ...filter });
         case "tag": return client.tags.list({ ...base, ...filter });
         case "category": return mapPage(client.expenseCategories.list(base), categoryItems);
-        case "policy": return client.timeOffPolicies.list({ ...base, page: String(page) });
+        case "policy": return client.timeOffPolicies.list(base);
         case "project": return client.projects.list({ ...base, ...filter, ...(input.clientId && { clients: [input.clientId] }) });
         case "task": return input.projectId === undefined
             ? client.projects.list({ ...base, hydrated: true, archived: false })

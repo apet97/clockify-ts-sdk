@@ -79,7 +79,7 @@ function policiesContext(captured: Record<string, unknown>, policy = existingPol
 }
 
 describe("clockify_time_off_policies_list — query-string page form", () => {
-    it("sends page as a string and kebab page-size (the GET serializes to query, not a body whitelist)", async () => {
+    it("sends page as a number and kebab page-size (the GET serializes to query, not a body whitelist)", async () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(policiesContext(captured));
         const res = await client.callTool({
@@ -89,7 +89,7 @@ describe("clockify_time_off_policies_list — query-string page form", () => {
         expect(res.isError).toBeFalsy();
         const list = captured.list as Record<string, unknown>;
         expect(list.workspaceId).toBe("ws-1");
-        expect(list.page).toBe("1");
+        expect(list.page).toBe(1);
         expect(list["page-size"]).toBe(50);
     });
 });

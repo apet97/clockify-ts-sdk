@@ -265,8 +265,15 @@ waits, readbacks and selective rate corrections. `lag.confirmProjectMemberRates`
 - `page-size` is not clamped to 200. In a [read-only check](../spec/evidence/cassettes/elevation/lists-readonly-20261218021147869.json),
   `timeEntries.listForUser`, `projects.list`, `clients.list` and `tags.list`, with 205 to 207 rows each, returned 201
   rows for `page-size=201` and every row with `Last-Page: true` for `page-size=1000`. The limit of 200 in `iterAll`
-  and `iterPages` is the SDK's own. Most lists answer `Last-Page: true` or `false`, and that header decides: a full
-  last page and a short middle page both occur. `iterAll` follows it.
+  and `iterPages` is the SDK's own. Most lists answer `Last-Page: true` or `false`, and that header decides, not
+  the number of rows.
+- Observed: a full page can be the last one. In a
+  [recorded walk](../spec/evidence/cassettes/elevation/developer-reports-a-20261219171554010.json) of the time entries,
+  page 2 of `page-size=2` held two rows and `Last-Page: true`. In the recordings that keep the
+  rows, every list page with `Last-Page: false` is full.
+- Unknown: No recording shows a short page before the last one, so nothing says whether such a page lost rows. `iterAll`
+  follows the header: it reads the next page and reports nothing. To notice such a page, walk with `iterPages` and check
+  for `hasNextPage` with fewer `items` than `pageSize`. Do not report that list as complete.
 - Page numbers start at 1, with two exceptions that start at 0: the entity changes and a webhook's delivery log. The
   page size has other names too: `limit` for the entity changes, `size` for the delivery log, `pageSize` for shared
   reports. The web app reads the first rows of the log as page 0. `undeliveredWebhookEvents` and

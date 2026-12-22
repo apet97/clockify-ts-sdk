@@ -92,40 +92,46 @@ export const SEMANTIC_CATALOG = deepFreeze({
             entity: "timeEntry", unit: "count", label: "Time entries", additive: true,
             rule: "1 for each time entry, running or not.",
             rounding: "None.",
-            summary: { amountShown: "HIDE_AMOUNT", total: "entriesCount", group: "entriesCount" },
+            summary: {
+                amountShown: "HIDE_AMOUNT", total: "entriesCount", group: null,
+                groupInstead: "No recorded summary group holds a count. Read the entries or the detailed report rows and call measure(\"entries\", facts, { groupBy }).",
+            },
         },
         duration: {
             entity: "timeEntry", unit: "seconds", label: "Tracked time", additive: true,
             rule: "end minus start in whole seconds. A running entry is unknown.",
             rounding: "None. Workspace report rounding is a presentation rule.",
-            summary: { amountShown: "HIDE_AMOUNT", total: "totalTime", group: "duration" },
+            summary: { amountShown: "HIDE_AMOUNT", total: "totalTime", group: "duration", groupInstead: null },
         },
         billableDuration: {
             entity: "timeEntry", unit: "seconds", label: "Billable time", additive: true,
             rule: "duration when billable is true, 0 when false, unknown when billable is unknown.",
             rounding: "None.",
-            summary: { amountShown: "EARNED", total: "totalBillableTime", group: null },
+            summary: {
+                amountShown: "EARNED", total: "totalBillableTime", group: null,
+                groupInstead: "No recorded summary group holds billable time. Read the entries or the detailed report rows and call measure(\"billableDuration\", facts, { groupBy }).",
+            },
         },
         earned: {
             entity: "timeEntry", unit: "money", label: "Billable amount", currency: "the hourly rate's currency", additive: "within one currency",
             rule: "hourly rate × duration ÷ 3600 when billable. A non-billable entry adds nothing in any currency. Unknown when a billable entry's rate or its currency, the billable flag or the duration is unknown.",
             rounding: "Exact until presentation, then half away from zero once per currency total (presentMoney).",
-            summary: { amountShown: "EARNED", total: "amounts", group: "amounts" },
+            summary: { amountShown: "EARNED", total: "amounts", group: "amounts", groupInstead: null },
         },
         cost: {
             entity: "timeEntry", unit: "money", label: "Cost amount", currency: "the cost rate's currency", additive: "within one currency",
             rule: "cost rate × duration ÷ 3600, billable or not. Unknown when the cost rate, its currency or the duration is unknown.",
             rounding: "Exact until presentation, then half away from zero once per currency total.",
-            summary: { amountShown: "COST", total: "amounts", group: "amounts" },
+            summary: { amountShown: "COST", total: "amounts", group: "amounts", groupInstead: null },
         },
         profit: {
             entity: "timeEntry", unit: "money", label: "Profit", currency: "the shared currency of earned and cost", additive: "within one currency",
             rule: "earned minus cost. A non-billable entry's profit is minus its cost. Unknown when earned or cost is unknown, and a conflict when they are in different currencies.",
             rounding: "Exact until presentation, then half away from zero once per currency total.",
-            summary: { amountShown: "PROFIT", total: "amounts", group: "amounts" },
+            summary: { amountShown: "PROFIT", total: "amounts", group: "amounts", groupInstead: null },
         },
     },
-    summary: "Where the summary report carries each metric: request amountShown, then read the total field of totals and the group field of each group (null: groups do not carry it). amounts is the per-currency list of the amountShown type.",
+    summary: "Where the summary report carries each metric: request amountShown, then read the total field of totals and the group field of each group (null: groups do not carry it, and groupInstead says where the value per group comes from). amounts is the per-currency list of the amountShown type.",
     unknowns: "An unknown input makes the entry's metric unknown. A group with an unknown member has no total: it reports the known part and the unknown count separately. not-reported: the source left the value out. conflict: sources or currencies disagree.",
 } as const);
 

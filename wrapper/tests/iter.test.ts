@@ -459,6 +459,11 @@ describe("iterPages — Last-Page header consumption", () => {
             { items: [2], page: 2, pageSize: 2, hasNextPage: false },
         ]);
         expect(seen).toEqual([1, 2]);
+        // iterAll does not report it: only the page envelope shows that rows may be missing.
+        const onPartialPage = vi.fn();
+        expect(await collect(iterAll(fetcher, {}, { pageSize: 2, onPartialPage }))).toEqual([1, 2]);
+        expect(onPartialPage).not.toHaveBeenCalled();
+        expect(pages.map(({ items, pageSize, hasNextPage }) => hasNextPage && items.length < pageSize)).toEqual([true, false]);
     });
 
     it("maxPages still bounds the walk when Last-Page: false never flips to true", async () => {

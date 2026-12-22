@@ -66,8 +66,8 @@ describe("experimental entity-change feed", () => {
                 types: ["PROJECTS", "TIME_ENTRY"],
                 start: "2026-06-01T00:00:00Z",
                 end: "2026-06-30T23:59:59Z",
-                page: "cursor-2",
-                limit: "25",
+                page: 2,
+                limit: 25,
             },
         });
 
@@ -79,8 +79,8 @@ describe("experimental entity-change feed", () => {
                     type: ["PROJECTS", "TIME_ENTRY"],
                     start: "2026-06-01T00:00:00Z",
                     end: "2026-06-30T23:59:59Z",
-                    page: "cursor-2",
-                    limit: "25",
+                    page: 2,
+                    limit: 25,
                 },
             ],
             deleted: [],
@@ -93,8 +93,8 @@ describe("experimental entity-change feed", () => {
                 workspaceId: "ws-1",
                 changeType: "created",
                 types: ["PROJECTS", "TIME_ENTRY"],
-                page: "cursor-2",
-                limit: "25",
+                page: 2,
+                limit: 25,
                 count: 1,
             },
             warnings: [{ code: "experimental_api" }],
@@ -130,7 +130,7 @@ describe("experimental entity-change feed", () => {
         expect(envelope(result).meta).not.toHaveProperty("limit");
     });
 
-    it("routes deleted changes and counts the returned array", async () => {
+    it("routes deleted changes, reads a number sent as text and counts the returned array", async () => {
         const calls: Calls = { created: [], deleted: [], updated: [] };
         const client = await connect(context(calls));
 
@@ -143,7 +143,7 @@ describe("experimental entity-change feed", () => {
         expect(calls).toEqual({
             created: [],
             deleted: [
-                { workspaceId: "ws-1", type: ["TASKS"], page: "3", limit: "10" },
+                { workspaceId: "ws-1", type: ["TASKS"], page: 3, limit: 10 },
             ],
             updated: [],
         });
@@ -153,8 +153,8 @@ describe("experimental entity-change feed", () => {
                 workspaceId: "ws-1",
                 changeType: "deleted",
                 types: ["TASKS"],
-                page: "3",
-                limit: "10",
+                page: 3,
+                limit: 10,
                 count: 1,
             },
             warnings: [{ code: "experimental_api" }],
@@ -217,8 +217,8 @@ describe("experimental entity-change feed", () => {
         ["workspace injection", { changeType: "created", types: ["PROJECTS"], workspaceId: "ws-2" }],
         ["body injection", { changeType: "created", types: ["PROJECTS"], body: {} }],
         ["unknown field", { changeType: "created", types: ["PROJECTS"], unexpected: true }],
-        ["numeric page", { changeType: "created", types: ["PROJECTS"], page: 2 }],
-        ["numeric limit", { changeType: "created", types: ["PROJECTS"], limit: 50 }],
+        ["a page that is not a number", { changeType: "created", types: ["PROJECTS"], page: "cursor-2" }],
+        ["a limit that is not a number", { changeType: "created", types: ["PROJECTS"], limit: "all" }],
     ] as const)("rejects %s before every generated method", async (_label, arguments_) => {
         const calls: Calls = { created: [], deleted: [], updated: [] };
         const client = await connect(context(calls));

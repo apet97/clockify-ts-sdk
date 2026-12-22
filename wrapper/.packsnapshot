@@ -965,6 +965,8 @@ dist/cjs/src/api/types/AuditLogRequest.d.ts
 dist/cjs/src/api/types/AuditLogRequest.js
 dist/cjs/src/api/types/AuditLogResponse.d.ts
 dist/cjs/src/api/types/AuditLogResponse.js
+dist/cjs/src/api/types/AuthorizationSourceDtoV1.d.ts
+dist/cjs/src/api/types/AuthorizationSourceDtoV1.js
 dist/cjs/src/api/types/AutomaticAccrualDto.d.ts
 dist/cjs/src/api/types/AutomaticAccrualDto.js
 dist/cjs/src/api/types/AutomaticAccrualRequest.d.ts
@@ -1311,6 +1313,8 @@ dist/cjs/src/api/types/ResubmitApprovalRequestRequest.d.ts
 dist/cjs/src/api/types/ResubmitApprovalRequestRequest.js
 dist/cjs/src/api/types/RoleAssignmentDtoV1.d.ts
 dist/cjs/src/api/types/RoleAssignmentDtoV1.js
+dist/cjs/src/api/types/RoleDtoV1.d.ts
+dist/cjs/src/api/types/RoleDtoV1.js
 dist/cjs/src/api/types/RoundDto.d.ts
 dist/cjs/src/api/types/RoundDto.js
 dist/cjs/src/api/types/SchedulingAssignment.d.ts
@@ -1519,6 +1523,8 @@ dist/cjs/src/api/types/UserIdsSchema.d.ts
 dist/cjs/src/api/types/UserIdsSchema.js
 dist/cjs/src/api/types/UserRedactedDtoV1.d.ts
 dist/cjs/src/api/types/UserRedactedDtoV1.js
+dist/cjs/src/api/types/UserRoleDtoV1.d.ts
+dist/cjs/src/api/types/UserRoleDtoV1.js
 dist/cjs/src/api/types/UserSettingsDtoV1.d.ts
 dist/cjs/src/api/types/UserSettingsDtoV1.js
 dist/cjs/src/api/types/UsersCustomFieldType.d.ts
@@ -2619,6 +2625,8 @@ dist/esm/src/api/types/AuditLogRequest.d.ts
 dist/esm/src/api/types/AuditLogRequest.js
 dist/esm/src/api/types/AuditLogResponse.d.ts
 dist/esm/src/api/types/AuditLogResponse.js
+dist/esm/src/api/types/AuthorizationSourceDtoV1.d.ts
+dist/esm/src/api/types/AuthorizationSourceDtoV1.js
 dist/esm/src/api/types/AutomaticAccrualDto.d.ts
 dist/esm/src/api/types/AutomaticAccrualDto.js
 dist/esm/src/api/types/AutomaticAccrualRequest.d.ts
@@ -2965,6 +2973,8 @@ dist/esm/src/api/types/ResubmitApprovalRequestRequest.d.ts
 dist/esm/src/api/types/ResubmitApprovalRequestRequest.js
 dist/esm/src/api/types/RoleAssignmentDtoV1.d.ts
 dist/esm/src/api/types/RoleAssignmentDtoV1.js
+dist/esm/src/api/types/RoleDtoV1.d.ts
+dist/esm/src/api/types/RoleDtoV1.js
 dist/esm/src/api/types/RoundDto.d.ts
 dist/esm/src/api/types/RoundDto.js
 dist/esm/src/api/types/SchedulingAssignment.d.ts
@@ -3173,6 +3183,8 @@ dist/esm/src/api/types/UserIdsSchema.d.ts
 dist/esm/src/api/types/UserIdsSchema.js
 dist/esm/src/api/types/UserRedactedDtoV1.d.ts
 dist/esm/src/api/types/UserRedactedDtoV1.js
+dist/esm/src/api/types/UserRoleDtoV1.d.ts
+dist/esm/src/api/types/UserRoleDtoV1.js
 dist/esm/src/api/types/UserSettingsDtoV1.d.ts
 dist/esm/src/api/types/UserSettingsDtoV1.js
 dist/esm/src/api/types/UsersCustomFieldType.d.ts

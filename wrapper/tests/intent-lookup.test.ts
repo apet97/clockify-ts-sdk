@@ -63,7 +63,7 @@ describe("intent references from a command or assistant", () => {
         await expect(resolveIntentRef(api, workspace, { kind: "category", value: "train" })).resolves.toMatchObject({ id: "rail" });
         expect(categories).toHaveBeenCalledTimes(2);
         await expect(resolveIntentRef(api, workspace, { kind: "policy", value: "Vacation" })).resolves.toMatchObject({ id: "pto" });
-        expect(policies).toHaveBeenCalledWith({ workspaceId: workspace, "page-size": 200, page: "1" });
+        expect(policies).toHaveBeenCalledWith({ workspaceId: workspace, "page-size": 200, page: 1 });
     });
 
     it("considers both user email and display name even when the server filters names only", async () => {

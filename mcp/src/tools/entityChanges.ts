@@ -2,7 +2,7 @@ import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { zStringList } from "../arg-shapes.js";
+import { zNumberLike, zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { defineTool, successResult } from "../result.js";
 
@@ -35,8 +35,8 @@ export function registerEntityChangesTools(server: McpServer, ctx: Context): voi
                 types: zStringList(z.array(z.enum(ENTITY_CHANGE_TYPES)).min(1)),
                 start: z.string().min(1).optional(),
                 end: z.string().min(1).optional(),
-                page: z.string().optional().describe("Zero-based page number."),
-                limit: z.string().optional().describe("Records per page."),
+                page: zNumberLike(z.number().int().min(0)).optional().describe("Zero-based page number."),
+                limit: zNumberLike(z.number().int().min(1)).optional().describe("Records per page."),
             },
             idempotent: true,
         },
