@@ -40947,7 +40947,7 @@
      "required": false,
      "schema": {
       "items": {
-       "$ref": "#/components/schemas/CustomFieldEntityType"
+       "type": "string"
       },
       "type": "array"
      },
@@ -41592,6 +41592,34 @@
      }
     }
    }
+  },
+  {
+   "op": "replace",
+   "path": "/components/parameters/CustomFieldEntityTypeQuery/schema/items",
+   "was": "00404e686415370f",
+   "value": {
+    "$ref": "#/components/schemas/CustomFieldEntityType"
+   },
+   "overrides": [
+    "of-workspace-entity-type-list"
+   ],
+   "reason": "The correction turns entity-type into a list of strings and leaves the values open. The SDK keeps the list and narrows each item to the two entity types Clockify documents for custom fields, TIMEENTRY and USER: the parameter's own example lists exactly these, and the custom field request schema declares the same enum. A request filter narrowed to documented values contradicts no recorded reply.",
+   "evidence": [
+    {
+     "kind": "document",
+     "source": "rest-2026-12-18",
+     "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1custom-fields/get/parameters/3/example",
+     "quote": "[\"TIMEENTRY\",\"USER\"]",
+     "reason": "The parameter's example lists the two values the SDK enumerates."
+    },
+    {
+     "kind": "document",
+     "source": "rest-2026-12-18",
+     "pointer": "/components/schemas/CustomFieldRequestV1/properties/entityType/enum",
+     "quote": "[\"TIMEENTRY\",\"USER\"]",
+     "reason": "The custom field's own entity type is declared with this enum."
+    }
+   ]
   },
   {
    "op": "add",
@@ -49246,6 +49274,16 @@
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/users/$ref",
    "was": "53ecf3b79d0d8225",
    "value": "#/components/schemas/PoliciesUserIdsSchema"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/CreateTimeOffPolicyRequest/required",
+   "was": "9633891de1a21d81",
+   "value": [
+    "approve",
+    "name",
+    "timeUnit"
+   ]
   },
   {
    "op": "order",
