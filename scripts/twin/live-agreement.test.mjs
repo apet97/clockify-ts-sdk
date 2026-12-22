@@ -1,0 +1,283 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { accepted, classify, compareReplies, effectFinder, groupOf, groupsOf, improved, liveRecordings, main, problems, replayLive, skipped } from "./live-agreement.mjs";
+
+const id = number => String(number).padStart(24, "0");
+const unbound = "<unbound ID>";
+const request = (path, query = {}, body = null) => ({ method: "GET", path: "/workspaces/" + id(1) + path, query, body });
+const listRow = more => ({ method: "GET", status: 200, request: request("/tags"), headers: { "last-page": "true" }, ...more });
+/** The differences of two replies as text: the kind and the field. */
+const compare = (recorded, twin, { action = "tags.list", row = listRow(), ...rest } = {}) =>
+    compareReplies(recorded, twin, { action, row, ...rest }).map(({ kind, field }) => (kind + " " + field).trim());
+
+test("each value counts, and a field is a path without numbers, IDs and dates", () => {
+    const recorded = { id: id(5), hourlyRate: { amount: 50, currency: "USD" }, days: { "2026-01-05T00:00:00Z": 1 }, totals: { [id(7)]: 3 }, note: "" };
+    assert.deepEqual(compare(recorded, structuredClone(recorded)), []);
+    assert.deepEqual(compare(recorded, { ...recorded, hourlyRate: { amount: 60, currency: "USD" } }), ["value .hourlyRate.amount"]);
+    assert.deepEqual(compare(recorded, { ...recorded, days: { "2026-01-05T00:00:00Z": 2 }, totals: { [id(7)]: 4 } }), ["value .days.*", "value .totals.*"]);
+    assert.deepEqual(compare(recorded, { ...recorded, note: null }), ["value .note"]);
+    assert.deepEqual(compare({ ...recorded, extra: 1 }, { ...recorded, other: 1 }), ["missing .extra", "extra .other"]);
+    assert.deepEqual(compare([{ id: id(5), n: 1 }], [{ id: id(5), n: "1" }]), ["value [].n"]);
+    assert.deepEqual(compare(null, {}), ["value"]);
+});
+
+test("the items of a list are paired by their ID, and another order is one difference", () => {
+    const [a, b, c] = [5, 6, 7].map(number => ({ id: id(number), name: "zz-live-" + number, n: number }));
+    assert.deepEqual(compare([a, b, c], [c, a, b]), ["order []"]);
+    assert.deepEqual(compare([a, b], [b, { ...a, n: 0 }]), ["value [].n", "order []"]);
+    assert.deepEqual(compare([a, b], [b]), ["missing []"]);
+    assert.deepEqual(compare([a], [a, b, c]), ["extra []", "extra []"]);
+    assert.deepEqual(compare([a], [{ ...a, id: id(9) }]), ["missing []", "extra []"], "Two IDs are two records, also with equal values.");
+    const [order] = compareReplies([a, b], [b, a], { action: "tags.list", row: listRow() });
+    assert.deepEqual([order.recorded, order.twin], [[a.id, b.id], [b.id, a.id]]);
+});
+
+test("items without an ID are paired with the item that differs least", () => {
+    const day = (date, total, count = 1) => ({ date, total, count });
+    assert.deepEqual(compare([day("2026-01-05", 10), day("2026-01-06", 20)], [day("2026-01-06", 20), day("2026-01-05", 10)]), ["order []"]);
+    assert.deepEqual(compare([day("2026-01-05", 10), day("2026-01-06", 20)], [day("2026-01-05", 11), day("2026-01-06", 20)]), ["value [].total"]);
+    // A balance has an ID that no other row names. Its policy and its person say which one it is.
+    const balance = (policy, days) => ({ id: unbound, policyId: id(policy), userId: id(2), balance: days });
+    assert.deepEqual(compare([balance(5, 1), balance(6, 2)], [balance(6, 1), balance(5, 1)]), ["value [].balance", "order []"]);
+    assert.deepEqual(compare([balance(5, 1)], [balance(6, 1)]), ["missing []", "extra []"]);
+    // The replay never bound this ID, so it says nothing about which record this is.
+    assert.deepEqual(compare([{ id: unbound, policy: "a" }, { id: unbound, policy: "b" }], [{ id: unbound, policy: "b" }, { id: unbound, policy: "c" }]), ["value [].policy", "order []"]);
+});
+
+test("a list that Clockify gives in two orders, and a list of people, have no order", () => {
+    assert.deepEqual(compare({ workingDays: ["MONDAY", "TUESDAY"] }, { workingDays: ["TUESDAY", "MONDAY"] }), []);
+    assert.deepEqual(compare({ workingDays: ["MONDAY"] }, { workingDays: ["TUESDAY"] }), ["missing .workingDays[]", "extra .workingDays[]"]);
+    assert.deepEqual(compare({ userIds: [id(2), id(3)] }, { userIds: [id(3), id(2)] }), []);
+    assert.deepEqual(compare({ tagIds: [id(2), id(3)] }, { tagIds: [id(3), id(2)] }), ["order .tagIds[]"]);
+    const people = [{ id: id(2), email: "a" }, { id: id(3), email: "b" }];
+    assert.deepEqual(compare(people, people.toReversed(), { action: "users.list" }), []);
+    // The entities of a role have no order, and the people and days of an attendance report have one.
+    const role = names => [{ id: id(2), email: "a", roles: [{ role: "TEAM_MANAGER", entities: names.map(number => ({ id: id(number) })) }] }];
+    assert.deepEqual(compare(role([5, 6]), role([6, 5]), { action: "users.list" }), []);
+    const report = days => ({ entities: days.map(date => ({ date })) });
+    assert.deepEqual(compare(report(["2026-01-05", "2026-01-06"]), report(["2026-01-06", "2026-01-05"]), { action: "reports.attendance" }), ["order .entities[]"]);
+});
+
+test("a person whom the recording does not name is in neither list", () => {
+    assert.deepEqual(compare({ userIds: [id(2), unbound, unbound] }, { userIds: [id(2), unbound] }), []);
+    assert.deepEqual(compare([{ id: id(2), email: "a" }, { id: unbound, email: "b" }], [{ id: id(2), email: "a" }], { action: "users.list" }), []);
+    assert.deepEqual(compare([{ userId: unbound, total: 1 }], [], { action: "reports.attendance" }), []);
+    assert.deepEqual(compare({ userIds: [id(2)] }, { userIds: [id(2), id(3)] }), ["extra .userIds[]"], "A named person counts.");
+    assert.deepEqual(compare([{ id: unbound, name: "a" }], []), ["missing []"], "A record is no person.");
+});
+
+// For each rule: a place that it skips, and the nearest place that it must not skip, with the difference there.
+const person = { id: id(2), email: "person-01@example.invalid", status: "ACTIVE" };
+const page = (name, more) => ({ row: listRow({ headers: { "last-page": "false" }, request: request("/" + name, { page: "1", "page-size": "2" }), ...more }), others: true });
+const tag = number => ({ id: id(number), n: number });
+const cases = {
+    "masked text": [
+        [{ name: "Person 04" }, { name: "Local member" }],
+        [{ name: "Person 04" }, { name: null }, {}, ["value .name"]]],
+    "masked time of an ID": [
+        [{ id: { timestamp: 1, date: 1000 } }, { id: { timestamp: 1766390000, date: 1766390000000 } }],
+        [{ id: { timestamp: 2, date: 2000 } }, { id: { timestamp: 3, date: 2000 } }, {}, ["value .id.timestamp"]]],
+    "clock": [
+        [[{ createdAt: "2026-12-22T07:41:46Z", approvalTime: "18:53:10" }, { approvalTime: "06:53:10 PM" }], [{ createdAt: "2026-12-22T07:41:45Z", approvalTime: "18:53:09" }, { approvalTime: "06:53:09 PM" }]],
+        [{ createdAt: "2026-12-22T07:41:46Z", approvalTime: "06:53:10 PM", start: "2026-12-22T07:41:46Z" }, { createdAt: "2026-12-22T07:41:43Z", approvalTime: "06:53:10 AM", start: "2026-12-22T07:41:45Z" }, {},
+            ["value .createdAt", "value .approvalTime", "value .start"]]],
+    "colour that Clockify chose": [
+        [{ color: "#8D6E63" }, { color: "#689F38" }],
+        [{ color: "#8D6E63" }, { color: "#689F38" }, { sent: new Set(["#8D6E63"]) }, ["value .color"]]],
+    "field that the recorder cut": [
+        [[{ id: id(2), status: "ACTIVE" }], [person], { action: "users.list" }],
+        [[{ id: id(2), email: person.email }], [person], { action: "users.list" }, ["extra [].status"]]],
+    "custom field of another run": [
+        [{ customFields: [] }, {}, { row: listRow({ foreignFields: 2 }) }],
+        [{ customFields: [] }, {}, {}, ["missing .customFields"]]],
+    "count with other records": [
+        [{ count: 17, categories: [tag(5)] }, { count: 3, categories: [tag(5)] }, page("expenses/categories")],
+        [{ count: 17, categories: [tag(5)] }, { count: 3, categories: [tag(5)] }, {}, ["value .count"]]],
+    "total of a dropped record": [
+        [{ dailyTotals: [] }, { dailyTotals: [{ date: "2026-01-05", total: 5 }] }, { row: listRow({ dropped: 2 }) }],
+        [{ dailyTotals: [] }, { dailyTotals: [{ date: "2026-01-05", total: 5 }] }, {}, ["extra .dailyTotals[]"]]],
+    "page with other records": [
+        [[tag(5)], [tag(5), tag(6)], page("tags")],
+        [[tag(5)], [tag(5), tag(6)], { others: true }, ["extra []"]]],
+    "people found by a masked name": [
+        [[person], [], { action: "users.list", row: listRow({ request: request("/users", { name: "a" }) }) }],
+        [[person], [], { action: "users.list" }, ["missing []"]]],
+    // live-settings-rates.json row 81: the recorder kept four members of the workspace, and the twin has more.
+    "people that the recorder cut": [
+        [[{ id: id(2), status: "ACTIVE" }], [{ id: id(2), status: "ACTIVE" }, { id: id(3), status: "ACTIVE" }], { action: "users.list" }],
+        [[person], [person, { ...person, id: id(3) }], { action: "users.list" }, ["extra []"]]],
+};
+const members = numbers => numbers.map(number => ({ userId: id(number), costRate: null }));
+
+test("each rule skips what the recorder or Clockify makes, and nothing beside it", () => {
+    assert.deepEqual(Object.keys(cases), Object.keys(skipped));
+    for (const [rule, [[recorded, twin, options], [nearRecorded, nearTwin, nearOptions, differences]]] of Object.entries(cases)) {
+        const used = new Set();
+        assert.deepEqual(compare(recorded, twin, { ...options, onSkip: name => used.add(name) }), [], rule);
+        assert.deepEqual([...used], [rule]);
+        assert.deepEqual(compare(nearRecorded, nearTwin, nearOptions), differences, rule + ", the nearest place");
+    }
+    const workspace = { id: id(1), memberships: members([2]) }, action = "workspaces.get";
+    assert.deepEqual(compare(workspace, { ...workspace, memberships: members([2, 3]) }, { action }), []);
+    assert.deepEqual(compare({ ...workspace, name: "zz-workspace" }, { ...workspace, name: "Mock", memberships: members([2, 3]) }, { action }), ["extra .memberships[]"]);
+    assert.deepEqual(compare({ ...workspace, features: ["KIOSK"] }, { ...workspace, features: ["KIOSK", "TOIL"] }, { action }), ["extra .features[]"], "A feature is no person.");
+});
+
+test("on a whole page the twin counts the records that the recording made", () => {
+    // live-whole-lists.json row 32: Clockify counts 17 categories, and 3 of them are of the recording.
+    const recorded = { count: 17, categories: [tag(5), tag(6), tag(7)] }, options = { row: listRow({ dropped: 14 }), others: true };
+    assert.deepEqual(compare(recorded, { ...recorded, count: 3 }, options), []);
+    assert.deepEqual(compare(recorded, { ...recorded, count: 4 }, options), ["value .count"]);
+});
+
+const scored = { status: true, code: true, message: true };
+const reply = (body, more) => ({ status: 200, body, recordedIds: new Map(), ...more });
+
+test("a row is equal, different, unanswered or not scored", () => {
+    const judge = (row, answer, more = {}) => classify({ action: "tags.list", row: listRow(row), reply: answer, same: scored, sent: new Set(), others: false, ...more });
+    assert.deepEqual(judge({ response: [tag(5)] }, reply([{ id: "e9".padEnd(24, "0"), n: 5 }], { recordedIds: new Map([["e9".padEnd(24, "0"), id(5)]]) })), { class: "equal" });
+    assert.deepEqual(judge({ response: { n: 1 } }, reply({ n: 2 })), { class: "different", differences: [{ kind: "value", field: ".n", recorded: 1, twin: 2 }] });
+    assert.deepEqual(judge({ response: [] }, reply({ code: "emulator_unknown", parameter: "body.userGroups" }, { status: 501 }), { same: { ...scored, status: false } }),
+        { class: "unanswered", differences: [{ kind: "unanswered", field: "body.userGroups" }] });
+    assert.deepEqual(judge({ response: [] }, reply([]), { unnamed: true }), { class: "not scored", rule: "record that the recording did not make" });
+    assert.deepEqual(judge({ response: [person] }, reply([], { learned: true })), { class: "not scored", rule: "state from before the recording" });
+    assert.deepEqual(judge({ response: null, download: { bytes: 70 } }, reply("PNG")), { class: "not scored", rule: "download without its body" });
+});
+
+test("a refusal counts by its status, its code and its text", () => {
+    const refused = { status: 403, response: { message: "Access Denied", code: 501 } };
+    const judge = (answer, same) => classify({ action: "tasks.update", row: listRow(refused), reply: answer, same: { ...scored, ...same } });
+    assert.deepEqual(judge(reply(refused.response, { status: 403 })), { class: "equal" });
+    assert.deepEqual(judge(reply({ id: id(5) }), { status: false }), { class: "different", differences: [{ kind: "status", recorded: 403, twin: 200 }] });
+    assert.deepEqual(judge(reply({ message: "No", code: 4030 }, { status: 403 }), { code: false, message: false }), { class: "different", differences: [
+        { kind: "code", recorded: 501, twin: 4030 }, { kind: "message", recorded: "Access Denied", twin: "No" }] });
+});
+
+test("a page with the records of others is not scored, but its own records are compared", () => {
+    const { row, others } = page("tags"), judge = body => classify({ action: "tags.list", row: { ...row, response: [tag(5)] }, reply: reply(body, { recordedIds: new Map([[id(5), id(5)], [id(6), id(6)]]) }), same: scored, sent: new Set(), others });
+    assert.deepEqual(judge([tag(6)]), { class: "not scored", rule: "page with other records" });
+    assert.deepEqual(judge([tag(5)]), { class: "equal" });
+    assert.equal(judge([{ ...tag(5), n: 0 }, tag(6)]).class, "different");
+});
+
+test("a group has the operation, the kind and the field, and a refusal both answers without IDs and names", () => {
+    assert.deepEqual(groupOf("tags.list", { kind: "value", field: "[].name", recorded: "a", twin: "b" }), { action: "tags.list", kind: "value", field: "[].name" });
+    assert.deepEqual(groupOf("tags.get", { kind: "unanswered" }), { action: "tags.get", kind: "unanswered", field: "" });
+    assert.deepEqual(groupOf("tags.create", { kind: "message", recorded: "zz-live-mxy-tag already exists for " + id(5), twin: undefined }),
+        { action: "tags.create", kind: "message", recorded: "* already exists for *", twin: null });
+});
+
+test("a row that shows a record of an untaken write is an effect of it", () => {
+    const effectOf = effectFinder([id(1), id(2)]);
+    const send = (index, action, method, path, status, twinStatus, response = null) =>
+        effectOf({ index, action, row: { method, status, request: { method, path: "/workspaces/" + id(1) + path }, response }, reply: { status: twinStatus, body: null, recordedIds: new Map() } });
+    assert.equal(send(0, "tags.list", "GET", "/tags", 200, 501), undefined);
+    assert.equal(send(1, "tasks.update", "PUT", "/projects/" + id(5) + "/tasks/" + id(6), 403, 200), undefined);
+    assert.equal(send(2, "tasks.get", "GET", "/projects/" + id(5) + "/tasks/" + id(6), 200, 200), 1);
+    assert.equal(send(3, "projects.list", "GET", "/projects", 200, 200, [{ id: id(5), userId: id(2) }]), 1);
+    assert.equal(send(4, "projects.get", "GET", "/projects/" + id(9), 200, 200, { id: id(9), userId: id(2) }), undefined, "It shares the caller only.");
+    assert.equal(send(5, "users.filterWorkspaceUsers", "POST", "/users/info", 200, 501, [{ id: id(7) }]), undefined);
+    assert.equal(send(6, "users.list", "GET", "/users", 200, 200, [{ id: id(7) }]), undefined, "A search changes nothing.");
+});
+
+// ---- The state file ----
+
+const wrong = (index, more = {}) => ({ recording: "live-a.json", index, role: "member", case: "task.update", action: "tasks.update", method: "PUT", request: request("/projects/" + id(5) + "/tasks/" + id(6), {}, { name: "b" }),
+    class: "different", differences: [{ kind: "status", recorded: 403, twin: 200 }], heldOut: false, recorded: { status: 403, body: { message: "Access Denied", code: 501 } }, twin: { status: 200, body: { id: id(6), name: "b" } }, ...more });
+const value = (index, field = ".name", more = {}) => wrong(index, { differences: [{ kind: "value", field, recorded: "a", twin: "b" }], recorded: { status: 200, body: { name: "a" } }, ...more });
+const count = (equal, wrongRows, more = {}) => ({ equal, unanswered: 0, different: wrongRows.length, notScored: 0, wrong: wrongRows, ...more });
+const statusMatch = { action: "tasks.update", kind: "status", recorded: 403, twin: 200 }, valueMatch = { action: "tasks.update", kind: "value", field: ".name" };
+const entry = (match, index, number = 1) => ({ match, count: number, evidence: "spec/evidence/recordings/live-a.json#rows/" + index, reason: "Clockify answers at random: rows 3 and 4." });
+const state = (counts, ...groups) => ({ schemaVersion: 1, recordings: { "live-a.json": counts }, groups });
+const result = (counts, ...rows) => ({ counts: { "live-a.json": counts }, rows });
+
+test("the check passes when each count holds and each group has a reason", () => {
+    assert.deepEqual(problems(state(count(9, [3]), entry(statusMatch, 3)), result(count(9, [3]), wrong(3))), []);
+    assert.deepEqual(problems(state(count(8, [3, 4]), entry(statusMatch, 3, 2)), result(count(9, [3]), wrong(3))), [], "A better answer is no problem.");
+    const fields = { ...valueMatch, field: [".name", ".note"] };
+    assert.deepEqual(problems(state(count(8, [3, 4]), entry(fields, 3, 2)), result(count(8, [3, 4]), value(3), value(4, ".note"))), [], "One reason can cover several fields.");
+});
+
+test("a row that got worse fails with its recording, its request and both answers", () => {
+    const [text, ...rest] = problems(state(count(9, [3]), entry(statusMatch, 3, 2)), result(count(8, [3, 7]), wrong(3), wrong(7)));
+    assert.deepEqual(rest, []);
+    assert.equal(text, "live-a.json got worse: equal 8 (was 9), unanswered 0, different 2 (was 1), notScored 0.\n" +
+        "  live-a.json row 7 (member, task.update): tasks.update, status\n" +
+        "    request:  PUT /workspaces/" + id(1) + "/projects/" + id(5) + "/tasks/" + id(6) + " {\"name\":\"b\"}\n" +
+        "    Clockify: 403 {\"message\":\"Access Denied\",\"code\":501}\n" +
+        "    twin:     200 {\"id\":\"" + id(6) + "\",\"name\":\"b\"}");
+    // One row got better and another one worse: the counts are the same.
+    assert.match(problems(state(count(9, [3]), entry(statusMatch, 3)), result(count(9, [7]), wrong(7)))[0], /^live-a\.json got worse: equal 9, .*\n {2}live-a\.json row 7 /);
+    // A 501 that became a wrong answer.
+    assert.match(problems(state(count(9, [3], { unanswered: 1, different: 0 }), entry(statusMatch, 3)), result(count(9, [3]), wrong(3)))[0], /^live-a\.json got worse: .*unanswered 0 \(was 1\), different 1 \(was 0\).*\n {2}live-a\.json row 3 /);
+    // An equal row that is not scored any more.
+    const lost = { ...wrong(7), class: "not scored", differences: undefined, rule: "record that the recording did not make" };
+    assert.match(problems(state(count(9, [])), result(count(8, [], { notScored: 1 }), lost))[0], /row 7 \(member, task\.update\): tasks\.update is not scored: record that the recording did not make$/);
+});
+
+test("a value shows the field and its two values", () => {
+    const [text] = problems(state(count(9, [])), result(count(8, [7]), value(7)));
+    assert.match(text, /tasks\.update, value at \.name\n.*\n {4}Clockify: 403 "a"\n {4}twin: {5}200 "b"$|tasks\.update, value at \.name\n.*\n {4}Clockify: 200 "a"\n {4}twin: {5}200 "b"$/);
+});
+
+test("a group without a reason, a reason without a row and a new recording fail", () => {
+    const [text, ...rest] = problems(state(count(9, [3])), result(count(9, [3]), wrong(3)));
+    assert.deepEqual(rest, []);
+    assert.match(text, /^1 row differs without a reason in spec\/evidence\/live-agreement\.json\.\n {2}live-a\.json row 3 /);
+    const pasted = JSON.parse(text.split("\n").at(-1));
+    assert.deepEqual(pasted, { match: statusMatch, evidence: "spec/evidence/recordings/live-a.json#rows/3", reason: "" });
+    assert.match(problems(state(count(9, [3]), { ...pasted, count: 1 }), result(count(9, [3]), wrong(3)))[0], /has no text\.$/);
+    assert.match(problems(state(count(9, [3]), { ...pasted, reason: "Because." }), result(count(9, [3]), wrong(3)))[0], /has no count\. Run: .*--write$/);
+    assert.match(problems(state(count(9, []), entry(statusMatch, 3)), result(count(9, [])))[0], /has no row any more\. Run: .*--write$/);
+    assert.match(problems(state(count(9, [3, 4]), entry(statusMatch, 3)), result(count(9, [3, 4]), wrong(3), wrong(4)))[0], /has 2 rows, and its count is 1\.\n {2}live-a\.json row 4 /);
+    assert.match(problems(state(count(9, [3]), entry(statusMatch, 9)), result(count(9, [3]), wrong(3)))[0], /live-a\.json#rows\/9, and that row is not in the group/);
+    assert.match(problems(state(count(9, [3]), entry({ ...valueMatch, field: [".name", ".note"] }, 3)), result(count(9, [3]), value(3)))[0], /names the field \.note, and no row differs there any more/);
+    assert.match(problems({ recordings: {}, groups: [] }, result(count(9, [])))[0], /^live-a\.json is not in .*--accept live-a\.json$/);
+    assert.match(problems(state(count(9, [])), { counts: {}, rows: [] })[0], /^live-a\.json is in .* and not in /);
+    assert.deepEqual(problems(state(count(9, []), entry(statusMatch, 3)), result(count(9, [])), false), [], "One recording alone does not show that a reason has no row.");
+});
+
+test("an effect and a held-out recording need no reason, but they count", () => {
+    const rows = [value(5, ".name", { follows: 3 }), wrong(6, { heldOut: true })];
+    assert.deepEqual(groupsOf(rows), []);
+    assert.deepEqual(problems(state(count(8, [5, 6])), result(count(8, [5, 6]), ...rows)), []);
+    const [text] = problems(state(count(9, [5])), result(count(8, [5, 6]), ...rows));
+    assert.match(text, /row 6 .*\n.*\n {4}Clockify: not shown, because the recording is held out/);
+    assert.match(problems(state(count(9, [6])), result(count(8, [5, 6]), ...rows))[0], /value at \.name, after the write in row 3\n/);
+});
+
+test("--write takes each better count and never a worse one, and it adds no reason", () => {
+    const before = state(count(8, [3, 4]), entry(statusMatch, 3, 2), entry(valueMatch, 9));
+    const after = improved(before, result(count(9, [4], { notScored: 2 }), wrong(4)));
+    assert.deepEqual(after.recordings["live-a.json"], count(9, [4], { notScored: 2 }));
+    assert.deepEqual(after.groups, [{ ...entry(statusMatch, 4), count: 1 }]);
+    assert.deepEqual(improved(before, result(count(6, [3, 4, 5, 6]), ...[3, 4, 5, 6].map(index => wrong(index)), value(9))), { ...before, groups: [before.groups[0], { ...before.groups[1] }] });
+    assert.deepEqual(improved(state(count(9, [3])), result(count(9, [3]), wrong(3))).groups, []);
+    assert.deepEqual(improved({ recordings: {}, groups: [] }, result(count(9, []))).recordings, {}, "A new recording comes in with --accept.");
+    const { count: _, ...uncounted } = entry({ ...valueMatch, field: [".name", ".note"] }, 3);
+    assert.deepEqual(improved(state(count(9, [3]), uncounted), result(count(9, [3]), value(3))).groups, [entry({ ...valueMatch, field: [".name"] }, 3)], "A new entry gets its count, and a field without a row goes.");
+});
+
+test("--accept takes the counts of the named recordings only", () => {
+    const before = { schemaVersion: 1, recordings: { "live-a.json": count(9, [3]), "live-b.json": count(5, []) }, groups: [entry(statusMatch, 3)] };
+    const other = index => wrong(index, { recording: "live-b.json" });
+    const now = { counts: { "live-a.json": count(8, [3, 4]), "live-b.json": count(3, [1, 2]) }, rows: [wrong(3), wrong(4), other(1), other(2)] };
+    const after = accepted(before, now, ["live-b.json"]);
+    assert.deepEqual(after.recordings, { "live-a.json": count(9, [3]), "live-b.json": count(3, [1, 2]) });
+    assert.equal(after.groups[0].count, 3, "The two rows of live-b.json come in, and the new wrong row of live-a.json does not.");
+    assert.match(problems(after, now)[0], /^live-a\.json got worse/);
+});
+
+test("the command names its usage, and a replay gives each recorded row one class", async () => {
+    await assert.rejects(main(["--check", "live-nothing.json"]), /^Error: Usage: node scripts\/twin\/live-agreement\.mjs --check/);
+    await assert.rejects(main(["--accept"]), /Usage/);
+    await assert.rejects(main([]), /Usage/);
+    const name = "live-policies.json";
+    assert.ok(liveRecordings().includes(name));
+    const { counts, rows } = await replayLive([name]);
+    const { equal, unanswered, different, notScored, wrong: indexes } = counts[name];
+    assert.equal(equal + unanswered + different + notScored, 91);
+    assert.equal(indexes.length, unanswered + different);
+    assert.equal(rows.length, unanswered + different + notScored);
+});

@@ -224,7 +224,8 @@ function settingsOf(context) {
 
 /**
  * Replays one session. `accept` gets the score of each row, the recorded row, and the twin's reply. `unshown` tells that
- * the query or the body names a record that no earlier row showed.
+ * the query or the body names a record that no earlier row showed. `recordedIds` gives the recorded ID for an ID of the twin.
+ * `learned` tells that the replay takes a state from before the recording out of this row, so the twin's reply does not show it.
  */
 export async function replaySession(file, run, messages, accept) {
     if (!Array.isArray(run.rows)) return;
@@ -233,8 +234,9 @@ export async function replaySession(file, run, messages, accept) {
         now: run.recordedAt ?? "2026-12-20T12:00:00Z",
         ...(settingsOf(context) && { settings: settingsOf(context) }) };
     const twin = createClockifyEmulator(options);
-    // The twin starts with a time-off request of its own. No recorded workspace has it, and each list of requests would show it.
-    twin.state.timeOffRequests.length = 0;
+    // The twin starts with records of its own: a tag, three projects, a policy and more. No recorded workspace has them, and each list and
+    // each total would show them. Its people stay, because the callers of the recording take their places.
+    for (const table of new Set(Object.values(paramTables))) if (table !== "users" && twin.state[table]) twin.state[table].length = 0;
     const known = new Map([[workspaceId, workspaceId]]);
     const seen = new Map(), absent = new Set(), origin = new Map();
     let counter = 0;
@@ -319,11 +321,13 @@ export async function replaySession(file, run, messages, accept) {
             }
             // The rows after a list of managers know whom the team manager manages. The list itself is compared without it.
             const person = known.get(/\/users\/([0-9a-f]{24})\/managers$/.exec(row.request?.path ?? "")?.[1]);
+            let learned = false;
             if (person && Array.isArray(row.response) && row.response.some(({ id }) => id === callers.get("team_manager"))) {
                 const { entities } = twin.state.users.find(({ id }) => id === known.get(callers.get("team_manager"))).roles.find((binding) => binding.role === "TEAM_MANAGER");
                 // One of the two managed people has left the workspace (live-roles.json row 8), and no report of a recording names that person.
                 const left = !shown.includes('"userId":"' + /\/users\/([0-9a-f]{24})/.exec(row.request.path)[1] + '"');
-                if (!entities.some(({ id }) => id === person)) entities.push({ id: person, name: "", source: null, membershipStatus: left ? "INACTIVE" : "ACTIVE" });
+                learned = !entities.some(({ id }) => id === person);
+                if (learned) entities.push({ id: person, name: "", source: null, membershipStatus: left ? "INACTIVE" : "ACTIVE" });
                 actors.delete("team_manager"); // A caller holds a copy of its roles.
             }
             // Bind a record the recording created to the one the twin created. A write can answer with several records in one order, such as
@@ -385,7 +389,7 @@ export async function replaySession(file, run, messages, accept) {
             accept({ file, split, index, operationId: operationOf(row), role, case: row.case ?? null, unbound: row.existing === true || unbound.length > 0 || withheld.length > 0, binding,
                 recorded: { status: row.status, code: recordedCode, message: recordedMessage },
                 twin: { status, code: codeOf(body), message: twinMessage }, same,
-                matched: same.status && same.code && same.message }, row, { status, body,
+                matched: same.status && same.code && same.message }, row, { status, body, recordedIds, learned,
                     unshown: references([row.request?.query, row.request?.body]).some(([table, id]) => table && !known.has(id)) });
         }
     } finally {
@@ -393,7 +397,8 @@ export async function replaySession(file, run, messages, accept) {
     }
 }
 
-export async function measureRecorded(files = measuredFiles()) {
+/** Replays the files and gives the score of each row. `accept` also gets the recorded row, the twin's reply and the recording. */
+export async function measureRecorded(files = measuredFiles(), accept = () => {}) {
     // Every message Clockify gave for the same request (operation, case, role, status) across all the files.
     const messages = new Map();
     for (const file of files) {
@@ -407,7 +412,13 @@ export async function measureRecorded(files = measuredFiles()) {
         }
     }
     const results = [];
-    for (const file of files) await replaySession(file, read(file), messages, item => results.push(item));
+    for (const file of files) {
+        const run = read(file);
+        await replaySession(file, run, messages, (item, row, reply) => {
+            results.push(item);
+            accept(item, row, reply, run);
+        });
+    }
     return results;
 }
 
