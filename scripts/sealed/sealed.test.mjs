@@ -308,6 +308,23 @@ test("a key whose user does not hold the role is left out with its rows", async 
     assert.equal(live.records.size, 0);
 });
 
+test("the entry of a role that is left out is gone before the next step, so no later report counts it", async () => {
+    const entries = [];
+    const live = workspace({ refuse: (method, path) => {
+        if (path === "/clients") entries.push([...live.records.values()].filter((record) => record.kind === "time-entries").map((record) => record.userId));
+    } });
+    const prefix = "zz-sdk-test-fake-";
+    const walk = walkOf([
+        step("owner", "POST", "/time-entries", { body: entry(prefix, "one") }),
+        step("admin", "POST", "/time-entries", { body: entry(prefix, "two") }),
+        step("member", "GET", "/clients", { query: { name: prefix }, scope: ["name"] }),
+    ]);
+    const result = await runWalk({ walk, keys: { ...KEYS, admin: "k3" }, feature: "developer-walk", open: live.open });
+    assert.deepEqual(entries[0], [USERS.owner]);
+    assert.deepEqual(result.cleanup, { deleted: 2, left: 0 });
+    assert.ok(live.sent.every((call) => call.method !== "DELETE"));
+});
+
 // The scripts, ended in the middle of a run. scripts/sealed/fake-clockify.mjs stands in for the network.
 
 function script(home, args, signals) {

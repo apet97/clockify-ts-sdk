@@ -212,23 +212,29 @@ async function leftovers(actors, walk, users) {
     return { found, absent };
 }
 
+/** Removes these records of the walk, a record before the records that it names. Returns the ones that are left. */
+async function clear(actors, records) {
+    const left = [];
+    for (const kind of Object.keys(ITEMS)) {
+        for (const record of records.filter((item) => item.kind === kind && !item.id.startsWith("unread"))) {
+            const own = ["entries", "expenses", "assignments", "sharedReports"].includes(kind) && record.role !== "owner";
+            const gone = (own && await remove(actors[record.role], kind, record)) || await remove(actors.owner, kind, record);
+            if (!gone) left.push(record);
+        }
+    }
+    return left;
+}
+
 async function cleanup(actors, walk, users, made) {
     let deleted = 0;
-    const clear = async (records) => {
-        const left = [];
-        for (const kind of Object.keys(ITEMS)) {
-            for (const record of records.filter((item) => item.kind === kind && !item.id.startsWith("unread"))) {
-                const own = ["entries", "expenses", "assignments", "sharedReports"].includes(kind) && record.role !== "owner";
-                const gone = (own && await remove(actors[record.role], kind, record)) || await remove(actors.owner, kind, record);
-                if (gone) deleted++;
-                else left.push(record);
-            }
-        }
+    const clearAndCount = async (records) => {
+        const left = await clear(actors, records);
+        deleted += records.filter((record) => !record.id.startsWith("unread")).length - left.length;
         return left;
     };
     const unique = (records) => [...new Map(records.map((record) => [record.id, record])).values()];
-    const tracked = await clear(made);
-    const failed = await clear(unique([...(await leftovers(actors, walk, users)).found, ...tracked]));
+    const tracked = await clearAndCount(made);
+    const failed = await clearAndCount(unique([...(await leftovers(actors, walk, users)).found, ...tracked]));
     const { found, absent } = await leftovers(actors, walk, users);
     // A record whose delete failed is left, whatever its name is, unless the last search shows that it is gone.
     const left = unique([...failed.filter((record) => !absent(record)), ...found]).length;
@@ -270,7 +276,7 @@ export async function runWalk({ walk, keys, feature, signal, open = createSessio
     const bound = new Map(), users = new Map(), seen = new Map(), made = [], steps = [];
     const skipped = { role: 0, unbound: 0, unscoped: 0, crowded: 0 }, withheld = {};
     const { rows } = session.cassette();
-    let roster, stopped, lost = 0;
+    let roster, stopped, lost = 0, dropped = 0;
     try {
         // Context rows show the workspace the walk runs in: its settings as each role reads them, its custom fields and its webhooks.
         session.mark("context");
@@ -323,6 +329,9 @@ export async function runWalk({ walk, keys, feature, signal, open = createSessio
                     delete actors[step.role];
                     roles.splice(roles.indexOf(step.role), 1);
                     excluded[step.role] = "its user does not hold exactly this role";
+                    // Its records go now, and not at the end of the walk: a later report would count a person whom no row shows.
+                    const own = made.filter((record) => record.role === step.role), left = await clear(cleaners, own);
+                    for (const record of own.filter((item) => !left.includes(item))) { made.splice(made.indexOf(record), 1); dropped++; }
                 }
             }
         }
@@ -331,6 +340,7 @@ export async function runWalk({ walk, keys, feature, signal, open = createSessio
         if (/429/.test(stopped)) await wait(60_000);
     }
     const result = await cleanup(cleaners, walk, seen, made);
+    result.deleted += dropped;
     return { run: session.cassette(), steps, roles, excluded, skipped, withheld, cleanup: result, secrets: [...Object.values(keys), ...seen.values()],
         ...(stopped && { stopped }) };
 }
