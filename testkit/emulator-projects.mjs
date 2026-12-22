@@ -180,8 +180,10 @@ const managerRows = {
     "tasks.updateBillableRate": { public: granted + 11, refusal: denied },
     "tasks.updateCostRate": { public: granted + 15, refusal: denied },
 };
-/** The update of row 87 archived the project and made it private, because it names no `isPublic`. */
-const inArchive = new Set([granted + 88]);
+/** What the walk of the role matrix shows of a project that the project manager made itself, while everyone creates projects. */
+const madeRows = { "projects.delete": { private: matrix + 462 }, "projects.updateMemberships": { public: matrix + 467, fields: ["memberships"] } };
+/** The update of row 87 archived the project and made it private, because it names no `isPublic`. So did the walk before its deletion. */
+const inArchive = new Set([granted + 88, matrix + 462]);
 /** Whether the caller is a project manager who manages this project, by its role in the roster. */
 export const isManager = (role, seed, userId, projectId) => role === "project_manager" && managesProject({ role, users: seed.users, userId }, projectId) === true;
 /** Whether recordings show this operation from a project manager in a project that it manages. */
@@ -190,10 +192,13 @@ export const shownToManagers = action => Object.hasOwn(managerRows, action);
 /**
  * The recorded answer to a project manager in a project that it manages, or undefined with the reason. `free` says that a project manager may do the
  * same in a project that it does not manage. The role takes no right away, so an archived project or another status of the task changes nothing then.
- * Neither changes a read for any role.
+ * Neither changes a read for any role. `made` says that the caller made the project.
  */
-export function managerAnswer(action, { visibility, archived, projectMember, taskStatus = "ACTIVE" }, { params, body }, { settings, seed }, free) {
-    const shown = managerRows[action], row = shown[visibility], [table, verb] = action.split("."), who = "a project manager who manages the project";
+export function managerAnswer(action, { visibility, archived, projectMember, taskStatus = "ACTIVE" }, { params, body }, { settings, seed, made }, free) {
+    const [table, verb] = action.split("."), who = "a project manager who manages the project";
+    const rates = verb === "updateMemberships" && [body.memberships ?? []].flat().some(member => member?.hourlyRate || member?.costRate);
+    const own = made && settings?.onlyAdminsCreateProject !== true && !rates && madeRows[action]?.[visibility];
+    const shown = own ? madeRows[action] : managerRows[action], row = shown[visibility];
     const answer = (source, text, evidence = "observed") => ({ evidence, source: "spec/evidence/" + source, ...(text === undefined ?
         { status: "supported", http: verb === "create" ? 201 : 200, code: null } : { status: "restricted", http: 403, code: 501, reason: text, text }) });
     if (!row || projectMember === false) {
@@ -206,8 +211,9 @@ export function managerAnswer(action, { visibility, archived, projectMember, tas
         if (shown.reserved && visibility === "private" && settings.entityCreationPermissions?.whoCanCreateTasks === "ADMINS") return answer(shown.reserved, denied);
         return outside(`No recording shows ${who} and writes a task in this ${visibility} project while whoCanCreateTasks is not EVERYONE.`, "settings.entityCreationPermissions");
     }
-    if (/^(?:delete|updateTemplate)$/.test(verb) && table === "projects" && settings?.onlyAdminsCreateProject !== true) {
-        return outside("This refusal of " + who + " is recorded only while onlyAdminsCreateProject is true. Where everyone creates projects, a project manager may do it in a project of its own (role-access-matrix.json rows 462 and 466).",
+    if (!own && /^(?:delete|updateTemplate)$/.test(verb) && table === "projects" && settings?.onlyAdminsCreateProject !== true) {
+        // role-access-matrix.json rows 462 and 466
+        return outside("This refusal of " + who + " is recorded only while onlyAdminsCreateProject is true. Where everyone creates projects, a project manager may do it in a project that it created itself.",
             "settings.onlyAdminsCreateProject");
     }
     if (shown.refusal === hiddenRates || /^tasks\..*Rate$/.test(action)) {
@@ -229,10 +235,31 @@ export function managerAnswer(action, { visibility, archived, projectMember, tas
             return outside("This request of " + who + " is recorded only with userIds that name people of the workspace.", "body.userIds");
         }
     }
-    if (verb === "updateMemberships" && ![body.memberships ?? []].flat().some(member => member?.hourlyRate || member?.costRate)) {
-        return outside("Without a rate this request of a project manager is recorded only for a project that it made itself (role-access-matrix.json row 467).", "body.memberships");
+    if (verb === "updateMemberships" && !rates && !own) {
+        // role-access-matrix.json row 467
+        return outside("Without an hourlyRate or a costRate, this request of a project manager is recorded only for a public project that it made itself in the twin, while onlyAdminsCreateProject is not true.", "body.memberships");
     }
     return answer(row, shown.refusal, state && status ? "observed" : "inferred");
+}
+
+/**
+ * What the walk of the roles shows of an active task in an active private project that the caller belongs to without managing it, and of the same request
+ * while whoCanCreateTasks is ADMINS. The role of the team manager may create tasks in the first row and not in the second. `fields` are those of its bodies.
+ */
+const joinedRows = {
+    "tasks.create": { http: 201, fields: ["name"], member: [199, 877], team_manager: [548, 931] },
+    "tasks.update": { http: 200, fields: ["name", "estimate", "status"], member: [203, 881], team_manager: [552, 935] },
+};
+/** The recorded answer to a member or a team manager who writes a task of such a project. Undefined where the walk shows none. */
+export function joinedAnswer(action, { visibility, archived, managed, projectMember, taskStatus = "ACTIVE" }, body, { role, settings, scope }) {
+    const shown = joinedRows[action], rows = shown?.[role], reserved = tasksReserved(settings);
+    if (!rows || visibility !== "private" || archived || managed || !projectMember || taskStatus !== "ACTIVE") return undefined;
+    if (reserved && role === "team_manager" && scope.teamManagerCreation !== false) return undefined;
+    // In a public project the roles are refused too where project managers may create tasks (capabilities-creation-20261213063057786.json rows 15 and 17),
+    // and may send the other fields.
+    const seen = reserved ? settings.entityCreationPermissions?.whoCanCreateTasks === "ADMINS" : Object.keys(body ?? {}).every(key => shown.fields.includes(key));
+    return { evidence: seen ? "observed" : "inferred", source: "spec/evidence/" + matrix + rows[Number(reserved)],
+        ...(reserved ? { status: "restricted", http: 403, code: 501, reason: denied, text: denied } : { status: "supported", http: shown.http, code: null }) };
 }
 
 /**
@@ -332,15 +359,16 @@ export function projectRows(rows, query, ctx) {
     }
     if (groups) rows = rows.filter(row => Boolean(row.memberships?.some(item => groups.includes(item.userId))) === (query["contains-group"] !== "false"));
     const column = query["sort-column"] ?? "NAME", clientName = row => state.clients.find(client => client.id === row.clientId)?.name ?? "";
-    if (["NAME", "BUDGET", "DURATION", "PROGRESS"].includes(column) && rows.some(row => typeof row.name !== "string")) return outside(
+    if (column !== "ID" && rows.some(row => typeof row.name !== "string")) return outside(
         "The twin orders projects by name only when each seeded project holds its name.", "seed.projects");
     const used = new Map(column === "PROGRESS" ? rows.map(row => [row, progress(row, state.expenses)]) : []);
     if ([...used.values()].includes(undefined)) return outside("The order by PROGRESS is recorded only for a time estimate and for a budget " +
         "without entries and expenses, both without a reset. Record it for a budget with a billable entry.", "query.sort-column");
     if (column === "BUDGET") return ordered(rows, "NAME"); // Clockify accepts BUDGET and lists by name, in both directions.
-    // Projects with the same total or progress come in the order of their names (live-project-writes.json rows 197 to 200).
+    // Projects with the same total or progress come in the order of their names (live-project-writes.json rows 197 to 200), and those of the same client too
+    // (live-page-sizes.json rows 87 to 91).
     const by = { CLIENT_NAME: (a, b) => text(clientName(a), clientName(b)), PROGRESS: (a, b) => used.get(a) - used.get(b) };
-    return ordered(rows, column, query["sort-order"], by[column], ["DURATION", "PROGRESS"].includes(column) ? columns.NAME : undefined);
+    return ordered(rows, column, query["sort-order"], by[column], ["DURATION", "PROGRESS", "CLIENT_NAME"].includes(column) ? columns.NAME : undefined);
 }
 
 /**

@@ -9,7 +9,7 @@ import { heldRecords, inSubmittedWeek, keepSubmissions } from "./emulator-approv
 import { approvalPerson, approvals, weekly } from "./emulator-approvals.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
 import { levelAmount, membershipState, rateLevels, setMembershipStatus, workspaceMember } from "./emulator-people-rules.mjs";
-import { explained } from "./emulator-values.mjs";
+import { explained, malformedId } from "./emulator-values.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
 import { amountOf, clientDocument, money, projectDocument, taskDocument } from "./emulator-changes.mjs";
 import { assertNever, isoDuration, personSettings, projectDuration, zonedInterval, zonedWallClock } from "./entry-shapes.mjs";
@@ -876,12 +876,9 @@ export function emulateAddon(options) {
                 { role: "owner", addonUser: true }, installation) };
         }
         if (!local.state.users.some(user => user.id === id)) {
-            if (id.length !== 24) return answer(400, 501, "state should be: hexString has 24 characters");
-            const [wrong, another] = new Set(id.match(/[^0-9a-f]/gi));
             // Recorded for an ID that nobody has, for a person's ID in upper case, and for 24 times the letter z (addon-user-tokens-closed.json, `exchange` 6 and 7).
-            if (!wrong) return answer(400, 501, "User doesn't belong to Workspace");
-            return another ? { reason: "No recording shows which character Clockify names for an ID with two kinds of characters that are not hexadecimal.", parameter: "path.userId" } :
-                answer(400, 501, `invalid hexadecimal character: [${wrong}]`);
+            const malformed = malformedId(id, "path.userId");
+            return malformed?.why ?? answer(400, 501, malformed?.message ?? "User doesn't belong to Workspace");
         }
         if (!roleOf(id)) return { reason: "No recording shows this exchange for a person who is not an active member with one known role." };
         return { status: 200, text: viewerToken({ user: id }) };

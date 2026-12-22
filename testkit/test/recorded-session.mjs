@@ -155,12 +155,13 @@ export async function sameAnswers(name, part, left) {
 /**
  * A reply without what a twin cannot repeat: the colours that Clockify picks, the masked IDs of the currencies, the order of the export
  * fields, of the custom fields in the filters of a link, of the people who see a report and of the days and roles in the copy of the workspace, the
- * values of custom fields that the recorder left out, and the text that it masked in the recorded reply.
+ * values of custom fields that the recorder left out, and the text that it masked in the recorded reply. A row of a report is compared with the
+ * values that the recorder kept: those of the fields that the session made.
  */
 const isTime = (id) => id?.date === id?.timestamp * 1000;
 /** The currencies of an expense report. The recorder masked their IDs, so only the form of an ID is compared. */
 export const currencyForms = (currencies) => currencies.map(({ _id, workspaceId, ...rest }) => ({ _id: isTime(_id), workspaceId: isTime(workspaceId), ...rest }));
-export function comparable(value, recorded, key = "") {
+export function comparable(value, recorded = value, key = "") {
     if (recorded === "redacted" && typeof value === "string" && value) return recorded;
     if (/color$/i.test(key) && value) return "(a colour)";
     if (key === "workspaceCurrencies") return currencyForms(value);
@@ -173,7 +174,9 @@ export function comparable(value, recorded, key = "") {
     if (key === "visibleToUsers" && value) return value.toSorted((a, b) => (a.id ?? a) < (b.id ?? b) ? -1 : 1);
     if (Array.isArray(value)) return value.map((item, index) => comparable(item, recorded?.[index]));
     if (value === null || typeof value !== "object") return value;
-    return Object.fromEntries(Object.entries(value).filter(([name]) => !["customFields", "userCustomFields"].includes(name) || value.filters).map(([name, item]) => [name, comparable(item, recorded?.[name], name)]));
+    const cut = (name) => ["customFields", "userCustomFields"].includes(name) && !value.filters, own = (name) => ({ customFieldId }) => recorded[name].some((item) => item.customFieldId === customFieldId);
+    return Object.fromEntries(Object.entries(value).filter(([name]) => !cut(name) || recorded?.[name]?.length)
+        .map(([name, item]) => [name, comparable(cut(name) ? item.filter(own(name)) : item, recorded?.[name], name)]));
 }
 
 // Clockify names the user or the workspace in this message at random (write-errors-repeat-owner.json rows 519 to 528).

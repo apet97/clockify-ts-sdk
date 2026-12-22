@@ -211,7 +211,8 @@ export function findAssignment(
 ): Promise<ClockifyApi.AssignmentListItem | undefined> {
     return findInWholeList(
         assignmentId,
-        (page, request) => client.scheduling.list({ workspaceId, start, end, page, "page-size": PAGE_SIZE }, request),
+        // Without this sort the pages can repeat one assignment and leave out another (live-assignments-order.json rows 39 to 42 and 66 to 73).
+        (page, request) => client.scheduling.list({ workspaceId, start, end, "sort-column": "ID", page, "page-size": PAGE_SIZE }, request),
         options,
     );
 }

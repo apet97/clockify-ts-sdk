@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
+import { outside } from "./emulator-values.mjs";
 import { fieldInstant } from "./entry-shapes.mjs";
 
 const backdatedOffsetMs = 65_000;
@@ -27,12 +28,49 @@ export function managesProject({ role, users, userId }, projectId) {
     return projectId === undefined ? entities.length > 0 : entities.some(item => item.id === projectId);
 }
 
+/** Why the twin has no answer about the people of a group for which somebody is team manager. Clockify gives such a role (reads-effect-e1-admin.json row 38). */
+export const roleForGroup = ["No recording shows what a team manager with a role for a user group may do for the people of the group.", "seed.users"];
+/** Whether the entities of a TEAM_MANAGER role cover the person. Undefined, with the reason, for a person in a user group that the role names. */
+export function coversPerson(entities, personId, groups) {
+    if (entities.some(item => item?.id === personId)) return true;
+    const named = entities.filter(item => (item?.source?.type ?? item?.type ?? item?.entityType ?? "USER") !== "USER");
+    if (named.every(({ id }) => groups?.find(group => group.id === id)?.userIds?.includes(personId) === false)) return false;
+    return outside(...roleForGroup);
+}
+
 /**
  * Whether the creation of tasks is not for everyone. A project manager's own workspace read says so in whoCanCreateTasks only: it
  * shows onlyAdminsCreateTask false (capabilities-sweep-member-tasks-off-20261214031741139.json row 51).
  */
 export const tasksReserved = settings => settings?.onlyAdminsCreateTask === true ||
     ["ADMINS", "ADMINS_AND_PROJECT_MANAGERS"].includes(settings?.entityCreationPermissions?.whoCanCreateTasks);
+
+const creation = "spec/evidence/cassettes/elevation/capabilities-creation-20261213", projectRights = { flag: "onlyAdminsCreateProject", policy: "whoCanCreateProjectsAndClients" };
+/**
+ * The recorded creation by each role while the workspace keeps the creation from everyone: its row in ...063057786.json, where the policy was
+ * ADMINS_AND_PROJECT_MANAGERS, and in ...063218389.json, where it was ADMINS. In both the role of the team manager had no right to create. `granted` is its row
+ * with that right in ...063328538.json, while the policy was ADMINS.
+ */
+const creationRows = {
+    "projects.create": { ...projectRights, rows: { owner: [36, 33], project_manager: [41, 38], member: [45, 39], team_manager: [40, 37] }, granted: 42 },
+    "clients.create": { ...projectRights, rows: { owner: [22, 22], project_manager: [29, 29], member: [34, 31], team_manager: [27, 27] }, granted: 29 },
+    "tags.create": { flag: "onlyAdminsCreateTag", policy: "whoCanCreateTags", rows: { owner: [25, 25], project_manager: [32, 30], member: [35, 32], team_manager: [28, 28] }, granted: 32 },
+    "tasks.create": { flag: "onlyAdminsCreateTask", policy: "whoCanCreateTasks", rows: { owner: [12, 12], project_manager: [16, 16], member: [17, 17], team_manager: [15, 15] }, granted: 15 },
+};
+/**
+ * The row for this creation by this role under these two settings. No recording has another answer with other settings beside them. Undefined where everyone
+ * creates, for a team manager whose right `scope` does not state, and for a task outside the recorded project: active, public, and managed by nobody but the
+ * administrators.
+ */
+export function creationRow(action, role, settings, scope, { visibility, archived, managed }) {
+    const kind = creationRows[action], policy = settings?.entityCreationPermissions?.[kind?.policy], managers = policy === "ADMINS_AND_PROJECT_MANAGERS";
+    const rows = kind?.rows[administers(role) ? "owner" : role], right = scope.teamManagerCreation;
+    if (!rows || !(settings?.[kind.flag] === true || managers || policy === "ADMINS")) return undefined;
+    if (action === "tasks.create" && (visibility !== "public" || archived || (managed && !administers(role)))) return undefined;
+    if (role === "team_manager" && typeof right !== "boolean") return undefined;
+    if (role === "project_manager" && !managers && policy !== "ADMINS") return undefined;
+    return creation + (role === "team_manager" && right ? "063328538.json#rows/" + kind.granted : managers ? "063057786.json#rows/" + rows[0] : "063218389.json#rows/" + rows[1]);
+}
 
 /**
  * Whether a setting that reserves the creation of projects and clients, tasks or tags for administrators leaves this role out. It

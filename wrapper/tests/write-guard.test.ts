@@ -251,6 +251,28 @@ describe("the write guard on the plan and the role", () => {
         expect(admin.writes).toEqual([`POST /api/v1/workspaces/${workspaceId}/invoices`]);
     });
 
+    it.each([
+        ["a team manager", "scheduling.publish", [{ role: "TEAM_MANAGER" }]],
+        ["a member", "scheduling.createRecurring", []],
+    ] as const)("refuses %s %s only while none but admins create assignments, and reads nothing more to find out", async (_who, name, roles) => {
+        const { workspaceId: _sample, ...input } = inputFor(operations().get(name)!, false);
+        const planners = (whoCanCreateAssignments: string) => ({ settings: { ...dev, schedulingSettings: { whoCanCreateAssignments } } });
+        const refused = workspace({ roles: [...roles], ...planners("ADMINS") });
+        await expect(refused.call(name, input)).rejects.toBeInstanceOf(RoleDeniedError);
+        expect(refused.writes).toEqual([]);
+        for (const world of [planners("ADMINS_AND_PROJECT_MANAGERS"), planners("EVERYONE"), { settings: dev }]) {
+            const { call, writes, reads } = workspace({ roles: [...roles], ...world });
+            await call(name, input);
+            expect(writes, JSON.stringify(world)).toHaveLength(1);
+            expect(reads.sort()).toEqual(refused.reads.sort());
+        }
+        // The settings cannot be read: the write is sent, and they are not asked for again.
+        const unread = workspace({ roles: [...roles], failing: { [`/workspaces/${workspaceId}`]: 500 } }), other = workspace({ failing: { [`/workspaces/${workspaceId}`]: 500 } });
+        await unread.call(name, input);
+        await other.call("tags.create", { body: { name: "Tag" } });
+        expect([unread.writes.length, unread.reads.sort()]).toEqual([1, other.reads.sort()]);
+    });
+
     it("refuses no creation that Clockify accepted from the same role under the same policy", async () => {
         // The right to create can be a grant in Roles & permissions, which no request shows. Four recordings of one workspace: with either
         // policy a team manager got 201 with the grant and 403 without it. A refusal by the role alone would be wrong for one of them.

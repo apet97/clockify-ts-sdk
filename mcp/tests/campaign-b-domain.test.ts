@@ -35,11 +35,11 @@ function wire(fetch: typeof globalThis.fetch) {
 it("MCP-16 discloses the publication filter before and after a range publish", async () => {
     const projectId = id();
     const created = id();
-    const publish = vi.fn();
+    const publish = vi.fn(), list = vi.fn().mockRejectedValueOnce(new Error("no answer"));
     const app = await session({ workspaceId, currentUserId: async () => userId, client: {
         projects: { list: async () => [{ id: projectId }] },
         users: { list: async () => [{ id: userId }] },
-        scheduling: { createRecurring: async () => [{ id: created }], publish },
+        scheduling: { createRecurring: async () => [{ id: created }], publish, list },
     } as unknown as Context["client"] });
     const name = "clockify_scheduling_assignments_create";
     const scope = { start: "2026-01-05", end: "2026-01-09", userId };
@@ -61,6 +61,10 @@ it("MCP-16 discloses the publication filter before and after a range publish", a
         meta: { published: "unknown", publishScope: scope },
         warnings: expect.arrayContaining([{ code: "publish_scope", message: expect.stringMatching(/other drafts/i) }]),
     });
+    // The list then says whether it was. Without a sort its pages can leave the assignment out (live-assignments-order.json rows 39 to 42).
+    publish.mockRejectedValueOnce(new ClockifyApiError({ statusCode: 409, message: "publish conflict" }));
+    list.mockImplementation(async (request: Record<string, unknown>) => request["sort-column"] === "ID" ? [{ id: created, published: true }] : []);
+    expect(await app.write(name, args)).toMatchObject({ meta: { published: true, publishScope: scope } });
 });
 
 it("MCP-16 reports the actual range for a stored preview issued before publishScope existed", async () => {

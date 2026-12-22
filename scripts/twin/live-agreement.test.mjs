@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { accepted, classify, compareReplies, effectFinder, groupOf, groupsOf, improved, liveRecordings, main, problems, replayLive, skipped, textsInOneState } from "./live-agreement.mjs";
+import { accepted, classify, compareReplies, effectFinder, groupOf, groupsOf, improved, keptBy, main, problems, recordings, replayRecordings, summary, skipped, textsInOneState } from "./live-agreement.mjs";
+import { splitOf } from "./split.mjs";
 
 const id = number => String(number).padStart(24, "0");
 const unbound = "<unbound ID>";
@@ -79,10 +80,11 @@ const page = (name, more) => ({ row: listRow({ headers: { "last-page": "false" }
 const tag = number => ({ id: id(number), n: number });
 const cases = {
     "masked text": [
-        [{ name: "Person 04" }, { name: "Local member" }],
-        [{ name: "Person 04" }, { name: null }, {}, ["value .name"]]],
-    "masked time of an ID": [
-        [{ id: { timestamp: 1, date: 1000 } }, { id: { timestamp: 1766390000, date: 1766390000000 } }],
+        [[{ name: "Person 04", billFrom: "(the workspace name)" }], [{ name: "Local member", billFrom: "Mock Workspace" }]],
+        [{ name: "Person 04", billFrom: "The workspace" }, { name: null, billFrom: "Mock Workspace" }, {}, ["value .name", "value .billFrom"]]],
+    // report-surface-attendance-expenses-shared.json row 131 has the time of the recorded ID, and the live recordings have 1 and 1000.
+    "time of an ID": [
+        [[{ id: { timestamp: 1, date: 1000 } }, { id: { timestamp: 1774036659, date: 1774036659000 } }], [{ id: { timestamp: 1766390000, date: 1766390000000 } }, { id: { timestamp: 0, date: 0 } }]],
         [{ id: { timestamp: 2, date: 2000 } }, { id: { timestamp: 3, date: 2000 } }, {}, ["value .id.timestamp"]]],
     "clock": [
         [[{ createdAt: "2026-12-22T07:41:46Z", approvalTime: "18:53:10" }, { approvalTime: "06:53:10 PM" }], [{ createdAt: "2026-12-22T07:41:45Z", approvalTime: "18:53:09" }, { approvalTime: "06:53:09 PM" }]],
@@ -113,7 +115,34 @@ const cases = {
     "people that the recorder cut": [
         [[{ id: id(2), status: "ACTIVE" }], [{ id: id(2), status: "ACTIVE" }, { id: id(3), status: "ACTIVE" }], { action: "users.list" }],
         [[person], [person, { ...person, id: id(3) }], { action: "users.list" }, ["extra []"]]],
+    // The probes that kept the fields that they asked about: a value that they kept counts.
+    "field that an older probe left out": [
+        [[{ id: id(5), n: 5 }], [{ ...tag(5), workspaceId: id(1) }], { chosen: true }],
+        [[{ id: id(5), n: 5, note: "a" }], [{ ...tag(5), n: 6 }], { chosen: true }, ["value [].n", "missing [].note"]]],
+    // lag-core.json: a read keeps the record that the write changed. When Clockify's list does not have it yet and the twin's has it, they differ.
+    "record that an older probe left out": [
+        [[tag(5)], [tag(5), tag(6)], { chosen: true, row: listRow({ probe: { id: id(5) } }) }],
+        [[], [tag(5), tag(6)], { chosen: true, row: listRow({ probe: { id: id(5) } }) }, ["extra []"]]],
+    // input-limits.json keeps a long text as its length.
+    "length of a long text": [
+        [{ name: { length: 3 } }, { name: "abc" }],
+        [{ name: { length: 3 } }, { name: "ab" }, {}, ["value .name"]]],
 };
+
+test("the value of a custom field is skipped only where the recorder left values out, and only for a field of another run", () => {
+    // live-user-field-values.json row 21: the entry has values for seven older fields, and the recorder kept the values of its own fields only.
+    const [made, older] = [id(26), id(23)], value = customFieldId => ({ customFieldId, value: null }), row = listRow({ foreignFields: 7 }), fields = new Set([made]);
+    for (const key of ["customFieldValues", "customFields", "userCustomFields"]) {
+        assert.deepEqual(compare({ [key]: [] }, { [key]: [value(older)] }, { row, fields }), [], key);
+        assert.deepEqual(compare({ [key]: [value(made)] }, { [key]: [value(older), value(made)] }, { row, fields }), [], key);
+        assert.deepEqual(compare({ [key]: [] }, { [key]: [value(older)] }, { fields }), ["extra ." + key + "[]"], key);
+        assert.deepEqual(compare({ [key]: [] }, { [key]: [value(older), value(made)] }, { row, fields }), ["extra ." + key + "[]"], key);
+        // Values have no ID of their own, so the gate pairs the two that are left.
+        assert.deepEqual(compare({ [key]: [value(made)] }, { [key]: [value(older)] }, { row, fields }), ["value ." + key + "[].customFieldId"], key);
+        assert.deepEqual(compare({ [key]: [value(made)] }, { [key]: [{ ...value(made), value: "Day" }] }, { row, fields }), ["value ." + key + "[].value"], key);
+    }
+});
+
 const members = numbers => numbers.map(number => ({ userId: id(number), costRate: null }));
 
 test("each rule skips what the recorder or Clockify makes, and nothing beside it", () => {
@@ -160,6 +189,39 @@ test("a row is equal, different, unanswered or not scored", () => {
     assert.deepEqual(judge({ response: [] }, reply([]), { unnamed: true }), { class: "not scored", rule: "record that the recording did not make" });
     assert.deepEqual(judge({ response: [person] }, reply([], { learned: true })), { class: "not scored", rule: "state from before the recording" });
     assert.deepEqual(judge({ response: null, download: { bytes: 70 } }, reply("PNG")), { class: "not scored", rule: "download without its body" });
+});
+
+test("an older recording is compared by what its probe kept of the reply", () => {
+    const judge = (row, answer, kept) => classify({ action: "tags.list", row: listRow(row), reply: answer, same: scored, sent: new Set(), others: false, kept });
+    const notScored = rule => ({ class: "not scored", rule }), recordedIds = new Map([5, 6, 7].map(number => [id(number), id(number)])), list = reply([tag(5), tag(6)], { recordedIds });
+    // effects-*.json: "The workers recorded the path template, not the concrete path."
+    assert.deepEqual(judge({ request: request("/tags/{tagId}"), response: tag(5) }, reply({ code: 501 }, { status: 400 }), "chosen"), notScored("path without its IDs"));
+    // A live recording has each path as it was sent.
+    assert.equal(judge({ request: request("/tags/undefined"), response: tag(5) }, reply({ code: 501 }, { status: 400 })).class, "different");
+    // A hash, a count or the first ID in place of the reply, and no body at all.
+    for (const response of [{ hash: "58e3326c6c35aab4" }, { count: 50, firstId: id(5) }, { count: 1, ids: [id(5)] }]) assert.deepEqual(judge({ response }, list, "whole"), notScored("summary of the reply"));
+    assert.deepEqual(judge({ response: null }, list, "whole"), notScored("reply without its body"));
+    assert.deepEqual(judge({ response: {} }, list, "chosen"), notScored("reply without its body"));
+    assert.deepEqual(judge({ response: null }, reply(null), "whole"), { class: "equal" });
+    // One record of the list, and the list without the object around it.
+    assert.deepEqual(judge({ response: tag(6) }, list, "chosen"), { class: "equal" });
+    assert.deepEqual(judge({ response: { ...tag(6), n: 7 } }, list, "chosen").differences, [{ kind: "value", field: "[].n", recorded: 7, twin: 6 }]);
+    for (const response of [tag(6), [tag(6)]]) assert.deepEqual(judge({ response }, reply({ count: 2, categories: list.body }, { recordedIds }), "chosen"), { class: "equal" });
+    assert.deepEqual(judge({ response: tag(7) }, list, "chosen").differences.map(({ kind }) => kind), ["missing"]);
+    // reports.json lists the keys of the reply. admin-domain-reads.json keeps the first rows of a list and its count.
+    assert.deepEqual(judge({ response: { keys: ["n"], n: 5 } }, reply({ n: 5 }), "whole"), { class: "equal" });
+    assert.deepEqual(judge({ count: 2, response: [tag(5)] }, list, "whole"), { class: "equal" });
+    // A whole reply counts in full, and a live recording is never reduced.
+    assert.deepEqual(judge({ response: [tag(5)] }, list, "whole").differences.map(({ kind }) => kind), ["extra"]);
+    assert.equal(judge({ response: null }, list).class, "different");
+});
+
+test("the producer of a recording tells what it kept", () => {
+    const kept = (name, producer) => keptBy(name, { producer: "scripts/live/" + producer });
+    assert.equal(kept("live-tags.json", "whole-reply-probe.mjs"), undefined);
+    assert.equal(kept("money-lists.json", "money-probe.mjs lists"), "whole");
+    assert.equal(kept("reads-nulls.json", "reads-probe.mjs"), "whole");
+    for (const producer of ["lag-probe.mjs", "repeat-probe.mjs", "report-measure-probe.mjs"]) assert.equal(kept("lag-core.json", producer), "chosen");
 });
 
 test("a refusal counts by its status, its code and its text", () => {
@@ -220,8 +282,23 @@ const value = (index, field = ".name", more = {}) => wrong(index, { differences:
 const count = (equal, wrongRows, more = {}) => ({ equal, unanswered: 0, different: wrongRows.length, notScored: 0, wrong: wrongRows, ...more });
 const statusMatch = { action: "tasks.update", kind: "status", recorded: 403, twin: 200 }, valueMatch = { action: "tasks.update", kind: "value", field: ".name" };
 const entry = (match, index, number = 1) => ({ match, count: number, evidence: "spec/evidence/recordings/live-a.json#rows/" + index, reason: "Clockify answers at random: rows 3 and 4." });
-const state = (counts, ...groups) => ({ schemaVersion: 1, recordings: { "live-a.json": counts }, groups });
+const state = (counts, ...groups) => ({ schemaVersion: 1, unexplained: 0, recordings: { "live-a.json": counts }, groups, reasons: [] });
 const result = (counts, ...rows) => ({ counts: { "live-a.json": counts }, rows });
+
+test("a 501 in place of a wrong answer is no loss, and a wrong answer in place of a 501 is one", () => {
+    const old = more => ({ schemaVersion: 1, unexplained: 1, recordings: { "write-errors-a.json": count(8, [3, 4], more) }, groups: [], reasons: [] });
+    const replay = more => ({ counts: { "write-errors-a.json": count(8, [3, 4], more) }, rows: [3, 4].map(index => wrong(index, { recording: "write-errors-a.json" })) });
+    const [both, one] = [{ different: 2, unanswered: 0 }, { different: 1, unanswered: 1 }];
+    assert.deepEqual(problems(old(both), replay(one)), []);
+    assert.match(summary(old(both), replay(one)), /\n1 more rows than spec\/evidence\/live-agreement\.json says get a 501\./, "The output counts them.");
+    assert.doesNotMatch(summary(old(one), replay(one)), /more rows than/);
+    assert.deepEqual(improved(old(both), replay(one)).recordings["write-errors-a.json"], count(8, [3, 4], one), "--write takes the 501 over.");
+    assert.match(problems(old(one), replay(both)).join(), /write-errors-a\.json got worse: equal 8, unanswered 0 \(was 1\), different 2 \(was 1\)/);
+    assert.deepEqual(improved(old(one), replay(both)).recordings["write-errors-a.json"], count(8, [3, 4], one), "--write keeps the better counts.");
+    const lost = { counts: { "write-errors-a.json": count(7, [3, 4, 5], one) }, rows: [3, 4, 5].map(index => wrong(index, { recording: "write-errors-a.json", class: "unanswered", differences: [{ kind: "unanswered", field: "body.name" }] })) };
+    lost.counts["write-errors-a.json"].unanswered = 2;
+    assert.match(problems(old(one), lost).join(), /got worse: equal 7 \(was 8\), unanswered 2 \(was 1\), different 1, notScored 0\.\n  write-errors-a\.json row 5/, "A right answer that becomes a 501 is a loss.");
+});
 
 test("the check passes when each count holds and each group has a reason", () => {
     assert.deepEqual(problems(state(count(9, [3]), entry(statusMatch, 3)), result(count(9, [3]), wrong(3))), []);
@@ -269,6 +346,35 @@ test("a group without a reason, a reason without a row and a new recording fail"
     assert.deepEqual(problems(state(count(9, []), entry(statusMatch, 3)), result(count(9, [])), false), [], "One recording alone does not show that a reason has no row.");
 });
 
+test("an older recording may keep its differences, and the number without a reason never grows", () => {
+    const old = (name, more) => wrong(3, { recording: name, ...more }), names = ["lag-core.json", "reads-nulls.json"];
+    const both = { counts: { [names[0]]: count(9, [3]), [names[1]]: count(5, [3]) }, rows: names.map(name => old(name)) };
+    const before = (unexplained, ...reasons) => ({ schemaVersion: 1, unexplained, recordings: both.counts, groups: [], reasons });
+    const lag = { recordings: [names[0]], reason: "Clockify shows a write in its lists only later: rows 11 and 13 are one request." };
+    assert.deepEqual(problems(before(2), both), []);
+    assert.deepEqual(problems(before(1, lag), both), []);
+    assert.match(problems(before(1), both)[0], /^2 older recordings have differences that nobody has explained, and .* allows 1: lag-core\.json, reads-nulls\.json\./);
+    // A row that got worse fails as in a live recording, but it asks for no reason of its group.
+    const worse = { counts: { ...both.counts, [names[0]]: count(8, [3, 7]) }, rows: [...both.rows, wrong(7, { recording: names[0] })] };
+    const found = problems(before(2), worse);
+    assert.equal(found.length, 1);
+    assert.match(found[0], /^lag-core\.json got worse: equal 8 \(was 9\).*\n {2}lag-core\.json row 7 /);
+    // Nobody reads a held-out recording, so nobody explains it.
+    assert.equal(splitOf("write-errors-config.json"), "held-out");
+    assert.deepEqual(problems({ ...before(0), recordings: { "write-errors-config.json": count(9, [3]) } }, { counts: { "write-errors-config.json": count(9, [3]) }, rows: [old("write-errors-config.json", { heldOut: true })] }), []);
+    // A reason needs a text and a wrong row.
+    assert.match(problems(before(1, { ...lag, reason: " " }), both)[0], /^The reason for lag-core\.json has no text\.$/);
+    const repaired = { counts: { ...both.counts, [names[0]]: count(10, []) }, rows: both.rows.slice(1) };
+    assert.match(problems(before(1, lag), repaired)[0], /^The reason for lag-core\.json has no row any more\. Run: .*--write$/);
+    assert.deepEqual(problems(before(1, lag), repaired, false), []);
+    // --write lowers the number and drops the reason. It never raises the number.
+    const { unexplained, reasons } = improved(before(2, { ...lag, recordings: names }), repaired);
+    assert.deepEqual([unexplained, reasons], [0, [{ ...lag, recordings: [names[1]] }]]);
+    assert.deepEqual(improved(before(1, lag), repaired).reasons, []);
+    assert.equal(improved(before(1), both).unexplained, 1);
+    assert.equal(improved({ ...before(1), unexplained: undefined }, both).unexplained, 2);
+});
+
 test("groups with the same rows have one cause, and the check asks for one reason", () => {
     const both = [3, 4].map(index => value(index, ".name", { differences: [".name", ".note"].map(field => ({ kind: "value", field, recorded: "a", twin: "b" })) }));
     const found = problems(state(count(8, [3, 4, 5])), result(count(8, [3, 4, 5]), ...both, value(5, ".color")));
@@ -291,13 +397,24 @@ test("a text is right when Clockify gave it for the same request in the same sta
     assert.deepEqual(judge("b", { code: false }).differences.map(({ kind }) => kind), ["code"]);
 });
 
-test("an effect and a held-out recording need no reason, but they count", () => {
+test("a held-out recording needs no reason, but it counts", () => {
     const rows = [value(5, ".name", { follows: 3 }), wrong(6, { heldOut: true })];
-    assert.deepEqual(groupsOf(rows), []);
-    assert.deepEqual(problems(state(count(8, [5, 6])), result(count(8, [5, 6]), ...rows)), []);
+    assert.deepEqual(groupsOf(rows).map(({ match }) => match), [valueMatch]);
+    assert.deepEqual(problems(state(count(8, [5, 6]), entry(valueMatch, 5)), result(count(8, [5, 6]), ...rows)), []);
     const [text] = problems(state(count(9, [5])), result(count(8, [5, 6]), ...rows));
     assert.match(text, /row 6 .*\n.*\n {4}Clockify: not shown, because the recording is held out/);
     assert.match(problems(state(count(9, [6])), result(count(8, [5, 6]), ...rows))[0], /value at \.name, after the write in row 3\n/);
+});
+
+test("a wrong row needs a reason also after an untaken write", () => {
+    // live-more-time-forms.json: the twin had no answer to row 12, which names a project. It took rows 275 to 278, changes of that project that Clockify refuses.
+    const after = { follows: 12 }, noAnswer = value(279, "body.start", { ...after, class: "unanswered", differences: [{ kind: "unanswered", field: "body.start" }] });
+    const rows = [wrong(275, after), wrong(276, after), noAnswer, value(280, ".name", after)], counts = count(8, [275, 276, 279, 280]);
+    assert.deepEqual(groupsOf(rows).map(({ match, rows: own }) => [match.kind, own.map(({ index }) => index)]), [["status", [275, 276]], ["unanswered", [279]], ["value", [280]]]);
+    const found = problems(state(counts), result(counts, ...rows));
+    assert.equal(found.length, 3);
+    assert.match(found[0], /^2 rows differ without a reason .*\n {2}live-a\.json row 275 .*, status, after the write in row 12\n/);
+    assert.deepEqual(problems(state(counts, entry(statusMatch, 275, 2), entry({ action: "tasks.update", kind: "unanswered", field: "body.start" }, 279), entry(valueMatch, 280)), result(counts, ...rows)), []);
 });
 
 test("--write takes each better count and never a worse one, and it adds no reason", () => {
@@ -327,8 +444,9 @@ test("the command names its usage, and a replay gives each recorded row one clas
     await assert.rejects(main(["--accept"]), /Usage/);
     await assert.rejects(main([]), /Usage/);
     const name = "live-policies.json";
-    assert.ok(liveRecordings().includes(name));
-    const { counts, rows } = await replayLive([name]);
+    assert.ok(recordings().includes(name));
+    assert.ok(!recordings().includes("addon-scopes.json"), "It has the scopes of a token, and no requests.");
+    const { counts, rows } = await replayRecordings([name]);
     const { equal, unanswered, different, notScored, wrong: indexes } = counts[name];
     assert.equal(equal + unanswered + different + notScored, 91);
     assert.equal(indexes.length, unanswered + different);

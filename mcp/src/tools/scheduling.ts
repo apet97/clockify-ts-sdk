@@ -59,6 +59,8 @@ const schedulingPublishExtraSchema = z
         viewType: z.enum(["PROJECTS", "TEAM", "ALL"]).optional(),
     })
     .strict();
+/** Without a sort, the pages of the list can repeat one assignment and leave out another (live-assignments-order.json rows 39 to 42). */
+const STABLE_PAGES = { "sort-column": "ID" } as const;
 const schedulingCapacityExtraSchema = z
     .object({
         statusFilter: z.enum(["PUBLISHED", "UNPUBLISHED", "ALL"]).optional(),
@@ -79,6 +81,7 @@ async function readPublication(
                 workspaceId: request.workspaceId,
                 start: request.start,
                 end: request.end,
+                ...STABLE_PAGES,
                 page,
                 "page-size": MAX_PAGE_SIZE,
             }),
@@ -140,6 +143,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 workspaceId: ctx.workspaceId,
                 start: args.start,
                 end: args.end,
+                ...STABLE_PAGES,
                 page: args.page ?? 1,
                 "page-size": args.pageSize ?? DEFAULT_PAGE_SIZE,
             };

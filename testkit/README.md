@@ -1,15 +1,17 @@
 # Clockify115 Testkit
 
-Emulate a local Clockify workspace, seed a historical role scenario or replay a redacted HTTP capture. The package runs on Node.js 22.13 or newer, ships ESM and CommonJS with TypeScript declarations, and has no runtime dependencies. It is unofficial and unaffiliated with CAKE.com.
+Emulate a local Clockify workspace, test an add-on offline, seed a role scenario or replay a redacted HTTP capture. The package runs on Node.js 22.13 or newer, ships ESM and CommonJS with TypeScript declarations, and has no runtime dependencies. It is unofficial and unaffiliated with CAKE.com.
 
-Build a package with the emulator from the repository root.
+Build the package from the repository root.
 
 ```sh
 npm ci
 npm pack -w testkit
 ```
 
-Copy the resulting tarball to the consuming project and install it with `npm install --save-dev ./apet97-clockify115-testkit-*.tgz`. The [0.4.0 release](https://github.com/apet97/clockify-ts-sdk/releases/tag/clockify115-testkit-v0.4.0) supports the historical scenarios and replay. It predates the emulator.
+Copy the tarball to your project and run `npm install --save-dev ./apet97-clockify115-testkit-*.tgz`. The [0.4.0 release](https://github.com/apet97/clockify-ts-sdk/releases/tag/clockify115-testkit-v0.4.0) has the scenarios and replay, but no emulator.
+
+The root module includes `/addon`, `/emulator`, `/scenarios`, `/server` and `/cassettes`. The [guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md#emulate-a-workspace) describes what the twin emulates.
 
 ## Emulate a workspace
 
@@ -28,9 +30,9 @@ assert.equal((await local.fetch(item)).status, 200);
 assert.equal((await local.fetch(item, { method: "DELETE" })).status, 403);
 ```
 
-Pass `local.fetch` to the SDK or call `await local.listen()` for a loopback base URL. The 250 ms delay above is a test choice. Each emulator has its own state, clock, quota and queue of local webhook deliveries. Requests with insufficient evidence or unsupported state transitions receive a synthetic HTTP 501 with `X-Clockify-Emulator: unknown`. They do not change local records.
+The 250 ms delay is a test choice, not a Clockify value. Pass `local.fetch` to the SDK, or call `await local.listen()` for a loopback base URL. Each emulator has its own state, clock, quota and webhook queue. A request without enough evidence, or an unsupported state change, gets a synthetic HTTP 501 with `X-Clockify-Emulator: unknown`. It changes no record.
 
-Each 501 says what the emulator could not answer. The body holds `code: "emulator_unknown"`, a `message` and four structured fields:
+The body of a 501 has `code: "emulator_unknown"`, a `message` and four fields:
 
 | Field | Content |
 |---|---|
@@ -39,53 +41,25 @@ Each 501 says what the emulator could not answer. The body holds `code: "emulato
 | `reason` | What the emulator has a recording for, and what in this request is outside it. |
 | `closest` | What the emulator answers instead, for example the query parameters that a list accepts. Present only when a table of the emulator gives it. |
 
-The `message` names the operation and the parameter, then gives the reason and the closest answer. `local.requests` holds each refusal with `kind: "unknown"` and the structured fields as `refusal`, so a test can list them:
+The `message` names the operation and the parameter, then the reason and the closest answer. `local.requests` holds each refusal with `kind: "unknown"` and these fields as `refusal`:
 
 ```js
 const refused = local.requests.filter((request) => request.kind === "unknown").map((request) => request.refusal);
 // [{ operation: "timeEntries.listForUser", parameter: "query.consider-duration-format", reason: "The twin does not answer ...", closest: ["query.page", ...] }]
 ```
 
-Set the environment variable `CLOCKIFY_TWIN_PROBE_QUEUE` to a file name to collect these questions over a whole test run. Each different refusal adds one JSON line with the operation, method, path template, query keys, body field types, role, parameter and reason. A line holds no value of the request.
+Set `CLOCKIFY_TWIN_PROBE_QUEUE` to a file name to collect these refusals over a test run. Each different one adds a JSON line with the operation, method, path template, query keys, body field types, role, parameter and reason, but no request value.
 
-Use `GET /user` to identify the bound caller. The ID, name, email and display settings come from the local roster. Add `?include-memberships=true` to include memberships.
-This synthetic reply has no permission evidence. A workspace role still needs a separate check.
+- `GET /user` answers the bound caller from the local roster: ID, name, email and display settings. `?include-memberships=true` adds memberships. This synthetic reply is no permission evidence.
+- `local.asUser(local.fixtures.otherUserId, { settings: local.settings })` gives the fetch of a second caller on the same records and clock. Each user has its own request budget. See [multiple callers](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md#use-multiple-callers).
+- `emulatorSettings()` returns a fresh copy of the recorded unlocked workspace. Builds with the 0.12 matcher use the full 64-field snapshot. To use the settings of your caller, pass their `workspaceSettings` as `settings`. For a compact SDK 0.11 recording only, also pass `recordedSettings: "0.11"`. The `locked` scenario selects its compact recording when you pass no settings.
+- `local.asRole(role)` returns the `fetch` of a roster member with that role, and adds a member if there is none.
 
-Use `local.asUser(local.fixtures.otherUserId, { settings: local.settings })`
-to get a second caller’s fetch against the same records and clock. Supply that caller’s
-own settings if they differ. Role assignments come from the local roster. Each user
-gets a separate request budget. See the [two-caller example](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md#use-multiple-callers).
-
-`emulatorSettings()` returns a fresh copy of the recorded unlocked workspace. Builds with the 0.12 matcher use the full 64-field snapshot. Supply the caller's own `workspaceSettings` as `settings` to replace it. Only for a compact SDK 0.11 recording, also pass `recordedSettings: "0.11"` on the options or predictor context. The built-in `locked` scenario selects the matching compact recording automatically when no settings are supplied.
-
-See the [guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md#emulate-a-workspace), [SDK example](https://github.com/apet97/clockify-ts-sdk/blob/main/examples/emulator.mjs) and [agreement report](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/emulator-agreement.md). The report distinguishes agreement on measured requests from coverage of all recorded attempts.
-
-### Detailed reports
-
-The twin computes the replies of `POST /reports/detailed`, `summary`, `weekly` and `attendance`, and of the expense report, from its local records, also for an add-on with `REPORTS_READ`. Time reports read entries through the `timeEntries` visibility delay. The rules come from whole recorded replies over known records (`spec/evidence/recordings/report-surface-*.json` and `live-*.json`). A request or a record outside them answers 501 `emulator_unknown`, and the message names the field and the missing fact.
-
-- **Range.** Both bounds are wall-clock times in the `timeZone` of the request, or in the caller's own time zone without one; the trailing `Z` is ignored. An entry counts when it starts in the range, both bounds included. A running entry is in no time report.
-- **Filters.** `users`, `userGroups`, `clients`, `projects`, `tasks` and `tags` take `ids` and `contains`. Also recorded are `billable`, `description`, `withoutDescription`, `archived`, `approvalState`, `invoicingState` and one custom field. An empty list with `DOES_NOT_CONTAIN` leaves nothing out; with `CONTAINS` it selects nothing for clients, projects and tasks, and changes nothing for people, groups and tags. No filter selects a type of entry: breaks and time off count like work.
-- **Approvals.** The approval request of the week says what is approved, not the entry. `approvalState: "UNAPPROVED"` keeps submitted, withdrawn and rejected time. The detailed report and the expense report show the state, who decided and the dates.
-- **Rows.** Newest start first, or by `sortColumn` and `sortOrder`. Each row has the fields of Clockify's reply. Only the colours that Clockify picks itself are invented.
-- **Amounts.** `amountShown` is `EARNED` (the default), `COST`, `PROFIT` or `HIDE_AMOUNT`; `amounts` lists several. Income is hours times the hourly rate of a billable entry, and zero otherwise. Cost is hours times the cost rate. A report uses the rates that the entry stores. An entry that a call creates stores the rate of the member on the project, else the project's, else the member's in the workspace. A seeded entry needs its own `hourlyRate` and `costRate`.
-- **Totals.** `totals[0]` covers every page, with unrounded sums. Each currency is added separately and never converted. `totalBillableTime` is 0 unless the report shows `EARNED`.
-- **Pages and rounding.** `Last-Page` is `true` once `page × pageSize` reaches the entry count, and a page past the last one is empty. `rounding: true` rounds each duration by the workspace's `round` rule (recorded: nearest 10, nearest 15, up 15 and down 15 minutes), moves the end and prices the rounded time.
-- **Roles.** While `onlyAdminsSeeBillableRates` is on, anyone but an owner or admin gets the recorded 403 for a report with amounts, and needs `HIDE_AMOUNT`. The settings `onlyAdminsSeeAllTimeEntries` and `onlyAdminsSeePublicProjectsEntries` decide whose entries the others see.
-
-### Summary reports
-
-`POST /reports/summary` takes `summaryFilter: { groups }` with one to three of `PROJECT`, `CLIENT`, `TASK`, `USER`, `USER_GROUP`, `TAG`, `DATE`, `WEEK`, `MONTH` and `TIMEENTRY` in place of `detailedFilter`. `TASK` and `TIMEENTRY` cannot come first. Groups follow their names in descending order, or `sortColumn` `DURATION` or `AMOUNT`.
-
-### Weekly, attendance and expense reports
-
-- `POST /reports/weekly` groups seven days by `USER` or `PROJECT`, with `subgroup: "TIME"`. The range ends from 23:59:00 of the seventh day to 00:00:01 of the next one.
-- `POST /reports/attendance` has a row for each person and day, in the time zone of the request. The capacity comes from the person's member profile, then from the workspace, less approved time off and holidays (seed `timeOffRequests`, `holidays`). An owner or admin gets every active person, a team manager gets himself and the people he manages, and a member himself. With `overtimeCalculationPeriod: "WEEKLY"` the report needs whole weeks from any weekday and has a row for each week, with the overtime of the week.
-- The expense report (`expenseReport.generateDetailedReportV1`) needs a known user, a known category and a `total` for each seeded expense.
+See the [SDK example](https://github.com/apet97/clockify-ts-sdk/blob/main/examples/emulator.mjs) and the [agreement report](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/emulator-agreement.md). The report separates agreement on measured requests from coverage of all recorded attempts. For report endpoints, see [detailed](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md#detailed-reports), [summary](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md#summary-reports), and [weekly, attendance and expense reports](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md#weekly-attendance-and-expense-reports).
 
 ## Test an add-on offline
 
-Pass a Clockify manifest and a Fetch handler. The handler receives signed lifecycle, component and webhook requests. Give your add-on verifier `local.publicKeyPem` or get the public key set with `await local.fetch(local.jwksUrl)`. After `await local.listen()`, the loopback server also serves `local.jwksUrl` over HTTP. Use `local.fetch` for the Clockify client.
+Pass a Clockify manifest and a Fetch handler. The handler gets signed lifecycle, component and webhook requests. Verify them with `local.publicKeyPem`, or get the key set with `await local.fetch(local.jwksUrl)`; after `await local.listen()` the loopback server also serves it. Use `local.fetch` for the Clockify client.
 
 ```js
 import assert from "node:assert/strict";
@@ -120,24 +94,61 @@ await local.sendWebhook("NEW_TAG", await created.json(), { idempotencyKey: hook.
 assert.equal(await received[3].text(), await hook.text());
 ```
 
-- The instances of one process sign with one RSA-2048 key. `ownKeyPair: true` gives an instance its own, for a test with a token that a foreign key signed. Verify `x-addon-lifecycle-token` against the manifest key. Read the service URLs from the verified installation `authToken` or the component's `auth_token`. The lifecycle signature has no service URLs.
-- Use `sendLifecycle("STATUS_CHANGED", { status: "INACTIVE" })`, `sendLifecycle("SETTINGS_UPDATED", { settings: [{ id: "sync", name: "Sync", value: true }] })` or `sendLifecycle("DELETED")`. A deletion ends the issued API credentials, whatever the add-on answers. `sendComponent("/sidebar", { theme: "DARK", language: "EN", timezone: "UTC" })` selects a viewer path and preferences. The token signs `timezone` only when you pass it, since Clockify's own component token has none.
-- `sendFromComponent("/actions/save", { method: "POST", body: { page: 2 } })` sends what the component's own script sends to an action or view: `sec-fetch-site: same-origin`, a fresh viewer token in `x-addon-token` and, on POST only, the add-on origin. A browser omits `Origin` on a same-origin GET. It uses GET by default and accepts a body only with POST. In either method, `role: "member"` makes a member the viewer.
-- The manifest accepts the 51 SDK webhook event names. A matching write delivers the first webhook before the write returns. Set `dispatchTimeoutMs` to limit each delivery to 1 through 30,000 ms. The default is 30,000 ms. Inspect `local.events` and use `await local.advance(ms)` for retries; an event's `dueAt` is the virtual time of its next scheduled attempt. Reuse the same event, payload and idempotency key for an exact replay. Webhook deliveries send the headers of real add-on webhooks: `action-url`, `clockify-signature`, `clockify-webhook-event-type`, `content-type`, `idempotency-key`, `traceparent` and `user-agent`. Lifecycle calls send `content-type`, `traceparent`, `user-agent` and `x-addon-lifecycle-token`, with no `clockify-signature`. The action URL and user agents are the values recorded in the developer environment. The idempotency key is the attempt ID or your key, not the 48-character form Clockify sends. The body of a time-entry delivery has the recorded fields at each level. Add `path` to the options if the event has multiple destinations.
-- `local.unrecorded()` lists what the twin could not base on a recording: each request it refused (`kind: "request"`) and each delivery that no recording shows (`kind: "delivery"`, with the event, the change and the reason): the twin made up its body or a part of it, sent the event by the rule of another route, or the add-on was not both installed and active at that moment. For an add-on with a webhook it also names each change whose events no recording shows, such as a changed task rate, with `event: null`: the twin sends none, and Clockify may send one. It does the same when `act` splits an entry, or restores an entry or an expense, in the week of an approval request, because no recording shows what the request holds then. A test that relies on any of these proves nothing about Clockify. The other deliveries are compared with recorded ones, and `ADDON_EMULATOR_EVENTS` names the events of each change.
-- `local.act("timeEntries.split", { timeEntryId, at })` splits a finished entry or a running timer, and `local.act("timeEntries.restore", { timeEntryId })` brings a deleted entry back, as a user does on Clockify's page. A split delivers `TIME_ENTRY_UPDATED`, `TIME_ENTRY_SPLIT` and `NEW_TIME_ENTRY`, and an undo delivers `TIME_ENTRY_RESTORED` and `NEW_TIME_ENTRY`. The [webhook notes](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/api-behavior.md#webhooks) say which entry each one holds.
-- The default HTTPS addresses work with the SDK bridge. Set `region` to `eu`, `us`, `uk` or `au`, or set `developer: true`. The injected fetch uses the local workspace for all these hosts. For HTTP tests, call `await local.listen()` **before** installation, then use `local.backendUrl`, `local.reportsUrl` and `await local.close()`. To serve the add-on, its pages and the emulator from one local origin, set `serviceOrigin` to that bare loopback HTTP origin instead. Credentials then carry `<origin>/api`, `<origin>/report` and `<origin>/pto`, and your server passes those requests to `local.fetch`. The add-on must accept the origin as `parentOrigin` and `localEmulatorOrigin` in developer mode. To deliver requests to an add-on server, replace `handler` with a loopback HTTP `addonUrl`. Redirects fail.
-- The bundled scope map applies to requests with `X-Addon-Token`. Unknown and expired tokens return 401 with code 4017. With the installation token, a missing scope and an inaccessible operation return 401, and the message names the scope. With a user token both return the local 501, because no recording shows them, except `webhooks.list` for an owner, an admin and a member. Unverified operations continue to normal emulator checks. Use `tokenTtlSeconds` or advance the clock to test expiry.
-- A request acts as the token says. A user token (`sendComponent`, `sendFromComponent`) acts as its viewer, with the rights that this person's role gives. The installation token acts as the workspace owner. So an add-on that passes a member's token on and checks nothing itself gets Clockify's refusal, and an add-on that uses the installation token must check the viewer's rights itself.
-- `role` picks a viewer who holds that role, `user` names one, and both together must agree. A viewer who is no active member with one known role is refused with a `TypeError`: a seeded person needs a `name`, `status: "ACTIVE"` and `roles`, which is `[]` for a member. The token's `workspaceRole` is `OWNER`, `ADMIN` or `REGULAR_USER`; read a team manager's or a project manager's role from the API.
-- `POST {backendUrl}/addon/user/{userId}/token` with the installation token answers with the user token of that person, as text. `backendUrl` is the claim of the token, without `/v1`.
-- Two answers to a user token differ from the answers to that person's API key. Without `user-id`, `expenses.list` lists everybody's expenses to an owner or an admin and refuses a team manager and a member. `webhooks.list` answers `API is not accessible.` to an owner or an admin. [Who an add-on token acts as](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/api-behavior.md#add-on-token-access) lists the measurements. The SDK's `canPerform` uses API-key observations for role checks.
+**Keys and lifecycle**
+
+- The instances of one process sign with one RSA-2048 key. `ownKeyPair: true` gives an instance its own key, to test a token that a foreign key signed.
+- Verify `x-addon-lifecycle-token` against the manifest key. Read the service URLs from the verified `authToken` of the installation or the `auth_token` of the component. The lifecycle signature has none.
+- Call `sendLifecycle("STATUS_CHANGED", { status: "INACTIVE" })`, `sendLifecycle("SETTINGS_UPDATED", { settings: [{ id: "sync", name: "Sync", value: true }] })` or `sendLifecycle("DELETED")`. A deletion ends the issued credentials, whatever the add-on answers.
+
+**Components**
+
+- `sendComponent("/sidebar", { theme: "DARK", language: "EN", timezone: "UTC" })` selects a path and viewer preferences. The token has `timezone` only when you pass it, because the Clockify component token has none.
+- `sendFromComponent("/actions/save", { method: "POST", body: { page: 2 } })` sends what the script of the component sends: `sec-fetch-site: same-origin`, a fresh viewer token in `x-addon-token` and, on POST only, the add-on origin. The default method is GET, and only POST takes a body.
+- In both, `role: "member"` makes a member the viewer.
+
+**Webhooks**
+
+- The manifest accepts the 51 SDK webhook event names. A matching write delivers the first webhook before it returns.
+- `dispatchTimeoutMs` limits each delivery, from 1 to 30,000 ms (the default).
+- Read `local.events` and call `await local.advance(ms)` for retries. `dueAt` of an event is the virtual time of its next attempt. For an exact replay, pass the same event, payload and idempotency key. Add `path` if the event has several destinations.
+- A delivery sends the headers of a real add-on webhook: `action-url`, `clockify-signature`, `clockify-webhook-event-type`, `content-type`, `idempotency-key`, `traceparent` and `user-agent`. A lifecycle call sends `content-type`, `traceparent`, `user-agent` and `x-addon-lifecycle-token`, with no `clockify-signature`.
+- The action URL and user agents are the values recorded in the developer environment. The idempotency key is the attempt ID or your key, not the 48-character form of Clockify. A time-entry body has the recorded fields at each level.
+- `local.act("timeEntries.split", { timeEntryId, at })` splits a finished entry or a running timer. `local.act("timeEntries.restore", { timeEntryId })` brings a deleted entry back, as a user does in Clockify. A split delivers `TIME_ENTRY_UPDATED`, `TIME_ENTRY_SPLIT` and `NEW_TIME_ENTRY`, and a restore delivers `TIME_ENTRY_RESTORED` and `NEW_TIME_ENTRY`. The [webhook notes](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/api-behavior.md#webhooks) say which entry each one holds.
+
+**Check what is not recorded**
+
+`local.unrecorded()` lists what the twin could not base on a recording. A test that relies on one of these proves nothing about Clockify.
+
+- `kind: "request"`: a refused request.
+- `kind: "delivery"`, with the event, change and reason: the twin made up the body or a part of it, sent the event by the rule of another route, or the add-on was not both installed and active.
+- `event: null`, for an add-on with a webhook: a change whose events no recording shows, such as a changed task rate. The twin sends none, and Clockify can send one. This also applies when `act` splits an entry, or restores an entry or expense, in the week of an approval request.
+
+The other deliveries are compared with recorded ones. `ADDON_EMULATOR_EVENTS` names the events of each change.
+
+**Addresses**
+
+- The default HTTPS addresses work with the SDK bridge. Set `region` to `eu`, `us`, `uk` or `au`, or `developer: true`. The injected fetch serves all these hosts from the local workspace.
+- For HTTP tests, call `await local.listen()` **before** the installation. Then use `local.backendUrl`, `local.reportsUrl` and `await local.close()`.
+- To serve the add-on, its pages and the emulator from one origin, set `serviceOrigin` to a bare loopback HTTP origin. Credentials then carry `<origin>/api`, `<origin>/report` and `<origin>/pto`, and your server passes those requests to `local.fetch`. The add-on must accept the origin as `parentOrigin` and `localEmulatorOrigin` in developer mode.
+- To deliver to an add-on server, replace `handler` with a loopback HTTP `addonUrl`. Redirects fail.
+
+**Tokens and permissions**
+
+- The bundled scope map applies to requests with `X-Addon-Token`. An unknown or expired token gets 401 with code 4017. With the installation token, a missing scope or a closed operation gets 401, and the message names the scope. With a user token, both get the local 501, because no recording shows them, except `webhooks.list` for an owner, an admin and a member. Unverified operations go on to the normal emulator checks. Use `tokenTtlSeconds` or advance the clock to test expiry.
+- A user token acts as its viewer, with the rights of that role. The installation token acts as the workspace owner. So an add-on that passes a member token on gets the Clockify refusal, and an add-on that uses the installation token must check the rights of the viewer itself.
+- `role` picks a viewer with that role, `user` names one, and both together must agree. A viewer who is not an active member with one known role throws `TypeError`: a seeded person needs a `name`, `status: "ACTIVE"` and `roles` (`[]` for a member). The token has `workspaceRole` `OWNER`, `ADMIN` or `REGULAR_USER`. Read a manager role from the API.
+- `POST {backendUrl}/addon/user/{userId}/token` with the installation token answers the user token of that person as text. `backendUrl` is the token claim, without `/v1`.
+- Two answers to a user token differ from the answers to the API key of that person. Without `user-id`, `expenses.list` lists all expenses to an owner or admin and refuses a team manager and a member. `webhooks.list` answers `API is not accessible.` to an owner or admin. [Who an add-on token acts as](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/api-behavior.md#add-on-token-access) lists the measurements. The SDK `canPerform` uses API-key observations for role checks.
 
 ## Inject a fault
 
-Both emulators accept `faults` at creation or `local.inject({ kind: "after-write", operation: "tags.create", remaining: 1 })` later. Queue up to 100 controls. Each consumes 1 to 10,000 matching requests. Use `operation` to limit a refusal, write failure or page fault to one SDK operation. `local.clearFaults(match)` drops the queued controls that match, or all of them, and returns how many it dropped, for example to end a rate limit once virtual time has passed it.
+Both emulators accept `faults` at creation, or `local.inject({ kind: "after-write", operation: "tags.create", remaining: 1 })` later.
 
-Use `caller` to choose whose requests a fault may hit. `caller: "addon"` hits only requests that send `X-Addon-Token`, that is the add-on's own installation or user tokens. `caller: "user"` hits only requests without one, such as a person's API key or `asUser(id, options).fetch`. The default, `"any"`, takes the next matching request from either. In an add-on test, aim faults at the add-on so the test's own simulated users never receive them: `local.inject({ kind: "clockify-429", caller: "addon", remaining: 1 })`.
+- Queue up to 100 controls. Each one takes 1 to 10,000 matching requests.
+- `operation` limits a refusal, write failure or page fault to one SDK operation.
+- `caller: "addon"` hits only requests with `X-Addon-Token`, `caller: "user"` only requests without it, such as an API key or `asUser(...).fetch`. The default `"any"` takes the next match. In an add-on test, aim faults at the add-on, so your simulated users do not get them: `local.inject({ kind: "clockify-429", caller: "addon", remaining: 1 })`.
+- `local.clearFaults(match)` drops the matching controls, or all, and returns the count.
+- Each fault reply has `X-Clockify-Emulator-Fault: <kind>`.
 
 | Kind | Effect |
 | --- | --- |
@@ -148,29 +159,37 @@ Use `caller` to choose whose requests a fault may hit. `caller: "addon"` hits on
 | `before-write`, `after-write` | Return `status` (500–599, default 503). Only `after-write` stores the write and triggers its hooks. |
 | `disconnect-after-write` | Store the write, then reject fetch or close the socket. The request log shows status 0. |
 | `repeat-page`, `skip-page` | Return the previous list page or an empty page with `Last-Page: false`. Set `page` to target a page. The default starts at page 2. |
-| `partial-page` | Return a short page with `Last-Page: false`. `rows` keeps that many rows (default half the page size, always fewer than a full page). The next page starts where a full page would have ended, so the dropped rows are lost. An add-on can see only that the page has fewer rows than its `page-size` while `Last-Page` is `false`. No recording shows Clockify answering so, and `iterAll` reads on without an error and calls `onPartialPage`. The add-on must never report such a list as complete: throw in `onPartialPage`, or say that rows may be missing. |
+| `partial-page` | Return a short page with `Last-Page: false`. `rows` sets its size (default half the page size, always less than a full page). The next page starts after a full page, so the other rows are lost. No recording shows such an answer. `iterAll` reads on and calls `onPartialPage`. Throw there, or report that rows can be missing. |
 | `server-error` | Return `status` (500–599, default 500) for any admitted request, read or write. Nothing is stored. |
 | `timeout-after-write` | Store the write, then reject fetch with a `TimeoutError`. Over the loopback server the reply never arrives, so the client's own deadline fires. |
 | `expired-token` | Return 401 before admission, quota or any other fault. Nothing is stored. |
 
-Every injected fault reply carries `X-Clockify-Emulator-Fault: <kind>`.
-
 ## Switch the environment
 
-`local.configure(patch)` changes a live emulator. It validates the whole patch first and changes nothing when any part is invalid. `local.environment()` returns the current values.
+`local.configure(patch)` changes a live emulator. It checks the whole patch first and changes nothing if a part is invalid. `local.environment()` returns the current values.
 
 | Switch | Effect |
 | --- | --- |
-| `plan` | `FREE`, `TRIAL`, `BASIC`, `STANDARD`, `PRO` or `ENTERPRISE`, or a name with a billing period such as `ENTERPRISE_YEAR_2021`. A real workspace shows the long name in `featureSubscriptionType`, so use it to test code that compares the plan. Changes the plan gates, the workspace's `features` list (recorded for `FREE` and `ENTERPRISE`, derived from the documented tiers for the others) and, unless the test set `rateLimit` itself, the quota. Quotas and the 429 text come from the behaviour model (`emulator-behavior.generated.mjs`). |
-| `planGates` | `refuse` (default) answers a request that the plan refuses; the header `X-Clockify-Emulator-Plan` names the lowest plan that has the feature. Three cases: a [recorded refusal of this request on `FREE`](../spec/model/plans.md#recorded-on-the-free-plan) is sent as recorded (`X-Clockify-Emulator-Evidence: recorded`); another plan, role or an add-on token gets the same refusal, another request gets the refusal that every recorded request of the feature got, and a request that lacks two features gets one of them, because no recording shows which one Clockify checks first (`inferred`); a feature without a recorded refusal, or whose recorded requests got different refusals (billable rates), gets a local 501 that names the feature and its plan. The twin reads the request: `billable: true` on a project create is refused on `FREE`, and an update is refused only for a value that it changes. An update that sends back a rate, a break or a custom field value that the record already has gets a local 501, because no recording shows whether Clockify accepts it. `abstain` answers a local 501 to all of them. Also a creation option. |
+| `plan` | `FREE`, `TRIAL`, `BASIC`, `STANDARD`, `PRO` or `ENTERPRISE`, or a name with a period such as `ENTERPRISE_YEAR_2021`, as `featureSubscriptionType` shows it. Changes the plan gates, the `features` list (recorded for `FREE` and `ENTERPRISE`, else from the documented tiers) and, unless the test set `rateLimit`, the quota. Quotas and the 429 text come from the behavior model. |
+| `planGates` | `refuse` (default) or `abstain` (a local 501 for each request that the plan refuses). Also a creation option. See [plan gates](#plan-gates). |
 | `settings` | Merged into the primary caller's workspace settings. |
 | `currencies` | Replace the workspace currencies, for example `[{ code: "EUR", isDefault: true }]`. New projects and clients use the default. A general report prices a single default currency; with several it abstains. A stored rate keeps its currency. |
 | `timeZone` | The primary caller's IANA zone. Entries it writes carry it in `timeInterval.timeZone`, as recorded replies do. |
 | `lag` | Read lag in milliseconds per resource, for example `{ tags: 500 }`. Zero turns it off. Writes commit immediately. |
 | `token` | `expired` refuses every request with 401 until set back to `valid`. |
-| `decisions` | `recorded` (default) answers only contexts a recording covers and otherwise returns a local 501. `model` also answers other contexts: it reads entity facts from local state, finds the behaviour model's observed outcomes for the role and plan that agree with them, and answers when the most specific ones agree on a status. A success then runs the normal state transition; a refusal returns that status and code. These replies are `synthetic` and carry `X-Clockify-Emulator-Decision: model`. Also a creation option. |
+| `decisions` | `recorded` (default) answers only recorded contexts, else a local 501. `model` also answers others from the behavior model: it takes the observed outcomes for the role and plan that agree with the local records, and answers when the most specific ones agree on a status. Such a reply is `synthetic` with `X-Clockify-Emulator-Decision: model`. Also a creation option. |
 
-`local.asRole(role)` binds a roster member that holds `role`, adding one when the roster has none, and returns its `fetch`.
+### Plan gates
+
+With `refuse`, the header `X-Clockify-Emulator-Plan` names the lowest plan that has the feature.
+
+| Case | Answer |
+| --- | --- |
+| A [recorded refusal of this request on `FREE`](../spec/model/plans.md#recorded-on-the-free-plan) | As recorded (`X-Clockify-Emulator-Evidence: recorded`) |
+| Another plan, role or add-on token for it, another request of the feature, or a request that lacks two features | The same refusal as recorded for the feature, marked `inferred` |
+| No recorded refusal of the feature, or recorded refusals that differ (billable rates) | A local 501 that names the feature and plan |
+
+The twin reads the request: `billable: true` on a project create is refused on `FREE`, and an update only for a value that it changes. An update that sends back a rate, break or custom field value that the record already has gets a local 501, because no recording shows the answer.
 
 ## Run a test without a key
 
@@ -191,19 +210,22 @@ test("my local rates use two currencies", async (t) => {
 });
 ```
 
-The default listener binds to an available port on 127.0.0.1. The returned URL includes `/api/v1`. Use fresh fixtures for each test. Inspect `mock.state`, `mock.fixtures`, and `mock.requests` in assertions. Extra `seed` records can append projects, clients, tags, tasks, entries or custom fields.
+The listener binds a free port on 127.0.0.1, and the URL includes `/api/v1`. Use fresh fixtures for each test. Assert on `mock.state`, `mock.fixtures` and `mock.requests`. Extra `seed` records add projects, clients, tags, tasks, entries or custom fields.
 
-Seeded dates, such as an approval's `status.updatedAt`, are relative to the UTC day of `now`. `seedWorkspace` and `createClockifyEmulator` pin `now` to `2026-12-16T12:00:00Z` by default, but `createMockClockifyServer({ roleProfile })` without `roleProfile.now` reads the wall clock at seed time, so its dates move at UTC midnight. A test that asserts dates passes `now`, for example `roleProfile: { matrix, role: "owner", now: "2026-12-16T12:00:00Z" }`.
+Seeded dates are relative to the UTC day of `now`. `seedWorkspace` and `createClockifyEmulator` pin `now` to `2026-12-16T12:00:00Z`. `createMockClockifyServer({ roleProfile })` without `roleProfile.now` reads the wall clock. A test that asserts dates passes `now`, for example `roleProfile: { matrix, role: "owner", now: "2026-12-16T12:00:00Z" }`.
 
 ## Choose fixtures
 
-Select one of `owner`, `team_manager`, `project_manager` or `member`. The historical role matrix defaults to profile `a`. Combine `dst`, `approved`, `locked`, `multiple-currencies`, `archived` and `required-custom-fields` with the `scenarios` array. Combinations are synthetic test data. A mock response is insufficient evidence for a permission on a real account.
+- Roles: `owner`, `team_manager`, `project_manager` or `member`. The role matrix defaults to profile `a`.
+- `scenarios`: `dst`, `approved`, `locked`, `multiple-currencies`, `archived`, `required-custom-fields`. Combinations are synthetic. A mock reply is no permission evidence for a real account.
+- `multiple-currencies` has two one-hour billable entries on 2026-12-14 UTC: USD 10,000 and EUR 7,500 in minor units in summary and detailed reports. For weekly reports and server time zone or rounding behavior, use replay. See the [reports example](https://github.com/apet97/clockify-ts-sdk/blob/main/examples/report-query.mjs).
+- `locked` with a `lockSchedule` of `fixed`, `weekly`, `monthly`, `older-than-months`, `older-than-weeks` or `older-than-days` tests one-minute boundaries. Use the returned cutoff. The observed offset stays across daylight-saving changes.
+- `reportRounding` of `nearest-15`, `nearest-10`, `up-15` or `down-15`, with `rounding: true` in a summary or detailed request.
+- `required-custom-fields` with `customFieldType`: `TXT` (default), `NUMBER`, `LINK`, `DROPDOWN_SINGLE`, `DROPDOWN_MULTIPLE` or `CHECKBOX`. The sample entry of the caller has a synthetic value, and a checkbox can be false. The dropdowns use the first choice or both. No link is opened.
 
-The `multiple-currencies` fixture includes two one-hour billable entries on 2026-12-14 UTC. Summary and detailed reports expose USD 10,000 and EUR 7,500 in minor units. Use cassette replay for weekly reports and server-specific time zone or rounding behavior. See the [reports example](https://github.com/apet97/clockify-ts-sdk/blob/main/examples/report-query.mjs).
+The seeder accepts plain IDs and the checked workspace and user IDs of the SDK [domain module](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/domain.md). TypeScript catches an ID of the wrong kind. The testkit also works without the SDK.
 
-The seeder accepts plain IDs and preserves checked workspace and user IDs from the SDK's [domain module](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/domain.md). TypeScript catches a supplied ID of the wrong kind. The testkit remains usable without the SDK.
-
-For field checks use `seedWorkspace({ role: "member", scenarios: ["required-custom-fields"], customFieldType: "NUMBER" })`. The standalone scenario supports `TXT` (default), `NUMBER`, `LINK`, `DROPDOWN_SINGLE`, `DROPDOWN_MULTIPLE` and `CHECKBOX`. The caller’s sample entry contains a synthetic value. A supplied checkbox can be false. The two dropdown controls use the first choice and both choices in configured order. No link is opened. See the [field scenarios](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md) for supported requests and the mock-only response for unmeasured variants.
+The owner report fixture covers 36 recorded USD results of summary, detailed and weekly reports, with two pairs of billable and nonbillable entries and the measured limits of `HIDE_AMOUNT`.
 
 ## Capture and replay
 
@@ -223,10 +245,4 @@ console.log((await replay.fetch(url)).status);
 replay.assertDone();
 ```
 
-Recording requires an explicit transport. It projects JSON to selected fields, removes headers, replaces entity IDs and masks ordinary free text. Review any capture before sharing it. Supply the synthetic IDs and projected request data when replaying. Requests must arrive in order and match the recorded method, path, query and body. Replay never calls a network transport.
-
-For one-minute boundary checks, combine `scenarios: ["locked"]` with a `lockSchedule` of `fixed`, `weekly`, `monthly`, `older-than-months`, `older-than-weeks` or `older-than-days`. Use the returned cutoff instant. The fixtures preserve the observed offset even across daylight-saving changes. For summary and detailed reports, select a `reportRounding` of `nearest-15`, `nearest-10`, `up-15` or `down-15` and request `rounding: true`.
-
-The [owner report fixture](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md) covers 36 recorded USD results across summary, detailed and weekly reports. It includes two pairs of billable and nonbillable entries and the measured limits of `HIDE_AMOUNT`.
-
-The root module includes `/addon`, `/emulator`, `/scenarios`, `/server` and `/cassettes`. See the [guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md) for coverage and limitations.
+Recording needs an explicit transport. It keeps selected JSON fields, removes headers, replaces entity IDs and masks free text. Review a capture before you share it. For replay, supply the synthetic IDs and projected data. Requests must arrive in order and match method, path, query and body. Replay calls no network.

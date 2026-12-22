@@ -379,6 +379,59 @@ test("an owner's write with an empty body answers the measured refusal, other ro
     assert.deepEqual(await json(submit(member, "/user-groups", {}), 400), { code: 501, message: "User group name is required" });
 });
 
+test("an empty and a blank text get an answer that Clockify gave to the same request", async () => {
+    const recorded = file => JSON.parse(readFileSync(new URL(`../../spec/evidence/recordings/${file}.json`, import.meta.url), "utf8")).rows;
+    const e = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false }), everybody = { ids: [], contains: "CONTAINS", status: "ALL" };
+    const field = { type: "TXT", onlyAdminCanEdit: false, required: false, status: "VISIBLE", entityType: "TIMEENTRY" };
+    const holiday = { datePeriod: { startDate: "2027-01-04", endDate: "2027-01-04" }, everyoneIncludingNew: true, occursAnnually: false };
+    const policy = { allowHalfDay: false, allowNegativeBalance: true, approve: { requiresApproval: true, specificMembers: false, teamManagers: false, userIds: [] },
+        archived: false, everyoneIncludingNew: true, timeUnit: "DAYS", users: everybody, userGroups: everybody };
+    const make = async (route, body) => {
+        const response = await submit(e, route, body);
+        assert.ok(response.ok, route);
+        return route + "/" + (await response.json()).id;
+    };
+    const project = await make("/projects", { name: "zz-project" }), template = await make("/projects", { name: "zz-template" });
+    assert.equal((await submit(e, template + "/template", { isTemplate: true }, "PATCH")).status, 200);
+    const invoice = { clientId: (await make("/clients", { name: "zz-client" })).split("/").at(-1), number: "zz-1", currency: "USD",
+        issuedDate: "2027-01-01T00:00:00Z", dueDate: "2027-01-31T00:00:00Z" };
+    const text = { project: "Project name is required", task: "Task name has to be between 1 and 1000 characters long", field: "Name can't be empty",
+        holiday: "must not be blank", policy: "Name is required", currency: "Currency is required" };
+
+    const rows = recorded("live-empty-names").filter(({ status }) => status === 400), seen = new Set();
+    for (const [name, method, route, body, message, at = "name"] of [
+        ["project.create", "POST", "/projects", {}, text.project],
+        ["project.update", "PUT", project, {}, text.project],
+        ["from-template.create", "POST", "/projects/from-template", { templateProjectId: template.split("/").at(-1) }, text.project],
+        ["task.create", "POST", project + "/tasks", {}, text.task],
+        ["task.update", "PUT", await make(project + "/tasks", { name: "zz-task" }), {}, text.task],
+        ["field.create", "POST", "/custom-fields", field, text.field],
+        ["field.update", "PUT", await make("/custom-fields", { ...field, name: "zz-field" }), field, text.field],
+        ["holiday.create", "POST", "/holidays", holiday, text.holiday],
+        ["holiday.update", "PUT", await make("/holidays", { ...holiday, name: "zz-day" }), holiday, text.holiday],
+        ["policy.create", "POST", "/time-off/policies", policy, text.policy],
+        ["policy.update", "PUT", await make("/time-off/policies", { ...policy, name: "zz-leave" }), policy, text.policy],
+        ["invoice.currency", "POST", "/invoices", invoice, text.currency, "currency"],
+    ]) for (const [form, value] of [["empty", ""], ["blank", "  "]]) {
+        const label = `${name}.${form}`, answers = rows.filter(row => row.case === label && row.request.body[at] === value).map(({ response }) => response);
+        // Clockify can give two texts to the same request, so the twin's answer is one of those that are recorded for it.
+        assert.ok(answers.some(answer => answer.code === 501 && answer.message === message), label);
+        assert.deepEqual(await json(submit(e, route, { ...body, [at]: value }, method), 400), { code: 501, message }, label);
+        seen.add(label);
+    }
+    assert.deepEqual([...new Set(rows.map(row => row.case))].filter(name => !seen.has(name)), [], "each recorded case is asked");
+
+    const numbers = recorded("input-limits-repeats").filter(row => row.request.body?.number === "").map(({ response }) => response);
+    assert.equal(new Set(numbers.map(({ message }) => message)).size, 2);
+    const answer = await json(submit(e, "/invoices", { ...invoice, number: "" }), 400);
+    assert.ok(numbers.some(({ code, message }) => code === answer.code && message === answer.message));
+    // A short text breaks one rule only (input-limits.json row 35).
+    assert.deepEqual(await json(submit(e, "/projects", { name: "z" }), 400), { code: 501, message: "Project name has to be between 2 and 250 characters long" });
+    // No recording has the update of an invoice with such a currency.
+    const existing = await make("/invoices", invoice);
+    for (const currency of ["", "  "]) assert.equal((await json(submit(e, existing, { ...invoice, currency }, "PUT"), 501)).parameter, "body.currency");
+});
+
 test("an owner's write past a measured input limit or with a taken name answers as Clockify did", async () => {
     const e = createClockifyEmulator({ rateLimit: false });
     const project = e.fixtures.projects.public.id;
@@ -540,6 +593,25 @@ test("an unmeasured date or collapsed interval leaves entries and running timers
     const stopped = await json(submit(e, user, { end: "2026-12-01T10:01:00.665Z" }, "PATCH"), 200);
     assert.equal(stopped.timeInterval.end, minute.end);
     assert.equal(stopped.timeInterval.duration, "PT1M");
+});
+
+test("no recording gives an entry two times of one second with a part of it, so every write of them is unknown", async () => {
+    const [whole, early, late] = ["", ".100", ".900"].map(part => "2026-12-01T10:00:00" + part + "Z");
+    for (const decisions of ["recorded", "model"]) {
+        const e = createClockifyEmulator({ role: "member", decisions });
+        const { id } = await json(submit(e, "/time-entries", minute), 201);
+        const before = structuredClone(e.state.entries);
+        // In the second and the fourth pair the end comes first, but no longer without the parts.
+        for (const [start, end] of [[early, late], [late, early], [whole, late], [late, whole]]) {
+            const body = { ...minute, billable: false, start, end };
+            for (const [path, sent, method] of [["/time-entries", body], ["/time-entries/" + id, body, "PUT"], ["/user/" + e.userId + "/time-entries", [{ ...body, id }], "PUT"]]) {
+                const reply = await submit(e, path, sent, method);
+                assert.equal(reply.status, 501, [decisions, path, start, end].join(" "));
+                assert.match((await reply.json()).message, /two times of one second/);
+            }
+        }
+        assert.deepEqual(e.state.entries, before);
+    }
 });
 
 test("a required custom value blocks completion, leaves the running entry intact and accepts explicit false", async () => {

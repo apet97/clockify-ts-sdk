@@ -67,10 +67,10 @@ A request type with body fields also accepts them nested: the path and query fie
 - `projectId` (`string`, required)
 - `archived` (`boolean`, optional) — Indicates whether project is archived or not.
 - `billable` (`boolean`, optional) — Indicates whether project is billable or not.
-- `clientId` (`string`, optional)
+- `clientId` (`string | null`, optional) — Represents client identifier across the system. null removes the client from the project.
 - `color` (`string`, optional) — Color value in standard RGB hexadecimal format.
-- `costRate` (`ClockifyApi.RateRequest`, optional)
-- `hourlyRate` (`ClockifyApi.RateRequest`, optional)
+- `costRate` (`ClockifyApi.RateRequest | null`, optional)
+- `hourlyRate` (`ClockifyApi.RateRequest | null`, optional)
 - `isPublic` (`boolean`, optional) — Indicates whether project is public or not.
 - `name` (`string`, optional) — Represents a project name.
 - `note` (`string`, optional) — Represents project note.
@@ -117,7 +117,7 @@ A request type with body fields also accepts them nested: the path and query fie
 
 - `workspaceId` (`string`, required)
 - `projectId` (`string`, required)
-- `isTemplate` (`boolean`, required) — Indicates whether project is a template or not.
+- `isTemplate` (`boolean | null`, required) — Indicates whether project is a template or not.
 
 ## `updateUserCostRate`
 

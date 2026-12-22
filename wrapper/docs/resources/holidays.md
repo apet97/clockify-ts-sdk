@@ -18,7 +18,7 @@ A request type with body fields also accepts them nested: the path and query fie
 `CreateHolidayRequest`:
 
 - `workspaceId` (`string`, required)
-- `automaticTimeEntryCreation` (`ClockifyApi.AutomaticTimeEntryCreationRequest`, optional)
+- `automaticTimeEntryCreation` (`ClockifyApi.AutomaticTimeEntryCreationRequest | null`, optional)
 - `color` (`string`, optional) — Color value in standard RGB hexadecimal format.
 - `datePeriod` (`ClockifyApi.DatePeriodRequest`, required)
 - `everyoneIncludingNew` (`boolean`, optional) — Indicates whether the holiday is shown to new users.
@@ -33,7 +33,7 @@ A request type with body fields also accepts them nested: the path and query fie
 
 - `workspaceId` (`string`, required)
 - `holidayId` (`string`, required)
-- `automaticTimeEntryCreation` (`ClockifyApi.AutomaticTimeEntryCreationRequest`, optional)
+- `automaticTimeEntryCreation` (`ClockifyApi.AutomaticTimeEntryCreationRequest | null`, optional)
 - `color` (`string`, optional) — Color value in standard RGB hexadecimal format.
 - `datePeriod` (`ClockifyApi.DatePeriodRequest`, required)
 - `everyoneIncludingNew` (`boolean`, optional) — Indicates whether the holiday is shown to new users.

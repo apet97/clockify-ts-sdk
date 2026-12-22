@@ -116,7 +116,7 @@ export function twinTable(recordings, samples = []) {
 // The twin answers a write whose well-formed path ID names no record it holds the way Clockify answered the missing-id
 // probe (testkit/emulator.mjs): per operation, path parameter and role key, the status and code every send got and the
 // first message seen, with the probe's ID in the message replaced by {id}. A role whose sends disagreed is left out.
-// Only tuning-split files feed it (scripts/twin/split.mjs), so twin:measured's held-out sessions stay unseen.
+// Only tuning-split files feed it (scripts/twin/split.mjs), so this table has not seen a held-out session.
 export function missingIdTable(files) {
     const sent = new Map();
     for (const data of files.filter(([file]) => splitOf(file) === "tuning").map(([, data]) => data)) {

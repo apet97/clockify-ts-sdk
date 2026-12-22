@@ -13,6 +13,7 @@ import { checkEntity, identifier } from "./capability-entity.js";
 import type { UnbrandedNumber, UnbrandedString } from "./domain-brand.js";
 import type { IdInput } from "./domain-ids.js";
 import type { MinorUnits } from "./domain-money.js";
+import { formBesideNull } from "./form-beside-null.js";
 import { explicitInstant } from "./intent-time.js";
 import { isRecord } from "./is-record.js";
 import { snapshotJson } from "./plan-digest.js";
@@ -45,7 +46,8 @@ interface BodyFields extends PathFields {
     customFields: PlanBody<NonNullable<TimeEntryUpdateBody["customFields"]>[number]>[];
 }
 
-type PlanBody<B> = { [K in keyof B]: K extends keyof BodyFields ? BodyFields[K] : B[K] };
+/** The body of a change, with the domain types of its fields. A field that Clockify accepts as null keeps the null. */
+type PlanBody<B> = { [K in keyof B]: K extends keyof BodyFields ? BodyFields[K] | Extract<B[K], null> : B[K] };
 
 interface Resources {
     timeEntries: {
@@ -86,7 +88,8 @@ const resources = {
     tasks: { read: "tasks.get", id: "taskId", update: taskUpdate },
 } as const;
 
-function checkFields(value: unknown, schema: OperationSchema, label: string): void {
+function checkFields(value: unknown, field: OperationSchema, label: string): void {
+    const schema = formBesideNull(field);
     if (schema.format === "date-time" && typeof value === "string") explicitInstant(value);
     if (schema.type === "integer" && !Number.isSafeInteger(value)) throw new TypeError(`Expected a safe integer in ${label}.`);
     if (Array.isArray(value) && schema.items) {
@@ -95,7 +98,8 @@ function checkFields(value: unknown, schema: OperationSchema, label: string): vo
         for (const [key, item] of Object.entries(value)) {
             if (!Object.hasOwn(schema.properties, key)) throw new TypeError(`Unknown plan field ${label}.${key}.`);
             if (key === "name" && typeof item === "string" && !item.trim()) throw new TypeError("A name cannot be blank.");
-            if ((key === "id" || key.endsWith("Id")) && (item !== "" || label === "path")) identifier(item, key);
+            // checkInput says which of these fields can be null.
+            if ((key === "id" || key.endsWith("Id")) && ((item !== "" && item !== null) || label === "path")) identifier(item, key);
             if (key.endsWith("Ids") && Array.isArray(item)) for (const id of item) identifier(id, key);
             checkFields(item, schema.properties[key]!, label + "." + key);
         }

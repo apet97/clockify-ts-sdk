@@ -1,3 +1,4 @@
+import { isTime } from "./emulator-assignments.mjs";
 import { REDELIVERY } from "./emulator-behavior.generated.mjs";
 import { outside, unaccepted as unacceptedKey } from "./emulator-values.mjs";
 import { assertNever } from "./entry-shapes.mjs";
@@ -58,12 +59,6 @@ async function replyText(response) {
     }
 }
 
-function exactUtcInstant(value) {
-    if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return false;
-    const time = Date.parse(value);
-    return Number.isFinite(time) && new Date(time).toISOString() === value.replace(/(\d\d:\d\d:\d\d)Z$/, "$1.000Z");
-}
-
 /** Whether the twin can list this type. The recorded list of add-on webhooks is cut: it counts 64 and shows none (live-webhooks.json row 34). */
 const listedType = ({ type }) => type === undefined || listedHookTypes.includes(type) ||
     no("The list of webhooks is recorded whole only for the types " + listedHookTypes.join(" and ") + ", or without a type.", "query.type");
@@ -94,8 +89,8 @@ export function modeledWebhookInput(verb, { query = {}, body }) {
             return no("The sortByNewest flag is recorded only as absent, true or false.", "body.sortByNewest");
         }
         for (const key of ["from", "to"]) {
-            if (body[key] !== undefined && !exactUtcInstant(body[key])) {
-                return no("The " + key + " time is recorded only as a UTC date-time, to the second or the millisecond.", "body." + key);
+            if (body[key] !== undefined && !isTime(body[key])) {
+                return no("The " + key + " time is recorded only with seconds and with Z or an offset.", "body." + key);
             }
         }
         return true;
