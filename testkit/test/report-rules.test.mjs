@@ -352,6 +352,17 @@ test("a group of a summary names no project, client or task that its latest entr
         { ...none, children: [none] }]);
 });
 
+test("the name of the group without a client is inferred when its latest entry has a project", async () => {
+    const earlier = { start: "2026-12-01T08:00:00Z", end: "2026-12-01T09:00:00Z", duration: "PT1H", timeZone: "UTC" };
+    const withProject = entry(), without = (changes) => entry({ id: hex(17), projectId: null, ...changes }), later = { ...earlier, start: "2026-12-02T08:00:00Z", end: "2026-12-02T09:00:00Z" };
+    for (const [entries, names, evidence] of [[[withProject], ["CLIENT"], "inferred"], [[withProject, without({ timeInterval: earlier })], ["CLIENT", "PROJECT"], "inferred"], [[withProject], ["PROJECT"], null],
+        [[withProject, without({ timeInterval: later })], ["CLIENT"], null]]) {
+        const caller = twin({ entries }), body = JSON.stringify({ ...week, summaryFilter: { groups: names } });
+        const response = await caller.fetch("/workspaces/" + caller.workspaceId + "/reports/summary", { method: "POST", body });
+        assert.deepEqual([response.status, response.headers.get("X-Clockify-Emulator-Evidence")], [200, evidence], names + ", " + entries.length);
+    }
+});
+
 test("an empty list of amounts shows no amounts, as HIDE_AMOUNT does", async () => {
     // live-null-fields.json rows 153, 185 and 218.
     const caller = twin({ entries: [entry()] }), none = { totalBillableTime: 0, amounts: [], totalAmount: 0, totalAmountByCurrency: {} };

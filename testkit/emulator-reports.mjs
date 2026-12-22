@@ -206,7 +206,11 @@ function groupLevel(rows, kinds, request, ctx, parents, counts, depth = 0) {
         const group = groupKinds[kind](row, { ...request, inClient: "CLIENT" in parents }, ctx);
         if (typeof group === "string") return group;
         const id = JSON.stringify(group.key);
-        if (!groups.has(id)) groups.set(id, { ...group, rows: [] });
+        if (!groups.has(id)) {
+            groups.set(id, { ...group, rows: [] });
+            // The latest entry of the one recorded group without a client has no project (live-settings-no-project.json row 41). With a project, the name is inferred.
+            if (kind === "CLIENT" && row.project && !row.client) request.headers["X-Clockify-Emulator-Evidence"] = "inferred";
+        }
         groups.get(id).rows.push(row);
     }
     const list = [...groups.values()].map((group) => ({ ...group, ...groupAmounts(group.rows, request) }));
@@ -229,7 +233,7 @@ function groupLevel(rows, kinds, request, ctx, parents, counts, depth = 0) {
     return result;
 }
 
-function summaryReport(body, ctx) {
+function summaryReport(body, headers, ctx) {
     const request = readRequest(body, ctx);
     if (typeof request === "string") return request;
     const { groups, sortColumn = "GROUP", summaryChartType, ...extra } = body.summaryFilter;
@@ -240,7 +244,7 @@ function summaryReport(body, ctx) {
     const rows = reportRows(body, request, ctx, request.hidden ? [] : ratesShown(request));
     if (typeof rows === "string") return rows;
     if (!rows.length) return { totals: [], donutChart: [], groupTotals: {}, groupOne: [] };
-    const counts = [], groupOne = groupLevel(rows, groups, { ...request, sortColumn }, ctx, {}, counts);
+    const counts = [], groupOne = groupLevel(rows, groups, { ...request, sortColumn, headers }, ctx, {}, counts);
     if (typeof groupOne === "string") return groupOne;
     const names = ["groupOneTotalCount", "groupTwoTotalCount", "groupThreeTotalCount"];
     return { totals: [reportTotals(rows, request)], donutChart: [], groupTotals: Object.fromEntries(counts.map((count, index) => [names[index], count])), groupOne };
@@ -557,7 +561,7 @@ export function report({ kind, query, body, page, headers }, ctx) {
     if (late) return refused(...late);
     switch (kind) {
         case "detailed": return detailedReport(body, page, headers, ctx);
-        case "summary": return summaryReport(body, ctx);
+        case "summary": return summaryReport(body, headers, ctx);
         case "weekly": return weeklyReport(body, ctx);
         case "attendance": return attendanceReport(body, page, ctx);
         default: return expenseReport(body, page, ctx);
