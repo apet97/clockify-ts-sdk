@@ -3,6 +3,9 @@ export const text = value => typeof value === "string" && value.trim() !== "";
 export const instant = value => typeof value === "string" && Number.isFinite(Date.parse(value));
 export const plain = value => value !== null && typeof value === "object" && !Array.isArray(value);
 export const find = (rows, id) => rows?.find(row => row.id === id);
+/** Whether another record has the name. Clockify compares the whole name in the same letter case (input-limits.json). */
+export const nameTaken = (rows, name, current) =>
+    typeof name === "string" && Boolean(rows?.some(row => row.id !== current?.id && row.name === name));
 /** The project of each tuple of a list of new templates, or undefined when a template has no tuple or one names no project. */
 export const templateProjects = (templates, projects) => {
     if (!Array.isArray(templates) || !templates.every(item => Array.isArray(item?.projectsAndTasks) && item.projectsAndTasks.length)) return undefined;

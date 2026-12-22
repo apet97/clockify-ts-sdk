@@ -7,7 +7,7 @@ import { expenseForm } from "./emulator-expenses.mjs";
 import { fieldAnswer } from "./emulator-fields.mjs";
 import { entityAnswer, seesProject } from "./emulator-entities.mjs";
 import { moneyDecision } from "./emulator-finance.mjs";
-import { limitForEveryRole, storedInput, takenNameRefusal } from "./emulator-input-limits.mjs";
+import { limitForEveryRole, storedInput } from "./emulator-input-limits.mjs";
 import { activeMembership, assertNever, projectColor } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
 import { bodyRefusal, planFeatures, planRefusal, refuseUnavailableSettings } from "./emulator-plans.mjs";
@@ -17,10 +17,10 @@ import { modelDecision, settledDecision, stateFacts } from "./emulator-outcomes.
 import { answersPeople, peopleAnswer, timeOffIsOff } from "./emulator-people.mjs";
 import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
-import { assigneeRefusal, ownProjectAnswer } from "./emulator-projects.mjs";
+import { assigneeRefusal, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
 import { administers, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
-import { explained } from "./emulator-values.mjs";
+import { explained, find, nameTaken } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
@@ -168,11 +168,11 @@ const notInSet = (field, values, empty) => `You entered invalid value for field:
     `Make sure that every value representing: [${field}] must be from the following set: ${values.join(", ")}.`;
 const taskStates = ["ACTIVE", "DONE", "ALL"], projectColumns = ["ID", "NAME", "CLIENT_NAME", "DURATION", "BUDGET", "PROGRESS"];
 const named = value => typeof value === "string" && value !== "";
-const sameName = (rows, name, self, keep = () => true) => rows.some(row => row.id !== self && row.name === name && keep(row));
 // Templates are refused alike for every role (spec/evidence/recordings/write-errors-*.json rows 76 to 81, repeats-*-misc.json,
 // omissions-gap2-*.json, effects-w-e1.json row 173, probe-project-lists.json rows 73 to 75). A missing template also answered "Template doesn't belong to Workspace".
 function templateRefusal(verb, body, templates, id, userId) {
-    const taken = name => templates?.some(row => row.userId === userId && row.name === name) ? refused(`Template with name '${name}' already exists`) : undefined;
+    const own = templates?.filter(row => row.userId === userId);
+    const taken = name => nameTaken(own, name) ? refused(`Template with name '${name}' already exists`) : undefined;
     if (verb === "createMany" && Array.isArray(body)) {
         if (!body.length) return refused("Request body is incorrect");
         const missing = [body.some(item => !named(item?.name)) && "Name is required",
@@ -192,7 +192,8 @@ function templateRefusal(verb, body, templates, id, userId) {
 // The other project writes, measured with each role's API key (write-errors-*.json rows 23 to 27 and 37 to 49). A copy checks its body
 // before the role.
 const projectWrites = ["updateEstimate", "setMembers", "updateMemberships", "updateTemplate"];
-function projectRefusal(verb, input, { projects, users, groups }, id, elevated) {
+function projectRefusal(verb, input, seed, id, elevated) {
+    const { projects, users, groups } = seed;
     if (verb !== "createFromTemplate") {
         if (!projectWrites.includes(verb)) return undefined;
         if (!projects.some(row => row.id === id)) return elevated ? refused("Project doesn't belong to Workspace") :
@@ -213,9 +214,8 @@ function projectRefusal(verb, input, { projects, users, groups }, id, elevated) 
     if (!input || (template && !elevated)) return undefined;
     if (!template) return elevated ? refused("Project doesn't belong to Workspace") : denied();
     if (template.template !== true) return json(403, { code: 403, message: "You don't have permission to perform this action." }, {}, "observed");
-    // Only a copy without a client was measured (probe-project-records.json, rows 27, 29 and 30).
-    return !named(input.clientId) && sameName(projects, input.name, undefined, row => !named(row.clientId)) ?
-        refused(`${input.name} project for client  already exists.`) : undefined;
+    const conflict = recordConflict("projects.createFromTemplate", {}, input, seed);
+    return conflict && refused(conflict);
 }
 function writeRefusal(route, body, seed, role, { settings, userId }) {
     const elevated = role === "owner" || role === "admin";
@@ -223,7 +223,7 @@ function writeRefusal(route, body, seed, role, { settings, userId }) {
     const [table, verb] = route.action.split(".");
     const { params } = route;
     const input = body && typeof body === "object" && !Array.isArray(body) ? body : undefined;
-    const find = (rows, id) => rows.find(row => row.id === id);
+    const conflict = () => { const message = recordConflict(route.action, params, input, seed); return message && refused(message); };
     if (table === "projects" && ["create", "update", "delete"].includes(verb)) {
         const record = params.projectId === undefined ? undefined : find(seed.projects, params.projectId);
         if (verb === "create" && input && !named(input.name)) return first(refused("Project name is required"));
@@ -231,18 +231,9 @@ function writeRefusal(route, body, seed, role, { settings, userId }) {
         if (verb !== "create" && !record) return refused("Project doesn't belong to Workspace");
         if (verb === "delete") return record.archived === true ? undefined : refused("Cannot delete an active project");
         if (!input) return undefined;
-        if (named(input.clientId)) {
-            const client = find(seed.clients, input.clientId);
-            if (!client) return refused("Client doesn't belong to Workspace");
-            if (client.archived === true) return verb === "create" ? refused("You can not create entities for archived client.") :
-                Object.assign(refused("Can't set archived client."), { [storedRate]: input.hourlyRate });
-        }
-        // Only a project without a client was measured.
-        if (named(input.name) && !named(input.clientId) && !named(record?.clientId) &&
-            sameName(seed.projects, input.name, params.projectId, row => !named(row.clientId))) {
-            return refused(`${input.name} project for client  already exists.`);
-        }
-        return undefined;
+        const refusal = conflict();
+        return refusal && verb === "update" && find(seed.clients, input.clientId)?.archived === true ?
+            Object.assign(refusal, { [storedRate]: input.hourlyRate }) : refusal;
     }
     if (table === "projects") return projectRefusal(verb, input, seed, params.projectId, elevated);
     if (table === "tasks" && verb === "create" && input && named(input.status) && !taskStates.includes(input.status) && elevated) {
@@ -264,8 +255,7 @@ function writeRefusal(route, body, seed, role, { settings, userId }) {
         }
         // A taken name is refused after the role: only a caller who may write tasks in this project sees it.
         const writes = elevated || (settings.onlyAdminsCreateTask === false && !tasksReserved(settings) && seesProject(project, seed, userId));
-        if (writes && input && named(input.name) && sameName(tasks, input.name, params.taskId)) return refused(`Task with name '${input.name}' already exists`);
-        return undefined;
+        return writes && input ? conflict() : undefined;
     }
     if (table === "templateDeprecated") return templateRefusal(verb, body, seed.templates, params.templateId, userId);
     return undefined;
@@ -897,9 +887,6 @@ export function createClockifyEmulator(options = {}, addon) {
         if (answer) prediction = { status: "supported", http: answer.status, source: answer.source, entity: prediction.entity };
         const gated = (prediction.http === null || prediction.http < 400) && planReply(bodyRefusal(route.action, method, request.body), prediction);
         if (gated) return gated;
-        // A taken name is measured with the owner's and the admin's key; a recorded refusal of the request still comes first.
-        const taken = (prediction.http === null || prediction.http < 400) && (owner || role === "admin") && takenNameRefusal(route.action, request.body, state, route.params);
-        if (taken) return rule(json(taken.status, taken.body, {}, "observed"));
         const refusedBySetting = !self && settingRefusal(route, request.body, settings,
             { role, userId, workspaceName: workspace.name, seed, now: clock.now() });
         if (refusedBySetting) return measured(refusedBySetting);

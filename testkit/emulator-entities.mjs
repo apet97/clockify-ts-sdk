@@ -5,7 +5,7 @@
 // open the team page (capabilities-sweep-member-team-off-*.json).
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
 import { administers, holdsRole } from "./emulator-controls.mjs";
-import { find, outside, plain, unseen } from "./emulator-values.mjs";
+import { find, nameTaken, outside, plain, unseen } from "./emulator-values.mjs";
 
 const flag = "java.lang.Boolean";
 // `successes` names the row of each operation's first recorded success in `recording`. The request log cites it. `filters` names the
@@ -217,7 +217,7 @@ export function entityAnswer({ action, params }, { query, body }, ctx, recorded)
     }
     const name = body.name.trim();
     // A group is refused its own name too.
-    if (seed[table].some(row => (row !== record || table === "groups") && row.name === name)) return refused(`${label} with name '${name}' already exists`);
+    if (nameTaken(seed[table], name, table === "groups" ? undefined : record)) return refused(`${label} with name '${name}' already exists`);
     return success;
 }
 
