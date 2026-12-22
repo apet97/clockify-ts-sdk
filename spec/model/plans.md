@@ -154,14 +154,14 @@ The [free trial](https://clockify.me/learn/resources/discovering-clockifys-extra
 | `timeOffPolicies.list` | STANDARD | `time-off` | — | — |
 | `timeOffPolicies.update` | STANDARD | `time-off` | — | — |
 | `timeOffPolicies.updateStatus` | STANDARD | `time-off` | — | — |
-| `userGroups.addMembers` | BASIC | `user-groups` | — | — |
-| `userGroups.create` | BASIC | `user-groups` | — | — |
-| `userGroups.delete` | BASIC | `user-groups` | — | — |
-| `userGroups.list` | BASIC | `user-groups` | — | — |
-| `userGroups.removeMember` | BASIC | `user-groups` | — | — |
-| `userGroups.update` | BASIC | `user-groups` | — | — |
+| `userGroups.addMembers` | FREE | `team` | — | — |
+| `userGroups.create` | FREE | `team` | — | — |
+| `userGroups.delete` | FREE | `team` | — | — |
+| `userGroups.list` | FREE | `team` | — | — |
+| `userGroups.removeMember` | FREE | `team` | — | — |
+| `userGroups.update` | FREE | `team` | — | — |
 | `users.filterWorkspaceUsers` | FREE | `team` | `userGroups = true` → BASIC (`user-groups`) | — |
-| `users.findUserTeamManagers` | STANDARD | `team-managers` | — | — |
+| `users.findUserTeamManagers` | FREE | `team` | — | — |
 | `users.getCurrentUser` | FREE | `team` | — | — |
 | `users.giveRole` | FREE | `team` | `assignedRole = PROJECT_MANAGER` → BASIC (`project-managers`)<br>`assignedRole = TEAM_MANAGER` → STANDARD (`team-managers`) | The assigned role is independent of the caller. WORKSPACE_ADMIN is available on Free. |
 | `users.list` | FREE | `team` | — | — |
@@ -490,6 +490,19 @@ What Clockify answers when a feature is unavailable. onPlan: recorded on the FRE
 | `tasks.updateCostRate` | — | `task-rates` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/17 |
 | `projects.updateEstimate` | — | `time-estimates` | 403 `{"code":403,"message":"You don't have permission to perform this action."}` | spec/evidence/plan-free-20261222.json#/rows/18 |
 | `projects.updateTemplate` | — | `project-templates` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/21 |
+| `invoices.create` | — | `invoicing` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/25 |
+| `invoices.get` | — | `invoicing` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/26 |
+| `invoiceSettings.get` | — | `invoicing` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/27 |
+| `timeEntries.markInvoiced` | — | `invoicing` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/28 |
+| `timeOffPolicies.create` | — | `time-off` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/29 |
+| `timeOff.list` | — | `time-off` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/30 |
+| `balances.getForUser` | — | `time-off` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/31 |
+| `holidays.create` | — | `time-off` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/32 |
+| `expenses.create` | — | `expenses` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/34 |
+| `expenseCategories.create` | — | `expenses` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/35 |
+| `customFields.createForWorkspace` | — | `custom-fields` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/36 |
+| `customFields.listForProject` | — | `custom-fields` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/37 |
+| `scheduling.createRecurring` | — | `scheduling` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/38 |
 
 ## Owner-stated facts
 

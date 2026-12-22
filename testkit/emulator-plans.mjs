@@ -66,6 +66,12 @@ const replaced = {
     "timeEntries.update": ["entries", "timeEntryId"], "clients.update": ["clients", "clientId"],
 };
 
+// The records that a request names, for the operations that look them up before the plan gate.
+const named = {
+    "approvals.updateStatus": ({ path, state }) => [state.approvals, [path.approvalRequestId]],
+    "timeEntries.deleteMany": ({ query, state }) => [state.entries, [query["time-entry-ids"]].flat()],
+};
+
 /**
  * The plan gate that this request meets, or undefined: { requiredPlan, features, answer }. The stored record tells a
  * change from a value that an update sends back. `answer` is what Clockify answers, or undefined when no recording shows it.
@@ -81,7 +87,10 @@ export function planRefusal(action, plan, { body, query, path, state, userId, ro
         matrix().checkPlan(action, { supplied: plan, plan: normalized, features: null, settings: {} }, { body, query, path }, entity, current);
     } catch (error) {
         if (error?.name !== "PlanUnavailableError") throw error;
-        const { requiredPlan, features, answer } = error;
+        const { requiredPlan, features } = error;
+        const lookup = matrix().planLookup(action);
+        const [records, ids] = lookup ? named[action]({ path, query, state }) : [];
+        const answer = lookup && ids.some(id => !records.some(row => row.id === id)) ? { ...lookup, label: "recorded" } : error.answer;
         // The recordings are the owner's.
         return { requiredPlan, features, answer: answer && { ...answer, label: role === "owner" ? answer.label : "inferred" } };
     }

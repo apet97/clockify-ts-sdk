@@ -9,6 +9,8 @@ const plans = ["FREE", "BASIC", "STANDARD", "PRO", "ENTERPRISE"];
 
 const recorded = JSON.parse(readFileSync(new URL("../../spec/evidence/plan-free-20261222.json", import.meta.url), "utf8"));
 
+const unknown = "0".repeat(23) + "9";
+
 /** Fill the recorded request with own records of the twin that are not billable, as the drift check had them, and send it. */
 function replay(e, { method, path, request }) {
     const task = e.state.tasks[0];
@@ -16,15 +18,17 @@ function replay(e, { method, path, request }) {
     const entry = e.state.entries.find((row) => row.userId === e.userId && row.timeInterval.end);
     project.billable = entry.billable = false;
     const ids = { workspaceId: e.workspaceId, projectId: project.id, taskId: task.id, timeEntryId: entry.id, userId: e.userId };
-    const url = new URL("https://twin.test" + path.replace(/\{(\w+)\}/g, (all, name) => ids[name] ?? "0".repeat(24)));
-    for (const [key, value] of Object.entries(request.query ?? {})) for (const item of [value].flat()) url.searchParams.append(key, String(item));
+    const url = new URL("https://twin.test" + path.replace(/\{(\w+)\}/g, (all, name) => ids[name] ?? unknown));
+    for (const [key, value] of Object.entries(request.query ?? {})) for (const item of [value].flat()) url.searchParams.append(key, String(item).replace("{id}", unknown));
     const body = request.body && JSON.stringify(request.body).replaceAll("{name}", "zz-plan").replaceAll("{id}", e.userId);
-    return { response: e.fetch(url.pathname + url.search, { method, body }), projectId: project.id };
+    // The two expense writes take a multipart form.
+    const form = path.endsWith("/expenses") && body && Object.entries(JSON.parse(body)).reduce((data, [key, value]) => (data.append(key, value), data), new globalThis.FormData());
+    return { response: e.fetch(url.pathname + url.search, { method, body: form || body }), projectId: project.id };
 }
 
-for (const row of recorded.rows.filter(({ outcome }) => outcome !== "other")) {
+for (const row of recorded.rows) {
     const name = row.case + (row.when ? " " + JSON.stringify(row.when) : "");
-    test(`${recorded.context.plan} ${row.outcome === "refused" ? "answers the recorded " + row.status + " to" : "does not refuse"} ${name}`, async () => {
+    test(`${recorded.context.plan} ${row.outcome === "answered" ? "does not refuse" : "answers the recorded " + row.status + " to"} ${name}`, async () => {
         const e = createClockifyEmulator({ plan: recorded.context.plan, rateLimit: false });
         const sent = replay(e, row);
         const response = await sent.response;
@@ -34,8 +38,9 @@ for (const row of recorded.rows.filter(({ outcome }) => outcome !== "other")) {
             return;
         }
         assert.equal(response.status, row.status);
-        const body = JSON.parse(JSON.stringify(row.response).replace("project with id {id}", "project with id " + sent.projectId));
-        assert.deepEqual(await response.json(), body);
+        // The report holds the code and the message of a refusal, so a refusal without them has no body to compare.
+        const body = row.response.message && JSON.parse(JSON.stringify(row.response).replace("project with id {id}", "project with id " + sent.projectId));
+        if (body) assert.deepEqual(await response.json(), body);
         assert.equal(response.headers.get("X-Clockify-Emulator"), "observed");
         assert.equal(response.headers.get("X-Clockify-Emulator-Evidence"), "recorded");
         const paid = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false });

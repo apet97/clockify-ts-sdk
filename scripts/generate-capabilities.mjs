@@ -799,7 +799,9 @@ type Answer = { readonly status: number; readonly body: Readonly<Record<string, 
 export const PLAN_UNAVAILABLE: {
     readonly features: Readonly<Record<string, { readonly setting: string; readonly featureOff?: Answer; readonly settingOn?: Answer }>>;
     /** The Feature flags of the recorded plan, and the refusals that it gave. */
-    readonly onPlan: { readonly plan: Tier; readonly features: readonly string[]; readonly rows: readonly {
+    readonly onPlan: { readonly plan: Tier; readonly features: readonly string[]; /** Operations that look an unknown record up before the plan gate. */
+        readonly lookups: readonly { readonly action: OperationName; readonly status: number; readonly body?: Readonly<Record<string, unknown>>; readonly source: string }[];
+        readonly rows: readonly {
         readonly action: OperationName; readonly field?: keyof CapabilityEntity; readonly value?: boolean | string; readonly feature: string;
         readonly status: number; readonly body: Readonly<Record<string, unknown>>; readonly source: string;
     }[] };

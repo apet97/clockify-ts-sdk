@@ -63,7 +63,6 @@ export const UNDO = {
         ["timeOffPolicies.delete", { path: { policyId: id } }],
     ],
     "sharedReports.create": (id) => [["sharedReports.delete", { path: { sharedReportId: id } }]],
-    "userGroups.create": (id) => [["userGroups.delete", { path: { groupId: id } }]],
     "scheduling.createRecurring": (id) => [["scheduling.deleteRecurring", { path: { assignmentId: id } }]],
 };
 
@@ -85,7 +84,6 @@ const FIRST_CASES = [
     ["projects.create", (c) => ({ body: { name: c.name, isPublic: true, costRate: { amount: 100 } } }), { costRate: true }],
     ["timeEntries.create", (c) => ({ body: { ...c.entry, description: c.name, billable: true } }), { billable: true }],
     ["timeEntries.create", (c) => ({ body: { ...c.entry, description: c.name, type: "BREAK" } }), { entryType: "BREAK" }],
-    ["userGroups.list", () => ({})],
     ["approvals.list", () => ({})],
     ["invoices.list", () => ({})],
     ["timeOffPolicies.list", () => ({})],
@@ -109,7 +107,6 @@ const OWN_RECORD_CASES = [
     ["projects.updateTemplate", (c) => ({ path: { projectId: c.projectId }, body: { isTemplate: true } })],
 ];
 const OTHER_CASES = [
-    ["userGroups.create", (c) => ({ body: { name: c.name } })],
     ["timeEntries.deleteMany", (c) => ({ path: { userId: c.userId }, query: { "time-entry-ids": [NO_RECORD] } })],
     ["approvals.updateStatus", () => ({ path: { approvalRequestId: NO_RECORD }, body: { state: "APPROVED" } })],
     ["invoices.create", (c) => ({ body: { clientId: NO_RECORD, currency: "USD", number: c.name, issuedDate: FAR.start, dueDate: FAR.end } })],
@@ -120,7 +117,6 @@ const OTHER_CASES = [
     ["timeOff.list", () => ({ body: { page: 1, pageSize: 1 } })],
     ["balances.getForUser", (c) => ({ path: { userId: c.userId } })],
     ["holidays.create", (c) => ({ body: { name: c.name, datePeriod: { startDate: "2099-06-01", endDate: "2099-06-01" }, occursAnnually: false, everyoneIncludingNew: false } })],
-    ["users.findUserTeamManagers", (c) => ({ path: { userId: c.userId } })],
     ["expenses.create", (c) => ({ body: { userId: c.userId, categoryId: NO_RECORD, amount: 100, date: FAR.start, notes: c.name } })],
     ["expenseCategories.create", (c) => ({ body: { name: c.name } })],
     ["customFields.createForWorkspace", (c) => ({ body: { name: c.name, type: "TXT", entityType: "TIMEENTRY" } })],

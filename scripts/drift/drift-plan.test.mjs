@@ -179,13 +179,13 @@ test("a write that Clockify accepts after all is deleted and reported with its s
     const accepting = async (input, init) => {
         const request = new Request(input, init);
         const path = new URL(request.url).pathname;
-        if (path.endsWith("/user-groups") && request.method === "POST") return Response.json({ id: "a".repeat(24), name: "x" }, { status: 201 });
-        if (path.endsWith("/user-groups/" + "a".repeat(24))) { deleted.push(request.method); return new Response(null, { status: 204 }); }
+        if (path.endsWith("/custom-fields") && request.method === "POST") return Response.json({ id: "a".repeat(24), name: "x" }, { status: 201 });
+        if (path.endsWith("/custom-fields/" + "a".repeat(24))) { deleted.push(request.method); return new Response(null, { status: 204 }); }
         return free.fetch(request);
     };
     const deleted = [];
     const { report } = await run({ fetch: accepting });
-    assert.equal(report.planAnswers.rows.find((row) => row.action === "userGroups.create").status, 201);
+    assert.equal(report.planAnswers.rows.find((row) => row.action === "customFields.createForWorkspace").status, 201);
     assert.deepEqual(deleted, ["DELETE"]);
     assert.equal(report.cleanup.cleanedUp, true);
     assert.ok(report.planAnswers.requests <= PLAN_REQUEST_LIMIT);

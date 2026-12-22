@@ -115,7 +115,8 @@ Five operations are `unverified`. Their answers left the scope requirement open.
 - A `FREE` workspace refused with other answers (recorded 2026-12-22, `spec/evidence/plan-free-20261222.json`). Each group
   of operations has its own status, code and sentence: 400 with code 400 and
   `This feature (BILLABLE_HOURS) is not available on your current plan. …` for a new billable project, 400 with code 402
-  for shared reports, 400 with code 501 for a CSV export, 403 for project settings and rates. The sentences of the 403
+  for shared reports, 400 with code 501 for a CSV export, 403 with code 501 and `Access Denied` for
+  invoices, expenses, time off, holidays, scheduling and custom fields, 403 for project settings and rates. The 403
   answers speak of a permission, not of the plan, so read the workspace's `features` to tell the two apart.
   The [plan table](../spec/model/plans.md#recorded-on-the-free-plan) has every recorded refusal.
 - HTTP 403 can also indicate a workspace setting. Code 4030 means [Force timer](./capabilities.md#force-timer)

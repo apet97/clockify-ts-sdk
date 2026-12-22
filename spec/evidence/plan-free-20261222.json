@@ -456,6 +456,312 @@
    },
    "outcome": "refused",
    "at": "2026-12-22T02:16:07.092Z"
+  },
+  {
+   "case": "userGroups.create",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/user-groups",
+   "request": {
+    "body": {
+     "name": "{name}"
+    }
+   },
+   "status": 201,
+   "outcome": "answered",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "timeEntries.deleteMany",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+   "request": {
+    "query": {
+     "time-entry-ids": [
+      "{id}"
+     ]
+    }
+   },
+   "status": 400,
+   "response": {
+    "code": 501,
+    "message": "Time entry doesn't belong to User"
+   },
+   "outcome": "other",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "approvals.updateStatus",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+   "request": {
+    "body": {
+     "state": "APPROVED"
+    }
+   },
+   "status": 404,
+   "response": {},
+   "outcome": "other",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "invoices.create",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "body": {
+     "clientId": "{id}",
+     "currency": "USD",
+     "number": "{name}",
+     "issuedDate": "2099-06-01T00:00:00Z",
+     "dueDate": "2099-06-02T00:00:00Z"
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "invoices.get",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {},
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "invoiceSettings.get",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "request": {},
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "timeEntries.markInvoiced",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+   "request": {
+    "body": {
+     "timeEntryIds": [
+      "{id}"
+     ],
+     "invoiced": true
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "timeOffPolicies.create",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/policies",
+   "request": {
+    "body": {
+     "name": "{name}",
+     "approve": {
+      "requiresApproval": false
+     },
+     "timeUnit": "DAYS",
+     "everyoneIncludingNew": false
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "timeOff.list",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-off/requests",
+   "request": {
+    "body": {
+     "page": 1,
+     "pageSize": 1
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "balances.getForUser",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-off/balance/user/{userId}",
+   "request": {},
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "holidays.create",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "request": {
+    "body": {
+     "name": "{name}",
+     "datePeriod": {
+      "startDate": "2099-06-01",
+      "endDate": "2099-06-01"
+     },
+     "occursAnnually": false,
+     "everyoneIncludingNew": false
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "users.findUserTeamManagers",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/users/{userId}/managers",
+   "request": {},
+   "status": 200,
+   "outcome": "answered",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "expenses.create",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "body": {
+     "userId": "{id}",
+     "categoryId": "{id}",
+     "amount": 100,
+     "date": "2099-06-01T00:00:00Z",
+     "notes": "{name}"
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "expenseCategories.create",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "body": {
+     "name": "{name}"
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "customFields.createForWorkspace",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/custom-fields",
+   "request": {
+    "body": {
+     "name": "{name}",
+     "type": "TXT",
+     "entityType": "TIMEENTRY"
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "customFields.listForProject",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields",
+   "request": {},
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
+  },
+  {
+   "case": "scheduling.createRecurring",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+   "request": {
+    "body": {
+     "userId": "{id}",
+     "projectId": "{id}",
+     "start": "2099-06-01T00:00:00Z",
+     "end": "2099-06-02T00:00:00Z",
+     "hoursPerDay": 1
+    }
+   },
+   "status": 403,
+   "response": {
+    "code": 501,
+    "message": "Access Denied"
+   },
+   "outcome": "refused",
+   "at": "2026-12-22T03:17:54.686Z"
   }
  ]
 }

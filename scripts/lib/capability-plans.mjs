@@ -160,6 +160,9 @@ function compilePlanAnswers(table) {
     for (const flag of features) assert(Object.hasOwn(table.featureFlags.flags, flag), "unknown feature flag " + flag);
     return {
         plan: context.plan, features,
+        // An operation that answered for an unknown record looks the record up before the plan gate.
+        lookups: rows.flatMap(({ case: action, status, response, outcome }, index) => outcome !== "other" ? [] :
+            [{ action, status, ...(response.message && { body: response }), source: source + "#/rows/" + index }]),
         rows: rows.flatMap(({ case: action, when, status, response, outcome }, index) => {
             assert(["refused", "answered", "other"].includes(outcome), "unlabelled plan answer " + index);
             if (outcome === "other") return [];

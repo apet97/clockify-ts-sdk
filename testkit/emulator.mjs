@@ -615,12 +615,30 @@ export function createClockifyEmulator(options = {}, addon) {
         if (!self && route.params.workspaceId !== workspaceId) {
             return finish(refuse("The path names another workspace. This twin holds workspace " + workspaceId + ".", "path.workspaceId"));
         }
+        const quota = (retryAfter, kind) => json(429, quotaBody(identity.plan, credential), {
+            ...(retryAfter !== undefined && { "Retry-After": String(retryAfter) }), ...(kind && { [faultMarker]: kind }),
+        }, "synthetic");
+        /** The answer of a plan gate that the request meets. Clockify validates the body before the gate: `invalid` is that refusal. */
+        const planReply = (invalid, prediction) => {
+            const gate = planRefusal(route.action, identity.plan, { ...request, path: route.params, state, userId, role });
+            if (!gate) return;
+            const { requiredPlan, features } = gate;
+            if (environment.planGates === "abstain") return finish(unknown(route.action, unmeasured({ requiredPlan }, role)), prediction);
+            const { status, body, label, source } = invalid ?? gate.answer ?? {};
+            if (!status) {
+                return finish(refuse("The " + identity.plan + " plan has no " + features.join(" and no ") + " feature (it needs " + requiredPlan +
+                    "), and no recording shows how Clockify refuses this operation.", "plan"), prediction);
+            }
+            const headers = { ...(!invalid && { "X-Clockify-Emulator-Plan": requiredPlan }), "X-Clockify-Emulator-Evidence": label };
+            return finish(budget.allow() ? json(status, body, headers, label === "recorded" ? "observed" : "synthetic") : quota(),
+                source ? { source } : prediction);
+        };
         const contentType = incoming.get("Content-Type");
         try {
             if (route.action === "expenses.create" || route.action === "expenses.update") {
                 request.body = await expenseForm(bytes, contentType);
                 if (!request.body) {
-                    return finish(refuse("An expense write is recorded only as a multipart form with the measured text fields.", "body"));
+                    return planReply() ?? finish(refuse("An expense write is recorded only as a multipart form with the measured text fields.", "body"));
                 }
             } else if (bytes.length) {
                 if (/^multipart\//i.test(contentType)) {
@@ -636,9 +654,6 @@ export function createClockifyEmulator(options = {}, addon) {
         if (users.get(userId) !== actor || !valid(actor, assignment(userId))) {
             return finish(refuse("The roster no longer gives this caller the role that it was bound with. Bind the caller again with asUser or asRole.", "role"));
         }
-        const quota = (retryAfter, kind) => json(429, quotaBody(identity.plan, credential), {
-            ...(retryAfter !== undefined && { "Retry-After": String(retryAfter) }), ...(kind && { [faultMarker]: kind }),
-        }, "synthetic");
         const seed = { ...state };
         if (!self && method === "GET") {
             for (const table of ["clients", "tags", "projects", "tasks", "entries"]) {
@@ -682,20 +697,8 @@ export function createClockifyEmulator(options = {}, addon) {
         const refusedEmpty = (prediction.http === null || prediction.http < 400) &&
             emptyBodyRefusal(route, request.body, seed, role);
         if (refusedEmpty) return rule(refusedEmpty);
-        const gate = (prediction.http === null || prediction.http < 400) &&
-            planRefusal(route.action, identity.plan, { ...request, path: route.params, state: seed, userId, role });
-        if (gate) {
-            if (environment.planGates === "abstain") return finish(unknown(route.action, unmeasured({ requiredPlan: gate.requiredPlan }, role)), prediction);
-            // Clockify validates the body before the plan or feature gate.
-            const invalid = bodyRefusal(route.action, method, request.body);
-            const { status, body, label, source } = invalid ? { ...invalid } : gate.answer ?? {};
-            if (!status) {
-                return finish(refuse("The " + identity.plan + " plan has no " + gate.features.join(" and no ") + " feature (it needs " + gate.requiredPlan +
-                    "), and no recording shows how Clockify refuses this operation.", "plan"), prediction);
-            }
-            return finish(budget.allow() ? json(status, body, { ...(!invalid && { "X-Clockify-Emulator-Plan": gate.requiredPlan }),
-                "X-Clockify-Emulator-Evidence": label }, label === "recorded" ? "observed" : "synthetic") : quota(), source ? { source } : prediction);
-        }
+        const gated = (prediction.http === null || prediction.http < 400) && planReply(bodyRefusal(route.action, method, request.body), prediction);
+        if (gated) return gated;
         // Measured input limits and duplicate names (owner API key); a recorded refusal of the request still comes first.
         const limited = (prediction.http === null || prediction.http < 400) && (role === "owner" || addon?.installation(token)) &&
             method !== "GET" && inputRefusal(route.action, request.body, state, route.params);

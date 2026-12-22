@@ -83,6 +83,9 @@ export interface PlanNeed {
 const planRow = (need: PlanNeed) => PLAN_UNAVAILABLE.onPlan.rows
     .find((row) => row.action === need.action && row.field === need.field && row.value === need.value);
 
+/** The recorded answer of an operation that looks an unknown record up before the plan gate. */
+export const planLookup = (action: Action) => PLAN_UNAVAILABLE.onPlan.lookups.find((row) => row.action === action);
+
 /**
  * What Clockify answers without the feature: with its switch off, or on a plan that lacks it. On a plan, the recorded
  * answer to `need` comes first, then the recorded answer of the same feature. Undefined when no recording shows one.
