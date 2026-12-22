@@ -489,6 +489,24 @@ test("a report, a saved report and an opened link each take their own forms of a
     }
 });
 
+test("a link with locked dates refuses a range that Clockify can read, and what it says to another is not recorded", async () => {
+    // live-shared-reports.json row 61. A link without the lock reads an offset and refuses a time without a zone (live-more-time-forms.json rows 179 to 185).
+    const caller = twin(), day = "2026-12-01", range = { dateRangeStart: day + "T00:00:00.000Z", dateRangeEnd: day + "T23:59:59.999Z" };
+    const { id } = (await share(caller, "", { name: "Locked", type: "SUMMARY", isPublic: true, fixedDate: true, filter: { ...range, ...filters.summary } })).body;
+    const open = (query) => send(caller, "GET", "/shared-reports/" + id + "?" + new URLSearchParams({ exportType: "JSON", ...query }));
+    assert.equal((await open({})).status, 200);
+    for (const dateRangeStart of [range.dateRangeStart, day + "T10:00:00+02:00"]) {
+        const { status, body } = await open({ ...range, dateRangeStart });
+        assert.deepEqual([status, body.code, body.message], [400, 501, "Can't edit range when dates are locked."], dateRangeStart);
+    }
+    for (const [query, parameter, reason] of [[{ ...range, dateRangeStart: day + "T08:00:00" }, "query.dateRangeStart", /which refusal comes first/], [{ ...range, dateRangeStart: "garbage" }, "query.dateRangeStart", /this form of a time/],
+        [{ ...range, dateRangeEnd: day + "T23:59:59" }, "query.dateRangeEnd", /end of a range in UTC/], [{ dateRangeStart: range.dateRangeStart }, "query.dateRangeStart", /one bound of a range/]]) {
+        const { status, body } = await open(query);
+        assert.deepEqual([status, body.parameter], [501, parameter], JSON.stringify(query));
+        assert.match(body.message, reason);
+    }
+});
+
 test("a shared report takes a name of two characters, and its update refuses an empty name and no name in different words", async () => {
     // live-empty-texts.json rows 175 to 180, live-null-fields.json row 276.
     const caller = twin(), saved = { name: "  ", type: "SUMMARY", isPublic: false, filter: { ...week, ...filters.summary } };
@@ -554,21 +572,3 @@ test("a shared report that no recording covers is not saved, listed or opened", 
     await missing(share(twin({ role: "project_manager" }), "", undefined, "?sharedReportsFilter=ALL_ADMIN"), /project manager's list/);
     assert.equal((await share(twin({ role: "project_manager", sharedReports: [{ ...kept, isPublic: false, userId: self }] }))).body.count, 1);
 });
-test("a link with locked dates refuses a range that Clockify can read, and what it says to another is not recorded", async () => {
-    // live-shared-reports.json row 61. A link without the lock reads an offset and refuses a time without a zone (live-more-time-forms.json rows 179 to 185).
-    const caller = twin(), day = "2026-12-01", range = { dateRangeStart: day + "T00:00:00.000Z", dateRangeEnd: day + "T23:59:59.999Z" };
-    const { id } = (await share(caller, "", { name: "Locked", type: "SUMMARY", isPublic: true, fixedDate: true, filter: { ...range, ...filters.summary } })).body;
-    const open = (query) => send(caller, "GET", "/shared-reports/" + id + "?" + new URLSearchParams({ exportType: "JSON", ...query }));
-    assert.equal((await open({})).status, 200);
-    for (const dateRangeStart of [range.dateRangeStart, day + "T10:00:00+02:00"]) {
-        const { status, body } = await open({ ...range, dateRangeStart });
-        assert.deepEqual([status, body.code, body.message], [400, 501, "Can't edit range when dates are locked."], dateRangeStart);
-    }
-    for (const [query, parameter, reason] of [[{ ...range, dateRangeStart: day + "T08:00:00" }, "query.dateRangeStart", /which refusal comes first/], [{ ...range, dateRangeStart: "garbage" }, "query.dateRangeStart", /this form of a time/],
-        [{ ...range, dateRangeEnd: day + "T23:59:59" }, "query.dateRangeEnd", /end of a range in UTC/], [{ dateRangeStart: range.dateRangeStart }, "query.dateRangeStart", /one bound of a range/]]) {
-        const { status, body } = await open(query);
-        assert.deepEqual([status, body.parameter], [501, parameter], JSON.stringify(query));
-        assert.match(body.message, reason);
-    }
-});
-
