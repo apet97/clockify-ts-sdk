@@ -19,7 +19,7 @@ import { entriesInListWindow } from "./report-rows.mjs";
 import { projectControl, projectReply } from "./emulator-project-controls.mjs";
 import { copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, projectEstimate, projectNameTaken, projectRows, taskNameTaken, taskPlan, taskReply, taskRows, visibleProjects } from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
-import { entryRates } from "./emulator-people-rules.mjs";
+import { datedTaskRate, entryRates } from "./emulator-people-rules.mjs";
 import { assignment } from "./emulator-assignments.mjs";
 import { unrecordedValue } from "./emulator-entry-rules.mjs";
 import { expenseCategory } from "./emulator-categories.mjs";
@@ -459,6 +459,7 @@ function rateWrite(action, params, body, ctx) {
         const updated = { ...task, [key]: rate }, reply = taskReply(updated, ctx);
         return reply && (() => {
             view.write("tasks", task.id, updated);
+            datedTaskRate(state, updated, key, body.since);
             return reply;
         });
     }

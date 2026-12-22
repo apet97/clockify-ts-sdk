@@ -70,19 +70,34 @@ export const workspaceMember = (userId, { workspace, state }) => [workspace.memb
 
 const rateSet = rate => rate != null && rate.amount !== 0;
 
+/** For each state the date (`since`) of the task rates that requests wrote, null without one. The rate of a seeded task holds for every entry. */
+const rateDates = new WeakMap();
+
+/** Notes the date of a task's new rate, and gives the entries of the task that start later the rate too (live-settings-rates.json rows 59 and 63). */
+export function datedTaskRate(state, task, field, since) {
+    if (!rateDates.has(state)) rateDates.set(state, new Map());
+    rateDates.get(state).set(task.id, { ...rateDates.get(state).get(task.id), [field]: since ?? null });
+    state.entries = state.entries.map(entry => entry.taskId === task.id && Date.parse(since) <= Date.parse(entry.timeInterval.start) &&
+        (field === "costRate" || entry.billable) ? { ...entry, [field]: task[field] } : entry);
+}
+
 /**
  * The rates an administrator reads on an entry (developer-walk-001-20261221210901542.json#rows/38, 40 and 138): each rate is the project's, or the
  * member's in the workspace when the project has none (a zero rate counts as unset), and the hourly rate of an entry that
- * is not billable is zero. The member's rate on the project comes before both (entry-rules-2026-12-22.json#rows/380).
+ * is not billable is zero. The member's rate on the project comes before both (entry-rules-2026-12-22.json#rows/380), and with task rates
+ * the rate of the task before that one, from its date on (live-settings-rates.json rows 38 to 65). No recording shows the rate of an entry
+ * that starts before that date, or of one whose task got its rate without a date.
  */
-export function entryRates({ userId, projectId, taskId, billable }, { state, workspace }) {
+export function entryRates({ userId, projectId, taskId, billable, timeInterval }, { state, workspace }) {
     const currency = workspace.currencies?.find(row => row.isDefault);
     const project = find(state.projects, projectId);
     const client = state.clients.find(row => row.id === project?.clientId);
     const task = find(state.tasks, taskId);
     const member = rows => rows?.find(row => row.userId === userId);
-    const levels = [member(project?.memberships), project, ...workspaceMember(userId, { workspace, state })];
-    const unmeasured = field => rateSet(task?.[field]) || (rateSet(workspace[field]) && !levels.some(row => rateSet(row?.[field])));
+    const taskRates = workspace.workspaceSettings.taskRateEnabled === true, dates = rateDates.get(state)?.get(taskId);
+    const holds = field => taskRates && (dates?.[field] === undefined || Date.parse(dates[field]) <= Date.parse(timeInterval?.start));
+    const levels = [...(taskRates ? [task] : []), member(project?.memberships), project, ...workspaceMember(userId, { workspace, state })];
+    const unmeasured = field => (rateSet(task?.[field]) && !holds(field)) || (rateSet(workspace[field]) && !levels.some(row => rateSet(row?.[field])));
     if (!currency || (client?.currencyId && client.currencyId !== currency.id) || unmeasured("hourlyRate") || unmeasured("costRate") ||
         (levels.some(row => rateSet(row?.costRate)) && workspace.workspaceSettings.isCostRateActive !== true)) return {};
     const rate = (field, shown = true) => ({

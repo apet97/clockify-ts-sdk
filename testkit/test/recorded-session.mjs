@@ -52,7 +52,15 @@ export function recordedSession(name, { scopes } = {}) {
         const ours = type && type !== "REGULAR" && twin.state.entries.find((entry) => entry.type === type && entry.userId === userId && entry.timeInterval.start === timeInterval.start);
         if (ours && !recorded.has(ours.id)) pair(theirs, ours.id);
     };
-    return { rows, twin, async send({ role, method, observed, credential, request: { path, query, body }, status, response }) {
+    // A session of a changed setting names the values before the change, and marks the rows of that time.
+    const settle = (early) => {
+        for (const [name, value] of Object.entries(context.baseline ?? {})) {
+            const keys = name.split("."), last = keys.pop(), at = (settings) => keys.reduce((item, key) => item[key], settings);
+            at(twin.settings)[last] = structuredClone(early ? value : at(workspaceSettings)[last]);
+        }
+    };
+    return { rows, twin, async send({ role, method, observed, credential, settings, request: { path, query, body }, status, response }) {
+        settle(settings === "baseline");
         const caller = role === "owner" ? twin : twin.asUser(callers[role], { settings: twin.settings });
         const init = { method, headers: scopes && credential === "installation token" ? { "X-Addon-Token": twin.authToken } : {} };
         // A request for approval says when it changed. The clock of Clockify and the one of the recorder differ by some tenths of a second. After a
@@ -74,7 +82,7 @@ export function recordedSession(name, { scopes } = {}) {
             twin.state[table].push(ownIds(response));
             return { status, body: response };
         }
-        if (method === "GET" && /\/time-entries$/.test(path)) response.forEach(learn);
+        if (method === "GET" && status < 300 && /\/time-entries$/.test(path)) response.forEach(learn);
         const made = method === "POST" && reply.status < 300 && response?.id ? JSON.parse(text) : {};
         // An expense also makes the ID of its receipt.
         for (const key of ["id", "fileId"]) if (response?.[key] && made[key]) pair(response[key], made[key]);
