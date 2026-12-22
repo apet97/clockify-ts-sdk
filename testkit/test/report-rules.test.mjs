@@ -296,6 +296,21 @@ test("the link of a detailed shared report gives the recorded rows and pages", a
     }
 });
 
+test("the link of a detailed shared report lists the custom fields of the time entries, like the recorded one", async () => {
+    // The list of the fields one hour before the recorded link. One field has the default of a project there, and in the link it has none.
+    const fields = recording("reads-worker-r1-admin")[34].response.map((field) => ({ ...field, workspaceId: local.workspaceId })), { response } = recording("reads-uncalled-admin")[4];
+    const ofPeople = { ...fields[0], id: hex(81), entityType: "USER" };
+    const open = (customFields) => send(twin({ entries: [entry()], customFields, sharedReports: [{ id: hex(48), name: "Kept", type: "DETAILED", isPublic: true, userId: self, filter: { ...week, ...filters.detailed } }] }),
+        "GET", "/shared-reports/" + hex(48) + "?exportType=JSON");
+    const { status, body } = await open([...fields, ofPeople]), ids = (rows) => rows.map(({ id }) => id), definition = ({ id, ...field }) => field;
+    assert.equal(status, 200, body.message);
+    assert.deepEqual(body.customFields.map(definition), response.customFields.map(definition));
+    assert.deepEqual(ids(body.customFields), ids(fields));
+    assert.deepEqual([body.filters.exportVisibleCustomFieldIds.toSorted(), body.filters.exportVisibleUserCustomFieldIds], [ids(fields).toSorted(), []]);
+    const inactive = await open([...fields, { ...fields[0], id: hex(82), status: "INACTIVE" }]);
+    assert.deepEqual([inactive.status, inactive.body.parameter], [501, "seed.customFields"]);
+});
+
 test("a shared report that no recording covers is not saved, listed or opened", async () => {
     const saved = { name: "Saved", type: "SUMMARY", isPublic: false, filter: { ...week, ...filters.summary } }, kept = { id: hex(48), name: "Kept", type: "SUMMARY", isPublic: true, filter: { ...saved.filter, ...week } };
     const missing = async (reply, reason) => {

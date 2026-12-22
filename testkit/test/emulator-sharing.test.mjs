@@ -126,6 +126,22 @@ test("what no recording says about a shared report is a 501, also when the model
     }
 });
 
+test("the people who see a report stand by ID in the list, and in the order of a set in every other reply", async () => {
+    // The three administrators of live-group-shared-report.json rows 32 to 36. Their IDs have the recorded places 8, 6 and 4 (context.idBuckets) and
+    // the recorded order (live-people-filters.json row 65). An update gave two people in another order than it got (reads-effect-e2-admin.json row 67).
+    const [first, second, third] = ["01", "07", "0e"].map((end) => end.padStart(24, "6a0000000000000000000000")), group = "b".repeat(24);
+    const users = [second, third, first].map((id) => ({ id, name: "Administrator " + id.slice(-2), email: id + "@example.invalid", status: "ACTIVE", settings: { timeZone: "UTC", weekStart: "MONDAY" },
+        roles: [...(id === first ? [{ role: "WORKSPACE_OWN" }] : []), { role: "WORKSPACE_ADMIN" }] }));
+    const e = createClockifyEmulator({ userId: first, seed: { users, groups: [{ id: group, name: "Readers", userIds: [] }] } }), path = "/shared-reports", inSet = [third, second, first];
+    const body = { ...summary, isPublic: false, visibleToUsers: [first, second, third] }, made = await json(e, "POST", path, body);
+    assert.deepEqual(made.visibleToUsers, inSet);
+    assert.deepEqual((await json(e, "PUT", path + "/" + made.id, { ...body, visibleToUsers: [second, first, third] })).visibleToUsers, inSet);
+    const { id } = await json(e, "POST", path, { ...body, name: "For a group", visibleToUsers: [], visibleToUserGroups: [group] });
+    await json(e, "DELETE", "/user-groups/" + group);
+    for (const { visibleToUsers } of (await json(e, "GET", path)).reports) assert.deepEqual(visibleToUsers.map((user) => user.id), [first, second, third]);
+    for (const report of [made.id, id]) assert.deepEqual((await (await e.fetch(path + "/" + report + "?exportType=JSON")).json()).filters.visibleToUsers, inSet);
+});
+
 // reports.json rows 135 to 143 and reads-uncalled-member.json row 5: a member opens a public report, and sees what its author sees.
 test("the link of a shared report opens the report of its author, amounts included, until the report is removed", async () => {
     const settings = { timeZone: "UTC", weekStart: "MONDAY", dateFormat: "DD/MM/YYYY" }, rate = { amount: 6000, currency: "USD" };

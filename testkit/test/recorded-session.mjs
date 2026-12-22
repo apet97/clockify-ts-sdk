@@ -57,6 +57,9 @@ export function recordedSession(name, { scopes } = {}) {
             memberships: [{ ...worker(userId), ...rates[role] }] }))],
         memberProfiles: Object.entries(callers).map(([role, userId]) => ({ id: userId, weekStart: profiles[role].weekStart, workCapacity: profiles[role].workCapacity, workingDays: profiles[role].workingDays })) } });
     twin.state.entries.length = 0; // Without the two time entries that a twin starts with.
+    // The custom fields that the workspace had before the session. Only the link of a detailed report shows them (live-shared-reports.json row 33).
+    const fields = rows.find(({ response }) => response?.filters && response.customFields)?.response.customFields ?? [];
+    twin.state.customFields.push(...fields.map((field) => ({ ...field, workspaceId, entityType: "TIMEENTRY", required: false, onlyAdminCanEdit: false })));
     const local = new Map(), recorded = new Map(), swap = (text, ids) => text.replace(id, (found) => ids.get(found) ?? found), began = Date.parse(recordedAt);
     const ownIds = (record) => JSON.parse(swap(JSON.stringify(record), local)), pair = (theirs, ours) => { local.set(theirs, ours); recorded.set(ours, theirs); };
     /** Clockify and the twin write the entries of a holiday and of time off by themselves. A reply that shows one says which ID it has at Clockify. */
@@ -133,8 +136,8 @@ export async function sameAnswers(name, part, left) {
 
 /**
  * A reply without what a twin cannot repeat: the colours that Clockify picks, the masked IDs of the currencies, the order of the export
- * fields, of the visible columns and of the people who see a report, the custom fields that the recorder left out, the text that it masked in
- * the recorded reply, and what the twin leaves out of the filters of a shared report.
+ * fields, of the custom fields in the filters of a link and of the people who see a report, the values of custom fields that the recorder left
+ * out, the text that it masked in the recorded reply, and what the twin leaves out of the filters of a shared report.
  */
 const isTime = (id) => id?.date === id?.timestamp * 1000;
 /** The currencies of an expense report. The recorder masked their IDs, so only the form of an ID is compared. */
@@ -145,14 +148,12 @@ export function comparable(value, recorded, key = "") {
     if (/color$/i.test(key) && value) return "(a colour)";
     if (key === "workspaceCurrencies") return currencyForms(value);
     // A shared report has a list here, and the settings of the invoices an object.
-    if (["exportFields", "exportVisibleElements"].includes(key) && Array.isArray(value)) return value.toSorted();
-    // The same people come in another order in the list and behind the link (live-group-shared-report.json rows 32 and 33).
+    if (["exportFields", "exportVisibleCustomFieldIds"].includes(key) && Array.isArray(value)) return value.toSorted();
+    // The order of these people follows from their real IDs, which the recorder replaced. emulator-sharing.test.mjs has IDs with the same places.
     if (key === "visibleToUsers" && value) return value.toSorted((a, b) => (a.id ?? a) < (b.id ?? b) ? -1 : 1);
-    // A session does not hold the custom fields of the recorded workspace.
-    if (key === "exportVisibleCustomFieldIds" && recorded?.length) return "(custom fields)";
     if (Array.isArray(value)) return value.map((item, index) => comparable(item, recorded?.[index]));
     if (value === null || typeof value !== "object") return value;
-    return Object.fromEntries(Object.entries(value).filter(([name]) => name !== "customFields" && (key !== "filters" || !leftOut.includes(name))).map(([name, item]) => [name, comparable(item, recorded?.[name], name)]));
+    return Object.fromEntries(Object.entries(value).filter(([name]) => (name !== "customFields" || value.filters) && (key !== "filters" || !leftOut.includes(name))).map(([name, item]) => [name, comparable(item, recorded?.[name], name)]));
 }
 
 // Clockify names the user or the workspace in this message at random (write-errors-repeat-owner.json rows 519 to 528).
