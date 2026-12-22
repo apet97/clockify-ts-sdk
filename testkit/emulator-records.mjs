@@ -229,7 +229,7 @@ function projectFromTemplate(body, ctx, present) {
     return copiedProject(template, body, ctx, present);
 }
 
-function namedRecord({ table, verb, params, body, query, page, source, modeled }, ctx) {
+function namedRecord({ table, verb, params, body, query, page, headers, source, modeled }, ctx) {
     const { state, view, nextId, workspaceId, userId, role } = ctx;
     const tasks = table === "tasks";
     const projects = table === "projects";
@@ -255,7 +255,7 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
                 "settings.onlyAdminsSeeProjectStatus");
         }
         rows = listed(rows, query, table);
-        if (projects && rows) rows = projectRows(rows, query, ctx);
+        if (projects && rows) rows = projectRows(rows, query, ctx, headers);
         if (!rows) return;
         let shown = page(rows);
         if (projects) shown = shown?.map(present);
@@ -665,7 +665,10 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         // second can come in the other order (live-settings-rates.json rows 98 and 131, live-settings-task-rates.json row 98).
         if (query.hydrated !== "true") rows.reverse();
         // An entry with parts of a second in its start comes after the others of that second (live-time-forms.json row 66), as in the order of the texts.
-        rows.sort((a, b) => a.timeInterval.start < b.timeInterval.start ? 1 : a.timeInterval.start > b.timeInterval.start ? -1 : 0);
+        // For two of them in one second that order is inferred.
+        const startOf = row => row.timeInterval.start.replace(".000Z", "Z"), parts = rows.map(startOf).filter(start => start.includes(".")).map(start => start.slice(0, 19));
+        rows.sort((a, b) => startOf(a) < startOf(b) ? 1 : startOf(a) > startOf(b) ? -1 : 0);
+        if (new Set(parts).size < parts.length) headers["X-Clockify-Emulator-Evidence"] = "inferred";
         return hydrated(shown(page(rows, false, week ? { ...query, page: 1 } : query)));
     }
     if (verb === "getMultipleTimeEntries") return shown(visible.filter((e) => body.timeEntryIds.includes(e.id)))?.map(closed);

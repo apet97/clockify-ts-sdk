@@ -99,6 +99,19 @@ test("of entries with the same start the last created one comes first, on each p
     assert.deepEqual(await ids({}), ["c", "b", "a"]);
 });
 
+test("in one second an entry with .000Z stands like one with Z, and the order of two with parts of the second is called inferred", async () => {
+    const at = "2024-03-04T08:00", timed = (id, part) => ({ id, at, timeInterval: { start: at + ":00" + part + "Z", end: at + ":30Z", duration: "PT30S", timeZone: "Etc/UTC" } });
+    const listed = async entries => {
+        const { local, ids } = twin(entries), order = await ids({});
+        const reply = await local.fetch("/workspaces/" + local.workspaceId + "/user/" + local.userId + "/time-entries");
+        return [order, reply.headers.get("X-Clockify-Emulator-Evidence") === "inferred"];
+    };
+    assert.deepEqual(await listed([timed("a", ""), timed("b", ".000"), timed("c", "")]), [["c", "b", "a"], false]);
+    // live-time-forms.json row 66: the entry with parts was made last.
+    assert.deepEqual(await listed([timed("a", ""), timed("b", ".123456789")]), [["a", "b"], false]);
+    assert.deepEqual(await listed([timed("a", ".750"), timed("b", ".123456789")]), [["a", "b"], true]);
+});
+
 test("get-week-before lists the 168 hours before an instant, read in the caller's zone, and drops the other filters", async () => {
     const days = ["03-06T10:50", "03-06T11:00", "03-06T12:00", "03-13T10:50", "03-13T11:00", "03-13T12:00", "03-27T09:30", "03-27T10:30", "04-03T09:30", "04-03T10:30"];
     const entries = days.map(day => ({ id: day, at: "2024-" + day }));

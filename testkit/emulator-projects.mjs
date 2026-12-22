@@ -334,7 +334,7 @@ export const visibleProjects = (rows, { role, userId, state }) => administers(ro
  * The projects of a list, by the client, user and group filters of the request and in its order. Names order them by
  * default. Clockify accepts `access` and lists every project whatever it says (probe-project-lists.json, rows 27, 28 and 47).
  */
-export function projectRows(rows, query, ctx) {
+export function projectRows(rows, query, ctx, headers) {
     const { state } = ctx;
     const clients = many(query.clients), users = many(query.users), status = query["client-status"] ?? "ALL";
     if (clients) rows = rows.filter(row => clients.includes(row.clientId) === (query["contains-client"] !== "false"));
@@ -366,7 +366,12 @@ export function projectRows(rows, query, ctx) {
     // Projects with the same total or progress come in the order of their names (live-project-writes.json rows 197 to 200), and those of the same client too
     // (live-page-sizes.json rows 87 to 91).
     const by = { CLIENT_NAME: (a, b) => text(clientName(a), clientName(b)), PROGRESS: (a, b) => used.get(a) - used.get(b) };
-    return ordered(rows, column, query["sort-order"], by[column], ["DURATION", "PROGRESS", "CLIENT_NAME"].includes(column) ? columns.NAME : undefined);
+    const sorted = ordered(rows, column, query["sort-order"], by[column], ["DURATION", "PROGRESS", "CLIENT_NAME"].includes(column) ? columns.NAME : undefined);
+    // For the descending order, and for projects without a client, the names in the recording run like the IDs, so that either may decide
+    // (probe-project-lists.json rows 18 and 19).
+    const untold = (row, next) => next && (query["sort-order"] === "DESCENDING" || !clientName(row)) && clientName(row) === clientName(next) && next.id < row.id;
+    if (column === "CLIENT_NAME" && sorted.some((row, at) => untold(row, sorted[at + 1]))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
+    return sorted;
 }
 
 /**

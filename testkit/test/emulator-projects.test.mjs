@@ -278,6 +278,26 @@ const lists = () => twin({ seed: {
 } });
 const order = ({ status, data }) => status === 200 ? data.map(row => Number(row.id)) : [status, data.code];
 
+test("a list by client is called inferred where the names and the IDs of its projects run in two directions and no recording says which of them decides", async () => {
+    const listed = async (first, second, order) => {
+        const [one, other] = [first, second].map(([name, extra], at) => project(11 + at, "walk-" + name, extra));
+        const local = twin({ seed: { clients: [{ id: id(1), name: "open", archived: false }], projects: [one, other] } });
+        // The fixture projects of every twin have other names.
+        const reply = await local.fetch("/workspaces/" + local.workspaceId + "/projects?name=walk&sort-column=CLIENT_NAME&sort-order=" + order);
+        return [(await reply.json()).map(row => row.name.at(-1)).join(""), reply.headers.get("X-Clockify-Emulator-Evidence") === "inferred"];
+    };
+    const same = { clientId: id(1) };
+    // live-page-sizes.json rows 87 to 91: in the ascending order of one client the names decide.
+    assert.deepEqual(await listed(["b", same], ["a", same], "ASCENDING"), ["ab", false]);
+    assert.deepEqual(await listed(["b", same], ["a", same], "DESCENDING"), ["ab", true]);
+    assert.deepEqual(await listed(["b"], ["a"], "ASCENDING"), ["ab", true]);
+    // probe-project-lists.json rows 18 and 19: projects without a client whose names and IDs run in one direction, before and after one of a client.
+    assert.deepEqual(await listed(["a"], ["b"], "ASCENDING"), ["ab", false]);
+    assert.deepEqual(await listed(["a"], ["b"], "DESCENDING"), ["ab", false]);
+    assert.deepEqual(await listed(["a", same], ["b"], "ASCENDING"), ["ba", false]);
+    assert.deepEqual(await listed(["a", same], ["b"], "DESCENDING"), ["ab", false]);
+});
+
 test("the project list sorts by name and filters by client as recorded", async () => {
     const local = lists();
     const cases = {
