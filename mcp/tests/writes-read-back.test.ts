@@ -17,8 +17,8 @@ afterEach(async () => {
     for (const close of closing.splice(0)) await close();
 });
 
-async function session() {
-    const twin = createClockifyEmulator({ rateLimit: false });
+async function session(world: { timeZone?: string } = {}) {
+    const twin = createClockifyEmulator({ rateLimit: false, ...world });
     const sent: { method: string; path: string; body: unknown }[] = [];
     const fetch: typeof globalThis.fetch = async (input, init) => {
         const request = new Request(input, init);
@@ -124,5 +124,33 @@ describe("a time-off request", () => {
         const { call } = await session();
         const preview = await call(name, { ...args, dry_run: true });
         expect(preview.text).toContain('"isHalfDay":true,"halfDayPeriod":"SECOND_HALF"');
+    });
+});
+
+describe("a time import into an invoice", () => {
+    // Clockify reads the digits of from and to as local time of the caller: the same range gives an owner in UTC+2 and an admin in UTC
+    // different entries (money-import-ranges.json rows 15 to 78). It refuses a plain date (live-more-time-forms.json row 271) and GROUPED
+    // without a primary group (money-imports.json row 62).
+    it.each([
+        ["days", { from: "2026-12-14", to: "2026-12-15" }],
+        ["timestamps", { from: "2026-12-14T00:00:00Z", to: "2026-12-15T23:59:59Z" }],
+    ])("needs only the required fields and takes the caller's days to their end: %s", async (_form, range) => {
+        const { client, workspaceId, write } = await session({ timeZone: "America/Los_Angeles" });
+        const customer = await client.clients.create({ workspaceId, body: { name: "Billed client" } });
+        const project = await client.projects.create({ workspaceId, name: "Billed work", clientId: customer.id!, billable: true });
+        const entry = (start: string, end: string) => client.timeEntries.create({ workspaceId, body: { start, end, projectId: project.id!, billable: true } });
+        await entry("2026-12-14T07:15:00Z", "2026-12-14T07:45:00Z"); // 13 December, 23:15
+        await entry("2026-12-14T08:15:00Z", "2026-12-14T09:15:00Z"); // 14 December, 00:15
+        await entry("2026-12-16T05:15:00Z", "2026-12-16T07:15:00Z"); // 15 December, 21:15
+        await entry("2026-12-16T08:15:00Z", "2026-12-16T12:15:00Z"); // 16 December, 00:15
+        const invoice = await client.invoices.create({
+            workspaceId, clientId: customer.id!, number: "2026-1", currency: "USD", issuedDate: "2026-12-16T00:00:00Z", dueDate: "2026-12-30T00:00:00Z",
+        });
+
+        await write("clockify_invoices_import_time", { invoiceId: invoice.id, ...range });
+
+        const { items } = await client.invoices.get({ workspaceId, invoiceId: invoice.id! });
+        expect(items).toHaveLength(1);
+        expect(items![0]).toMatchObject({ description: expect.stringContaining("Billed work"), quantity: 300 });
     });
 });
