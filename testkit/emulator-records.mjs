@@ -8,6 +8,7 @@ import {
 } from "./emulator-admission.mjs";
 import { administrationReads, administrationWrite } from "./emulator-administration.mjs";
 import { approvalFields, recordedChange } from "./emulator-approval-records.mjs";
+import { overdue } from "./emulator-automatic-entries.mjs";
 import { administers } from "./emulator-controls.mjs";
 import { changedEntries } from "./emulator-entry-controls.mjs";
 import { heldByInvoice, releaseEntry } from "./emulator-money.mjs";
@@ -19,7 +20,7 @@ import { entriesInListWindow } from "./report-rows.mjs";
 import { projectControl, projectReply } from "./emulator-project-controls.mjs";
 import { copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, projectEstimate, projectNameTaken, projectRows, taskNameTaken, taskPlan, taskReply, taskRows, visibleProjects } from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
-import { workspaceMember } from "./emulator-people-rules.mjs";
+import { entryRates } from "./emulator-people-rules.mjs";
 import { assignment } from "./emulator-assignments.mjs";
 import { unrecordedValue } from "./emulator-entry-rules.mjs";
 import { expenseCategory } from "./emulator-categories.mjs";
@@ -465,28 +466,6 @@ function rateWrite(action, params, body, ctx) {
     return store({ memberships: memberships.map(row => row.userId === params.userId ? { ...row, [key]: rate } : row) });
 }
 
-const rateSet = rate => rate != null && rate.amount !== 0;
-
-/**
- * The rates an administrator reads on an entry (developer-walk-001-20261221210901542.json#rows/38, 40 and 138): each rate is the project's, or the
- * member's in the workspace when the project has none (a zero rate counts as unset), and the hourly rate of an entry that
- * is not billable is zero. The member's rate on the project comes before both (entry-rules-2026-12-22.json#rows/380).
- */
-function entryRates({ userId, projectId, taskId, billable }, { state, workspace }) {
-    const currency = workspace.currencies?.find(row => row.isDefault);
-    const project = find(state.projects, projectId);
-    const client = state.clients.find(row => row.id === project?.clientId);
-    const task = find(state.tasks, taskId);
-    const member = rows => rows?.find(row => row.userId === userId);
-    const levels = [member(project?.memberships), project, ...workspaceMember(userId, { workspace, state })];
-    const unmeasured = field => rateSet(task?.[field]) || (rateSet(workspace[field]) && !levels.some(row => rateSet(row?.[field])));
-    if (!currency || (client?.currencyId && client.currencyId !== currency.id) || unmeasured("hourlyRate") || unmeasured("costRate") ||
-        (levels.some(row => rateSet(row?.costRate)) && workspace.workspaceSettings.isCostRateActive !== true)) return {};
-    const rate = (field, shown = true) => ({
-        amount: shown ? levels.map(row => row?.[field]).find(rateSet)?.amount ?? 0 : 0, currency: currency.code });
-    return { hourlyRate: rate("hourlyRate", billable), costRate: rate("costRate") };
-}
-
 /** A running entry that ends now, as a stop leaves it. */
 function stoppedTimer(timer, end, isLocked) {
     const { start, timeZone } = timer.timeInterval;
@@ -581,6 +560,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return page(timers)?.map(shown);
     }
     if (verb === "listForUser") {
+        const late = overdue(state, ctx.now());
+        if (late) return outside(...late);
         const hydrate = replies => {
             const full = query.hydrated === "true" ? replies?.map(reply => hydratedEntry(closed(reply), ctx)) : replies;
             return full?.every(Boolean) ? full : undefined;
