@@ -180,8 +180,10 @@ const managerRows = {
     "tasks.updateBillableRate": { public: granted + 11, refusal: denied },
     "tasks.updateCostRate": { public: granted + 15, refusal: denied },
 };
-/** The update of row 87 archived the project and made it private, because it names no `isPublic`. */
-const inArchive = new Set([granted + 88]);
+/** What the walk of the role matrix shows of a project that the project manager made itself, while everyone creates projects. */
+const madeRows = { "projects.delete": { private: matrix + 462 }, "projects.updateMemberships": { public: matrix + 467, fields: ["memberships"] } };
+/** The update of row 87 archived the project and made it private, because it names no `isPublic`. So did the walk before its deletion. */
+const inArchive = new Set([granted + 88, matrix + 462]);
 /** Whether the caller is a project manager who manages this project, by its role in the roster. */
 export const isManager = (role, seed, userId, projectId) => role === "project_manager" && managesProject({ role, users: seed.users, userId }, projectId) === true;
 /** Whether recordings show this operation from a project manager in a project that it manages. */
@@ -190,10 +192,13 @@ export const shownToManagers = action => Object.hasOwn(managerRows, action);
 /**
  * The recorded answer to a project manager in a project that it manages, or undefined with the reason. `free` says that a project manager may do the
  * same in a project that it does not manage. The role takes no right away, so an archived project or another status of the task changes nothing then.
- * Neither changes a read for any role.
+ * Neither changes a read for any role. `made` says that the caller made the project.
  */
-export function managerAnswer(action, { visibility, archived, projectMember, taskStatus = "ACTIVE" }, { params, body }, { settings, seed }, free) {
-    const shown = managerRows[action], row = shown[visibility], [table, verb] = action.split("."), who = "a project manager who manages the project";
+export function managerAnswer(action, { visibility, archived, projectMember, taskStatus = "ACTIVE" }, { params, body }, { settings, seed, made }, free) {
+    const [table, verb] = action.split("."), who = "a project manager who manages the project";
+    const rates = verb === "updateMemberships" && [body.memberships ?? []].flat().some(member => member?.hourlyRate || member?.costRate);
+    const own = made && settings?.onlyAdminsCreateProject !== true && !rates && madeRows[action]?.[visibility];
+    const shown = own ? madeRows[action] : managerRows[action], row = shown[visibility];
     const answer = (source, text, evidence = "observed") => ({ evidence, source: "spec/evidence/" + source, ...(text === undefined ?
         { status: "supported", http: verb === "create" ? 201 : 200, code: null } : { status: "restricted", http: 403, code: 501, reason: text, text }) });
     if (!row || projectMember === false) {
@@ -206,7 +211,7 @@ export function managerAnswer(action, { visibility, archived, projectMember, tas
         if (shown.reserved && visibility === "private" && settings.entityCreationPermissions?.whoCanCreateTasks === "ADMINS") return answer(shown.reserved, denied);
         return outside(`No recording shows ${who} and writes a task in this ${visibility} project while whoCanCreateTasks is not EVERYONE.`, "settings.entityCreationPermissions");
     }
-    if (/^(?:delete|updateTemplate)$/.test(verb) && table === "projects" && settings?.onlyAdminsCreateProject !== true) {
+    if (!own && /^(?:delete|updateTemplate)$/.test(verb) && table === "projects" && settings?.onlyAdminsCreateProject !== true) {
         return outside("This refusal of " + who + " is recorded only while onlyAdminsCreateProject is true. Where everyone creates projects, a project manager may do it in a project of its own (role-access-matrix.json rows 462 and 466).",
             "settings.onlyAdminsCreateProject");
     }
@@ -229,7 +234,7 @@ export function managerAnswer(action, { visibility, archived, projectMember, tas
             return outside("This request of " + who + " is recorded only with userIds that name people of the workspace.", "body.userIds");
         }
     }
-    if (verb === "updateMemberships" && ![body.memberships ?? []].flat().some(member => member?.hourlyRate || member?.costRate)) {
+    if (verb === "updateMemberships" && !rates && !own) {
         return outside("Without a rate this request of a project manager is recorded only for a project that it made itself (role-access-matrix.json row 467).", "body.memberships");
     }
     return answer(row, shown.refusal, state && status ? "observed" : "inferred");

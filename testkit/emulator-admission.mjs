@@ -1089,7 +1089,7 @@ export function predictClockifyRequest(request, options) {
     const decide = entity => predictClockifyResponse(action, { role, plan, settings, recordedSettings, userId, region, tokenType, entity });
     let decision = decide(entity);
     if (decision.status !== "supported" && !decision.requiredPlan && shownToManagers(action) && isManager(role, seed, userId, params.projectId)) {
-        const [answer, unshown] = explained(() => managerAnswer(action, entity, { params, body: request.body }, { settings, seed }, decide({ ...entity, managed: false }).status === "supported"));
+        const [answer, unshown] = explained(() => managerAnswer(action, entity, { params, body: request.body }, { settings, seed, made: options.madeProject === true }, decide({ ...entity, managed: false }).status === "supported"));
         if (!answer) return unexplained(action, unshown);
         decision = { action, ...answer };
     }

@@ -312,3 +312,59 @@ test("a person renames and deletes its own template, whatever its project is", a
         assert.deepEqual([wrong, seen.slice(0, 6)], [[], ["POST 200", "POST 400", "PATCH 200", "PATCH 400", "DELETE 200", "DELETE 500"]], name);
     }
 });
+
+test("a project manager manages the project that it makes, and of another role nobody knows it", async () => {
+    // The walk of role-access-matrix.json makes each of these projects with the key of the project manager, just before the request.
+    const matrix = (row) => "role-access-matrix.json#/rows/" + row, rows = JSON.parse(readFileSync(new URL("../../spec/evidence/role-access-matrix.json", import.meta.url), "utf8")).rows;
+    async function own(role, decisions, isPublic) {
+        const twin = createClockifyEmulator({ role, decisions, rateLimit: false });
+        const send = async (method, path, body) => {
+            const reply = await twin.fetch("/workspaces/" + twin.workspaceId + path, { method, ...(body && { body: JSON.stringify(body) }) }), text = await reply.text();
+            return { status: reply.status, body: text && JSON.parse(text), source: twin.requests.at(-1).source?.replace("spec/evidence/", ""), evidence: reply.headers.get("X-Clockify-Emulator-Evidence") };
+        };
+        const accepted = async (...request) => {
+            const { status, body } = await send(...request);
+            assert.ok(status < 300, [role, decisions, isPublic, ...request.slice(0, 2), JSON.stringify(body)].join(" "));
+            return body.id;
+        };
+        const id = await accepted("POST", "/projects", { name: "zz own", isPublic }), project = "/projects/" + id;
+        const task = project + "/tasks/" + await accepted("POST", project + "/tasks", { name: "zz own task" });
+        await accepted("PUT", task, { name: "zz own task", status: "DONE" });
+        return { twin, send, id, project, task };
+    }
+    const change = (project) => ["PUT", project, { name: "zz own", archived: true }], replace = (project, userId) => ["PATCH", project + "/memberships", { memberships: [{ userId }] }];
+    for (const decisions of ["recorded", "model"]) {
+        const open = await own("project_manager", decisions, true), closed = await own("project_manager", decisions, false);
+        for (const [{ send }, request, status, source, name] of [
+            [open, replace(open.project, open.twin.userId), 200, matrix(467), "project.memberships_replace"], [open, ["DELETE", open.task], 200, "recordings/repeats-project-manager-r13.json#/rows/20", "task.delete"],
+            [closed, change(closed.project), 200, "recordings/omit-defaults-roles.json#/rows/92"], [closed, ["DELETE", closed.project], 200, matrix(462), "project.delete_managed"],
+        ]) {
+            const reply = await send(...request);
+            assert.deepEqual([reply.status, reply.source], [status, source], decisions + " " + request.slice(0, 2).join(" ") + " " + JSON.stringify(reply.body));
+            if (name) assert.equal(rows.find((row) => row.role === "project_manager" && row.profile === "a" && row.case === name).status, status, name);
+        }
+        assert.equal(closed.twin.state.projects.some(({ id }) => id === closed.id), false);
+        // Its role lists the project, as for one that the owner gave it, and no longer after the deletion. No recording lists the roles after such a creation.
+        const listed = async ({ twin, send }) => {
+            const { body, evidence } = await send("GET", "/users?include-roles=true&page-size=200");
+            return [evidence, body.find(({ id }) => id === twin.userId).roles.find(({ role }) => role === "PROJECT_MANAGER").entities.map(({ id }) => id)];
+        };
+        const before = createClockifyEmulator({ role: "project_manager" }), given = before.state.users.find(({ id }) => id === before.userId).roles[0].entities.map(({ id }) => id);
+        assert.deepEqual(await listed(open), ["inferred", [...given, open.id]]);
+        assert.deepEqual(await listed(closed), ["inferred", given]);
+        // The project of another person is refused as before.
+        const other = open.twin.state.projects.find(({ id, public: shown }) => shown && id !== open.id && !given.includes(id));
+        assert.equal((await open.send(...change("/projects/" + other.id))).status, 403);
+
+        for (const role of ["member", "team_manager"]) {
+            const { send, twin, project, task } = await own(role, decisions, true);
+            for (const request of [change(project), replace(project, twin.userId), ["DELETE", task], ["DELETE", project]]) {
+                const { status, body } = await send(...request);
+                assert.deepEqual([status, body.parameter], [501, "path.projectId"], [role, decisions, ...request.slice(0, 2)].join(" "));
+                assert.match(body.reason, /that it made itself/);
+            }
+            const other = twin.state.projects.find((item) => item.public && item.id !== project.split("/").at(-1));
+            assert.equal((await send(...change("/projects/" + other.id))).status, 403);
+        }
+    }
+});

@@ -668,6 +668,8 @@ export function createClockifyEmulator(options = {}, addon) {
     const entryReceipts = new Map();
     /** The IDs of deleted records, with the person of a deleted entry. */
     const removedIds = new Map();
+    /** The projects that somebody without administrator rights made here, with that person. */
+    const makers = new Map();
     if (options.entryReceipt?.entry?.id) {
         entryReceipts.set(options.entryReceipt.entry.id, structuredClone(options.entryReceipt));
     }
@@ -726,6 +728,18 @@ export function createClockifyEmulator(options = {}, addon) {
     function valid(actor, current) {
         return current?.role === actor.identity.role && (actor === primary || current.named) &&
             isDeepStrictEqual(current.roles, actor.roles);
+    }
+
+    /**
+     * Changes the projects that a person manages, as Clockify itself does it: the callers bound to the person keep their role, unlike after a change
+     * that the test makes. A role without a list of projects says nothing about them and stays so.
+     */
+    function manage(userId, change) {
+        const binding = find(state.users, userId)?.roles?.find(held => held?.role === "PROJECT_MANAGER");
+        if (!Array.isArray(binding?.entities)) return;
+        const bound = [...users.values()].filter(actor => actor.identity.userId === userId && valid(actor, assignment(userId)));
+        binding.entities = change(binding.entities);
+        for (const actor of bound) actor.roles = structuredClone(assignment(userId).roles);
     }
 
     /** The actor of a local user. An add-on token's actor has its own key, so that it does not replace one made with asUser. */
@@ -837,12 +851,18 @@ export function createClockifyEmulator(options = {}, addon) {
         // that shows Clockify answering this operation with the same status and body code. The prediction's own source
         // belongs to another answer. Past the request budget the answer is the quota refusal, as everywhere.
         const cited = reply => ({ source: measuredRefusal(route.action, reply.status, bodyCodes.get(reply)) });
+        // A project manager manages the project that it makes. Whether a member or a team manager does so too is not recorded, and a 403 would deny it.
+        const unproven = () => ["member", "team_manager"].includes(role) && route.params.projectId && makers.get(route.params.projectId) === userId ?
+            finish(refuse("No recording shows what a " + role.replace("_", " ") + " may do with a project that it made itself. A project manager manages such a " +
+                "project (spec/evidence/role-access-matrix.json rows 456, 462 and 467).", "path.projectId")) : undefined;
         // A rule can name its own row. Without any row, the refusal is a guess, and the twin does not guess. `store` changes
         // the state for a refusal that Clockify gives after it stored a part of the request: only an answered refusal runs it.
         const rule = (reply, source = cited(reply).source, store = () => {}) => {
             if (source === undefined) {
                 return finish(refuse("The twin has a rule that refuses this request with HTTP " + reply.status + ", and no recording shows that refusal."));
             }
+            const own = reply.status === 403 && unproven();
+            if (own) return own;
             if (!budget.allow()) return finish(quota());
             store();
             return finish(reply, { source });
@@ -942,7 +962,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const ownSource = token === null && !request.query["include-memberships"] ? ownReads[route.action] : undefined;
         let prediction = self || rate ? { status: "supported", http: 200, ...(ownSource && { source: ownSource }) } :
             predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString(),
-                decisions: environment.decisions });
+                decisions: environment.decisions, madeProject: makers.get(route.params.projectId) === userId });
         const owner = role === "owner" || addon?.installation(token);
         // User, workspace, webhook, scheduling and change-list requests follow their recorded rules. A plan gate still
         // comes first.
@@ -1118,6 +1138,8 @@ export function createClockifyEmulator(options = {}, addon) {
             return finish(reply, cited(reply));
         }
         if (status === "restricted") {
+            const own = http === 403 && unproven();
+            if (own) return own;
             // Only a recorded text goes out as Clockify's (`text`). A model decision, which its header marks, explains itself.
             const message = prediction.text ?? (http === 403 ? deniedTask(route, code) ?? deniedText[code] : undefined) ?? (modeled ? reason : untoldRefusal);
             return finish(json(http, { code, message }, modeled ? { [decisionMarker]: "model" } : {},
@@ -1161,6 +1183,14 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         if (write) keepSubmissions(state);
         if (response === notVisible) return finish(invisible());
+        if (write && /^projects\.create/.test(route.action) && !administers(role)) {
+            // The walk of role-access-matrix.json deletes a task, replaces the members and deletes the project of a project manager who made it (rows 456, 462 and 467).
+            makers.set(response.id, userId);
+            manage(userId, managed => [...managed, { id: response.id, name: response.name, source: null }]);
+        }
+        if (write && route.action === "projects.delete") {
+            for (const { id } of state.users) manage(id, managed => managed.filter(project => project.id !== route.params.projectId));
+        }
         if (method !== "GET" && route.action.startsWith("timeEntries.")) {
             const touched = changedEntries(route.action, route.params, request, response);
             for (const other of users.values()) {
