@@ -758,8 +758,8 @@ export function emulateAddon(options) {
     let status = "ACTIVE";
 
     /** The words for the state of an installation, or undefined for one that is installed and active: the only one whose user tokens and events are recorded. */
-    const unusual = own => own.calls.size ? "while the add-on handles INSTALLED" : own.failed ? failedInstall :
-        own.removed || own !== installation ? removedAddon : status === "INACTIVE" ? "while the add-on is inactive" : undefined;
+    const unusual = own => own.calls.size ? "while the add-on handles INSTALLED" : own.removed ? removedAddon : own.failed ? failedInstall :
+        own !== installation || status === "DELETED" ? removedAddon : status === "INACTIVE" ? "while the add-on is inactive" : undefined;
 
     /**
      * The answer to a token that does not work now. Its own installation decides, and not the current one. Clockify activates the installation

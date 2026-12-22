@@ -378,9 +378,9 @@ test("a token has no guessed answer after an INSTALLED that the add-on refused, 
 });
 
 /** A twin whose add-on answers INSTALLED when the test says so: `sent[n].answer(status)` for the call with the number n. Everything else gets 204. */
-function installing(webhooks = []) {
+function installing({ webhooks = [], ...options } = {}) {
     const sent = [], pages = [];
-    const { local, call, exchange } = twin({ manifest: { key: "example.tokens", scopes: ["WORKSPACE_READ", "TAG_WRITE"], components: [{ path: "/page" }], webhooks }, async handler(request) {
+    const { local, call, exchange } = twin({ manifest: { key: "example.tokens", scopes: ["WORKSPACE_READ", "TAG_WRITE"], components: [{ path: "/page" }], webhooks }, ...options, async handler(request) {
         const url = new URL(request.url);
         if (url.pathname.endsWith("/page")) pages.push(url.searchParams.get("auth_token"));
         if (!url.pathname.endsWith("/lifecycle/installed")) return new Response(null, { status: 204 });
@@ -465,6 +465,27 @@ test("after a removal the installation token gets the recorded refusal, and a us
     assert.deepEqual([await read(token), await read(viewer), await read(local.authToken), await read(await page())], [notValid, noRecording, works, works]);
 });
 
+test("a removal ends the token of an installation whose INSTALLED failed", async () => {
+    const { local, install, page, read } = installing(), failed = await install();
+    await failed.done(500);
+    const viewer = await page();
+    await local.sendLifecycle("DELETED");
+    // Whatever the token could do after the failure, it can do nothing now.
+    assert.deepEqual([await read(failed.token), await read(viewer)], [notValid, noRecording]);
+});
+
+test("an add-on whose new installation token expired before the answer to INSTALLED stays removed", async () => {
+    const { local, install, page, read } = installing({ tokenTtlSeconds: 60 });
+    await local.sendLifecycle("DELETED");
+    const next = await install();
+    await local.advance(50_000);
+    const viewer = await page();
+    await local.advance(20_000);
+    await next.done(204);
+    // The page token has 40 seconds left.
+    assert.deepEqual([await read(next.token), await read(viewer)], [notValid, noRecording]);
+});
+
 const newTag = { event: "NEW_TAG", path: "/tags" };
 /** A new tag, as a person makes it in Clockify's app. */
 const tag = (host, name) => host.fetch(root(host) + "/tags", { ...write("POST", { name }), headers: { "Content-Type": "application/json", "X-Api-Key": "local" } });
@@ -489,7 +510,7 @@ test("unrecorded() names a delivery that is due when the add-on takes none", asy
 });
 
 test("unrecorded() names each event of a change while the add-on is not both installed and active", async () => {
-    const { local, install } = installing([newTag]);
+    const { local, install } = installing({ webhooks: [newTag] });
     /** Makes a tag: the number of events that the twin sent, and what unrecorded() says about it. */
     async function made(name) {
         const sent = local.events.length, known = notes(local).length;
