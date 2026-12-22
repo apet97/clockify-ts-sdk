@@ -15,13 +15,14 @@ Read the [coverage record](references/coverage.md) and the [bounds and assumptio
 
 ## The write rule (AM-4)
 
-- A write is sent once, whatever Clockify answers.
-- Every answered write is `possibly-committed`, a 429 with Clockify's own message and every other 4xx included.
-- Only a send that never left the client is definitely failed.
+- The SDK transports send a write once, whatever Clockify answers.
+- `runWrite`, plan apply, the CLI, the MCP server and the add-on client send a write again after one answer only: Clockify's own rate-limit refusal, a 429 whose `message` is "Too many requests!" or "Too many requests". Clockify answers it before it applies the write. At most `retry.refusedWrites` (10) resends.
+- Every other answer to a write is `possibly-committed`, a 429 with another body and every other 4xx included.
+- A write is definitely failed only if it never left the client, or if Clockify refused every send.
 - An ambiguous write is read back (found, absent after a settled second search, or unreadable) or reported as possibly committed.
 - Reads repeat within one budget per call. Both retry loops spend it.
 
-`formal/sdk/AmbiguousWrite.tla` states the rule for the SDK, plan apply, `clk115 batch` and the add-on client. The default suite also runs a planted resend-after-429 bug that TLC must catch.
+`formal/sdk/AmbiguousWrite.tla` states the rule for the SDK, plan apply, `clk115 batch` and the add-on client. The default suite also runs a planted bug, a resend after a 429 with another body, that TLC must catch.
 
 ## Run the checks
 
@@ -51,7 +52,7 @@ CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node formal/verify.mjs --deep
 
 | Change | Check |
 | --- | --- |
-| Writes | No write of the write class is sent twice. Only an opted-in harmless-write PUT or DELETE repeats. Both retry layers spend one budget. An ambiguous write ends confirmed, confirmed absent or flagged. Check both retry layers, plan apply, the batch worker and the bounded marker search. |
+| Writes | Without Clockify's own refusal, no write of the write class is sent twice. Only an opted-in harmless-write PUT or DELETE repeats. Both retry layers spend one budget. An ambiguous write ends confirmed, confirmed absent or flagged. Check both retry layers, plan apply, the batch worker and the bounded marker search. |
 | Pages | Rejection comes before yield. Check all accepted fingerprints, caller truncation and the safety limit. |
 | Testkit | Check replies to earlier installations, delivery timeouts and the number of matching reads that consume each fault. |
 
