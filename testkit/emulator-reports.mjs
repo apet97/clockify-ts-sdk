@@ -30,17 +30,12 @@ const colorOf = (id) => pickColor(id, palette);
 const colorOfProject = (project) => project ? projectColor(project) : noColor;
 
 /** Amounts per currency in workspace order. Each currency is added separately and never converted. */
-/**
- * The sum of an amount, from the oldest entry to the latest, whatever the order of the report. The order decides the last digit of a sum of fractions, and with
- * it a cent where a sum lies at half a cent. Of 268 recorded totals this order gives 261 exactly, and the latest entry first 243. No recorded order gives all.
- */
-const sumOf = (rows, measure) => total(rows.toSorted((a, b) => a.start - b.start || order(a.entry.id, b.entry.id)), (row) => row.values[measure]);
 const byCurrency = (rows, measure, codes, round = (value) => value) => codes.filter((code) => rows.some((row) => row.currency === code))
-    .map((currency) => ({ currency, amount: round(sumOf(rows.filter((row) => row.currency === currency), measure)) }));
+    .map((currency) => ({ currency, amount: round(total(rows.filter((row) => row.currency === currency), (row) => row.values[measure])) }));
 
 function reportTotals(rows, { measures, hidden, codes }) {
     if (!rows.length) return null;
-    const value = (measure) => sumOf(rows, measure);
+    const value = (measure) => total(rows, (row) => row.values[measure]);
     return {
         _id: "", totalTime: total(rows, (row) => row.seconds), entriesCount: rows.length,
         totalBillableTime: measures.includes("EARNED") ? total(rows, (row) => row.billable ? row.seconds : 0) : 0,
@@ -52,7 +47,7 @@ function reportTotals(rows, { measures, hidden, codes }) {
 
 /** A group's time and amounts: whole display amounts beside the unrounded amount of the first measure. */
 function groupAmounts(rows, { measures, hidden, codes }) {
-    const value = (measure) => sumOf(rows, measure);
+    const value = (measure) => total(rows, (row) => row.values[measure]);
     return { duration: total(rows, (row) => row.seconds), ...(hidden ? { amounts: [] } : { amount: value(measures[0]),
         amounts: measures.map((type) => ({ type, value: Math.round(value(type)), amountByCurrency: byCurrency(rows, type, codes, Math.round) })) }) };
 }
@@ -306,7 +301,7 @@ function weeklyReport(body, headers, ctx) {
     const later = [...new Set(dayOf.values())].filter((date) => !dates.includes(date));
     const label = (list) => visible ? list : list.map((item) => ({ ...item, currency: null, amount: 0 }));
     const cells = (items, { nested = false, totals = false } = {}) => (totals ? [...dates, ...later] : dates).map((date) => {
-        const inDay = items.filter((row) => dayOf.get(row) === date), amount = sumOf(inDay, measure);
+        const inDay = items.filter((row) => dayOf.get(row) === date), amount = total(inDay, (row) => row.values[measure]);
         if (!inDay.length || !(nested || hidden || amount !== 0)) return { date, duration: 0, amount: 0, ...(totals && { amountByCurrency: [] }) };
         return { date, duration: total(inDay, (row) => row.seconds), amount: visible ? Math.round(amount) : 0,
             amountByCurrency: label(byCurrency(inDay, measure, codes, Math.round)) };
@@ -315,7 +310,7 @@ function weeklyReport(body, headers, ctx) {
     const fields = { USER: ({ user }) => ({ _id: user.id, ...named(user.name) }), PROJECT: ({ project, client }) => project
         ? { _id: project.id, ...named(project.name), color: colorOfProject(project), clientName: client?.name ?? "" } : { _id: null } };
     const group = (items, kind, options) => ({ ...fields[kind](items[0]), ...groupAmounts(items, request),
-        ...(hidden && visible && { amount: sumOf(items, measure) }), days: cells(items, options) });
+        ...(hidden && visible && { amount: total(items, (row) => row.values[measure]) }), days: cells(items, options) });
     const split = (items, kind) => {
         const list = [...Map.groupBy(items, (row) => (kind === "USER" ? row.user.id : row.project?.id) ?? null).values()];
         const name = ([row]) => kind === "USER" ? lower(row.user.name) : row.project ? lower(row.project.name) : "";
