@@ -111,6 +111,21 @@ test("an unmeasured report type or filter cannot create a report or modify someb
     assert.equal((await member.fetch(target)).status, 403);
 });
 
+test("what no recording says about a shared report is a 501, also when the model decides", async () => {
+    const saved = { name: "Weekly work", type: "SUMMARY", isPublic: false, filter: { dateRangeStart: "2026-12-14T00:00:00Z", dateRangeEnd: "2026-12-20T23:59:59Z",
+        exportType: "JSON", summaryFilter: { groups: ["PROJECT"] } } };
+    for (const decisions of ["recorded", "model"]) {
+        const e = createClockifyEmulator({ decisions }), path = "/shared-reports", group = await json(e, "POST", "/user-groups", { name: "Readers" }, 201);
+        // Clockify refuses an empty name with "Name must contain more than 2 characters", and no recording sends a name of two.
+        for (const body of [{ ...saved, name: "ab" }, { ...saved, colour: "red" }]) assert.equal((await json(e, "POST", path, body, 501)).code, "emulator_unknown", decisions);
+        const { id } = await json(e, "POST", path, { ...saved, visibleToUsers: [e.userId], visibleToUserGroups: [group.id] });
+        await json(e, "DELETE", path + "/" + id + "?force=true", undefined, 501);
+        await json(e, "GET", path + "?colour=red", undefined, 501);
+        // Only a private report that names one group and nobody else is recorded with a deleted group (live-group-shared-report.json row 31).
+        assert.equal((await json(e, "DELETE", "/user-groups/" + group.id, undefined, 501)).parameter, "seed.sharedReports", decisions);
+    }
+});
+
 // reports.json rows 135 to 143 and reads-uncalled-member.json row 5: a member opens a public report, and sees what its author sees.
 test("the link of a shared report opens the report of its author, amounts included, until the report is removed", async () => {
     const settings = { timeZone: "UTC", weekStart: "MONDAY", dateFormat: "DD/MM/YYYY" }, rate = { amount: 6000, currency: "USD" };

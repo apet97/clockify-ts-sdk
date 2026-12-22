@@ -315,7 +315,13 @@ test("a shared report that no recording covers is not saved, listed or opened", 
         assert.deepEqual(caller.state.sharedReports, []);
     }
     const open = (caller, query = "?exportType=JSON") => send(caller, "GET", "/shared-reports/" + kept.id + query), closed = { ...kept, isPublic: false, userId: other };
-    await missing(open(twin({ sharedReports: [{ ...closed, visibleToUserGroups: [hex(9)] }] })), /names a user group/);
+    // Without the group nobody knows who its members are. With it, only they open the report (live-group-shared-report.json rows 15 to 28).
+    const forGroup = { ...closed, visibleToUserGroups: [hex(9)] }, group = (...userIds) => ({ id: hex(9), name: "Readers", userIds });
+    for (const decisions of ["recorded", "model"]) {
+        await missing(open(twin({ decisions, sharedReports: [forGroup] })), /whose members the twin does not know/);
+        await missing(share(twin({ decisions, sharedReports: [forGroup] })), /needs each user group/);
+        for (const [groups, status] of [[[group(self)], 200], [[group(other)], 403]]) assert.equal((await open(twin({ role: "member", decisions, groups, sharedReports: [forGroup] }))).status, status, decisions);
+    }
     await missing(open(twin({ sharedReports: [{ ...kept, userId: other }] })), /reports of an administrator/);
     const own = twin({ sharedReports: [{ ...kept, userId: self }] });
     for (const [query, reason] of [["?exportType=PDF", /only as JSON/], ["?dateRangeStart=" + week.dateRangeStart, /one bound/], ["?sortColumn=USER", /order of a DETAILED report/]]) await missing(open(own, query), reason);

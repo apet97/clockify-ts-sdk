@@ -1016,7 +1016,9 @@ export function createClockifyEmulator(options = {}, addon) {
             ((fullUpdates.has(route.action) && wholeSeconds(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode)) ||
                 (["TRIAL", "ENTERPRISE"].includes(identity.plan) && entryAdmission(route, request, entryRules)));
         const refusedQuery = listQueryRefusal(route.action, request.query);
-        const ignored = strictQueries.has(route.action) && prediction.parameter?.startsWith("query.") && !refusedQuery;
+        // The rules of the shared reports say what no recording answers. The model knows their roles only, so it answers no other open question.
+        const ignored = (strictQueries.has(route.action) && prediction.parameter?.startsWith("query.") && !refusedQuery) ||
+            (route.action?.startsWith("sharedReports.") && prediction.parameter !== "role");
         if ((environment.decisions === "model" || modelUpdate) && prediction.http === null && !ignored &&
             !(prediction.status === "restricted" && prediction.requiredPlan)) {
             const facts = { ...stateFacts(route, request, local), ...prediction.entity };

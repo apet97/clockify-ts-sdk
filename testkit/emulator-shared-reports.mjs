@@ -20,6 +20,9 @@ const listFilters = ["ALL", "ALL_ADMIN", "CREATED_BY_ME", "SHARED_WITH_ME"];
 const wholePage = (value) => value === undefined || /^\d+$/.test(value);
 const exportTypes = ["JSON", "JSON_V1", "PDF", "CSV", "XLSX", "ZIP"], bounds = ["dateRangeStart", "dateRangeEnd"], order = ["sortColumn", "sortOrder"];
 
+/** Whether a report names this person, or a user group that has the person at this moment (live-group-shared-report.json rows 15 to 30). */
+const names = (row, userId, groups) => Boolean(row.visibleToUsers?.includes(userId) || row.visibleToUserGroups?.some((id) => find(groups, id)?.userIds?.includes(userId)));
+
 /** Whether a query has a key that no recording covers, with the reason noted. */
 function strayQuery(query, keys) {
     const key = Object.keys(query).find((name) => !keys.includes(name));
@@ -92,11 +95,12 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
         if (strayQuery(query, ["exportType", "page", "pageSize", ...bounds, ...order])) return null;
         // Without exportType the reply is JSON too (live row 58).
         if (!["JSON", undefined].includes(query.exportType)) return unknown("Opening a shared report is recorded only as JSON.", "query.exportType");
-        // A public report opens for everybody (reads-uncalled-*.json), a private one for its author and the people it names, and for no one else, the
+        // A public report opens for everybody (reads-uncalled-*.json), a private one for its author and those whom it names, and for no one else, the
         // owner of the workspace included (live rows 27 to 45).
-        if (target.isPublic !== true && !own && !target.visibleToUsers?.includes(userId)) {
-            if (role === "project_manager") return unknown("No recording shows a project manager who opens a private shared report.", "role");
-            return target.visibleToUserGroups?.length ? unknown("No recording opens a shared report that names a user group.", "seed.sharedReports") : forbidden;
+        if (target.isPublic !== true && !own && !names(target, userId, seed.groups)) {
+            const stranger = target.visibleToUserGroups?.find((id) => !find(seed.groups, id));
+            if (stranger) return unknown("The shared report names user group " + stranger + ", whose members the twin does not know.", "seed.groups");
+            return role === "project_manager" ? unknown("No recording shows a project manager who opens a private shared report.", "role") : forbidden;
         }
         if (bounds.every((key) => query[key] === undefined)) return undefined;
         if (target.fixedDate === true) return refuse(501, "Can't edit range when dates are locked.");
@@ -136,10 +140,9 @@ const envelope = (body) => ({ name: body.name ?? null, isPublic: body.isPublic ?
 
 /** Administrators get public reports in every list but their own; other roles get them only from ALL_ADMIN. */
 function listed(row, { role, userId, state }, filter) {
-    const own = row.userId === userId, named = row.visibleToUsers?.includes(userId) ||
-        row.visibleToUserGroups?.some((id) => state.groups.some((group) => group.id === id && group.userIds?.includes(userId)));
+    const own = row.userId === userId;
     if (filter === "CREATED_BY_ME" || own) return own && filter !== "SHARED_WITH_ME";
-    return Boolean(named) || (row.isPublic === true && (administers(role) || filter === "ALL_ADMIN"));
+    return names(row, userId, state.groups) || (row.isPublic === true && (administers(role) || filter === "ALL_ADMIN"));
 }
 
 function listReports({ query, page }, ctx) {
@@ -149,6 +152,9 @@ function listReports({ query, page }, ctx) {
     const nameOf = (rows, id) => rows.find((row) => row.id === id)?.name;
     const rows = state.sharedReports.filter((row) => listed(row, ctx, filter));
     if (rows.some((row) => !text(row.userId))) return refused("A list needs the author of each seeded shared report.", "seed.sharedReports");
+    if (state.sharedReports.some((row) => row.visibleToUserGroups?.some((id) => !find(state.groups, id)))) {
+        return refused("A list needs each user group that a seeded shared report names.", "seed.groups");
+    }
     const key = (row) => row.name == null ? "" : row.name.toLowerCase();
     rows.sort((a, b) => (key(a) > key(b)) - (key(a) < key(b)));
     const items = page(rows, false, { page: Number(query.page) || 1, pageSize: Number(query.pageSize ?? 50) }, Infinity);

@@ -11,6 +11,9 @@ const id = /[0-9a-f]{24}/g, read = (name) => JSON.parse(readFileSync(new URL("..
 /** The own working time and week of the person with each role, who is the same one in every session: rows 1 to 4, "of-owner" to "of-member". */
 const profiles = Object.fromEntries(read("live-member-profiles").rows.slice(1, 5).map((row) => [row.case.slice(3), row.response]));
 
+/** The names of the administrators of the workspace, the owner among them. A person has the same name in every session. */
+const administrators = new Set(read("live-roles").rows[8].response.filter(({ roles }) => roles.some(({ role }) => role === "WORKSPACE_ADMIN")).map(({ name }) => name));
+
 /** Where the twin keeps the record that each of these writes makes. The recorded record takes the place of a write that the twin refuses. */
 const tables = [[/\/time-off\/policies\/[0-9a-f]{24}\/requests$/, "timeOffRequests"], [/\/time-off\/policies$/, "policies"], [/\/holidays$/, "holidays"]];
 
@@ -21,6 +24,7 @@ function peopleOf(rows) {
         if (value === null || typeof value !== "object") return;
         note(value.userId, value.userName, value.userEmail);
         note(value.updatedBy, value.updatedByUserName);
+        if (/^Person \d+$/.test(value.name)) note(value.id ?? value._id, value.name);
         Object.values(value).forEach(walk);
     };
     rows.forEach((row) => walk(row.response));
@@ -37,10 +41,12 @@ export function recordedSession(name, { scopes } = {}) {
     // The people whom the team manager manages, when the session asks for each person's managers and names them (live-manager-attendance.json rows 0 to 9).
     const managed = rows.filter(({ path, response }) => /\/managers$/.test(path) && response.some(({ id: manager }) => manager === callers.team_manager))
         .map(({ request }) => request.path.split("/").at(-2)).filter((userId) => people.has(userId));
+    const others = [...people.keys()].filter((userId) => administrators.has(people.get(userId).name) && !Object.values(callers).includes(userId));
     const worker = (userId) => ({ userId, targetId: workspaceId, membershipType: "WORKSPACE", membershipStatus: "ACTIVE" });
+    const colleague = (roles) => (userId) => ({ id: userId, ...people.get(userId), status: "ACTIVE", settings: { timeZone: "Etc/UTC" }, roles, memberships: [worker(userId)] });
     const create = scopes ? options => emulateAddon({ ...options, developer: true, manifest: { key: "example.recorded", scopes }, handler: () => new Response() }) : createClockifyEmulator;
     const twin = create({ role: "owner", userId: callers.owner, workspaceId, plan, decisions: "model", now: recordedAt, settings: workspaceSettings, rateLimit: false, seed: {
-        users: [...managed.map((userId) => ({ id: userId, ...people.get(userId), status: "ACTIVE", settings: { timeZone: "Etc/UTC" }, roles: [], memberships: [worker(userId)] })), ...Object.entries(callers).map(([role, userId]) => ({ id: userId, name: people.get(userId)?.name ?? role, email: people.get(userId)?.email ?? role + "@example.invalid", status: "ACTIVE",
+        users: [...managed.map(colleague([])), ...others.map(colleague([{ role: "WORKSPACE_ADMIN" }])), ...Object.entries(callers).map(([role, userId]) => ({ id: userId, name: people.get(userId)?.name ?? role, email: people.get(userId)?.email ?? role + "@example.invalid", status: "ACTIVE",
             // The settings say MONDAY for everybody, also beside a profile with another day (live-addon-week-starts.json rows 0 to 4).
             settings: { timeZone: timeZones[role], weekStart: "MONDAY" },
             // The team manager of the workspace manages two people, and neither of them is a caller (live-roles.json row 8).
@@ -124,7 +130,7 @@ export async function sameAnswers(name, part, left) {
 
 /**
  * A reply without what a twin cannot repeat: the colours that Clockify picks, the masked IDs of the currencies, the order of the export
- * fields and of the visible columns, the custom fields that the recorder left out, the text that it masked in the recorded reply, and what the twin
+ * fields, of the visible columns and of the people who see a report, the custom fields that the recorder left out, the text that it masked in the recorded reply, and what the twin
  * leaves out of the filters of a shared report.
  */
 const isTime = (id) => id?.date === id?.timestamp * 1000;
@@ -137,6 +143,8 @@ export function comparable(value, recorded, key = "") {
     if (key === "workspaceCurrencies") return currencyForms(value);
     // A shared report has a list here, and the settings of the invoices an object.
     if (["exportFields", "exportVisibleElements"].includes(key) && Array.isArray(value)) return value.toSorted();
+    // The same people come in another order in the list and behind the link (live-group-shared-report.json rows 32 and 33).
+    if (key === "visibleToUsers" && value) return value.toSorted((a, b) => (a.id ?? a) < (b.id ?? b) ? -1 : 1);
     // A session does not hold the custom fields of the recorded workspace.
     if (key === "exportVisibleCustomFieldIds" && recorded?.length) return "(custom fields)";
     if (Array.isArray(value)) return value.map((item, index) => comparable(item, recorded?.[index]));

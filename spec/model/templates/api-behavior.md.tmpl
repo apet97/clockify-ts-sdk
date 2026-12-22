@@ -561,8 +561,10 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - The expense report shows a member and a team manager the expenses of everybody, also while only administrators see all time entries
   ([entries of others](../spec/evidence/recordings/live-settings-entries.json)).
 - `GET /shared-reports/{id}` returns the rendered report with its author's rights. A public report opens for everybody in the
-  workspace. A private one opens for its author and the people in `visibleToUsers`, and for nobody else: the owner of the
-  workspace gets 403 too. `dateRangeStart` and `dateRangeEnd` in the query show another range, unless the report has
+  workspace. A private one opens for its author, for the people in `visibleToUsers` and for those who are in one of its
+  `visibleToUserGroups` at that moment, and for nobody else: the owner of the workspace gets 403 too. When the only group of a
+  report is deleted, `visibleToUsers` names all administrators, and they open it
+  ([a report for a group](../spec/evidence/recordings/live-group-shared-report.json)). `dateRangeStart` and `dateRangeEnd` in the query show another range, unless the report has
   `fixedDate` (400, "Can't edit range when dates are locked."); `page`, `pageSize`, `sortColumn` and `sortOrder` work for a
   detailed report ([shared reports](../spec/evidence/recordings/live-shared-reports.json)).
 

@@ -18,7 +18,7 @@ const sessions = { "live-break-reports": undefined, "live-submissions": undefine
     "live-settings-entry-reports": /^(?!report\.)/,
     // The recorder masked the names of the weeks in the other reports.
     "live-settings-overtime": /^(?!report\.attendance\.part-of-a-week)/,
-    "live-shared-reports": /^managers|^list\.(read|page|filter-shared).* as (admin|member)$/,
+    "live-shared-reports": /^managers|^list\.(read|page|filter-shared).* as (admin|member)$/, "live-group-shared-report": /^managers/,
     "live-time-off-entries": /^(?!first\.report|holiday\.(past|yesterday|today|future)|(fourth|fifth|future)\.entries)/, "live-approval-details": /^(?!report\.)/, "live-pending-changes": /^(?!pending\.report)/ };
 
 /**
