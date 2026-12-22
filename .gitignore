@@ -19,6 +19,7 @@ node_modules
 /output/ts-sdk/
 /output/agent-qualification/
 /output/model-eval/
+/output/walks/
 
 /docs/api/
 
