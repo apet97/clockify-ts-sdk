@@ -207,7 +207,7 @@ function settingsOf(context) {
 
 /**
  * Replays one session. `accept` gets the score of each row, the recorded row, and the twin's reply. `unshown` tells that
- * the query or the body names a record that no earlier row showed.
+ * the query or the body names a record that no earlier row showed. `recordedIds` gives the recorded ID for an ID of the twin.
  */
 export async function replaySession(file, run, messages, accept) {
     if (!Array.isArray(run.rows)) return;
@@ -216,8 +216,9 @@ export async function replaySession(file, run, messages, accept) {
         now: run.recordedAt ?? "2026-12-20T12:00:00Z",
         ...(settingsOf(context) && { settings: settingsOf(context) }) };
     const twin = createClockifyEmulator(options);
-    // The twin starts with a time-off request of its own. No recorded workspace has it, and each list of requests would show it.
-    twin.state.timeOffRequests.length = 0;
+    // The twin starts with records of its own: a tag, three projects, a policy and more. No recorded workspace has them, and each list and
+    // each total would show them. Its people stay, because the callers of the recording take their places.
+    for (const table of new Set(Object.values(paramTables))) if (table !== "users" && twin.state[table]) twin.state[table].length = 0;
     const known = new Map([[workspaceId, workspaceId]]);
     const seen = new Map(), absent = new Set(), origin = new Map();
     let counter = 0;
@@ -332,7 +333,7 @@ export async function replaySession(file, run, messages, accept) {
             accept({ file, split, index, operationId: operationOf(row), role, case: row.case ?? null, unbound: row.existing === true || unbound.length > 0 || withheld.length > 0, binding,
                 recorded: { status: row.status, code: recordedCode, message: recordedMessage },
                 twin: { status, code: codeOf(body), message: twinMessage }, same,
-                matched: same.status && same.code && same.message }, row, { status, body,
+                matched: same.status && same.code && same.message }, row, { status, body, recordedIds,
                     unshown: references([row.request?.query, row.request?.body]).some(([table, id]) => table && !known.has(id)) });
         }
     } finally {

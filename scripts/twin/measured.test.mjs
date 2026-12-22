@@ -150,6 +150,16 @@ test("a list of time-off requests does not show the request that the twin starts
     assert.deepEqual(found, [[2, 2]]);
 });
 
+// The twin starts with a tag, a client, three projects, two entries, a policy and more of its own. A recorded workspace has none of them.
+test("a replay starts without the records of the twin, and with its people", async () => {
+    const ws = "/workspaces/000000000000000000000001", owner = "000000000000000000000002", shown = {};
+    const lists = ["/tags", "/clients", "/projects", "/user-groups", "/time-off/policies", "/expenses/categories", "/approval-requests", "/user/" + owner + "/time-entries", "/users"];
+    const rows = lists.map(path => ({ case: "list", role: "owner", method: "GET", path: ws + path, status: 200, response: [], request: { path: ws + path } }));
+    await replaySession("live-start-example.json", { context: { plan: "ENTERPRISE", callers: { owner } }, rows }, new Map(),
+        (score, row, { body }) => { shown[row.path.slice(ws.length)] = (body.categories ?? body).length; });
+    assert.deepEqual(shown, { ...Object.fromEntries(lists.map(path => [path, 0])), "/users": 2 });
+});
+
 test("the ID of a balance assignment is the one that the twin made for the person and the policy", async () => {
     const file = "spec/evidence/recordings/live-balances.json", found = [];
     const run = JSON.parse(readFileSync(new URL(file, root), "utf8"));
