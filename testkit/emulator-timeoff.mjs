@@ -10,7 +10,7 @@ import { onWeekdays, workingTime } from "./emulator-member-profiles.mjs";
 import { activePeople, actsFor, assigned, byName, day, denied, inCalendar, inSetOrder, limitOrRole, listedInSetOrder, manages, membershipState, noSuchDay, objectId, onlyQuery,
     pageRefusals, refusal, refusedId, success, unless, withoutText } from "./emulator-people-rules.mjs";
 import { localDate, localTime } from "./emulator-report-entries.mjs";
-import { find, instant, malformedId, nameTaken, outside, plain, text, unaccepted } from "./emulator-values.mjs";
+import { find, instant, malformedId, nameTaken, outside, plain, stamp, text, unaccepted } from "./emulator-values.mjs";
 import { wallClockInstant } from "./report-rows.mjs";
 
 const units = ["DAYS", "HOURS"];
@@ -189,8 +189,7 @@ function balanceRow(policy, userId, { state, workspaceId }) {
 
 const HOUR = 3_600_000, wholePeriod = "body.timeOffPeriod.period";
 const weekend = date => [0, 6].includes(new Date(date).getUTCDay());
-const iso = time => new Date(time).toISOString().replace(".000Z", "Z");
-const instantOf = (date, time, zone) => iso(wallClockInstant(date + "T" + time, zone));
+const instantOf = (date, time, zone) => stamp(wallClockInstant(date + "T" + time, zone));
 const noDays = refusal(400, 400, "Value for number of days is not allowed");
 const noDate = refusal(400, 501, "Please make sure that 'date' is in the following format: YYYY-MM-DD%n Example: 2025-12-03");
 const noTime = refusal(400, 400, "Please make sure that the datetime is in following format: yyyy-MM-ddThh:mm:ssZ%n Example: 2018-11-29T13:00:46Z.");
@@ -249,7 +248,7 @@ function inHours({ start, end }, user, state) {
     if (hours <= 0) return { refused: refusal(400, 400, "Start datetime can not be after end datetime") };
     if (firstDay > lastDay) return outside("No recording ends a request in hours on a day before its start.", wholePeriod);
     const { dates, working } = daysOff(firstDay, lastDay, user, state);
-    return working ? { dates, balanceDiff: hours * working, period: { start: iso(from), end: iso(to) } } : { refused: noWork };
+    return working ? { dates, balanceDiff: hours * working, period: { start: stamp(from), end: stamp(to) } } : { refused: noWork };
 }
 
 /** Clockify's refusal of the fields for half a day, or false (live-time-off-details.json rows 36, 37 and 40). Undefined, with the reason, for an unrecorded one. */
@@ -272,7 +271,7 @@ function wrongHalf({ isHalfDay, halfDayPeriod, ...rest }) {
 function halfOf({ isHalfDay, halfDayPeriod }, dates, user, { state, workspace }) {
     if (!isHalfDay) return { halfDay: false, halfDayPeriod: "NOT_DEFINED", halfDayHours: null };
     const works = workingTime(user.id, state, workspace.workspaceSettings), half = halfDayPeriod === "SECOND_HALF" ? 1 : 0;
-    const at = (date, halves) => iso(wallClockInstant(date + "T09:00:00", zoneOf(user)) + halves * works.seconds * 500);
+    const at = (date, halves) => stamp(wallClockInstant(date + "T09:00:00", zoneOf(user)) + halves * works.seconds * 500);
     return typeof works === "string" ? undefined : { halfDay: true, halfDayPeriod, halfDayHours: { start: at(dates[0], half), end: at(dates.at(-1), half + 1) } };
 }
 

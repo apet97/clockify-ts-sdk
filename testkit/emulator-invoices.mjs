@@ -1,6 +1,6 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
-import { absent, cents, dated, decimal, denied, first, heldByInvoice, invalidChoice, moment, pageRefusal, refusal, required, stamp, takeEntry, whole } from "./emulator-money.mjs";
-import { find, outside, unaccepted } from "./emulator-values.mjs";
+import { absent, cents, dated, decimal, denied, first, heldByInvoice, invalidChoice, moment, pageRefusal, refusal, required, takeEntry, whole } from "./emulator-money.mjs";
+import { find, outside, stamp, unaccepted } from "./emulator-values.mjs";
 import { zonedWallClock } from "./entry-shapes.mjs";
 import { entriesInListWindow, reportRounder } from "./report-rows.mjs";
 

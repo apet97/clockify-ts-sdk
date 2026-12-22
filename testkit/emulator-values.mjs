@@ -1,6 +1,15 @@
 // Value checks and a row lookup shared by the emulator modules.
 export const text = value => typeof value === "string" && value.trim() !== "";
 export const instant = value => typeof value === "string" && Number.isFinite(Date.parse(value));
+/**
+ * A time as Clockify writes it, `by` milliseconds later: in UTC, and with three, six or nine digits after the second when there are any. A text keeps the
+ * digits after the millisecond, which a Date drops (live-time-forms.json rows 94 to 120, live-edges-of-a-period.json rows 63 to 71).
+ */
+export function stamp(time, by = 0) {
+    const [second, parts] = new Date(new Date(time).getTime() + by).toISOString().slice(0, -1).split(".");
+    const digits = (parts + (/:\d\d\.\d{3}(\d+)/.exec(time)?.[1] ?? "")).padEnd(9, "0").replace(/(?:000)+$/, "");
+    return second + (digits && "." + digits) + "Z";
+}
 export const plain = value => value !== null && typeof value === "object" && !Array.isArray(value);
 export const find = (rows, id) => rows?.find(row => row.id === id);
 /**

@@ -1,8 +1,8 @@
 import { isDeepStrictEqual as equal } from "node:util";
 import { sharesSchedule } from "./emulator-controls.mjs";
 import { onWeekdays } from "./emulator-member-profiles.mjs";
-import { membershipState } from "./emulator-people-rules.mjs";
-import { instant, outside, plain, text, unaccepted } from "./emulator-values.mjs";
+import { inCalendar, membershipState } from "./emulator-people-rules.mjs";
+import { outside, plain, stamp, text, unaccepted } from "./emulator-values.mjs";
 
 const period = { start: "2099-06-15T00:00:00Z", end: "2099-06-17T00:00:00Z" };
 const single = { seriesUpdateOption: "THIS_ONE" };
@@ -79,9 +79,12 @@ const details = ["start", "end", "hoursPerDay", "startTime", "note", "includeNon
 const fields = { createRecurring: ["userId", "projectId", "recurringAssignment", "published", ...details], updateRecurring: ["seriesUpdateOption", ...details],
     copy: ["userId", "seriesUpdateOption"] };
 const week = 7 * 86_400_000;
-const stamp = time => new Date(time).toISOString().replace(".000Z", "Z");
-const later = (date, by) => stamp(Date.parse(date) + by);
-const span = (row, by) => ({ start: later(row.start, by), end: later(row.end, by) });
+const span = (row, by = 0) => ({ start: stamp(row.start, by), end: stamp(row.end, by) });
+/**
+ * Whether the schedule reads a text as a time: it has seconds, and Z or an offset with a colon. The hour 24 is midnight. Clockify refuses a day alone, a time
+ * without a zone and a day that no calendar has (live-edges-of-a-period.json rows 57 to 72).
+ */
+export const isTime = value => inCalendar(value) && /^.{10}T(?:(?:[01]\d|2[0-3])(?::[0-5]\d){2}(?:\.\d{1,9})?|24:00:00)(?:Z|[+-]\d\d:\d\d)$/.test(value);
 /** The Saturdays and Sundays of an assignment that does not include days without work. */
 function weekends({ period: { start, end }, includeNonWorkingDays }) {
     const dates = [];
@@ -155,27 +158,32 @@ export function reachedPeople({ userFilter, userGroupFilter }, ctx) {
     return tests.length ? id => tests.some(test => test(id)) : everyone;
 }
 
+/** Whether the name of the project or of the person of an assignment holds a text. */
+function named(row, part, state) {
+    const { projectName, userName } = listed(row, state);
+    return contains(projectName, part) || contains(userName, part);
+}
+
 /** The assignments that a publication reaches: those in the period, of the people of its filters, whose project or person has the text of `search` in its name. */
 function publication(body, ctx) {
     const known = ["start", "end", "notifyUsers", "viewType", "userFilter", "userGroupFilter", "search"], { search = "" } = body;
     if (!only(body, known)) return unaccepted("body", body, known);
     if (typeof search !== "string") return outside("The search of a publication is recorded only as text.", "body.search");
     const { state } = ctx, reached = reachedPeople(body, ctx);
-    return reached && state.assignments.filter(row => {
-        const { projectName, userName } = listed(row, state);
-        return overlaps(row, body) && reached(row.userId) && (contains(projectName, search) || contains(userName, search));
-    });
+    return reached && state.assignments.filter(row => overlaps(row, body) && reached(row.userId) && named(row, search, state));
 }
 
 /**
  * The list of assignments (live-plan-lists.json rows 22 to 44). `name` finds a part of the name of a project or of a person. The list stands by
- * the name of the person if the request names no column. Equal rows stand by their start, also when the order is descending, and those with
- * one start as they were made. In a long list Clockify gives equal rows in an order that changes with the page size.
+ * the name of the person if the request names no column. Of equal rows those that begin in the period come first, and then those that began before it
+ * (live-edges-of-a-period.json row 132), also when the order is descending. Both stand by the text of their start and of their end, in which 08:00:00.750Z
+ * is before 08:00:00Z, and then as they were made (live-time-forms.json rows 112 to 120). In a long list equal rows change their order with the page size.
  * A role that reads the list because everyone sees all assignments gets no draft (live-settings-all-assignments.json rows 16 and 22).
  */
 function assignmentList({ start, end, name = "", "sort-column": column = "USER", "sort-order": order }, state, shared) {
-    const rows = state.assignments.filter(row => overlaps(row, { start, end }) && !(shared && row.published === false)).toSorted((a, b) => Date.parse(a.period.start) - Date.parse(b.period.start))
-        .map(row => listed(row, state)).filter(({ projectName, userName }) => contains(projectName, name) || contains(userName, name));
+    const from = stamp(start), place = ({ period }) => [period.start < from ? 1 : 0, period.start, period.end].join(" ");
+    const rows = state.assignments.filter(row => overlaps(row, { start, end }) && !(shared && row.published === false) && named(row, name, state))
+        .sort((a, b) => place(a) < place(b) ? -1 : place(a) > place(b) ? 1 : 0).map(row => listed(row, state));
     const key = { USER: "userName", PROJECT: "projectName", ID: "id" }[column], turn = order === "DESCENDING" ? -1 : 1;
     return rows.sort((a, b) => turn * alphabetical(a[key], b[key]));
 }
@@ -200,7 +208,7 @@ export function assignment({ verb, params, query, body, page }, { state, workspa
     /** Writes the row of each week of a series, or the one row of an assignment that does not repeat. */
     const spread = (row, recurring) => {
         if (!recurring) return [Object.assign(row, { recurring: null })];
-        recurring.until = later(row.period.start, (recurring.weeks - 1) * week);
+        recurring.until = stamp(row.period.start, (recurring.weeks - 1) * week);
         const series = seriesOf(rows, row).filter(item => Date.parse(item.period.start) >= Date.parse(row.period.start));
         return Array.from({ length: recurring.weeks }, (_, index) => {
             const item = series[index] ?? { ...structuredClone(row), id: nextId(), published: false };
@@ -213,7 +221,7 @@ export function assignment({ verb, params, query, body, page }, { state, workspa
         if (recurring === undefined || !datable(body.userId, body.includeNonWorkingDays)) return undefined;
         const project = state.projects.find(row => row.id === body.projectId);
         return () => {
-            const row = { id: nextId(), workspaceId, userId: body.userId, projectId: body.projectId, period: { start: body.start, end: body.end },
+            const row = { id: nextId(), workspaceId, userId: body.userId, projectId: body.projectId, period: span(body),
                 hoursPerDay: body.hoursPerDay, startTime: body.startTime ?? null, note: body.note ?? null, excludeDays: [],
                 includeNonWorkingDays: body.includeNonWorkingDays ?? false, published: false, billable: body.billable ?? project.billable,
                 recurring: null, taskId: body.taskId ?? null };
@@ -272,8 +280,8 @@ export function assignment({ verb, params, query, body, page }, { state, workspa
         // A series of 0 weeks has its first one (live-plan-lists.json row 152).
         const { start, end, ...rule } = body, recurring = recurrence({ ...rule, ...(rule.repeat === true && rule.weeks === 0 && { weeks: 1 }) });
         if (recurring === undefined) return undefined;
-        const undated = Object.entries({ start, end }).find(([, value]) => value !== undefined && !instant(value));
-        if (undated) return outside("The " + undated[0] + " of this request is recorded only as an instant.", "body." + undated[0]);
+        const undated = Object.entries({ start, end }).find(([, value]) => value !== undefined && !isTime(value));
+        if (undated) return outside("The " + undated[0] + " of this request is recorded only as a time with seconds and with Z or an offset.", "body." + undated[0]);
         const first = series.toSorted((a, b) => Date.parse(a.period.start) - Date.parse(b.period.start))[0];
         if (!datable(first.userId, first.includeNonWorkingDays)) return undefined;
         return () => {
