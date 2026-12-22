@@ -36,7 +36,7 @@ Every list reads its `start` and `end` as the wall-clock time of each bound's UT
 
 ### Read one entry
 
-- 302 owner reads of a running entry in the training captures returned 200 with a null `end` and `duration`, for the owner's entries and other roles' entries. No capture shows another role reading a running entry.
+- 302 owner reads of a running entry in the training captures returned 200 with a null `end` and `duration`, for the owner's entries and other roles' entries. A member, a team manager and an administrator read their own running entry too, and by its ID the one of another person on a public project (`live-settings-lock.json` rows 43, 74 and 109, `live-settings-entries.json` rows 34, 67 and 100). `onlyAdminsSeeAllTimeEntries` hides only the lists. A project manager gets the same answers, which no recording shows for a running entry.
 - The add-on scope recording (`spec/evidence/recordings/addon-scopes.json`) read the absent ID `64b7f0c0000000000000dead` with an installation token and got 400 with code 501. It kept no message, so the emulator sends the generic text of a read-lag miss.
 - No capture reads a deleted entry, or a missing ID with an API key, so both stay unknown.
 

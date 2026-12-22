@@ -146,7 +146,7 @@ export function predictClockifyResponse(action, context) {
 
 /**
  * Settings that decide no request, each with its value in the workspace of the live recordings. The older recordings have only the value of the twin's own
- * settings. The live recordings hold the same requests by each role, and every answer has the status of the older ones (emulator-projects.test.mjs).
+ * settings. The live recordings hold the same requests by each role, and every answer has the status of the older ones (recorded-projects.test.mjs).
  */
 const neutralSettings = { "auditLogSettings.timeEntryAuditing": false, currencyFormat: "VALUE_SPACE_CURRENCY", favoriteEntriesEnabled: false, locationsEnabled: true,
     lockTimeZone: "Europe/Belgrade", numberFormat: "PERIOD_COMMA", whitelistedForAggregateView: false };
@@ -1060,7 +1060,8 @@ export function predictClockifyRequest(request, options) {
     const running = action === "timeEntries.get" && byId(seed, "entries", params.timeEntryId);
     if (running?.timeInterval?.end === null) {
         if (!administers(role) || plan !== "TRIAL" || tokenType !== "apiKey") {
-            return unknown("Only the owner's read of a running entry is recorded.", action, administers(role) ? undefined : "role");
+            return unknown("The read of a running entry is recorded on the plans TRIAL and ENTERPRISE, and for a role below administrator with an entry of its own or of a public project " +
+                "whose entries the workspace does not hide.", action, administers(role) ? undefined : "role");
         }
         const entity = { subject: subject(userId, running.userId), running: true };
         return { action, entity, ...recordedReply(role, model().runningRead), status: "supported", http: 200, code: null };

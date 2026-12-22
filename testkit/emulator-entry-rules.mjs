@@ -405,8 +405,9 @@ function admits(verb, params, { body, query }, ctx) {
     // These are not recorded: a request for a person who left, a task with assignees, a tag sent twice, a fraction of a
     // second, and an inactive field with a default for the project.
     if (params.userId && !rosterAssignment(state.users, params.userId, params.workspaceId)) return;
-    // Every role reads another person's entry on a public project of a workspace that hides neither.
-    const shared = entry => settings.onlyAdminsSeeAllTimeEntries === false && settings.onlyAdminsSeePublicProjectsEntries === false &&
+    // Every role reads another person's entry on a public project by its ID, and a member and a team manager also read a running one so. The setting
+    // onlyAdminsSeeAllTimeEntries hides only the lists (live-settings-entries.json rows 25, 34, 35, 62, 67 and 68).
+    const shared = entry => typeof settings.onlyAdminsSeeAllTimeEntries === "boolean" && settings.onlyAdminsSeePublicProjectsEntries === false &&
         find(state.projects, entry.projectId)?.public === true;
     if (verb.startsWith("get")) return administers(role) || entries.every(row => row.userId === userId || shared(row));
     const edits = target => target === userId ||
