@@ -1,6 +1,6 @@
 // Topics of whole-reply-probe.mjs about values that the API documents and that no other topic sends, such as the forms of a date and time,
 // and about small cases that the builders of the twin asked for.
-import { HOURS, PAGE, emptyRange, iso, noNotices, noTimers, oneOf, reportOf, span } from "./whole-reply-helpers.mjs";
+import { HOURS, PAGE, emptyRange, iso, noNotices, noTimers, nowPlus, oneOf, pause, reportOf, span } from "./whole-reply-helpers.mjs";
 import { asker, daysFrom, policyBody, policyMaker, scope, submissions } from "./whole-reply-leave.mjs";
 import { managerExpenses } from "./whole-reply-settings.mjs";
 
@@ -1461,7 +1461,48 @@ async function smallGaps(run) {
     }
 }
 
+/**
+ * What the time of a person is worth after the own rate on a project is taken off. Each case has its own project: 50 for everybody, 80 for the member.
+ * Two entries exist before the change and two are made after it, each time one that starts before the moment of the change and one that starts after it.
+ */
+async function personRateOff({ call, make, name, users, roster }) {
+    noNotices(roster); // so nobody gets an email about a project
+    const since = "2016-01-01T00:00:00Z", days = { past: "2019-05-06", future: "2031-05-05" };
+    const measured = async (label, change, { own = 8000 } = {}) => {
+        const shape = { name: name(label), isPublic: true, billable: true }, project = await make("project", "owner", label + ".project", { ...shape, hourlyRate: { amount: 5000, since } }), at = "/projects/" + project.id;
+        await call("owner", label + ".join", "POST", at + "/memberships", { body: { userIds: [users.member], remove: false } });
+        if (own) await call("owner", label + ".own-rate", "PUT", at + "/users/" + users.member + "/hourly-rate", { body: { amount: own, since } });
+        const log = async (when, hour) => {
+            const made = [];
+            for (const [day, date] of Object.entries(days)) made.push([day, await make("entry", "member", label + "." + when + "." + day, { ...span(date + "T" + hour + ":00:00Z", HOURS), projectId: project.id, description: name(when + "-" + day), billable: true })]);
+            return made;
+        };
+        const read = async (when, entries) => {
+            await pause(2000);
+            await call("owner", label + "." + when + ".project", "GET", at);
+            for (const [each, { id }] of entries) await call("owner", label + "." + when + ".get." + each, "GET", "/time-entries/" + id);
+            const range = { ...reportOf(days.past, 1, oneOf(users.member)), dateRangeEnd: days.future + "T23:59:59.999Z", projects: oneOf(project.id) };
+            await call("owner", label + "." + when + ".detailed", "POST", "/reports/detailed", { body: { ...range, detailedFilter: { page: 1, pageSize: 50 } }, all: true });
+        };
+        const before = await log("before", "08");
+        await read("before", before);
+        for (const [i, [method, tail, body]] of change({ at, shape }).entries()) await call("owner", label + ".change" + (i ? "-" + (i + 1) : ""), method, tail, { body });
+        const after = await log("after", "10");
+        await read("after", [...before.map(([day, entry]) => ["before-" + day, entry]), ...after.map(([day, entry]) => ["after-" + day, entry])]);
+    };
+    const own = (body) => ({ at }) => [["PUT", at + "/users/" + users.member + "/hourly-rate", body]];
+    await measured("zero-from-now", (one) => own({ amount: 0, since: nowPlus(-2000) })(one));
+    await measured("zero-without-since", own({ amount: 0 }));
+    await measured("zero-from-the-past", own({ amount: 0, since }));
+    await measured("null-in-the-list", ({ at }) => [["PATCH", at + "/memberships", { memberships: [{ userId: users.owner }, { userId: users.member, hourlyRate: null }] }]]);
+    await measured("null-amount", own({ amount: null }));
+    await measured("leave-and-join", ({ at }) => [true, false].map((remove) => ["POST", at + "/memberships", { userIds: [users.member], remove }]));
+    await measured("zero-for-everybody", ({ at, shape }) => [["PUT", at, { ...shape, hourlyRate: { amount: 0, since: nowPlus(-2000) } }]], { own: 0 });
+}
+
 export const topics = {
+    "person-rate-off": { description: "What an hour of the member is worth on a project after the member's own rate (80) is taken off, while the rate for everybody is 50: the rate 0 from now, without `since` and from a day in the past, null in the full list of members, null as the amount, and the member leaves the project and joins again. At last 0 as the rate for everybody. Entries from before and after the change, each with the detailed report.",
+        run: personRateOff },
     "manager-in-project": { description: "Updates of a task that the owner made, by people who belong to its project: the name alone, with the caller as assignee, and with another estimate. The team manager in a public project, then the team manager and the member in a private one. Between them the owner sets an estimate in the public project, and the member and the team manager send the same estimate again. The owner reads the task after each.",
         run: managerInProject },
     "member-task-updates": { description: "A member's updates of a task that the owner made: the name alone, with the member as assignee, and with an estimate. Once in a public project without the member, and once in a public project that the member belongs to. The owner reads the task after each.",
