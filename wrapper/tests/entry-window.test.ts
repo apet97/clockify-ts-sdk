@@ -93,6 +93,26 @@ describe("entryListBounds and entryStartsIn", () => {
         });
     });
 
+    it.each([
+        ["2026-12-01"], ["2026-12-01T00:00:00"], ["2026-12-01T00:00:00.000"], ["2026-12-01 00:00"], ["soon"], [undefined],
+    ])("refuses the bound %j, which names no instant, and says what to pass", (bound) => {
+        const day = { start: "2026-12-01T00:00:00Z", end: "2026-12-02T00:00:00Z" };
+        for (const name of ["start", "end"] as const) {
+            const window = { ...day, [name]: bound } as typeof day;
+            const refusal = new RegExp(`^${name}: ${bound === undefined ? "undefined" : JSON.stringify(bound)} is not an instant with Z or an offset. Pass instants, such as localPeriod`);
+            expect(() => entryListBounds(window)).toThrow(refusal);
+            // A bound left out does not limit entryStartsIn.
+            if (bound !== undefined) for (const entry of [at("2026-12-01T08:00:00Z"), {}]) expect(() => entryStartsIn(entry, window)).toThrow(refusal);
+        }
+    });
+
+    it("takes a bound with an offset as the same instant with Z", () => {
+        const offsets = { start: "2026-12-01T00:00:00+09:00", end: "2026-12-02T00:00:00-0800" };
+        expect(entryListBounds(offsets)).toEqual(entryListBounds({ start: "2026-11-30T15:00:00Z", end: "2026-12-02T08:00:00z" }));
+        expect(entryStartsIn(at("2026-11-30T15:00:00Z"), offsets)).toBe(true);
+        expect(entryStartsIn(at("2026-12-02T08:00:00Z"), offsets)).toBe(false);
+    });
+
     it("keeps an entry that starts at the window's start, not one that starts at its end", () => {
         const window = { start: "2023-10-11T07:00:00.000Z", end: "2023-10-12T07:00:00.000Z" };
         expect(entryStartsIn(at("2023-10-11T07:00:00Z"), window)).toBe(true);

@@ -20,7 +20,7 @@ zone code or an import loop:
 
 - Log time by name: `ws.work.log({ project, task, duration, date, time, timeZone })`. Each call writes a new entry. See [intents](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/intents.md).
 - Review and resume an import: `ws.plan(changes)` writes nothing, and `ws.apply(plan, { budget, journal })` writes what you reviewed. See [plans](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/plan.md).
-- Entries of a period: `ws.entries.inPeriod({ users, period })`. For sums, see [report queries](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/report-query.md).
+- Entries of a period: `ws.entries.inPeriod({ users, period: localPeriod("2026-12-15", { timeZone, period: "month" }) })`. `localPeriod` is in `@apet97/clockify115-sdk/dates`. `end` is exclusive, and plain dates are refused. For sums, see [report queries](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/report-query.md).
 - Test offline: pass the `fetch` of the twin to the client. `createClockifyEmulator({ rateLimit: false })` from `@apet97/clockify115-testkit/emulator` makes one, without a key. See the [testkit](https://github.com/apet97/clockify-ts-sdk/blob/main/testkit/README.md).
 
 ## Find the operation
@@ -64,9 +64,10 @@ const listEntries = client.timeEntries.listForUser.bind(client.timeEntries);
 ```
 
 Clockify reads `start` and `end` of this list in the time zone of the key's owner and ignores the `Z`. For the entries of
-a period, call `ws.entries.inPeriod({ users, period })` on `client.workspace(workspaceId)`. For your own loop, send
-`entryListBounds(window)` and keep the entries that pass `entryStartsIn(entry, window)`, both from
-`@apet97/clockify115-sdk/dates`.
+a period, call `ws.entries.inPeriod({ users, period })` on `client.workspace(workspaceId)`, with
+`period: localPeriod("2026-12-15", { timeZone, period: "month" })`. For your own loop, send `entryListBounds(period)` and
+keep the entries that pass `entryStartsIn(entry, period)`. All three are in `@apet97/clockify115-sdk/dates`. The bounds are
+instants with `Z` or an offset, and `end` is exclusive.
 
 ## Write in bulk
 

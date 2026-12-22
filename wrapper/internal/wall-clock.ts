@@ -1,4 +1,6 @@
 export function wallClockFormatter(timeZone: string): Intl.DateTimeFormat {
+    // Without a zone, Intl takes the one of this computer. The type rules that out; a JavaScript caller can still leave it out.
+    if (typeof timeZone !== "string" || timeZone === "") throw new RangeError(`timeZone: ${JSON.stringify(timeZone)} is not an IANA time zone`);
     return new Intl.DateTimeFormat("en-US", {
         timeZone,
         hourCycle: "h23",

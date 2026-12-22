@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { dayIn, entriesInPeriod, entriesStartingIn, localPeriod } from "../dates.js";
+import { dayIn, entriesInPeriod, entriesStartingIn, localPeriod, startOfDayIn } from "../dates.js";
 import { IncompletePagesError, type IterOptions } from "../iter.js";
 
 describe("localPeriod", () => {
@@ -100,6 +100,16 @@ function clockifyList(rows: readonly Row[], timeZone: string) {
 }
 
 const entry = (id: string, start: string, end: string | null = null): Row => ({ id, timeInterval: { start, end } });
+
+describe("a missing time zone", () => {
+    // The types ask for a zone. Without the check, JavaScript callers get the zone of the computer.
+    it.each([[undefined], [""], [null]])("is refused: %j", (given) => {
+        const timeZone = given as unknown as string;
+        for (const call of [() => localPeriod("2026-11-10", { timeZone }), () => startOfDayIn("2026-11-10", timeZone), () => dayIn(0, timeZone)]) {
+            expect(call).toThrow(/^timeZone: .* is not an IANA time zone$/);
+        }
+    });
+});
 
 describe("entriesStartingIn", () => {
     const rows = [

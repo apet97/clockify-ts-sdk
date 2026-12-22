@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
 import { createClockifyClient } from "../create-client.js";
+import { entriesStartingIn } from "../dates.js";
 
 /** A UTC week, Monday to Monday. */
 const week = { start: "2026-11-02T00:00:00Z", end: "2026-11-09T00:00:00Z" };
@@ -50,6 +51,40 @@ describe("entries.inPeriod", () => {
             expect(found.filter((id) => id.startsWith("other")).sort()).toEqual(expected("other"));
         });
     }
+
+    it("refuses a period of plain dates, of times without a zone, or that ends before it starts, before the first request", async () => {
+        const { ws, caller } = world("America/New_York");
+        const refused: string[] = [];
+        const list = vi.spyOn(ws.timeEntries, "listForUser");
+        for (const period of [
+            { start: "2026-11-02", end: "2026-11-09" }, { start: "2026-11-02T00:00:00", end: "2026-11-09T00:00:00" },
+            { start: week.start, end: "2026-11-08" }, { start: week.end, end: week.start },
+        ]) for (const users of [[caller], []]) {
+            const reads = [ws.entries.inPeriod({ users, period }), ...(users.length ? [entriesStartingIn(ws.timeEntries, caller, period)] : [])];
+            for (const read of reads) refused.push(await read.next().then(() => "answered", (error: unknown) => (error as Error).name));
+        }
+        expect(refused).toEqual(Array.from({ length: 12 }, () => "RangeError"));
+        expect(list).not.toHaveBeenCalled();
+    });
+
+    it("answers a period that ends at the instant it starts with nothing, without a request", async () => {
+        const { ws, caller } = world("UTC");
+        const list = vi.spyOn(ws.timeEntries, "listForUser");
+        // The first entry of the user starts at this instant.
+        const period = { start: week.start, end: "2026-11-02T01:00:00.000+01:00" };
+        for (const read of [ws.entries.inPeriod({ users: [caller], period }), entriesStartingIn(ws.timeEntries, caller, period)]) {
+            expect(await read.next()).toEqual({ done: true, value: undefined });
+        }
+        expect(list).not.toHaveBeenCalled();
+    });
+
+    it("takes a period with an offset", async () => {
+        const { ws, other } = world("Asia/Kolkata");
+        const found: string[] = [];
+        const period = { start: "2026-11-02T01:00:00+01:00", end: "2026-11-08T19:00:00-05:00" };
+        for await (const entry of ws.entries.inPeriod({ users: [other], period })) found.push(String(entry.id));
+        expect(found.sort()).toEqual(expected("other"));
+    });
 
     it("differs from the raw list with the same bounds when the caller is outside UTC", async () => {
         const { ws, other } = world("America/New_York");

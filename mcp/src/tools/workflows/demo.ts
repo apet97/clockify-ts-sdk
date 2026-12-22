@@ -10,6 +10,7 @@ import { checkedWrite, dispatchedWrite, errorResult, PartialWorkflowError, repla
 import { workspacePlan } from "../../workspace-diagnostics.js";
 import { collectPagedList } from "../paging.js";
 import { projectAsRead } from "../projects.js";
+import { checkBounds } from "../worked-interval.js";
 
 import {
     arrayOfStrings,
@@ -320,14 +321,12 @@ export async function demoCleanup(ctx: Context, args: AnyRecord) {
     }
     const userId = await selfId(ctx);
 
+    checkBounds({ start: str(args.start), end: str(args.end) });
     const today = new Date().toISOString().slice(0, 10);
     const end = str(args.end) || (str(args.start)
         ? new Date(Date.parse(str(args.start)) + DEMO_WINDOW_DAYS * DAY_MS).toISOString()
         : demoDayBounds(today).end);
     const start = str(args.start) || new Date(Date.parse(end) - DEMO_WINDOW_DAYS * DAY_MS).toISOString();
-    if (Number.isNaN(Date.parse(start)) || Number.isNaN(Date.parse(end))) {
-        throw new TypeError("invalid start or end: demo cleanup takes ISO 8601 instants");
-    }
     const window = { start, end };
     const matchedEntries: AnyRecord[] = (
         await collectPagedList((page) =>

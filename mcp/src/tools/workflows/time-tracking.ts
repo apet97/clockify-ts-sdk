@@ -15,7 +15,7 @@ import {
     type RequiredField,
 } from "../../workspace-diagnostics.js";
 import { confirmNoneRuns, confirmRunning, findRunningEntry, stopObservedTimer, stopRunningTimer, type StopOutcome } from "../timer-stop.js";
-import { checkBounds, workedInterval } from "../worked-interval.js";
+import { checkBounds, instantMs, workedInterval } from "../worked-interval.js";
 
 import {
     arrayOfStrings,
@@ -341,6 +341,7 @@ export async function switchWork(ctx: Context, args: AnyRecord) {
 
 export async function fixEntry(ctx: Context, args: AnyRecord) {
     checkBounds({ start: str(args.start), end: str(args.end) });
+    for (const bound of ["start_after", "start_before"]) if (str(args[bound])) instantMs(bound, str(args[bound]));
     const { updated, body, entryId, taskRemoved } = await updateEntry(ctx, await findEntryForFix(ctx, args), args);
     const fallback = { workspaceId: ctx.workspaceId, timeEntryId: entryId, ...body };
     const ids = entryIds(ctx, updated, fallback);

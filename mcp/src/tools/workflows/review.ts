@@ -10,6 +10,7 @@ import { offeredActions } from "../../read-only.js";
 import { successResult, type NextAction } from "../../result.js";
 import type { WorkspaceAccess } from "../../workspace-diagnostics.js";
 import { APPROVAL_PERIODS } from "../approvals.js";
+import { checkBounds } from "../worked-interval.js";
 
 import { dateRange, reviewCursor, reviewWindow, selfId, summarizeEntries } from "./resolve.js";
 import type { AnyRecord } from "./types.js";
@@ -55,6 +56,8 @@ export async function reviewPeriod(ctx: Context, action: string, given: AnyRecor
     const access = await ctx.workspaceAccess?.().catch(() => undefined);
     const calendar = (await ctx.calendar?.()) ?? workspaceCalendar(access);
     const range = dateRange(action, args, calendar);
+    // A date has become midnight UTC by now. A time that the caller gave without a zone would mean the zone of this machine.
+    checkBounds(range);
     const window = reviewWindow(range, args, calendar.timeZone);
     if (reviewedStart !== undefined && Date.parse(reviewedStart) > Date.parse(window.start)) throw invalidStart(given.start);
     const reviewed = { start: reviewedStart ?? new Date(window.start).toISOString(), end: window.end };

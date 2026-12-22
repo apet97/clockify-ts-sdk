@@ -161,6 +161,18 @@ describe("a day reviewed in the user's own time zone", () => {
         },
     );
 
+    it.each<[string, Record<string, unknown>]>([
+        ["clockify_fix_entry", { start_after: "2023-10-11", new_description: "x" }],
+        ["clockify_fix_entry", { start_before: "2023-10-11T11:00:00", new_description: "x" }],
+        ["clockify_review_day", { start: "2023-10-11T00:00:00", end: "2023-10-12T00:00:00Z" }],
+        ["clockify_demo_cleanup", { start: "2023-10-11", end: "2023-10-12T00:00:00Z", dry_run: true }],
+        ["clockify_demo_cleanup", { start: "2023-10-11T00:00:00", dry_run: true }],
+    ])("%s refuses a time without Z or an offset: %j", async (name, args) => {
+        const { call } = await session("owner", { userTimeZone: "America/Los_Angeles" });
+        const { ok, error } = await call(name, args);
+        expect({ ok, message: error?.message }).toEqual({ ok: false, message: expect.stringMatching(/^invalid start(_after|_before)? "2023-10-11.* with Z or an offset/) });
+    });
+
     it("clockify_fix_entry finds the entry that starts between start_after and start_before, not one that starts hours later", async () => {
         const { call, mock } = await session("owner", { userTimeZone: "America/Los_Angeles" });
         seedDay(mock, [["Pick me", "2023-10-11T10:00:00Z", true], ["Pick me", "2023-10-11T17:00:00Z", false]]);

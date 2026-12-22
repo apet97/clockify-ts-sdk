@@ -288,34 +288,58 @@ const OFFSET_CORRECTION_PASSES = datePolicy.offsetCorrections;
  * (for an add-on token, the installing user's), whoever the listed user is, and ignored the Z. So a bound could land up
  * to 14 hours from the instant sent (time zones run from UTC-12 to UTC+14). The bounds
  * are 14 hours wider on each side; the answer then holds extra entries, which {@link entryStartsIn} removes. A bound
- * finer than a millisecond moves out to the next whole one, so the list still covers it.
+ * finer than a millisecond moves out to the next whole one, so the list still covers it. Throws a RangeError for a bound
+ * without `Z` or an offset, such as a plain date: it names no instant. Pass a {@link localPeriod} for the days of a user.
  */
 export function entryListBounds(window: { start: string; end: string }): { start: string; end: string } {
-    const widen = (value: string, by: number) => {
-        const { ms, rest } = preciseInstant(value);
+    const bounds = { start: windowBound(window, "start"), end: windowBound(window, "end") };
+    const widen = ({ ms, rest }: PreciseInstant, by: number) => {
         const outward = by > 0 && rest !== "" ? 1 : 0;
         return new Date(Math.min(LATEST_INSTANT, Math.max(EARLIEST_INSTANT, ms + outward + by))).toISOString();
     };
-    return { start: widen(window.start, -ENTRY_LIST_SLACK_MS), end: widen(window.end, ENTRY_LIST_SLACK_MS) };
+    return { start: widen(bounds.start, -ENTRY_LIST_SLACK_MS), end: widen(bounds.end, ENTRY_LIST_SLACK_MS) };
 }
 
 /**
  * Whether a time entry starts at or after `window.start` and before `window.end`. A bound left out does not limit.
- * Fractions of a second finer than a millisecond count.
+ * Fractions of a second finer than a millisecond count. Throws a RangeError for a bound without `Z` or an offset.
  */
 export function entryStartsIn(
     entry: { timeInterval?: { start?: string | null } | null },
     window: { start?: string; end?: string },
 ): boolean {
+    const from = window.start === undefined ? undefined : windowBound(window, "start");
+    const until = window.end === undefined ? undefined : windowBound(window, "end");
     const start = preciseInstant(entry.timeInterval?.start ?? "");
     if (Number.isNaN(start.ms)) return false;
-    return (
-        (window.start === undefined || compareInstants(start, preciseInstant(window.start)) >= 0) &&
-        (window.end === undefined || compareInstants(start, preciseInstant(window.end)) < 0)
-    );
+    return (from === undefined || compareInstants(start, from) >= 0) && (until === undefined || compareInstants(start, until) < 0);
 }
 
-function preciseInstant(value: string): { ms: number; rest: string } {
+interface PreciseInstant {
+    readonly ms: number;
+    readonly rest: string;
+}
+
+/** A bound of an entry window. JavaScript reads a date as midnight UTC and a time without a zone in the zone of this computer. */
+function windowBound(window: { readonly start?: string; readonly end?: string }, name: "start" | "end"): PreciseInstant {
+    const value = window[name];
+    const instant = typeof value === "string" && /(?:z|[+-]\d{2}:?\d{2})$/i.test(value) ? preciseInstant(value) : undefined;
+    if (instant === undefined || Number.isNaN(instant.ms)) {
+        throw new RangeError(
+            `${name}: ${JSON.stringify(value)} is not an instant with Z or an offset. Pass instants, such as localPeriod(day, { timeZone, period })`,
+        );
+    }
+    return instant;
+}
+
+/** Whether `window` ends at the instant it starts, so that no entry can start in it. Refuses one that ends before it starts. */
+function isEmptyWindow(window: { readonly start: string; readonly end: string }): boolean {
+    const length = compareInstants(windowBound(window, "end"), windowBound(window, "start"));
+    if (length < 0) throw new RangeError(`end: ${JSON.stringify(window.end)} is before start ${JSON.stringify(window.start)}`);
+    return length === 0;
+}
+
+function preciseInstant(value: string): PreciseInstant {
     const digits = /\.(\d+)(?=[zZ]?$|[+-]\d{2}:?\d{2}$)/.exec(value)?.[1] ?? "";
     let end = digits.length;
     while (digits[end - 1] === "0") end--;
@@ -325,7 +349,7 @@ function preciseInstant(value: string): { ms: number; rest: string } {
     };
 }
 
-function compareInstants(left: { ms: number; rest: string }, right: { ms: number; rest: string }): number {
+function compareInstants(left: PreciseInstant, right: PreciseInstant): number {
     if (left.ms !== right.ms) return left.ms - right.ms;
     const width = Math.max(left.rest.length, right.rest.length);
     const a = left.rest.padEnd(width, "0");
@@ -470,7 +494,9 @@ export function coveredApprovalPeriod(startDay: string, person: ApprovalPerson, 
  * `timeInterval.end` is null). It lists `timeEntries.listForUser` with {@link entryListBounds} page by page and keeps
  * the rows {@link entryStartsIn} accepts, so the answer is exact however Clockify reads the bounds. Pass a scoped
  * client's or an add-on handler's `timeEntries`; an add-on handler declares `timeEntries.listForUser` in `uses`.
- * A page that may have lost rows ends the walk with an error, unless `onPartialPage` is given.
+ * A page that may have lost rows ends the walk with an error, unless `onPartialPage` is given. Before the first request
+ * it throws a RangeError for a bound without `Z` or an offset, such as a plain date, and for an `end` before `start`.
+ * When both are the same instant, it yields nothing and sends nothing.
  */
 export async function* entriesStartingIn(
     timeEntries: Pick<Workspace["timeEntries"], "listForUser">,
@@ -478,6 +504,7 @@ export async function* entriesStartingIn(
     window: { readonly start: string; readonly end: string },
     options?: IterOptions,
 ): AsyncGenerator<ClockifyApi.TimeEntry, void, void> {
+    if (isEmptyWindow(window)) return;
     const bounds = entryListBounds(window);
     let partial: number | undefined;
     const complete = () => {
@@ -500,7 +527,8 @@ export interface EntriesInPeriodRequest {
     readonly users: readonly string[];
     /**
      * The period as two instants, such as a {@link localPeriod} (a user's local day, week or month) or any
-     * `{ start, end }`. An entry belongs to it when it starts at or after `start` and before `end`.
+     * `{ start, end }` with `Z` or an offset. An entry belongs to it when it starts at or after `start` and before `end`,
+     * so `end` is the first instant after the period. A plain date and an `end` before `start` are refused with a RangeError.
      */
     readonly period: { readonly start: string; readonly end: string };
 }
@@ -518,6 +546,7 @@ export async function* entriesInPeriod(
     { users, period }: EntriesInPeriodRequest,
     options?: IterOptions,
 ): AsyncGenerator<ClockifyApi.TimeEntry, void, void> {
+    if (isEmptyWindow(period)) return;
     const seen = new Set<string>();
     for (const userId of new Set(users)) {
         for await (const entry of entriesStartingIn(timeEntries, userId, period, options)) {

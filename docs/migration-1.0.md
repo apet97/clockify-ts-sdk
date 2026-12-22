@@ -6,6 +6,8 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 
 | What you had | What to write now |
 |---|---|
+| A plain date, a time without a zone or an `end` before `start` in `entries.inPeriod`, `entriesInPeriod`, `entriesStartingIn`, `entryListBounds` or `entryStartsIn` <!-- `entriesInPeriod`, `workspace.entries.inPeriod`, --> | `localPeriod("2026-12-15", { timeZone, period: "month" })`, or instants with `Z` or an offset. `end` is the first instant after the period. |
+| `localPeriod`, `startOfDayIn` or `dayIn` without `timeZone` <!-- `localPeriod`, `startOfDayIn` and `dayIn` throw --> | The user's zone, `settings.timeZone` of `users.getCurrentUser()`. |
 | `timeOffPolicies.create` without `timeUnit` <!-- `timeOffPolicies.create` needs `timeUnit` (`Crea --> | `timeUnit: "DAYS"` or `"HOURS"`. |
 | A branch for a timeout that is separate from `isConnectionError`, or `body` read after that guard <!-- `isConnectionError` is true for `ClockifyApiTime --> | Put the timeout branch first, repeat only reads, and check `isClockifyApiError` before `body` or `rawResponse`. |
 | `UserDtoV1.roles` untyped, `users.giveRole` with a string `role` <!-- The roles of a user have a type. `UserDtoV1.role --> | Read `role.role` (`WORKSPACE_OWN`, not `OWNER`). The role of an assignment is `{ id, name, source }`: read `assignment.role?.name`. |
@@ -52,6 +54,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 
 | What you had | What to write now |
 |---|---|
+| A time without a zone in `clockify_fix_entry`, `clockify_demo_cleanup` or a review, or a plain date in the first two <!-- `clockify_fix_entry` (`start_after`, `start_befor --> | Add `Z` or an offset: `2026-06-01T09:00:00Z`. |
 | `clockify_time_off_policies_create` without `timeUnit` <!-- `clockify_time_off_policies_create` needs `timeU --> | `DAYS` or `HOURS`. |
 | Your own resend after "Too many requests" <!-- Write tools send a write again when Clockify ref --> | Remove it: the server resends what Clockify's own rate limit refused. |
 | A retry of a write after a 4xx or 429 reply <!-- A write answered with any Clockify error reply ( --> | Read back first. The recovery is `retryable: false`. |
