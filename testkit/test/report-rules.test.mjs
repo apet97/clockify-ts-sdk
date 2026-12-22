@@ -136,6 +136,25 @@ test("a weekly report without amounts still shows the owner what each day earned
     }
 });
 
+test("a weekly group without a project has no name, colour or client", async () => {
+    const [, , { response }] = recording("reads-uncalled-admin"), wanted = response.groupOne.find((group) => group._id === null);
+    const caller = twin({ entries: [entry(), entry({ id: hex(17), projectId: null })] });
+    const { body: { groupOne } } = await ask(caller, "weekly", { weeklyFilter: { group: "PROJECT", subgroup: "TIME" } });
+    assert.deepEqual(Object.keys(groupOne.find((group) => group._id === null)).sort(), Object.keys(wanted).sort());
+    const { body: { groupOne: [person] } } = await ask(caller, "weekly");
+    assert.deepEqual(person.children.map((group) => [group._id, group.name]), [[project, "Billing"], [null, undefined]]);
+});
+
+test("a detailed row names custom fields only in a workspace that has one", async () => {
+    // capabilities-sweep-baseline-20261213213822215.json row 86 comes from a workspace without a custom field, report-surface-detailed.json row 34 from one with nine.
+    const [bare] = read("spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json").rows[86].response.timeentries, full = recording("report-surface-detailed")[34].response.timeentries[0];
+    const field = { id: hex(80), name: "Site", type: "TXT", entityType: "TIMEENTRY" };
+    for (const [customFields, recorded] of [[[], bare], [[field], full]]) {
+        const { body: { timeentries: [row] } } = await ask(twin({ entries: [entry()], customFields }), "detailed");
+        assert.equal("customFields" in row, "customFields" in recorded, customFields.length + " fields");
+    }
+});
+
 test("a weekly report reads the date of each entry once", async (t) => {
     const entries = Array.from({ length: 60 }, (_, index) => entry({ id: hex(100 + index) })), caller = twin({ entries });
     const { DateTimeFormat } = Intl;

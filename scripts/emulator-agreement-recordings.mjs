@@ -89,24 +89,32 @@ const collections = new Map([
 ]);
 
 /**
- * The user behind each role's key, from the rows that show it. One key belongs to one user for a whole recording, so a
- * later row names the caller of an earlier one. `callers(run)(index)` leaves out what the row at `index` itself shows.
+ * The user behind each role's key and the time zone of that user, from the rows that show them. For a whole recording one key
+ * belongs to one user with one zone, so a later row names the caller of an earlier one. `callers(run)(index)` leaves out what
+ * the row at `index` itself shows. A new entry takes the zone of its caller. An update keeps the zone of the stored entry.
  */
 function callers(run, actionFor) {
-    const shown = { actor: new Map() }, rows = new Map();
+    const shown = { actor: new Map() }, zones = new Map(), rows = new Map();
+    const note = (key, index) => rows.set(key, [...rows.get(key) ?? [], index]);
     for (const [index, row] of run.rows.entries()) {
-        for (const [role, userId] of identities(actionFor(row), row)) {
+        const action = actionFor(row), { userId: maker, timeInterval } = row.response ?? {};
+        for (const [role, userId] of identities(action, row)) {
             if (!id(userId)) continue;
             rememberActor(shown, role, userId);
-            rows.set(role, [...rows.get(role) ?? [], index]);
+            note(role, index);
         }
+        const zone = timeInterval?.timeZone;
+        if (action !== "timeEntries.create" || !ok(row.status) || !zone || zone === "redacted") continue;
+        zones.set(maker, zones.has(maker) && zones.get(maker) !== zone ? undefined : zone);
+        note(maker, index);
     }
-    return (index) => new Map([...shown.actor].filter(([role]) => rows.get(role).some(at => at !== index)));
+    const known = (map, index) => new Map([...map].filter(([key]) => rows.get(key).some(at => at !== index)));
+    return (index) => ({ actor: known(shown.actor, index), zones: known(zones, index) });
 }
 
 function memory() {
     return {
-        actor: new Map(), callerSettings: new Map(), entryInputs: new Map(), switches: new Map(), deleted: new Set(),
+        actor: new Map(), zones: new Map(), callerSettings: new Map(), entryInputs: new Map(), switches: new Map(), deleted: new Set(),
         workspace: undefined, unverifiedTasks: new Set(), entryReceipts: new Map(), invoiceLines: new Map(),
         seed: Object.fromEntries([...collections.values()].map((name) => [name, new Map()])),
     };
@@ -169,7 +177,9 @@ function savedExpense(state, verb, params, body, item) {
             item.userId === body.userId && item.date === body.date && item.billable === body.billable &&
             (item.categoryId === undefined || item.categoryId === body.categoryId) &&
             (body.file === undefined ? item.fileId === null : typeof item.fileId === "string") && item.taskId === null && item.projectId === null && item.locked === false) {
-            return { categoryId: body.categoryId, quantity: body.amount, ...item };
+            // The recorder drops the total. Without a unit price it is the amount in cents: money-roles.json row 8.
+            const total = category.hasUnitPrice === false && { total: Math.round(body.amount * 100) };
+            return { categoryId: body.categoryId, quantity: body.amount, ...total, ...item };
         }
         return item;
     }
@@ -180,7 +190,9 @@ function savedExpense(state, verb, params, body, item) {
     if (item.billable !== prior.billable && (verb !== "get" || Object.hasOwn(item, "billable"))) return item;
     if (verb === "update" && (!expenseInput(verb, body, true) || body.userId !== prior.userId ||
         body.categoryId !== prior.categoryId || body.amount !== prior.quantity || body.date !== prior.date)) return item;
-    return { categoryId: prior.categoryId, quantity: prior.quantity, billable: prior.billable, ...item };
+    // The amount did not change, so the total did not either.
+    return { categoryId: prior.categoryId, quantity: prior.quantity, billable: prior.billable,
+        ...(prior.total !== undefined && { total: prior.total }), ...item };
 }
 
 /**
@@ -239,6 +251,10 @@ function remember(state, action, row, run, index) {
     if (holdsRole(role, "team_manager") && typeof entity?.teamManagerCreation === "boolean" &&
         ["projects.create", "tasks.create"].includes(action)) {
         state.switches.set(row.settings + "/" + action.split(".")[0], entity.teamManagerCreation);
+    }
+    // No reply names the right of team managers to create projects and clients. An accepted or refused client shows it.
+    if (holdsRole(role, "team_manager") && action === "clients.create" && [201, 403].includes(status)) {
+        state.switches.set(row.settings + "/projects", status === 201);
     }
     if (!ok(status)) return;
     if (action.startsWith("timeEntries.") && state.workspace?.confirmed &&
@@ -422,6 +438,21 @@ function remember(state, action, row, run, index) {
             objects.set(item.id, { ...prior, ...item });
             continue;
         }
+        if (action === "expenseCategories.create" && request.body && !["hasUnitPrice", "priceInCents"].some(key => key in request.body)) {
+            // The recorder drops the price. A category that was created with its name alone has none: money-roles.json row 2.
+            objects.set(item.id, { hasUnitPrice: false, ...item });
+            continue;
+        }
+        if (action === "timeOffPolicies.list") {
+            // The recorder keeps three fields of a listed policy. The reply that created it showed the others.
+            objects.set(item.id, { ...objects.get(item.id), ...item });
+            continue;
+        }
+        if (action === "invoices.create" && state.actor.has(role)) {
+            // The reply leaves out who made the invoice. Each later read names the caller of the creation.
+            objects.set(item.id, { userId: state.actor.get(role), ...item });
+            continue;
+        }
         if (family === "timeEntries") {
             if (!item.timeInterval || !id(item.userId)) continue;
             if (["create", "createForUser", "update"].includes(verb)) {
@@ -482,8 +513,9 @@ function routeParams(template, path) {
         key.startsWith("{") ? [[key.slice(1, -1), parts[index]]] : []));
 }
 
-function snapshot({ seed, invoiceLines }) {
+function snapshot({ seed, invoiceLines, zones }) {
     const rows = Object.fromEntries(Object.entries(seed).map(([key, values]) => [key, [...values.values()]]));
+    rows.users = rows.users.map(row => zones.get(row.id) ? { ...row, settings: { ...row.settings, timeZone: zones.get(row.id) } } : row);
     rows.invoices = rows.invoices.map(row => invoiceLines.has(row.id) ? { ...row, items: invoiceLines.get(row.id) } : row);
     return rows;
 }
@@ -1039,7 +1071,10 @@ async function answered({ model, claims }, state, action, row, run, { body, with
     }
     const context = { role, plan, settings, region, tokenType,
         ...(workspace.recordedSettings && compact(settings) && { recordedSettings: workspace.recordedSettings }) };
-    const wire = { ...context, workspaceId, userId, seed, ...(now && { now }), scope: { kiosk: settings.kioskEnabled } };
+    const creation = holdsRole(role, "team_manager") && /^(?:clients|projects)\./.test(action) ?
+        state.switches.get(workspace.label + "/projects") : undefined;
+    const wire = { ...context, workspaceId, userId, seed, ...(now && { now }),
+        scope: { kiosk: settings.kioskEnabled, ...(creation !== undefined && { teamManagerCreation: creation }) } };
     if (role === "owner" && action === "timeEntries.delete" && state.entryReceipts.has(params.timeEntryId)) {
         wire.entryReceipt = state.entryReceipts.get(params.timeEntryId);
     }
@@ -1089,7 +1124,8 @@ async function answered({ model, claims }, state, action, row, run, { body, with
  * about the emulator.
  */
 function completed({ prediction, permission, trial }) {
-    if (prediction.http !== null) return { prediction, permission, decision: "recorded" };
+    // The admission can know the answer to a request and not know the permission alone. The answer then decides both.
+    if (prediction.http !== null) return { prediction, permission: permission?.status === "unknown" ? undefined : permission, decision: "recorded" };
     if (trial.http === undefined) return { prediction, permission };
     return {
         prediction: { status: ok(trial.http) ? "supported" : "restricted", http: trial.http, code: trial.code, source: trial.source,
@@ -1124,7 +1160,7 @@ export async function* compareRecording({ run, source, historical = false, actio
             continue;
         }
         const ignored = historical || elsewhere(state, action, row);
-        if (!historical) state.actor = actors(index);
+        if (!historical) Object.assign(state, actors(index));
         if (!wanted(action)) {
             if (!ignored) remember(state, action, row, run);
             yield skip("not-selected");

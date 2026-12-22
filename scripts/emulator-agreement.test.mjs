@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
+import { isDeepStrictEqual } from "node:util";
 
 import { checkFiles, checkProvenance, compareTagDelivery, compareTimeEntryDelivery, partition, recordingReplay, renderJson, scorecard, updateDocumentation } from "./emulator-agreement.mjs";
 import { outcomeClaims } from "./emulator-agreement-claims.mjs";
@@ -22,6 +23,7 @@ const routes = [
     ["timeOff.changeTimeOffRequestStatus", "PATCH", "/time-off/policies/{policyId}/requests/{requestId}"],
     ["timeOff.list", "POST", "/time-off/requests"],
     ["timeOffPolicies.create", "POST", "/time-off/policies"],
+    ["timeOffPolicies.list", "GET", "/time-off/policies"],
     ["users.giveRole", "POST", "/users/{userId}/roles"],
     ["workspaces.updateUserStatus", "PUT", "/users/{userId}"],
     ["users.removeRole", "DELETE", "/users/{userId}/roles"],
@@ -937,7 +939,7 @@ test("redacted expense forms supply permission facts and never reach the scored 
         assert.equal(row.results.transport, "expense-form-redacted");
         assert.equal(row.results.fields, "expense-form-redacted");
     }
-    const expected = { ...read.response, categoryId: category.response.id, quantity: 1 };
+    const expected = { ...read.response, categoryId: category.response.id, quantity: 1, total: 100 };
     assert.deepEqual(targets, [expected, expected]);
     assert.equal(rows[4].results.fields, true);
     assert.equal(rows[6].results.fields, false);
@@ -957,7 +959,50 @@ test("expense reads never inherit a failed creation, an unseen field or a differ
         },
     } });
     assert.deepEqual(earlier, [undefined, read.response,
-        { ...read.response, categoryId: category.response.id, quantity: 1 }, mismatch.response]);
+        { ...read.response, categoryId: category.response.id, quantity: 1, total: 100 }, mismatch.response]);
+});
+
+test("the total of an expense is known only in a category that was created without a unit price", async () => {
+    const { category, create } = recordedExpense();
+    const total = async (body, response) => {
+        const seen = [];
+        await collect([snapshot, roster, { ...category, request: { ...category.request, body }, response: { ...category.response, ...response } }, create, call("projects.list")],
+            { model: { createClockifyEmulator: modelOnly("projects.list", undefined, seen) } });
+        return seen.at(-1).seed.expenses[0].total;
+    };
+    assert.equal(await total({ name: "Travel" }), 100);
+    assert.equal(await total({ name: "Travel", hasUnitPrice: true, priceInCents: 73 }), undefined);
+    // A reply that shows a price wins over the request.
+    assert.equal(await total({ name: "Travel" }, { hasUnitPrice: true }), undefined);
+});
+
+test("a client that a team manager may or may not create decides its right to create in the rows after it", async () => {
+    const settings = { ...largeProfile, onlyAdminsCreateProject: true };
+    const workspace = call("workspaces.get", { response: { id: workspaceId, workspaceSettings: settings } });
+    const attempt = status => {
+        const row = call("clients.create", { role: "team_manager", status, response: status === 201 ? { id: "9".padStart(24, "0"), workspaceId, name: "zz" } : { code: 501 } });
+        row.request.body = { name: "zz" };
+        return row;
+    };
+    const list = call("projects.list", { role: "team_manager" }), tags = call("tags.create", { role: "team_manager", status: 201, response: { id: project, name: "zz", workspaceId } });
+    tags.request.body = { name: "zz" };
+    const seen = [];
+    await collect([workspace, attempt(403), list, tags, attempt(201), list], { settings, model: {
+        createClockifyEmulator: noTransport,
+        predictClockifyRequest(request, { scope }) {
+            seen.push([request.path.split("/").at(-1), scope.teamManagerCreation]);
+            return abstain;
+        },
+    } });
+    assert.deepEqual(seen.filter(([path]) => path !== workspaceId), [["clients", undefined], ["projects", false], ["tags", undefined], ["clients", false], ["projects", true]]);
+});
+
+test("a listed policy keeps the fields that the recorder dropped from the list", async () => {
+    const id = "5".padStart(24, "0"), policy = { id, workspaceId, name: "zz-policy", allowHalfDay: false, archived: false, userIds: [] };
+    const created = call("timeOffPolicies.create", { status: 201, response: policy }), seen = [];
+    const list = call("timeOffPolicies.list", { response: [{ id, name: "zz-policy", archived: true }] });
+    await collect([snapshot, roster, created, list, call("projects.list")], { model: { createClockifyEmulator: modelOnly("projects.list", undefined, seen) } });
+    assert.deepEqual(seen.at(-1).seed.policies, [{ ...policy, archived: true }]);
 });
 
 test("recorded expense transport requires an earlier roster entry for the target", async () => {
@@ -1050,6 +1095,16 @@ test("dated weekly requests check wire eligibility separately from permission, e
     });
     assert.equal(missing.results.http, "actor-not-established");
     assert.equal(missing.results.support, true);
+});
+
+test("a weekly report whose permission alone is unknown is scored by the answer to the whole request", async () => {
+    const weekly = call("reports.weekly", { entity: { subject: "other" } });
+    weekly.request.body = { dateRangeStart: "2026-01-05T00:00:00Z", dateRangeEnd: "2026-01-11T23:59:59.999Z" };
+    const score = async answer => (await collect([snapshot, roster, weekly], { model: { createClockifyEmulator: noTransport,
+        predictClockifyResponse: () => abstain, predictClockifyRequest: ({ method }) => method === "POST" ? answer : abstain } })).at(-1);
+    const { results, permission } = await score(reply("supported", 200));
+    assert.deepEqual([results.http, results.support, permission], [true, true, undefined]);
+    assert.equal((await score(reply("restricted", 403))).results.support, false);
 });
 
 test("report field checks catch leaked amounts and daily drift despite matching HTTP and totals", async () => {
@@ -1999,6 +2054,27 @@ test("a later row names the caller of an earlier one, but a row never names its 
     assert.deepEqual((await users(own, list))[0], [own.response.userId]);
 });
 
+test("a new entry of the caller shows its time zone to every other row, but not to its own", async () => {
+    const zoned = (timeZone) => call("timeEntries.create", { status: 201,
+        response: { id: project, userId: actor, timeInterval: { start: "2026-12-14T10:00:00Z", end: null, duration: null, timeZone } } });
+    const list = call("projects.list"), own = zoned("America/Los_Angeles");
+    const zones = async (...rows) => {
+        const seen = [];
+        await collect([snapshot, roster, ...rows], { wanted: action => [list.operationId, own.operationId].includes(action),
+            model: { createClockifyEmulator: modelOnly(list.operationId, undefined, seen) } });
+        return seen.map(({ seed, userId }) => seed.users.find(user => user.id === userId).settings?.timeZone);
+    };
+    assert.deepEqual(await zones(list, own), ["America/Los_Angeles", undefined]);
+    assert.deepEqual(await zones(own, list), [undefined, "America/Los_Angeles"]);
+    // An update keeps the zone that the entry has, and another person may have made the entry.
+    const update = call("timeEntries.update", { response: zoned("Europe/Belgrade").response,
+        request: { path: "/workspaces/" + workspaceId + "/time-entries/" + project, query: {}, body: {} } });
+    // A masked zone names none, and a caller with two zones in one recording has no known zone.
+    for (const rows of [[update], [zoned("redacted")], [own, zoned("Europe/Belgrade")]]) {
+        assert.equal((await zones(...rows, list)).at(-1), undefined);
+    }
+});
+
 test("item writes, time-off requests and receipts are known to the rows after them", async () => {
     const policy = "5".padStart(24, "0"), requestId = "6".padStart(24, "0"), category = "8".padStart(24, "0"), expense = "9".padStart(24, "0");
     const seeds = async (action, ...rows) => {
@@ -2014,6 +2090,10 @@ test("item writes, time-off requests and receipts are known to the rows after th
     const add = write("invoiceItems.create", line), drop = write("invoiceItems.delete", undefined, "1");
     // The shape of a recorded line: capabilities-sweep-targets-invoicing-20261213235709808.json#rows/39.
     assert.deepEqual((await seeds("projects.list", invoice, add)).invoices, [{ ...draft, items: [{ order: 1, ...line }] }]);
+    // The reply to a creation leaves out who made the invoice. Later reads name that person, also to another reader:
+    // money-owners.json rows 11 and 12. A creation by an unknown caller names nobody.
+    assert.equal((await seeds("projects.list", invoice)).invoices[0].userId, actor);
+    assert.equal((await seeds("projects.list", { ...invoice, role: "member" })).invoices[0].userId, undefined);
     assert.deepEqual((await seeds("projects.list", invoice, add, add, drop)).invoices, [{ ...draft, items: [{ order: 1, ...line }] }]);
     // The lines of an invoice from before the recording, or after a write that the recording does not show, are unknown.
     for (const rows of [[add], [invoice, write("invoiceItems.create", {})], [invoice, drop]]) {
@@ -2250,15 +2330,21 @@ test("the committed list of open requests is the committed report's counts", asy
 test("the check of the whole report refuses a new disagreement and a request that is newly without an answer", async () => {
     const { main } = await import("./emulator-agreement.mjs");
     const committed = readFileSync(new URL("../spec/evidence/emulator-agreement.json", import.meta.url));
+    const written = new URL("../spec/evidence/agreement-reasons/", import.meta.url);
+    const reasons = readdirSync(written).flatMap(name => JSON.parse(readFileSync(new URL(name, written)))).filter(entry => entry.evidence);
     const check = (change = () => {}) => {
         const report = JSON.parse(committed);
         change(report);
-        // The committed rows of each group are its example only.
-        const rowsOf = new Map(report.disagreements.map(group => [group, new Set([group.example])]));
+        // The committed report holds one row of each group. The gate itself checks the rows that the reasons cite.
+        const rowsOf = new Map(report.disagreements.map(group => [group, new Set([group.example, ...reasons
+            .filter(({ match }) => Object.entries(match).every(([key, value]) => isDeepStrictEqual(value, group[key]))).map(({ evidence }) => evidence)])]));
         return main(["--check"], async () => ({ report, rowsOf }));
     };
     await check();
-    await assert.rejects(check(({ disagreements }) => { disagreements[0].observed = 418; }), /disagreement without a reason: .*418/);
+    // A changed group has no reason, and a reason that it had matches no group any more.
+    for (const at of [0, -1]) {
+        await assert.rejects(check(({ disagreements }) => { disagreements.at(at).observed = 418; }), /disagreement without a reason: .*418|entry \d+ matches no disagreement group/);
+    }
     await assert.rejects(check(({ abstained }) => { abstained["tags.none"] = { http: 1, example: training + "#rows/0" }; }), /tags\.none http is 1/);
     await assert.rejects(check(({ totals }) => { totals.http.matched--; }), /mismatches\.http is/);
 });
