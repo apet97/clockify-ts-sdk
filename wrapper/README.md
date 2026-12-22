@@ -428,7 +428,8 @@ validation code. A duplicate name answers it too, so read the message.
 
 ## Retries
 
-By default, `GET`, `HEAD` and `OPTIONS` retry up to **2 times** on 408, 429, 500, 502, 503 or 504. The wait follows
+By default, a read retries up to **2 times** on 408, 429, 500, 502, 503 or 504. A read is a `GET`, `HEAD` or `OPTIONS`,
+or a `POST` that only reads, such as a report. The wait follows
 `Retry-After` or `X-RateLimit-Reset`. Without them it starts at 1 s and doubles up to 60 s, with ±20% jitter. A
 connection that drops during a 2xx body, or a body that outlasts `timeoutInSeconds`, is also retried for a read, from
 the same budget.
@@ -443,8 +444,8 @@ A write is not sent again (AM-4). A timeout, a lost connection, a 5xx or a 429 e
   type. Such a write is retried like a read.
 
 Operations measured unsafe are never repeated by the transports: a time entry, expense or invoice create,
-`invoiceItems.delete`, `balanceAssignment.updateBalanceAssignment`. Neither layer retries `POST` or `PATCH`, and
-`retryPolicy.retryableMethods` with one of them throws. Neither sends a `PUT` or `DELETE` again after a 2xx status: the
+`invoiceItems.delete`, `balanceAssignment.updateBalanceAssignment`. Neither layer retries another `POST` or `PATCH`,
+and `retryPolicy.retryableMethods` with one of them throws. Neither sends a `PUT` or `DELETE` again after a 2xx status: the
 server applied it. A later cut or timeout then keeps that status and classifies as `possibly-committed`.
 
 ```typescript
@@ -463,8 +464,8 @@ const client = createClockifyClient({
 - `retryPolicy: false` turns retries off. One request: pass `{ maxRetries: 0 }`.
 - `computeDelay: (attempt, response) => ms` replaces the built-in wait, `Retry-After` handling included ([example](#custom-delay)).
   `parseRetryAfterMs` from `/bounded-fetch` reads that header.
-- With any `retryPolicy`, the factory sets `maxRetries` of the generated client to `0`. A positive per-request
-  `maxRetries` turns those retries on again, so do not combine the two.
+- With any `retryPolicy`, the factory sets `maxRetries` of the generated client to `0`. Both layers share one budget for
+  each call, and a per-request `maxRetries` fixes it: `maxRetries: 3` in the policy and `1` on the call give 2 requests.
 
 ### Custom delay
 
@@ -595,8 +596,8 @@ so more adds only queue time.
 
 ## Timeouts and abort signals
 
-Each attempt has 180 s for `GET`, `HEAD` and `OPTIONS` and 30 s for other methods, headers and typed body included.
-Set `timeoutInSeconds` on the client or on one call. The generated options have no `timeoutMs`; divide by 1000.
+Each attempt has 180 s for a [read](#retries), a report included, and 30 s for a write, headers and typed body included.
+For a long report, set `timeoutInSeconds` on the client or on one call. The generated options have no `timeoutMs`; divide by 1000.
 
 ```typescript
 const client = createClockifyClient({ timeoutInSeconds: 10 });
@@ -1091,8 +1092,10 @@ Subpaths below `@apet97/clockify115-sdk`:
 | Build report filters and narrow responses | `summaryFilter`, `detailedFilter`, `detailedEntries` | `/reports` |
 | Run bulk work | `mapBounded`, `mapBoundedStream` ([Bulk work](#bulk-work)) | `/bulk` |
 
-The [cookbook](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/cookbook.md#archive-then-delete) has examples. The `ensure` helpers take your `list`, `create`, `archive` and `delete`. A rerun reuses the record. Clockify does not
-enforce unique names, so a plain create makes a second "Acme" without an error. The archive helpers take an
+The [cookbook](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/cookbook.md#archive-then-delete) has examples. The `ensure` helpers take your `list`, `create`, `archive` and `delete`. A rerun reuses the record. They
+compare names without letter case and skip archived records unless `includeArchived: true`. For a plain create, Clockify
+refuses a second tag, client or project (of one client) with the same name (400, code `501`), also when the first is
+archived, and accepts the name in another letter case. The archive helpers take an
 `ArchiveThenDeleteAdapter<TCurrent>` with `getCurrent`, `archive` and `delete`. For a client, the archive request replaces the body, so keep its editable state, as
 the [client adapter example](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/examples/archive-then-delete-client-adapter.ts) does.
 
