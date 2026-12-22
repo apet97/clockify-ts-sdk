@@ -1052,6 +1052,16 @@ test("dated weekly requests check wire eligibility separately from permission, e
     assert.equal(missing.results.support, true);
 });
 
+test("a weekly report whose permission alone is unknown is scored by the answer to the whole request", async () => {
+    const weekly = call("reports.weekly", { entity: { subject: "other" } });
+    weekly.request.body = { dateRangeStart: "2026-01-05T00:00:00Z", dateRangeEnd: "2026-01-11T23:59:59.999Z" };
+    const score = async answer => (await collect([snapshot, roster, weekly], { model: { createClockifyEmulator: noTransport,
+        predictClockifyResponse: () => abstain, predictClockifyRequest: ({ method }) => method === "POST" ? answer : abstain } })).at(-1);
+    const { results, permission } = await score(reply("supported", 200));
+    assert.deepEqual([results.http, results.support, permission], [true, true, undefined]);
+    assert.equal((await score(reply("restricted", 403))).results.support, false);
+});
+
 test("report field checks catch leaked amounts and daily drift despite matching HTTP and totals", async () => {
     const workspace = structuredClone(snapshot);
     workspace.response.currencies = [{ code: "USD", isDefault: true }];
@@ -2035,6 +2045,10 @@ test("item writes, time-off requests and receipts are known to the rows after th
     const add = write("invoiceItems.create", line), drop = write("invoiceItems.delete", undefined, "1");
     // The shape of a recorded line: capabilities-sweep-targets-invoicing-20261213235709808.json#rows/39.
     assert.deepEqual((await seeds("projects.list", invoice, add)).invoices, [{ ...draft, items: [{ order: 1, ...line }] }]);
+    // The reply to a creation leaves out who made the invoice. Later reads name that person, also to another reader:
+    // money-owners.json rows 11 and 12. A creation by an unknown caller names nobody.
+    assert.equal((await seeds("projects.list", invoice)).invoices[0].userId, actor);
+    assert.equal((await seeds("projects.list", { ...invoice, role: "member" })).invoices[0].userId, undefined);
     assert.deepEqual((await seeds("projects.list", invoice, add, add, drop)).invoices, [{ ...draft, items: [{ order: 1, ...line }] }]);
     // The lines of an invoice from before the recording, or after a write that the recording does not show, are unknown.
     for (const rows of [[add], [invoice, write("invoiceItems.create", {})], [invoice, drop]]) {
