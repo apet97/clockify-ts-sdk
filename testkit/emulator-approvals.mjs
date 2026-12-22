@@ -126,9 +126,13 @@ function resubmit(action, { params, body }, ctx) {
     if (!period.monday) return outside("A resubmission is recorded only for a week that starts on a Monday.", "body.periodStart");
     const [row, ...more] = requests(ctx.state, target, period);
     if (more.length || (row && !sameWeek(row, period))) return outside("No recording resubmits a week with more than one request.", "seed.approvals");
-    // A pending request stays as it is, also its type.
+    // A pending request stays as it is, also its type. It now holds what the week got since the submission, and a report shows the time of
+    // the resubmission for all of it (live-approval-details.json row 49).
     if (row?.status?.state === "PENDING") {
-        return success(200, params.userId === undefined ? "effects-r13-effect.json#/rows/106" : "reads-effect-e2-admin.json#/rows/77", row);
+        return success(200, params.userId === undefined ? "effects-r13-effect.json#/rows/106" : "reads-effect-e2-admin.json#/rows/77", () => {
+            submissions.set(row, { at: seconds(ctx.now), ids: recordsIn(ctx.state, target, period) });
+            return row;
+        });
     }
     if (row && row.status?.state !== "WITHDRAWN_SUBMISSION") {
         return outside("A resubmission is not recorded for a request in this state.", "seed.approvals");

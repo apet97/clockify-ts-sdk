@@ -20,10 +20,10 @@ export function approvalOf(record, at, { state, journal }, held) {
     if ((record.approved || record.approvalRequestId || !["UNSUBMITTED", null, undefined].includes(record.approvalStatus)) && !approved) {
         return unrecorded("says that it is in an approval. A report needs the approval request of that week in seed.approvals.");
     }
-    // A new entry in a week whose approval was withdrawn, or that was rejected, is one without a request (live-approval-columns.json row 54).
-    if (inside || !request || ["WITHDRAWN_APPROVAL", "REJECTED"].includes(request.status?.state)) return { request: inside ? request : undefined, approved };
-    const late = () => unrecorded("was made after the submission of its week. No recorded report shows such a record.");
-    return approved ? late() : { late, approved };
+    // A record made after the submission is one without a request, also after a rejection and after a withdrawn approval (live-approval-details.json
+    // row 44, live-approval-columns.json row 54). Whether an approval takes it in cannot be measured: an approved request stays for good.
+    if (approved && !inside) return unrecorded("was made after the submission of a week that is approved now. No recorded report shows such a record.");
+    return { request: inside ? request : undefined, approved };
 }
 
 /** Whether the approvalState of a report counts a record. A submitted, a withdrawn and a rejected one are UNAPPROVED. */
@@ -52,8 +52,7 @@ const decisions = ["APPROVED", "REJECTED"], states = ["PENDING", "WITHDRAWN_SUBM
  * The approval columns of a report row, or a reason. A time entry gives the date and the time as text, and an expense gives instants, except
  * for the date of the decision. `report` has the time zone and the body of the request, and the settings of the caller.
  */
-export function approvalColumns({ request, late }, report, held) {
-    if (late) return late();
+export function approvalColumns({ request }, report, held) {
     const expense = held === "EXPENSE", none = { approvalRequestId: null, approvalStatus: "UNAPPROVED", currentApprovalLevel: null, approvalDate: null, approvalTime: null };
     if (!request) return { ...none, ...(expense && { approved_by: "" }) };
     const { state, updatedAt, updatedByUserName, currentApprovalLevel = 1 } = request.status, unrecorded = (reason) => refused("Approval request " + request.id + " " + reason, "seed.approvals");
