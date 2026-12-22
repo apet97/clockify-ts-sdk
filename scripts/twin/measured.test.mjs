@@ -481,6 +481,9 @@ test("lists by a value that several people share have the recorded order, and th
     // Row 32 is the first list of a person.
     assert.deepEqual(await differing("spec/evidence/recordings/live-holidays.json", ["getWorkspaceHolidays", "getWorkspaceHolidaysInPeriod"],
         (list, { query }) => query?.["assigned-to"] ? list.map(({ name, datePeriod }) => [name, datePeriod]) : []), [32]);
+    // idRanks tells the order of the IDs before the first list of a person, and row 10 the one holiday that the workspace had before.
+    assert.deepEqual(await differing("spec/evidence/recordings/live-many-holidays.json", ["getWorkspaceHolidays", "getWorkspaceHolidaysInPeriod"],
+        list => list.map(({ name, datePeriod }) => [name, datePeriod])), []);
 });
 
 test("a payment is known to the rows after the list that shows it", async () => {
