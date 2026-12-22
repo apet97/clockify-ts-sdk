@@ -557,7 +557,7 @@ test("template requests are refused as recorded, for every role", async () => {
             ["POST", "/templates", [], [400, "Request body is incorrect"]],
             ["POST", "/templates", [{ projectsAndTasks: links }], [400, "Name is required"]],
             ["POST", "/templates", [{ name: "other" }], [400, "Project and task tuples are required"]],
-            ["POST", "/templates", [{ name: "other", projectsAndTasks: [] }], [400, "Project and task tuples are required"]],
+            ["POST", "/templates", [{ name: "other", projectsAndTasks: [] }], [400, "You dont have any project in template"]], // live-templates.json row 23
             ["POST", "/templates", [{}], [400, "Name is required,Project and task tuples are required"]],
             ["POST", "/templates", [{ name: "other", projectsAndTasks: links, weekStart: "MONDAY" }], [400, "Date must be in following format: yyyy-MM-dd."]],
             ["POST", "/templates", [{ name: "week", projectsAndTasks: links }], taken],
@@ -572,8 +572,13 @@ test("template requests are refused as recorded, for every role", async () => {
             assert.deepEqual([status, data.message], expected, method + " " + path + " " + JSON.stringify(body));
         }
     }
-    const [row] = local.state.templates;
-    assert.deepEqual(await send(local, "DELETE", "/templates/" + row.id, undefined, member), { status: 400, data: { code: 501, message: "Template doesn't belong to User" } });
+    const [row] = local.state.templates, stranger = { status: 400, data: { code: 501, message: "Template doesn't belong to User" } };
+    for (const [method, body] of [["DELETE"], ["GET"], ["PATCH", { name: "other" }]]) assert.deepEqual(await send(local, method, "/templates/" + row.id, body, member), stranger, method);
+    // No recording has a template of another person without a name, or two faults of one new template.
+    assert.equal((await send(local, "PATCH", "/templates/" + row.id, {}, member)).data.parameter, "body.name");
+    for (const faults of [{ name: "week", projectsAndTasks: [] }, { name: "week", projectsAndTasks: [{ projectId: id(999) }] }]) {
+        assert.equal((await send(local, "POST", "/templates", [faults])).data.parameter, "body");
+    }
     assert.equal((await send(local, "DELETE", "/templates/" + row.id)).status, 200);
     assert.equal(local.state.templates.length, 1);
 });

@@ -86,6 +86,8 @@ export function recordedSession(name, { scopes } = {}) {
             return { status, body: response };
         }
         if (method === "GET" && /\/time-entries$/.test(path) && Array.isArray(response)) response.forEach(learn);
+        // The new templates of one request come back as a list, in the order of the request.
+        if (method === "POST" && /\/templates$/.test(path) && reply.status < 300 && status < 300) JSON.parse(text).forEach((template, index) => pair(response[index].id, template.id));
         const made = ["POST", "PUT"].includes(method) && reply.status < 300 && response?.id ? JSON.parse(text) : {};
         // An expense also makes the ID of its receipt.
         for (const key of ["id", "fileId"]) if (response?.[key] && made[key]) pair(response[key], made[key]);

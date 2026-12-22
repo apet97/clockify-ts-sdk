@@ -124,11 +124,12 @@ function projectTotals(project, assignments, input, state, workspaceId) {
     };
 }
 
+/** A new template. Clockify stores neither its `weekStart` nor its `timeEntryIds` (live-templates.json rows 18 and 19). */
 function template(body, userId, workspaceId, nextId) {
     const links = Array.isArray(body?.projectsAndTasks) ? body.projectsAndTasks : [];
     return { id: nextId(), name: body.name, userId, workspaceId,
         projectsAndTasks: links.map(link => ({ projectId: link.projectId, taskId: link.taskId ?? null })),
-        weekStart: body.weekStart ?? null, entries: [] };
+        weekStart: null, entries: [] };
 }
 
 /** Compute a reply from local state. Undefined means the request is outside what state can answer. */
@@ -221,9 +222,11 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             return assignments.length ? projectTotals(project, assignments, query, state, workspaceId) : null;
         }
         case "templateDeprecated.getTemplates": {
-            let rows = state.templates.filter(row => row.userId === userId);
+            if (query.hydrated === "true") return outside("The hydrated list is recorded for one plain project only, in a form of its own.", "query.hydrated");
+            // The newest template comes first, and page 0 is the first page (live-templates.json rows 29 to 37).
+            let rows = state.templates.filter(row => row.userId === userId).toReversed();
             if (text(query.name)) rows = rows.filter(row => row.name.toLowerCase().includes(query.name.toLowerCase()));
-            return sized(rows, query.page, query["page-size"], "query");
+            return sized(rows, query.page === "0" ? 1 : query.page, query["page-size"], "query");
         }
         case "templateDeprecated.createMany": {
             if (!Array.isArray(body) || !body.length || body.some(item => !text(item?.name))) {
