@@ -237,7 +237,7 @@ assert.equal(invoice.status, "PARTIALLY_PAID");
 
 The recordings show some behavior that an add-on must expect:
 
-- **Update.** A PUT replaces the header. A field that the body leaves out, such as `subject` or `companyId`, is removed.
+- **Update.** A PUT replaces the header. A field that the body leaves out, such as `subject` or `companyId`, is removed. Only the client stays.
 - **Status.** A payment moves the invoice to `PARTIALLY_PAID` or `PAID`. A status change removes every payment. A line that is added later does not change the status, so a `PAID` invoice can have a balance. A `SENT` invoice is `OVERDUE` from the UTC day after its due date. A `VOID` invoice takes no update, payment or import.
 - **Copies.** A copy takes the next number after the newest invoice of the workspace, not after the invoice that it copies. Two invoices can have the same number.
 - **Lists.** Both lists order by the number of the invoice, as text and in any letter case. That is also the order of the column `ID`.

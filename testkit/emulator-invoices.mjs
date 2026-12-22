@@ -243,10 +243,11 @@ const count = (value, field) => () => {
     return read === undefined ? unclear(field, "a number") : read.status ? read : undefined;
 };
 
-/** The checks of a header, in one fixed order. Only a creation compares the two dates. */
+/** The checks of a header, in one fixed order. Only a creation needs the client and compares the two dates. */
 function headerRefusal(verb, body) {
     return first(
-        required(body.clientId, "Client id is required"),
+        verb === "create" ? required(body.clientId, "Client id is required") :
+            () => body.clientId === null ? outside("No recording updates an invoice with clientId null.", "body.clientId") : undefined,
         required(body.currency, "Currency is required"),
         required(body.number, "Invoice number is required"),
         dated(body.issuedDate, "issuedDate"), dated(body.dueDate, "dueDate"),
@@ -381,7 +382,8 @@ export function invoiceRefusal(action, params, { query = {}, body = {} }, ctx) {
                 return shownStatus(row, clock.now()) === "OVERDUE" ? outside("No recording updates an overdue invoice that has a payment.", stored) :
                     refusal("Invoice with this status cannot be updated.");
             }
-            if (!find(state.clients, body.clientId)) return unknownClient(body.clientId);
+            // An update without clientId keeps the client (omissions-invoice-owner.json#/rows/8).
+            if (body.clientId !== undefined && !find(state.clients, body.clientId)) return unknownClient(body.clientId);
             return absent(body.companyId) || body.companyId === settingsOf(ctx).defaults.companyId ? undefined : refusal("Company doesn't belong to Workspace");
         case "invoices.updateStatus":
             // Only an invoice with nothing to pay becomes paid without a payment.
@@ -628,7 +630,7 @@ export function invoice({ table, verb, params, query, body, page }, ctx) {
     });
     if (table === "invoices") return change(() => {
         // An update replaces the whole header: a field that the body leaves out goes back to its default, except the tax type.
-        const { clientId, currency, number, issuedDate, dueDate, taxType, companyId } = body;
+        const { clientId = current.clientId, currency, number, issuedDate, dueDate, taxType, companyId } = body;
         const hundredths = value => absent(value) ? 0 : decimal(value) * 100;
         Object.assign(current, { clientId, currency, number, issuedDate: stamp(moment(issuedDate)), dueDate: stamp(moment(dueDate)),
             subject: body.subject ?? null, note: body.note ?? null, companyId: companyId ?? null, taxType: taxType ?? current.taxType,

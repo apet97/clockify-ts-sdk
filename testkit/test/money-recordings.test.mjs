@@ -1,7 +1,7 @@
 // Replays each recording of scripts/live/money-probe.mjs against the twin, and compares every answer of an operation with
 // money: the status, the refusal text and the whole body. The records that the recording makes are made in the twin too.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 import { matchRoute } from "../emulator-admission.mjs";
@@ -40,10 +40,12 @@ function twin({ context, recordedAt, rows }, decisions) {
     return { local, actors };
 }
 
+const translated = (value, ids) => Array.isArray(value) ? value.map(item => translated(item, ids)) : value && typeof value === "object" ?
+    Object.fromEntries(Object.entries(value).map(([key, item]) => [key, translated(item, ids)])) : ids.get(value) ?? value;
+
 /** Sends the recorded request with the IDs that the twin gave to the same records. */
 async function send(actor, { method, request: { path, query, body } }, ids) {
-    const translate = value => Array.isArray(value) ? value.map(translate) : value && typeof value === "object" ?
-        Object.fromEntries(Object.entries(value).map(([key, item]) => [key, translate(item)])) : ids.get(value) ?? value;
+    const translate = value => translated(value, ids);
     const search = new URLSearchParams(Object.entries(translate(query ?? {})).flatMap(([key, value]) => [value].flat().map(item => [key, String(item)])));
     const target = path.split("/").map(translate).join("/") + (search.size ? "?" + search : "");
     const multipart = /\/expenses(\/[0-9a-f]{24})?$/.test(path) && ["POST", "PUT"].includes(method);
@@ -159,6 +161,38 @@ for (const topic of topics) {
             assert.deepEqual([...silent].sort(), Object.keys(abstains[topic] ?? {}).sort());
         });
     }
+}
+
+// Recorded two days before the money recordings, by another probe: each update leaves one field out, between two reads.
+for (const name of readdirSync(new URL("../../spec/evidence/recordings/", import.meta.url)).filter(file => /^omissions-(expense|invoice)-/.test(file))) {
+    test("the twin keeps, clears or refuses each field that an update leaves out, as in " + name, async () => {
+        const { recordedAt, context, rows } = read("spec/evidence/recordings/" + name), { role } = context, ids = new Map(), differences = [];
+        // The expense of the run belongs to the caller; an invoice names no caller.
+        const caller = rows.find(row => row.request.body?.userId)?.request.body.userId ?? "c".repeat(24);
+        const { local, actors } = twin({ recordedAt, rows, context: { plan: context.plan, settings: context.workspaceSettings,
+            users: role === "owner" ? { owner: caller } : { owner: "d".repeat(24), [role]: caller } } }, "recorded");
+        local.workspace.currencies.push({ id: "e".repeat(24), code: "EUR", isDefault: false });
+        for (const [index, row] of rows.entries()) {
+            const { action } = matchRoute({ method: row.method, path: row.request.path });
+            if (!moneyAnswers[action]) {
+                const { isPublic, ...body } = row.request.body ?? {};
+                if (!action.startsWith("userGroups")) place(local.state, action, { ...row, response: { archived: false, public: isPublic, ...body, ...row.response } });
+                continue;
+            }
+            const got = await send(actors[row.role], row, ids);
+            if (row.method === "POST" && got.body?.id) ids.set(row.response.id, got.body.id);
+            // Of a category list the recording keeps the category that the update changed.
+            const want = translated(row.response, ids), have = got.body?.categories?.find(item => item.id === want?.id) ?? got.body;
+            try {
+                assert.equal(got.status, row.status, got.text);
+                // The recording keeps the fields of the update and the refusal, not the whole answer.
+                if (want && !Array.isArray(want)) assert.deepEqual(Object.fromEntries(Object.keys(want).map(key => [key, have?.[key]])), want);
+            } catch (error) {
+                differences.push(name + "#/rows/" + index + " " + row.case + "\n" + error.message);
+            }
+        }
+        assert.deepEqual(differences, []);
+    });
 }
 
 test("each success cites a recording row of its operation with its status", () => {
