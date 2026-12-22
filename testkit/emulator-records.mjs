@@ -1,4 +1,3 @@
-import { isDeepStrictEqual } from "node:util";
 
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
 import { entryReply, isoDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
@@ -524,8 +523,9 @@ function endedByStart(verb, targetId, { state, workspace, now }, locked) {
  * The field values of an entry as Clockify stores them on a write (entry-rules-2026-12-22.json, field.*): one for each
  * time-entry field of the workspace that is not inactive, with the value sent, the value held before, or the default of
  * the project or the workspace. A value for any other field is dropped. A field made later shows only after the next write.
- * The owner's update keeps a value that it does not send (field.update.none-sent). A member's update puts the default back
- * (webhook-log/entries.json, timeEntries.update).
+ * An update keeps a value that it does not send, for the owner and a member alike (live-entry-replacements.json rows 14, 15, 35, 36, 73, 74,
+ * 94 and 95). For the roles between them and for a bulk edit this is inferred: there the recordings hold no value but the default. The
+ * webhook of the same update shows the default in its place (addon.mjs, `raised`).
  */
 function fieldValues(timeEntryId, projectId, sent = [], held = [], { customFields = [] }) {
     const first = (rows, match) => rows?.find(row => match(row) && row.value !== undefined)?.value;
@@ -658,7 +658,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return () => {
             for (const row of rows) view.write("entries", row.id, null);
             // Recorded replies show the deleted entries without their field values.
-            return rows.map(({ invoiced: _, ...row }) => ({ ...read(row), customFieldValues: [] }));
+            return rows.map(({ invoiced: _, ...row }) => entryReply({ ...read(row), customFieldValues: [] }));
         };
     }
     if (verb === "duplicate") {
@@ -729,18 +729,12 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         ...(verb === "update" && current?.invoiced && { invoiced: true }),
     };
     Object.assign(record, entryRates(record, ctx));
-    const values = held => fieldValues(current?.id, record.projectId, body.customFields, held, state);
-    const unsent = ctx.role !== "owner" && !isDeepStrictEqual(values(current?.customFieldValues), values());
-    if (unsent && (ctx.role !== "member" || fromTimer)) {
-        return outside("No recording shows whether this update keeps the custom field values that it does not send.", "body.customFields");
-    }
-    const held = unsent ? undefined : current?.customFieldValues;
     const approval = verb === "update" && !fromTimer ? approvalFields(current, state) : {};
     if (!approval) return;
     return () => {
         for (const row of stopped) view.write("entries", row.id, row);
         record.id = current?.id ?? nextId();
-        record.customFieldValues = fieldValues(record.id, record.projectId, body.customFields, held, state);
+        record.customFieldValues = fieldValues(record.id, record.projectId, body.customFields, current?.customFieldValues, state);
         const own = ctx.role === "owner" && verb === "create" && record.userId === ctx.userId;
         view.write("entries", record.id, record, ctx.role, own ? "create" : undefined);
         return { ...closed(entryReply(record)), ...approval };

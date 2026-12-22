@@ -50,3 +50,16 @@ test("administrators change and delete an entry that Clockify made for a day off
         await twin.close();
     }
 });
+
+test("an update keeps the custom field values that it does not send, in its reply and in the next read, for the owner and a member", async () => {
+    const values = (entry) => entry.customFieldValues?.map(({ customFieldId, value }) => [customFieldId, value]);
+    const right = (row, reply) => same(row, reply) && JSON.stringify(values(reply.body)) === JSON.stringify(values(row.response));
+    assert.deepEqual(await differences("live-entry-replacements", (row) => /^update\.without-(?:customFields|four)/.test(row.case), right), []);
+});
+
+test("the reply to a bulk delete has every field of the entries, in either order", async () => {
+    // Clockify gives both orders for the same request: rows 137 and 151 have the same two people and the same times.
+    const byStart = (rows) => rows.toSorted((a, b) => a.timeInterval.start < b.timeInterval.start ? -1 : 1);
+    const whole = (row, reply) => same(row, reply) && (row.status !== 200 || assert.deepEqual(byStart(reply.body), byStart(row.response), row.role + " " + row.case) === undefined);
+    assert.deepEqual(await differences("live-timers", (row) => /^several\..*\.delete$/.test(row.case), whole), []);
+});

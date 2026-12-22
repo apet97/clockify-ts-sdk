@@ -391,10 +391,12 @@ function entryRate(local, row, project, key) {
 function fieldValues({ state, workspaceId }, event, row) {
     const fields = state.customFields.filter(({ entityType, status }) => entityType === "TIMEENTRY" &&
         (event === "TIME_ENTRY_RESTORED" ? status === "VISIBLE" : status !== "INACTIVE"));
+    // The delivery of a deletion shows the defaults, as it shows no rates (webhook-log/entries.json step 40).
+    const held = event === "TIME_ENTRY_DELETED" ? [] : row.customFieldValues ?? [];
     return fields.map(field => {
         const { id, name, type, status, workspaceDefaultValue = null } = field;
         return { customFieldId: id, timeEntryId: row.id,
-            value: row.customFieldValues?.find(item => item.customFieldId === id)?.value ?? workspaceDefaultValue, name,
+            value: held.find(item => item.customFieldId === id)?.value ?? workspaceDefaultValue, name,
             ...(event === "TIME_ENTRY_SPLIT" && { sourceType: "WORKSPACE", type, customFieldDto: {
                 id, workspaceId, name, description: field.description ?? null, type, placeholder: field.placeholder ?? null,
                 allowedValues: field.allowedValues ?? [], workspaceDefaultValue, onlyAdminCanEdit: field.onlyAdminCanEdit ?? false,
@@ -541,7 +543,11 @@ function raised(local, { action, params }, reply, body, before) {
                 return runs(was) && !runs(row) ? "TIMER_STOPPED" : "TIME_ENTRY_UPDATED";
             };
             const replaced = before.entries.filter(row => runs(row) && !byId(one, row.id)).map(row => byId(local.state.entries, row.id));
-            return [...replaced.filter(row => row && !runs(row)), ...one].map(row => [name(row), row]);
+            // An update delivers only the field values that it sends, and the defaults for the others, although the entry keeps them
+            // (webhook-log/entries.json steps 18, 19 and 21, live-entry-replacements.json rows 73 and 74).
+            const edits = action === "timeEntries.startTimer" ? body : action === "timeEntries.update" ? [{ ...body, id: params.timeEntryId }] : [];
+            const sent = row => edits.some(({ id }) => id === row.id) ? { ...row, customFieldValues: byId(edits, row.id).customFields ?? [] } : row;
+            return [...replaced.filter(row => row && !runs(row)), ...one].map(row => [name(row), sent(row)]);
         }
         // A reply to a delete can leave out fields; the delivery has the entry as it was.
         case "timeEntries.deleteMany": return one.map(row => [event, byId(before.entries, row.id)]);

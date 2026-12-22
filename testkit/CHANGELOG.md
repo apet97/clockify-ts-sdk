@@ -123,6 +123,8 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- An update of a time entry keeps the custom field values that the request leaves out, for every role, as Clockify does. For a member the twin put the default back, and for an administrator and a team manager it answered 501. The webhook of an update still shows only the values that were sent.
+- The reply to a bulk delete of time entries has `kioskId`, the three approval fields and the zoned times, as recorded.
 - The hourly and cost rate of a member on a project is refused as recorded: 400 without an amount, for every role, and with a `since` in the future, 404 for an unknown project and for a person who is no member of it, 400 for an unknown person. A future `since` stored the rate and answered 200.
 - The reply to a write of project members, a member's rate, an estimate or the template flag has `duration: "PT0S"`, as Clockify sends it. Only the reply to a `PUT` of the project counts its entries.
 - `projects.updateEstimate` answers every estimate that was recorded: an estimate from the tasks (`type: "AUTO"`), values and a reset on an inactive estimate, which keeps its own, and 400 for two active estimates and for an unknown `type` or `resetOption`. An unknown `resetOption` was stored and answered with 200. An inactive estimate keeps its reset beside an active one.
