@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { recordedSession } from "./recorded-session.mjs";
+import { recordedSession, sameAnswers } from "./recorded-session.mjs";
 
 /** What a report says about invoiced work: its rows with their invoice, or the time of a summary, and the totals of the list. */
 const invoicing = body => ({ totals: [body.totals].flat().map(total => total && [total.entriesCount ?? total.expensesCount, total.totalTime ?? total.totalAmount]),
@@ -23,20 +23,18 @@ test("reports show marked time, and the time and expenses of an invoice, until t
     }
 });
 
-test("an invoice keeps its lines and its amount when its imported entry and expense change and are deleted", async () => {
-    const { rows, send, twin } = recordedSession("live-invoiced-records");
-    const shown = ({ items, amount, containsImportedTimes, containsImportedExpenses }) => ({ items, amount, containsImportedTimes, containsImportedExpenses });
-    try {
-        for (const [index, row] of rows.entries()) {
-            const { status, body } = await send(row), at = index + " " + row.case;
-            assert.equal(status, row.status, at + " " + JSON.stringify(body)?.slice(0, 300));
-            if (row.method === "GET" && row.request.path.includes("/invoices/")) assert.deepEqual(shown(body), shown(row.response), at);
-        }
-        // No recording writes a line after that. The twin leaves the flag alone.
-        const invoice = rows[7], line = { description: "Extra", itemType: "Service", quantity: 100, unitPrice: 100, applyTaxes: "NONE" };
-        const added = await send({ ...invoice, method: "POST", request: { path: invoice.request.path + "/items", body: line } });
-        assert.deepEqual([added.status, added.body.containsImportedExpenses], [200, false], JSON.stringify(added.body).slice(0, 300));
-    } finally {
-        await twin.close();
-    }
-});
+/**
+ * What a reply shows of an invoice: its lines, its amounts, its status and whether it holds imported records. Clockify does not keep one
+ * order of the entries inside a line (money-imports.json rows 35 and 44).
+ */
+const invoiceOf = ({ items, amount, subtotal, paid, balance, status, containsImportedTimes, containsImportedExpenses } = {}) => items &&
+    { items: items.map(line => ({ ...line, timeEntryIds: line.timeEntryIds.toSorted() })), amount, subtotal, paid, balance, status, containsImportedTimes, containsImportedExpenses };
+const invoiceReply = (body, { request }) => request.path.includes("/invoices/") ? invoiceOf(body ?? undefined) : undefined;
+
+test("an invoice keeps its lines and its amount when its imported entry and expense change and are deleted", () => sameAnswers("live-invoiced-records", invoiceReply));
+test("an invoice holds imported expenses until the last one is deleted, and imported time also after that", () => sameAnswers("live-imported-expenses", invoiceReply));
+test("no write to an entry changes the invoice that holds it, and an entry that is not invoiced any more is imported again", () =>
+    sameAnswers("live-invoice-entry-writes", invoiceReply));
+test("a read counts the lines anew after the delete of one, and a void invoice lets go of its time", () =>
+    // Clockify names either missing field of an empty line, and the settings have IDs of the live workspace.
+    sameAnswers("live-invoice-parts", invoiceReply, /^(line\.empty|settings\.)/));

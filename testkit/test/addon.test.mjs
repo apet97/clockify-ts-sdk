@@ -1221,8 +1221,13 @@ test("act submits the week of the person's own time zone, and the person can wit
             assert.equal((await withdraw()).record.status.state, "WITHDRAWN_SUBMISSION");
             await assert.rejects(withdraw(), /Only the owner withdraws a submission, while it is pending/);
         }
-        local.state.users.find(user => user.id === local.userId).settings.weekStart = "SUNDAY";
-        await assert.rejects(local.act("approvals.submit"), /week that starts on a Monday/);
+        const { settings } = local.state.users.find(user => user.id === local.userId);
+        // The week from Wednesday that holds Tuesday, 25 August, in Berlin.
+        settings.weekStart = "WEDNESDAY";
+        const { record } = await local.act("approvals.submit", { start: "2026-08-24T22:30:00Z" });
+        assert.deepEqual([record.dateRange, record.owner.startOfWeek], [{ start: "2026-08-18T22:00:00Z", end: "2026-08-25T21:59:59Z" }, "WEDNESDAY"]);
+        settings.weekStart = "SUNDAY";
+        await assert.rejects(local.act("approvals.submit"), /whose week starts on SUNDAY/);
     } finally {
         await local.close?.();
     }

@@ -5,7 +5,7 @@ import { lockProfile } from "../../testkit/fixtures.mjs";
 import { project, projection, unretained } from "./projection.mjs";
 import { compare } from "./score.mjs";
 import { observe } from "./seed.mjs";
-import { sentBody } from "./sent-body.mjs";
+import { sentBody, sentForm } from "./sent-body.mjs";
 
 const roster = new Map(emulatorRoles.slice(1).map((role, index) => [role, {
     id: String(9001 + index).padStart(24, "0"), status: "ACTIVE", name: "Test " + role, settings: { timeZone: "Europe/Belgrade" },
@@ -82,17 +82,9 @@ function sender(first, settings, now, zones, scope) {
         const init = { method, ...(request.body !== undefined && {
             body: JSON.stringify(request.body), headers: { "Content-Type": "application/json" },
         }) };
-        // Expense writes are multipart forms. The recording kept the form fields but withheld the free-text
-        // notes, so rebuild the form from those fields with a distinct placeholder note for each write.
         if (["createExpense", "updateExpense"].includes(operationId) && request.body && typeof request.body === "object") {
-            const form = new FormData();
-            // The recorder keeps only a receipt's file name; send it as the file part a client uploads.
-            for (const [key, value] of Object.entries(request.body)) {
-                if (key === "file") form.append(key, new Blob(["receipt"], { type: "image/png" }), String(value));
-                else form.append(key, String(value));
-            }
-            if (!form.has("notes")) form.append("notes", "Withheld note " + calls);
-            init.body = form;
+            // Each write gets a note of its own.
+            init.body = sentForm(request.body, "Withheld note " + calls);
             delete init.headers;
         }
         calls++;

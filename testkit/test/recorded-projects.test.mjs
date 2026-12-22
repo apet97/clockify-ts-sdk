@@ -1,0 +1,34 @@
+// The twin against sessions with projects that scripts/live/whole-reply-probe.mjs recorded with one API key for each role.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { comparable, differences, same } from "./recorded-session.mjs";
+
+// The order of the members that one request adds is none of its own: live-people-filters row 3 and live-change-order row 57 differ.
+// Only the workspace itself knows the ID of its currency.
+const sorted = (value) => JSON.parse(JSON.stringify(value), (key, item) => key === "memberships" && Array.isArray(item) ?
+    item.toSorted((a, b) => a.userId < b.userId ? -1 : 1) : key === "currencyId" ? null : key === "currency" ? item?.code ?? item : item);
+/** Whether a refusal has the recorded code and text, and a success every recorded field and value. */
+function right(row, reply) {
+    if (!same(row, reply) || row.status >= 400) return same(row, reply);
+    const [expected, actual] = [row.response, reply.body].map(sorted);
+    assert.deepEqual(comparable(actual, expected), comparable(expected, expected), row.role + " " + row.case);
+    return true;
+}
+
+test("an estimate write stores the active estimate, and the other one keeps its values and, beside an active one, its reset", async () => {
+    for (const session of ["live-project-writes", "live-project-details"]) {
+        assert.deepEqual(await differences(session, (row) => /^estimate\./.test(row.case), right), [], session);
+    }
+});
+
+test("the rate of a member on a project is written and refused as recorded, for each role", async () => {
+    assert.deepEqual(await differences("live-project-writes", (row) => /^(?:rates|hourly-rate|cost-rate|read\.after-rates)/.test(row.case), right), []);
+});
+
+test("the reply to a write of members, a rate or an estimate counts no entries, and the reply to a PUT of the project counts them", async () => {
+    const steps = /^step\.(?:project-(?:member|group|estimate|renamed)|member-rate|assignee-left)$/;
+    const counted = (row, reply) => same(row, reply) && row.response.duration === reply.body.duration;
+    assert.deepEqual(await differences("live-change-order", (row) => steps.test(row.case) && /^\/workspaces\/\w+\/projects\/\w+(?:\/|$)/.test(row.request.path) &&
+        typeof row.response?.duration === "string", counted), []);
+});

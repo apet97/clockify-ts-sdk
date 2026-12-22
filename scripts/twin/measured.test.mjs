@@ -150,6 +150,15 @@ test("the ID of a balance assignment is the one that the twin made for the perso
     assert.deepEqual(found, [[1, 8.5, 8.5], [1, 7.5, 7.5]]);
 });
 
+// Rows 41 and 103 read such an entry by its ID, and rows 43 and 105 list the entries of the person afterwards.
+test("the ID of an entry that Clockify made by itself is the one that the twin made for the person and the time", async () => {
+    const file = "spec/evidence/recordings/live-time-off-entries.json", found = [];
+    await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), (score, row, { body }) => {
+        if (["holiday.entries-after-delete", "fifth.entries-after-withdrawal"].includes(row.case)) found.push([body.map(({ type }) => type), row.response.map(({ type }) => type)]);
+    });
+    assert.deepEqual(found, [[["HOLIDAY"], ["HOLIDAY"]], [["TIME_OFF"], ["TIME_OFF"]]]);
+});
+
 test("the head of a recording names its callers with their time zones and rates", async () => {
     const ws = "000000000000000000000001", owner = "000000000000000000000002", member = "000000000000000000000003";
     const create = { case: "create", role: "member", method: "POST", path: "/workspaces/{workspaceId}/time-entries", status: 201, response: {},
@@ -168,6 +177,17 @@ test("the head of a recording names its callers with their time zones and rates"
     assert.equal(people.find(({ id }) => id === entries.at(-1).userId).memberships[0].hourlyRate.amount, 1200);
     // Without the head, the replay takes the member of the path for another person, who has no entries.
     assert.deepEqual((await replay({}))[0], ["member", []]);
+});
+
+test("the callers of a live recording have their own first day of the week", async () => {
+    const ws = "000000000000000000000001", owner = "000000000000000000000002", weeks = [];
+    const send = (name, tail, body, response) => ({ case: name, role: "owner", method: "POST", path: "/workspaces/{workspaceId}" + tail, status: 201, response, request: { path: `/workspaces/${ws}${tail}`, body } });
+    await replaySession("live-weeks.json", { environment: "developer", context: { plan: "ENTERPRISE", callers: { owner }, timeZones: { owner: "Europe/Belgrade" } }, rows: [
+        send("entry", "/time-entries", { start: "2016-08-10T08:00:00Z", end: "2016-08-10T09:00:00Z", billable: true }, {}),
+        send("submit", "/approval-requests", { periodStart: "2016-08-08T00:00:00Z", period: "WEEKLY" }, {})] },
+    new Map(), (score, row, { body }) => weeks.push(body.dateRange));
+    // The owner's week starts on Wednesday (live-approval-weeks.json row 0).
+    assert.deepEqual(weeks[1], { start: "2016-08-09T22:00:00Z", end: "2016-08-16T21:59:59Z" });
 });
 
 test("the callers of a live recording have their recorded names and working time, except in the recording that shows them", async () => {
@@ -229,6 +249,12 @@ test("an expense is sent with its recorded file, and the rows after it find its 
     assert.deepEqual(shown.get("owner create"), [201, false]);
     assert.deepEqual(shown.get("owner download.of-owner"), [200, false]);
     assert.deepEqual(shown.get("member download.replace-file.new"), [200, false]); // an update brought this receipt
+});
+
+test("a payment is known to the rows after the list that shows it", async () => {
+    const file = "spec/evidence/recordings/live-invoice-parts.json", shown = new Map();
+    await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ unbound }, { case: name, role }, { status }) => shown.set(role + " " + name, [status, unbound]));
+    assert.deepEqual(shown.get("admin payment.delete"), [200, false]);
 });
 
 test("the clock of the twin follows the recorded time of each request", async () => {

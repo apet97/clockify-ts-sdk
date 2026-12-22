@@ -2,7 +2,7 @@ import {isDeepStrictEqual as equal} from "node:util";
 import {join} from "node:path";
 import {documents} from "./sources.mjs";
 import {recordings} from "./recordings.mjs";
-import {checkOperation,routes} from "./operations.mjs";
+import {checkOperation,replyRecords,routes} from "./operations.mjs";
 import {modelRoot,readSet,readDocument} from "./files.mjs";
 import {derive,compareDerived} from "./derive.mjs";
 import {graph} from "./graph.mjs";
@@ -49,7 +49,7 @@ export function structure(model,names,options) {
 export function check(model=readModel(),options) {
     const corpus=recordings(),names=new Set();
     for(const obs of observations(corpus))for(const key of Object.keys(settings(obs)))names.add(key);
-    const {files,shared,facts,refusals}=derive([...model.ops.values()],corpus);
+    const {files,shared,facts,refusals}=derive([...model.ops.values()],corpus,replyRecords(model.docs));
     compareDerived(model.derived,files);
     if(!equal(model.shared.claims.find(c=>c.id===shared.id),shared))throw new Error("Shared error shape disagrees with recordings");
     const resolved=structure(model,names,options);

@@ -2199,6 +2199,20 @@ test("the replay gives the twin a number for each invoice and a file for each re
     assert.deepEqual((await asked(made(first, "INV-7"), made(second))).invoices.map(({ number }) => number), ["INV-7", undefined]);
 });
 
+test("a filtered list of invoices is compared in its order only when a recording has a number of them", async () => {
+    const [first, second, third] = [3, 5, 7].map(digit => String(digit).padStart(24, "0")), listed = (...ids) => ({ total: ids.length, invoices: ids.map(id => ({ id })) });
+    const paid = call("workspaces.get", { response: { ...snapshot.response, featureSubscriptionType: "TRIAL", currencies: [{ id: "4".padStart(24, "0"), code: "USD", isDefault: true }] } });
+    const compared = async (number, reply) => {
+        const made = [{ id: first, ...(number && { number }) }, { id: second }].map(response => call("invoices.create", { status: 201, response }));
+        const createClockifyEmulator = ({ seed: { invoices } }) => ({ ...noTransport(), workspace: { currencies: [{}] }, ...(invoices.length === 2 && {
+            state: { invoices: structuredClone(invoices), expenses: [] }, requests: [{ action: "invoices.filter", source }],
+            fetch: async () => Response.json(reply, { headers: { "X-Clockify-Emulator": "observed" } }) }) });
+        return (await collect([paid, roster, ...made, call("invoices.filter", { response: listed(second, first) })], { model: { createClockifyEmulator } })).at(-1).results.fields;
+    };
+    assert.deepEqual([await compared(undefined, listed(first, second)), await compared("INV-7", listed(first, second)), await compared("INV-7", listed(second, first))], [true, false, true]);
+    assert.equal(await compared(undefined, listed(first, third)), false);
+});
+
 test("an answer of the behaviour model may cite any recording its claims come from, but no held-out row", () => {
     const heldOut = folder + "capabilities-validation-1.json", interrupted = folder + "capabilities-sweep-1.json";
     const pools = { [training]: "derive", [interrupted]: "interrupted", [heldOut]: "heldOut" };

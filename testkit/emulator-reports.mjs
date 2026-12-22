@@ -1,5 +1,6 @@
 // The report replies of the twin, computed from its state. The rules and shapes come from the complete replies in
 // spec/evidence/recordings/report-surface-*.json (row.case names the request) unless a comment names another file.
+import { overdue } from "./emulator-automatic-entries.mjs";
 import { administers, holdsRole } from "./emulator-controls.mjs";
 import { daysOff } from "./emulator-days-off.mjs";
 import { workingTime } from "./emulator-member-profiles.mjs";
@@ -7,7 +8,7 @@ import { heldByInvoice } from "./emulator-money.mjs";
 import { approvalColumns, approvalOf, inApprovalState, recordedFormats } from "./emulator-report-approvals.mjs";
 import { weekdays } from "./emulator-report-rules.mjs";
 import {
-    billableFilter, idFilter, localDate, localTime, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval,
+    billableFilter, idFilter, localDate, localTime, lockedAt, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval,
     ratesShown, unrecordedField,
 } from "./emulator-report-entries.mjs";
 import { plain, refused, text } from "./emulator-values.mjs";
@@ -69,7 +70,7 @@ function detailRow(row, approval, request, ctx, shown) {
     };
     return {
         _id: entry.id, description: entry.description ?? "", userId: entry.userId, timeInterval: rowInterval(row, request.timeZone), billable: row.billable,
-        projectId: entry.projectId ?? null, taskId: entry.taskId ?? null, type: entry.type ?? "REGULAR", isLocked: false,
+        projectId: entry.projectId ?? null, taskId: entry.taskId ?? null, type: entry.type ?? "REGULAR", isLocked: row.locked,
         currency: row.currency, ...(tags.length ? { tags: tags.map(({ id, name }) => ({ name, _id: id })) } : { tagIds: entry.tagIds ?? null }),
         ...(!hidden && { amount: Math.round(values[measures[0]]), ...(measures[0] !== "PROFIT" && { rate: measures[0] === "COST" ? cost : rate }),
             earnedAmount: values.EARNED, earnedRate: rate, costAmount: values.COST, costRate: cost, profitAmount: values.PROFIT }),
@@ -263,16 +264,21 @@ function weeklyReport(body, ctx) {
 
 // Expense report.
 
-/** The columns of an exported report, which every reply lists. Clockify gives them in no fixed order. */
+/** The columns of an exported report, which every reply lists. Clockify gives them in two orders that alternate within one recording (live-empty-report-filters.json rows 40 and 41). */
 const exportFields = ["DATE", "TIME", "USER", "EMAIL", "PROJECT", "CLIENT", "TASK", "CATEGORY", "CATEGORY_UNIT", "CATEGORY_NO_OF_UNITS", "NOTE", "BILLABLE",
     "AMOUNT", "EXPENSE_TOTAL", "BILLABLE_TOTAL", "INVOICED", "INVOICE_ID", "RECEIPTS", "APPROVAL", "APPROVED_BY", "DATE_OF_APPROVAL", "DATE_OF_CREATION"];
+/** An ID as the expense report writes it: the time of creation that its first eight digits hold, in seconds and in milliseconds (reads-uncalled-admin.json row 5; the recordings mask the IDs). */
+const idParts = (id) => {
+    const timestamp = /^[\da-f]{24}$/i.test(id) ? Number.parseInt(id.slice(0, 8), 16) : undefined;
+    return timestamp === undefined ? undefined : { timestamp, date: timestamp * 1000 };
+};
 const expenseOrders = {
     ID: (row) => [row.expense.id], DATE: (row) => [row.at, row.expense.id], AMOUNT: (row) => [row.expense.total, row.at, row.expense.id],
     PROJECT: (row) => [lower(row.project?.name), row.at, row.expense.id], USER: (row) => [lower(row.user.name), row.at, row.expense.id],
     CATEGORY: (row) => [lower(row.category.name), row.at, row.expense.id],
 };
 
-function expenseRow({ expense, user, project, client, task, category, invoice }, approval, currency, { state, workspaceId }) {
+function expenseRow({ expense, user, project, client, task, category, invoice, locked }, approval, currency, { state, workspaceId }) {
     const { id, userId, date, projectId, taskId, categoryId, notes, billable, fileId, quantity, total: amount } = expense;
     // Clockify gives the file ID as the file's address, and two empty texts without a file (live-submissions.json row 11). A seeded expense
     // names its file in fileName.
@@ -281,7 +287,7 @@ function expenseRow({ expense, user, project, client, task, category, invoice },
         _id: id, workspaceId, userId, date, projectId: projectId ?? null, taskId: taskId ?? null, categoryId, notes: notes ?? "", billable: billable === true,
         fileId: fileId || "", fileUrl: fileId || "", ...(fileId && fileName && { fileName }), quantity, fileNameUrl: "", userName: user.name, userEmail: user.email, userStatus: user.status,
         ...(task && { taskName: task.name }), ...(project && { projectName: project.name, projectColor: colorOfProject(project) }), ...(client && { clientName: client.name }),
-        categoryName: category.name, categoryUnit: category.unit ?? "", categoryHasUnitPrice: category.hasUnitPrice === true, amount, isLocked: false,
+        categoryName: category.name, categoryUnit: category.unit ?? "", categoryHasUnitPrice: category.hasUnitPrice === true, amount, isLocked: locked,
         // An import calls its expenses invoiced by hand, and its time entries not (live-invoiced.json rows 81 and 83).
         invoicingInfo: invoice ? { invoiceId: invoice.id, manuallyInvoiced: true, invoiceNumber: invoice.number } : { invoiceId: null, manuallyInvoiced: false }, ...approval, currency, userCustomFields: state.customFields.filter((field) => field.entityType === "USER").map((field) => ({ customFieldId: field.id, value: null })),
     };
@@ -311,11 +317,13 @@ function expenseReport(body, page, ctx) {
             inTask(expense.taskId ?? null) && inCategory(expense.categoryId) && lower(expense.notes).includes(note) && (body.withoutNote !== true || !expense.notes) && selected(expense);
         if (!kept) continue;
         if (!row.user || !row.category || !Number.isFinite(expense.total)) return refused("Expense " + expense.id + " needs a known user and category, and a total.", "seed.expenses");
-        if (expense.locked || expense.invoiced || expense.invoiceId) return refused("Expense " + expense.id + " is locked or invoiced; no recording shows its row.", "seed.expenses");
+        if (expense.invoiced || expense.invoiceId) return refused("Expense " + expense.id + " is marked as invoiced; no recording shows its row.", "seed.expenses");
+        const locked = lockedAt(at, expense.locked === true, "Expense " + expense.id, "expenses", ctx);
+        if (typeof locked === "string") return locked;
         const approval = approvalOf(expense, ctx);
         if (typeof approval === "string") return approval;
         if (!["ALL", undefined, null].includes(body.invoicingState) && Boolean(row.invoice) !== (body.invoicingState === "INVOICED")) continue;
-        if (inApprovalState(body.approvalState, approval)) rows.push({ ...row, approval });
+        if (inApprovalState(body.approvalState, approval)) rows.push({ ...row, approval, locked });
     }
     const key = expenseOrders[body.sortColumn ?? "DATE"];
     if (!key) return refused("Recorded expense reports sort by ID, PROJECT, USER, CATEGORY, DATE or AMOUNT.", "body.sortColumn");
@@ -324,9 +332,9 @@ function expenseReport(body, page, ctx) {
     const [currency] = codes, sum = (list) => total(list, (row) => row.expense.total), all = sum(rows), billable = sum(rows.filter((row) => row.expense.billable));
     const shown = page(rows, false, window, Infinity), approvals = shownApprovals(shown, range.timeZone, body, ctx, "EXPENSE");
     if (typeof approvals === "string") return approvals;
-    // Clockify also gives the parts of each currency's internal ID, which the twin's workspace does not have.
+    const currencies = codes.map((code) => ({ _id: idParts(ctx.workspace.currencies.find((row) => row.code === code).id), workspaceId: idParts(ctx.workspaceId), code }));
     return { totals: rows.length ? { _id: currency, expensesCount: rows.length, totalAmount: all, totalAmountBillable: billable, numOfCurrencies: codes.length,
-        totalAmountByCurrency: [{ currency, amount: all }], totalAmountBillableByCurrency: [{ currency, amount: billable }], workspaceCurrencies: codes.map((code) => ({ code })) } : {},
+        totalAmountByCurrency: [{ currency, amount: all }], totalAmountBillableByCurrency: [{ currency, amount: billable }], workspaceCurrencies: currencies } : {},
     expenses: shown.map((row, index) => expenseRow(row, approvals[index], currency, ctx)),
     reportName: null, exportFields, customFields: [] };
 }
@@ -477,6 +485,8 @@ function attendanceReport(body, page, ctx) {
 export function report({ kind, query, body, page }, ctx) {
     if (Object.keys(query).length) return refused("Recorded reports send no query parameters.", "query." + Object.keys(query)[0]);
     if (!plain(body)) return refused("A report needs a body.", "body");
+    const late = kind === "expenses" ? undefined : overdue(ctx.state, ctx.now());
+    if (late) return refused(...late);
     switch (kind) {
         case "detailed": return detailedReport(body, page, ctx);
         case "summary": return summaryReport(body, ctx);

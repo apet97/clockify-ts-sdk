@@ -65,6 +65,10 @@ function exactUtcInstant(value) {
     return Number.isFinite(time) && new Date(time).toISOString() === value.replace(/(\d\d:\d\d:\d\d)Z$/, "$1.000Z");
 }
 
+/** Whether the twin can list this type. The recorded list of add-on webhooks is cut: it counts 64 and shows none (live-webhooks.json row 34). */
+const listedType = ({ type }) => type === undefined || listedHookTypes.includes(type) ||
+    no("The list of webhooks is recorded whole only for the types " + listedHookTypes.join(" and ") + ", or without a type.", "query.type");
+
 export function modeledWebhookInput(verb, { query = {}, body }) {
     const logs = verb === "searchLogs";
     if (logs || verb === "getWebhookEventStatusesWithLatestLog") {
@@ -99,9 +103,7 @@ export function modeledWebhookInput(verb, { query = {}, body }) {
     }
     const filters = verb === "list" ? ["type"] : [];
     if (!keysOnly(query, filters)) return unaccepted("query", query, filters);
-    if (query.type !== undefined && !listedHookTypes.includes(query.type)) {
-        return no("The list of webhooks is recorded whole only for the types " + listedHookTypes.join(" and ") + ", or without a type.", "query.type");
-    }
+    if (!listedType(query)) return false;
     if (verb !== "create" && verb !== "update") return body === undefined || no(bodiless, "body");
     if (body === undefined) return no("A webhook write is recorded only with a body.", "body");
     const fields = ["name", "url", "triggerSourceType", "triggerSource", "webhookEvent"];
@@ -268,6 +270,7 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
     function handle(verb, { webhookId }, body, query, page, callerId = userId) {
         const hooks = state.webhooks;
         if (verb === "list") {
+            if (!listedType(query)) return undefined;
             // Without a type the list and its count hold only what users created (live-webhooks.json rows 4, 32 and 33).
             const listed = query.type === "SYSTEM" ? [] : hooks.filter(hook => hook.addonId === undefined).reverse();
             return { workspaceWebhookCount: listed.length, webhooks: listed };

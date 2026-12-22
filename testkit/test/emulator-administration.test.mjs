@@ -463,8 +463,8 @@ test("both lists of people show an inactive member with an active account, and i
 test("the list of workspaces holds the workspace, without the rates of its members, for every role", async () => {
     const { response } = recording("live-roles")[4], e = createClockifyEmulator(quiet), member = e.asRole("member");
     assert.equal((await send(e, `${root(e)}/users/${member.userId}/hourly-rate`, "PUT", { amount: 700 })).status, 200);
-    const { data: { memberships, ...workspace } } = await send(e, root(e));
-    for (const caller of [e, e.asRole("admin"), e.asRole("team_manager"), member]) {
+    const callers = [e, e.asRole("admin"), e.asRole("team_manager"), member], { data: { memberships, ...workspace } } = await send(e, root(e));
+    for (const caller of callers) {
         const { status, data } = await send(caller, "/workspaces");
         assert.equal(status, 200);
         assert.deepEqual(data, [{ ...workspace, memberships: memberships.map(row => ({ ...row, hourlyRate: null, costRate: null })) }]);
@@ -818,9 +818,9 @@ test("the list of webhooks holds the type that the request names, as recorded", 
         assert.deepEqual(await list("?type=" + request.query.type), { status, data: response });
     }
     assert.equal((await list("?type=ADDON", e.asRole("member"))).status, 403);
-    // The recorded list of add-on webhooks (row 34) is cut.
-    for (const type of ["ADDON", ""]) {
-        const { status, data } = await list("?type=" + type);
+    // The recorded list of add-on webhooks (row 34) is cut, so no twin answers with the webhooks of users instead.
+    for (const twin of [e, createClockifyEmulator({ ...quiet, decisions: "model" })]) for (const type of ["ADDON", ""]) {
+        const { status, data } = await list("?type=" + type, twin);
         assert.deepEqual([status, data.parameter], [501, "query.type"]);
     }
 });

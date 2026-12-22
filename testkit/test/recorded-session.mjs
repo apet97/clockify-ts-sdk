@@ -1,4 +1,5 @@
 // Sends the requests of a session that scripts/live/whole-reply-probe.mjs recorded to a twin again.
+import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { emulateAddon } from "../addon.mjs";
@@ -6,7 +7,7 @@ import { roleBindings } from "../emulator-environment.mjs";
 import { createClockifyEmulator } from "../index.mjs";
 
 const id = /[0-9a-f]{24}/g, read = (name) => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8"));
-/** The own working time of the person with each role, who is the same one in every session: rows 1 to 4, "of-owner" to "of-member". */
+/** The own working time and week of the person with each role, who is the same one in every session: rows 1 to 4, "of-owner" to "of-member". */
 const profiles = Object.fromEntries(read("live-member-profiles").rows.slice(1, 5).map((row) => [row.case.slice(3), row.response]));
 
 /** Where the twin keeps the record that each of these writes makes. The recorded record takes the place of a write that the twin refuses. */
@@ -39,15 +40,20 @@ export function recordedSession(name, { scopes } = {}) {
     const create = scopes ? options => emulateAddon({ ...options, developer: true, manifest: { key: "example.recorded", scopes }, handler: () => new Response() }) : createClockifyEmulator;
     const twin = create({ role: "owner", userId: callers.owner, workspaceId, plan, decisions: "model", now: recordedAt, settings: workspaceSettings, rateLimit: false, seed: {
         users: [...managed.map((userId) => ({ id: userId, ...people.get(userId), status: "ACTIVE", settings: { timeZone: "Etc/UTC" }, roles: [], memberships: [worker(userId)] })), ...Object.entries(callers).map(([role, userId]) => ({ id: userId, name: people.get(userId)?.name ?? role, email: people.get(userId)?.email ?? role + "@example.invalid", status: "ACTIVE",
-            settings: { timeZone: timeZones[role] },
+            // A profile without a day goes with MONDAY in the settings (live-approval-details.json row 1, live-roles.json row 1).
+            settings: { timeZone: timeZones[role], weekStart: profiles[role].weekStart ?? "MONDAY" },
             // The team manager of the workspace manages two people, and neither of them is a caller (live-roles.json row 8).
             roles: roleBindings(role).map((binding) => binding.role === "TEAM_MANAGER" ? { ...binding, entities: managed.map((item) => ({ id: item, name: people.get(item).name, membershipStatus: "ACTIVE" })) } : binding),
             memberships: [{ ...worker(userId), ...rates[role] }] }))],
-        memberProfiles: Object.entries(callers).map(([role, userId]) => ({ id: userId, workCapacity: profiles[role].workCapacity, workingDays: profiles[role].workingDays })) } });
+        memberProfiles: Object.entries(callers).map(([role, userId]) => ({ id: userId, weekStart: profiles[role].weekStart, workCapacity: profiles[role].workCapacity, workingDays: profiles[role].workingDays })) } });
+    twin.state.entries.length = 0; // Without the two time entries that a twin starts with.
     const local = new Map(), recorded = new Map(), swap = (text, ids) => text.replace(id, (found) => ids.get(found) ?? found), began = Date.parse(recordedAt);
-    const ownIds = (record) => JSON.parse(swap(JSON.stringify(record), local)), same = (a, b) => a.type === b.type && a.userId === b.userId && a.timeInterval.start === b.timeInterval.start;
-    /** Clockify writes the entries of a holiday and of time off by itself. The first reply that shows one brings it to a twin that did not write it. */
-    const bring = (entry) => ["HOLIDAY", "TIME_OFF"].includes(entry?.type) && !twin.state.entries.some((known) => same(known, entry)) && twin.state.entries.push(ownIds(entry));
+    const ownIds = (record) => JSON.parse(swap(JSON.stringify(record), local)), pair = (theirs, ours) => { local.set(theirs, ours); recorded.set(ours, theirs); };
+    /** Clockify and the twin write the entries of a holiday and of time off by themselves. A reply that shows one says which ID it has at Clockify. */
+    const learn = ({ id: theirs, type, userId, timeInterval }) => {
+        const ours = type && type !== "REGULAR" && twin.state.entries.find((entry) => entry.type === type && entry.userId === userId && entry.timeInterval.start === timeInterval.start);
+        if (ours && !recorded.has(ours.id)) pair(theirs, ours.id);
+    };
     return { rows, twin, async send({ role, method, observed, credential, request: { path, query, body }, status, response }) {
         const caller = role === "owner" ? twin : twin.asUser(callers[role], { settings: twin.settings });
         const init = { method, headers: scopes && credential === "installation token" ? { "X-Addon-Token": twin.authToken } : {} };
@@ -58,7 +64,7 @@ export function recordedSession(name, { scopes } = {}) {
         if (/\/expenses(\/[0-9a-f]{24})?$/.test(path) && body) {
             init.body = new globalThis.FormData();
             for (const [key, value] of Object.entries(body)) {
-                if (value?.base64) init.body.append(key, new globalThis.File([Buffer.from(value.base64, "base64")], value.name, { type: value.type }));
+                if (value?.base64 !== undefined) init.body.append(key, new globalThis.File([Buffer.from(value.base64, "base64")], value.name, { type: value.type }));
                 else init.body.append(key, swap(String(value), local));
             }
         } else if (body) Object.assign(init, { body: swap(JSON.stringify(body), local), headers: { ...init.headers, "Content-Type": "application/json" } });
@@ -70,24 +76,74 @@ export function recordedSession(name, { scopes } = {}) {
             twin.state[table].push(ownIds(response));
             return { status, body: response };
         }
-        if (method === "GET" && Array.isArray(response)) response.forEach(bring);
-        const made = method === "POST" && reply.status < 300 && response?.id ? JSON.parse(text) : {};
+        if (method === "GET" && /\/time-entries$/.test(path) && Array.isArray(response)) response.forEach(learn);
+        const made = ["POST", "PUT"].includes(method) && reply.status < 300 && response?.id ? JSON.parse(text) : {};
         // An expense also makes the ID of its receipt.
-        for (const key of ["id", "fileId"]) if (response?.[key] && made[key]) { local.set(response[key], made[key]); recorded.set(made[key], response[key]); }
-        return { status: reply.status, body: text ? JSON.parse(swap(text, recorded)) : null };
+        for (const key of ["id", "fileId"]) if (response?.[key] && made[key]) pair(response[key], made[key]);
+        // The reply to a payment is the invoice. Only the list of the payments shows their IDs.
+        if (method === "GET" && /\/payments$/.test(path) && reply.status < 300) JSON.parse(text).forEach((payment, index) => response[index] && pair(response[index].id, payment.id));
+        // The recorder keeps no file, so the content of a download is null as in the recording.
+        return { status: reply.status, body: text && /json/.test(reply.headers.get("Content-Type")) ? JSON.parse(swap(text, recorded)) : null };
     } };
 }
 
 /**
- * A reply without what a twin cannot repeat: the colours that Clockify picks, the internal IDs of the currencies, the order of the export
- * fields, the custom fields that the recorder left out, and the text that it masked in the recorded reply.
+ * Sends a whole session again. Each answer has the recorded status and refusal, and what `part` takes from a recorded reply is in the reply
+ * of the twin too. The cases that `left` matches are sent and not compared.
  */
+export async function sameAnswers(name, part, left) {
+    const { rows, send, twin } = recordedSession(name);
+    try {
+        for (const [index, row] of rows.entries()) {
+            const { status, body } = await send(row), at = index + " " + row.case;
+            if (left?.test(row.case)) continue;
+            assert.equal(status, row.status, at + " " + JSON.stringify(body)?.slice(0, 300));
+            if (status >= 400) assert.deepEqual([body.code, body.message], [row.response.code, row.response.message], at);
+            else assert.deepEqual(part(comparable(body, row.response), row), part(row.response, row), at);
+        }
+    } finally {
+        await twin.close();
+    }
+}
+
+/**
+ * A reply without what a twin cannot repeat: the colours that Clockify picks, the masked IDs of the currencies, the order of the export
+ * fields, the custom fields that the recorder left out, the text that it masked in the recorded reply, and the export columns and the copy of the
+ * workspace in the filters of a shared report.
+ */
+const isTime = (id) => id?.date === id?.timestamp * 1000;
+/** The currencies of an expense report. The recorder masked their IDs, so only the form of an ID is compared. */
+export const currencyForms = (currencies) => currencies.map(({ _id, workspaceId, ...rest }) => ({ _id: isTime(_id), workspaceId: isTime(workspaceId), ...rest }));
+const savedFilters = ["id", "workspaceId", "userId", "name", "isPublic", "visibleToUserGroups", "visibleToUsers", "fixedDate", "type", "filter"];
 export function comparable(value, recorded, key = "") {
     if (recorded === "redacted" && typeof value === "string" && value) return recorded;
     if (/color$/i.test(key) && value) return "(a colour)";
-    if (key === "workspaceCurrencies") return value.map(({ code }) => code);
+    if (key === "workspaceCurrencies") return currencyForms(value);
     if (key === "exportFields") return value.toSorted();
     if (Array.isArray(value)) return value.map((item, index) => comparable(item, recorded?.[index]));
     if (value === null || typeof value !== "object") return value;
-    return Object.fromEntries(Object.entries(value).filter(([name]) => name !== "customFields").map(([name, item]) => [name, comparable(item, recorded?.[name], name)]));
+    return Object.fromEntries(Object.entries(value).filter(([name]) => name !== "customFields" && (key !== "filters" || savedFilters.includes(name))).map(([name, item]) => [name, comparable(item, recorded?.[name], name)]));
+}
+
+// Clockify names the user or the workspace in this message at random (write-errors-repeat-owner.json rows 519 to 528).
+const either = (message) => message?.replace(/^(Time entry (?:with ID \S+ )?doesn't belong to) (User|Workspace)$/, "$1 either")
+    // The refusal of a project rate for an unknown person names the project or the workspace (rows 259 to 263).
+    .replace(/^User doesn't belong to (Project|Workspace)$/, "User doesn't belong to either");
+export const same = (row, { status, body }) => status === row.status &&
+    (status < 400 || (body?.code === row.response?.code && either(body?.message) === either(row.response?.message)));
+
+/** Sends a session again and lists the judged rows that `right` does not accept, by default those with another status or refusal. */
+export async function differences(name, judged = () => true, right = same) {
+    const { rows, twin, send } = recordedSession(name), differ = [];
+    try {
+        for (const [index, row] of rows.entries()) {
+            const reply = await send(row);
+            if (judged(row) && !right(row, reply)) {
+                differ.push([index, row.role, row.case, row.status, "twin", reply.status, JSON.stringify(reply.body)?.slice(0, 120)].join(" "));
+            }
+        }
+    } finally {
+        await twin.close();
+    }
+    return differ;
 }
