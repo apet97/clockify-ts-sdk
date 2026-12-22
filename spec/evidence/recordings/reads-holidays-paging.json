@@ -4,6 +4,11 @@
  "workspaceIdSha256": "5c6c23d8e43014286aa8df936a528671be1a5be92e5315a51a752bf432f7a4a1",
  "recordedAt": "2026-12-22T02:48:45.007Z",
  "producer": "createSession of scripts/live/developer-recording.mjs",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey"
+ },
  "rows": [
   {
    "operationId": "getWorkspaceHolidays",
