@@ -444,6 +444,34 @@ const billableExpense = {
     },
 };
 
+/** An expense that is there already: the owner gives it another flag than its project has, and its member changes the amount or moves it to a project with the other flag. */
+const billableChanges = {
+    change: billable.change,
+    wants: billable.wants,
+    description: "The billable flag of a member's expense that is there already, while only admins may change it: after a change by the owner, after a new amount by the member, and in a project with the other flag. The owner reads each result.",
+    async prepare(run) {
+        const { quiet, users } = run, { category, project: projectOf } = kit(run), day = "2017-03-21";
+        await emptyRange(quiet, day, 1, Object.values(users));
+        return { paid: await projectOf("paid"), free: await projectOf("free", { billable: false }), category: await category(), day };
+    },
+    async cases(run, { paid, free, category, day }) {
+        const { call } = run, { create, spent } = kit(run);
+        for (const [name, project, other, flag] of [["paid", paid, free, true], ["free", free, paid, false]]) {
+            const make = async (label) => (await create("expense", "member", label + ".create", "/expenses", spent("member", day, { project, category }, label, { billable: flag })))?.id;
+            const change = async (role, label, id, at, more, changeFields) => {
+                await call(role, label, "PUT", "/expenses/" + id, { body: { ...spent("member", day, { project: at, category }, label, more), changeFields } });
+                await call("owner", label + ".read", "GET", "/expenses/" + id);
+            };
+            const [changed, moved, both] = [await make(name + ".changed"), await make(name + ".moved"), await make(name + ".changed-and-moved")];
+            await change("owner", name + ".changed.owner-flag", changed, project, { billable: !flag }, "BILLABLE");
+            await change("member", name + ".changed.member-amount", changed, project, { billable: flag, amount: 20 }, "AMOUNT");
+            await change("member", name + ".moved.member-project", moved, other, { billable: flag }, "PROJECT");
+            await change("owner", name + ".changed-and-moved.owner-flag", both, project, { billable: !flag }, "BILLABLE");
+            await change("member", name + ".changed-and-moved.member-project", both, other, { billable: flag }, "PROJECT");
+        }
+    },
+};
+
 const costs = {
     change: "switch the cost rates off",
     wants: { isCostRateActive: false }, follows: ["schedulingSettings.canSeeBillableAndCostAmount"],
@@ -672,4 +700,4 @@ const hours = {
 };
 
 /** In the order of their value for the open questions. */
-export const states = { rates, lock, "time-off": timeOff, entries, monthly, billable, "billable-expense": billableExpense, costs, "semi-monthly": semiMonthly, "all-assignments": allAssignments, overtime, "overtime-groups": overtimeGroups, "task-rates": taskRates, hours, "entry-reports": entryReports };
+export const states = { rates, lock, "time-off": timeOff, entries, monthly, billable, "billable-expense": billableExpense, "billable-changes": billableChanges, costs, "semi-monthly": semiMonthly, "all-assignments": allAssignments, overtime, "overtime-groups": overtimeGroups, "task-rates": taskRates, hours, "entry-reports": entryReports };
