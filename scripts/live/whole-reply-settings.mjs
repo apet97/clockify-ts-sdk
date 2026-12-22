@@ -439,6 +439,8 @@ const billableExpense = {
             await call("member", "paid.amount", "PUT", "/expenses/" + id, { body: { ...body("paid.false", paid, { amount: 20, billable: !stored["paid.false"] }), changeFields: "AMOUNT" } });
             await read("paid.amount", id);
         }
+        // Which name has this setting in the copy of the workspace that an opened link holds?
+        await openedLink(run, day, paid);
     },
 };
 
@@ -569,7 +571,13 @@ export const weekNames = (report) => (report?.groupOne ?? []).flatMap((row) => r
 /** Nine hours of work of the member, so many days after Monday 1 May 2017. */
 const workday = (run, project, days) => run.make("entry", "member", "entry", kit(run).work("2017-05-01", project, "day-" + days, span(dayAfter("2017-05-01", days) + "T08:00:00Z", 9 * HOURS)));
 
-const overtime = {
+/** A report of attendance. The names of its weeks stay readable. */
+async function attendanceReport({ call, readable }, role, label, range, filter) {
+    const { data } = await call(role, "report.attendance." + label, "POST", "/reports/attendance", { body: { ...range, attendanceFilter: { page: 1, pageSize: 50, ...filter } }, all: true });
+    readable(weekNames(data));
+}
+
+export const overtime = {
     change: "count overtime by the week",
     wants: { overtimeCalculationPeriod: "WEEKLY" },
     description: "The attendance report while overtime is counted by the week: a week with 45 hours, a part of it and two weeks, for one person, two people and everybody, in each grouping, and weeks with a day off, a holiday and a break. The link of a shared report holds a copy of the workspace: it is opened in the same state.",
@@ -583,11 +591,8 @@ const overtime = {
         return project;
     },
     async cases(run, project) {
-        const { call, make, name, users, readable } = run, { create } = kit(run), member = oneOf(users.member), twoPeople = reportOf("2017-05-01", 14, oneOf(users.member, users.team_manager));
-        const attendance = async (role, label, range, filter) => {
-            const { data } = await call(role, "report.attendance." + label, "POST", "/reports/attendance", { body: { ...range, attendanceFilter: { page: 1, pageSize: 50, ...filter } }, all: true });
-            readable(weekNames(data));
-        };
+        const { make, name, users } = run, member = oneOf(users.member), twoPeople = reportOf("2017-05-01", 14, oneOf(users.member, users.team_manager));
+        const attendance = (...request) => attendanceReport(run, ...request);
         for (const role of ["owner", "member"]) for (const [label, start, days] of [["week", "2017-05-01", 7], ["two-weeks", "2017-05-01", 14], ["part-of-a-week", "2017-05-04", 3], ["next-week", "2017-05-08", 7]]) await attendance(role, label, reportOf(start, days, member));
         // Is there one row of a week for all people, or one for each?
         await attendance("owner", "two-people", twoPeople);
@@ -606,10 +611,30 @@ const overtime = {
         await make("holiday", "owner", "holiday", { name: name("holiday"), datePeriod: { startDate: "2017-05-26", endDate: "2017-05-26" }, occursAnnually: false, ...scope(users.member) });
         for (const role of ["owner", "member"]) await attendance(role, "free-days", reportOf("2017-05-15", 14, member));
         // Does the copy of the workspace in an opened link follow the settings?
-        const shared = await create("sharedReport", "owner", "shared.create", "/shared-reports", { name: name("shared"), type: "SUMMARY", isPublic: false, filter: { ...reportOf("2017-05-01", 14), projects: oneOf(project.id), summaryFilter: { groups: ["PROJECT", "USER"] } } });
-        if (shared) await call("owner", "shared.view", "GET", "/shared-reports/" + shared.id, { query: { exportType: "JSON" }, outside: true, all: true });
-        await call("owner", "workspace", "GET", "", { all: true, keep: ({ memberships, ...rest }) => ({ ...rest, memberships: memberships.filter(({ userId }) => Object.values(users).includes(userId)) }) });
+        await openedLink(run, "2017-05-01", project);
     },
+};
+
+/** The group WEEK of an attendance report in each place, for two people over three weeks, so that no count of people is a count of weeks. */
+export async function weekGroups(run) {
+    const { users } = run, range = reportOf("2017-05-01", 21, oneOf(users.member, users.team_manager));
+    for (const groups of [["WEEK"], ["USER", "WEEK"], ["WEEK", "USER"], ["WEEK", "DATE"], ["DATE", "WEEK"], ["USER"]]) await attendanceReport(run, "owner", "three-weeks-by-" + groups.join("-").toLowerCase(), range, { groups });
+}
+
+/** The link of a shared report over two weeks holds a copy of the workspace. The workspace itself is read after it. */
+async function openedLink(run, start, project) {
+    const { call, name, users } = run, { create } = kit(run);
+    const shared = await create("sharedReport", "owner", "shared.create", "/shared-reports", { name: name("shared"), type: "SUMMARY", isPublic: false, filter: { ...reportOf(start, 14), projects: oneOf(project.id), summaryFilter: { groups: ["PROJECT", "USER"] } } });
+    if (shared) await call("owner", "shared.view", "GET", "/shared-reports/" + shared.id, { query: { exportType: "JSON" }, outside: true, all: true });
+    await call("owner", "workspace", "GET", "", { all: true, keep: ({ memberships, ...rest }) => ({ ...rest, memberships: memberships.filter(({ userId }) => Object.values(users).includes(userId)) }) });
+}
+
+const overtimeGroups = {
+    change: overtime.change,
+    wants: overtime.wants,
+    description: "The attendance report with the group WEEK, alone and with another group, while overtime is counted by the week.",
+    prepare: overtime.prepare,
+    cases: weekGroups,
 };
 
 /** The hours and days of work of people with own hours (member and owner) and without (admin and team manager), while the workspace has other ones. */
@@ -647,4 +672,4 @@ const hours = {
 };
 
 /** In the order of their value for the open questions. */
-export const states = { rates, lock, "time-off": timeOff, entries, monthly, billable, "billable-expense": billableExpense, costs, "semi-monthly": semiMonthly, "all-assignments": allAssignments, overtime, "task-rates": taskRates, hours, "entry-reports": entryReports };
+export const states = { rates, lock, "time-off": timeOff, entries, monthly, billable, "billable-expense": billableExpense, costs, "semi-monthly": semiMonthly, "all-assignments": allAssignments, overtime, "overtime-groups": overtimeGroups, "task-rates": taskRates, hours, "entry-reports": entryReports };

@@ -1141,8 +1141,9 @@ async function policyWrites(run) {
 /**
  * Which forms of `periodStart` and `period` a submission takes. The member's weeks have no record, so Clockify refuses a form that it can
  * read too: "No time or expenses in this period." If a form makes a request all the same, it is withdrawn at once and the topic ends.
+ * With `person`, somebody else submits for the member.
  */
-async function submissionForms(run) {
+async function submissionForms(run, { by = "member", person = "" } = {}) {
     const { quiet, users, roster } = run, monday = "2017-03-06T00:00:00Z";
     let reply;
     const { post, update, list } = submissions({ ...run, call: async (...request) => (reply = await run.call(...request)) });
@@ -1150,7 +1151,7 @@ async function submissionForms(run) {
     // A form without a start could mean the current week, so that one has to be empty too.
     for (const [from, days] of [["2017-02-01", 70], [nowPlus(-10 * 24 * HOURS * 1000).slice(0, 10), 20]]) await emptyRange(quiet, from, days, [users.member]);
     const refused = async (label, tail, body) => {
-        const id = await post("member", label, tail, body);
+        const id = await post(by, label, person + tail, body, "member");
         if (reply.status >= 300) return true;
         if (id) await update("member", "withdraw", id, { state: "WITHDRAWN_SUBMISSION" });
         await list("owner", "after-withdrawal", { ...PAGE, status: "PENDING" });
@@ -1498,7 +1499,8 @@ export const topics = {
     "running-in-request": { description: "A running timer of the member in the week that is submitted: the submission with only the timer, with an ended entry beside it, and the pending requests while it runs, after its stop and after a new submission; then a timer that starts while the request waits.", run: runningInRequest },
     "day-off-writes": { description: "Entries that Clockify made for a day off or a holiday: copies, a list by ID, the invoiced mark and bulk deletions; what a team manager may change in their own; and an entry whose request names one of these types.", run: dayOffWrites },
     "other-roles": { description: "Whole replies for each role: a submission and a resubmission of the own week, the detailed report, the managers and the changed tags as the administrator, and time off that a named team manager or member decides.", run: otherRoles },
-    "submission-forms": { description: "The forms of periodStart and period in a submission by the member, for a week without records: with each type and without one.", run: submissionForms },
+    "submission-forms": { description: "The forms of periodStart and period in a submission by the member, for a week without records: with each type and without one.", run: (run) => submissionForms(run) },
+    "person-submission-forms": { description: "The forms of periodStart and period in a submission by the owner for the member, for a week without records: with each type and without one.", run: (run) => submissionForms(run, { by: "owner", person: "/users/" + run.users.member }) },
     "policy-writes": { description: "The unit of a time-off policy in an update and in a creation: missing, null, the other one, an unknown one.", run: policyWrites },
     "automatic-now": { description: "When Clockify makes the automatic entry of time off for today: for hours that have passed, that have begun, that begin three minutes before a full hour and that begin at it. The run started about five minutes before that hour, and `waited` gives the time after the request.", run: automaticNow },
     "moved-records": { description: "Pending requests of the member: the last record is deleted, more records come after the submission and it is submitted again, and entries move from one week to another.", run: movedRecords },
