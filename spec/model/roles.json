@@ -237038,6 +237038,76 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "managers.of-owner",
+     "source": "spec/evidence/recordings/live-submission-forms.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "source": "spec/evidence/recordings/live-submission-forms.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "source": "spec/evidence/recordings/live-submission-forms.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "source": "spec/evidence/recordings/live-submission-forms.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "source": "spec/evidence/recordings/live-submission-forms.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "source": "spec/evidence/recordings/live-submission-forms.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "source": "spec/evidence/recordings/live-submission-forms.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "source": "spec/evidence/recordings/live-submission-forms.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "source": "spec/evidence/recordings/live-submission-forms.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "source": "spec/evidence/recordings/live-submission-forms.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
      "source": "spec/evidence/recordings/live-templates.json#/rows/0"
     },
     {
