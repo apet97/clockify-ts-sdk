@@ -112,7 +112,7 @@ const rateSources = new WeakMap();
 /** Where a person's rate for a project can stand, in the order that counts: the member's on the project (entry-rules-2026-12-22.json#rows/380), the project's, the member's in the workspace. */
 export const rateLevels = (userId, project, ctx) => [project?.memberships?.find(row => row.userId === userId), project, ...workspaceMember(userId, ctx)];
 
-/** The amount of the first level that has a rate. A zero rate counts as unset (live-rates-after-updates.json row 80). */
+/** The amount of the first level that has a rate. A zero rate counts as unset, for one person and for everybody (live-person-rate-off.json rows 25 and 133). */
 export const levelAmount = (levels, field) => levels.map(row => row?.[field]).find(rateSet)?.amount ?? 0;
 
 /** The places in levelsOf(): with task rates the rate of the task comes before every other level. The last one is for the rate of the whole workspace. */
@@ -162,7 +162,8 @@ export function entryRates(entry, ctx) {
  * 115). Without `since` the day of the request counts, from midnight in UTC (row 49). Running and invoiced entries follow, and those that wait in a request
  * (live-rates-after-updates.json row 28, live-rates-on-entries.json row 67, live-rates-while-pending.json row 24). Each takes the rate that counts now,
  * which can be a stronger one (live-rates-on-entries.json row 123). A rate that came from a stronger level stays, even when that level has another
- * rate since, or none (live-rates-after-updates.json rows 69 and 78). A rate that is taken away changes no entry (live-rates-on-entries.json rows 135 and 140).
+ * rate since, or none (live-rates-after-updates.json rows 69 and 78). A rate of 0 is such a new rate (live-person-rate-off.json rows 24 and 59). A rate that
+ * is taken away with null or with the person changes no entry (live-rates-on-entries.json rows 135 and 140, live-person-rate-off.json rows 78 and 115).
  * No recording gives another amount to an approved entry, or a new rate to a person in the workspace or to the whole workspace. Such an entry loses the rate,
  * so that a report asks for it.
  */

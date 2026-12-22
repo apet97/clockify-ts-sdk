@@ -244,6 +244,13 @@ test("a new rate reaches the entries that start at or after its date, without on
     }
 });
 
+test("a person's own project rate of 0 is no rate: entries from its date on take the next lower rate, and an entry keeps its rate when the person's rate leaves with the list of members", async () => {
+    // live-person-rate-off.json: 80 for the member and 50 for everybody, then 0 with three dates, null in the list of members, null as the amount, and the
+    // member who leaves and joins again. At last 0 for everybody, below which the member's rate in the workspace counts.
+    const right = (row, reply) => same(row, reply) && (row.status >= 400 || isDeepStrictEqual(money(reply.body).toSorted(), money(row.response).toSorted()));
+    assert.deepEqual(await differences("live-person-rate-off", undefined, right), []);
+});
+
 test("a time takes an offset everywhere, an update keeps the parts of a second of a start unless its end has some, a bulk edit keeps those of both times, and nothing else keeps any", async () => {
     // Every write and read of an entry in the two recordings that send each time in ten forms, and in the two about times with parts of a second.
     // A list says which entries it holds, in their order, and their times.
