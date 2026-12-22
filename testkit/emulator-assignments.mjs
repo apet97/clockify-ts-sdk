@@ -260,6 +260,10 @@ export function assignment({ verb, params, query, body, page, headers }, { state
     if (verb === "updateRecurring") {
         const project = state.projects.find(row => row.id === target.projectId);
         if (body.billable == null && !project) return outside("The seed holds no project for this assignment, and the billable flag comes from it.", table);
+        // An administrator's update without the flag left it false on a billable project (omissions-scheduling-admin.json rows 22 and 23).
+        if (body.billable == null && role !== "owner" && chosen.some(row => row.billable !== project.billable)) {
+            return outside("An owner's update without billable takes the flag of the project. The one recorded update of an administrator kept another flag.", "body.billable");
+        }
         if (!datable(target.userId, body.includeNonWorkingDays)) return undefined;
         return () => {
             const { start } = target.period, move = row => span(body, Date.parse(row.period.start) - Date.parse(start));
