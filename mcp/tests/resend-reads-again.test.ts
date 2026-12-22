@@ -286,6 +286,28 @@ describe("a timer that changes while a rate limit holds the write back", () => {
         expect(sent.map(({ method }) => method)).toEqual(["PATCH"]);
     });
 
+    it.each([
+        ["clockify_timer_stop", {}],
+        ["clockify_stop_work", {}],
+        ["clockify_switch_work", { description: "next" }],
+    ])("%s says that it can be repeated when the rate limit refuses every stop, and does not call the stop unconfirmed", async (tool, args) => {
+        const { call, sent } = await session(base(), undefined, Array.from({ length: 50 }, (_, write) => write + 1));
+        const reply = await call(tool, args);
+        expect(reply).toMatchObject({ ok: false, error: { code: "rate_limited_retry_after" }, recovery: { retryable: true } });
+        expect(reply.error?.message).not.toContain("unconfirmed");
+        expect(reply.changed).toBeUndefined();
+        expect(new Set(sent.map(({ method }) => method))).toEqual(new Set(["PATCH"]));
+    });
+
+    it("clockify_stop_work says that the timer still runs when the rate limit refuses every stop after the fields were set", async () => {
+        const { call } = await session(base(), undefined, Array.from({ length: 50 }, (_, write) => write + 2));
+        const reply = await call("clockify_stop_work", { description: "ours" });
+        expect(reply).toMatchObject({
+            ok: false, error: { stage: "partially_applied", message: expect.stringContaining("the fields were set, but the timer was not stopped") as string },
+            recovery: { retryable: false }, changed: { updated: [{ id: recordId, state: "running" }] },
+        });
+    });
+
     it("clockify_switch_work does not start its timer over one that the user started by hand meanwhile", async () => {
         const records = base();
         const { call, sent } = await session(records, (write) => { records[timers] = write === 2 ? [running(otherId, "2026-12-01T11:00:00Z")] : []; }, [2]);

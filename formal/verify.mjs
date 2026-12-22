@@ -1267,9 +1267,9 @@ const ANCHORS = [
         'await connection.query("COMMIT");',
     ]),
     a("mcp/src/result.ts", "dispatchedWrite, errorResult, offerRepeatWhenRateLimited, explainForbidden and invokeTool: invocation-local read-back recovery; a write is resent only after Clockify's own refusal, which is never flagged; only a read repeats itself after a rate limit; a call whose earlier write stays applied does not (ErrorResult repeat and partial, Fail refused)", [
+        'return refusedByBudget(err) || classifyWriteOutcome(err) === "definitely-failed" || isClockifyRateLimitRefusal(err);',
         "return resendRefusedWrite(async () => {\n        try {\n            return await send();\n        } catch (cause) {",
-        "const outcome = refusedByBudget(cause) ? undefined : writeOutcome.getStore();",
-        'if (outcome && classifyWriteOutcome(cause) !== "definitely-failed" && !isClockifyRateLimitRefusal(cause)) {\n                outcome.needsVerification = true;',
+        "if (outcome && !provesNotApplied(cause)) {\n                outcome.needsVerification = true;",
         "refusal: (error) => refusedByBudget(error) ? undefined : clockifyRefusal(error),",
         "envelope.error.stage = \"applied_render_failed\";",
         "if (staysApplied(changed)) {\n" +
@@ -1497,7 +1497,7 @@ const COVERAGE = [
     ["mcp/src/http-auth.ts", "probeKey, remember, keyVerifier", VERIFY_KEY, "Start, Finish, Remember"],
     ["mcp/src/http-auth.ts", "apiKeyStrategy", API_KEY, "Request, Sweep"],
     ["mcp/src/orchestration/confirmation.ts", "forBinding, issueBound, makeRoom, deleteStored, transitionConsume, pruneExpired, storageKey", API_KEY, "Request, MakeRoom, Consume, Sweep, Tick, Remember"],
-    ["mcp/src/result.ts", "dispatchedWrite, invokeTool, errorResult, staysApplied, offerRepeatWhenRateLimited, explainForbidden", RECOVERY, "Fail, Apply, ErrorResult"],
+    ["mcp/src/result.ts", "dispatchedWrite, provesNotApplied, invokeTool, errorResult, staysApplied, offerRepeatWhenRateLimited, explainForbidden", RECOVERY, "Fail, Apply, ErrorResult"],
     ["mcp/src/rate-limit-budget.ts", "rateLimitBudgetFetch, withRateLimitBudget, rateLimitRefusal, refusedByBudget", RECOVERY, "Fail, ErrorResult"],
     ["mcp/src/write-guard.ts", "guidedWriteGuard", RECOVERY, "Fail"],
     ["mcp/src/result.ts", "classifyGuardedCall, defineGuardedTool, confirmationStore", CONFIRM, "IssueCommit, ConsumeDelete, Execute"],

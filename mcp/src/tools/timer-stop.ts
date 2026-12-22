@@ -1,9 +1,9 @@
-import { classifyWriteOutcome, clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
+import { clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { findRunningEntry as findEntry } from "@apet97/clockify115-sdk/timer";
 
 import type { Context } from "../client.js";
-import { dispatchedWrite, PartialWorkflowError } from "../result.js";
+import { dispatchedWrite, PartialWorkflowError, provesNotApplied } from "../result.js";
 import { GuidedError } from "../workspace-diagnostics.js";
 
 import { requireResolvedUserId } from "./user-refs.js";
@@ -55,7 +55,7 @@ export async function stopObservedTimer(
         );
         return { running: true, entry: { ...entry, id: entry?.id || running.id } };
     } catch (err) {
-        if (err instanceof GuidedError || classifyWriteOutcome(err) === "definitely-failed") throw err;
+        if (err instanceof GuidedError || provesNotApplied(err)) throw err;
         throw new PartialWorkflowError(
             `Entry ${running.id}: stop unconfirmed. Verify the running timer before another write. ${clockifyErrorDetail(err)}`,
             err,

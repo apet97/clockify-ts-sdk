@@ -1,11 +1,11 @@
-import { classifyWriteOutcome, clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
+import { clockifyErrorDetail, isClockifyRateLimitRefusal } from "@apet97/clockify115-sdk/errors";
 import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { refusedEntryFields } from "@apet97/clockify115-sdk/timer";
 import { timeEntryUpdate } from "@apet97/clockify115-sdk/updates";
 import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";
-import { dispatchedWrite, type EntityRef, PartialWorkflowError, replacingWrite, successResult, type SuccessEnvelope } from "../../result.js";
+import { dispatchedWrite, type EntityRef, PartialWorkflowError, provesNotApplied, replacingWrite, successResult, type SuccessEnvelope } from "../../result.js";
 import {
     GuidedError,
     missingRequiredFields,
@@ -235,7 +235,7 @@ function timerChanged(err: unknown): boolean {
 }
 
 function keepRepair(err: unknown, repaired: EntityRef): PartialWorkflowError {
-    const refused = !timerChanged(err) && (err instanceof GuidedError || classifyWriteOutcome(err) === "definitely-failed");
+    const refused = !timerChanged(err) && (err instanceof GuidedError || provesNotApplied(err));
     const updated = [refused ? { ...repaired, state: "running" } : repaired];
     if (err instanceof PartialWorkflowError) return new PartialWorkflowError(err.message, err.cause, mergeChanged(err.changed, { updated }));
     return new PartialWorkflowError(
@@ -307,7 +307,8 @@ export async function switchWork(ctx: Context, args: AnyRecord) {
     } catch (err) {
         const refused = await refusedStop(ctx, userId, err);
         if (refused) throw refused;
-        if (err instanceof PartialWorkflowError || timerChanged(err)) throw err;
+        // Clockify's rate limit refused the stop each time: nothing is applied, so the whole call can be repeated later.
+        if (err instanceof PartialWorkflowError || timerChanged(err) || isClockifyRateLimitRefusal(err)) throw err;
         stopPhase = {
             kind: "stop_failed",
             warning: {
