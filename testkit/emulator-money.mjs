@@ -72,7 +72,7 @@ export function misshapen(body, shape, closed, path = "body") {
     });
 }
 
-const instant = /^(\d{4}-\d\d-\d\d)T\d\d:\d\d:\d\d(\.\d{3})?(Z|[+-]\d\d:\d\d)$/;
+const instant = /^(\d{4}-\d\d-\d\d)T\d\d:\d\d:\d\d(\.\d{3}(?:\d{6})?)?(Z|[+-]\d\d:\d\d)$/;
 /** The time of a date field in milliseconds, or undefined for another text and for a day that no calendar has. */
 export function moment(value) {
     const day = typeof value === "string" && instant.exec(value)?.[1], time = Date.parse(value);
@@ -80,6 +80,8 @@ export function moment(value) {
 }
 /** The time as Clockify writes it: UTC, with a fraction only when there is one. */
 export const stamp = value => new Date(value).toISOString().replace(".000Z", "Z");
+/** A date of a request as Clockify keeps it: in UTC, with its parts of a second down to the nanosecond (live-time-forms.json rows 156 to 173). */
+export const kept = value => new Date(value).toISOString().replace(/\.\d{3}Z$/, (instant.exec(value)[2] ?? "").replace(/\.?(000)+$/, "") + "Z");
 const example = "\"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z.";
 export const invalidDate = (field, optional = false) => refusal(`You entered invalid value for field : [${field}]. Values that represent [${field}] ${
     optional ? "can" : "can't"} be null and can't be empty. Please make sure that the [${field}] date is not greater than 9999-12-31 and not less than 0001-01-01. ` +
@@ -95,8 +97,10 @@ export function first(...checks) {
     }
 }
 export const required = (value, message) => () => absent(value) || value === "" ? refusal(message) : undefined;
-export const dated = (value, field, optional = false) => () => {
-    if ((optional && absent(value)) || moment(value) !== undefined) return;
+/** The check of a date. `nanoseconds` says that a recording has this date with nanoseconds. */
+export const dated = (value, field, { optional = false, nanoseconds = false } = {}) => () => {
+    if (moment(value) !== undefined) return nanoseconds || !/\.\d{9}/.test(value) ? undefined : outside("No recording shows this date with nanoseconds.", "body." + field);
+    if (optional && absent(value)) return;
     return absent(value) || /^(\d{4}-\d\d-\d\d|\D*)$/.test(value) ? invalidDate(field, optional) :
         outside("A date is recorded only as an instant with seconds and Z or an offset, and as a day or a text without digits, which Clockify refuses.", "body." + field);
 };

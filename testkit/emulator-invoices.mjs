@@ -1,5 +1,5 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
-import { absent, cents, dated, decimal, denied, first, heldByInvoice, invalidChoice, moment, pageRefusal, refusal, required, stamp, takeEntry, whole } from "./emulator-money.mjs";
+import { absent, cents, dated, decimal, denied, first, heldByInvoice, invalidChoice, kept, moment, pageRefusal, refusal, required, stamp, takeEntry, whole } from "./emulator-money.mjs";
 import { find, outside, unaccepted } from "./emulator-values.mjs";
 import { zonedWallClock } from "./entry-shapes.mjs";
 import { entriesInListWindow, reportRounder } from "./report-rows.mjs";
@@ -265,16 +265,18 @@ const count = (value, field) => () => {
 
 /** The checks of a header, in one fixed order. Only a creation needs the client and compares the two dates. */
 function headerRefusal(verb, body) {
+    // Nanoseconds are recorded for a new invoice (live-time-forms.json rows 160 and 165), and not for a change.
+    const form = { nanoseconds: verb === "create" };
     return first(
         verb === "create" ? required(body.clientId, "Client id is required") :
             () => body.clientId === null ? outside("No recording updates an invoice with clientId null.", "body.clientId") : undefined,
         required(body.currency, "Currency is required"),
         required(body.number, "Invoice number is required"),
-        dated(body.issuedDate, "issuedDate"), dated(body.dueDate, "dueDate"),
+        dated(body.issuedDate, "issuedDate", form), dated(body.dueDate, "dueDate", form),
         () => String(body.currency).length > 100 ? refusal("Currency has to be between 1 and 100 characters long.") : undefined,
         () => String(body.number).length > 3000 ? refusal("Invoice ID has to be between 1 and 3000 characters long") : undefined,
         () => verb === "create" && moment(body.dueDate) < moment(body.issuedDate) ?
-            refusal("Start datetime " + stamp(moment(body.issuedDate)) + " is greater than end datetime " + stamp(moment(body.dueDate)) + ".") : undefined);
+            refusal("Start datetime " + kept(body.issuedDate) + " is greater than end datetime " + kept(body.dueDate) + ".") : undefined);
 }
 
 function updateRefusal(body) {
@@ -304,7 +306,7 @@ function paymentRefusal(body) {
         return outside("Clockify answers 500 to a payment without an amount, and stores a payment without one.", "body.amount");
     }
     return first(
-        dated(body.paymentDate, "paymentDate"), count(body.amount, "amount"),
+        dated(body.paymentDate, "paymentDate", { nanoseconds: true }), count(body.amount, "amount"),
         () => whole(body.amount) < 1 ? atLeastOne : undefined,
         () => body.note?.length > 1000 ? refusal("Note length should not exceed 1000 characters") : undefined);
 }
@@ -313,7 +315,7 @@ const groupTypes = ["SINGLE_ITEM", "GROUPED", "DETAILED"];
 function importRefusal(body) {
     return first(
         required(body.projectFilter, "Project filter is required."), required(body.importExpenses, "Import expenses is required."),
-        dated(body.from, "from"), dated(body.to, "to"),
+        dated(body.from, "from", { nanoseconds: true }), dated(body.to, "to"),
         () => groupTypes.includes(body.timeEntryGroupType) ? undefined : invalidChoice("timeEntryGroupType", groupTypes));
 }
 
@@ -337,7 +339,7 @@ function filterRefusal(body) {
                 "provided with: [statuses] must be from the following set: " + statuses.join(", ") + "."),
         () => enumValue(body.sortColumn, columns) ? undefined : invalidChoice("sortColumn", columns, true),
         () => enumValue(body.sortOrder, orders) ? undefined : invalidChoice("sortOrder", orders, true),
-        dated(issueDate?.["issue-date-end"], "issue-date-end", true), dated(issueDate?.["issue-date-start"], "issue-date-start", true));
+        dated(issueDate?.["issue-date-end"], "issue-date-end", { optional: true }), dated(issueDate?.["issue-date-start"], "issue-date-start", { optional: true }));
 }
 
 const named = value => absent(value) || value === "" ? [] : [value].flat().flatMap(part => part.split(","));
@@ -535,7 +537,8 @@ function grouped(rows, label, price) {
 
 /**
  * What an import takes: billable time and expenses of everybody, on the client's projects that the filter names, that no
- * invoice holds yet. Clockify reads both bounds as wall-clock times of the caller (money-import-ranges.json).
+ * invoice holds yet. Clockify reads both bounds as wall-clock times of the caller (money-import-ranges.json), and `from`
+ * without its parts of a second (live-time-forms.json rows 185 and 188).
  */
 function importable(body, current, { state, userId }) {
     const { projectFilter: { contains: mode, ids = [], status = "ALL" } } = body;
@@ -547,11 +550,15 @@ function importable(body, current, { state, userId }) {
             // An empty list of IDs filters nothing.
             (!ids.length || ids.includes(project.id) === (mode === "CONTAINS")) && (status === "ALL" || (project.archived === true) === (status === "ARCHIVED"));
     };
-    const window = { start: body.from, end: body.to }, zone = find(state.users, userId)?.settings?.timeZone;
-    const entries = entriesInListWindow(state.entries.filter(row => row.timeInterval?.end && free(row)), window, zone);
-    const expenses = entriesInListWindow(body.importExpenses ? state.expenses.filter(free).map(row => ({ row, timeInterval: { start: row.date } })) : [], window, zone);
-    const refused = entries.refused ?? expenses.refused;
+    const second = date => stamp(Math.floor(moment(date) / 1000) * 1000), zone = find(state.users, userId)?.settings?.timeZone;
+    const until = (rows, end) => entriesInListWindow(rows, { start: second(body.from), end }, zone);
+    const worked = state.entries.filter(row => row.timeInterval?.end && free(row));
+    const spent = body.importExpenses ? state.expenses.filter(free).map(row => ({ row, timeInterval: { start: row.date } })) : [];
+    const entries = until(worked, body.to), expenses = until(spent, body.to), refused = entries.refused ?? expenses.refused;
     if (refused) return outside(...refused);
+    if (until([...worked, ...spent], second(body.to)).rows.length !== entries.rows.length + expenses.rows.length) {
+        return outside("No recorded import has parts of a second in `to`, so nothing says whether it takes what starts in that second.", "body.to");
+    }
     if (entries.rows.some(row => row.invoiced)) return outside("No recording imports time that is marked as invoiced.", "seed.entries");
     if (entries.rows.some(row => !Number.isFinite(row.hourlyRate?.amount))) {
         return outside("The import needs the hourly rate of each time entry, and the twin does not know one of them.", "seed.entries");
@@ -617,7 +624,7 @@ function importedLines(body, current, ctx) {
     const rate = row => row.hourlyRate.amount;
     const groups = type === "DETAILED" ? entries.map(row => [row]).sort(([a], [b]) => compare(label(a), label(b))) : grouped(entries, label, rate);
     // Clockify keeps no order of the entries in a line: money-imports.json rows 72 and 75 import the same two with the same grouping, and list
-    // them in opposite orders. In 12 of 15 recorded imports with several entries in a line the later one comes first (held-out ones not counted).
+    // them in opposite orders. In 15 of 20 recorded imports with several entries in a line the later one comes first (held-out ones not counted).
     const laterFirst = (a, b) => moment(b.timeInterval.start) - moment(a.timeInterval.start);
     const lines = groups.map(rows => item(label(rows[0]), Math.round(rows.reduce((sum, row) => sum + length(row), 0) / 36), rate(rows[0]), "Service", "TAX1TAX2",
         { importType: "TIME_ENTRY_IMPORT", timeEntryIds: rows.toSorted(laterFirst).map(row => row.id) }));
@@ -672,7 +679,7 @@ export function invoice({ table, verb, params, query, body, page }, ctx) {
     if (verb === "filter") return filter({ body, page }, ctx);
     if (verb === "create" && table === "invoices") return () => {
         const { defaults } = settingsOf(ctx), { clientId, currency, number } = body;
-        const header = { id: nextId(), clientId, currency, issuedDate: stamp(moment(body.issuedDate)), dueDate: stamp(moment(body.dueDate)), number };
+        const header = { id: nextId(), clientId, currency, issuedDate: kept(body.issuedDate), dueDate: kept(body.dueDate), number };
         // The taxes, the subject and the note come from the settings of the workspace; other fields of the body are ignored.
         rows.push({ ...header, userId, status: "UNSENT", amount: 0, subtotal: 0, paid: null, items: [], tax: defaults.tax, tax2: defaults.tax2, taxType: defaults.taxType,
             subject: defaults.subject, note: defaults.notes, companyId: defaults.companyId,
@@ -680,8 +687,9 @@ export function invoice({ table, verb, params, query, body, page }, ctx) {
         return { ...header, billFrom: workspace.name };
     };
     if (table === "invoicePayments" && verb === "list") {
+        // The order is that of the text: 08:00:00Z, 08:00:00.750Z, 08:00:00.123456789Z (live-time-forms.json row 173).
         const payments = paymentsOf(current).map((payment, order) => ({ payment, order }))
-            .sort((a, b) => moment(b.payment.date) - moment(a.payment.date) || b.order - a.order);
+            .sort((a, b) => compare(b.payment.date, a.payment.date) || b.order - a.order);
         return page(payments.map(({ payment }) => payment));
     }
     if (table === "invoices" && verb === "get") return view(current, ctx);
@@ -714,7 +722,7 @@ export function invoice({ table, verb, params, query, body, page }, ctx) {
     if (table === "invoicePayments") {
         const { before = current.status ?? "UNSENT", payments = [] } = current[ledger] ?? {};
         return change(() => settle(current, before, verb === "delete" ? payments.filter(payment => payment.id !== params.paymentId) :
-            [...payments, { id: nextId(), amount: whole(body.amount), date: stamp(moment(body.paymentDate)), note: body.note ?? null, author: find(state.users, userId)?.name }]));
+            [...payments, { id: nextId(), amount: whole(body.amount), date: kept(body.paymentDate), note: body.note ?? null, author: find(state.users, userId)?.name }]));
     }
     if (verb === "updateStatus") return change(() => {
         const wanted = body.invoiceStatus.toUpperCase();
@@ -729,7 +737,7 @@ export function invoice({ table, verb, params, query, body, page }, ctx) {
         // An update replaces the whole header: a field that the body leaves out goes back to its default, except the tax type.
         const { clientId = current.clientId, currency, number, issuedDate, dueDate, taxType, companyId } = body;
         const hundredths = value => absent(value) ? 0 : decimal(value) * 100;
-        Object.assign(current, { clientId, currency, number, issuedDate: stamp(moment(issuedDate)), dueDate: stamp(moment(dueDate)),
+        Object.assign(current, { clientId, currency, number, issuedDate: kept(issuedDate), dueDate: kept(dueDate),
             subject: body.subject ?? null, note: body.note ?? null, companyId: companyId ?? null, taxType: taxType ?? current.taxType,
             discount: hundredths(body.discountPercent), tax: hundredths(body.taxPercent), tax2: hundredths(body.tax2Percent),
             visibleZeroFields: [...new Set(body.visibleZeroFields)] });

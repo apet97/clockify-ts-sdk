@@ -177,3 +177,27 @@ test("model decisions export a draft as a PDF and import a range without time wi
     local.configure({ settings: { ...local.settings, invoicingEnabled: false } });
     assert.equal((await local.fetch(path + "/export?userLocale=en-US")).status, 403);
 });
+
+test("a date of an invoice with parts of a second that no recording has is not answered", async () => {
+    const local = createClockifyEmulator({ rateLimit: false, decisions: "model" }), [project] = local.state.projects;
+    const base = url(local), input = { ...form(local), clientId: project.clientId }, nanoseconds = "2026-12-01T09:00:00.123456789Z";
+    const answer = async (method, route, body) => {
+        const response = await local.fetch(route, { method, body: JSON.stringify(body) });
+        const reply = await response.json();
+        return response.ok ? reply.items?.flatMap((line) => line.timeEntryIds) ?? reply.id : [response.status, reply.parameter];
+    };
+    const path = base + "/" + await answer("POST", base, input);
+    assert.deepEqual(await answer("PUT", path, { ...input, note: "", visibleZeroFields: [], dueDate: nanoseconds }), [501, "body.dueDate"]);
+    // An entry that starts in the very second of `to`. The recorded imports have no parts of a second there, so nothing says whether they count.
+    const [own] = local.state.entries, start = "2026-12-01T09:00:00Z";
+    local.state.users.find(({ id }) => id === local.userId).settings.timeZone = "UTC";
+    local.state.entries.splice(0, Infinity, { ...own, projectId: project.id, billable: true, hourlyRate: { amount: 5000, currency: "USD" },
+        timeInterval: { start, end: "2026-12-01T10:00:00Z", duration: "PT1H" } });
+    const range = (from, to) => answer("POST", path + "/items/import", { from, to, importExpenses: false, roundTimeEntryDuration: false,
+        projectFilter: { contains: "CONTAINS", ids: [project.id], status: "ALL" }, timeEntryGroupType: "SINGLE_ITEM" });
+    assert.deepEqual(await range("2026-12-01T00:00:00Z", nanoseconds), [501, "body.to"]);
+    assert.deepEqual(await range("2026-12-01T00:00:00Z", "2026-12-01T09:00:00.750Z"), [501, "body.to"]);
+    assert.deepEqual(await range("2026-12-01T00:00:00Z", start), []);
+    assert.deepEqual(await range("2026-12-01T09:00:01.750Z", "2026-12-02T00:00:00.750Z"), []);
+    assert.deepEqual(await range("2026-12-01T09:00:00.750Z", "2026-12-02T00:00:00.750Z"), [own.id]);
+});
