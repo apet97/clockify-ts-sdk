@@ -58,6 +58,9 @@ const WITHHELD = new Set(["memberships", "tasks",
     // These make time entries by themselves, give balance to a user, or bind every entry of the workspace.
     "automaticTimeEntryCreation", "automaticAccrual", "negativeBalance", "required"]);
 const TEXT = new Set(["name", "description", "note", "address"]);
+// The fields of a body draw their values one after the other, in the order of the file. In the update of a client these three came
+// last when set 1 was recorded. They stay last, wherever the file lists them, so that a seed gives the same walk.
+const CLIENT_LAST = new Set(["archived", "ccEmails", "currencyId"]);
 const PAGES = [1, 1, 2, 3], PAGE_SIZES = [1, 2, 3, 5, 10, 50, 200];
 const SLOT_MS = 20 * 60_000, DAY_MS = 86_400_000;
 
@@ -78,7 +81,9 @@ function operations() {
             query: [...(item.parameters ?? []), ...(op.parameters ?? [])].map(resolve).filter((p) => p.in === "query")
                 .map((p) => ({ name: p.name, schema: resolve(p.schema) ?? {} })),
             body: body && { required: body.required ?? [],
-                properties: Object.fromEntries(Object.entries(body.properties ?? {}).map(([k, v]) => [k, resolve(v)])) } };
+                properties: Object.fromEntries(Object.entries(body.properties ?? {})
+                    .sort(([a], [b]) => path === CORE.clients.item ? CLIENT_LAST.has(a) - CLIENT_LAST.has(b) : 0)
+                    .map(([k, v]) => [k, resolve(v)])) } };
     };
 }
 
