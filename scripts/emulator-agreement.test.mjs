@@ -22,6 +22,7 @@ const routes = [
     ["timeOff.changeTimeOffRequestStatus", "PATCH", "/time-off/policies/{policyId}/requests/{requestId}"],
     ["timeOff.list", "POST", "/time-off/requests"],
     ["timeOffPolicies.create", "POST", "/time-off/policies"],
+    ["timeOffPolicies.list", "GET", "/time-off/policies"],
     ["users.giveRole", "POST", "/users/{userId}/roles"],
     ["workspaces.updateUserStatus", "PUT", "/users/{userId}"],
     ["users.removeRole", "DELETE", "/users/{userId}/roles"],
@@ -937,7 +938,7 @@ test("redacted expense forms supply permission facts and never reach the scored 
         assert.equal(row.results.transport, "expense-form-redacted");
         assert.equal(row.results.fields, "expense-form-redacted");
     }
-    const expected = { ...read.response, categoryId: category.response.id, quantity: 1 };
+    const expected = { ...read.response, categoryId: category.response.id, quantity: 1, total: 100 };
     assert.deepEqual(targets, [expected, expected]);
     assert.equal(rows[4].results.fields, true);
     assert.equal(rows[6].results.fields, false);
@@ -957,7 +958,50 @@ test("expense reads never inherit a failed creation, an unseen field or a differ
         },
     } });
     assert.deepEqual(earlier, [undefined, read.response,
-        { ...read.response, categoryId: category.response.id, quantity: 1 }, mismatch.response]);
+        { ...read.response, categoryId: category.response.id, quantity: 1, total: 100 }, mismatch.response]);
+});
+
+test("the total of an expense is known only in a category that was created without a unit price", async () => {
+    const { category, create } = recordedExpense();
+    const total = async (body, response) => {
+        const seen = [];
+        await collect([snapshot, roster, { ...category, request: { ...category.request, body }, response: { ...category.response, ...response } }, create, call("projects.list")],
+            { model: { createClockifyEmulator: modelOnly("projects.list", undefined, seen) } });
+        return seen.at(-1).seed.expenses[0].total;
+    };
+    assert.equal(await total({ name: "Travel" }), 100);
+    assert.equal(await total({ name: "Travel", hasUnitPrice: true, priceInCents: 73 }), undefined);
+    // A reply that shows a price wins over the request.
+    assert.equal(await total({ name: "Travel" }, { hasUnitPrice: true }), undefined);
+});
+
+test("a client that a team manager may or may not create decides its right to create in the rows after it", async () => {
+    const settings = { ...largeProfile, onlyAdminsCreateProject: true };
+    const workspace = call("workspaces.get", { response: { id: workspaceId, workspaceSettings: settings } });
+    const attempt = status => {
+        const row = call("clients.create", { role: "team_manager", status, response: status === 201 ? { id: "9".padStart(24, "0"), workspaceId, name: "zz" } : { code: 501 } });
+        row.request.body = { name: "zz" };
+        return row;
+    };
+    const list = call("projects.list", { role: "team_manager" }), tags = call("tags.create", { role: "team_manager", status: 201, response: { id: project, name: "zz", workspaceId } });
+    tags.request.body = { name: "zz" };
+    const seen = [];
+    await collect([workspace, attempt(403), list, tags, attempt(201), list], { settings, model: {
+        createClockifyEmulator: noTransport,
+        predictClockifyRequest(request, { scope }) {
+            seen.push([request.path.split("/").at(-1), scope.teamManagerCreation]);
+            return abstain;
+        },
+    } });
+    assert.deepEqual(seen.filter(([path]) => path !== workspaceId), [["clients", undefined], ["projects", false], ["tags", undefined], ["clients", false], ["projects", true]]);
+});
+
+test("a listed policy keeps the fields that the recorder dropped from the list", async () => {
+    const id = "5".padStart(24, "0"), policy = { id, workspaceId, name: "zz-policy", allowHalfDay: false, archived: false, userIds: [] };
+    const created = call("timeOffPolicies.create", { status: 201, response: policy }), seen = [];
+    const list = call("timeOffPolicies.list", { response: [{ id, name: "zz-policy", archived: true }] });
+    await collect([snapshot, roster, created, list, call("projects.list")], { model: { createClockifyEmulator: modelOnly("projects.list", undefined, seen) } });
+    assert.deepEqual(seen.at(-1).seed.policies, [{ ...policy, archived: true }]);
 });
 
 test("recorded expense transport requires an earlier roster entry for the target", async () => {

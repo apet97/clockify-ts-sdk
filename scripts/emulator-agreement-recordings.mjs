@@ -177,7 +177,9 @@ function savedExpense(state, verb, params, body, item) {
             item.userId === body.userId && item.date === body.date && item.billable === body.billable &&
             (item.categoryId === undefined || item.categoryId === body.categoryId) &&
             (body.file === undefined ? item.fileId === null : typeof item.fileId === "string") && item.taskId === null && item.projectId === null && item.locked === false) {
-            return { categoryId: body.categoryId, quantity: body.amount, ...item };
+            // The recorder drops the total. Without a unit price it is the amount in cents: money-roles.json row 8.
+            const total = category.hasUnitPrice === false && { total: Math.round(body.amount * 100) };
+            return { categoryId: body.categoryId, quantity: body.amount, ...total, ...item };
         }
         return item;
     }
@@ -188,7 +190,9 @@ function savedExpense(state, verb, params, body, item) {
     if (item.billable !== prior.billable && (verb !== "get" || Object.hasOwn(item, "billable"))) return item;
     if (verb === "update" && (!expenseInput(verb, body, true) || body.userId !== prior.userId ||
         body.categoryId !== prior.categoryId || body.amount !== prior.quantity || body.date !== prior.date)) return item;
-    return { categoryId: prior.categoryId, quantity: prior.quantity, billable: prior.billable, ...item };
+    // The amount did not change, so the total did not either.
+    return { categoryId: prior.categoryId, quantity: prior.quantity, billable: prior.billable,
+        ...(prior.total !== undefined && { total: prior.total }), ...item };
 }
 
 /**
@@ -247,6 +251,10 @@ function remember(state, action, row, run, index) {
     if (holdsRole(role, "team_manager") && typeof entity?.teamManagerCreation === "boolean" &&
         ["projects.create", "tasks.create"].includes(action)) {
         state.switches.set(row.settings + "/" + action.split(".")[0], entity.teamManagerCreation);
+    }
+    // No reply names the right of team managers to create projects and clients. An accepted or refused client shows it.
+    if (holdsRole(role, "team_manager") && action === "clients.create" && [201, 403].includes(status)) {
+        state.switches.set(row.settings + "/projects", status === 201);
     }
     if (!ok(status)) return;
     if (action.startsWith("timeEntries.") && state.workspace?.confirmed &&
@@ -428,6 +436,16 @@ function remember(state, action, row, run, index) {
             if (prior.workspaceId !== workspaceId ||
                 !id(prior.userId) || (item.userId != null && item.userId !== prior.userId)) continue;
             objects.set(item.id, { ...prior, ...item });
+            continue;
+        }
+        if (action === "expenseCategories.create" && request.body && !["hasUnitPrice", "priceInCents"].some(key => key in request.body)) {
+            // The recorder drops the price. A category that was created with its name alone has none: money-roles.json row 2.
+            objects.set(item.id, { hasUnitPrice: false, ...item });
+            continue;
+        }
+        if (action === "timeOffPolicies.list") {
+            // The recorder keeps three fields of a listed policy. The reply that created it showed the others.
+            objects.set(item.id, { ...objects.get(item.id), ...item });
             continue;
         }
         if (action === "invoices.create" && state.actor.has(role)) {
@@ -1053,7 +1071,10 @@ async function answered({ model, claims }, state, action, row, run, { body, with
     }
     const context = { role, plan, settings, region, tokenType,
         ...(workspace.recordedSettings && compact(settings) && { recordedSettings: workspace.recordedSettings }) };
-    const wire = { ...context, workspaceId, userId, seed, ...(now && { now }), scope: { kiosk: settings.kioskEnabled } };
+    const creation = holdsRole(role, "team_manager") && /^(?:clients|projects)\./.test(action) ?
+        state.switches.get(workspace.label + "/projects") : undefined;
+    const wire = { ...context, workspaceId, userId, seed, ...(now && { now }),
+        scope: { kiosk: settings.kioskEnabled, ...(creation !== undefined && { teamManagerCreation: creation }) } };
     if (role === "owner" && action === "timeEntries.delete" && state.entryReceipts.has(params.timeEntryId)) {
         wire.entryReceipt = state.entryReceipts.get(params.timeEntryId);
     }
