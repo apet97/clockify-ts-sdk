@@ -107,7 +107,9 @@ export function modeledWebhookInput(verb, { query = {}, body }) {
     if (body === undefined) return no("A webhook write is recorded only with a body.", "body");
     const fields = ["name", "url", "triggerSourceType", "triggerSource", "webhookEvent"];
     if (!keysOnly(body, fields)) return unaccepted("body", body, fields);
-    if (typeof body.name !== "string" || body.name.trim().length < minNameLength || body.name.length > maxNameLength) {
+    // An update without a name takes the name away (omissions-webhook-owner.json rows 6 and 7).
+    const unnamed = verb === "update" && body.name === undefined;
+    if (!unnamed && (typeof body.name !== "string" || body.name.trim().length < minNameLength || body.name.length > maxNameLength)) {
         return no("The name is recorded only as text of " + minNameLength + " to " + maxNameLength + " characters.", "body.name");
     }
     if (body.triggerSource !== undefined && !(Array.isArray(body.triggerSource) && body.triggerSource.every(id => typeof id === "string"))) {
@@ -296,7 +298,7 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
             }
             return () => {
                 const hook = {
-                    ...original, id: original?.id ?? nextId(), userId: original?.userId ?? callerId, workspaceId, name: body.name,
+                    ...original, id: original?.id ?? nextId(), userId: original?.userId ?? callerId, workspaceId, name: body.name ?? null,
                     authToken: original?.authToken ?? "testkit-" + nextId(), url: body.url ?? original?.url ?? null,
                     webhookEvent: body.webhookEvent, triggerSourceType: body.triggerSourceType,
                     // Recorded: an empty source of the type WORKSPACE_ID is stored as this workspace.
