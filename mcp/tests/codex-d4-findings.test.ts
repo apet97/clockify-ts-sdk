@@ -54,9 +54,10 @@ describe("D4 review findings", () => {
     });
 
     it("F4: a review that starts late on the first day is not the submitted week", () => {
-        const access = { approvalPeriod: "WEEKLY", weekStart: "SUNDAY" };
-        expect(approvalOffer({ start: "2026-03-08T00:00:00.000Z", end: "2026-03-15T00:00:00.000Z" }, access)?.reason).toMatch(/reviewed week's timesheet/);
-        const late = approvalOffer({ start: "2026-03-08T23:00:00Z", end: "2026-03-15T00:00:00Z" }, access);
+        const access = { approvalPeriod: "WEEKLY" };
+        const calendar = { timeZone: "UTC", weekStart: "SUNDAY" } as const;
+        expect(approvalOffer({ start: "2026-03-08T00:00:00.000Z", end: "2026-03-15T00:00:00.000Z" }, access, calendar)?.reason).toMatch(/reviewed week's timesheet/);
+        const late = approvalOffer({ start: "2026-03-08T23:00:00Z", end: "2026-03-15T00:00:00Z" }, access, calendar);
         expect(late?.reason).not.toMatch(/reviewed week's timesheet/);
         expect(late?.reason).toMatch(/period that starts 2026-03-08/);
     });
