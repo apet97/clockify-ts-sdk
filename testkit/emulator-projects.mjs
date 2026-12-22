@@ -31,14 +31,21 @@ function ordered(rows, column, order, compare = columns[column]) {
 }
 
 /**
- * A task as a reply shows it to the caller: every field of the recorded replies (live-task-rates.json rows 11 to 29) and the total of
- * its completed entries. Without any, a list shows null and a single reply shows PT0S. Below admin the budget is null, also without
- * one, while onlyAdminsSeeBillableRates is on. Undefined where no recording shows the amounts of the task to this role.
+ * A task with every field of the recorded replies (live-task-rates.json rows 11 to 29) and the total of its completed entries, as an
+ * administrator reads it. Without such an entry a list shows null and a single reply shows PT0S.
+ */
+export function taskFields(row, ctx, inList = false) {
+    const total = projectDuration(row.projectId, ctx.view.totals("tasks"), row.id);
+    return { assigneeIds: [], assigneeId: null, userGroupIds: [], estimate: "PT0S", status: "ACTIVE", billable: find(ctx.state.projects, row.projectId)?.billable,
+        hourlyRate: null, costRate: null, ...row, budgetEstimate: row.budgetEstimate ?? 0, duration: inList && total === "PT0S" ? null : total };
+}
+
+/**
+ * A task as a reply shows it to the caller. Below admin the budget is null, also without one, while onlyAdminsSeeBillableRates is on.
+ * Undefined where no recording shows the amounts of the task to this role.
  */
 export function taskReply(row, ctx, inList = false) {
-    const total = projectDuration(row.projectId, ctx.view.totals("tasks"), row.id);
-    const full = { assigneeIds: [], assigneeId: null, userGroupIds: [], estimate: "PT0S", status: "ACTIVE", billable: find(ctx.state.projects, row.projectId)?.billable,
-        hourlyRate: null, costRate: null, ...row, budgetEstimate: row.budgetEstimate ?? 0, duration: inList && total === "PT0S" ? null : total };
+    const full = taskFields(row, ctx, inList);
     if (administers(ctx.role)) return full;
     if (full.hourlyRate || full.costRate) return outside("No recording shows a task with a rate to a role below admin.", "seed.tasks");
     if (ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates !== false) return { ...full, budgetEstimate: null };
