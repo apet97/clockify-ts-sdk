@@ -73,25 +73,34 @@ const named = {
 };
 
 /**
- * The plan gate that this request meets, or undefined: { requiredPlan, features, answer }. The stored record tells a
- * change from a value that an update sends back. `answer` is what Clockify answers, or undefined when no recording shows it.
+ * The plan gate that this request meets, or undefined: { requiredPlan, features, answer }. `answer` is what Clockify
+ * answers, or undefined when no recording shows it. The stored record tells a change from a value that an update sends
+ * back. `kept` marks an update that only sends back a paid rate, break or field value: no recording shows if it is accepted.
  */
-export function planRefusal(action, plan, { body, query, path, state, userId, role }) {
+export function planRefusal(action, plan, { body, query, path, state, userId, role, tokenType }) {
     const normalized = tier(plan);
     if (!normalized) return;
     const [table, key] = replaced[action] ?? [];
     const current = table && state[table].find(row => row.id === path[key]);
     const target = action === "timeEntries.update" ? current?.userId : action.startsWith("timeEntries.") ? path.userId : undefined;
     const entity = target ? { subject: target === userId ? "self" : "other" } : {};
-    try {
-        matrix().checkPlan(action, { supplied: plan, plan: normalized, features: null, settings: {} }, { body, query, path }, entity, current);
-    } catch (error) {
-        if (error?.name !== "PlanUnavailableError") throw error;
-        const { requiredPlan, features } = error;
-        const lookup = matrix().planLookup(action);
-        const [records, ids] = lookup ? named[action]({ path, query, state }) : [];
-        const answer = lookup && ids.some(id => !records.some(row => row.id === id)) ? { ...lookup, label: "recorded" } : error.answer;
-        // The recordings are the owner's.
-        return { requiredPlan, features, answer: answer && { ...answer, label: role === "owner" ? answer.label : "inferred" } };
+    const gate = (stored) => {
+        try {
+            matrix().checkPlan(action, { supplied: plan, plan: normalized, features: null, settings: {} }, { body, query, path }, entity, stored);
+        } catch (error) {
+            if (error?.name !== "PlanUnavailableError") throw error;
+            return error;
+        }
+    };
+    const error = gate(current);
+    if (!error) {
+        const kept = current && gate();
+        return kept && { requiredPlan: kept.requiredPlan, features: kept.features, kept: true };
     }
+    const { requiredPlan, features } = error;
+    const lookup = matrix().planLookup(action, normalized);
+    const [records, ids] = lookup ? named[action]({ path, query, state }) : [];
+    const answer = lookup && ids.some(id => !records.some(row => row.id === id)) ? lookup : error.answer;
+    // The recordings are the owner's, with an API key.
+    return { requiredPlan, features, answer: answer && { ...answer, label: role === "owner" && tokenType === "apiKey" ? answer.label : "inferred" } };
 }

@@ -6,8 +6,8 @@
 // accepts a write after all, `track` gives the caller the calls that remove the record. NEVER_SENT names the
 // operations that would send mail, invite a person, or change a setting, a role or a member.
 
-import { checkPlan, featureAvailable, featureFlags } from "../../wrapper/dist/esm/plan-guard.js";
-import { PLAN_REQUIREMENTS } from "../../wrapper/dist/esm/internal/capability-data.js";
+import { checkPlan, featureAvailable, featureFlags, planFeatureFlags } from "../../wrapper/dist/esm/plan-guard.js";
+import { PLAN_FEATURE_FLAGS, PLAN_REQUIREMENTS } from "../../wrapper/dist/esm/internal/capability-data.js";
 import { operations } from "../../wrapper/dist/esm/operations.js";
 import { isTransient, maskText, refusalSentence } from "./expect.mjs";
 
@@ -45,14 +45,19 @@ export const NEVER_SENT = Object.freeze({
     "users.giveRole": "an accepted request changes a role",
 });
 
-// The calls that remove a record that Clockify created after all.
+const undoProject = (id, name) => [
+    ["projects.update", { path: { projectId: id }, body: { name, archived: true, isPublic: true } }],
+    ["projects.delete", { path: { projectId: id } }],
+];
+/** The calls that remove a record that a create made. A task has none: it goes with its project. */
 export const UNDO = {
-    "projects.create": (id, name) => [
-        ["projects.update", { path: { projectId: id }, body: { name, archived: true, isPublic: true } }],
-        ["projects.delete", { path: { projectId: id } }],
-    ],
+    "tags.create": (id) => [["tags.delete", { path: { tagId: id } }]],
+    "projects.create": undoProject,
+    "projects.createFromTemplate": undoProject,
     "timeEntries.create": (id) => [["timeEntries.delete", { path: { timeEntryId: id } }]],
     "customFields.createForWorkspace": (id) => [["customFields.deleteForWorkspace", { path: { customFieldId: id } }]],
+    "invoices.create": (id) => [["invoices.delete", { path: { invoiceId: id } }]],
+    "expenses.create": (id) => [["expenses.delete", { path: { expenseId: id } }]],
     "expenseCategories.create": (id) => [
         ["expenseCategories.archive", { path: { categoryId: id }, body: { archived: true } }],
         ["expenseCategories.delete", { path: { categoryId: id } }],
@@ -64,6 +69,30 @@ export const UNDO = {
     ],
     "sharedReports.create": (id) => [["sharedReports.delete", { path: { sharedReportId: id } }]],
     "scheduling.createRecurring": (id) => [["scheduling.deleteRecurring", { path: { assignmentId: id } }]],
+};
+
+/**
+ * Where a later run finds the marked record of a create: the list, its input, the field that holds the marker and,
+ * where the reply is no plain list, its rows. `prefix` starts every marker.
+ */
+export const FIND = {
+    "timeEntries.create": (prefix, userId) => ["timeEntries.listForUser", { path: { userId }, query: { description: prefix, "page-size": 10 } }, "description"],
+    "projects.create": (prefix) => ["projects.list", { query: { name: prefix, "page-size": 10 } }, "name"],
+    "tags.create": (prefix) => ["tags.list", { query: { name: prefix, "page-size": 10 } }, "name"],
+    "invoices.create": () => ["invoices.list", { query: { "page-size": 50, "sort-column": "ID", "sort-order": "DESCENDING" } }, "number", (body) => body?.invoices],
+    "expenses.create": (prefix, userId) => ["expenses.list", { query: { "page-size": 50, "user-id": userId } }, "notes", (body) => body?.expenses?.expenses],
+    "expenseCategories.create": (prefix) => ["expenseCategories.list", { query: { name: prefix, "page-size": 50 } }, "name", (body) => body?.categories],
+    "holidays.create": () => ["holidays.list", {}, "name"],
+    "timeOffPolicies.create": (prefix) => ["timeOffPolicies.list", { query: { name: prefix, status: "ALL" } }, "name"],
+    "sharedReports.create": () => ["sharedReports.list", { query: { pageSize: 50 } }, "name", (body) => body?.reports],
+    "customFields.createForWorkspace": (prefix) => ["customFields.listForWorkspace", { query: { name: prefix } }, "name"],
+    "scheduling.createRecurring": () => ["scheduling.list", { query: FAR }, "note"],
+};
+
+/** The ID of the record that a create reply holds. */
+export const madeId = ({ status, body }) => {
+    const id = status >= 200 && status < 300 ? (Array.isArray(body) ? body[0] : body)?.id : undefined;
+    return typeof id === "string" ? id : undefined;
 };
 
 /**
@@ -92,6 +121,9 @@ const FIRST_CASES = [
     ["scheduling.list", () => ({ query: FAR })],
     ["holidays.list", () => ({})],
     ["projects.createFromTemplate", (c) => ({ body: { name: c.name, templateProjectId: NO_RECORD } })],
+    ["invoiceSettings.get", () => ({})],
+    ["timeOff.list", () => ({ body: { page: 1, pageSize: 1 } })],
+    ["balances.getForUser", (c) => ({ path: { userId: c.userId } })],
 ];
 const OWN_RECORD_CASES = [
     // The workspace owner states that this is refused on FREE: a project PUT must send isPublic true.
@@ -111,17 +143,14 @@ const OTHER_CASES = [
     ["approvals.updateStatus", () => ({ path: { approvalRequestId: NO_RECORD }, body: { state: "APPROVED" } })],
     ["invoices.create", (c) => ({ body: { clientId: NO_RECORD, currency: "USD", number: c.name, issuedDate: FAR.start, dueDate: FAR.end } })],
     ["invoices.get", () => ({ path: { invoiceId: NO_RECORD } })],
-    ["invoiceSettings.get", () => ({})],
     ["timeEntries.markInvoiced", () => ({ body: { timeEntryIds: [NO_RECORD], invoiced: true } })],
     ["timeOffPolicies.create", (c) => ({ body: { name: c.name, approve: { requiresApproval: false }, timeUnit: "DAYS", everyoneIncludingNew: false } })],
-    ["timeOff.list", () => ({ body: { page: 1, pageSize: 1 } })],
-    ["balances.getForUser", (c) => ({ path: { userId: c.userId } })],
     ["holidays.create", (c) => ({ body: { name: c.name, datePeriod: { startDate: "2099-06-01", endDate: "2099-06-01" }, occursAnnually: false, everyoneIncludingNew: false } })],
     ["expenses.create", (c) => ({ body: { userId: c.userId, categoryId: NO_RECORD, amount: 100, date: FAR.start, notes: c.name } })],
     ["expenseCategories.create", (c) => ({ body: { name: c.name } })],
     ["customFields.createForWorkspace", (c) => ({ body: { name: c.name, type: "TXT", entityType: "TIMEENTRY" } })],
     ["customFields.listForProject", (c) => ({ path: { projectId: NO_RECORD } })],
-    ["scheduling.createRecurring", (c) => ({ body: { userId: c.userId, projectId: NO_RECORD, ...FAR, hoursPerDay: 1 } })],
+    ["scheduling.createRecurring", (c) => ({ body: { userId: c.userId, projectId: NO_RECORD, ...FAR, hoursPerDay: 1, note: c.name } })],
 ];
 
 /**
@@ -136,18 +165,32 @@ export const PARTS = Object.freeze([
     { holds: "what the other operations of each feature answer", host: "api", cases: OTHER_CASES },
 ]);
 
-/** The features that this request needs and the workspace lacks, as Clockify's Feature flags where it has one; undefined when it lacks none. */
-export function lackingFeatures(facts, action, input, condition) {
+/**
+ * The plan gate that this request meets, or undefined: { features, answer }. features: what it needs and the workspace
+ * lacks, as Clockify's Feature flags where it has one. answer: what the recordings say that Clockify answers.
+ */
+export function planGate(facts, action, input, condition) {
     try {
         checkPlan(action, facts, input, condition);
     } catch (error) {
         if (error?.name !== "PlanUnavailableError") throw error;
-        return error.features.flatMap((feature) => {
+        const features = error.features.flatMap((feature) => {
             const flags = featureFlags(feature);
             return flags.length ? flags : [feature];
         });
+        return { features, answer: error.answer };
     }
     return undefined;
+}
+export const lackingFeatures = (...request) => planGate(...request)?.features;
+
+/** The Feature flags that the plan has and the workspace's own list lacks, with every other flag of the same feature. */
+export function contradictedFlags(facts) {
+    if (!facts.plan || !facts.features) return [];
+    return planFeatureFlags(facts.plan).filter((flag) => {
+        const feature = PLAN_FEATURE_FLAGS[flag]?.feature;
+        return feature && !featureFlags(feature).some((name) => facts.features.has(name));
+    });
 }
 
 const phrase = (condition) => Object.entries(condition).map(([field, value]) => `${field} = ${value}`).join(", ");
@@ -169,8 +212,8 @@ export async function planAnswers({ send, track, facts, userId, mark, now, part,
     const ask = async (action, input, name) => {
         requests += 1;
         const reply = await send(action, input);
-        const made = reply.status >= 200 && reply.status < 300 ? (Array.isArray(reply.body) ? reply.body[0] : reply.body)?.id : undefined;
-        if (typeof made === "string" && UNDO[action]) {
+        const made = madeId(reply);
+        if (made && UNDO[action]) {
             const calls = UNDO[action](made, name);
             reserved += calls.length;
             track(calls);

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
+import { emulateAddon } from "../addon.mjs";
 import { createClockifyEmulator } from "../emulator.mjs";
 
 const call = (e, url) => e.fetch("/workspaces/" + e.workspaceId + url);
@@ -41,14 +42,52 @@ for (const row of recorded.rows) {
         // The report holds the code and the message of a refusal, so a refusal without them has no body to compare.
         const body = row.response.message && JSON.parse(JSON.stringify(row.response).replace("project with id {id}", "project with id " + sent.projectId));
         if (body) assert.deepEqual(await response.json(), body);
-        assert.equal(response.headers.get("X-Clockify-Emulator"), "observed");
-        assert.equal(response.headers.get("X-Clockify-Emulator-Evidence"), "recorded");
+        // A recording that holds the status alone does not show the whole answer.
+        assert.equal(response.headers.get("X-Clockify-Emulator"), body ? "observed" : "synthetic");
+        assert.equal(response.headers.get("X-Clockify-Emulator-Evidence"), body ? "recorded" : "inferred");
+        if (!body) assert.match((await response.json()).message, /^unknown: /);
         const paid = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false });
         assert.equal((await replay(paid, row).response).headers.get("X-Clockify-Emulator-Plan"), null);
     });
 }
 
 const send = (e, url, method, body) => e.fetch("/workspaces/" + e.workspaceId + url, { method, body: JSON.stringify(body) });
+
+const label = (response) => [response.headers.get("X-Clockify-Emulator"), response.headers.get("X-Clockify-Emulator-Evidence")];
+
+test("a request that meets two plan gates gets an inferred answer: no recording shows which gate answers first", async () => {
+    const e = createClockifyEmulator({ plan: "FREE", rateLimit: false });
+    const project = e.state.projects[0];
+    project.billable = false;
+    const at = "/projects/" + project.id;
+    for (const [url, method, body, status] of [
+        ["/projects", "POST", { name: "zz-plan", isPublic: false, billable: true }, 400],
+        ["/projects", "POST", { name: "zz-plan", isPublic: true, billable: true, costRate: { amount: 1 } }, 400],
+        [at, "PUT", { name: project.name, billable: true }, 403],
+    ]) {
+        const response = await send(e, url, method, body);
+        assert.equal(response.status, status);
+        assert.deepEqual(label(response), ["synthetic", "inferred"], JSON.stringify(body));
+    }
+});
+
+test("the FREE answer for an unknown approval request is inferred on BASIC", async () => {
+    const e = createClockifyEmulator({ plan: "BASIC", rateLimit: false });
+    const response = await send(e, "/approval-requests/" + unknown, "PATCH", { state: "APPROVED" });
+    assert.equal(response.status, 404);
+    assert.deepEqual(label(response), ["synthetic", "inferred"]);
+});
+
+test("an add-on token gets the answers that were recorded with an API key as inferred", async () => {
+    const local = emulateAddon({ manifest: { key: "zz-plan", scopes: ["PROJECT_WRITE", "INVOICE_READ"] }, plan: "FREE", rateLimit: false });
+    const at = `${local.backendUrl}/workspaces/${local.workspaceId}`;
+    const headers = { "X-Addon-Token": local.authToken, "Content-Type": "application/json" };
+    const project = await local.fetch(at + "/projects", { method: "POST", headers, body: JSON.stringify({ name: "zz-plan", isPublic: true, billable: true }) });
+    assert.equal(project.status, 400);
+    const invoice = await local.fetch(at + "/invoices/" + unknown, { headers });
+    assert.equal(invoice.status, 403);
+    for (const response of [project, invoice]) assert.deepEqual(label(response), ["synthetic", "inferred"]);
+});
 
 test("BASIC creates the billable project that FREE refuses, and FREE creates one that is not billable", async () => {
     const basic = createClockifyEmulator({ plan: "BASIC", rateLimit: false });
@@ -89,6 +128,41 @@ test("an update on FREE is refused for a billable status that it changes, not fo
         assert.equal(response.headers.get("X-Clockify-Emulator-Plan"), refused ? "BASIC" : null, `${stored} -> ${sent}`);
         assert.equal(response.status, refused ? 403 : 200);
     }
+});
+
+test("an update on FREE that keeps a paid rate, break or field value gets a local 501, not a refusal", async () => {
+    const e = createClockifyEmulator({ plan: "FREE", rateLimit: false });
+    const project = e.state.projects[0];
+    Object.assign(project, { billable: false, hourlyRate: { amount: 5000, currency: "USD" } });
+    const entry = e.state.entries.find((row) => row.userId === e.userId && row.timeInterval.end);
+    Object.assign(entry, { type: "BREAK", billable: false });
+    const { start, end } = entry.timeInterval;
+    const rate = (amount) => ["/projects/" + project.id, { name: project.name, isPublic: true, billable: false, hourlyRate: { amount } }];
+    const kept = [rate(5000), ["/time-entries/" + entry.id, { start, end, type: "BREAK", description: "zz-plan" }]];
+    for (const [url, body] of kept) {
+        const response = await send(e, url, "PUT", body);
+        assert.equal(response.status, 501);
+        const { parameter, reason } = await response.json();
+        assert.equal(parameter, "plan");
+        assert.match(reason, /already has this value.*no recording shows whether.*accepts/i);
+    }
+    const changed = await send(e, rate(5001)[0], "PUT", rate(5001)[1]);
+    assert.equal(changed.status, 400);
+    assert.deepEqual(label(changed), ["synthetic", "inferred"]);
+    const created = await send(e, "/projects", "POST", { name: "zz-plan", isPublic: true, hourlyRate: null });
+    assert.equal(created.headers.get("X-Clockify-Emulator-Plan"), null, "a null rate is no rate");
+});
+
+test("a two-month detailed report meets the plan gate on FREE and not on a paid plan", async () => {
+    const report = { dateRangeStart: "2026-10-01T00:00:00Z", dateRangeEnd: "2026-12-02T00:00:00Z", timeZone: "UTC",
+        amountShown: "HIDE_AMOUNT", detailedFilter: { page: 1, pageSize: 50 } };
+    const free = createClockifyEmulator({ plan: "FREE", rateLimit: false });
+    const response = await send(free, "/reports/detailed", "POST", report);
+    assert.equal(response.status, 501);
+    assert.match((await response.json()).message, /no extended-report-range feature \(it needs BASIC\)/);
+    const month = { ...report, dateRangeStart: "2026-11-01T00:00:00Z" };
+    assert.equal((await send(free, "/reports/detailed", "POST", { ...month, dateRangeEnd: "2026-11-30T23:59:59.999Z" })).status, 200);
+    assert.equal((await send(createClockifyEmulator({ plan: "BASIC", rateLimit: false }), "/reports/detailed", "POST", report)).status, 200);
 });
 
 // One feature of each plan without a recorded refusal: the route and the lowest plan that has it.
