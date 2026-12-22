@@ -71,5 +71,22 @@ export function sentBody(row, mode = {}, index = 0) {
     return sent;
 }
 
+const pngSignature = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+
+/**
+ * The form of a recorded expense write. Clockify takes no JSON there. `note` stands in for notes that the recorder left out. The recorder of the
+ * cassettes kept only the name of a receipt. Clockify reads the type of a file from its content, so a PNG stands in for that file.
+ */
+export function sentForm(body, note) {
+    const form = new FormData();
+    for (const [key, value] of Object.entries(body)) {
+        if (key !== "file") form.append(key, String(value));
+        else if (value?.base64 !== undefined) form.append(key, new File([Buffer.from(value.base64, "base64")], value.name, { type: value.type }));
+        else form.append(key, new File([pngSignature], String(value), { type: "image/png" }));
+    }
+    if (!form.has("notes")) form.append("notes", note);
+    return form;
+}
+
 /** Whether the recorder lost a field of the body that no valid value can stand in for. */
 export const withheldBody = (row, mode) => sentBody(row, mode).withheld.length > 0;
