@@ -9,6 +9,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Added
 
+- The bodies of `sharedReports.create` and `sharedReports.update` have `fixedDate`, `visibleToUsers` and `visibleToUserGroups`. An update resets each of them that it leaves out ([`omissions-sharedreport-owner.json`](../spec/evidence/recordings/omissions-sharedreport-owner.json), rows 14 to 23), and `sharedReportUpdate` carries them.
 - `Operation.actsOnCurrent`, `currentRecord(operation, input)` and `matchOperation(method, path)` in `@apet97/clockify115-sdk/operations`. `actsOnCurrent` marks the four writes that do not name the record that they change: `timeEntries.create` and `timeEntries.createForUser` without an `end`, `timeEntries.updateForUser` (a stop) and `invoiceItems.delete`. After a pause, the running timer or the invoice line at that position can be another one, so read it again before you send such a write once more. `currentRecord` answers for one request. `matchOperation` finds the operation of a raw request.
 - `visibleCustomFieldRefusal(body, fields, customFieldId?)` and `VISIBLE_CUSTOM_FIELD_LIMIT` in `@apet97/clockify115-sdk/input-limits`: Clockify's refusal of a sixth visible custom field for time entries (400, code 4033). Fields for users do not count. `userGroups.create` and `userGroups.update` have their measured name limits: a name is required and has at most 100 characters.
 - `paginatedList(...).collect()` sets `partial: true` when a page was partial, short or oversized. `undeliveredWebhookEvents` takes `onPartialPage`. `listExpensesFiltered` adds `EXPENSE_PARTIAL_PAGE_WARNING` to its warnings.
@@ -67,6 +68,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Changed
 
+- `sharedReports.update` requires `name` alone. `type` and `filter` are optional, because Clockify ignores both, and the documentation of the method says so; it said that an update merges. A call that sends them still compiles.
 - The type documentation of `periodStart` names the instant to send, the first day of the period at 00:00 UTC, and that of `users.list` and `users.filterWorkspaceUsers` says that `settings.weekStart` in these lists is MONDAY also for a person whose week starts on another day ([`live-addon-week-starts.json`](../spec/evidence/recordings/live-addon-week-starts.json)). Read it from `users.getCurrentUser` or `memberProfiles.get`.
 - The input schemas in `@apet97/clockify115-sdk/operations` leave out a parameter text that only repeats the parameter's name, such as "Page number." for `page` or "User identifier across the system." for `userId`. Every other text is the same.
 - `behavior(...)` cites the recordings of the first retired sealed set. In `generated/behavior-data.ts` only the digest of the recording registry changes.
