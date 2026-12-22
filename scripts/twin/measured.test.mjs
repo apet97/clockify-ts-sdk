@@ -328,6 +328,16 @@ test("the callers have IDs with the places of the real ones, so the people of a 
     }
 });
 
+test("a text for an empty body is right when Clockify gave it for the same repeated request", async () => {
+    // Clockify names any one of the missing fields. samples/write-refusals-repeat-calendar.json has the first two texts for one request; the third
+    // is for a holiday that has its fields and nobody.
+    const file = "spec/evidence/recordings/live-holidays.json", run = JSON.parse(readFileSync(new URL(file, root), "utf8")), row = run.rows[30], right = [];
+    const texts = ["must not be null", "must not be blank", "At least one user or user group must be assigned"];
+    assert.deepEqual([row.request.body, texts.includes(row.response.message)], [{}, true]);
+    await replaySession(file, { ...run, rows: texts.map(message => ({ ...row, response: { ...row.response, message } })) }, new Map(), ({ same }) => right.push(same.message));
+    assert.deepEqual(right, [true, true, false]);
+});
+
 test("lists by a value that several people share have the recorded order, and the rows after the holidays of a person know the order of the IDs", async () => {
     const differing = async (file, operations, valuesOf) => {
         const rows = [];

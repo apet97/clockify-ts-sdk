@@ -104,6 +104,27 @@ const keyOf = (file, row, context) => [operationOf(row), row.case ?? "", roleOf(
 // The recorder replaced some messages with "redacted"; those rows compare status and code only.
 const messageOf = body => body && typeof body === "object" && !Array.isArray(body) && typeof body.message === "string" &&
     body.message !== "redacted" ? body.message : null;
+/** The texts of each request with an empty body in the repeats. */
+let repeated;
+/**
+ * Clockify checks an empty body in no fixed order, and its text names any one of the missing fields. The repeats sent each such request several
+ * times. This gives all texts of the requests that got `message` too, whoever sent them. It reads no held-out repeat.
+ */
+function textsBeside(row, message) {
+    const empty = ({ request }) => JSON.stringify(request?.body) === "{}";
+    if (!empty(row)) return [];
+    if (!repeated) {
+        repeated = new Map();
+        for (const file of measuredFiles().filter(name => name.includes("/samples/") && splitOf(name) !== "held-out")) {
+            const run = read(file);
+            for (const sample of run.rows.filter(item => empty(item) && messageOf(item.response) !== null)) {
+                const key = keyOf(file, { ...sample, case: sample.case.replace(/\.sample\d+$/, "") }, run.context);
+                repeated.set(key, (repeated.get(key) ?? new Set()).add(messageOf(sample.response)));
+            }
+        }
+    }
+    return [...repeated].filter(([key, texts]) => key.startsWith(operationOf(row) + "|") && key.endsWith("|" + row.status) && texts.has(message)).flatMap(([, texts]) => [...texts]);
+}
 const codeOf = body => body && typeof body === "object" && !Array.isArray(body) && Number.isInteger(body.code) ? body.code : null;
 
 function translate(value, known, key = "") {
@@ -357,7 +378,7 @@ export async function replaySession(file, run, messages, accept) {
             const same = { status: status === row.status,
                 code: row.status < 400 || recordedCode === null || codeOf(body) === recordedCode,
                 message: row.status < 400 || recordedMessage === null ||
-                    [...messages.get(keyOf(file, row, context)) ?? [recordedMessage]].some(message => comparable(message) === twinMessage) };
+                    [...messages.get(keyOf(file, row, context)) ?? [recordedMessage], ...textsBeside(row, recordedMessage)].some(message => comparable(message) === twinMessage) };
             accept({ file, split, index, operationId: operationOf(row), role, case: row.case ?? null, unbound: row.existing === true || unbound.length > 0 || withheld.length > 0, binding,
                 recorded: { status: row.status, code: recordedCode, message: recordedMessage },
                 twin: { status, code: codeOf(body), message: twinMessage }, same,
