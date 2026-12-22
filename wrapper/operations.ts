@@ -185,18 +185,24 @@ const ENTRY = "time entry project task tag client workspace start billable type 
  * What people ask for where Clockify's words name another call or none: `timeEntries.startTimer` replaces entries in bulk, and
  * a timer starts with `timeEntries.create`. A request means the call when it has the words of a phrase in this order and no
  * other word from the name of an operation: "cancel time off" means the request, "cancel a time off policy" does not.
- * `|` stands between words that say the same, and after `+` stand the words that change nothing.
+ * `|` stands between words that say the same, and after `+` stand the words that change nothing. A request to delete a part, such
+ * as a line of an invoice, has a phrase of its own: without it the count of common words names the call that deletes the whole.
  */
 const REQUESTS: Readonly<Partial<Record<OperationName, readonly string[]>>> = {
     "approvals.submit": ["submit week|timesheet|hours + approval expense"],
     "approvals.submitForUser": [`submit week|timesheet|hours ${SOMEBODY} + approval expense`],
     "approvals.updateStatus": [`approve|reject|withdraw week|timesheet|hours + approval expense ${SOMEBODY}`],
+    "balances.update": ["delete|remove time off balance"],
+    "clients.update": ["delete|remove client address|email|note"],
+    "customFields.removeFromProject": ["delete|remove custom field from|of project", "delete|remove project custom field"],
     "expenses.create": ["log|record expense + project task"],
-    "invoiceItems.delete": ["remove expense|entry|hours from invoice + time"],
-    "projects.setMembers": ["remove member|user from|of project"],
-    "projects.update": ["archive|rename project + client", "remove client from|of project"],
+    "invoiceItems.delete": ["delete|remove line|item|expense|entry|hours from|of invoice + time line item", "delete|remove invoice line|item"],
+    "invoices.update": ["delete|remove invoice discount|note|subject|tax", "delete|remove discount|note|subject|tax from|of invoice"],
+    "projects.setMembers": ["delete|remove member|user from|of project", "delete|remove project member"],
+    "projects.update": ["archive|rename project + client", "delete|remove client from|of project", "delete|remove project color|note|rate"],
     "tags.update": ["archive|rename|edit|change|modify tag"],
-    "tasks.update": ["rename task + project", "remove assignee from|of task + project"],
+    "tasks.update": ["rename task + project", "delete|remove assignee from|of task + project", "delete|remove task assignee"],
+    "tasks.updateCostRate": ["delete|remove task rate"],
     "timeEntries.create": [
         `start|begin timer|tracking + ${ENTRY}`, `timer start + ${ENTRY}`, `clock in + ${ENTRY}`, `log|track|record time|hours + ${ENTRY}`,
     ],
@@ -209,6 +215,8 @@ const REQUESTS: Readonly<Partial<Record<OperationName, readonly string[]>>> = {
     "timeEntries.startTimer": [`edit|change|update|replace many|several|multiple|all entry + ${ENTRY}`, `bulk entry + ${ENTRY} update timer`],
     "timeEntries.update": [
         `edit|change|fix|update entry + ${ENTRY}`, `custom field entry + ${ENTRY} set update change value`, "remove|delete tag|task|project from|of entry + time",
+        "delete|remove description|note from|of entry + time", "delete|remove entry description|note|tag + time",
+        "delete|remove custom field from|of entry + time value", "delete|remove entry custom field + time value",
     ],
     "timeEntries.updateForUser": [
         `stop|end|finish timer|tracking + ${ENTRY} user`, `timer stop + ${ENTRY} user`, `clock out + ${ENTRY} user`,
@@ -218,6 +226,9 @@ const REQUESTS: Readonly<Partial<Record<OperationName, readonly string[]>>> = {
     "timeOff.submit": ["request|ask time off"],
     "timeOff.submitForUser": [`request|ask time off ${SOMEBODY}`],
     "timeOff.withdraw": ["withdraw|cancel|delete time off + request user"],
+    "timeOffPolicies.update": ["delete|remove policy member + time off"],
+    "userGroups.removeMember": ["delete|remove member|user from|of group", "delete|remove group member"],
+    "users.removeRole": ["delete|remove project manager"],
     "workspaces.addUser": [`invite ${SOMEBODY} + workspace`],
 };
 /** Words in the names of operations that name no record. */
