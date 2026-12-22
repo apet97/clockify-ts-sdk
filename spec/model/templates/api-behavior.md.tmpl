@@ -725,6 +725,10 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 - The request search takes PENDING, APPROVED, REJECTED and ALL. WITHDRAWN answers 400. A member, or a team manager
   who does not manage the person, gets 401 when `users` names another person (`live-time-off-details.json` rows 97
   to 106); without `users` it gets its own requests.
+- `null` in the body of the request search counts as a missing field: `end: null` beside a `start` is refused with 400 and code
+  3002, as a missing `end` is (`live-null-fields.json` rows 380 to 387).
+- A request for another person needs a `note`: without one, or with an empty or a blank one, Clockify answers 400 "Note is
+  mandatory". The request of a person for itself takes all of these (`live-empty-texts.json` rows 251 to 258).
 - A withdrawal (DELETE) of a PENDING request answers 200 with the request and deletes it: no list has it any more
   (`live-time-off.json` rows 116 to 142). In an unrecorded live run on 2026-12-18 it then appeared in
   `GET /entities/deleted?type=TIME_OFF_REQUEST` as a record with its own `id`, a `deletedAt` and a `document` with
@@ -762,6 +766,16 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
   with the same `dateRange` adds to it, and one with other dates makes a new one. `balances.update` makes one from
   today to the same day of the next year. Both balance lists show the sum, also of periods that have not begun
   (`live-leave-answers.json` rows 44 to 60).
+- A request on such a policy takes its days from the assignment whose dates hold them. Where negative balances are not
+  allowed and this assignment has too few, it is refused with 400 "Insufficient time off balance", also when another period
+  has days left (`live-balances-that-expire.json` rows 38 to 53). Where they are allowed, days outside every period are
+  accepted and count as `negativeBalanceUsed`. `balance` in the two lists is then what the assignments have left, and in the
+  reply to the request it is all that is granted less all that is used: 2 in the lists and 0 in the reply (rows 16 to 23).
+- The balances of a policy and of a person are open to an owner and an admin. Everybody else reads the own balance, and gets 403
+  for a policy that does not hold the caller and for another person (`live-balances.json` rows 41 to 50). A team manager gets 200
+  for a [person that it manages](../spec/evidence/cassettes/elevation/capabilities-sweep-project-creation-domains-20261216050220303.json#L69).
+  In a policy that holds the manager, the list has the balances of these people too (`reads-role-team-manager-nulls.json`
+  row 38). No recording has a policy that holds only managed people.
 - The lists of balances, policies and holidays sort names without regard to capital letters: alpha, ALPHA, ALPHb, beta
   (`live-leave-answers.json` rows 22 to 31).
 - Measured on 2026-12-10: a grant of 1 updated with `balanceChange: 2` read 3 (204, then the user's balance was 3).
@@ -792,6 +806,8 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 - `GET /holidays/in-period` reads `start` and `end` as calendar days in the caller's time zone, not in that of the
   person in `assigned-to` (`live-holiday-days.json`). An owner in Belgrade gets the holiday of 6 October for a period
   until 2027-10-05T23:59:59Z, which is 6 October there; a member in UTC does not. Every role can name every person.
+  A bound with an offset counts as its moment: until `2015-10-19T20:00:00-05:00` includes 20 October
+  (`live-offset-days.json`).
 - A yearly holiday has one row there for each year of the period, with that year's date; 29 February becomes
   28 February in another year (`live-holidays.json` rows 64, 70 and 71). The holiday list keeps the stored date, and
   the reply to a create shows the date in the current year.

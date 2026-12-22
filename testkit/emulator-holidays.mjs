@@ -5,7 +5,7 @@ import { entriesOfHoliday } from "./emulator-automatic-entries.mjs";
 import { administers } from "./emulator-controls.mjs";
 import { activePeople, assigned, byName, day, denied, inCalendar, librarySort, limitOrRole, listedInSetOrder, objectId, onlyQuery, refusal, success, unless } from "./emulator-people-rules.mjs";
 import { localDate } from "./emulator-report-entries.mjs";
-import { find, instant, nameTaken, outside, plain, stamp, text } from "./emulator-values.mjs";
+import { find, instant, nameTaken, outside, plain, text } from "./emulator-values.mjs";
 
 /** The holidays of a person: those for everyone, for the person, and for a group that holds the person (live-holidays.json rows 32 to 42). */
 export function holidaysOf(userId, state) {
@@ -72,8 +72,8 @@ function list({ query }, ctx) {
 
 /**
  * The holidays of a person in a period (live-holidays.json rows 47 to 71). A yearly holiday has one row for each year. Clockify reads the
- * two instants as days in the time zone of the caller, whoever the person is (live-holiday-days.json). They may have an offset, milliseconds
- * or nanoseconds (live-time-forms.json rows 72 to 81).
+ * two instants as days in the time zone of the caller, whoever the person is (live-holiday-days.json). They may have milliseconds or
+ * nanoseconds (live-time-forms.json rows 72 to 81), or an offset, which counts before the day is read (live-offset-days.json rows 11 to 34).
  */
 function inPeriod({ query }, ctx) {
     const { state, role, userId } = ctx, { start, end, "assigned-to": person } = query, bounds = [start, end];
@@ -85,18 +85,14 @@ function inPeriod({ query }, ctx) {
     const odd = bounds.findIndex((time, index) => time !== undefined && !exact[index] && /^\d{4}(?:-\d\d){2}T/.test(time) && inCalendar(time));
     if (odd >= 0) return outside("The bounds of this period are recorded only with seconds and with Z or an offset.", "query." + ["start", "end"][odd]);
     const [from, to] = exact.every(Boolean) ? bounds.map(Date.parse) : [];
-    const zone = find(state.users, userId)?.settings?.timeZone ?? "UTC", dayOf = time => localDate(Date.parse(time), zone);
-    // In the recorded rows the day is the same with and without the offset, and no refusal names such a time.
-    const unclear = from === undefined ? -1 : bounds.findIndex(time => {
-        const bare = time.replace(/(?:\.\d{9}Z|[+-]\d\d:\d\d)$/, "Z");
-        return bare !== time && (from > to || dayOf(bare) !== dayOf(time));
-    });
-    if (unclear >= 0) return outside("No recording shows how Clockify takes this offset or part of a second.", "query." + ["start", "end"][unclear]);
+    const zone = find(state.users, userId)?.settings?.timeZone ?? "UTC";
+    // Clockify writes both times as they were sent (live-offset-days.json rows 21 and 33). No row has a part of a second that ends in 0.
+    const turned = from > to && { ...refusal(400, 501, `Start datetime ${start} is greater than end datetime ${end}.`), inferred: /\.\d*0\D/.test(bounds.join()) };
     return unless([...absent, ...(person === undefined ? [] : personRefusals(person, ctx)),
         from === undefined && !absent.length && refusal(400, 501, "Dates must be in ISO date format [1996-03-15T23:59:59.999Z] and 'end' must be after 'start'"),
-        from > to && refusal(400, 501, `Start datetime ${stamp(from)} is greater than end datetime ${stamp(to)}.`),
+        turned,
     ], "query", success(200, seenBy(role, 1), () => {
-        const [first, last] = bounds.map(dayOf);
+        const [first, last] = [from, to].map(time => localDate(time, zone));
         return byId(holidaysOf(person, state)).flatMap(row => datesBetween(first, last, row).map(datePeriod => ({ ...row, datePeriod })));
     }));
 }
