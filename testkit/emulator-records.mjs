@@ -36,8 +36,9 @@ const maxPageSize = 200;
 const defaultPageSize = 50;
 const timerSchemaDefault = 10;
 // The numbers that ask for the first page of a list, beside 1 (live-other-entries.json rows 48 to 50 for the entries, live-approval-requests.json
-// row 25 for the approval requests). The page -1 of a list of policies does not come this far.
-const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "timeOffPolicies.list": ["0"], "timeEntries.listForUser": ["0"], "approvals.list": ["0"] };
+// row 25 and live-approval-details.json row 32 for the approval requests). The page -1 of a list of policies does not come this far.
+const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "timeOffPolicies.list": ["0"], "timeEntries.listForUser": ["0"],
+    "approvals.list": ["0", "-1"] };
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
 const find = (rows, id) => rows.find((row) => row.id === id);

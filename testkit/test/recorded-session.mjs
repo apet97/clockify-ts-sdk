@@ -46,11 +46,16 @@ export function recordedSession(name, { scopes } = {}) {
         if (observed) await twin.advance(Math.max(0, (changed || began + observed.receivedMs) - twin.now()));
         if (/\/expenses(\/[0-9a-f]{24})?$/.test(path) && body) {
             init.body = new globalThis.FormData();
-            for (const [key, value] of Object.entries(body)) init.body.append(key, swap(String(value), local));
+            for (const [key, value] of Object.entries(body)) {
+                if (value?.base64) init.body.append(key, new globalThis.File([Buffer.from(value.base64, "base64")], value.name, { type: value.type }));
+                else init.body.append(key, swap(String(value), local));
+            }
         } else if (body) Object.assign(init, { body: swap(JSON.stringify(body), local), headers: { ...init.headers, "Content-Type": "application/json" } });
-        const reply = await caller.fetch(swap(path, local) + (query ? "?" + new URLSearchParams(query) : ""), init), text = await reply.text();
-        const made = method === "POST" && reply.status < 300 && response?.id && JSON.parse(text).id;
-        if (made) { local.set(response.id, made); recorded.set(made, response.id); }
+        const keys = Object.entries(query ?? {}).flatMap(([key, value]) => [value].flat().map((item) => [key, item]));
+        const reply = await caller.fetch(swap(path, local) + (keys.length ? "?" + new URLSearchParams(keys) : ""), init), text = await reply.text();
+        const made = method === "POST" && reply.status < 300 && response?.id ? JSON.parse(text) : {};
+        // An expense also makes the ID of its receipt.
+        for (const key of ["id", "fileId"]) if (response?.[key] && made[key]) { local.set(response[key], made[key]); recorded.set(made[key], response[key]); }
         return { status: reply.status, body: text ? JSON.parse(swap(text, recorded)) : null };
     } };
 }

@@ -30,13 +30,52 @@ test("the list of approval requests has Clockify's items, filters, order, pages 
     const { twin } = await replay("live-approval-requests", [...between(0, 8), ...between(10, 12), ...lists], lists);
     for (const query of ["", "?status=ZZ", "?types=ZZ", "?sort-column=ZZ", "?page-size=0"]) {
         await twin.fetch("/workspaces/" + twin.workspaceId + "/approval-requests" + query);
-        assert.match(twin.requests.at(-1).source, /^spec\/evidence\/recordings\/live-approval-requests\.json#\/rows\/\d+$/, query);
+        assert.match(twin.requests.at(-1).source, /^spec\/evidence\/recordings\/live-approval-(requests|details)\.json#\/rows\/\d+$/, query);
     }
 });
 
 test("an item has its entries with the latest start first, whole amounts, and a sum that is not rounded", async () => {
     // Row 93: entries of five minutes at a rate of 50 have the amount 4, and the sum of the request is 366.6666666666667.
     await replay("live-approval-weeks", [4, ...between(70, 93)], [93]);
+});
+
+test("an item shows breaks, the source of a field's value, and expenses with a unit price or a receipt", async () => {
+    // Rows 19 to 25: amounts of 2666.67 and 1333.33 are rounded, and the request for expenses has the latest day first.
+    const lists = [...between(19, 21), ...between(23, 25)];
+    await replay("live-approval-details", [...between(5, 18), 22, ...lists].sort((a, b) => a - b), lists);
+});
+
+test("the list takes several types, one part of an order and page -1, and refuses an unknown type before it checks the role", async () => {
+    // live-approval-types.json: one pending request of each type. An empty `types` is like none, and leaves out the one for expenses.
+    const lists = between(19, 31);
+    await replay("live-approval-types", [...between(10, 18), ...lists], lists);
+    const parameters = between(26, 35), { twin } = await replay("live-approval-details", [...between(5, 18), 22, ...parameters], parameters);
+    await twin.asRole("member").fetch("/workspaces/" + twin.workspaceId + "/approval-requests?types=ZZ");
+    assert.equal(twin.requests.at(-1).source, "spec/evidence/recordings/live-approval-details.json#/rows/33");
+});
+
+test("an approved item names the currency of a rate, and links its expenses", async () => {
+    // live-approved-form.json row 4: an entry with a cost rate, and one without any rate beside an expense.
+    const { twin, state, id } = seeded([11, 7, "2026-12-07", "05"], [12, 7, "2026-12-14", "05", "TIMESHEET_AND_EXPENSE"]), userId = id(7), { workspaceId } = twin;
+    const [project] = state.projects, [category] = state.expenseCategories, { rows } = recordedSession("live-approved-form");
+    Object.assign(category, { hasUnitPrice: false, priceInCents: 0, unit: "" });
+    const entry = (last, day, rates) => ({ id: id(last), userId, workspaceId, projectId: project.id, billable: false, type: "REGULAR", tagIds: [], customFieldValues: [],
+        timeInterval: { start: day + "T09:00:00Z", end: day + "T10:00:00Z" }, ...rates });
+    state.entries.push(entry(21, "2026-12-08", { hourlyRate: { amount: 0, currency: "USD" }, costRate: { amount: 3000, currency: "USD" } }),
+        entry(22, "2026-12-15", { hourlyRate: { amount: 0, currency: "USD" }, costRate: { amount: 0, currency: "USD" } }));
+    state.expenses.splice(0, Infinity, { id: id(31), userId, workspaceId, date: "2026-12-15T00:00:00Z", projectId: project.id, taskId: null, categoryId: category.id, notes: "zz", quantity: 1,
+        billable: true, fileId: null, total: 1250, locked: false });
+    for (const row of state.approvals) row.status.state = "APPROVED";
+    const response = await twin.fetch("/workspaces/" + workspaceId + "/approval-requests?status=APPROVED"), items = await response.json();
+    assert.equal(response.status, 200, JSON.stringify(items));
+    const [paid, costly] = items, [first, second] = rows[4].response, rates = ({ entries: [item] }) => [item.hourlyRate, item.costRate, item.approvalRequestId !== null];
+    assert.deepEqual(rates(costly), [{ amount: 0, currency: "USD" }, { amount: 3000, currency: "USD" }, true]);
+    assert.deepEqual(rates(paid), rates(second));
+    const fields = ({ approvalStatus, detailedApprovalStatus, currency, currentApprovalLevel, fileUrl }) => ({ approvalStatus, detailedApprovalStatus, currency, currentApprovalLevel, fileUrl });
+    assert.deepEqual(fields(paid.expenses[0]), fields(second.expenses[0]));
+    assert.equal(paid.expenses[0].approvalRequestId, paid.approvalRequest.id);
+    assert.deepEqual([costly.pendingTime, costly.approvedTime, Object.keys(paid), Object.keys(paid.entries[0]).toSorted(), Object.keys(paid.expenses[0]).toSorted()],
+        [first.pendingTime, "PT1H", Object.keys(second), Object.keys(second.entries[0]).toSorted(), Object.keys(second.expenses[0]).toSorted()]);
 });
 
 test("a status change is checked in Clockify's order: the new state, the ID, the role, and then the state of the request", async () => {
@@ -76,6 +115,15 @@ test("a week is submitted again after its request was withdrawn, also after an a
         if (index > 3) assert.deepEqual(comparable(body), comparable(again[index].response), String(index));
     }
     assert.equal(twin.state.approvals.length, 2);
+});
+
+test("a second type joins or repeats the request of its week, and a rejected week is submitted again", async () => {
+    // Row 36 submits a week without a type while it has one request for its time and one for its expenses. Rows 59 to 67 go the other way round,
+    // and rows 70 to 88 submit a week after each rejection.
+    const rows = [36, ...between(50, 55), ...between(59, 67), ...between(70, 88)];
+    await replay("live-approval-details", [...between(5, 18), 22, 57, 58, 68, 69, ...rows].sort((a, b) => a - b), rows);
+    // live-approval-types.json row 15: the week has an expense and no time.
+    await replay("live-approval-types", [10, 11, 14, 15], [15]);
 });
 
 test("a resubmission finds only a pending request of its type, and gets Clockify's refusals", async () => {
@@ -118,18 +166,42 @@ test("without types the list leaves out the requests for expenses alone", async 
     const { list } = seeded([11, 7, "2026-12-07", "05", "TIMESHEET"], [12, 7, "2026-12-07", "05", "EXPENSE"], [13, 8, "2026-12-07", "05", "TIMESHEET_AND_EXPENSE"]);
     assert.deepEqual(await list(), [11, 13]);
     assert.deepEqual([await list("?types=TIMESHEET"), await list("?types=TIMESHEET_AND_EXPENSE")], [[11], [13]]);
-    assert.deepEqual(await list("?types=EXPENSE"), [501, "seed.approvals"]);
+    assert.deepEqual(await list("?types=EXPENSE"), [12]);
 });
 
 test("the list answers 501 with the parameter for each query that no recording shows", async () => {
-    const { twin, list } = seeded([11, 7, "2026-12-07", "05"]);
-    for (const [query, parameter] of [["types=TIMESHEET,EXPENSE", "query.types"], ["types=TIMESHEET&types=EXPENSE", "query.types"], ["status=", "query.status"],
-        ["sort-column=ID", "query.sort-order"], ["sort-order=ASCENDING", "query.sort-column"], ["sort-column=ID&sort-order=ZZ", "query.sort-order"],
-        ["page=-1", "query.page"], ["page-size=-1", "query.page-size"], ["status=ZZ&types=ZZ", "query.status"], ["user=1", "query.user"]]) {
+    const { twin, list } = seeded([11, 7, "2026-12-07", "05"], [12, 8, "2026-12-07", "05"]);
+    for (const [query, parameter] of [["types=TIMESHEET,ZZ", "query.types"], ["types=TIMESHEET&types=", "query.types"], ["status=", "query.status"], ["status=PENDING,APPROVED", "query.status"],
+        ["sort-column=ID", "query.sort-order"], ["sort-order=ASCENDING", "query.sort-column"], ["sort-column=ID&sort-order=", "query.sort-order"], ["sort-column=ZZ&sort-order=ZZ", "query.sort-column"],
+        ["page=-2", "query.page"], ["page-size=-1", "query.page-size"], ["status=ZZ&types=ZZ", "query.status"], ["user=1", "query.user"]]) {
         assert.deepEqual(await list("?" + query), [501, parameter], query);
     }
     twin.configure({ settings: { timeApprovalEnabled: false } });
     assert.deepEqual([await list(), await list("?status=ZZ")], [[403, "Access Denied"], [403, "Access Denied"]]);
+});
+
+test("an item answers 501 for a half amount, a project's default value, the order of expenses, and the expenses of a withdrawn approval", async () => {
+    const { twin, state, id, list } = seeded([11, 7, "2026-12-07", "05", "TIMESHEET_AND_EXPENSE"]), userId = id(7), { workspaceId } = twin, [request] = state.approvals;
+    const [project] = state.projects, [category] = state.expenseCategories, rates = amount => ({ hourlyRate: { amount, currency: "USD" }, costRate: { amount: 0, currency: "USD" } });
+    const entry = (amount, more) => ({ id: id(21), userId, workspaceId, projectId: project.id, billable: true, type: "REGULAR", tagIds: [], customFieldValues: [], ...rates(amount),
+        timeInterval: { start: "2026-12-08T09:00:00Z", end: "2026-12-08T09:15:00Z" }, ...more });
+    const expense = (last, day) => ({ id: id(last), userId, workspaceId, date: day + "T00:00:00Z", projectId: project.id, categoryId: category.id, quantity: 1, total: 100, billable: true });
+    const fill = (entries, expenses = []) => { state.entries.splice(0, Infinity, ...entries); state.expenses.splice(0, Infinity, ...expenses); };
+    fill([entry(4550)]);
+    assert.deepEqual(await list(), [501, "seed.entries"]);
+    const field = { id: id(41), workspaceId, name: "Field", type: "TXT", entityType: "TIMEENTRY", status: "VISIBLE", projectDefaultValues: [{ projectId: project.id, value: "zz", status: "VISIBLE" }] };
+    state.customFields.splice(0, Infinity, field);
+    fill([entry(4000, { customFieldValues: [{ customFieldId: field.id, value: "zz" }] })]);
+    assert.deepEqual(await list(), [501, "seed.customFields"]);
+    for (const days of [["2026-12-08", "2026-12-08"], ["2026-12-09", "2026-12-08"]]) {
+        fill([entry(4000)], days.map((day, index) => expense(31 + index, day)));
+        assert.deepEqual(await list(), [501, "seed.expenses"], days.join());
+    }
+    fill([entry(4000)], [expense(31, "2026-12-08"), expense(32, "2026-12-09")]);
+    assert.deepEqual(await list(), [11]);
+    fill([], [expense(31, "2026-12-08")]);
+    request.status.state = "WITHDRAWN_APPROVAL";
+    assert.deepEqual(await list("?status=WITHDRAWN_APPROVAL"), [501, "seed.expenses"]);
 });
 
 test("a team manager sees the requests of the people that he manages, and not his own", async () => {
@@ -189,17 +261,16 @@ test("the twin answers 501 for a submission that no recording shows", async () =
         assert.deepEqual(await send("", body), [501, parameter], JSON.stringify(body));
     }
     state.expenses.splice(0, Infinity, expense(twin.userId));
-    assert.deepEqual([await send("/EXPENSE"), await send("")], [[501, "seed.expenses"], [501, "seed.expenses"]]);
+    assert.deepEqual([await send("/TIMESHEET"), await send("")], [[501, "seed.entries"], [501, "seed.entries"]]);
     state.entries.splice(0, Infinity, entry(twin.userId));
-    assert.deepEqual([await send("/EXPENSE"), await send("/TIMESHEET")], [["EXPENSE", "PENDING"], ["TIMESHEET", "PENDING"]]);
-    // A request for everything beside two for one kind each, and the other way round, are not recorded.
-    assert.deepEqual(await send(""), [501, "seed.approvals"]);
+    state.expenses.splice(0);
+    assert.deepEqual(await send("/EXPENSE"), [501, "seed.expenses"]);
+    state.expenses.splice(0, Infinity, expense(twin.userId));
+    // A request for everything is recorded beside one for the time and one for the expenses, and not beside one of them.
+    assert.deepEqual([await send("/TIMESHEET"), await send("")], [["TIMESHEET", "PENDING"], [501, "seed.approvals"]]);
+    state.approvals[0].status = { ...state.approvals[0].status, state: "APPROVED" };
+    assert.deepEqual(await send("/TIMESHEET"), [501, "seed.approvals"]);
     state.approvals.splice(0);
-    assert.deepEqual([await send(""), await send("/TIMESHEET")], [["TIMESHEET_AND_EXPENSE", "PENDING"], [501, "seed.approvals"]]);
-    for (const refused of ["REJECTED", "APPROVED"]) {
-        state.approvals[0].status = { ...state.approvals[0].status, state: refused };
-        assert.deepEqual(await send(""), [501, "seed.approvals"], refused);
-    }
     // The recorded repetitions came from the person who had made the request.
     state.entries.splice(0, Infinity, entry(other));
     state.approvals.splice(0);
