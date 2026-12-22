@@ -57,8 +57,9 @@ export function recordedSession(name, { scopes } = {}) {
                 else init.body.append(key, swap(String(value), local));
             }
         } else if (body) Object.assign(init, { body: swap(JSON.stringify(body), local), headers: { ...init.headers, "Content-Type": "application/json" } });
-        const keys = Object.entries(query ?? {}).flatMap(([key, value]) => [value].flat().map((item) => [key, item]));
-        const reply = await caller.fetch(swap(path, local) + (keys.length ? "?" + new URLSearchParams(keys) : ""), init), text = await reply.text();
+        // The recording holds the values of a repeated key as a list.
+        const search = new URLSearchParams(Object.entries(query ?? {}).flatMap(([key, value]) => [value].flat().map((item) => [key, item])));
+        const reply = await caller.fetch(swap(path + (search.size ? "?" + search : ""), local), init), text = await reply.text();
         const table = method === "POST" && reply.status === 501 && status < 300 && tables.find(([route]) => route.test(path))?.[1];
         if (table) {
             twin.state[table].push(ownIds(response));

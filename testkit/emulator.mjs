@@ -65,7 +65,8 @@ const heldReads = new Set(["timeEntries.get", "expenses.get", "projects.get", "t
 
 // The task list of a missing project was answered this way 14 times in 32, and 404 "PROJECT with ID '…' not found" otherwise.
 // Clockify changes between the two from one request to the next, also for a deleted project and for an ID that is no ID. The
-// read of one task there changes between the two sentences below (live-absent-projects.json). Add-on tokens saw 400 (addon-scopes.json).
+// read of one task there changes between the two sentences below (live-absent-projects.json). Add-on tokens saw both answers
+// for the list, too (addon-scopes.json, addon-scopes-partial.json).
 function absentAnswer(missing) {
     const message = missing[0] === "taskId" ? "Task doesn't belong to Project" :
         (absentNames[missing[0]] ?? "Record") + " doesn't belong to Workspace";
@@ -281,7 +282,7 @@ function missingReadRefusal({ action, params }, seed, role) {
     if (project || !["projects.get", "tasks.list", "tasks.get"].includes(action)) return undefined;
     if (role === "owner" || role === "admin") return absentAnswer(["projectId"]);
     // live-project-writes.json rows 229, 237 and 247 to 252. No recording shows another role one task of a missing project.
-    return action === "tasks.get" || malformedId(params.projectId, "path.projectId") ? undefined : denied();
+    return action === "tasks.get" ? undefined : malformedId(params.projectId, "path.projectId", null) ?? denied();
 }
 
 function emptyBodyRefusal(route, body, seed, role) {
@@ -569,7 +570,8 @@ export function createClockifyEmulator(options = {}, addon) {
     const blank = new Set(entries?.filter(entry => entry.id && entry.description === null).map(entry => entry.id));
     for (const entry of state.entries) if (blank.has(entry.id)) entry.description = null;
     const entryReceipts = new Map();
-    const removedIds = new Set();
+    /** The IDs of deleted records, with the person of a deleted entry. */
+    const removedIds = new Map();
     if (options.entryReceipt?.entry?.id) {
         entryReceipts.set(options.entryReceipt.entry.id, structuredClone(options.entryReceipt));
     }
@@ -719,6 +721,9 @@ export function createClockifyEmulator(options = {}, addon) {
         const discovery = method === "GET" && addon?.discovery(path);
         if (discovery) return discovery;
         const request = { method, path, query: queryObject(url.searchParams) };
+        // Clockify reads one value with commas as a list (input-limits.json row 97, whose refusal names one of 100 IDs).
+        const joined = request.query["time-entry-ids"];
+        if (typeof joined === "string" && joined.includes(",")) request.query["time-entry-ids"] = joined.split(",");
         const route = matchRoute(request);
         const token = incoming.get("X-Addon-Token");
         const bearer = token === null ? undefined : addon?.bearer(token);
@@ -825,7 +830,7 @@ export function createClockifyEmulator(options = {}, addon) {
             entryReceipts.clear();
             actor.receiptSettings = undefined;
         }
-        const entryRules = { ...local, state: seed, settings, now: clock.now(),
+        const entryRules = { ...local, state: seed, settings, now: clock.now(), deletedEntries: removedIds,
             role: role === "owner" || addon?.installation(token) ? "owner" : role };
         request.body = storedEntry(route, request.body, entryRules);
         const entryReceipt = entryReceipts.get(route.params.timeEntryId);
@@ -887,7 +892,7 @@ export function createClockifyEmulator(options = {}, addon) {
         if (refusedEntry?.why) return measured(refusedEntry);
         if (refusedEntry) return rule(json(refusedEntry.status, refusedEntry.body, {}, "observed"), refusedEntry.source);
         const missingRead = missingReadRefusal(route, seed, owner ? "owner" : role);
-        if (missingRead) return rule(missingRead);
+        if (missingRead) return missingRead.why ? measured(missingRead) : rule(missingRead);
         // Under model decisions a seed without templates is a workspace without templates.
         const known = environment.decisions === "model" ? { ...seed, templates: seed.templates ?? [] } : seed;
         const measuredWrite = writeRefusal(route, request.body, known, owner ? "owner" : role, { settings, userId });
@@ -1037,6 +1042,7 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         const write = typeof prepared === "function";
         const before = write && addon ? addon.snapshot(route) : undefined;
+        const entryOwner = find(state.entries, route.params.timeEntryId)?.userId;
         let response;
         try {
             response = write ? prepared() : prepared;
@@ -1050,12 +1056,10 @@ export function createClockifyEmulator(options = {}, addon) {
             for (const other of users.values()) {
                 for (const id of touched) if (id) other.entryReceipts.delete(id);
             }
-            if (route.action === "timeEntries.deleteMany") {
-                for (const id of touched) removedIds.add(id);
-            }
+            if (route.action === "timeEntries.deleteMany") for (const id of touched) removedIds.set(id, route.params.userId);
         }
         const target = Object.keys(route.params).at(-1);
-        if (write && method === "DELETE" && Object.hasOwn(heldTables, target)) removedIds.add(route.params[target]);
+        if (write && method === "DELETE" && Object.hasOwn(heldTables, target)) removedIds.set(route.params[target], entryOwner);
         if (fault.kind === "none") {
             rememberEntryReceipt(entryReceipts, route.action, method, http, response, route.params);
             if (entryReceipts.size && !actor.receiptSettings) actor.receiptSettings = structuredClone(settings);

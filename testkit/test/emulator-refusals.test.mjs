@@ -75,7 +75,7 @@ test("a refusal from each part of the twin names its operation and the parameter
         ["admission", local, own + "?consider-duration-format=true", undefined, "timeEntries.listForUser",
             "query.consider-duration-format", /does not answer this list with the query parameter consider-duration-format/],
         ["admission", local, ws + "/projects?archived=maybe", undefined, "projects.list", "query.archived", /archived=maybe/],
-        ["admission", member, ws + "/projects/" + absent + "/tasks", undefined, "tasks.list", "path.projectId", /seed holds no single record in projects/],
+        ["admission", member, own + "?project=" + absent, undefined, "timeEntries.listForUser", "query.project", /seed holds no single record in projects/],
         ["admission", local, ws + "/time-entries", json({ ...entry, zzExtra: 1 }), "timeEntries.create", "body.zzExtra", /body key zzExtra/],
         ["admission", local, ws + "/projects", json({ name: "zz-refusal", memberships: [{ userId: local.userId }] }),
             "projects.create", "body.memberships", /memberships in the body/],
