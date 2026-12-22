@@ -30107,8 +30107,8 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "mcp/src/tools/sharedReports.ts",
-        "line": 182,
-        "anchor": "filter: sharedReportFilterSchema.describe(\n                    \"The report filter object (full replace).\","
+        "line": 190,
+        "anchor": "filter: sharedReportFilterSchema.optional().describe(\"The stored filter. Another one is refused.\"),"
       },
       "wanted": "Change only the date range of a private report and inspect the rendered interval on a fresh read. Compare a name-only control."
     },
