@@ -2,7 +2,7 @@
 import { malformedIds } from "../model/recorded-path.mjs";
 
 const archive = kind => ({ id, name }) => [["PUT", "/" + kind + "/" + id, { name, archived: true }]];
-const restricted = ["team_manager", "project_manager", "member"];
+const restricted = ["team_manager", "second_member", "member"];
 
 async function clients({ call, make, actor, prefix: p, roles }) {
     const list = (role, name, query) => call(role, name, "GET", "/clients", { query: [["name", p], ...query] });
@@ -142,7 +142,7 @@ async function tags({ call, make, actor, prefix: p }) {
     const b = await make("owner", "create", "/tags", { name: p + "bravo" });
     const a = await make("member", "create.member", "/tags", { name: p + "Alpha" });
     const c = await make("team_manager", "create.team-manager", "/tags", { name: p + "charlie" });
-    const d = await make("project_manager", "create.project-manager", "/tags", { name: p + "delta", archived: true });
+    const d = await make("second_member", "create.second-member", "/tags", { name: p + "delta", archived: true });
     await make("admin", "create.other-case", "/tags", { name: p + "ALPHA" });
     for (const role of ["owner", "member"]) await call(role, "create.duplicate", "POST", "/tags", { body: { name: p + "Alpha" } });
     await call("owner", "archive", "PUT", "/tags/" + d, { body: { name: p + "delta", archived: true } });
@@ -376,7 +376,7 @@ async function fieldUse({ call, make, prefix: p }) {
     const multiple = await create("multiple", { type: "DROPDOWN_MULTIPLE", status: "INVISIBLE", allowedValues: ["zz-1", "zz-2"], workspaceDefaultValue: ["zz-1", "zz-2"] });
     const user = await create("user", { type: "TXT", entityType: "USER", status: "VISIBLE" });
     await create("user-hidden", { type: "TXT", entityType: "USER", status: "INVISIBLE" });
-    for (const role of ["team_manager", "project_manager", "member"]) for (const query of [["entity-type", "USER"], ["status", "INVISIBLE"], ["status", "VISIBLE"], ["status", "zz-unknown"]]) {
+    for (const role of restricted) for (const query of [["entity-type", "USER"], ["status", "INVISIBLE"], ["status", "VISIBLE"], ["status", "zz-unknown"]]) {
         await call(role, "list.role." + query.join("="), "GET", at, { query: [["name", p], query] });
     }
     await call("owner", "list.name-empty", "GET", at, { query: [["name", ""]] });

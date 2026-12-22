@@ -1,23 +1,43 @@
 // Clients, tags and user groups: Clockify's measured answer to each request, and the state change behind it.
-// Measured with every role key in the developer workspace (spec/evidence/recordings/directory-clients.json, directory-tags.json,
-// directory-user-groups.json, write-errors-*.json). Two workspace settings change these answers: who creates clients or tags,
-// and whether only admins open the team page (capabilities-sweep-member-team-off-*.json).
+// Measured in the developer workspace for the owner, admin, team manager and member (spec/evidence/recordings/directory-clients.json,
+// directory-tags.json, directory-user-groups.json, write-errors-*.json). No one is a project manager there: that role's answers come
+// from the elevation cassettes. Two workspace settings change these answers: who creates clients or tags, and whether only admins
+// open the team page (capabilities-sweep-member-team-off-*.json).
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
 import { administers, holdsRole } from "./emulator-controls.mjs";
-import { find, outside, plain } from "./emulator-values.mjs";
+import { find, outside, plain, unseen } from "./emulator-values.mjs";
 
 const flag = "java.lang.Boolean";
-// `successes` names the row of each operation's first recorded success in `recording`. The request log cites it.
+// `successes` names the row of each operation's first recorded success in `recording`. The request log cites it. `filters` names the
+// list parameters that a recording shows at work, and `types` the JSON types that a recorded write has for each key of its body.
 const kinds = {
-    clients: { table: "clients", id: "clientId", label: "Client", flags: { archived: flag },
+    clients: { table: "clients", id: "clientId", label: "Client", flags: { archived: flag }, filters: ["archived"],
+        types: { name: ["string"], email: ["string"], address: ["string", "null"], note: ["string"], ccEmails: ["strings"],
+            currencyId: ["string", "null"], archived: ["boolean"] },
         creation: ["onlyAdminsCreateProject", "whoCanCreateProjectsAndClients"],
         recording: "directory-clients.json", successes: { create: 0, update: 6, list: 7, get: 53, delete: 80 } },
     tags: { table: "tags", id: "tagId", label: "Tag", flags: { archived: flag, "strict-name-search": "boolean" },
+        filters: ["archived", "strict-name-search", "excluded-ids"], types: { name: ["string"], archived: ["boolean", "null"] },
         creation: ["onlyAdminsCreateTag", "whoCanCreateTags"],
         recording: "directory-tags.json", successes: { create: 0, update: 7, list: 9, get: 46, delete: 72 } },
-    userGroups: { table: "groups", id: "groupId", label: "User group", flags: { includeTeamManagers: "boolean" },
+    userGroups: { table: "groups", id: "groupId", label: "User group", flags: { includeTeamManagers: "boolean" }, filters: [],
+        types: { name: ["string"], userId: ["string"] },
         recording: "directory-user-groups.json", successes: { create: 0, addMembers: 13, list: 26, update: 65, removeMember: 79, delete: 85 } },
 };
+
+const typeOf = value => value === null ? "null" : Array.isArray(value) ? value.every(item => typeof item === "string") ? "strings" : "array" : typeof value;
+
+/** A body key that holds a JSON type no recorded write has for it. `types` lists the recorded ones. */
+export function unseenType(body, types) {
+    const key = Object.keys(types).find(name => body[name] !== undefined && !types[name].includes(typeOf(body[name])));
+    return key && unseen(`No recorded write holds ${key} as ${typeOf(body[key])}. Recorded: ${types[key].join(", ")}.`, "body." + key);
+}
+
+/** A query parameter that is sent twice, outside the ones in `recorded`. */
+export function unseenRepeat(query, recorded = []) {
+    const key = Object.keys(query).find(name => Array.isArray(query[name]) && !recorded.includes(name));
+    return key && unseen(`No recording sends ${key} more than once.`, "query." + key);
+}
 
 export const refused = (message, code = 501, status = 400) => ({ status, code, message });
 export const denied = refused("Access Denied", 501, 403);
@@ -44,14 +64,46 @@ export function seesProject(project, { groups = [] }, userId) {
     return project.public === true || Boolean(project.memberships?.some(row => own.has(row.userId) && row.membershipStatus === "ACTIVE"));
 }
 
-/** Without the right to create clients, a caller sees only the clients of the projects that it sees (directory-clients.json, directory-client-links.json). */
-const seesClient = (client, seed, userId) => seed.projects.some(project => project.clientId === client.id && seesProject(project, seed, userId));
+/** Whether the caller holds a role on a private project without being a member of it. No recording shows what it sees of the project. */
+export const unseenProject = (project, seed, userId) => project.public !== true && !seesProject(project, seed, userId) &&
+    Boolean(find(seed.users, userId)?.roles?.some(held => held.entities?.some(entity => entity.id === project.id)));
+
+/**
+ * Whether the caller reads every client. A caller that may create clients does. A project manager without that right was not
+ * measured, and one with it was (capabilities-sweep-member-projects-off-20261214024724146.json rows 57 and 246).
+ */
+function readsAll(kind, ctx) {
+    const may = kind.table !== "clients" || mayCreate(kind, ctx);
+    if (may === true || !holdsRole(ctx.role, "project_manager")) return may;
+    return ctx.role === "project_manager" && ctx.settings.onlyAdminsCreateProject === true &&
+        ctx.settings.entityCreationPermissions?.whoCanCreateProjectsAndClients === "ADMINS_AND_PROJECT_MANAGERS" ? true : undefined;
+}
+
+/**
+ * Without the right to create clients, a caller sees only the clients of the projects that it sees (directory-clients.json,
+ * directory-client-links.json). Undefined where no recording decides: an unknown right, or a role on a private project.
+ */
+function seesClient(client, all, seed, userId) {
+    if (all) return true;
+    const linked = seed.projects.filter(project => project.clientId === client.id);
+    if (linked.some(project => seesProject(project, seed, userId))) return true;
+    return all === undefined || linked.some(project => unseenProject(project, seed, userId)) ? undefined : false;
+}
+
+const unseenClient = (all, { role, settings }) => all === false ?
+    ["No recording shows the client of a private project to a manager who is not a member of it.", "seed.projects"] :
+    typeof settings.onlyAdminsCreateProject !== "boolean" ? ["The setting onlyAdminsCreateProject decides which clients this role sees.", "settings.onlyAdminsCreateProject"] :
+        holdsRole(role, "project_manager") ? ["No recording shows the clients to a project manager who may not create any.", "role"] :
+            ["Whether a team manager creates clients decides which ones it sees. State it in the scope.", "scope.teamManagerCreation"];
+
+const contact = { email: null, address: null, note: null };
+const holdsContact = row => Object.keys(contact).some(key => row[key]);
 
 /** A client as the caller reads it: with its currency code, and without the contact data where the caller sees only linked clients. */
-function clientView(row, all, role, workspace) {
-    const contact = { email: null, address: null, note: null };
+function clientView(row, all, { role, workspace, settings }) {
+    if (all === undefined && holdsContact(row)) return outside(...unseenClient(all, { role, settings }));
     if (!all) row = { ...row, ...contact };
-    else if (!administers(role) && Object.keys(contact).some(key => row[key])) {
+    else if (!administers(role) && holdsContact(row)) {
         return outside("No recording shows whether a " + role + " who may create clients reads the email, address or note of one.", "seed.clients");
     }
     const code = workspace.currencies?.find(currency => currency.id === row.currencyId)?.code;
@@ -94,14 +146,15 @@ function memberRefusal(verb, { userId }, body, { seed, role, workspaceId }, grou
     if (!administers(role)) return denied;
     if (!group) return refused("User group doesn't belong to Workspace");
     if (verb === "removeMember") return find(seed.users, userId) ? undefined : refused(`USER with ID '${userId}' not found`, 501, 404);
-    if (body?.userId == null) return refused("Some users do not belong to workspace with id " + workspaceId);
+    if (body.userId === undefined) return refused("Some users do not belong to workspace with id " + workspaceId);
     if (!/^[0-9a-f]{24}$/i.test(body.userId)) return refused("state should be: hexString has 24 characters");
     return find(seed.users, body.userId) ? undefined : refused("User doesn't belong to Workspace");
 }
 
 /**
  * Clockify's answer to one request: a refusal with its status, code and message, or the status of the success. `recorded` is
- * the HTTP status of a recorded decision, or null. Undefined leaves the request to the other rules of the twin.
+ * the HTTP status of a recorded decision, or null. `unseen` gives the reason of a 501. Undefined leaves the request to the other
+ * rules of the twin.
  */
 export function entityAnswer({ action, params }, { query, body }, ctx, recorded) {
     const [resource, verb] = action.split(".");
@@ -112,20 +165,28 @@ export function entityAnswer({ action, params }, { query, body }, ctx, recorded)
     const success = { status: verb === "create" ? 201 : 200, source: `spec/evidence/recordings/${kind.recording}#/rows/${kind.successes[verb]}` };
     const absent = refused(`${label} doesn't belong to Workspace`);
     const record = find(seed[table], params[kind.id]);
-    if (table === "groups" && verb === "list" && role === "member" && settings.adminOnlyPages?.includes("TEAM")) return { ...denied, source: teamPageRow };
+    // Only the list of tags is recorded with a repeated parameter (directory-tags.json row 33).
+    const repeat = unseenRepeat(query, action === "tags.list" ? ["excluded-ids"] : []);
+    if (repeat) return repeat;
+    if (table === "groups" && verb === "list" && role === "member") {
+        if (!Array.isArray(settings.adminOnlyPages)) return unseen("The setting adminOnlyPages decides whether a member lists the user groups.", "settings.adminOnlyPages");
+        if (settings.adminOnlyPages.includes("TEAM")) return { ...denied, source: teamPageRow };
+    }
     if (verb === "list") return listRefusal(kind, query, seed) ?? success;
     if (verb === "get") {
         if (!record) return absent;
-        const all = table !== "clients" || mayCreate(kind, ctx);
-        if (all === undefined) return undefined;
-        return all || seesClient(record, seed, userId) ? success : hidden;
+        const all = readsAll(kind, ctx), seen = seesClient(record, all, seed, userId);
+        return seen === undefined ? unseen(...unseenClient(all, ctx)) : seen ? success : hidden;
     }
+    const writes = verb !== "delete" && verb !== "removeMember";
+    if (writes && !plain(body)) return undefined;
+    const wrongType = writes && unseenType(body, kind.types);
+    if (wrongType) return wrongType;
     if (verb.endsWith("Member") || verb.endsWith("Members")) return memberRefusal(verb, params, body, ctx, record) ?? success;
-    if (verb !== "delete") {
-        if (!plain(body)) return undefined;
+    if (writes) {
         const limit = inputLimitRefusal(action, body);
         if (limit) return refused(limit.message, limit.code, limit.status);
-        if (typeof body.name !== "string" || !body.name.trim()) return refused(`${label} name is required`);
+        if (!body.name?.trim()) return refused(`${label} name is required`);
         if (table === "groups" && body.name.trim().length > 100) return refused("User group name cannot be longer than 100");
     }
     const allowed = verb === "create" ? mayCreate(kind, ctx) ?? (recorded === null ? undefined : recorded < 400) : administers(role);
@@ -133,9 +194,14 @@ export function entityAnswer({ action, params }, { query, body }, ctx, recorded)
     if (!allowed) return denied;
     if (verb !== "create" && !record) return absent;
     if (verb === "delete") return table === "clients" && record.archived !== true ? refused("Cannot delete an active client") : success;
-    // A create ignores a currency, and an update must name one of the workspace.
-    if (table === "clients" && verb === "update" && body.currencyId != null && !find(workspace.currencies, body.currencyId)) {
-        return refused("CURRENCY doesn't belong to Workspace");
+    if (table === "clients" && body.currencyId != null) {
+        // An update must name a currency of the workspace. A create ignores an unknown one (directory-client-links.json row 6).
+        const currency = find(workspace.currencies, body.currencyId);
+        if (!workspace.currencies) return unseen("The twin needs the currencies of the workspace to answer a write with a currency.", "body.currencyId");
+        if (verb === "update" && !currency) return refused("CURRENCY doesn't belong to Workspace");
+        if (verb === "create" && currency && !currency.isDefault) {
+            return unseen("No recording creates a client with a currency of the workspace that is not the default one.", "body.currencyId");
+        }
     }
     const name = body.name.trim();
     // A group is refused its own name too.
@@ -146,15 +212,22 @@ export function entityAnswer({ action, params }, { query, body }, ctx, recorded)
 const order = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 
 /** The rows a list request asks for. A name filter finds a part of the name in any letter case; the sort ignores the case too. */
-function listed(rows, { table }, query) {
+function listed(rows, { table, filters }, query) {
     if (rows.some(row => typeof row.name !== "string" || row.name === "redacted")) {
         if (first(query.name)) return outside("The twin filters on name only when each seeded record holds it as text that is not redacted.", "seed." + table);
     }
     const skipped = new Set([query["excluded-ids"] ?? []].flat().flatMap(ids => ids.split(",")));
     const archived = truth(first(query.archived)), strict = truth(first(query["strict-name-search"]));
     const name = first(query.name), needle = name?.toLowerCase();
-    const matches = row => (archived === undefined || row.archived === archived) && !skipped.has(row.id) &&
-        (needle === undefined || (strict ? row.name === name : row.name.toLowerCase().includes(needle)));
+    const drops = {
+        archived: row => archived !== undefined && row.archived !== archived,
+        "strict-name-search": row => strict === true && needle !== undefined && row.name !== name,
+        "excluded-ids": row => skipped.has(row.id),
+    };
+    rows = rows.filter(row => needle === undefined || row.name.toLowerCase().includes(needle));
+    const undecided = Object.keys(drops).find(key => !filters.includes(key) && rows.some(drops[key]));
+    if (undecided) return outside(`No recording shows whether this list uses ${undecided}, and here the parameter decides the answer.`, "query." + undecided);
+    const matches = row => !filters.some(key => drops[key](row));
     const key = first(query["sort-column"])?.toUpperCase() === "ID" ? row => row.id : row => String(row.name).toLowerCase();
     const sign = first(query["sort-order"])?.toUpperCase() === "DESCENDING" ? -1 : 1;
     return rows.filter(matches).sort((a, b) => sign * order(key(a), key(b)));
@@ -165,15 +238,21 @@ export function entityRequest({ verb, params, body, query, page }, resource, ctx
     const { state, view, workspace, workspaceId, userId, hooks, nextId, role, scope } = ctx;
     const kind = kinds[resource], { table } = kind;
     const clients = table === "clients";
-    const all = !clients || mayCreate(kind, { role, settings: workspace.workspaceSettings, scope }) !== false;
-    const shown = row => clients ? clientView(row, all, role, workspace) : row;
+    const settings = workspace.workspaceSettings;
+    const all = readsAll(kind, { role, settings, scope });
+    const managed = row => row?.teamManagers?.length ? outside("No recording shows a user group that has team managers.", "seed.groups") : row;
+    const shown = row => clients ? clientView(row, all, { role, workspace, settings }) : managed(row);
     const id = params[kind.id];
     if (verb === "list") {
         let rows = view.read(table);
-        if (!all) rows = rows.filter(row => seesClient(row, state, userId));
         const project = table === "groups" && find(state.projects, first(query["project-id"]));
         if (project) rows = rows.filter(row => project.memberships?.some(member => member.userId === row.id));
         rows = listed(rows, kind, query);
+        if (clients && rows) {
+            const seen = rows.map(row => seesClient(row, all, state, userId));
+            if (seen.includes(undefined)) return outside(...unseenClient(all, { role, settings }));
+            rows = rows.filter((_, at) => seen[at]);
+        }
         rows &&= page(rows, false, { page: Math.max(1, Number(first(query.page) ?? 1)), "page-size": first(query["page-size"]) })?.map(shown);
         return rows?.every(Boolean) ? rows : undefined;
     }
@@ -182,11 +261,11 @@ export function entityRequest({ verb, params, body, query, page }, resource, ctx
         return row ? shown(row) : ctx.notVisible;
     }
     const current = find(state[table], id);
+    if (current && !managed(current)) return undefined;
     const relink = (name, holds, change) => {
         for (const row of state[name].filter(holds)) view.write(name, row.id, { ...row, ...change(row) });
     };
     if (verb === "delete") {
-        if (current.teamManagers?.length) return outside("No recording deletes a group that has team managers.", "seed.groups");
         const holder = table === "groups" && ["policies", "holidays", "sharedReports", "tasks"].find(name => state[name].some(row =>
             [row.userGroupIds, row.userGroups?.ids, row.visibleToUserGroups].some(ids => Array.isArray(ids) && ids.includes(id))));
         if (holder) return outside("No recording deletes a group that a record in " + holder + " names.", "seed." + holder);
@@ -231,16 +310,22 @@ export function entityRequest({ verb, params, body, query, page }, resource, ctx
         Object.assign(record, { email: body.email ?? null, address: body.address ?? null, note: body.note ?? null,
             ccEmails: current ? body.ccEmails ?? null : null }, currency && { currencyId: currency });
     }
+    const [cascade, done] = ["archive-projects", "mark-tasks-as-done"].map(key => clients && truth(query[key]) === true);
+    const projects = cascade || done ? state.projects.filter(row => row.clientId === record.id).map(row => row.id) : [];
+    // Recorded only for a client that the same update archives (directory-clients.json row 85).
+    if (projects.length && !(cascade && record.archived)) {
+        return outside("A client's projects are recorded to follow an update only with archive-projects=true and archived true.",
+            cascade ? "body.archived" : "query.mark-tasks-as-done");
+    }
     return () => {
         record.id ??= nextId();
         view.write(table, record.id, record);
-        if (clients && truth(first(query["archive-projects"])) && record.archived) {
-            const projects = state.projects.filter(row => row.clientId === record.id).map(row => row.id);
+        if (cascade) {
             relink("projects", row => projects.includes(row.id), () => ({ archived: true }));
-            if (truth(first(query["mark-tasks-as-done"]))) relink("tasks", row => projects.includes(row.projectId), () => ({ status: "DONE" }));
+            if (done) relink("tasks", row => projects.includes(row.projectId), () => ({ status: "DONE" }));
         }
         if (table === "tags" && !current) hooks.newTag(record);
         // A create answers with the currency code, as a read does. An update answers without it.
-        return current ? record : clients ? clientView(record, all, "owner", workspace) : record;
+        return current ? record : clients ? clientView(record, true, { role: "owner", workspace }) : record;
     };
 }
