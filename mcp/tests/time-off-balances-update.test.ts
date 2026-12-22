@@ -140,7 +140,7 @@ describe("clockify_time_off_balances_update", () => {
         expect(calls.balanceUpdates).toEqual([]);
     });
 
-    it("resolves policy and users in preview, then sends one exact flat replacement request", async () => {
+    it("resolves policy and users in preview, then sends one exact flat request", async () => {
         const calls = captured();
         const client = await connect(context(calls));
         const args = {
@@ -227,6 +227,25 @@ describe("clockify_time_off_balances_update", () => {
         expect((calls.balanceUpdates[0] as Record<string, unknown>).amount).toBeUndefined();
     });
 
+    // Recorded: a balance of 3 was 10 after `value: 7` (effects-m-gap2b.json rows 7 and 12).
+    it("says that the value is added to each balance", async () => {
+        const client = await connect(context(captured()));
+
+        const { tools } = await client.listTools();
+        const tool = tools.find(({ name }) => name === "clockify_time_off_balances_update");
+        const value = (tool?.inputSchema.properties as Record<string, { description?: string }>).value;
+        expect(tool?.description).toMatch(/^Add `value` to the balance of each selected user/);
+        expect(value?.description).toMatch(/^Amount to add to each balance/);
+
+        const preview = await client.callTool({
+            name: "clockify_time_off_balances_update",
+            arguments: { policyId: POLICY_ID, userIds: [ALICE], value: 7, note: "more leave", dry_run: true },
+        });
+        expect(envelope(preview).data).toMatchObject({
+            preview: { effect: "Adds 7 to the current balance of each user; it does not set the balance to 7." },
+        });
+    });
+
     it("preserves multi-user order and requires at least one user", async () => {
         const calls = captured();
         const client = await connect(context(calls));
@@ -237,7 +256,7 @@ describe("clockify_time_off_balances_update", () => {
                 policyId: POLICY_ID,
                 userIds: [BOB, ALICE],
                 value: 3,
-                note: "ordered replacement",
+                note: "ordered users",
                 dry_run: true,
             },
         });

@@ -1,8 +1,9 @@
-// Who a request with an add-on token acts as. Every expected answer comes from the two recordings of
-// scripts/live/addon-user-token-probe.mjs, not from the twin.
+// Who a request with an add-on token acts as, and when a token works. Every expected answer comes from the two recordings of
+// scripts/live/addon-user-token-probe.mjs and from addon-installation-token.json, not from the twin.
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import life from "../../spec/evidence/recordings/addon-installation-token.json" with { type: "json" };
 import expenseRecording from "../../spec/evidence/recordings/addon-user-tokens-expenses.json" with { type: "json" };
 import recording from "../../spec/evidence/recordings/addon-user-tokens.json" with { type: "json" };
 import scopeMap from "../../spec/surface/addon-scopes.json" with { type: "json" };
@@ -315,11 +316,63 @@ test("a user token gets no guessed answer for a missing scope or for an operatio
     }
     for (const role of ["owner", "member"]) {
         assert.equal((await all.call(await all.page({ role }), list + "/" + absentId)).status, 501, role);
-        const reply = await none.call(await none.page({ role }), root(none.local) + "/invoices");
+        const reply = await none.call(await none.page({ role }), root(none.local) + "/user-groups");
         assert.equal(reply.status, 501, role);
-        assert.match(reply.data.reason, /INVOICE_READ/);
+        assert.match(reply.data.reason, /GROUP_READ/);
     }
     assert.equal((await none.call(none.local.authToken, root(none.local) + "/invoices")).status, 401);
+});
+
+test("a read without its scope gets the recorded answer for the installation token and for the user tokens of the owner and a member", async () => {
+    const reads = life.scopes.filter(({ method, path }) => method === "GET" && path !== "/workspaces/{workspaceId}");
+    const { local, page, call } = twin({ manifest: { key: "example.tokens", scopes: ["WORKSPACE_READ"], components: [{ path: "/page" }] } });
+    const tokens = { installation: local.authToken, owner: await page({ role: "owner" }), member: await page({ role: "member" }) };
+    assert.equal(reads.length, 27);
+    for (const { token, path, status, code, message } of reads) {
+        const reply = await call(tokens[token], path.replace("{workspaceId}", local.workspaceId));
+        assert.deepEqual(reply, { status, data: { code, message: message.replace("<id>", local.addonId) } }, token + " " + path);
+    }
+    const other = await call(await page({ role: "admin" }), root(local) + "/tags");
+    assert.deepEqual([other.status, other.data.parameter], [501, "header.X-Addon-Token"]);
+});
+
+test("the installation token works from the answer to INSTALLED until the add-on is switched off or removed, as recorded", async () => {
+    let token, inside;
+    const { local, call } = twin({ manifest: { key: "example.tokens", scopes: ["WORKSPACE_READ"] }, async handler(request) {
+        token = (await request.json()).authToken ?? token;
+        inside = await read();
+        return new Response(null, { status: 204 });
+    } });
+    const read = async () => {
+        const { status, data } = await call(token, root(local));
+        return { status, ...(status === 401 && { code: data.code, message: data.message }) };
+    };
+    for (const { event, newStatus, calls } of life.lifecycle) {
+        await local.sendLifecycle(event, event === "SETTINGS_UPDATED" ? { settings: [] } : { status: newStatus });
+        const after = await read();
+        for (const { when, afterMs: _afterMs, ...expected } of calls) assert.deepEqual(when === "before the answer" ? inside : after, expected, `${event} ${newStatus ?? ""} ${when}`);
+    }
+});
+
+test("a token has no guessed answer after an INSTALLED that the add-on refused, and a user token has none while the add-on is inactive", async () => {
+    const seen = [];
+    const { local, call, exchange } = twin({ manifest: { key: "example.tokens", scopes: ["WORKSPACE_READ"], components: [{ path: "/page" }] }, handler(request) {
+        seen.push(new URL(request.url).searchParams.get("auth_token"));
+        return new Response(null, { status: 500 });
+    } });
+    const refused = async token => {
+        const { status, data } = await call(token, root(local));
+        return [status, data.parameter];
+    };
+    await local.sendComponent("/page", { role: "owner" });
+    const [user] = seen, unknown = [501, "header.X-Addon-Token"];
+    await local.sendLifecycle("STATUS_CHANGED", { status: "INACTIVE" });
+    assert.deepEqual(await refused(user), unknown);
+    assert.equal((await answered(await exchange(auth(local.authToken), local.userId))).data.code, 4017);
+    await local.sendLifecycle("STATUS_CHANGED", { status: "ACTIVE" });
+    assert.equal((await call(user, root(local))).status, 200);
+    await local.sendLifecycle("INSTALLED");
+    assert.deepEqual([await refused(user), await refused(local.authToken)], [unknown, unknown]);
 });
 
 test("the exchange answers only a recorded kind of malformed ID", async () => {

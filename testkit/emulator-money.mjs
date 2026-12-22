@@ -8,16 +8,21 @@ export const refusal = (message, status = 400, code = 501) => ({ status, code, m
 export const denied = refusal("Access Denied", 403);
 export const absent = value => value === undefined || value === null;
 
+/** The time entries that `invoiced: false` took off an invoice. The line keeps their IDs (live-invoice-entry-writes.json row 31). */
+const released = Symbol("released");
 /** The invoice with a line that holds this time entry or expense: an import puts its ID there. */
 export const heldByInvoice = ({ invoices = [] }, id) =>
-    invoices.find(row => row.items?.some(line => line.timeEntryIds?.includes(id) || line.expenseIds?.includes(id)));
-/** The time entries that `invoiced: false` took off an invoice. The line keeps their IDs: no recording reads it after that. */
-const released = Symbol("released");
-export const releaseEntry = (invoice, id) => { invoice[released] = new Set(invoice[released]).add(id); };
+    invoices.find(row => !row[released]?.has(id) && row.items?.some(line => line.timeEntryIds?.includes(id) || line.expenseIds?.includes(id)));
+/** The invoice does not hold the entry any more, and another import takes the entry again (row 33). */
+export function releaseEntry(invoice, id) {
+    invoice[released] = new Set(invoice[released]).add(id);
+    invoice.containsImportedTimes = false;
+}
+export const takeEntry = (invoice, id) => invoice[released]?.delete(id);
 /** What a time report says about the invoice of an entry, or undefined for an entry that is not invoiced (live-invoiced.json). */
 export function invoicing(entry, state) {
     const invoice = heldByInvoice(state, entry.id);
-    return invoice && !invoice[released]?.has(entry.id) ? { invoiceId: invoice.id, invoiceNumber: invoice.number, manuallyInvoiced: false } :
+    return invoice ? { invoiceId: invoice.id, invoiceNumber: invoice.number, manuallyInvoiced: false } :
         entry.invoiced ? { manuallyInvoiced: true } : undefined;
 }
 
@@ -92,8 +97,8 @@ export function first(...checks) {
 export const required = (value, message) => () => absent(value) || value === "" ? refusal(message) : undefined;
 export const dated = (value, field, optional = false) => () => {
     if ((optional && absent(value)) || moment(value) !== undefined) return;
-    return absent(value) || /^(\d{4}-\d\d-\d\d)?$/.test(value) ? invalidDate(field, optional) :
-        outside("A date is recorded only as a day, which Clockify refuses, and as an instant with seconds and Z or an offset.", "body." + field);
+    return absent(value) || /^(\d{4}-\d\d-\d\d|\D*)$/.test(value) ? invalidDate(field, optional) :
+        outside("A date is recorded only as an instant with seconds and Z or an offset, and as a day or a text without digits, which Clockify refuses.", "body." + field);
 };
 
 /** The page check of the lists: an empty page size is refused, and page 0 is page 1. */

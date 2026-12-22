@@ -215,11 +215,23 @@ describe("clockify_time_off_policies_create — flat body + scope", () => {
         const client = await connect(policiesContext(captured));
         await callGuarded(client, {
             name: "clockify_time_off_policies_create",
-            arguments: { name: "Sick", userIds: ["u1"], userGroupIds: ["g1"] },
+            arguments: { name: "Sick", timeUnit: "HOURS", userIds: ["u1"], userGroupIds: ["g1"] },
         });
         const create = captured.create as Record<string, unknown>;
         expect((create.users as { status: string }).status).toBe("ACTIVE");
         expect((create.userGroups as { status: string }).status).toBe("ACTIVE");
+    });
+
+    it("asks for the time unit, which Clockify requires", async () => {
+        const captured: Record<string, unknown> = {};
+        const client = await connect(policiesContext(captured));
+        const res = await client.callTool({
+            name: "clockify_time_off_policies_create",
+            arguments: { name: "Sick", userIds: ["u1"], dry_run: true },
+        });
+        expect(res.isError).toBe(true);
+        expect(JSON.stringify(res)).toContain("timeUnit");
+        expect(captured.create).toBeUndefined();
     });
 });
 

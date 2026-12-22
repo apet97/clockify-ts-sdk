@@ -1,6 +1,7 @@
 // Holidays: what Clockify answers to the two lists, a create, an update and a delete.
 // Measured in spec/evidence/recordings/omissions-holiday-<role>.json, effects-w-e1.json, effects-w-e2.json, repeats-holidays.json,
 // input-limits-more.json, live-holiday-parts.json and reads-effect-e*-admin.json. Clockify checks the body first, then the role, then the record.
+import { entriesOfHoliday } from "./emulator-automatic-entries.mjs";
 import { administers } from "./emulator-controls.mjs";
 import { assigned, day, denied, inCalendar, limitOrRole, nameTaken, objectId, onlyQuery, refusal, success, unless } from "./emulator-people-rules.mjs";
 import { localDate } from "./emulator-report-entries.mjs";
@@ -146,19 +147,23 @@ function write(verb, { params, body }, ctx) {
         occursAnnually: annually, everyoneIncludingNew: everyone, automaticTimeEntryCreation: enabled,
         projectId: enabled ? entry.defaultEntities?.projectId ?? null : null, taskId: enabled ? entry.defaultEntities?.taskId ?? null : null,
     };
-    return unless([
+    const answer = unless([
         refused, noId && noHolidayId, !create && !noId && !current && refusal(404),
         noDates && (create ? refusal(400, 501, "Please make sure that 'startDate' is in the following format: YYYY-MM-DD%n Example: 2025-12-03") : serverError),
         incompletePart && (create ? refusal(400, 501, "Must provide defaultEntities") : serverError),
         !everyone && !userIds.length && !userGroupIds.length && refusal(400, 501, "At least one user or user group must be assigned"),
         nameTaken(state.holidays, body.name, current) && refusal(400, 501, `Holiday with name '${body.name}' already exists`),
-    ], "body", success(200, written(verb, role), () => {
+    ], "body", true);
+    if (answer !== true) return answer;
+    const writeEntries = entriesOfHoliday(record, create, ctx);
+    return writeEntries && success(200, written(verb, role), () => {
         const row = create ? { ...record, id: nextId() } : Object.assign(current, record);
         colors.set(row, body.color ?? null);
         view.write("holidays", row.id, row);
+        writeEntries(row.id);
         // Rows 7 to 11 and 76: the reply shows a yearly holiday in the current year. The list keeps its dates.
         return annually ? { ...row, datePeriod: datesIn(yearOf(localDate(now, "UTC")), row.datePeriod) } : row;
-    }));
+    });
 }
 
 function remove({ params: { holidayId: id } }, { state, view, role }) {

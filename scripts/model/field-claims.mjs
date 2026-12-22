@@ -4,8 +4,9 @@ import { observe,support,outcomeId,recording } from "./outcomes.mjs";
 
 // A null is positive evidence. Neither universal is observable from one
 // example. Require a nonempty applicable scan, including at least one
-// retained positive member under the current projection.
-export function fieldClaims(item,corpus) {
+// retained positive member under the current projection. sibling is the scan
+// of the same field of the same documented record that found a null.
+export function fieldClaims(item,corpus,sibling) {
     const {operation,field,parents,present,absent,incomplete,retained,nulls,projectedNulls}=item;
     const counts={parents,present,absent,incomplete,retained,nulls,projectedNulls};
     const scan={kind:"scan",operation,field};
@@ -27,6 +28,10 @@ export function fieldClaims(item,corpus) {
     if(nulls) {
         nullable={...base("nullable"),label:"observed",statement:field+" can be null.",
             value:{field,nullable:"yes"},evidence:[recording(item.nullable.first),scan]};
+    } else if(sibling) {
+        nullable={...base("nullable"),label:"unknown",statement:"Whether "+field+" can be null is unresolved: "+sibling.operation+
+            " returned null in "+sibling.field+", the same field of the same documented record.",
+            wanted:"Repeat the state in which "+sibling.operation+" returned null, and inspect this reply."};
     } else if(qualified && !projectedNulls && !item.mayHideNull) {
         nullable=infer(base("nullable"),{field,nullable:"no"},field+" was non-null wherever a value was retained.");
     } else {

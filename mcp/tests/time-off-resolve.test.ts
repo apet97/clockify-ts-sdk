@@ -101,7 +101,7 @@ describe("time-off policies resolve NAME -> id", () => {
         const client = await connect(timeOffContext(captured));
         const res = await callGuarded(client, {
             name: "clockify_time_off_policies_create",
-            arguments: { name: "Sick", userIds: ["Alice"], userGroupIds: ["Engineering"] },
+            arguments: { name: "Sick", timeUnit: "DAYS", userIds: ["Alice"], userGroupIds: ["Engineering"] },
         });
         expect(res.isError).toBeFalsy();
         const create = captured.create as {
@@ -117,7 +117,7 @@ describe("time-off policies resolve NAME -> id", () => {
         const client = await connect(timeOffContext(captured));
         const res = await callGuarded(client, {
             name: "clockify_time_off_policies_create",
-            arguments: { name: "Sick", userIds: ["Sam"] },
+            arguments: { name: "Sick", timeUnit: "DAYS", userIds: ["Sam"] },
         });
         expect(res.isError).toBeFalsy();
         const env = envelope(res);

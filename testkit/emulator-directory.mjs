@@ -6,6 +6,7 @@ import { changes } from "./emulator-changes.mjs";
 import { administers, holdsRole, managesProject, managesWork } from "./emulator-controls.mjs";
 import { workingTime, workweek } from "./emulator-member-profiles.mjs";
 import { firstPage } from "./emulator-money.mjs";
+import { workspaceMembers } from "./emulator-people-rules.mjs";
 import { find, instant, outside, refused, text, unaccepted } from "./emulator-values.mjs";
 import { personSettings } from "./entry-shapes.mjs";
 
@@ -19,19 +20,22 @@ const whole = "a whole number from 1";
 const wants = (parameter, form) => outside("The twin answers this request only when " + parameter + " is " + form + ".", parameter);
 const period = (input, at) => wants(at + (instant(input.start) ? ".end" : ".start"), "an instant");
 
-/** A person as each read shows one: the caller, a row of a list, a team manager (live-roles.json, rows 0 to 28). */
+/**
+ * A person as each read shows one: the caller, a row of a list, a team manager (live-roles.json, rows 0 to 28). The first day of the week is the
+ * one of the person's settings. The day of the member profile is only in the caller's own read (weekStartOf, live-addon-week-starts.json rows 0 to 4).
+ */
 export function personView({ id, email, name, profilePicture = "", activeWorkspace, defaultWorkspace, settings, status, customFields = [] }, workspaceId) {
     return { id, email, name, memberships: [], profilePicture, activeWorkspace: activeWorkspace ?? workspaceId,
         defaultWorkspace: defaultWorkspace ?? workspaceId, settings: { ...personSettings("UTC"), ...settings }, status, customFields };
 }
 
 /** The workspace in the list of the caller's workspaces: every role reads it without the rates of its members (live-roles.json, rows 4 to 7). */
-export const listedWorkspace = workspace => ({ ...workspace,
-    memberships: (workspace.memberships ?? []).map(row => ({ ...row, hourlyRate: null, costRate: null })) });
+export const listedWorkspace = (workspace, state) => ({ ...workspace,
+    memberships: workspaceMembers({ workspace, state }).map(row => ({ ...row, hourlyRate: null, costRate: null })) });
 
 /**
  * The roles of a person as a list shows them (live-roles.json, rows 8 to 15). An administrator's role names the workspace.
- * No recording lists a project manager with its projects: that form follows the one of a team manager.
+ * No recording lists a project manager with its projects: that form follows the one of a team manager, and the reply has the label "inferred".
  */
 export function rolesView({ roles }, { state, workspaceId }) {
     return roles.map(({ role, entities = [] }) => role === "TEAM_MANAGER" || role === "PROJECT_MANAGER" ?
@@ -90,12 +94,16 @@ function totalsTime(userId, { state, workspace }) {
         refused("The totals of a person without an own working time are recorded only in a workspace that works 8 hours from Monday to Friday.", "settings.workCapacity");
 }
 
-/** The hours of one person on each assigned day of a period, as the two capacity reads answer them. */
+/**
+ * The hours of one person on each assigned day of a period, as the two capacity reads answer them. Clockify gives the days in another order
+ * from call to call (live-schedule-days.json rows 32 and 33), so the first day is the last one here: code that takes the first one for the
+ * earliest fails as it does there.
+ */
 function capacity(user, hours, ctx) {
     const { workspaceId, state } = ctx, userStatus = membershipStatus(user, workspaceId), time = totalsTime(user.id, ctx);
     return typeof time === "string" ? undefined : { userId: user.id, workspaceId, userName: user.name ?? "", userImage: user.profilePicture ?? "", userStatus,
         capacityPerDay: hours.length || find(state.memberProfiles, user.id)?.workCapacity ? time.seconds : null, workingDays: userStatus === "ACTIVE" ? time.days : null,
-        totalHoursPerDay: hours.map(({ date, total }) => ({ date: date + "T00:00:00Z", totalHours: total })) };
+        totalHoursPerDay: [...hours.slice(1), ...hours.slice(0, 1)].map(({ date, total }) => ({ date: date + "T00:00:00Z", totalHours: total })) };
 }
 
 /** One project's schedule: first each date of an assignment, then the dates between them. */

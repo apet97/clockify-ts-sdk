@@ -1120,6 +1120,51 @@ async function otherRoles(run) {
     }
 }
 
+/** The unit of a policy: an update that leaves it out, or sends null, the other one or an unknown one, for a policy in hours and one in days; and a creation with a unit that is none. */
+async function policyWrites(run) {
+    const { call, claim, name, users } = run, policy = policyMaker(run), at = "/time-off/policies";
+    const body = (label, more) => ({ name: name(label), allowHalfDay: false, allowNegativeBalance: true, approve: { requiresApproval: true, specificMembers: false, teamManagers: false, userIds: [] }, ...scope(users.member, users.owner), ...more });
+    for (const [unit, other] of [["HOURS", "DAYS"], ["DAYS", "HOURS"]]) {
+        const { id } = await policy(unit, { timeUnit: unit }), label = unit.toLowerCase();
+        for (const [form, more] of Object.entries({ missing: {}, null: { timeUnit: null }, other: { timeUnit: other }, same: { timeUnit: unit }, unknown: { timeUnit: "ZZ" } })) {
+            await call("owner", [label, form].join("."), "PUT", at + "/" + id, { body: body(label + "-" + form, more) });
+            await call("owner", [label, form, "after"].join("."), "GET", at + "/" + id);
+        }
+    }
+    await call("owner", "list", "GET", at, { query: PAGE });
+    for (const [form, timeUnit] of [["null", null], ["empty", ""], ["small-letters", "hours"], ["unknown", "ZZ"]]) {
+        const { data } = await call("owner", "create." + form, "POST", at, { body: body("create-" + form, { timeUnit }) });
+        if (data?.id) claim("policy", data.id, data.name);
+    }
+}
+
+/**
+ * Which forms of `periodStart` and `period` a submission takes. The member's weeks have no record, so Clockify refuses a form that it can
+ * read too: "No time or expenses in this period." If a form makes a request all the same, it is withdrawn at once and the topic ends.
+ */
+async function submissionForms(run) {
+    const { quiet, users, roster } = run, monday = "2017-03-06T00:00:00Z";
+    let reply;
+    const { post, update, list } = submissions({ ...run, call: async (...request) => (reply = await run.call(...request)) });
+    noNotices(roster);
+    // A form without a start could mean the current week, so that one has to be empty too.
+    for (const [from, days] of [["2017-02-01", 70], [nowPlus(-10 * 24 * HOURS * 1000).slice(0, 10), 20]]) await emptyRange(quiet, from, days, [users.member]);
+    const refused = async (label, tail, body) => {
+        const id = await post("member", label, tail, body);
+        if (reply.status >= 300) return true;
+        if (id) await update("member", "withdraw", id, { state: "WITHDRAWN_SUBMISSION" });
+        await list("owner", "after-withdrawal", { ...PAGE, status: "PENDING" });
+        return false;
+    };
+    const starts = [monday, "2017-03-06T00:00:00.000Z", "2017-03-06T00:00:00+01:00", "2017-03-05T23:30:00-03:00", "2017-03-08T12:00:00.000Z", "2017-03-06T00:00:00", "2017-02-30T00:00:00Z", "2017-03-06", "zz", "", null, undefined];
+    for (const tail of ["", "/TIMESHEET", "/EXPENSE"]) {
+        const type = tail.slice(1) || "no-type", named = (field, value) => [type, field, value === "" ? "empty" : String(value)].join(".");
+        for (const periodStart of starts) if (!(await refused(named("start", periodStart), tail, { periodStart, period: "WEEKLY" }))) return;
+        for (const period of ["weekly", "ZZ", "MONTHLY", "SEMI_MONTHLY", "", null, undefined]) if (!(await refused(named("period", period), tail, { periodStart: monday, period }))) return;
+        if (!(await refused(type + ".no-fields", tail, {}))) return;
+    }
+}
+
 /** When Clockify makes the automatic entry of time off that begins later today. It has to start a few minutes before a full hour. */
 async function automaticNow(run) {
     const { call, make, claim, quiet, until, name, users, roster } = run, policy = policyMaker(run), hour = HOURS * 1000, next = Math.ceil(Date.now() / hour) * hour, at = (hours) => iso(next + hours * hour), today = at(0).slice(0, 10);
@@ -1405,7 +1450,9 @@ export const topics = {
     "running-in-request": { description: "A running timer of the member in the week that is submitted: the submission with only the timer, with an ended entry beside it, and the pending requests while it runs, after its stop and after a new submission; then a timer that starts while the request waits.", run: runningInRequest },
     "day-off-writes": { description: "Entries that Clockify made for a day off or a holiday: copies, a list by ID, the invoiced mark and bulk deletions; what a team manager may change in their own; and an entry whose request names one of these types.", run: dayOffWrites },
     "other-roles": { description: "Whole replies for each role: a submission and a resubmission of the own week, the detailed report, the managers and the changed tags as the administrator, and time off that a named team manager or member decides.", run: otherRoles },
-    "automatic-now": { description: "When Clockify makes the automatic entry of time off for today: for hours that have passed, that have begun and that begin at the next full hour, and for a whole day that begins at that hour. The run started a few minutes before 09:00 UTC, when the working day of the admin begins.", run: automaticNow },
+    "submission-forms": { description: "The forms of periodStart and period in a submission by the member, for a week without records: with each type and without one.", run: submissionForms },
+    "policy-writes": { description: "The unit of a time-off policy in an update and in a creation: missing, null, the other one, an unknown one.", run: policyWrites },
+    "automatic-now": { description: "When Clockify makes the automatic entry of time off for today: for hours that have passed, that have begun and that begin at the next full hour, and for a whole day of a person whose working day has begun. The run started a few minutes before that hour.", run: automaticNow },
     "moved-records": { description: "Pending requests of the member: the last record is deleted, more records come after the submission and it is submitted again, and entries move from one week to another.", run: movedRecords },
     "resubmitted-expenses": { description: "The approval columns of two expenses and two entries in the reports, when the second ones came after the submission and the week is submitted again for the time only, then for the expenses.", run: resubmittedExpenses },
     "balance-changes": { description: "What a new value does to a balance: above and below zero, for a person without and with an assignment, in a policy that allows a negative balance, in one that does not, and in one with a limit.", run: balanceChanges },

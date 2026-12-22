@@ -24,10 +24,10 @@ const grants = { owner: ["WORKSPACE_OWN", "WORKSPACE_ADMIN"], admin: ["WORKSPACE
     "team_manager+project_manager": ["TEAM_MANAGER", "PROJECT_MANAGER"] };
 
 /** A twin whose caller has this role. `settings` changes the workspace, `seed` replaces tables. */
-function twin({ role = "owner", settings = {}, ...seed } = {}) {
+function twin({ role = "owner", settings = {}, decisions = "recorded", ...seed } = {}) {
     const people = [{ id: self, name: "Caller", email: "caller@example.invalid", status: "ACTIVE", settings: clock, roles: grants[role].map((name) => ({ role: name, entities: [] })) },
         { id: other, name: "Other", email: "other@example.invalid", status: "ACTIVE", settings: clock, roles: role === "owner" ? [] : grants.owner.map((name) => ({ role: name })) }];
-    return createClockifyEmulator({ role, userId: self, rateLimit: false, settings: { ...local.settings, ...settings }, seed: {
+    return createClockifyEmulator({ role, userId: self, decisions, rateLimit: false, settings: { ...local.settings, ...settings }, seed: {
         users: people, projects: [{ id: project, name: "Billing", public: true, clientId: null }], expenseCategories: [{ id: category, name: "Travel" }], ...seed } });
 }
 const filters = { detailed: { detailedFilter: { page: 1, pageSize: 50 } }, summary: { summaryFilter: { groups: ["PROJECT"] } },
@@ -81,8 +81,8 @@ test("every answer about a report cites a recorded row of the same operation wit
     for (const answer of ["attendance 403", "attendance 200", "expenses/detailed 200", "list 200", "create 200", "create 403", "view 200", "update 200", "delete 204", "delete 403"]) assert.ok(seen.has(answer), answer);
 });
 
-const locked = [[{ isLocked: true }, /is locked;/], ...[{ approvalRequestId: hex(5) }, { approvalStatus: "APPROVED" }, { approved: true }].map((state) => [state, /needs the approval request/])];
-const settled = [...[{ locked: true }, { invoiced: true }, { invoiceId: hex(5) }].map((state) => [state, /is locked or invoiced;/]), [{ approvalRequestId: hex(5) }, /needs the approval request/]];
+const locked = [[{ isLocked: true }, /is locked, and the lock date/], ...[{ approvalRequestId: hex(5) }, { approvalStatus: "APPROVED" }, { approved: true }].map((state) => [state, /needs the approval request/])];
+const settled = [[{ locked: true }, /is locked, and the lock date/], ...[{ invoiced: true }, { invoiceId: hex(5) }].map((state) => [state, /is marked as invoiced;/]), [{ approvalRequestId: hex(5) }, /needs the approval request/]];
 const only = (ids, contains = "CONTAINS") => ({ ids, contains, status: "ALL" });
 /** What no recording shows: the seed, the kind of report, the change of the request, and the reason. */
 const unanswered = [
@@ -108,7 +108,7 @@ const unanswered = [
     [{ entries: [entry({ hourlyRate: null })] }, "weekly", { amountShown: "HIDE_AMOUNT" }, /needs an integer hourlyRate/],
     [{ entries: [entry({ costRate: null })] }, "weekly", { amountShown: "COST" }, /needs an integer costRate/],
     [{ entries: [entry({ costRate: null })] }, "detailed", { amountShown: "EARNED" }, /hourlyRate and costRate/],
-    [{ role: "member", settings: { onlyAdminsSeeAllTimeEntries: true }, expenses: [expense()] }, "expenses/detailed", {}, /only admins see all time entries/],
+    [{ role: "project_manager", settings: { onlyAdminsSeeAllTimeEntries: true }, expenses: [expense()] }, "expenses/detailed", {}, /only admins see all time entries/],
     [{ timeOffRequests: [hoursOff("2026-12-01T22:00:00Z", "2026-12-02T06:00:00Z")] }, "attendance", {}, /hours off over midnight, or on a day without work/],
     [{ timeOffRequests: [hoursOff("2026-12-05T08:00:00Z", "2026-12-05T10:00:00Z")] }, "attendance", {}, /hours off over midnight, or on a day without work/],
     [{ timeOffRequests: [absence({ timeUnit: "DAYS", timeOffPeriod: { period: { start: "2026-12-01T08:00:00Z", end: "2026-12-01T17:00:00Z" } } })] }, "attendance", {}, /runs from 00:00:00 to 23:59:59/],
@@ -120,9 +120,24 @@ const unanswered = [
     [{ holidays: [holiday({ occursAnnually: true, datePeriod: { startDate: "2025-12-01", endDate: "2025-12-01" } })] }, "attendance", {}, /yearly holiday/],
     [{ holidays: [holiday({ datePeriod: undefined })] }, "attendance", {}, /Holiday 0{23}8 needs a datePeriod/],
     [{ entries: [entry({ type: "TIME_OFF" })] }, "attendance", {}, /type TIME_OFF is recorded in attendance on a day with approved time off/],
-    [{ settings: { overtimeCalculationPeriod: "WEEKLY" } }, "attendance", {}, /overtime counted by day/],
+    [{ settings: { overtimeCalculationPeriod: "WEEKLY" } }, "attendance", {}, /overtime counted by the week/],
     ...[{ attendanceFilter: { groups: ["USER"] } }, { users: only([other]) }, { userGroups: only([hex(7)]) }].map((changes) => [{ role: "project_manager" }, "attendance", changes, /project manager's attendance/]),
 ];
+// live-settings-lock.json rows 219 to 222: only the start of a record counts, also for a record that the seed calls locked.
+test("a record that starts before the lock date is locked in the detailed report and in the expense report", async () => {
+    const settings = { lockTimeEntries: "2026-12-02T00:00:00Z" }, at = (start, end) => ({ timeInterval: { start, end, duration: "PT1H", timeZone: "UTC" } });
+    const caller = twin({ settings, entries: [entry({ id: hex(61), isLocked: true, ...at("2026-12-01T23:30:00Z", "2026-12-02T00:30:00Z") }), entry({ id: hex(62), ...at("2026-12-02T00:00:00Z", "2026-12-02T01:00:00Z") })],
+        expenses: [expense({ id: hex(63), date: "2026-12-01T00:00:00Z", locked: true }), expense({ id: hex(64), date: "2026-12-02T00:00:00Z" })] });
+    const rows = (reply, key) => Object.fromEntries((reply.body[key] ?? assert.fail(reply.body.message)).map((row) => [row._id, row.isLocked]));
+    assert.deepEqual(rows(await ask(caller, "detailed", {}), "timeentries"), { [hex(61)]: true, [hex(62)]: false });
+    assert.deepEqual(rows(await ask(caller, "expenses/detailed", {}), "expenses"), { [hex(63)]: true, [hex(64)]: false });
+    for (const [kind, seed] of [["detailed", { entries: [entry()] }], ["expenses/detailed", { expenses: [expense()] }]]) {
+        const { status, body } = await ask(twin({ settings: { automaticLock: { changeDay: "MONDAY" } }, ...seed }), kind, {});
+        assert.equal(status, 501);
+        assert.match(body.message, /locks records automatically, and its settings hold no lock date/);
+    }
+});
+
 test("a report that no recording covers answers 501 and names what is missing", async () => {
     for (const [seed, kind, changes, reason] of unanswered) {
         const label = kind + " " + JSON.stringify([changes, seed]), { status, body } = await ask(twin(seed), kind, changes);
@@ -222,6 +237,15 @@ test("an entry that starts exactly on a bound is in the report", async () => {
     }
 });
 
+test("a saved filter starts its week on Monday beside a member profile with another day, and an author with another day in the settings gets no answer", async () => {
+    const saved = { name: "Saved", type: "SUMMARY", isPublic: true, filter: { ...week, ...filters.summary } };
+    const author = twin({ memberProfiles: [{ id: self, weekStart: "WEDNESDAY" }] }), { status, body } = await share(author, "", saved);
+    assert.deepEqual([status, body.filter?.weekStart, body.filter?.timeZone], [200, "MONDAY", clock.timeZone]);
+    author.state.users.find(({ id }) => id === self).settings = { ...clock, weekStart: "WEDNESDAY" };
+    const second = await share(author, "", { ...saved, name: "Second" });
+    assert.deepEqual([second.status, /another first day of the week than MONDAY/.test(second.body.message)], [501, true]);
+});
+
 test("the link of a detailed shared report gives the recorded rows and pages", async () => {
     const { response } = recording("reads-uncalled-member")[5], { timeentries: shown, totals: [total] } = response, sum = (part) => shown.reduce((all, row) => all + part(row), 0);
     const zones = new Map([[0, "UTC"], [3600, "Europe/Belgrade"]]), idOf = (index) => hex(0xf00000 - index), records = (rows) => [...new Map(rows.map((row) => [row.id, row])).values()];
@@ -273,11 +297,21 @@ test("a shared report that no recording covers is not saved, listed or opened", 
         await missing(share(owner, "", { ...saved, type, filter: { ...week, ...filter, dateRangeStart: "garbage" } }), /dateRangeStart is not an instant/);
     }
     assert.deepEqual(owner.state.sharedReports, []);
-    const open = (caller) => send(caller, "GET", "/shared-reports/" + kept.id + "?exportType=JSON");
-    await missing(open(twin({ sharedReports: [{ ...kept, isPublic: false, userId: other }] })), /private shared report of another user/);
+    // A twin that asks the model saves no part of a filter that it would leave out later.
+    for (const decisions of ["recorded", "model"]) for (const [filter, reason] of [[{ ...saved.filter, billable: true }, /stores billable/],
+        [{ ...saved.filter, projects: { ids: [project] } }, /stores projects without/], [{ ...filters.summary, dateRangeStart: week.dateRangeStart }, /one bound|shows this filter/]]) {
+        const caller = twin({ decisions });
+        await missing(share(caller, "", { ...saved, filter }), reason);
+        assert.deepEqual(caller.state.sharedReports, []);
+    }
+    const open = (caller, query = "?exportType=JSON") => send(caller, "GET", "/shared-reports/" + kept.id + query), closed = { ...kept, isPublic: false, userId: other };
+    await missing(open(twin({ sharedReports: [{ ...closed, visibleToUserGroups: [hex(9)] }] })), /names a user group/);
     await missing(open(twin({ sharedReports: [{ ...kept, userId: other }] })), /reports of an administrator/);
-    // The recorded project managers list a workspace without reports of others, and open none.
-    await missing(open(twin({ role: "project_manager", sharedReports: [{ ...kept, userId: other }] })), /project manager who opens/);
+    const own = twin({ sharedReports: [{ ...kept, userId: self }] });
+    for (const [query, reason] of [["?exportType=PDF", /only as JSON/], ["?dateRangeStart=" + week.dateRangeStart, /one bound/], ["?sortColumn=USER", /order of a DETAILED report/]]) await missing(open(own, query), reason);
+    // The recorded project managers list a workspace without reports of others, and open public ones (reads-uncalled-project-manager.json rows 6 and 7).
+    assert.equal((await open(twin({ role: "project_manager", sharedReports: [{ ...kept, userId: other }] }))).status, 200);
+    await missing(open(twin({ role: "project_manager", sharedReports: [closed] })), /project manager who opens a private/);
     await missing(share(twin({ role: "project_manager", sharedReports: [{ ...kept, userId: other }] })), /project manager's list/);
     await missing(share(twin({ role: "project_manager" }), "", undefined, "?sharedReportsFilter=ALL_ADMIN"), /project manager's list/);
     assert.equal((await share(twin({ role: "project_manager", sharedReports: [{ ...kept, isPublic: false, userId: self }] }))).body.count, 1);

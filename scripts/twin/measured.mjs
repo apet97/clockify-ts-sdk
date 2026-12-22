@@ -29,7 +29,7 @@ import { activeMembership } from "../../testkit/entry-shapes.mjs";
 import { splitOf } from "./split.mjs";
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
 import { grants } from "./replay.mjs";
-import { sentBody } from "./sent-body.mjs";
+import { sentBody, sentForm } from "./sent-body.mjs";
 
 const root = new URL("../../", import.meta.url);
 const read = path => JSON.parse(readFileSync(new URL(path, root), "utf8"));
@@ -120,19 +120,8 @@ function requestFor(row, known) {
     const body = row.request && Object.hasOwn(row.request, "body") ? translate(row.request.body, known) : undefined;
     const init = { method: row.method };
     if (body !== undefined) {
-        // Clockify's expense create and update take multipart/form-data (the API's own content type for them), so the
-        // recorded form fields are sent as a form, as replay.mjs does for the elevation recordings.
-        if (["createExpense", "updateExpense"].includes(operationOf(row)) && body && typeof body === "object") {
-            const form = new FormData();
-            for (const [key, value] of Object.entries(body)) {
-                // A whole-reply recording keeps the file as { name, type, base64 }, an older one only its name.
-                if (key === "file" && value?.base64 !== undefined) form.append(key, new Blob([Buffer.from(value.base64, "base64")], { type: value.type }), value.name);
-                else if (key === "file") form.append(key, new Blob(["receipt"], { type: "image/png" }), String(value));
-                else form.append(key, String(value));
-            }
-            if (!form.has("notes")) form.append("notes", "Withheld note");
-            init.body = form;
-        } else {
+        if (["createExpense", "updateExpense"].includes(operationOf(row)) && body && typeof body === "object") init.body = sentForm(body, "Withheld note");
+        else {
             init.body = JSON.stringify(body);
             init.headers = { "Content-Type": "application/json" };
         }
@@ -167,9 +156,15 @@ function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
         }
         if (!table || !record || !Array.isArray(twin.state[table])) return;
         const local = { ...translate(structuredClone(record), known), id: fresh("5eed"), workspaceId };
-        // The create of a balance assignment answers without its ID. A person has one for a policy, so a later read shows the ID of that one.
-        const made = table === "balanceAssignments" && twin.state[table].find(item => item.userId === local.userId && item.policyId === local.policyId);
-        if (made) return keep(made.id, "created");
+        // Some records come without an answer that shows their ID, so a later read shows the ID of the one that the twin made: a person has one balance
+        // assignment for a policy, and one entry that Clockify made for a day off or a holiday from the same start.
+        const bound = new Set(known.values()), made = {
+            balanceAssignments: item => item.userId === local.userId && item.policyId === local.policyId,
+            entries: item => ["TIME_OFF", "HOLIDAY"].includes(local.type) && item.type === local.type && item.userId === local.userId &&
+                item.timeInterval.start === local.timeInterval.start && !bound.has(item.id),
+        }[table];
+        const own = made && twin.state[table].find(made);
+        if (own) return keep(own.id, "created");
         twin.state[table].push(local);
         keep(local.id, "seeded");
     };
@@ -221,6 +216,8 @@ export async function replaySession(file, run, messages, accept) {
         now: run.recordedAt ?? "2026-12-20T12:00:00Z",
         ...(settingsOf(context) && { settings: settingsOf(context) }) };
     const twin = createClockifyEmulator(options);
+    // The twin starts with a time-off request of its own. No recorded workspace has it, and each list of requests would show it.
+    twin.state.timeOffRequests.length = 0;
     const known = new Map([[workspaceId, workspaceId]]);
     const seen = new Map(), absent = new Set(), origin = new Map();
     let counter = 0;
@@ -290,18 +287,37 @@ export async function replaySession(file, run, messages, accept) {
                 status = "throws";
                 body = { message: String(error.message) };
             }
+            // The rows after a list of managers know whom the team manager manages. The list itself is compared without it.
+            const person = known.get(/\/users\/([0-9a-f]{24})\/managers$/.exec(row.request?.path ?? "")?.[1]);
+            if (person && Array.isArray(row.response) && row.response.some(({ id }) => id === callers.get("team_manager"))) {
+                const { entities } = twin.state.users.find(({ id }) => id === known.get(callers.get("team_manager"))).roles.find((binding) => binding.role === "TEAM_MANAGER");
+                if (!entities.some(({ id }) => id === person)) entities.push({ id: person, name: "", source: null });
+                actors.delete("team_manager"); // A caller holds a copy of its roles.
+            }
             // Bind a record the recording created to the one the twin created. A write can answer with several records in one order, such as
             // a series of assignments. A search creates none, so the place in its list says nothing.
             const answer = Array.isArray(row.response) && row.response.length === 1 ? row.response[0] : row.response;
             const [made, recorded] = [body, row.response].map(reply => Array.isArray(reply) ? reply : [reply]);
             const writes = row.method === "POST" ? made.length === 1 || !searches.has(operationOf(row)) : row.method !== "GET" && Array.isArray(row.response);
-            if (row.status < 300 && status < 300 && made.length === recorded.length && row.method !== "GET") {
+            // The creation of a payment answers with its invoice, so only the list shows the payment's ID.
+            const payments = row.method === "GET" && /\/payments$/.test(row.path);
+            if (row.status < 300 && status < 300 && made.length === recorded.length && (row.method !== "GET" || payments)) {
                 for (const [i, item] of recorded.entries()) {
                     // An update of an expense can bring a new receipt.
-                    for (const key of writes ? ["id", "fileId"] : ["fileId"]) {
+                    for (const key of writes || payments ? ["id", "fileId"] : ["fileId"]) {
                         if (typeof made[i]?.[key] === "string" && typeof item?.[key] === "string" && !known.has(item[key])) known.set(item[key], made[i][key]);
                     }
                 }
+            }
+            // The company and the item types of the invoice settings are the workspace's own: only a read of the settings shows them.
+            if (row.method === "GET" && status === 200 && /\/invoices\/settings$/.test(row.path)) {
+                for (const [key, id] of Object.entries(row.response?.defaults ?? {})) if (objectId.test(id) && !known.has(id)) known.set(id, body.defaults[key]);
+            }
+            // A profile shows the custom fields that the workspace has for its people.
+            for (const { customField } of row.method === "GET" && row.status === 200 && row.response?.userCustomFieldValues || []) {
+                if (!customField || known.has(customField.id)) continue;
+                known.set(customField.id, fresh("5eed"));
+                twin.state.customFields.push({ ...customField, id: known.get(customField.id), workspaceId });
             }
             // Only now, after the row ran, does its answer become something later rows may be seeded from.
             if (row.status < 300) for (const record of shownRecords(row.response)) seen.set(record.id, record);

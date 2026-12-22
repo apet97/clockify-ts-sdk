@@ -35,6 +35,10 @@ export function outside(reason, parameter, closest) {
 /** The same for a rule that returns its answer: the reason of the 501, and the parameter that decides. */
 export const unseen = (reason, parameter) => ({ why: { reason, parameter } });
 
+/** Clockify's text for a word that is none of the known ones. `empty` says whether the field "can" or "can't" be empty. */
+export const notInSet = (field, values, empty) => `You entered invalid value for field: [${field}]. This field ${empty} be empty and can be null. ` +
+    `Make sure that every value representing: [${field}] must be from the following set: ${values.join(", ")}.`;
+
 /**
  * What Clockify answers to an ID that is not 24 hexadecimal digits, or undefined for one that is, in small or capital letters.
  * It names the wrong length first, then the first letter that is no digit (live-small-refusals.json rows 29, 37, 45, 53, 61, 69

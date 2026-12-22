@@ -1,9 +1,9 @@
 import { isDeepStrictEqual } from "node:util";
-import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility } from "./emulator-admission.mjs";
+import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility, untoldRefusal } from "./emulator-admission.mjs";
 import { administrationDecision } from "./emulator-administration.mjs";
 import { inApprovedWeek, keepSubmissions } from "./emulator-approval-records.mjs";
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
-import { entryAdmission, entryRefusal, storedEntry } from "./emulator-entry-rules.mjs";
+import { entryAdmission, entryRefusal, missingField, storedEntry } from "./emulator-entry-rules.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
 import { fieldAnswer } from "./emulator-fields.mjs";
 import { entityAnswer, seesProject } from "./emulator-entities.mjs";
@@ -19,10 +19,10 @@ import { modelDecision, settledDecision, stateFacts } from "./emulator-outcomes.
 import { answersPeople, peopleAnswer, timeOffIsOff } from "./emulator-people.mjs";
 import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
-import { assigneeRefusal, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
+import { assigneeRefusal, estimateRefusal, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
 import { administers, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
-import { explained, find, malformedId, nameTaken, weekStartOf } from "./emulator-values.mjs";
+import { explained, find, malformedId, nameTaken, notInSet, unseen, weekStartOf } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
@@ -49,8 +49,9 @@ const modelMessage = (status, action, role, facts) => status === 404 ? "Not foun
 // A role refusal (HTTP 403) with body code 501 reads "Access Denied" in 4,450 of the 4,451 rows with an unredacted message
 // across every file in spec/evidence/recordings/ and spec/evidence/samples/; the other one is clears-project-manager.json's
 // "Action not allowed. Enable rates in your workspace settings.", a settings refusal. With body code 403 it reads as the
-// shared-report and report refusals do. The body code still comes from the model or the measured decision.
-const deniedText = { 501: "Access Denied", 403: "You don't have a permission for that action" };
+// shared-report and report refusals do, and with 1003 as each of the 17 rows with a text (live-settings-lock.json). The body code still
+// comes from the model or the measured decision.
+const deniedText = { 501: "Access Denied", 403: "You don't have a permission for that action", 1003: "Can't edit locked time entry." };
 const notVisible = Symbol("not visible yet");
 const maxBodyBytes = 1_048_576;
 const maxRequests = 10_000;
@@ -103,22 +104,50 @@ const moduleOff = {
     // Row 762 of the same file. Row 761 stores the hourly rate.
     "projects.updateUserCostRate": s => s.isCostRateActive === false,
 };
+const memberRates = new Set(["projects.updateUserHourlyRate", "projects.updateUserCostRate"]);
 const lockedRoles = new Set(["member", "team_manager", "project_manager"]);
 const futureSince = "You entered invalid value for field : [since]. Values that represent [since] can be null and can't be empty and " +
     "can't be in future. Please make sure that the [since] date is not greater than 9999-12-31 and not less than 0001-01-01. " +
     "Ensure that the [since] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z.";
-const lockedEntry = { status: 403, code: 1003, message: "Can't edit locked time entry." };
+const lockedEntry = { status: 403, code: 1003, message: deniedText[1003] };
+
+/** The writes that a lock date refuses, each with its row of live-settings-lock.json for a member and for a team manager. */
+const lockRows = { create: [50, 81], update: [55, 88], startTimer: [61, 94], duplicate: [64, 97], deleteMany: [65, 98], updateForUser: [68, 103], delete: [224, 228] };
+
+/**
+ * The refusal of a write that touches an own entry from before the lock date, or that gives an entry such a start: one of several is enough
+ * (rows 61 and 65), and a move out of the locked time is refused too (row 57). No recording shows a project manager's change of an entry.
+ */
+function lockRefusal({ action, params }, { body, query }, settings, { role, userId, seed }, cutoff) {
+    const [table, verb] = action.split("."), rows = table === "timeEntries" && lockRows[verb];
+    if (!rows || (role === "project_manager" && verb !== "create")) return undefined;
+    const writes = [body].flat().filter(item => item && typeof item === "object"), early = start => Date.parse(start) < cutoff;
+    const ids = [params.timeEntryId ?? query?.["time-entry-ids"] ?? writes.map(item => item.id)].flat();
+    const touched = seed.entries.filter(row => row.userId === userId && (verb === "updateForUser" ?
+        params.userId === userId && row.timeInterval?.end == null : ids.includes(row.id)));
+    const own = verb === "create" || touched.length > 0;
+    if (!own || !(touched.some(row => early(row.timeInterval?.start)) || writes.some(item => early(item.start)))) return undefined;
+    // No recording says which refusal comes first for an entry that also lacks a field that the workspace asks for.
+    const kept = verb.startsWith("delete") ? [] : ["duplicate", "updateForUser"].includes(verb) ? touched : writes;
+    if (kept.some(item => missingField(item, settings))) return undefined;
+    return { ...lockedEntry, source: role === "project_manager" ? "spec/evidence/role-rows/settings-one.json#/rows/37" :
+        "spec/evidence/recordings/live-settings-lock.json#/rows/" + rows[Number(role === "team_manager")] };
+}
 
 /**
  * Refusals a workspace setting decides on its own, as recorded: a module's list read with the module off, a manual
- * create or an end edit under timer-only tracking (403, 4030), and a non-administrator's create, edit or delete of
- * its own entry before a fixed lock date (403, 1003). Anything else is left to the recorded decisions.
+ * create or an end edit under timer-only tracking (403, 4030), and a non-administrator's write to its own entry before
+ * a fixed lock date (403, 1003). Anything else is left to the recorded decisions.
  */
-export function settingRefusal(route, body, settings, { role, userId, workspaceName, seed, now }) {
+export function settingRefusal(route, { body, query }, settings, { role, userId, workspaceName, seed, now }) {
     const action = route?.action;
-    // A user rate whose since lies in the future is refused whatever the settings, as recorded.
-    if (action === "workspaces.updateUserHourlyRate" && body && typeof body.since === "string" && Date.parse(body.since) > now) {
-        return { status: 400, code: 501, message: futureSince };
+    // A user rate whose since lies in the future is refused whatever the settings, as recorded (settings-variation.json row 86,
+    // live-project-writes.json rows 106 and 130).
+    if (typeof body?.since === "string" && Date.parse(body.since) > now) {
+        if (action === "workspaces.updateUserHourlyRate" || (memberRates.has(action) && administers(role))) return { status: 400, code: 501, message: futureSince };
+        if (memberRates.has(action) || /^tasks\.update(Billable|Cost)Rate$/.test(action)) {
+            return unseen("No recording sends this request with a since that lies in the future.", "body.since");
+        }
     }
     if (moduleOff[action]?.(settings)) return { status: 403, code: 501, message: "Access Denied" };
     const manual = body && typeof body === "object" && !Array.isArray(body) && body.end != null;
@@ -131,7 +160,7 @@ export function settingRefusal(route, body, settings, { role, userId, workspaceN
         }
     }
     // Under timer-only tracking nobody copies an own entry, and only an administrator edits own entries in bulk with an end.
-    const untold = row => ({ status: 403, code: 4030, message: "unknown: Clockify's refusal text is not recorded. Manual time tracking is disabled in this workspace.",
+    const untold = row => ({ status: 403, code: 4030, message: untoldRefusal + " Manual time tracking is disabled in this workspace.",
         source: "spec/evidence/cassettes/elevation/capabilities-sweep-targets-timer-mode-20261214070656640.json#/rows/" + row });
     if (settings.timeTrackingMode === "STOPWATCH_ONLY" && route.params.userId === userId) {
         if (action === "timeEntries.duplicate") return untold(821);
@@ -144,13 +173,7 @@ export function settingRefusal(route, body, settings, { role, userId, workspaceN
         return { ...lockedEntry, source: "spec/evidence/cassettes/elevation/capabilities-sweep-locks-" +
             (settings.automaticLock == null ? "fixed-20261215210326909" : "automatic-20261215210538862") + ".json#/rows/97" };
     }
-    if (settings.automaticLock != null) return undefined;
-    if (action === "timeEntries.create" && manual && Date.parse(body.start) < cutoff) return lockedEntry;
-    if (role === "member" && ["timeEntries.update", "timeEntries.delete"].includes(action)) {
-        const entry = seed.entries.find(row => row.id === route.params.timeEntryId);
-        if (entry?.userId === userId && Date.parse(entry.timeInterval?.start) < cutoff) return lockedEntry;
-    }
-    return undefined;
+    return settings.automaticLock == null ? lockRefusal(route, { body, query }, settings, { role, userId, seed }, cutoff) : undefined;
 }
 
 // Measured with each role's API key (spec/evidence/recordings/write-errors*.json): writes on projects,
@@ -171,8 +194,6 @@ const malformed = (id, parameter, text) => {
 };
 // A role that may not write in every project is refused one that it names wrongly: 403 for an ID that names none, 400 for one that is no ID.
 const foreignProject = id => malformed(id, "path.projectId") ?? denied();
-const notInSet = (field, values, empty) => `You entered invalid value for field: [${field}]. This field ${empty} be empty and can be null. ` +
-    `Make sure that every value representing: [${field}] must be from the following set: ${values.join(", ")}.`;
 const taskStates = ["ACTIVE", "DONE", "ALL"], projectColumns = ["ID", "NAME", "CLIENT_NAME", "DURATION", "BUDGET", "PROGRESS"];
 const named = value => typeof value === "string" && value !== "";
 // Templates are refused alike for every role (spec/evidence/recordings/write-errors-*.json rows 76 to 81, repeats-*-misc.json,
@@ -199,8 +220,24 @@ function templateRefusal(verb, body, templates, id, userId) {
 // The other project writes, measured with each role's API key (write-errors-*.json rows 23 to 27 and 37 to 49). A copy checks its body
 // before the role.
 const projectWrites = ["updateEstimate", "setMembers", "updateMemberships", "updateTemplate"];
-function projectRefusal(verb, input, seed, id, elevated) {
+/**
+ * The refusal of a member's rate on a project (live-project-writes.json rows 107 to 118 and 131 to 142). For an unknown project the older
+ * recordings also have 400 "Project doesn't belong to Workspace", and for an unknown person "User doesn't belong to Workspace", at random
+ * (write-errors-repeat-owner.json rows 244 to 253 and 259 to 268).
+ */
+function memberRateRefusal(projectId, userId, { projects, users, groups }, elevated) {
+    const project = find(projects, projectId);
+    if (!elevated) return project ? undefined : Object.assign(foreignProject(projectId), { [measuredFirst]: true });
+    const notFound = text => json(404, { code: 501, message: text + " not found" }, {}, "observed");
+    if (!project) return notFound(`PROJECT with ID '${projectId}'`);
+    if (!Array.isArray(project.memberships) || project.memberships.some(row => row.userId === userId)) return undefined;
+    if (find(users, userId)) return notFound(`User membership on project with ID '${userId}'`);
+    return malformed(userId, "path.userId", null) ?? (find(groups, userId) ?
+        unseen("No recording sets the rate of a user group that is no member of the project.", "path.userId") : refused("User doesn't belong to Project"));
+}
+function projectRefusal(verb, input, seed, { projectId: id, userId }, elevated) {
     const { projects, users, groups } = seed;
+    if (/^updateUser(Hourly|Cost)Rate$/.test(verb)) return memberRateRefusal(id, userId, seed, elevated);
     if (verb !== "createFromTemplate") {
         if (!projectWrites.includes(verb)) return undefined;
         if (!projects.some(row => row.id === id)) {
@@ -211,6 +248,10 @@ function projectRefusal(verb, input, seed, id, elevated) {
         // input-limits.json, project.time-fraction.
         if (elevated && verb === "updateEstimate" && /\.\d+[HM]/.test(input?.timeEstimate?.estimate)) return json(400, { code: 3002,
             message: "JSON parse error: Cannot construct instance of `TimeEstimateRequest`, problem: Text cannot be parsed to a Duration" }, {}, "observed");
+        const estimate = verb === "updateEstimate" && input ? estimateRefusal(input) : undefined;
+        if (estimate && elevated) return estimate.why ? estimate : refused(estimate.message);
+        // An amount below zero is refused before the role. No recording shows whether these faults are too.
+        if (estimate) return Object.assign(unseen("The refusal of these estimates is recorded only for administrators.", "body"), { [measuredFirst]: true });
         // write-errors-admin.json rows 40, 41 and 45.
         const set = verb === "setMembers";
         const members = set ? input?.userIds : verb === "updateMemberships" ? input?.memberships?.map?.(row => row?.userId) : undefined;
@@ -246,7 +287,7 @@ function writeRefusal(route, body, seed, role, { settings, userId }) {
         return refusal && verb === "update" && find(seed.clients, input.clientId)?.archived === true ?
             Object.assign(refusal, { [storedRate]: input.hourlyRate }) : refusal;
     }
-    if (table === "projects") return projectRefusal(verb, input, seed, params.projectId, elevated);
+    if (table === "projects") return projectRefusal(verb, input, seed, params, elevated);
     if (table === "tasks" && verb === "create" && input && named(input.status) && !taskStates.includes(input.status) && elevated) {
         return refused(notInSet("status", taskStates, "can't"));
     }
@@ -878,8 +919,8 @@ export function createClockifyEmulator(options = {}, addon) {
             moneyDecision(route, request, { ...local, role: owner ? "owner" : role, settings, recorded: prediction.http });
         if (money && (prediction.http === null || prediction.http < 400 || money.refusal?.status === prediction.http)) {
             if (money.refusal) {
-                const { status, code, message } = money.refusal, reply = json(status, { code, message }, {}, "observed");
-                return status === prediction.http ? finish(budget.allow() ? reply : quota(), prediction) : rule(reply);
+                const { status, code, message, source } = money.refusal, reply = json(status, { code, message }, {}, "observed");
+                return status === prediction.http ? finish(budget.allow() ? reply : quota(), prediction) : rule(reply, source);
             }
             if (money.why) return finish(unknown(route.action, money.why), prediction);
             prediction = { ...prediction, status: "supported", http: money.status, source: prediction.http === null ? money.source : prediction.source };
@@ -930,7 +971,7 @@ export function createClockifyEmulator(options = {}, addon) {
         if (answer) prediction = { status: "supported", http: answer.status, source: answer.source, entity: prediction.entity };
         const gated = (prediction.http === null || prediction.http < 400) && planReply(bodyRefusal(route.action, method, request.body), prediction);
         if (gated) return gated;
-        const refusedBySetting = !self && settingRefusal(route, request.body, settings,
+        const refusedBySetting = !self && settingRefusal(route, request, settings,
             { role, userId, workspaceName: workspace.name, seed, now: clock.now() });
         if (refusedBySetting) return measured(refusedBySetting);
         // `modeled`: a decision outside the recorded controls. `recorded`: the row that shows it, when a measured rule made it.
@@ -991,7 +1032,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const headers = {};
         let prepared;
         if (route.action === "workspaces.list") {
-            prepared = [listedWorkspace(workspace)];
+            prepared = [listedWorkspace(workspace, state)];
         } else if (self) {
             const user = state.users.find(row => row.id === userId);
             const shown = personView(user, workspaceId), settings = { ...shown.settings, weekStart: weekStartOf(userId, state) };
@@ -1021,7 +1062,8 @@ export function createClockifyEmulator(options = {}, addon) {
             return finish(reply, cited(reply));
         }
         if (status === "restricted") {
-            const message = http === 403 ? deniedText[code] ?? reason : reason;
+            // Only a recorded text goes out as Clockify's (`text`). A model decision, which its header marks, explains itself.
+            const message = prediction.text ?? (http === 403 ? deniedText[code] : undefined) ?? (modeled ? reason : untoldRefusal);
             return finish(json(http, { code, message }, modeled ? { [decisionMarker]: "model" } : {},
                 modeled ? "synthetic" : "observed"), prediction);
         }
@@ -1081,7 +1123,7 @@ export function createClockifyEmulator(options = {}, addon) {
             route.action !== "timeEntries.getMultipleTimeEntries" ? withoutRates(response) : response;
         const result = fault.kind === "disconnect-after-write" || fault.kind === "timeout-after-write" ? Response.error() :
             fault.kind === "after-write" ? failure() : json(http, reply, { ...headers, ...(modeled && !recorded && { [decisionMarker]: "model" }) },
-                (self && !ownSource) || rate || (modeled && !recorded) ? "synthetic" : "observed");
+                (self && !ownSource) || rate || (modeled && !recorded) ? "synthetic" : headers[marker] ?? "observed");
         finish(result, prediction);
         if (write) {
             if (method !== "DELETE") faults.stored(route.action, response, rate?.previous);

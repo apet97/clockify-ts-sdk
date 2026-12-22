@@ -1,10 +1,10 @@
 // The recorded rules of the user, workspace, webhook, scheduling and entity change operations.
 // Clockify checks a request in one order, whatever the operation: first its fields (the same answer for every role),
 // then the role of the caller, then the records that the request names, then the change. Each rule below follows that order.
-import { listedAccounts } from "./emulator-admission.mjs";
+import { joinedKinds, listedAccounts, peopleColumns } from "./emulator-admission.mjs";
 import { administers, managesProject } from "./emulator-controls.mjs";
 import { EMPTY_BODY_REFUSALS } from "./emulator-write-refusals.mjs";
-import { workspaceMember } from "./emulator-people-rules.mjs";
+import { workspaceMember, workspaceMembers } from "./emulator-people-rules.mjs";
 import { find, instant, nameTaken, outside, plain, text, unseen } from "./emulator-values.mjs";
 import { listedHookTypes } from "./emulator-webhooks.mjs";
 
@@ -49,12 +49,18 @@ const recordedForms = forms => ({ body }) => {
 const flag = value => typeof value === "boolean";
 const listOf = values => value => Array.isArray(value) && value.length > 0 && value.every(item => values.includes(item));
 
+const emptyOr = test => value => Array.isArray(value) && value.length === 0 || test(value);
+
 const peopleRoles = ["WORKSPACE_ADMIN", "OWNER", "TEAM_MANAGER", "PROJECT_MANAGER"];
 const peopleForms = recordedForms({
     name: [text, "text"], email: [text, "text"], includeRoles: [flag, "true or false"],
-    roles: [listOf(peopleRoles), "a list of " + peopleRoles.join(", ")],
-    accountStatuses: [listOf(listedAccounts), "a list of " + listedAccounts.join(", ")],
+    roles: [emptyOr(listOf(peopleRoles)), "a list of " + peopleRoles.join(", ")],
+    accountStatuses: [emptyOr(listOf(listedAccounts)), "a list of " + listedAccounts.join(", ")],
+    userGroups: [emptyOr(() => false), "an empty list"], memberships: [value => joinedKinds.includes(value), "one of " + joinedKinds.join(", ")],
+    sortColumn: [value => peopleColumns.includes(value), "one of " + peopleColumns.join(", ")],
+    sortOrder: [value => ["ASCENDING", "DESCENDING"].includes(value), "ASCENDING or DESCENDING"],
 });
+const joinedKind = value => text(value) && !joinedKinds.includes(value) ? invalid(fromSet("memberships", joinedKinds, "can be empty and can be null")) : undefined;
 
 /** The person's binding of one role, as the roster holds it. */
 const roleBinding = (user, role) => user.roles?.find(row => row?.role === role);
@@ -136,11 +142,12 @@ const roleFields = ({ body }) => !plain(body) ? unrecorded : body.role !== undef
 
 const membershipOf = (user, workspaceId) => user.memberships?.find(row => row.membershipType === "WORKSPACE" && row.targetId === workspaceId);
 
-function statusChange({ body, params, seed, role, workspaceId }) {
+function statusChange({ body, params, seed, role, workspace }) {
     const user = find(seed.users, params.userId);
     if (!user) return noUser;
     const administrator = user.roles?.some(row => ["WORKSPACE_ADMIN", "OWNER", "WORKSPACE_OWN"].includes(row?.role));
-    if ((membershipOf(user, workspaceId)?.membershipStatus ?? user.status) === body.status) return invalid(textUnknown);
+    const [row] = workspaceMember(params.userId, { workspace, state: seed });
+    if ((row?.membershipStatus ?? user.status) === body.status) return invalid(textUnknown);
     if (role === "admin") return administrator && body.status === "INACTIVE" ? denied : unrecorded;
     return administrator ? unrecorded : undefined;
 }
@@ -170,6 +177,10 @@ function webhookFields({ body, query }) {
 }
 
 const logStates = new Set(["ALL", "SUCCEEDED", "FAILED"]);
+/** The states of a delivery. No recording shows a filter for ALL of them: emulator-webhooks.mjs answers it with its reason. */
+const deliveryStates = new Set(["ALL", "SUCCEEDED", "RETRYING", "FAILED"]);
+/** A `from` that is no date at all (live-webhooks.json row 53, where `to` is none either). */
+const noLogDate = ({ body }) => text(body?.from) && !/^\d/.test(body.from) ? invalid(dateRefusal("from").replace("can't be null", "can be null")) : undefined;
 /** The tables that hold the records a webhook can watch, by trigger type. */
 const watched = { PROJECT_ID: "projects", USER_ID: "users", TAG_ID: "tags", TASK_ID: "tasks", ASSIGNMENT_ID: "assignments", EXPENSE_ID: "expenses" };
 function triggerSource({ body: { triggerSource: ids, triggerSourceType: type }, seed, workspaceId, entity }) {
@@ -238,10 +249,10 @@ const rules = {
     "users.list": { http: 200, source: "reads-role-member-nulls.json#/rows/5", role: teamPage, fields: ({ query, entity }) => first(
         text(query["page-size"]) && !/^-?\d+$/.test(query["page-size"]) ? refusal(400, "Method parameter 'page-size': Failed to convert value of " +
             `type 'java.lang.String' to required type 'java.lang.Integer'; For input string: "${query["page-size"]}"`, 3000) : undefined,
-        pageSize(query["page-size"], "query.page-size"), memberState(query.status),
+        pageSize(query["page-size"], "query.page-size"), memberState(query.status), joinedKind(query.memberships),
         accountState("account-statuses", text(query["account-statuses"]) && [query["account-statuses"]]), entity ? undefined : unrecorded) },
     "users.filterWorkspaceUsers": { http: 200, source: "reads-role-admin-nulls.json#/rows/44", role: teamPage,
-        fields: ({ body = {} }) => first(pageSize(body.pageSize, "body.pageSize"), memberState(body.status), accountState("accountStatuses", body.accountStatuses),
+        fields: ({ body = {} }) => first(pageSize(body.pageSize, "body.pageSize"), memberState(body.status), joinedKind(body.memberships), accountState("accountStatuses", body.accountStatuses),
             peopleForms({ body })) },
     "users.findUserTeamManagers": { http: 200, source: "reads-role-admin-nulls.json#/rows/35", state: ({ query }) => pageSize(query["page-size"], "query.page-size") },
     "users.giveRole": { http: 201, source: "repeats-fixes3.json#/rows/2", fields: roleFields, state: input => roleRequest(input, "give") },
@@ -270,8 +281,9 @@ const rules = {
     "webhooks.updateToken": { http: 200, source: "reads-writes-admin.json#/rows/27", state: webhook },
     "webhooks.searchLogs": { http: 200, source: "webhook-redelivery.json#/rows/3", state: input => first(pageSize(input.query.size, "query.size"),
         text(input.body?.status) && !logStates.has(input.body.status) ? invalid(fromSet("status", logStates).replace("can't be null", "can be null")) : undefined,
-        webhook(input)) },
-    "webhooks.getWebhookEventStatusesWithLatestLog": { http: 200, source: "reads-role-owner-nulls.json#/rows/43", state: input => first(pageSize(input.query.size, "query.size"), webhook(input)) },
+        noLogDate(input), webhook(input)) },
+    "webhooks.getWebhookEventStatusesWithLatestLog": { http: 200, source: "reads-role-owner-nulls.json#/rows/43", state: input => first(pageSize(input.query.size, "query.size"),
+        text(input.query.statuses) && !deliveryStates.has(input.query.statuses) ? refusal(400, '400 BAD_REQUEST "Validation failure"', 3000) : undefined, webhook(input)) },
     "entityChangesExperimental.listCreated": changes("reads-role-admin-nulls.json#/rows/32"),
     "entityChangesExperimental.listUpdated": changes("reads-role-admin-nulls.json#/rows/33"),
     "entityChangesExperimental.listDeleted": changes("reads-role-admin-nulls.json#/rows/34"),
@@ -347,11 +359,11 @@ export const administrationReads = new Set(["users.findUserTeamManagers", "sched
     "entityChangesExperimental.listCreated", "entityChangesExperimental.listUpdated", "entityChangesExperimental.listDeleted"]);
 
 /** The workspace as a write to a rate or to a member's status answers it. It lists no currencies, unlike a read of the workspace. */
-const workspaceReply = workspace => ({ ...workspace, currencies: [] });
+const workspaceReply = context => ({ ...context.workspace, memberships: workspaceMembers(context), currencies: [] });
 
 /** The state change of a write that a rule above admitted. Undefined for an operation that is not one of these. */
-export function administrationWrite(action, { userId }, body, { state, workspace, workspaceId }) {
-    const user = find(state.users, userId);
+export function administrationWrite(action, { userId }, body, ctx) {
+    const { state, workspace, workspaceId } = ctx, user = find(state.users, userId);
     switch (action) {
         case "users.giveRole": return () => {
             const { role, entityId, sourceType } = body;
@@ -370,11 +382,13 @@ export function administrationWrite(action, { userId }, body, { state, workspace
             return null;
         };
         case "workspaces.updateUserStatus": return () => {
-            const own = membershipOf(user, workspaceId), listed = workspace.memberships?.find(row => row.userId === userId);
+            // The reply still has the old status, and the next read has the new one (row 2 of capabilities-new-actions-target-restore-20261216035229926.json,
+            // and row 0 of the recording in the rule above, one minute later).
+            const reply = workspaceReply(ctx), own = membershipOf(user, workspaceId), listed = workspace.memberships?.find(row => row.userId === userId);
             if (own) own.membershipStatus = body.status;
             else user.status = body.status;
             if (listed) listed.membershipStatus = body.status;
-            return workspaceReply(workspace);
+            return reply;
         };
         case "workspaces.updateBillableRate":
         case "workspaces.updateCostRate":
@@ -393,7 +407,7 @@ export function administrationWrite(action, { userId }, body, { state, workspace
                 const listed = workspace.memberships ??= [];
                 if (userId !== undefined && !listed.some(row => row.userId === userId)) listed.push(workspaceMembership(user, workspaceId));
                 for (const holder of userId === undefined ? [workspace] : workspaceMember(userId, { workspace, state })) holder[field] = { amount: body.amount, currency };
-                return workspaceReply(workspace);
+                return workspaceReply(ctx);
             };
         }
     }

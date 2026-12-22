@@ -17,6 +17,7 @@ const id = (x) => typeof x === "string" && /^0{20}\d{4}$/.test(x);
 const reports = new Set(["reports.summary", "reports.detailed", "reports.weekly"]);
 const drafts = new Set(["invoices.create", "invoices.get", "invoices.update", "invoices.updateStatus",
     "invoices.delete", "invoices.filter", "invoicePayments.list"]);
+const copy = "invoices.duplicate";
 const compactKeys = Object.keys(lockProfile);
 const compact = (settings) => record(settings) && Object.keys(settings).length === compactKeys.length &&
     compactKeys.every(key => Object.hasOwn(settings, key));
@@ -745,10 +746,13 @@ function unshown({ seed, shown, deleted }, { method, status }, params) {
 /**
  * What the twin needs for an answer and no recording has: the numbers of the invoices, and the files of the receipts. A comparison never
  * sees them, because the recorders left both out of the replies. An invoice without a number stays so where another one has its recorded number.
+ * Returns whether the invoices got such numbers: a filtered list, which stands in the order of the numbers, is then compared without its order.
  */
 function addStandIns(state) {
-    if (!state.invoices.some(row => row.number !== undefined)) state.invoices.forEach((row, index) => { row.number = "stand-in-" + (index + 1); });
+    const unnumbered = !state.invoices.some(row => row.number !== undefined);
+    if (unnumbered) state.invoices.forEach((row, index) => { row.number = "stand-in-" + (index + 1); });
     state.receipts = new Map(state.expenses.filter(row => row.fileId).map(row => [row.fileId, { name: "stand-in.png", bytes: new Uint8Array(1) }]));
+    return unnumbered;
 }
 
 async function transport({ model, claims }, action, request, context, workspace, pathParams, unknownTarget) {
@@ -770,7 +774,7 @@ async function transport({ model, claims }, action, request, context, workspace,
     if (action === "invoices.filter" && request.body?.clients &&
         !workspace.createdClients.has(request.body.clients.ids?.[0])) return { reason: "unrecorded-state" };
     const emulator = model.createClockifyEmulator({ ...context, rateLimit: false });
-    addStandIns(emulator.state);
+    const unnumbered = addStandIns(emulator.state);
     if (workspace.currencies && (drafts.has(action) || request.body?.currencyId)) {
         emulator.workspace.currencies.splice(0, Infinity, ...workspace.currencies);
     }
@@ -810,7 +814,7 @@ async function transport({ model, claims }, action, request, context, workspace,
         action === "expenses.get" || action === "memberProfiles.get" || action.startsWith("scheduling.") || drafts.has(action);
     const text = !ok(response.status) || compareBody ? await response.text() : "";
     const body = text ? JSON.parse(text) : null;
-    return { http: response.status, source, modeled, totalTarget, body, code: ok(response.status) ? null : body?.code ?? null,
+    return { http: response.status, source, modeled, totalTarget, unnumbered, body, code: ok(response.status) ? null : body?.code ?? null,
         httpSource: requestLog.httpSource, entryReceiptSource: requestLog.entryReceiptSource,
         lastPage: response.headers.get("Last-Page") };
 }
@@ -832,8 +836,9 @@ function invoiceDifferences(action, trial, row, kept) {
         const items = filtered ? response?.invoices : response;
         if (!Array.isArray(items)) return;
         const predicted = filtered ? kept(trial.body)?.invoices : kept(trial.body);
+        const ordered = list => filtered && trial.unnumbered && Array.isArray(list) ? list.toSorted((a, b) => a.id < b.id ? -1 : 1) : list;
         const differences = [];
-        if (!isDeepStrictEqual(items, predicted)) differences.push(filtered ? "invoices" : "payments");
+        if (!isDeepStrictEqual(ordered(items), ordered(predicted))) differences.push(filtered ? "invoices" : "payments");
         if (filtered && response.total !== trial.body?.total) differences.push("total");
         if (row.lastPage !== undefined && String(row.lastPage) !== trial.lastPage) differences.push("Last-Page");
         return differences;
@@ -841,7 +846,8 @@ function invoiceDifferences(action, trial, row, kept) {
     if (!record(response)) return;
     const keys = ["clientId", "currency", "userId", "status", "amount", "paid", "items",
         "containsImportedTimes", "containsImportedExpenses"];
-    if (action !== "invoices.create") keys.push("id");
+    // A new invoice has an ID that no twin can repeat.
+    if (action !== "invoices.create" && action !== copy) keys.push("id");
     const retained = keys.filter(key => Object.hasOwn(response, key) && response[key] !== "redacted");
     const body = kept(trial.body);
     if (retained.length) return retained.filter(key => !isDeepStrictEqual(response[key], body?.[key]));
@@ -1219,7 +1225,7 @@ export async function* compareRecording({ run, source, historical = false, actio
         const kept = source && !historical ? asRecorded(source, row, run) : data => data;
         if (trial.totalTarget && ok(row.status) && ok(trial.http)) trial.differences = durationDifferences(trial, row);
         else if (ok(row.status) && trial.http && !trial.uncompared) trial.differences = reports.has(action) ?
-            reportDifferences(action, trial, row, kept) : drafts.has(action) ?
+            reportDifferences(action, trial, row, kept) : drafts.has(action) || action === copy ?
                 invoiceDifferences(action, trial, row, kept) : fieldDifferences(action, trial.body, row.response, kept);
         const results = outcomes(action, row, run.rows[index - 1], prediction, trial, permission, historical);
         yield {

@@ -2,7 +2,7 @@ import { administers, rosterAssignment } from "./emulator-controls.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { noTimeEstimate } from "./emulator-project-controls.mjs";
 import { formatDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
-import { find, malformedId, nameTaken, outside, text as filled } from "./emulator-values.mjs";
+import { find, malformedId, nameTaken, notInSet, outside, text as filled, unseen } from "./emulator-values.mjs";
 
 const text = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 export const seconds = duration => {
@@ -41,16 +41,17 @@ export function taskFields(row, ctx, inList = false) {
 }
 
 /**
- * A task as a reply shows it to the caller. Below admin the budget is null, also without one, while onlyAdminsSeeBillableRates is on.
- * Undefined where no recording shows the amounts of the task to this role.
+ * A task as a reply shows it to the caller. Below admin the setting onlyAdminsSeeBillableRates decides: on, the rates and the budget are
+ * null, also without one, and off, they are the administrator's (rows 67, 68 and 78 of live-settings-task-rates.json and
+ * live-settings-rates.json). Undefined for a rate without the setting.
  */
 export function taskReply(row, ctx, inList = false) {
-    const full = taskFields(row, ctx, inList);
-    if (administers(ctx.role)) return full;
-    if (full.hourlyRate || full.costRate) return outside("No recording shows a task with a rate to a role below admin.", "seed.tasks");
-    if (ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates !== false) return { ...full, budgetEstimate: null };
-    return full.budgetEstimate ? outside("With onlyAdminsSeeBillableRates off, no recording shows a task with a budget to a role below admin.",
-        "settings.onlyAdminsSeeBillableRates") : full;
+    const full = taskFields(row, ctx, inList), hides = ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates;
+    if (administers(ctx.role) || hides === false) return full;
+    if (hides === undefined && (full.hourlyRate || full.costRate)) {
+        return outside("The twin shows a task with a rate to a role below admin only when onlyAdminsSeeBillableRates is true or false.", "settings.onlyAdminsSeeBillableRates");
+    }
+    return { ...full, hourlyRate: null, costRate: null, budgetEstimate: null };
 }
 
 /** The tasks of one project as a list shows them, the newest first unless the request sorts them, or undefined as for `taskReply`. */
@@ -93,20 +94,21 @@ function projectField({ id, name, type, status, workspaceDefaultValue, projectDe
     return { customFieldId: id, name, type, value: own?.value ?? workspaceDefaultValue ?? null, status: own?.status ?? status };
 }
 
-/** Whether the twin has no answer for a hydrated project: no recording shows a caller who is no administrator a task's rate or an expense. */
+/** Whether the twin has no answer for a hydrated project: no recording shows a caller who is no administrator an expense. */
 export function hydrationUnseen(rows, { role, workspace }) {
     if (!rows.every(Boolean)) return true;
     if (administers(role)) return false;
     const hides = role === "member" && workspace.workspaceSettings.onlyAdminsSeeProjectStatus !== false;
-    if (!rows.some(row => row.expenses.length || row.tasks.some(task => task.hourlyRate || task.costRate || (hides && task.duration)))) return false;
-    outside("No recording shows this role a hydrated project with expenses, task rates or a hidden task total.", "query.hydrated");
+    if (!rows.some(row => row.expenses.length || (hides && row.tasks.some(task => task.duration)))) return false;
+    outside("No recording shows this role a hydrated project with expenses or a hidden task total.", "query.hydrated");
     return true;
 }
 
 /**
  * One project as a request with hydrated=true shows it (spec/evidence/recordings/probe-project-lists.json, rows 31, 48 and 50,
  * probe-project-records.json, rows 9 to 11 and 33). A read shows the time-entry fields unless it asks for the user fields; a
- * list shows both. A task without a budget shows null here, and 0 in a read of the task. Undefined as for `taskReply`.
+ * list shows both. Only a workspace with task rates shows the budget of the tasks here (live-settings-rates.json row 136), the others null,
+ * also to the owner (live-project-amounts.json rows 51 and 65). Undefined as for `taskReply`.
  */
 export function hydratedProject({ clientName, estimateReset, ...row }, ctx, entityType) {
     const { state, workspace } = ctx;
@@ -116,8 +118,8 @@ export function hydratedProject({ clientName, estimateReset, ...row }, ctx, enti
         workspaceId: expense.workspaceId, userId: expense.userId, date: expense.date, projectId: row.id, taskId: expense.taskId ?? null,
         categoryId: expense.categoryId, notes: expense.notes ?? null, quantity: expense.quantity, billable: expense.billable,
         fileId: expense.fileId ?? null, fileUrl: expense.fileUrl ?? "", total: expense.total, locked: expense.locked ?? false }));
-    const tasks = taskRows(row.id, ctx);
-    return tasks && { ...row, client, tasks: ordered(tasks, "ID").map(task => ({ ...task, budgetEstimate: task.budgetEstimate || null, favorite: false })),
+    const tasks = taskRows(row.id, ctx), budgets = workspace.workspaceSettings?.taskRateEnabled === true;
+    return tasks && { ...row, client, tasks: ordered(tasks, "ID").map(task => ({ ...task, budgetEstimate: budgets ? task.budgetEstimate : null, favorite: false })),
         customFields: state.customFields.filter(field => entityType === undefined || field.entityType === entityType).map(field => projectField(field, row.id)),
         ...(currency && { currency: { id: currency.id, code: currency.code } }), expenses, favorite: false };
 }
@@ -242,27 +244,42 @@ export const projectEstimate = ({ estimate }) => {
     return { estimate: stored, timeEstimate: { ...noTimeEstimate, ...stored } };
 };
 
+const estimateWords = { type: ["AUTO", "MANUAL"], resetOption: ["WEEKLY", "MONTHLY", "YEARLY"] };
+
 /**
- * The two estimates of a project after a write (clears-owner.json rows 54 to 81, reads-effect-e3-admin.json rows 108 to 110).
- * The active one takes the values of the request, an amount without its fraction (input-limits.json row 53). The other one turns
- * inactive with the values it has, and loses its reset unless the active one comes with a reset. An inactive budget in the
- * request makes none on a project without a budget.
+ * Why Clockify refuses the estimates of an administrator's request, `{ message }`, `{ why }` when no recording shows it, or undefined
+ * (live-project-writes.json rows 25 and 35, live-project-details.json rows 17 and 25).
+ */
+export function estimateRefusal({ timeEstimate, budgetEstimate }) {
+    const faults = Object.entries(estimateWords).filter(([field, words]) =>
+        [timeEstimate, budgetEstimate].some(row => row?.[field] != null && !words.includes(row[field]))).map(([field, words]) => notInSet(field, words, "can't"));
+    if (timeEstimate?.active && budgetEstimate?.active) faults.push("Only one type of estimate can be active at a time.");
+    if (faults.length > 1) return unseen("No recording shows which of the two faults of these estimates Clockify names.", "body");
+    return faults.length ? { message: faults[0] } : undefined;
+}
+
+/**
+ * The two estimates of a project after a write (live-project-writes.json rows 15 to 33, live-project-details.json rows 11 to 28,
+ * clears-owner.json rows 54 to 81). The active one takes the values of the request, an amount without its fraction (input-limits.json
+ * row 53). The other one turns inactive and keeps its values, whatever the request says about them, and its reset too. Without an
+ * active one both lose their reset. An inactive budget in the request makes none on a project without a budget.
  */
 export function estimatesAfter(project, body) {
     const held = { timeEstimate: { ...noTimeEstimate, ...project.estimate, ...project.timeEstimate }, budgetEstimate: project.budgetEstimate ?? null };
-    const [on, second] = Object.keys(held).filter(key => body[key]?.active);
-    if (second) return outside("No recorded request has two active estimates.", "body." + second);
-    const { estimate, type, resetOption = null, includeNonBillable = held.timeEstimate.includeNonBillable, includeExpenses = false } = body[on] ?? {};
-    if (on && (type !== "MANUAL" || estimate == null)) return outside("An active estimate is recorded only with an amount and the type MANUAL.", "body." + on);
-    const next = on === "timeEstimate" ? { [on]: { estimate: formatDuration(seconds(estimate)), type, resetOption, active: true, includeNonBillable } } :
-        on ? { [on]: { estimate: Math.trunc(estimate), type, resetOption, active: true, includeExpenses } } : {};
-    for (const [key, old] of Object.entries(held).filter(([name, row]) => name !== on && row)) {
-        const { active, ...given } = body[key] ?? {}, stays = Boolean(resetOption && body[key]);
-        if (Object.entries(given).some(([name, value]) => (value ?? null) !== (old[name] ?? null)) ||
-            (old.resetOption && !stays && (resetOption || given.resetOption))) {
-            return outside("No recording shows whether an inactive estimate takes other values or keeps its reset.", "body." + key);
+    const on = Object.keys(held).find(key => body[key]?.active), next = {};
+    if (on) {
+        const { estimate, type, resetOption = null, includeNonBillable = held.timeEstimate.includeNonBillable, includeExpenses = false } = body[on];
+        if (type === "AUTO" ? Object.keys(body[on]).some(key => !["active", "type"].includes(key)) : type !== "MANUAL" || estimate == null) {
+            return outside("An active estimate is recorded only with the type MANUAL and an amount, or with the type AUTO alone.", "body." + on);
         }
-        next[key] = { ...old, active: false, resetOption: stays ? old.resetOption ?? null : null };
+        next[on] = on === "timeEstimate" ? { estimate: formatDuration(seconds(estimate)), type, resetOption, active: true, includeNonBillable } :
+            { estimate: Math.trunc(estimate ?? 0), type, resetOption, active: true, includeExpenses };
+    }
+    for (const [key, old] of Object.entries(held).filter(([name, row]) => name !== on && row)) {
+        if (on && old.resetOption && !body[key]) {
+            return outside("No recording shows whether an estimate that the request leaves out keeps its reset beside an active one.", "body." + key);
+        }
+        next[key] = { ...old, active: false, resetOption: on ? old.resetOption ?? null : null };
     }
     return next;
 }
