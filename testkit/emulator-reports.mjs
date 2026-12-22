@@ -4,7 +4,7 @@ import { administers, holdsRole } from "./emulator-controls.mjs";
 import { weekdays } from "./emulator-report-rules.mjs";
 import {
     idFilter, localDate, localTime, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval,
-    unrecordedField,
+    ratesShown, unrecordedField,
 } from "./emulator-report-entries.mjs";
 import { plain, refused, text } from "./emulator-values.mjs";
 import { defaultReportPageSize, maxReportPageSize } from "./report-rows.mjs";
@@ -13,6 +13,7 @@ const day = 86_400_000;
 const total = (rows, part) => rows.reduce((sum, row) => sum + part(row), 0);
 const lower = (value) => String(value ?? "").toLowerCase();
 const order = (a, b) => (a > b) - (a < b);
+const wholePage = ({ page, pageSize }) => [page, pageSize].every((value) => Number.isSafeInteger(value) && value > 0);
 const instantOf = (date) => date + "T00:00:00.000Z";
 
 /** Clockify gives a group without a colour of its own one of these. No recording shows how it picks; the twin picks by ID. */
@@ -53,6 +54,7 @@ const detailOrders = {
 };
 const compareKeys = (a, b) => a.reduce((result, value, index) => result || order(value, b[index]), 0);
 
+/** An entry without tags shows the list that it holds: [] in reports.json row 33, null in report-surface-detailed.json. */
 function detailRow(row, request, ctx, shown) {
     const { entry, project, client, task, tags, user, values, rate, cost } = row, { hidden, measures } = request;
     const fields = (type) => ctx.state.customFields.filter((field) => field.entityType === type);
@@ -63,7 +65,7 @@ function detailRow(row, request, ctx, shown) {
     return {
         _id: entry.id, description: entry.description ?? "", userId: entry.userId, timeInterval: rowInterval(row, request.timeZone), billable: row.billable,
         projectId: entry.projectId ?? null, taskId: entry.taskId ?? null, approvalRequestId: null, type: entry.type ?? "REGULAR", isLocked: false,
-        currency: row.currency, ...(tags.length ? { tags: tags.map(({ id, name }) => ({ name, _id: id })) } : { tagIds: null }),
+        currency: row.currency, ...(tags.length ? { tags: tags.map(({ id, name }) => ({ name, _id: id })) } : { tagIds: entry.tagIds ?? null }),
         ...(!hidden && { amount: Math.round(values[measures[0]]), ...(measures[0] !== "PROFIT" && { rate: measures[0] === "COST" ? cost : rate }),
             earnedAmount: values.EARNED, earnedRate: rate, costAmount: values.COST, costRate: cost, profitAmount: values.PROFIT }),
         userName: user.name, userEmail: user.email,
@@ -81,7 +83,7 @@ function detailedReport(body, page, ctx) {
     if (typeof request === "string") return request;
     const { page: number = 1, pageSize = defaultReportPageSize, sortColumn = "DATE", options, auditFilter, ...extra } = body.detailedFilter;
     if (Object.keys(extra).length) return refused("No recording covers this key of detailedFilter.", "body.detailedFilter." + Object.keys(extra)[0]);
-    if (![number, pageSize].every((value) => Number.isSafeInteger(value) && value > 0)) {
+    if (!wholePage({ page: number, pageSize })) {
         return refused("detailedFilter needs a page and pageSize of 1 or more.", "body.detailedFilter");
     }
     if (options != null && !["EXCLUDE", "CALCULATE"].includes(options.totals)) return refused("Recorded options are totals EXCLUDE and CALCULATE.", "body.detailedFilter.options");
@@ -194,7 +196,7 @@ function summaryReport(body, ctx) {
     if (Object.keys(extra).length || !["GROUP", "DURATION", "AMOUNT"].includes(sortColumn)) {
         return refused("summaryFilter is recorded with groups, summaryChartType, and sortColumn GROUP, DURATION or AMOUNT.", "body.summaryFilter");
     }
-    const rows = reportRows(body, request, ctx);
+    const rows = reportRows(body, request, ctx, request.hidden ? [] : ratesShown(request));
     if (typeof rows === "string") return rows;
     if (!rows.length) return { totals: [], donutChart: [], groupTotals: {}, groupOne: [] };
     const counts = [], groupOne = groupLevel(rows, groups, { ...request, sortColumn }, ctx, {}, counts);
@@ -212,13 +214,14 @@ function summaryReport(body, ctx) {
 function weeklyReport(body, ctx) {
     const request = readRequest(body, ctx);
     if (typeof request === "string") return request;
-    const rows = reportRows(body, request, ctx);
-    if (typeof rows === "string") return rows;
     const { timeZone, from, measures, hidden, visible, codes } = request, measure = measures[0];
+    const rows = reportRows(body, request, ctx, visible ? ratesShown(request) : []);
+    if (typeof rows === "string") return rows;
+    const dayOf = new Map(rows.map((row) => [row, localDate(row.start, timeZone)]));
     const first = localDate(from, timeZone), dates = Array.from({ length: 7 }, (_, index) => shift(first, index));
     const label = (list) => visible ? list : list.map((item) => ({ ...item, currency: null, amount: 0 }));
     const cells = (items, { nested = false, totals = false } = {}) => dates.map((date) => {
-        const inDay = items.filter((row) => localDate(row.start, timeZone) === date), amount = total(inDay, (row) => row.values[measure]);
+        const inDay = items.filter((row) => dayOf.get(row) === date), amount = total(inDay, (row) => row.values[measure]);
         if (!inDay.length || !(nested || hidden || amount !== 0)) return { date, duration: 0, amount: 0, ...(totals && { amountByCurrency: [] }) };
         return { date, duration: total(inDay, (row) => row.seconds), amount: visible ? Math.round(amount) : 0,
             amountByCurrency: label(byCurrency(inDay, measure, codes, Math.round)) };
@@ -265,10 +268,12 @@ function expenseRow({ expense, user, project, client, task, category }, currency
 
 /** Expenses of the range with a total for all of them. */
 function expenseReport(body, page, ctx) {
-    const { state, view, role, workspace } = ctx;
+    const { state, view, role, workspace } = ctx, window = { page: body.page ?? 1, pageSize: body.pageSize ?? defaultReportPageSize };
     const unrecorded = unrecordedField(body), range = unrecorded ?? reportRange(body, ctx), codes = reportCurrencies(ctx);
     const reason = [range, codes].find((item) => typeof item === "string");
     if (reason) return reason;
+    if (!wholePage(window)) return refused("An expense report needs a page and pageSize of 1 or more.", "body.page");
+    if (body.billable != null && typeof body.billable !== "boolean") return refused("Recorded expense reports send billable as true or false.", "body.billable");
     if (!administers(role) && workspace.workspaceSettings.onlyAdminsSeeAllTimeEntries === true) {
         return refused("No recording shows the expenses that this role sees when only admins see all time entries.", "settings.onlyAdminsSeeAllTimeEntries");
     }
@@ -284,13 +289,14 @@ function expenseReport(body, page, ctx) {
             category: find(state.expenseCategories, expense.categoryId) };
         const kept = at >= range.from && at <= range.to && people(expense.userId) && inProject(expense.projectId ?? null) && inClient(project?.clientId || null) &&
             inTask(expense.taskId ?? null) && inCategory(expense.categoryId) && lower(expense.notes).includes(note) && (body.withoutNote !== true || !expense.notes) &&
-            (body.billable == null || (expense.billable === true) === body.billable) && body.invoicingState !== "INVOICED" && body.approvalState !== "APPROVED";
+            (body.billable == null || (expense.billable === true) === body.billable);
         if (!kept) continue;
         if (!row.user || !row.category || !Number.isFinite(expense.total)) return refused("Expense " + expense.id + " needs a known user and category, and a total.", "seed.expenses");
         if (expense.locked || expense.invoiced || expense.invoiceId || expense.approvalRequestId) {
             return refused("Expense " + expense.id + " is locked, invoiced or in an approval; no recording shows its row.", "seed.expenses");
         }
-        rows.push(row);
+        // Only now: the recordings of these filters hold no such expense, so they show an empty report only.
+        if (body.invoicingState !== "INVOICED" && body.approvalState !== "APPROVED") rows.push(row);
     }
     const key = expenseOrders[body.sortColumn ?? "DATE"];
     if (!key) return refused("Recorded expense reports sort by ID, PROJECT, USER, CATEGORY, DATE or AMOUNT.", "body.sortColumn");
@@ -300,7 +306,7 @@ function expenseReport(body, page, ctx) {
     // Clockify also gives the parts of each currency's internal ID, which the twin's workspace does not have.
     return { totals: rows.length ? { _id: currency, expensesCount: rows.length, totalAmount: all, totalAmountBillable: billable, numOfCurrencies: codes.length,
         totalAmountByCurrency: [{ currency, amount: all }], totalAmountBillableByCurrency: [{ currency, amount: billable }], workspaceCurrencies: codes.map((code) => ({ code })) } : {},
-    expenses: page(rows, false, { page: body.page ?? 1, pageSize: body.pageSize ?? defaultReportPageSize }, Infinity).map((row) => expenseRow(row, currency, ctx)),
+    expenses: page(rows, false, window, Infinity).map((row) => expenseRow(row, currency, ctx)),
     reportName: null, exportFields, customFields: [] };
 }
 
@@ -389,6 +395,8 @@ const timeFilters = ["projects", "clients", "tasks", "tags", "billable", "descri
 
 function attendanceReport(body, page, ctx) {
     const { view, state, role, workspace } = ctx, settings = workspace.workspaceSettings, filter = body.attendanceFilter;
+    const window = { page: filter.page ?? 1, pageSize: filter.pageSize ?? defaultReportPageSize };
+    if (!wholePage(window)) return refused("attendanceFilter needs a page and pageSize of 1 or more.", "body.attendanceFilter");
     const named = timeFilters.find((name) => body[name] != null), zone = profile(ctx).timeZone;
     if (named) return refused("No recording filters an attendance report by " + named + ".", "body." + named);
     if (!text(zone)) return refused("An attendance report counts days in the time zone of the caller, and the seeded caller has none.", "seed.users");
@@ -396,7 +404,10 @@ function attendanceReport(body, page, ctx) {
     const people = attendees(ctx), chosen = peopleFilter(body, ctx), kept = attendanceFilter(filter), unrecorded = unrecordedField(body);
     const invalid = [unrecorded, people, chosen, kept].find((item) => typeof item === "string");
     if (invalid) return invalid;
-    // The other roles always get their own days, whatever groups they ask for: report-surface-people.json.
+    // A project manager's own days are recorded for a request without groups or people: the row that answeredReport cites.
+    const extra = role === "project_manager" && (filter.groups?.length ? "attendanceFilter.groups" : ["users", "userGroups"].find((name) => body[name] != null));
+    if (extra) return refused("No recording shows a project manager's attendance report with " + extra + ".", "body." + extra);
+    // A member always gets his own days, whatever groups he asks for: report-surface-people.json.
     const oversees = administers(role) || holdsRole(role, "team_manager"), asked = oversees && filter.groups?.length ? filter.groups : undefined;
     const groups = asked ?? (oversees ? undefined : ["USER", "DATE"]), { sortColumn = "USER", hasTimeOff } = filter;
     if (groups && (new Set(groups).size !== groups.length || !groups.every((name) => ["USER", "DATE"].includes(name)))) {
@@ -429,7 +440,6 @@ function attendanceReport(body, page, ctx) {
             if (kept(row)) rows.push(row);
         }
     }
-    const window = { page: filter.page ?? 1, pageSize: filter.pageSize ?? defaultReportPageSize };
     if (!rows.length) return { totals: {}, ...(oversees && !asked ? { entities: page([], false, window, Infinity) } : { groupOne: page([], false, window, Infinity) }) };
     if (groups) {
         const list = attendanceGroups(rows, groups);

@@ -319,7 +319,7 @@ test("an add-on token with REPORTS_READ reads a detailed report computed from th
     assert.equal(result.headers.get("Last-Page"), "true");
     const { totals: [total], timeentries } = await result.json();
     const { own, other } = local.fixtures.entries;
-    assert.deepEqual(timeentries.map((row) => [row._id, row.timeInterval.duration, row.tagIds]), [[other.id, 3600, null], [own.id, 3600, null]]);
+    assert.deepEqual(timeentries.map((row) => [row._id, row.timeInterval.duration, row.tagIds]), [[other.id, 3600, []], [own.id, 3600, []]]);
     assert.deepEqual([total.totalTime, total.entriesCount, total.amounts], [7200, 2, []]);
 });
 

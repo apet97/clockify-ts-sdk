@@ -16,7 +16,7 @@ import { categoryFacts } from "./emulator-categories.mjs";
 import { invoiceFacts } from "./emulator-invoices.mjs";
 import { expenseFacts } from "./emulator-expenses.mjs";
 import { measuredRefusal } from "./emulator-measured-refusals.generated.mjs";
-import { reportKind, reportRefusal } from "./emulator-report-rules.mjs";
+import { answeredReport, reportKind, reportRefusal } from "./emulator-report-rules.mjs";
 import { sharedReportRefusal } from "./emulator-shared-reports.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
 import { enabledWebhook, modeledWebhookInput } from "./emulator-webhooks.mjs";
@@ -931,18 +931,20 @@ function recordedReply(role, source, recordedBy = "owner") {
 
 /**
  * A report is decided by its request: the measured checks of emulator-report-rules.mjs, then 200. The evidence of a 200
- * is the role's own row in the role matrix, and that of a refusal the first row with the same status and code.
+ * is a recorded 200 of the same report for the same role, and that of a refusal the first row with the same status and code.
  */
 function reportDecision(action, body, { role, plan, settings }) {
     const gate = predictClockifyResponse(action, { plan });
     if (gate.evidence === "documented" && gate.status === "restricted") return gate;
-    const refusal = reportRefusal(reportKind(action), body, { role, settings });
+    const kind = reportKind(action), [refusal, why] = explained(() => reportRefusal(kind, body, { role, settings }));
+    if (refusal === null) return unexplained(action, why);
     if (refusal) {
-        const { status: http, code, message: reason } = refusal;
-        return { action, status: "restricted", evidence: "observed", source: measuredRefusal(action, http, code), http, code, reason };
+        const { status: http, code, message: reason, source = measuredRefusal(action, http, code) } = refusal;
+        if (!source) return unknown("Clockify refuses this request in another report, and no recording shows it for this one: " + reason, action, "body");
+        return { action, status: "restricted", evidence: "observed", source, http, code, reason };
     }
-    const { source, decision } = measuredRoleAnswer(roleOperationId(action), role, settings);
-    if (decision === "deny" || !source) return unknown("No recording shows this report for this role in these settings.", action, "role");
+    const { decision } = measuredRoleAnswer(roleOperationId(action), role, settings), source = answeredReport(kind, role, body);
+    if (["deny", "unknown"].includes(decision) || !source) return unknown("No recording shows this report for this role in these settings.", action, "role");
     return { action, status: "supported", evidence: "observed", source, http: 200, code: null };
 }
 

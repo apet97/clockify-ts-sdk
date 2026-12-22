@@ -104,7 +104,7 @@ test("a single non-USD default currency prices a report in that currency, and a 
     stale.configure({ currencies: [{ code: "EUR", isDefault: true }] });
     const refused = await call(stale, "/reports/summary", "POST", body);
     assert.equal(refused.status, 501);
-    assert.match((await refused.json()).message, /hourlyRate and costRate in one workspace currency \(EUR\)/);
+    assert.match((await refused.json()).message, /hourlyRate in one workspace currency \(EUR\)/);
 });
 
 test("read lag can be switched on and off for a live emulator", async () => {

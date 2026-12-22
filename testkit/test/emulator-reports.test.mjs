@@ -1,5 +1,5 @@
 // The behaviour of the report operations that report-surface.test.mjs cannot replay from a recording: page faults, delays, and
-// what the twin says about a request or a seed that no recording covers.
+// what the twin says about a request or a seed that no recording covers. report-rules.test.mjs has one case for each rule.
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -46,7 +46,7 @@ test("a report changes no entry, cites a recording of the caller's role, and hon
     const local = seeded(), before = structuredClone(local.state.entries), ids = ({ body }) => body.timeentries.map((row) => row._id);
     assert.deepEqual(ids(await report(local)), [unpaid.id, paid.id]);
     assert.deepEqual(local.state.entries, before);
-    assert.match(local.requests.at(-1).source, /^spec\/evidence\/role-rows\/.+#\/rows\/\d+$/);
+    assert.match(local.requests.at(-1).source, /capabilities-sweep-member-rates-on-20261214044552030\.json#rows\/107$/);
     const second = { detailedFilter: { page: 2, pageSize: 1 } };
     assert.equal((await report(local, second)).page, "true");
     local.inject({ kind: "repeat-page", operation: "reports.detailed", page: 2, remaining: 1 });

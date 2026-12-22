@@ -51,6 +51,8 @@ const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evide
     ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^(?:repeats-[a-z0-9-]+|lag-[a-z_-]+)\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name),
     // scripts/live/probe-queue.mjs: one recording per question file.
     ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^probe-[a-z0-9-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name),
+    // scripts/live/report-surface-probe.mjs: the filters, groups, sorts and pages of the reports.
+    ...["attendance-expenses-shared", "detailed", "edges", "people", "summary-weekly"].map(part => `spec/evidence/recordings/report-surface-${part}.json`),
     // scripts/live/update-omission-probe.mjs (one recording per group and role) and the raw-effect workers (effects-*).
     ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^(omissions|effects)-[a-z0-9_-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name),
     // scripts/live/directory-probe.mjs: clients, tags, user groups and custom fields.
