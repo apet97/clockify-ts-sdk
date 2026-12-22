@@ -298,9 +298,10 @@ export function joinedAnswer(action, { visibility, archived, managed, projectMem
 /**
  * Whether the assignees of a task forbid this update of it. An update without `assigneeIds` takes them away (omit-defaults-roles.json rows
  * 36, 55 and 96: the owner, an admin and the project's manager), and a team manager and a member may not do that, not even the assignee: 403,
- * and the task stays as it was (rows 78, 83, 108 and 112; live-project-writes.json rows 204, 205 and 212). A team manager gets the same refusal for the first
- * assignees and for another estimate in a project that they do not belong to, also in a task that they made (live-manager-task-updates.json rows 14, 15,
- * 19 and 20; live-five-gaps.json rows 17 and 19). Undefined for what no recording shows.
+ * and the task stays as it was (rows 78, 83, 108 and 112; live-project-writes.json rows 204, 205 and 212). Both get the same refusal for the first
+ * assignees and for another estimate: a member in every public project (live-member-task-updates.json rows 14, 16, 23 and 25), a team manager in one that
+ * they do not belong to, also in a task that they made (live-manager-task-updates.json rows 14, 15, 19 and 20). A member's accepted request with both
+ * (reads-effect-e1-member.json row 10) does not show the project or the task before it. Undefined for what no recording shows.
  */
 export function keepsAssignees({ projectId, taskId }, body, { role, userId, settings, seed }) {
     const project = find(seed.projects, projectId), task = find(seed.tasks, taskId);
@@ -308,7 +309,9 @@ export function keepsAssignees({ projectId, taskId }, body, { role, userId, sett
         managesProject({ role, users: seed.users, userId }, projectId) !== false) return false;
     if (!assignedTask(task)) {
         const people = [body.assigneeIds ?? []].flat(), assigns = people.length > 0 && people.every(id => find(seed.users, id));
-        return role === "team_manager" && project.public === true && !belongsTo(project, userId) && !project.userGroups?.length && !project.archived && task.status === "ACTIVE" &&
+        // Nobody recorded a team manager who belongs to the project, as a member or perhaps through a user group.
+        const refused = role === "member" || (role === "team_manager" && !belongsTo(project, userId) && !project.userGroups?.length);
+        return refused && project.public === true && !project.archived && task.status === "ACTIVE" &&
             (assigns || (isDuration(body.estimate) && body.estimate !== (task.estimate ?? zeroParts.estimate)));
     }
     const named = ["assigneeIds", "assigneeId", "userGroupIds"].find(key => body[key] !== undefined);

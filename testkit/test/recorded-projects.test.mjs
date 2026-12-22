@@ -182,9 +182,9 @@ test("without model decisions too, a request about a task with assignees is answ
         // A team manager and a member may not take the assignees away, and the project manager of the recording manages the project.
         [["PUT", one, { name }], mine, [200, 200, 501, 403, 403], 0],
         [["PUT", one, { name, ...mine }], mine, [200, 200, 501, 501, 501], 1],
-        // A team manager changes neither in a project of the owner (live-manager-task-updates.json rows 14, 15, 19 and 20).
-        [["PUT", one, { name, ...mine }], none, [200, 200, 200, 403, 200], 1],
-        [["PUT", one, { name, estimate: "PT3H" }], none, [200, 200, 200, 403, 200], 0],
+        // A team manager and a member change neither in a project of the owner (live-manager-task-updates.json rows 14 and 15, live-member-task-updates.json rows 14 and 16).
+        [["PUT", one, { name, ...mine }], none, [200, 200, 200, 403, 403], 1],
+        [["PUT", one, { name, estimate: "PT3H" }], none, [200, 200, 200, 403, 403], 0],
         // An empty list and a zero are recorded for an owner and an admin, the zeros for a task that has them already.
         [["PUT", one, { name, assigneeIds: [] }], none, [200, 200, 501, 501, 501], 0],
         [["PUT", one, { name, assigneeIds: [], userGroupIds: [] }], mine, [200, 200, 501, 501, 501], 0],
@@ -500,24 +500,25 @@ test("without model decisions too, the settings that the workspace of the live r
         "DELETE tasks admin 200", "POST tasks member 403", "PUT tasks member 403", "POST tasks team_manager 403", "PUT tasks team_manager 403"]) assert.ok(seen.has(kind), kind);
 });
 
-test("in a public project of the owner, a team manager renames a task without assignees and changes neither its assignees nor its estimate, as recorded", async () => {
-    for (const name of ["live-manager-task-updates", "live-five-gaps"]) {
+test("in a public project of the owner, a team manager and a member rename a task without assignees and change neither its assignees nor its estimate, as recorded", async () => {
+    for (const [name, statuses] of [["live-manager-task-updates", [200, 403, 403, 200, 403, 403]], ["live-five-gaps", [403, 403]], ["live-member-task-updates", [200, 403, 403, 200, 403, 403]]]) {
         const seen = [];
         assert.deepEqual(await differences(name, ({ path }) => path.includes("/tasks"), (row, reply) => {
-            if (row.role === "team_manager" && row.method === "PUT") seen.push(reply.status);
+            if (row.role !== "owner" && row.method === "PUT") seen.push(reply.status);
             return sameReply(row, reply);
         }), []);
-        assert.deepEqual(seen, name === "live-five-gaps" ? [403, 403] : [200, 403, 403, 200, 403, 403]);
+        assert.deepEqual(seen, statuses, name);
     }
-    // In a project that the team manager belongs to, or may belong to through a user group, both stay accepted, and so does the estimate that the task has. A caller with a second role as
-    // manager of the project has no recording.
-    const project = { id: "c".repeat(24), name: "zz project", public: true }, task = { id: "d".repeat(24), projectId: project.id, name: "zz task", status: "ACTIVE" }, boss = "6".repeat(24);
-    const member = { userId: boss, membershipType: "PROJECT", membershipStatus: "ACTIVE" }, manages = { role: "PROJECT_MANAGER", entities: [{ id: project.id }] };
-    for (const [own, roles, statuses] of [[{}, [], [403, 403, 200]], [{ memberships: [member] }, [], [200, 200, 200]], [{ userGroups: [{ id: "f".repeat(24) }] }, [], [200, 200, 200]], [{}, [manages], [501, 501, 501]]]) {
-        for (const [index, change] of [{ assigneeIds: [boss] }, { estimate: "PT1H" }, { estimate: "PT0S" }].entries()) {
-            const twin = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false, seed: { projects: [{ ...project, ...own }], tasks: [task],
-                users: [{ id: boss, name: "Boss", status: "ACTIVE", roles: [{ role: "TEAM_MANAGER", entities: [] }, ...roles] }] } });
-            const reply = await twin.asUser(boss, { settings: twin.settings }).fetch(`/workspaces/${twin.workspaceId}/projects/${project.id}/tasks/${task.id}`,
+    // A team manager who belongs to the project, or may belong to it through a user group, is not recorded and stays accepted. So does the estimate that the
+    // task has already. A caller with a second role as manager of the project has no recording.
+    const project = { id: "c".repeat(24), name: "zz project", public: true }, task = { id: "d".repeat(24), projectId: project.id, name: "zz task", status: "ACTIVE" }, person = "6".repeat(24);
+    const inside = { memberships: [{ userId: person, membershipType: "PROJECT", membershipStatus: "ACTIVE" }] }, grouped = { userGroups: [{ id: "f".repeat(24) }] };
+    const manager = { role: "TEAM_MANAGER", entities: [] }, manages = { role: "PROJECT_MANAGER", entities: [{ id: project.id }] };
+    for (const [own, roles, statuses] of [[{}, [manager], [403, 403, 200]], [inside, [manager], [200, 200, 200]], [grouped, [manager], [200, 200, 200]], [{}, [manager, manages], [501, 501, 501]],
+        [{}, [], [403, 403, 200]], [inside, [], [403, 403, 200]], [grouped, [], [403, 403, 200]]]) {
+        for (const [index, change] of [{ assigneeIds: [person] }, { estimate: "PT1H" }, { estimate: "PT0S" }].entries()) {
+            const twin = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false, seed: { projects: [{ ...project, ...own }], tasks: [task], users: [{ id: person, name: "Person", status: "ACTIVE", roles }] } });
+            const reply = await twin.asUser(person, { settings: twin.settings }).fetch(`/workspaces/${twin.workspaceId}/projects/${project.id}/tasks/${task.id}`,
                 { method: "PUT", body: JSON.stringify({ name: "zz new", ...change }) });
             assert.equal(reply.status, statuses[index], JSON.stringify([own, roles, change, await reply.json()]));
             await twin.close();
