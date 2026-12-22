@@ -8,24 +8,19 @@ import { find, outside, text } from "./emulator-values.mjs";
 
 const week = 7 * 86_400_000;
 const seconds = time => new Date(time).toISOString().replace(/\.\d+Z$/, "Z");
-const types = ["TIMESHEET", "TIMESHEET_AND_EXPENSE"];
 const within = (time, start, end) => Date.parse(time) >= start && Date.parse(time) < end;
+const live = "live-approval-requests.json#/rows/", tokens = "addon-tokens-approvals.json#/rows/", matrix = "spec/evidence/role-access-matrix.json#/rows/";
 
-/** The approval week of the body, as Clockify writes it, or a reason why no recording shows it. */
-function range(body, target, { workspace, state }) {
-    if (body.period !== undefined && body.period !== "WEEKLY") return outside("Approval requests are recorded only with period WEEKLY.", "body.period", ["WEEKLY"]);
-    const kept = workspace.workspaceSettings?.approvalSettings?.approvalPeriod;
-    if (kept !== undefined && kept !== "WEEKLY") return outside("Approval requests are recorded only in a workspace with weekly approval.", "settings.approvalSettings");
+/** The approval week of a `periodStart`, or a reason why no recording shows it. */
+function range(periodStart, target, { state }) {
     // repeats-approvals3.json: a user's own time zone and first day of the week move the start of the week. How, is not recorded.
     const { timeZone = "UTC", weekStart = "MONDAY" } = find(state.users, target)?.settings ?? {};
     if (!["UTC", "Etc/UTC"].includes(timeZone) || weekStart !== "MONDAY") {
         return outside("An approval week is recorded with its dates only for a user in UTC whose week starts on Monday.", "seed.users");
     }
-    const start = Date.parse(body.periodStart);
-    if (!/^\d{4}-\d\d-\d\dT00:00:00(?:\.0+)?Z$/.test(body.periodStart) || !inCalendar(body.periodStart)) {
-        return outside("An approval period is recorded only with a start at midnight UTC.", "body.periodStart");
-    }
-    return { start, end: start + week, monday: new Date(start).getUTCDay() === 1 };
+    const start = Date.parse(periodStart);
+    if (new Date(start).getUTCDay() !== 1 || start % 86_400_000) return outside("An approval period is recorded only with a start at midnight UTC on a Monday.", "body.periodStart");
+    return { start, end: start + week };
 }
 
 /** The time entries and expenses of the user in the range. */
@@ -49,95 +44,132 @@ const requests = (state, target, { start, end }) => state.approvals.filter(row =
     Date.parse(row.dateRange?.start) < end && Date.parse(row.dateRange?.end) >= start);
 const sameWeek = (row, { start }) => Date.parse(row.dateRange.start) === start;
 
-// The first recorded success of each submission (repeats-approvals.json: owner, effects-*: admin).
+const everything = "TIMESHEET_AND_EXPENSE", typeOf = row => row.type ?? everything;
+/** Whether two types of requests hold the same records. Time and expenses are separate requests of one week (rows 87 and 88). */
+const overlap = (a, b) => a === b || a === everything || b === everything;
+const periods = ["WEEKLY", "SEMI_MONTHLY", "MONTHLY"];
+// The recording sends each refused body once with each of these operations, in this order.
+const submitting = ["approvals.submit", "approvals.submitWithType", "approvals.submitForUser", "approvals.submitForUserWithType"];
+// The first recorded request of each operation and type.
 const submitted = {
-    "approvals.submit": "reads-effect-e1-admin.json#/rows/76", "approvals.submitWithType": "effects-r13-effect.json#/rows/16",
-    "approvals.submitForUser": "reads-effect-e2-admin.json#/rows/76", "approvals.submitForUserWithType": "reads-effect-e1-admin.json#/rows/120",
+    "approvals.submit": { TIMESHEET: "reads-effect-e1-admin.json#/rows/76", [everything]: live + 10 },
+    "approvals.submitWithType": { TIMESHEET: "effects-r13-effect.json#/rows/16", EXPENSE: live + 88 },
+    "approvals.submitForUser": { TIMESHEET: "reads-effect-e2-admin.json#/rows/76", [everything]: live + 92 },
+    "approvals.submitForUserWithType": { TIMESHEET: "reads-effect-e1-admin.json#/rows/120", EXPENSE: live + 99, [everything]: live + 100 },
 };
+// The same submission again while the request is pending. approvals.submitWithType refuses it.
+const repeated = { "approvals.submit": live + 15, "approvals.submitForUser": "repeats-approvals.json#/rows/12", "approvals.submitForUserWithType": "repeats-approvals.json#/rows/20" };
 
-// The operation that made each request.
-const submittedBy = new WeakMap();
 /** When each request was submitted, and the entries and expenses that its week had then. A decision replaces the status, and a report still shows both. */
 export const submissions = new WeakMap();
 const recordsIn = (state, userId, { start, end }) => new Set([...state.entries.filter(row => row.timeInterval?.end && within(row.timeInterval.start, start, end)),
     ...state.expenses.filter(row => within(row.date, start, end))].filter(row => row.userId === userId).map(row => row.id));
 
+/** Clockify's refusals of the values in a submission, by the parameter that is wrong. */
+function wrongValues(action, type, { period = "WEEKLY", periodStart }) {
+    const row = first => live + (first + submitting.indexOf(action));
+    return Object.entries({
+        "body.period": !periods.includes(period) ? outOfSet("period", periods, { empty: true, none: true }, row(56)) :
+            period !== "WEEKLY" && refusal(400, 501, "Approval period has changed, please update your app version.", row(60)),
+        "body.periodStart": periodStart === undefined ? refusal(400, 501, "The periodStart parameter is required.", row(48)) :
+            !/^\d{4}-\d\d-\d\dT/.test(periodStart) && refusal(400, 501, "You entered periodStart in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |", row(64)),
+        "path.type": action === "approvals.submitWithType" && type === everything ? outOfSet("type", ["TIMESHEET", "EXPENSE"], {}, live + 89) :
+            // An unknown type in the path refuses every role, also an administrator.
+            !Object.hasOwn(submitted[action], type) && refusal(403, 501, "Access Denied", live + (action === "approvals.submitWithType" ? 91 : 104)),
+    }).filter(([, wrong]) => wrong);
+}
+
+/** Why no recording shows the values of a submission or a resubmission, or true. */
+function readable({ period, periodStart }) {
+    if (period !== undefined && !text(period)) return outside("A period is recorded only as text or left out.", "body.period", periods);
+    const dated = typeof periodStart === "string" && /^\d{4}-\d\d-\d\dT/.test(periodStart);
+    if (periodStart !== undefined && (!text(periodStart) || dated && !(/T\d\d:\d\d:\d\dZ$/.test(periodStart) && inCalendar(periodStart)))) {
+        return outside("The start of a period is recorded only as an instant in UTC with whole seconds, such as 2026-12-07T00:00:00Z.", "body.periodStart");
+    }
+    return true;
+}
+
 function submit(action, { params, body }, ctx) {
-    const { state, userId } = ctx;
-    const typed = action.endsWith("WithType");
-    const target = params.userId ?? userId;
-    if (!text(body.periodStart)) return refusal(400, 501, "The periodStart parameter is required.");
+    const { state, userId, workspace } = ctx, typed = action.endsWith("WithType"), forUser = params.userId !== undefined, target = params.userId ?? userId;
     // The path of approvals.submitWithType names its type approvalRequestId.
-    const type = typed ? params.type ?? params.approvalRequestId : body.type ?? "TIMESHEET_AND_EXPENSE";
-    if (!types.includes(type)) {
-        // An unknown type in the path refuses every role, also an administrator.
-        if (action === "approvals.submitForUserWithType" && ["TIME", "EXPENSES"].includes(type)) return denied;
-        return outside("Approval requests are recorded only with these types.", typed ? "path.type" : "body.type", types);
+    const type = typed ? params.type ?? params.approvalRequestId : body.type ?? everything;
+    if (!readable(body)) return;
+    if (!typed && !Object.hasOwn(submitted[action], type)) return outside("This operation is recorded only with these types in the body.", "body.type", Object.keys(submitted[action]));
+    const wrong = wrongValues(action, type, body);
+    if (wrong.length > 1) return outside("No recording sends more than one wrong value.", wrong[0][0]);
+    const [[parameter, refused] = []] = wrong;
+    // Every role gets the refusal of a missing start (write-errors-approvals.json rows 15 to 19 and 25 to 29) and of an unknown type.
+    if (refused && (body.periodStart === undefined || refused.status === 403)) return refused;
+    if ((workspace.workspaceSettings?.approvalSettings?.approvalPeriod ?? "WEEKLY") !== "WEEKLY") {
+        return outside("Approval requests are recorded only in a workspace with weekly approval.", "settings.approvalSettings");
     }
-    if (params.userId !== undefined) {
-        const allowed = actsFor(ctx, target);
-        if (allowed !== true) return allowed === false ? denied : undefined;
-        if (!find(state.users, target)) return outside("No recording submits for a user that the workspace does not have.", "path.userId");
-    }
-    const period = range(body, target, ctx);
+    const allowed = !forUser || actsFor(ctx, target);
+    if (allowed === undefined) return;
+    if (refused && !allowed) return outside("No recording shows whether Clockify checks this value or the role first.", parameter);
+    if (refused || !allowed) return refused ?? denied;
+    if (!find(state.users, target)) return refusal(400, 501, "User doesn't belong to Workspace", live + (typed ? 103 : 96));
+    const period = range(body.periodStart, target, ctx);
     if (!period) return;
-    if (!period.monday) {
-        // Which week holds the start is not recorded. Without any work around it, the answer is the same for each week.
-        const { entries, expenses } = work(state, target, period.start - week, period.end);
-        if (entries || expenses) return outside("An approval request with time is recorded only for a week that starts on a Monday.", "body.periodStart");
-    }
     const { entries, expenses } = work(state, target, period.start, period.end);
-    if (!entries && !expenses) return refusal(400, 501, "No time or expenses in this period.");
-    if (!entries) return outside("No recording submits a week that holds expenses and no time.", "seed.expenses");
-    const found = requests(state, target, period);
-    if (found.length) {
-        const [row] = found;
-        if (found.length > 1 || !sameWeek(row, period) || row.status?.state !== "PENDING") {
-            return outside("A second submission is recorded only while the first request of the same week is pending.", "seed.approvals");
-        }
-        // repeats-approvals.json rows 8, 12, 16, 20: only the submission with a type refuses the second time. Each row repeats its own request.
-        if (row.type !== type || submittedBy.get(row) !== action) {
-            return outside("A second submission is recorded only as a repeat of the first one, by the same operation and with the same type.", "seed.approvals");
-        }
-        return action === "approvals.submitWithType" ? refusal(400, 501, "Period already submitted.") :
-            success(201, action === "approvals.submit" ? "repeats-approvals.json#/rows/8" : action === "approvals.submitForUser" ?
-                "repeats-approvals.json#/rows/12" : "repeats-approvals.json#/rows/20", row);
+    if (!entries && !expenses) return refusal(400, 501, "No time or expenses in this period.", live + (44 + submitting.indexOf(action)));
+    if (!entries || (type === "EXPENSE" && !expenses)) {
+        return outside("A week is recorded only with time, and with expenses when it is submitted for its expenses.", "seed.expenses");
     }
-    return success(201, submitted[action], () => {
-        const row = record(target, type, period, ctx);
-        state.approvals.push(row);
-        submittedBy.set(row, action);
-        submissions.set(row, { at: row.status.updatedAt, ids: recordsIn(state, target, period) });
-        return row;
+    // A withdrawn request does not count: the week gets a new one (live-submissions.json row 59, live-approval-again.json row 5).
+    const [row, ...more] = requests(state, target, period).filter(item => !item.status?.state?.startsWith("WITHDRAWN") && overlap(typeOf(item), type));
+    if (row) {
+        if (more.length || !sameWeek(row, period) || typeOf(row) !== type || row.status?.state !== "PENDING" || row.status.updatedBy !== userId) {
+            return outside("A second submission is recorded only while the request of the same type is pending, and from the person who made it.", "seed.approvals");
+        }
+        return action === "approvals.submitWithType" ? refusal(400, 501, "Period already submitted.", live + 90) : success(201, repeated[action], row);
+    }
+    return success(201, submitted[action][type], () => {
+        const made = record(target, type, period, ctx);
+        state.approvals.push(made);
+        submissions.set(made, { at: made.status.updatedAt, ids: recordsIn(state, target, period) });
+        return made;
     });
 }
 
+/** A resubmission. The recording sends each refused body first for the caller and then for another person. */
 function resubmit(action, { params, body }, ctx) {
-    const target = params.userId ?? ctx.userId;
-    if (body.type === undefined || body.type === null) return refusal(400, 501, "type is null but nullable is false");
-    if (!text(body.periodStart)) return outside("No recording resubmits with a type and without periodStart.", "body.periodStart");
-    if (!types.includes(body.type)) return outside("Approval requests are recorded only with these types.", "body.type", types);
-    if (params.userId !== undefined) {
-        const allowed = actsFor(ctx, target);
-        if (allowed !== true) return allowed === false ? denied : undefined;
+    const { state, workspace, workspaceId, userId } = ctx, { type, period = "WEEKLY", periodStart } = body, forUser = params.userId !== undefined, target = params.userId ?? userId;
+    const row = first => live + (first + (forUser ? 1 : 0)), kinds = forUser ? ["TIMESHEET", "EXPENSE"] : [everything, "TIMESHEET", "EXPENSE"];
+    if (!readable(body)) return;
+    // Every role gets these two refusals (write-errors-approvals.json rows 10 to 14 and 20 to 24, role-access-matrix.json rows 131, 314, 486 and 663).
+    if (periodStart === undefined) return refusal(400, 501, "The periodStart parameter is required.", row(type === undefined ? 140 : 142));
+    if (type === undefined || type === null) return refusal(400, 501, "type is null but nullable is false", row(136));
+    const allowed = !forUser || actsFor(ctx, target);
+    if (allowed === undefined) return;
+    if (!kinds.includes(type)) {
+        if (!allowed) return outside("No recording shows whether Clockify checks this value or the role first.", "body.type", kinds);
+        return forUser ? refusal(400, 501, 'must match "TIMESHEET|EXPENSE"', live + 139) : outOfSet("type", kinds, { empty: true, none: true }, live + 138);
     }
-    const period = range(body, target, ctx);
-    if (!period) return;
-    if (!period.monday) return outside("A resubmission is recorded only for a week that starts on a Monday.", "body.periodStart");
-    const [row, ...more] = requests(ctx.state, target, period);
-    if (more.length || (row && !sameWeek(row, period))) return outside("No recording resubmits a week with more than one request.", "seed.approvals");
-    // A pending request stays as it is, also its type.
-    if (row?.status?.state === "PENDING") {
-        return success(200, params.userId === undefined ? "effects-r13-effect.json#/rows/106" : "reads-effect-e2-admin.json#/rows/77", row);
+    if (type === everything) return outside("A resubmission is recorded only with these types.", "body.type", ["TIMESHEET", "EXPENSE"]);
+    if (period !== "WEEKLY") return outside("A resubmission is recorded only with period WEEKLY.", "body.period", ["WEEKLY"]);
+    if (!periodStart.includes("T")) return outside("A resubmission is recorded only with an instant as its start.", "body.periodStart");
+    if ((workspace.workspaceSettings?.approvalSettings?.approvalPeriod ?? "WEEKLY") !== "WEEKLY") {
+        return outside("Approval requests are recorded only in a workspace with weekly approval.", "settings.approvalSettings");
     }
-    if (row && row.status?.state !== "WITHDRAWN_SUBMISSION") {
-        return outside("A resubmission is not recorded for a request in this state.", "seed.approvals");
+    if (!allowed) return denied;
+    if (!find(state.users, target)) return refusal(400, 501, "User doesn't belong to Workspace", live + 155);
+    const window = range(periodStart, target, ctx);
+    if (!window) return;
+    const open = requests(state, target, window).filter(item => ["PENDING", "APPROVED"].includes(item.status?.state));
+    // The type TIMESHEET also finds a request for everything (rows 146 and 147).
+    const found = open.find(item => typeOf(item) === type) ?? (type === "TIMESHEET" ? open.find(item => typeOf(item) === everything) : undefined);
+    if (found ? found.status.state !== "PENDING" || !sameWeek(found, window) : open.length) {
+        return outside("A resubmission is recorded only for a week with a pending request of the type, or without a pending or an approved request.", "seed.approvals");
     }
-    return refusal(400, 501, `Cannot resubmit entries for user ${target}, workspace ${ctx.workspaceId}, period ` +
-        `${seconds(period.start)} - ${seconds(period.end - 1000)}`);
+    if (!found) {
+        return refusal(400, 501, `Cannot resubmit entries for user ${target}, workspace ${workspaceId}, period ${seconds(window.start)} - ${seconds(window.end - 1000)}`, live + (forUser ? 154 : 134));
+    }
+    // The request stays as it is, also its type. The reply puts the name of the caller beside the IDs of the persons who made and changed it (row 146).
+    const { name: userName = "", email: userEmail = "" } = find(state.users, userId) ?? {};
+    return success(200, forUser ? live + 146 : type === "EXPENSE" ? live + 135 : "effects-r13-effect.json#/rows/106",
+        { ...found, status: { ...found.status, updatedByUserName: userName }, creator: { ...found.creator, userName, userEmail } });
 }
 
-const live = "live-approval-requests.json#/rows/", tokens = "addon-tokens-approvals.json#/rows/", matrix = "spec/evidence/role-access-matrix.json#/rows/";
 const states = ["WITHDRAWN_SUBMISSION", "WITHDRAWN_APPROVAL", "REJECTED", "APPROVED", "PENDING"];
 // The recorded changes of a request, from and to a state. The second row shows a team manager who manages the person.
 const changes = {

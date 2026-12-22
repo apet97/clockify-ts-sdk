@@ -2,7 +2,6 @@
 import { readFileSync } from "node:fs";
 
 import { emulateAddon } from "../addon.mjs";
-import { submissions } from "../emulator-approvals.mjs";
 import { roleBindings } from "../emulator-environment.mjs";
 import { createClockifyEmulator } from "../index.mjs";
 
@@ -36,7 +35,7 @@ export function recordedSession(name, { scopes } = {}) {
             roles: roleBindings(role).map((binding) => binding.role === "TEAM_MANAGER" ? { ...binding, entities: [] } : binding),
             memberships: [{ userId, targetId: workspaceId, membershipType: "WORKSPACE", membershipStatus: "ACTIVE", ...rates[role] }] })) } });
     const local = new Map(), recorded = new Map(), swap = (text, ids) => text.replace(id, (found) => ids.get(found) ?? found), began = Date.parse(recordedAt);
-    return { rows, twin, async send({ role, method, observed, credential, request: { path, query, body }, status, response }) {
+    return { rows, twin, async send({ role, method, observed, credential, request: { path, query, body }, response }) {
         const caller = role === "owner" ? twin : twin.asUser(callers[role], { settings: twin.settings });
         const init = { method, headers: scopes && credential === "installation token" ? { "X-Addon-Token": twin.authToken } : {} };
         // A request for approval says when it changed. The clock of Clockify and the one of the recorder differ by some tenths of a second.
@@ -47,13 +46,6 @@ export function recordedSession(name, { scopes } = {}) {
             for (const [key, value] of Object.entries(body)) init.body.append(key, swap(String(value), local));
         } else if (body) Object.assign(init, { body: swap(JSON.stringify(body), local), headers: { ...init.headers, "Content-Type": "application/json" } });
         const reply = await caller.fetch(swap(path, local) + (query ? "?" + new URLSearchParams(query) : ""), init), text = await reply.text();
-        // The twin submits neither expenses alone nor a week again whose request was withdrawn: the recorded request takes the place of its refusal.
-        if (reply.status === 501 && method === "POST" && /\/approval-requests/.test(path) && response?.status?.state) {
-            const request = structuredClone(response), { state } = twin;
-            state.approvals.push(request);
-            submissions.set(request, { at: response.status.updatedAt, ids: new Set([...state.entries, ...state.expenses].map((record) => record.id)) });
-            return { status, body: response };
-        }
         const made = method === "POST" && reply.status < 300 && response?.id && JSON.parse(text).id;
         if (made) { local.set(response.id, made); recorded.set(made, response.id); }
         return { status: reply.status, body: text ? JSON.parse(swap(text, recorded)) : null };
