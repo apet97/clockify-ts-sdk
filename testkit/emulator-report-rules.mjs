@@ -43,8 +43,6 @@ export const weekdays = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY",
 const instant = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z?$/;
 export const invalidDate = "Invalid date! dateRangeStart and dateRangeEnd must be present; dateRangeStart and dateRangeEnd must be in ISO date format [1996-03-15T23:59:59.999Z]";
 const zoneOffset = /[+-]\d{2}:?\d{2}$/;
-/** Whether a bound is a text without a date, a T and a time with seconds, such as "2026/01/05". */
-const noDateTime = (bound) => typeof bound === "string" && bound.trim() !== "" && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/i.test(bound);
 const refuse = (code, message, status = 400) => ({ status, code, message });
 const at = (body, path) => path.split(".").reduce((value, key) => value?.[key], body);
 
@@ -147,8 +145,8 @@ export function reportRefusal(kind, body, { role, settings = {} }) {
     // live-more-time-forms.json rows 100 to 155: a time without a zone is accepted, and one without seconds is not.
     const wrongForm = (bound) => zoneOffset.test(String(bound).slice(10)) || /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}Z)?$/.test(bound);
     if (wrongForm(dateRangeStart) || (wrongForm(dateRangeEnd) && !["weekly", "attendance"].includes(kind))) return refuse(501, invalidDate);
-    // No recording has another text, such as "2026-01-05 10:00", or one of these as the end of a weekly or an attendance report. Their refusal is inferred.
-    if ([dateRangeStart, dateRangeEnd].some((bound) => wrongForm(bound) || noDateTime(bound))) return { ...refuse(501, invalidDate), inferred: true };
+    // For a weekly or an attendance report only a wrong start is recorded, so the refusal of the same text as its end is inferred.
+    if (wrongForm(dateRangeEnd)) return { ...refuse(501, invalidDate), inferred: true };
     const unreal = ["dateRangeStart", "dateRangeEnd"].find((key) => !realInstant(body[key]));
     if (unreal) return unread("No recording shows a report whose " + unreal + " is not an instant.", "body." + unreal);
     if (timeZone != null && !knownZone(timeZone)) return refuse(501, "The specified report time zone is invalid.");

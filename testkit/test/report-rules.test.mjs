@@ -553,7 +553,7 @@ test("a report, a saved report and an opened link each take their own forms of a
     }
 });
 
-test("a report refuses a text that is no date and time as Clockify refused each recorded one, and the model answers no question about a date", async () => {
+test("a report refuses each recorded wrong form of a date, and another text gets a 501, also with model decisions", async () => {
     const mark = "X-Clockify-Emulator-Evidence", message = "Invalid date! dateRangeStart and dateRangeEnd must be present; dateRangeStart and dateRangeEnd must be in ISO date format [1996-03-15T23:59:59.999Z]";
     for (const decisions of ["recorded", "model"]) {
         const caller = twin({ decisions }), post = async (path, sent) => {
@@ -566,8 +566,7 @@ test("a report refuses a text that is no date and time as Clockify refused each 
             // live-more-time-forms.json rows 101 to 155 have these forms, but none as the end of a weekly or an attendance report. No recording has the next ones.
             const shown = key === "dateRangeStart" || !["weekly", "attendance"].includes(kind) ? null : "inferred";
             for (const bound of ["2026-12-01", "2026-12-01T08:00Z", "2026-12-01T10:00:00+02:00"]) assert.deepEqual(await report(kind, { [key]: bound }), { ...refusal, mark: shown }, label + bound);
-            for (const bound of ["2026-12-01 10:00", "2026/12/01", "Dec 1 2026", "garbage"]) assert.deepEqual(await report(kind, { [key]: bound }), { ...refusal, mark: "inferred" }, label + bound);
-            for (const bound of ["", "2026-02-30T00:00:00Z", "2026-12-01t08:00:00z"]) {
+            for (const bound of ["2026-12-01 10:00", "2026/12/01", "Dec 1 2026", "garbage", "", "2026-02-30T00:00:00Z", "2026-12-01t08:00:00z"]) {
                 const { status, body } = await report(kind, { [key]: bound });
                 assert.deepEqual([status, body.code, body.parameter], [501, "emulator_unknown", "body." + key], label + bound);
             }
@@ -575,8 +574,8 @@ test("a report refuses a text that is no date and time as Clockify refused each 
         // Nothing shows a week that ends at noon of its seventh day.
         const noon = await report("weekly", { dateRangeEnd: "2026-12-06T12:00:00.000Z" });
         assert.deepEqual([noon.status, noon.body.parameter], [501, "body.dateRangeEnd"], decisions);
-        const saved = await post("/shared-reports", { name: "Saved", type: "SUMMARY", filter: { ...week, ...filters.summary, dateRangeStart: "2026/12/01" } });
-        assert.deepEqual([saved, caller.state.sharedReports], [{ ...refusal, mark: "inferred" }, []], decisions);
+        const { status } = await post("/shared-reports", { name: "Saved", type: "SUMMARY", filter: { ...week, ...filters.summary, dateRangeStart: "2026/12/01" } });
+        assert.deepEqual([status, caller.state.sharedReports], [501, []], decisions);
     }
 });
 

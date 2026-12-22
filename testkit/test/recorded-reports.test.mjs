@@ -54,7 +54,7 @@ test("reports", async (t) => {
     const { context } = recording("live-shared-reports"), { rows, send, twin } = recordedSession("reports", { context: { ...context, callers, managers, timeZones: { ...context.timeZones, project_manager: "Etc/UTC" } } });
     const byId = (list) => list?.toSorted((a, b) => (a._id ?? a.userId) < (b._id ?? b.userId) ? -1 : 1);
     const kept = ({ groupOne, timeentries, entities, ...part }, { summaryFilter, weeklyFilter, detailedFilter } = {}) => JSON.parse(JSON.stringify({ ...comparable(part), entities: byId(entities),
-        // An expense report had no reportName when this was recorded. Later recordings have it.
+        // This recording has no reportName, and those of 22 December with whole replies have it.
         keys: part.keys?.filter((key) => key !== "reportName"),
         groupOne: (summaryFilter?.groups[0] ?? weeklyFilter?.group) === "USER" ? byId(groupOne) : groupOne, timeentries: detailedFilter?.sortColumn === "USER" ? byId(timeentries) : timeentries }));
     try {
