@@ -27,13 +27,13 @@ const dto = { id: randomUUID(), name: "hook", authToken: marker };
 const clean = { ...dto, authToken: "***redacted***" };
 let data: unknown;
 let media = "application/json";
-// Since b408d36f an exact webhook update's preview reads the current webhook to build the whole PUT body.
+// An exact webhook update builds the whole PUT body from the current webhook: it reads it for the preview and again just before the write.
 const current = { ...dto, url: "https://example.com/events", webhookEvent: "NEW_PROJECT", triggerSourceType: "PROJECT_ID", triggerSource: [] };
-let previewing = false;
+let updating = false;
 const ctx = createContext({ apiKey: randomUUID(), workspaceId: randomUUID(),
     fetch: async (input: string | URL | Request, init?: RequestInit) => {
         const request = new Request(input, init);
-        if (previewing && request.method === "GET" && /\/webhooks\/[^/]+$/.test(new URL(request.url).pathname))
+        if (updating && request.method === "GET" && /\/webhooks\/[^/]+$/.test(new URL(request.url).pathname))
             return Response.json(current);
         return new Response(JSON.stringify(data), { headers: { "content-type": media } });
     } });
@@ -61,13 +61,13 @@ it.each(ops)("MCP-35 protects both result projections of $operationId", async op
         data = wireData;
         for (media of ["application/json", "text/plain"]) {
             let controls = {};
-            if (op.risk !== "read") {
-                previewing = true;
-                const preview = await client.callTool({ name: op.name, arguments: { ...args, dry_run: true } })
-                    .finally(() => { previewing = false; });
+            updating = op.risk !== "read";
+            if (updating) {
+                const preview = await client.callTool({ name: op.name, arguments: { ...args, dry_run: true } });
                 controls = { confirm_token: (preview.structuredContent as { data: { confirm_token: string } }).data.confirm_token };
             }
             const r = await client.callTool({ name: op.name, arguments: { ...args, ...controls } });
+            updating = false;
             expect(r.structuredContent).toMatchObject({ ok: true, data: expected });
             expect(JSON.stringify(r)).not.toContain(marker);
             expect(r.content).toHaveLength(1);
