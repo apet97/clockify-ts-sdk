@@ -23,6 +23,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
+- The refusal of an unknown input names the input that begins with it: `duration` for `clockify_log_work` answers `Unrecognized key: "duration". Did you mean duration_seconds or durationSeconds?`.
 - `error.message` of a refused call is Clockify's sentence alone, such as `Can't edit locked time entry.`, without the error class and the status line. The status stays in `error.status`.
 - Some parameter texts are shorter. They no longer repeat that a field is required, which the input schema says, or that the other kind of time off policy takes another field. The report tools no longer mention that a bound can have a fraction of a second; they still accept one.
 - The exact tools (`clockify_api_*`) leave out a parameter text that only repeats the parameter's name, such as "Page number." for `page` or "User identifier across the system." for `userId`. With `CLOCKIFY_MCP_TOOLS=full,group:api` the tool listing is about 9 KB and 1,500 tokens shorter. Every other text is the same.

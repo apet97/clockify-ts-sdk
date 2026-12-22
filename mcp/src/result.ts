@@ -867,6 +867,17 @@ function listedAs<Output>(checked: StandardSchemaWithJSON<unknown, Output>, list
     return { "~standard": { ...standard, jsonSchema: { ...standard.jsonSchema, input: () => listed } } };
 }
 
+/** Names the input that an unknown one is the beginning of, as `duration` is of `duration_seconds`. Other errors keep their text. */
+function unknownInput(names: readonly string[]) {
+    return (issue: { code?: string; keys?: readonly string[] }): string | undefined => {
+        if (issue.code !== "unrecognized_keys" || issue.keys === undefined) return undefined;
+        const keys = issue.keys;
+        const meant = names.filter((name) => keys.some((key) => name.startsWith(key) && /^[_A-Z]/.test(name.slice(key.length))));
+        if (meant.length === 0) return undefined;
+        return `Unrecognized key${keys.length > 1 ? "s" : ""}: ${keys.map((key) => JSON.stringify(key)).join(", ")}. Did you mean ${meant.join(" or ")}?`;
+    };
+}
+
 const alwaysLoad = new Set(["clockify_status", "clockify_tools_search", "clockify_tools_read", "clockify_tools_write"]);
 
 function registrationConfig<InputArgs extends ZodRawShape>(
@@ -887,7 +898,7 @@ function registrationConfig<InputArgs extends ZodRawShape>(
             name,
             operationSchema
                 ? listedAs(fromJsonSchema<ShapeOutput<InputArgs>>(operationSchema), listedSchema)
-                : z.strictObject(inputSchema ?? ({} as InputArgs)),
+                : z.strictObject(inputSchema ?? ({} as InputArgs), { error: unknownInput(Object.keys(inputSchema ?? {})) }),
         ),
         outputSchema: LISTED_RESULT_SCHEMA,
         annotations: {

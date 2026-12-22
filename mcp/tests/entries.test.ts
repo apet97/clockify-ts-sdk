@@ -307,6 +307,23 @@ describe.each([
     });
 });
 
+describe("an unknown input", () => {
+    it.each([
+        ["clockify_log_work", { duration: 3600 }, 'Unrecognized key: "duration". Did you mean duration_seconds or durationSeconds?'],
+        ["clockify_entries_log", { duration: 3600 }, 'Unrecognized key: "duration". Did you mean durationSeconds?'],
+        ["clockify_log_work", { duration: 3600, length: 1 }, 'Unrecognized keys: "duration", "length". Did you mean duration_seconds or durationSeconds?'],
+        ["clockify_log_work", { minutes: 60 }, 'Unrecognized key: "minutes"'],
+    ])("of %s is refused with the input that begins with it: %j", async (name, given, message) => {
+        const create = vi.fn();
+        const client = await connect({ workspaceId: "ws-1", client: { timeEntries: { create } } } as never);
+
+        const result = await client.callTool({ name, arguments: { description: "work", start: "2026-12-20T09:00:00Z", ...given } });
+
+        expect(create).not.toHaveBeenCalled();
+        expect((envelope(result).error as { message: string }).message).toBe(`Input validation error: Invalid arguments for tool ${name}: ${message}`);
+    });
+});
+
 describe("clockify_log_work with both spellings of the length", () => {
     it("refuses two different lengths and sends nothing", async () => {
         const create = vi.fn();
