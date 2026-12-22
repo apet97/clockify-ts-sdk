@@ -1305,7 +1305,34 @@ async function tagSpaces(run) {
     }
 }
 
+/**
+ * White space at the end of a name and several in a row, each with the same create again. Then one text with all of it for a client, a
+ * project, a task and an entry: these are the records that a create with a lost reply is searched for by its text.
+ */
+async function tagSpacesAtTheEnd(run) {
+    const { call, claim, make, name } = run;
+    const texts = { "tab-at-the-end": "a\t", "no-break-space-at-the-end": "b\u00a0", "two-spaces": "c  d", "tab-and-no-break-space": "e\t\u00a0f", "tab-inside": "g\th",
+        "two-tabs": "i\t\tj", "tab-and-space": "k\t l", "space-and-no-break-space": "m \u00a0n", "two-no-break-spaces": "o\u00a0\u00a0p", "carriage-return-and-line-break": "q\r\nr",
+        "narrow-em-and-ideographic-space": "s\u202ft\u2003u\u3000v" };
+    const create = async (kind, label, tail, body, text) => {
+        const { status, data } = await call("owner", label, "POST", tail, { body });
+        if (status === 201) claim(kind, data.id, text);
+    };
+    for (const [label, text] of Object.entries(texts))
+        for (const way of ["create", "again"]) await create("tag", label + "." + way, "/tags", { name: name(text) }, name(text));
+    for (const [label, text] of [["as-sent", "c  d"], ["as-stored", "c d"]])
+        await call("owner", "two-spaces.search." + label, "GET", "/tags", { query: { name: name(text), "strict-name-search": "true" } });
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true });
+    const all = (kind) => name(kind + "\tb\u00a0c  d\t");
+    await create("client", "all.client", "/clients", { name: all("client") }, name("client"));
+    await create("project", "all.project", "/projects", { name: all("project"), isPublic: true, billable: true }, name("project"));
+    await create("task", "all.task", "/projects/" + project.id + "/tasks", { name: all("task") }, name("task"));
+    await create("entry", "all.entry", "/time-entries", { start: "2026-12-21T08:00:00Z", end: "2026-12-21T09:00:00Z", projectId: project.id, description: name("entry\tb\u00a0c  d\ne\t") }, name("entry"));
+}
+
 export const topics = {
+    "tag-spaces-at-the-end": { description: "A tab and a no-break space at the end of a tag name, two spaces in a row, and the same create again; one text with all of it for a client, a project, a task and an entry.",
+        run: tagSpacesAtTheEnd },
     "tag-spaces": { description: "A tag name with a tab and one with a no-break space between two letters: the tag is made, read, and searched by the text as it was sent and as Clockify stored it.",
         run: tagSpaces },
     "task-delete-assigned": { description: "The deletion of a finished task that still has its assignee, as owner and as admin: the task is made with the test member as assignee, finished with every other value as it is stored, deleted and read.",
