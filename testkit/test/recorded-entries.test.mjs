@@ -7,12 +7,43 @@ import { isDeepStrictEqual } from "node:util";
 import { replaySession } from "../../scripts/twin/measured.mjs";
 import { replay } from "../../scripts/twin/replay.mjs";
 import { createClockifyEmulator, emulatorSettings } from "../emulator.mjs";
-import { differences, recordedSession, same } from "./recorded-session.mjs";
+import { comparable, differences, recordedSession, same } from "./recorded-session.mjs";
+
+/** The recorded status and refusal, or the whole recorded reply. */
+const whole = (row, reply) => same(row, reply) && (row.status >= 300 || isDeepStrictEqual(comparable(reply.body, row.response), comparable(row.response)));
 
 test("a request about several entries, or about a deleted one, is refused as Clockify refuses it, for each role", async () => {
     // The two cases that are left out: who manages whom, and the refusal of the web server, for which 500 IDs make the address too long.
     assert.deepEqual(await differences("live-timers", (row) => !/^managers\.|^delete-many\.500-ids$/.test(row.case)), []);
     assert.deepEqual(await differences("live-entry-replacements"), []);
+});
+
+test("null and an empty text in a field of an entry, a project or a task count as left out, and a bulk edit needs an end", async () => {
+    // The other writes and the lists of these sessions have their own tests.
+    const mine = ({ request: { path, query } }) => /\/(?:time-entries|projects|tasks)(?:\/|$)/.test(path) && !/\/(?:custom-fields|invoices|expenses|scheduling|reports)/.test(path) && !query;
+    for (const name of ["live-empty-texts", "live-null-fields", "live-settings-no-project"]) assert.deepEqual(await differences(name, mine, whole), [], name);
+});
+
+test("where no recording has the null, the reply says that it is inferred, and a bulk edit without an end and with another fault is unknown", async () => {
+    const e = createClockifyEmulator({ decisions: "model", seed: { tasks: [{ id: "a".repeat(24), projectId: "b".repeat(24), name: "one", status: "ACTIVE", estimate: "PT1H" },
+        { id: "c".repeat(24), projectId: "b".repeat(24), name: "two", status: "ACTIVE" }], projects: [{ id: "b".repeat(24), name: "work", public: true, archived: false }] } });
+    const send = async (method, path, body, caller = e) => {
+        const reply = await caller.fetch("/workspaces/" + e.workspaceId + path, { method, body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+        return [reply.status, reply.headers.get("X-Clockify-Emulator-Evidence"), await reply.json()];
+    };
+    const tasks = "/projects/" + "b".repeat(24) + "/tasks/", times = { start: "2026-12-01T10:00:00Z", end: "2026-12-01T11:00:00Z", projectId: "b".repeat(24) };
+    // An update keeps an estimate that it leaves out. The owner sent null for a task without one (live-empty-texts.json row 127).
+    for (const [task, evidence, estimate] of [["a", "inferred", "PT1H"], ["c", null, "PT0S"]]) {
+        const [status, label, body] = await send("PUT", tasks + task.repeat(24), { name: "task " + task, estimate: null });
+        assert.deepEqual([status, label, body.estimate], [200, evidence, estimate]);
+    }
+    for (const [caller, evidence] of [[e, null], [e.asRole("member"), "inferred"]]) {
+        const [status, label, { id, billable }] = await send("POST", "/time-entries", { ...times, billable: null }, caller);
+        assert.deepEqual([status, label, billable], [201, evidence, false]);
+        const bulk = "/user/" + (caller === e ? e.userId : caller.userId) + "/time-entries";
+        assert.deepEqual((await send("PUT", bulk, [{ ...times, id, end: null }], caller)).slice(0, 1), [400]);
+        assert.deepEqual((await send("PUT", bulk, [{ ...times, id, end: null, projectId: "d".repeat(24) }], caller)).slice(0, 1), [501]);
+    }
 });
 
 test("an ID that is no 24 hexadecimal digits is refused by its length or its first wrong letter, and a capital letter is none", async () => {

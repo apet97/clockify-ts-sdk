@@ -777,7 +777,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         // A PUT without billable keeps the entry's flag (for example omit-defaults-roles.json#rows/31, 54, 82 and 100).
         billable: measuredEntryBillable(source) ?? (inherits || (body.billable ?? current?.billable ?? false)),
         type: body.type ?? current?.type ?? "REGULAR",
-        projectId: body.projectId ?? null, taskId: body.taskId ?? null,
+        projectId: body.projectId || null, taskId: body.taskId ?? null,
         // In the order of the IDs, whatever the request's (developer-walk-001-20261221210901542.json rows 32 and 1389).
         tagIds: body.tagIds?.toSorted() ?? (verb === "update" && administers(ctx.role) ? [] : null),
         timeInterval: { start, end, duration: end ? isoDuration(start, end) : null, ...(timeZone && { timeZone }) },
@@ -798,7 +798,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         record.customFieldValues = fieldValues(record.id, record.projectId, body.customFields, current?.customFieldValues, state);
         const own = ctx.role === "owner" && verb === "create" && record.userId === ctx.userId;
         view.write("entries", record.id, record, ctx.role, own ? "create" : undefined);
-        return { ...closed(entryReply(record)), ...approval };
+        // The reply to an update repeats an empty text as the project, and the later reads show none (live-settings-no-project.json rows 63 and 70).
+        return { ...closed(entryReply(record)), ...(body.projectId === "" && { projectId: "" }), ...approval };
     };
 }
 

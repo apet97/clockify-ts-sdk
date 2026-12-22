@@ -8,7 +8,7 @@ import { expenseForm } from "./emulator-expenses.mjs";
 import { fieldAnswer } from "./emulator-fields.mjs";
 import { entityAnswer, seesProject } from "./emulator-entities.mjs";
 import { moneyDecision } from "./emulator-finance.mjs";
-import { limitForEveryRole, storedInput } from "./emulator-input-limits.mjs";
+import { limitForEveryRole, statedBody, storedInput } from "./emulator-input-limits.mjs";
 import { activeMembership, assertNever, projectColor, utcInstant } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
 import { bodyRefusal, planFeatures, planOf, planRefusal, refuseUnavailableSettings } from "./emulator-plans.mjs";
@@ -961,7 +961,11 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         const entryRules = { ...local, state: seed, settings, now: clock.now(), deletedEntries: removedIds,
             role: role === "owner" || addon?.installation(token) ? "owner" : role };
-        request.body = storedEntry(route, request.body, entryRules);
+        const stated = statedBody(route.action, request.body, role, ({ id }) => {
+            const { taskId, projectId, timeEntryId = id } = route.params;
+            return taskId ? find(seed.tasks, taskId) : projectId ? find(seed.projects, projectId) : find(seed.entries, timeEntryId);
+        });
+        request.body = storedEntry(route, stated.body, entryRules);
         const entryReceipt = entryReceipts.get(route.params.timeEntryId);
         const rate = (addon || faults.rateWrites) && prepareRate(route, request, local);
         // The reply to an add-on token and the memberships of the caller are not recorded.
@@ -1113,7 +1117,7 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         if (noAnswer && status !== "restricted") return finish(unknown(route.action, noAnswer), prediction);
         if (http === null && !absent) return finish(unknown(route.action, unmeasured(prediction, role)), prediction);
-        const headers = {};
+        const headers = stated.assumed ? { "X-Clockify-Emulator-Evidence": "inferred" } : {};
         let prepared;
         if (route.action === "workspaces.list") {
             prepared = [listedWorkspace(workspace, state)];

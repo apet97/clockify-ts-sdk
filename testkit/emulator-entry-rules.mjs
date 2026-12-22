@@ -279,16 +279,23 @@ function recordedRefusal({ action, params }, { body, query }, ctx) {
             if (unknown) return unknown;
             if (nameless && startless) return unseen("No recording shows a bulk edit that lacks an ID and a start.", "body");
             const list = startless ? startNeeded : nameless ? refusal("Time entry id cannot have a null value.") : badList(ids, ctx, target);
-            if (list) return list;
-            if (holdsAutomatic(ids, ctx)) return holdsAutomatic(ids, ctx);
-            if (body.some(item => sealed(find(state.entries, item.id), ctx) || sealed({ ...item, userId: target }, ctx))) return;
-            for (const item of body) {
-                if (given(item.projectId) && !find(state.projects, item.projectId)) return refusal(`PROJECT with ID '${item.projectId}' not found`, 404);
-                const tag = item.tagIds?.find(id => find(state.tags, id)?.archived !== false);
-                const wrong = tag === undefined ? incomplete(item, ctx) : refusal(`TAG with ID '${tag}' not found`, 404);
-                if (wrong) return wrong;
-            }
-            return body.map(item => flagRefusal(item, find(state.entries, item.id))).find(Boolean);
+            const locks = !list && body.some(item => sealed(find(state.entries, item.id), ctx) || sealed({ ...item, userId: target }, ctx));
+            const rest = () => {
+                if (holdsAutomatic(ids, ctx)) return holdsAutomatic(ids, ctx);
+                if (locks) return;
+                for (const item of body) {
+                    if (given(item.projectId) && !find(state.projects, item.projectId)) return refusal(`PROJECT with ID '${item.projectId}' not found`, 404);
+                    const tag = item.tagIds?.find(id => find(state.tags, id)?.archived !== false);
+                    const wrong = tag === undefined ? incomplete(item, ctx) : refusal(`TAG with ID '${tag}' not found`, 404);
+                    if (wrong) return wrong;
+                }
+                return body.map(item => flagRefusal(item, find(state.entries, item.id))).find(Boolean);
+            };
+            const wrong = list ?? rest();
+            // live-null-fields.json row 45: the owner's request, with nothing else wrong. Without a start too, Clockify asks for that one (live-timers.json row 26).
+            if (startless || body.every(item => given(item.end))) return wrong;
+            return wrong || locks ? unseen("No recording shows a bulk edit without an end that has another fault too.", "body") :
+                refusal("All time entries must have end time defined when updating multiple time entries.");
         }
         case "delete":
             if (!entry) return elevated ? missingEntry : nothing;

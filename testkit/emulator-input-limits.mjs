@@ -1,5 +1,5 @@
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
-import { unseen } from "./emulator-values.mjs";
+import { plain, unseen } from "./emulator-values.mjs";
 
 // Clockify stored these names trimmed (input-limits.json: projects, tasks, expense categories).
 const trimmed = new Set(["projects.create", "projects.update",
@@ -8,6 +8,50 @@ const trimmed = new Set(["projects.create", "projects.update",
 // The body as Clockify stores it: a name of these kinds without surrounding white space.
 export function storedInput(action, body) {
     return trimmed.has(action) && body && typeof body === "object" && typeof body.name === "string" ? { ...body, name: body.name.trim() } : body;
+}
+
+const entryFields = ["billable", "customFields", "description", "end", "projectId", "tagIds", "taskId", "type"];
+/**
+ * The fields of a write whose null counts as left out. The owner sent each of them so (live-null-fields.json rows 14 to 95, live-empty-texts.json rows 21
+ * to 127). The client and the rates are missing in the update of a project, because null takes them away there.
+ */
+const nullFields = {
+    "timeEntries.create": entryFields, "timeEntries.createForUser": entryFields,
+    "timeEntries.update": ["start", ...entryFields], "timeEntries.startTimer": ["start", ...entryFields],
+    "projects.create": ["billable", "clientId", "color", "costRate", "estimate", "hourlyRate", "isPublic", "memberships", "note", "tasks"],
+    "projects.update": ["archived", "billable", "color", "isPublic", "name", "note"],
+    "projects.createFromTemplate": ["clientId", "color", "isPublic"],
+    "projects.updateMemberships": ["memberships", "userGroups"],
+    "tasks.create": ["assigneeId", "assigneeIds", "billable", "budgetEstimate", "estimate", "id", "status", "userGroupIds"],
+    "tasks.update": ["assigneeId", "assigneeIds", "billable", "budgetEstimate", "estimate", "name", "status", "userGroupIds"],
+};
+// The fields whose empty text counts as left out too (live-empty-texts.json rows 25, 27, 121 and 123, live-settings-no-project.json row 53). An update
+// keeps an empty text as the project of an entry (row 63 there).
+const emptyFields = {
+    "timeEntries.create": ["projectId", "taskId"], "timeEntries.createForUser": ["projectId", "taskId"], "timeEntries.update": ["taskId"],
+    "timeEntries.startTimer": ["taskId"], "tasks.create": ["estimate"], "tasks.update": ["estimate"],
+};
+// An update keeps these when they are left out. Where the owner sent null, the record had this value or no custom fields.
+const plainValues = { archived: false, budgetEstimate: 0, estimate: "PT0S", status: "ACTIVE", type: "REGULAR" };
+
+/**
+ * The body of a write without the fields that count as left out, and whether an answer to it is `assumed`: another role than the owner sent
+ * only the project of an entry so, and no recording has the null in an update of a record with another value than `plainValues`.
+ */
+export function statedBody(action, body, role, recordOf) {
+    if (!nullFields[action]) return { body };
+    let assumed = false;
+    const stated = item => {
+        if (!plain(item)) return item;
+        // A new entry without a start starts now. With null as its start, only one with an end is recorded (live-null-fields.json rows 19 and 26).
+        const gone = Object.keys(item).filter(key => (item[key] === null && (nullFields[action].includes(key) || (key === "start" && item.end != null))) ||
+            (item[key] === "" && emptyFields[action]?.includes(key)));
+        const record = /\.(?:update|startTimer)$/.test(action) ? recordOf(item) : undefined;
+        assumed ||= gone.some(key => (role !== "owner" && !(role === "member" && key === "projectId")) ||
+            (record && (key === "customFields" ? record.customFieldValues?.length > 0 : key in plainValues && (record[key] ?? plainValues[key]) !== plainValues[key])));
+        return gone.length ? Object.fromEntries(Object.entries(item).filter(([key]) => !gone.includes(key))) : item;
+    };
+    return { body: Array.isArray(body) ? body.map(stated) : stated(body), assumed };
 }
 
 // Clockify compares the two times of an entry only after it has found the records that the entry names (emulator-entry-rules.mjs), so
