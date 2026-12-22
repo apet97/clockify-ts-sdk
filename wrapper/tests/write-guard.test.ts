@@ -299,14 +299,14 @@ describe("the write guard on the plan and the role", () => {
 
     it("refuses a team manager who leaves a group, and sends each other change of its members", async () => {
         // recordings/live-own-group.json row 14. Nobody recorded a person of the manager's own team, or a team manager who adds himself.
-        const manager = workspace({ roles: [{ role: "TEAM_MANAGER" }] }), userGroupId = "e".repeat(24), stranger = "d".repeat(24);
-        const refusal = await manager.call("userGroups.removeMember", { path: { userGroupId, userId } }).catch((error: unknown) => error);
+        const manager = workspace({ roles: [{ role: "TEAM_MANAGER" }] }), groupId = "e".repeat(24), stranger = "d".repeat(24);
+        const refusal = await manager.call("userGroups.removeMember", { path: { groupId, userId } }).catch((error: unknown) => error);
         expect(refusal).toBeInstanceOf(RoleDeniedError);
         expect(refusal).toMatchObject({ ownRefused: true, ownOnly: false, denial: { status: 403, code: 501 }, source: "spec/evidence/recordings/live-own-group.json#/rows/14" });
         expect(String(refusal)).toContain("The team_manager role cannot call deleteUser for the caller in this workspace's settings");
         expect(manager.writes).toEqual([]);
-        await manager.call("userGroups.removeMember", { path: { userGroupId, userId: stranger } });
-        for (const person of [userId, stranger]) await manager.call("userGroups.addMembers", { path: { userGroupId }, body: { userId: person } });
+        await manager.call("userGroups.removeMember", { path: { groupId, userId: stranger } });
+        for (const person of [userId, stranger]) await manager.call("userGroups.addMembers", { path: { groupId }, body: { userId: person } });
         expect([manager.writes.length, manager.warnings]).toEqual([3, []]);
     });
 
