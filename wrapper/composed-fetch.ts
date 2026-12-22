@@ -24,7 +24,8 @@ export interface RetryPolicy {
     /**
      * PUT and DELETE repeat only for a client call whose operation has observed evidence that a
      * repeat is harmless for the token type (AM-4). A raw write is never repeated, whatever it is
-     * answered. Only `runWrite` sends a write again, after Clockify's own rate-limit refusal.
+     * answered. The write helpers, such as `runWrite` and `resendRefusedWrite`, send a write again only
+     * after Clockify's own rate-limit refusal.
      */
     retryableMethods?: readonly string[];
     computeDelay?: (attempt: number, response: Response | undefined) => number;
