@@ -72,6 +72,32 @@ test("a row is bound only from earlier rows: never from its own answer or a late
     }
 });
 
+// Two users of one session: the caller, whom an entry of the caller names, and another one.
+function people(dir, role) {
+    const ws = "000000000000000000000001", caller = "000000000000000000000071", other = "000000000000000000000072";
+    const start = "2026-12-19T08:00:00Z", end = "2026-12-19T09:00:00Z";
+    const entry = { case: "entry", method: "POST", path: "/workspaces/{workspaceId}/time-entries", status: 201,
+        request: { path: `/workspaces/${ws}/time-entries`, body: { start, end, description: "Seen entry" } },
+        response: { id: "000000000000000000000073", userId: caller, description: "Seen entry" } };
+    const list = user => ({ case: "list", method: "GET", path: "/workspaces/{workspaceId}/user/{userId}/time-entries", status: 200,
+        request: { path: `/workspaces/${ws}/user/${user}/time-entries` }, response: [] });
+    const file = join(dir, "reads-people-" + role + ".json");
+    writeFileSync(file, JSON.stringify({ context: { role, plan: "ENTERPRISE", tokenType: "apiKey" }, rows: [list(caller), entry, list(caller), list(other)] }));
+    return file;
+}
+
+test("a user ID is the caller after an entry of the caller names it, and else a member that only an administrator can name", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "measured-"));
+    try {
+        const bindings = async role => (await measureRecorded([people(dir, role)])).map(row => row.unbound ? "unbound" : row.binding.join());
+        assert.deepEqual(await bindings("member"), ["unbound", "", "caller", "unbound"]);
+        // The owner's first row comes before the entry, so its user is a member; the entry does not change that.
+        assert.deepEqual(await bindings("owner"), ["member", "", "member", "member"]);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
 test("the twin's missing-id table reads no held-out session", () => {
     const files = missingIdFiles();
     assert.ok(files.some(([file]) => splitOf(file) === "held-out"), "the inputs include held-out files");
