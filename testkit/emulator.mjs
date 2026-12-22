@@ -689,7 +689,7 @@ export function createClockifyEmulator(options = {}, addon) {
         onWebhook: options.onWebhook, webhookRetryMs: options.webhookRetryMs });
     // An add-on emulator delivers the webhooks of the changes it makes outside the REST API.
     addon?.connect?.(hooks.committed, holder);
-    const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings, environment, journal, now: clock.now,
+    const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings, environment, journal, now: clock.now, schedule: clock.schedule,
         addonInstalled: Boolean(addon), ownUser: addon?.ownUser };
     const scope = { kiosk: false, ...options.scope };
     const identity = { role, userId, workspaceId, plan, tokenType, region, settings, recordedSettings, scope };

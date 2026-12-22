@@ -665,7 +665,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
   an approved request (`live-automatic-days.json` rows 13 to 54). It has the name of the policy as its description and starts
   at 09:00 in the person's time zone, for as long as the person works on a day. Half a day and a request in hours give an
   entry of these hours. It is there at once, also beside another entry at the same time. A day whose entry would start later
-  than now has none yet. A rejection of the approved request deletes the entries (`live-time-off-entries.json` rows 95 to 99).
+  than now has none yet. Hours that begin later today got it at the full hour: hours from 09:57 had none at 09:59:54 and one at
+  10:00:01, hours from 10:00 had one at 10:00:02 (`live-automatic-now.json` rows 16 to 22). A rejection of the approved request deletes the entries (`live-time-off-entries.json` rows 95 to 99).
 - A balance assignment adds. Create adds to what is there, update applies a difference, delete needs a note, and create
   answers 201 with an empty body. `balances.update` adds too: with a balance of 3, `value: 7` read back 10
   (`effects-m-gap2b.json` row 12), and the same request sent twice changed the balance twice (`repeats-timeoff.json`
