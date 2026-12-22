@@ -669,6 +669,14 @@ test("a webhook with a trigger source that the workspace does not hold is never 
     assert.deepEqual(e.state.webhooks, []);
 });
 
+test("empty, blank and null fields of a tag, a webhook and the search of its log are answered as recorded", async () => {
+    const texts = recording("live-empty-texts"), nulls = recording("live-null-fields"), of = (rows, kind) => rows.filter(row => row.case.startsWith(kind));
+    for (const [name, rows] of [["live-empty-texts", of(texts, "tag.")], ["live-empty-texts", of(texts, "webhook.")], ["live-null-fields", of(nulls, "webhook")]]) {
+        assert.ok(rows.length >= 7, name);
+        await replay(createClockifyEmulator(quiet), name, { rows });
+    }
+});
+
 test("an update without a name takes the name of a webhook away", async () => {
     const e = createClockifyEmulator(quiet), { id } = e.fixtures.projects.public;
     const rows = recording("omissions-webhook-owner"), row = name => rows.find(row => row.case === name);

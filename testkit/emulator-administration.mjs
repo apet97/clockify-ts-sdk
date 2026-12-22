@@ -171,9 +171,11 @@ function webhookFields({ body, query }) {
     if (typeof body.name === "string" && (body.name.trim().length < 2 || body.name.length > 30)) return invalid("length must be between 2 and 30");
     // The elevation cassettes withhold the receiver URL and the trigger source together, so a request without both is not
     // a recorded refusal. Each one alone is.
-    if (body.url == null && body.triggerSource != null) return invalid("must not be blank");
-    if (body.url != null && !URL.canParse(body.url)) return invalid("must be a valid URL");
-    if (body.triggerSource == null && body.url != null) return invalid("must not be null");
+    // An empty or a blank URL counts as none (live-empty-texts.json rows 168 to 171).
+    const url = typeof body.url === "string" && !body.url.trim() ? null : body.url;
+    if (url == null && body.triggerSource != null) return invalid("must not be blank");
+    if (url != null && !URL.canParse(url)) return invalid("must be a valid URL");
+    if (body.triggerSource == null && url != null) return invalid("must not be null");
     if (!events.has(body.webhookEvent)) return invalid(fromSet("webhookEvent", events));
     if (!triggers.includes(body.triggerSourceType)) return invalid(fromSet("triggerSourceType", triggers));
     return undefined;
@@ -292,7 +294,7 @@ const rules = {
         state: ({ query }) => query.type === undefined || listedHookTypes.includes(query.type) ? undefined : unrecorded },
     "webhooks.listForAddon": { http: 200, source: "reads-uncalled-admin.json#/rows/8" },
     "webhooks.get": { http: 200, source: "reads-r13-admin.json#/rows/19", state: webhook },
-    // Clockify refuses null as a name that exists. Each webhook of that workspace had a name (admin-domain-webhooks.json rows 6 and 12).
+    // Clockify refuses null as a name that exists. Each webhook that a user made there had a name (admin-domain-webhooks.json rows 6 and 12).
     "webhooks.create": { http: 201, source: "reads-writes-admin.json#/rows/24", fields: webhookFields, state: input => input.body.name === null ? invalid("Webhook already exists") :
         nameTaken(input.seed.webhooks, input.body.name) ? invalid(`Webhook with name '${input.body.name}' already exists`) : triggerSource(input) },
     "webhooks.update": { http: 200, source: "reads-writes-admin.json#/rows/26", fields: webhookFields, state: input => first(webhook(input), triggerSource(input)) },

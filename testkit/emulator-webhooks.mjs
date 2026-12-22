@@ -82,14 +82,14 @@ export function modeledWebhookInput(verb, { query = {}, body }) {
         if (body === undefined) return no("The log search is recorded only with a body.", "body");
         const fields = ["from", "to", "status", "sortByNewest"];
         if (!keysOnly(body, fields)) return unaccepted("body", body, fields);
-        if (body.status !== undefined && !["ALL", "SUCCEEDED", "FAILED"].includes(body.status)) {
+        if (body.status != null && !["ALL", "SUCCEEDED", "FAILED"].includes(body.status)) {
             return no("The status is recorded only as ALL, SUCCEEDED or FAILED.", "body.status");
         }
-        if (body.sortByNewest !== undefined && typeof body.sortByNewest !== "boolean") {
+        if (body.sortByNewest != null && typeof body.sortByNewest !== "boolean") {
             return no("The sortByNewest flag is recorded only as absent, true or false.", "body.sortByNewest");
         }
         for (const key of ["from", "to"]) {
-            if (body[key] !== undefined && !isTime(body[key])) {
+            if (body[key] != null && !isTime(body[key])) {
                 return no("The " + key + " time is recorded only with seconds and with Z or an offset.", "body." + key);
             }
         }
@@ -102,8 +102,8 @@ export function modeledWebhookInput(verb, { query = {}, body }) {
     if (body === undefined) return no("A webhook write is recorded only with a body.", "body");
     const fields = ["name", "url", "triggerSourceType", "triggerSource", "webhookEvent"];
     if (!keysOnly(body, fields)) return unaccepted("body", body, fields);
-    // An update without a name takes the name away (omissions-webhook-owner.json rows 6 and 7).
-    const unnamed = verb === "update" && body.name === undefined;
+    // An update without a name, or with null, takes the name away (omissions-webhook-owner.json rows 6 and 7, live-empty-texts.json row 167).
+    const unnamed = verb === "update" && body.name == null;
     if (!unnamed && (typeof body.name !== "string" || body.name.trim().length < minNameLength || body.name.length > maxNameLength)) {
         return no("The name is recorded only as text of " + minNameLength + " to " + maxNameLength + " characters.", "body.name");
     }
@@ -238,7 +238,11 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
     });
 
     /** One row for each attempt (webhook-redelivery.json row 3), the newest first unless sortByNewest is false. */
-    function logs(id, { from, to, status = "ALL", sortByNewest = true }) {
+    function logs(id, search) {
+        // Each field is recorded as null for a webhook without a delivery only (live-null-fields.json rows 430 to 433).
+        const unset = Object.keys(search).find(key => search[key] === null);
+        if (unset && attempted(id).length) return outside("A search of the log with null is recorded only for a webhook without a delivery.", "body." + unset);
+        const { from, to, status = "ALL", sortByNewest = true } = search;
         const after = Math.max(clock.now() - retentionMs, from ? Date.parse(from) : -Infinity);
         const before = to ? Date.parse(to) : Infinity;
         const rows = [];

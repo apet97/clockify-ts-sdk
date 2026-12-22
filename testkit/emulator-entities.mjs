@@ -17,7 +17,7 @@ const kinds = {
         creation: ["onlyAdminsCreateProject", "whoCanCreateProjectsAndClients"],
         recording: "directory-clients.json", successes: { create: 0, update: 6, list: 7, get: 53, delete: 80 } },
     tags: { table: "tags", id: "tagId", label: "Tag", flags: { archived: flag, "strict-name-search": "boolean" },
-        filters: ["archived", "strict-name-search", "excluded-ids"], types: { name: ["string"], archived: ["boolean", "null"] },
+        filters: ["archived", "strict-name-search", "excluded-ids"], types: { name: ["string", "null"], archived: ["boolean", "null"] },
         creation: ["onlyAdminsCreateTag", "whoCanCreateTags"],
         recording: "directory-tags.json", successes: { create: 0, update: 7, list: 9, get: 46, delete: 72 } },
     userGroups: { table: "groups", id: "groupId", label: "User group", flags: { includeTeamManagers: "boolean" }, filters: [],
