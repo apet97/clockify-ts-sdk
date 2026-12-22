@@ -8,6 +8,8 @@ import {
 } from "./emulator-admission.mjs";
 import { administrationReads, administrationWrite } from "./emulator-administration.mjs";
 import { administers } from "./emulator-controls.mjs";
+import { changedEntries } from "./emulator-entry-controls.mjs";
+import { heldByInvoice } from "./emulator-money.mjs";
 import { reportKind } from "./emulator-report-rules.mjs";
 import { report } from "./emulator-reports.mjs";
 import { hydratedEntry } from "./emulator-entry-list.mjs";
@@ -503,6 +505,9 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     // recorded reads, copies and bulk deletes show a string.
     const read = row => row?.description === null ? { ...row, description: "" } : row;
     const shown = row => entryReply(read(masked && row ? { ...row, hourlyRate: null, costRate: null } : row));
+    if (changedEntries("timeEntries." + verb, params, { body, query }).some(key => heldByInvoice(state, key))) {
+        return outside("No recording writes to a time entry that an invoice line holds.", "seed.invoices");
+    }
     if (verb === "get") return shown(find(visible, id)) ?? notVisible;
     if (verb === "listInProgress") {
         if (visible.some(row => !listInstant(row.timeInterval?.start) ||
