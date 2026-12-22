@@ -97,6 +97,8 @@ const moduleOff = {
     // capabilities-sweep-task-rates-off-20261214010011932.json rows 756 and 757, ...cost-rates-off-20261214011217437.json row 757.
     "tasks.updateBillableRate": s => s.taskRateEnabled === false,
     "tasks.updateCostRate": s => s.taskRateEnabled === false || s.isCostRateActive === false,
+    // Row 762 of the same file. Row 761 stores the hourly rate.
+    "projects.updateUserCostRate": s => s.isCostRateActive === false,
 };
 const lockedRoles = new Set(["member", "team_manager", "project_manager"]);
 const futureSince = "You entered invalid value for field : [since]. Values that represent [since] can be null and can't be empty and " +

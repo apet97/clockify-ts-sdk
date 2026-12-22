@@ -91,6 +91,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- With cost rates off in the workspace (`isCostRateActive` false), the twin refuses a project member's cost rate with 403, code 501, and still stores the hourly rate, as recorded. It stored both.
 - A detailed report of a workspace without a time-entry custom field has no `customFields` key in its rows, and a weekly group without a project holds only `_id: null` beside its time and amounts, as recorded. The twin sent an empty list, and an empty name with a colour and a client.
 - Types only: the comment of the emulator option `timeZone` says that a component token carries no time zone claim, as measured. It called the option the default of that claim.
 - Documents only: the README says what an add-on can see of the fault `partial-page` and that it must never report such a list as complete.

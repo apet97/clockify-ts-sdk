@@ -620,6 +620,18 @@ test("a workspace without cost rates refuses a task's cost rate and stores its h
     assert.deepEqual([(await put("cost", 100)).status, (await send(local, "GET", path)).data.costRate], [403, null]);
 });
 
+test("a workspace without cost rates refuses a project member's cost rate and stores the hourly rate", async () => {
+    // capabilities-sweep-cost-rates-off-20261214011217437.json rows 761 and 762.
+    for (const [isCostRateActive, status] of [[true, 200], [false, 403]]) {
+        const local = twin({ settings: { isCostRateActive } });
+        local.state.projects.push(project(24, "open", { memberships: [{ userId: local.userId, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null }] }));
+        const path = "/projects/" + id(24), put = (kind) => send(local, "PUT", path + "/users/" + local.userId + "/" + kind + "-rate", { amount: 125 });
+        assert.equal((await put("hourly")).status, 200);
+        const reply = await put("cost"), [member] = (await send(local, "GET", path)).data.memberships;
+        assert.deepEqual([reply.status, member.hourlyRate.amount, member.costRate?.amount], [status, 125, status === 200 ? 125 : undefined], JSON.stringify(reply.data));
+    }
+});
+
 test("a caller who may not write tasks reads no taken name", async () => {
     // write-errors-*.json row 58 with onlyAdminsCreateTask on; the developer walk, row 606, with it off.
     const seed = { projects: [project(24, "open")], tasks: [task(65, 24, "taken")] };
