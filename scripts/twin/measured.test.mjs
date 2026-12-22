@@ -80,6 +80,14 @@ test("a setup row the owner made in another role's recording runs as the owner",
     assert.equal(results.filter(r => r.role === "owner").length, 7);
 });
 
+test("a quoted ID that the replay never bound is no difference", async () => {
+    const results = await measureRecorded(["spec/evidence/recordings/effects-r13-effect.json"]);
+    // Row 23: "Cannot resubmit entries for user <the caller>, workspace ...".
+    const quoted = results.find(r => r.index === 23);
+    assert.match(quoted.recorded.message, /^Cannot resubmit entries for user 0{20}\d{4}, workspace/);
+    assert.equal(quoted.matched, true, JSON.stringify(quoted));
+});
+
 test("the twin's missing-id table reads no held-out session", () => {
     const files = missingIdFiles();
     assert.ok(files.some(([file]) => splitOf(file) === "held-out"), "the inputs include held-out files");

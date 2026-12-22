@@ -3,7 +3,8 @@
 // through the twin and count how often it gives Clockify's answer: the same status and, for a refusal,
 // the same body code and a message Clockify gave for the same request. twin:fidelity does not replay
 // these files; this is their own agreement measure. Rows that name a record the recording did not
-// create (pre-existing workspace data the twin cannot hold) are counted as unbound, outside the score.
+// create (pre-existing workspace data the twin cannot hold) are counted as unbound, outside the score, and so are rows
+// whose body the recorder dropped (withheldBody in replay.mjs).
 //
 // Binding. A path ID is bound three ways, all from what the recording knew before the row was sent:
 // - created: an earlier row's create answer, matched to the record the twin created for the same request;
@@ -20,11 +21,13 @@ import { isDirectInvocation, writeFileAtomic } from "../live/live-evidence-attes
 import { matchRoute } from "../../testkit/emulator-admission.mjs";
 import { splitOf } from "./split.mjs";
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
+import { withheldBody } from "./replay.mjs";
 
 const root = new URL("../../", import.meta.url);
 const read = path => JSON.parse(readFileSync(new URL(path, root), "utf8"));
 const workspaceId = "000000000000000000000001";
 const objectId = /^[0-9a-f]{24}$/;
+const unboundId = "<unbound ID>";
 export const measuredPattern = /^(?:write-errors|reads|repeats|lag|omissions|effects|input-limits|settings|clears-roles)-?.*\.json$|^write-errors\.json$/;
 
 export function measuredFiles() {
@@ -135,14 +138,28 @@ function bindPath(row, known, seen, absent, twin, fresh, origin) {
         const table = paramTables[param];
         const record = seen.get(id);
         if (!table || !record || !Array.isArray(twin.state[table])) continue;
-        const local = { ...translate(structuredClone(record), known), id: fresh("5eed") };
-        if (local.workspaceId !== undefined) local.workspaceId = workspaceId;
+        const local = { ...translate(structuredClone(record), known), id: fresh("5eed"), workspaceId };
         twin.state[table].push(local);
         known.set(id, local.id);
         origin.set(id, "seeded");
         how.add("seeded");
     }
     return [...how];
+}
+
+/**
+ * The users that a write assigns (users.ids, userIds) are members of the recorded workspace, so the twin gets a member for each.
+ * The recording does not say here when one is inactive.
+ */
+function bindUsers({ request }, known, twin, fresh) {
+    const { users, userIds } = request?.body ?? {};
+    for (const id of [users?.ids, userIds].flatMap(list => Array.isArray(list) ? list : [])) {
+        if (!objectId.test(id) || known.has(id)) continue;
+        const local = fresh("05e7");
+        twin.state.users.push({ id: local, name: "Recorded user", email: local + "@example.invalid", status: "ACTIVE", roles: [],
+            settings: { timeZone: "UTC" }, memberships: [] });
+        known.set(id, local);
+    }
 }
 
 // The workspace settings the recording ran under, when it states them: directly, or as the first settings snapshot.
@@ -176,6 +193,7 @@ async function replayFile(file, messages, accept) {
         for (const [index, row] of run.rows.entries()) {
             if (!Number.isInteger(row.status) || !row.method) continue;
             const role = roleOf(row, context);
+            bindUsers(row, known, twin, fresh);
             const binding = bindPath(row, known, seen, absent, twin, fresh, origin);
             const { target, init, unbound } = requestFor(row, known);
             let status, body;
@@ -197,14 +215,16 @@ async function replayFile(file, messages, accept) {
             // Only now, after the row ran, does its answer become something later rows may be seeded from.
             if (row.status < 300) for (const record of shownRecords(row.response)) seen.set(record.id, record);
             const recordedCode = codeOf(row.response), recordedMessage = messageOf(row.response);
-            // A message that quotes an ID quotes the twin's; read it back as the recorded ID it stands for.
+            // A message that quotes an ID quotes the twin's; read it back as the recorded ID it stands for. An ID that the replay
+            // never bound (the caller's own) has no counterpart to compare with.
             const recordedIds = new Map([...known].map(([recorded, local]) => [local, recorded]));
-            const twinMessage = messageOf(body)?.replace(/\b[0-9a-f]{24}\b/g, id => recordedIds.get(id) ?? id) ?? null;
+            const twinMessage = messageOf(body)?.replace(/\b[0-9a-f]{24}\b/g, id => recordedIds.get(id) ?? unboundId) ?? null;
+            const comparable = message => message.replace(/\b[0-9a-f]{24}\b/g, id => known.has(id) ? id : unboundId);
             const same = { status: status === row.status,
                 code: row.status < 400 || recordedCode === null || codeOf(body) === recordedCode,
                 message: row.status < 400 || recordedMessage === null ||
-                    (messages.get(keyOf(file, row, context)) ?? new Set([recordedMessage])).has(twinMessage) };
-            accept({ file, split, index, operationId: operationOf(row), role, case: row.case ?? null, unbound: unbound.length > 0, binding,
+                    [...messages.get(keyOf(file, row, context)) ?? [recordedMessage]].some(message => comparable(message) === twinMessage) };
+            accept({ file, split, index, operationId: operationOf(row), role, case: row.case ?? null, unbound: unbound.length > 0 || withheldBody({ ...row, role }), binding,
                 recorded: { status: row.status, code: recordedCode, message: recordedMessage },
                 twin: { status, code: codeOf(body), message: twinMessage }, same,
                 matched: same.status && same.code && same.message });
