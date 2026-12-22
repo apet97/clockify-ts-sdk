@@ -300,7 +300,8 @@ export function entityRequest({ verb, params, body, query, page }, resource, ctx
             // Clockify takes the deleted record out of the records that name it, and that is no update of them (live-change-order.json
             // rows 76, 83 and 86).
             if (clients) {
-                relink("projects", row => row.clientId === id, () => ({ clientId: "" }));
+                // A project of the seed can hold the name of its client too (directory-clients.json row 81).
+                relink("projects", row => row.clientId === id, row => ({ clientId: "", ...(row.clientName && { clientName: "" }) }));
                 relink("invoices", row => row.clientId === id, () => ({ clientId: null, clientName: null, clientAddress: null }));
             } else if (table === "tags") {
                 relink("entries", row => row.tagIds?.includes(id), row => ({ tagIds: row.tagIds.filter(tag => tag !== id) }));
