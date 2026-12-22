@@ -18,9 +18,12 @@ RUN --mount=type=secret,id=npmrc,target=/root/.npmrc,required=false \
     npm ci --ignore-scripts
 
 COPY . .
+# Builds only what the image ships: the ESM files of the SDK and the MCP server. The SDK's own `npm run build` first checks
+# generated files against the recordings. They are not in the build context, and the CI makes that check on every push.
 RUN node scripts/generate-sdk-from-openapi.mjs --write \
     && npm run sync -w @apet97/clockify115-sdk \
-    && npm run build -w @apet97/clockify115-sdk \
+    && node scripts/generate-package-versions.mjs \
+    && npm exec --no -w @apet97/clockify115-sdk -- tsc -p tsconfig.esm.json \
     && npm run build -w @apet97/clockify115-mcp
 
 RUN --mount=type=secret,id=npmrc,target=/root/.npmrc,required=false \

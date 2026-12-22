@@ -34,6 +34,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- The container image can be built from a checkout again, as the README and the [operations guide](../docs/mcp-remote-operations.md) say. The build ran a check of generated files, and `.dockerignore` keeps the files that this check needs out of the build. Now it builds only what the image ships, from about 14 MB of the repository instead of 186 MB.
 - `clockify_scheduling_assignments_list` gives its pages in the order of the ID, so a walk through them has each assignment once; without a sort, Clockify can repeat one and leave out another. The read after an uncertain publication asks for the same order.
 - The exact tools (`clockify_api_*`) accept `null` in 18 request fields in which Clockify accepts it, such as `clientId` of a project update or `automaticTimeEntryCreation` of a holiday. Their input schema refused it. The SDK changelog lists the fields.
 - `clockify_api_time_entries_create` and `clockify_api_time_entries_create_for_user` without an `end`, and `clockify_api_time_entries_update_for_user`, send their write once. Before, they sent it again after Clockify refused it for its rate limit, and the repeat could end a timer that the user started during the pause. Now the reply is `rate_limited` and not `retryable`: nothing was applied, so read the running timer again and start with a new preview.
