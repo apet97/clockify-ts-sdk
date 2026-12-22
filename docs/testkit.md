@@ -76,7 +76,7 @@ Projects and tasks:
 
 - Project creation tells apart `isPublic: true`, `false` and a name alone. A name-only create needs a receipt for the same `isProjectPublicByDefault` setting and uses its visibility. The creator gets an active membership. Only the owner's public project setups measured an explicit `billable` flag.
 - The [public project controls](../spec/evidence/cassettes/elevation/capabilities-sweep-default-billability-off-core-20261214090310707.json) also varied `defaultBillableProjects`: without `billable`, a public POST of each of the four roles inherited the default. The emulator needs that setting and a matching request variant. In the recorded archive PUTs, omitting `billable` returned false, also on a billable project.
-- Tasks were created separately and left unassigned. A project request with nested tasks, a task assigned to a user or group, or a write linked to an assigned task gets the unknown result, as does removal of an assignment or link.
+- An owner can create a project together with its tasks, assign a task to a person and log time on it. Any other role gets the unknown result for a project with tasks and for a task with assignees, and so does an owner who takes the last assignee away. With `decisions: "model"` an owner and an administrator get an answer to all of these.
 - Project durations are the sum of the completed local entries, zero after the last deletion; give the full set in `seed.entries`. With `onlyAdminsSeeProjectStatus: true`, the duration is hidden on a member's project reads and creates and on individual task reads and writes (where the controls exist). The measured task list was empty, so a populated list then is unknown.
 - Weekly report admission needs the measured seven-day range with an inclusive end to the millisecond; a one-day weekly request can fail. The request predictor checks the range and the access.
 
@@ -87,16 +87,16 @@ Entries and timers:
 - Invoice PATCH receipts confirm acceptance or refusal; follow-up reads showed no invoiced flag, so the field stays absent.
 - A running entry has a null `end` and `duration`. An administrator reads the one of everybody, and another role its own and, by its ID, the one of another person on a public project. `onlyAdminsSeeAllTimeEntries` hides only the lists.
 - A null in a field of a write to an entry, a project or a task counts as left out. In the update of a project, null as `clientId`, `hourlyRate` or `costRate` takes the value away. A bulk edit needs an `end` in every entry.
-- With no project or on a private project, a create without a description is unknown; only the public project is modeled, and such an entry reads `description: null`. Clockify returns `null` in the [create response](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-duplicates-20261214003724148.json#L32) and a string in a [later read](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-duplicates-20261214003724148.json#L50). In an unrecorded check on 2026-12-18, two entries created without a description on a private project answered 201 with `description: null`, and every later read returned `""`.
+- A create without a description answers `description: null`, with or without a project ([recording](../spec/evidence/recordings/entry-rules-2026-12-22.json)), and every later read shows `""`.
 
 Missing and deleted records:
 
 - With an add-on installation token, a read of an ID that never existed gets 400, code 501, as the [scope recording](../spec/evidence/recordings/addon-scopes.json) shows: one client, tag, project, task, invoice, expense or time entry, the task list, custom fields or scheduling totals of a missing project, and the export or payments of a missing invoice. A task read needs both IDs missing. A missing scope answers 401 first. The recording has no message: for an invoice or expense the emulator sends the API key's message, for others "Record doesn't belong to Workspace", as the [API behavior guide](./api-behavior.md#errors-and-limits) describes for a wrong ID.
-- With an API key, no capture reads a deleted or missing entry, so both are unknown. Only a deleted expense or invoice has a recorded read. In an unrecorded check on 2026-12-18, a missing time-entry ID and a deleted project both answered 400, code 501, "doesn't belong to Workspace" ([guide](./api-behavior.md#errors-and-limits)).
+- With an API key, a read of an entry that was deleted or never existed gets 400, code 501, "Time entry doesn't belong to Workspace", for each role ([recording](../spec/evidence/recordings/entry-rules-2026-12-22.json)).
 
 These requests also return the unknown result:
 
-- A read of a task or task list of a missing project with the API key of a team manager, project manager or member.
+- A read of one task of a missing project with the API key of a team manager, project manager or member. The task list of such a project gets 403, "Access Denied".
 - The task list of a private project for a team manager, project manager or member who joined it. A member who did not join the `hidden` fixture project gets the recorded 403.
 - Each request with a user token whose person lost the role of the token (the exchange included), and each after the roster gives the emulator's own user another role. Also each request but `GET /user` with the user token of the add-on's own user.
 - The exchange with an add-on token and an API key together, or for a 24-character ID that is not lower-case hexadecimal.

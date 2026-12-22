@@ -503,6 +503,36 @@ test("a task rate, which no recording shows, is named by unrecorded(), and so is
     await local.close();
 });
 
+test("unrecorded() names the delivery of an entry that shows the rate of its task", async () => {
+    // The recorded deliveries of entries with a task (webhook-log/entries.json, webhook-deliveries/) have no rate on any task.
+    const { local, call, take } = workspace(["NEW_TIME_ENTRY", "TIME_ENTRY_UPDATED", "TIME_ENTRY_DELETED"], { forceProjects: false, taskRateEnabled: true, isCostRateActive: true },
+        { at: "2026-12-16T12:00:00Z", now: "2026-12-16T20:00:00Z" });
+    const { data: { id: projectId } } = await call("owner", "POST", "/projects", { name: "zz-project", isPublic: true, billable: true }), tasks = "/projects/" + projectId + "/tasks";
+    const task = {};
+    for (const [name, rate] of [["none"], ["hourly", "/hourly-rate"], ["cost", "/cost-rate"]]) {
+        task[name] = (await call("owner", "POST", tasks, { name: "zz-" + name })).data.id;
+        if (rate) assert.equal((await call("owner", "PUT", tasks + "/" + task[name] + rate, { amount: 4000, since: "2026-12-16T00:00:00Z" })).status, 200);
+    }
+    const known = local.unrecorded().length;
+    /** The rates in the delivery of one change, and what unrecorded() says about the deliveries since the rates were set. */
+    async function sent(...request) {
+        const reply = await call("owner", ...request);
+        assert.ok(reply.ok, request.slice(0, 2).join(" ") + ": " + reply.status);
+        const [{ body }] = take();
+        return [body.id, [body.hourlyRate, body.costRate], local.unrecorded().slice(known).map(({ event, reason }) => event + ": " + reason)];
+    }
+    const entry = (name, billable) => ({ projectId, taskId: task[name], billable, start: "2026-12-16T10:00:00Z", end: "2026-12-16T11:00:00Z" });
+    // A read shows no hourly rate of an entry that is not billable, so the rate of the task is not in its delivery.
+    for (const [name, billable] of [["none", true], ["hourly", false]]) assert.deepEqual((await sent("POST", "/time-entries", entry(name, billable)))[2], [], name);
+    const reason = "No recording holds a delivery of an entry whose task has a rate. The twin gave the rate as a read does.";
+    const [id, rates, first] = await sent("POST", "/time-entries", entry("hourly", true));
+    assert.deepEqual([rates, first], [[4000, 0], ["NEW_TIME_ENTRY: " + reason]]);
+    assert.deepEqual((await sent("PUT", "/time-entries/" + id, entry("cost", false))).slice(1), [[0, 4000], ["NEW_TIME_ENTRY: " + reason, "TIME_ENTRY_UPDATED: " + reason]]);
+    // The delivery of a deletion shows no rates.
+    assert.deepEqual((await sent("DELETE", "/time-entries/" + id)).slice(1), [[null, null], ["NEW_TIME_ENTRY: " + reason, "TIME_ENTRY_UPDATED: " + reason]]);
+    await local.close();
+});
+
 test("unrecorded() names each change whose events no recording shows, once an add-on subscribes to an event", async () => {
     async function changes(events) {
         const { local, call, take } = workspace(events, { forceProjects: false }, { at: "2026-12-16T12:00:00Z" });
@@ -519,6 +549,26 @@ test("unrecorded() names each change whose events no recording shows, once an ad
     assert.deepEqual(await changes(["NEW_PROJECT"]), ["projects.createFromTemplate", "expenseCategories.create"].map(change => ({ kind: "delivery", event: null, change, reason })));
     // Without a subscription the add-on gets no delivery from Clockify either.
     assert.deepEqual(await changes([]), []);
+});
+
+test("unrecorded() names each delivery with a project whose estimate comes from its tasks", async () => {
+    const { local, call, take } = workspace(["PROJECT_UPDATED", "BILLABLE_RATE_UPDATED", "NEW_TIME_ENTRY"], { forceProjects: false }, { at: "2026-12-16T12:00:00Z" });
+    const { data: project } = await call("owner", "POST", "/projects", { name: "zz-project", isPublic: true }), path = "/projects/" + project.id;
+    async function named(...request) {
+        const known = local.unrecorded().length, reply = await call("owner", ...request);
+        assert.ok(reply.ok, request.slice(0, 2).join(" ") + ": " + reply.status);
+        return [take().map(({ event }) => event), local.unrecorded().slice(known).map(({ event, reason }) => [event, reason])];
+    }
+    const entry = day => ["POST", "/time-entries", { projectId: project.id, start: "2026-12-0" + day + "T10:00:00Z", end: "2026-12-0" + day + "T11:00:00Z" }];
+    await named("POST", path + "/tasks", { name: "zz-task", estimate: "PT2H" });
+    assert.deepEqual(await named(...entry(1)), [["NEW_TIME_ENTRY"], []]);
+    const reason = "No recording holds a delivery with a project whose estimate comes from its tasks. The estimate in this one is made up.";
+    assert.deepEqual(await named("PATCH", path + "/estimate", { timeEstimate: { active: true } }), [["PROJECT_UPDATED"], [["PROJECT_UPDATED", reason]]]);
+    assert.deepEqual(await named(...entry(2)), [["NEW_TIME_ENTRY"], [["NEW_TIME_ENTRY", reason]]]);
+    // The delivery of a member's new rate holds the membership and not the project.
+    const { memberships: [{ userId }] } = project;
+    assert.deepEqual(await named("PUT", path + "/users/" + userId + "/hourly-rate", { amount: 1500 }), [["PROJECT_UPDATED", "BILLABLE_RATE_UPDATED"], [["PROJECT_UPDATED", reason]]]);
+    await local.close();
 });
 
 test("unrecorded() names an event that the twin sends by the rule of another route", async () => {

@@ -5,7 +5,7 @@
 import { isDeepStrictEqual as equal } from "node:util";
 import { isTime } from "./emulator-assignments.mjs";
 import { holidayDocument } from "./emulator-holidays.mjs";
-import { projectFields } from "./emulator-project-controls.mjs";
+import { estimateSeen, projectFields } from "./emulator-project-controls.mjs";
 import { seconds, wholeTask } from "./emulator-projects.mjs";
 import { levelsOf, PERSON_RATE, rateAmounts } from "./emulator-people-rules.mjs";
 import { find, outside } from "./emulator-values.mjs";
@@ -79,7 +79,7 @@ function assignmentDocument(row, ctx) {
 
 /** The document of a record in these lists. Undefined, with a reason, for a form that no recording shows. */
 const documents = {
-    PROJECTS: projectDocument,
+    PROJECTS: (row, ctx) => estimateSeen(projectFields(row, ctx), ctx) && projectDocument(row, ctx),
     CLIENTS: clientDocument,
     TASKS: (row, ctx) => ({ ...taskDocument(row, ctx), estimate: seconds(row.estimate) }),
     TAGS: ({ id, name, archived = false }, { workspaceId }) => ({ id, workspaceId, name, archived }),

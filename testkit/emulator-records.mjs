@@ -1,5 +1,6 @@
 
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
+import { broughtName } from "./emulator-input-limits.mjs";
 import { entryReply, entryTime, isoDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
 import {
     accountRefusal, defaultAccounts, listInstant, measuredEntryBillable, measuredProjectBillable,
@@ -340,8 +341,8 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
             return wants("memberships", "a list of seeded users without rates");
         }
         const names = rows("tasks", ["name"]) ? (body.tasks ?? []).map(row => row.name) : [undefined];
-        if (names.some(name => typeof name !== "string" || !name || name !== storedName(name) || inputLimitRefusal("tasks.create", { name })) ||
-            new Set(names).size !== names.length) return wants("tasks", "a list of different task names within the length limit, without spaces around them");
+        if (names.some(name => typeof name !== "string" || !name || !broughtName(name) || inputLimitRefusal("tasks.create", { name })) ||
+            new Set(names.map(storedName)).size !== names.length) return wants("tasks", "a list of different task names within the length limit, without spaces around them and without other white space in them");
     }
     // A project's rates are an amount in the default currency, from a date; only the amount shows. A fraction is cut off
     // (input-limits.json row 41, input-limits-more.json row 8).
@@ -449,7 +450,7 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
             if (body[key]) newRate(PROJECT_RATE, key, body[key].since, ctx, entry => entry.projectId === record.id);
         }
         if (projects) for (const task of body.tasks ?? []) {
-            namedRecord({ table: "tasks", verb: "create", params: { projectId: record.id }, body: task, query: {}, modeled }, ctx)();
+            namedRecord({ table: "tasks", verb: "create", params: { projectId: record.id }, body: { ...task, name: storedName(task.name) }, query: {}, modeled }, ctx)();
         }
         return present(record);
     };
@@ -465,8 +466,8 @@ function rateWrite(action, params, body, ctx) {
     const key = /Cost/.test(action) ? "costRate" : "hourlyRate";
     const memberships = Array.isArray(project.memberships) ? project.memberships : [];
     const store = changes => {
-        // The reply to a PUT counts the entries of the project. The replies to these writes do not: live-change-order.json rows 57 to 67
-        // against rows 53 and 72. A write of the template flag or of a whole list of members is recorded only without entries.
+        // The reply to a PUT counts the entries of the project. The replies to these writes do not: live-null-fields.json rows 66 to 75
+        // against row 65. A write of the template flag is recorded only without entries.
         const updated = { ...project, ...changes }, reply = projectReply({ ...updated, duration: "PT0S" }, ctx);
         return reply && (() => {
             view.write("projects", project.id, updated);
@@ -665,7 +666,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         }
         if (filters.tags !== undefined) {
             if (rows.some(row => row.tagIds !== null && !Array.isArray(row.tagIds))) return unfiltered("tagIds", "entries", "a list or null");
-            // An entry is listed only with every tag of the request (probe-entry-list.json).
+            // An entry is listed only with every tag of the request (developer-walk-001-20261221210901542.json rows 91 and 262).
             rows = rows.filter(row => [filters.tags].flat().every(id => row.tagIds?.includes(id)));
         }
         rows = matching(rows, "description", filters.description, "entries");
@@ -676,9 +677,9 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         const listed = entriesInListWindow(rows, { start, end, "get-week-before": before }, callerZone);
         if (listed.refused) return outside(...listed.refused);
         rows = listed.rows;
-        // Of two entries with the same start the later created one comes first, also after an update (probe-entry-list.json). In a hydrated list
-        // it comes last (live-settings-lock.json rows 45 to 48, 76 to 79, 111 to 114 and 146 to 149). Entries that were created within one
-        // second can come in the other order (live-settings-rates.json rows 98 and 131, live-settings-task-rates.json row 98).
+        // Of two entries with the same start the later created one comes first (live-page-sizes.json row 69), also after an update
+        // (probe-entry-list.json). In a hydrated list it comes last (live-settings-lock.json rows 45 to 48, 76 to 79, 111 to 114 and 146
+        // to 149). Entries that were created within one second can come in the other order (live-settings-rates.json rows 98 and 131, live-settings-task-rates.json row 98).
         if (query.hydrated !== "true") rows.reverse();
         // An entry with parts of a second in its start comes after the others of that second (live-time-forms.json row 66), as in the order of the texts.
         // For two of them in one second that order is inferred.

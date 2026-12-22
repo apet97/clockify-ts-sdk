@@ -1330,7 +1330,62 @@ async function tagSpacesAtTheEnd(run) {
     await create("entry", "all.entry", "/time-entries", { start: "2026-12-21T08:00:00Z", end: "2026-12-21T09:00:00Z", projectId: project.id, description: name("entry\tb\u00a0c  d\ne\t") }, name("entry"));
 }
 
+/**
+ * Small gaps of five areas, on one own project: a task with a budget that an admin finishes, a plain date as a bound of the list of
+ * assignments, a shared report opened with an empty exportType, a category with a price only, and two spaces inside a new name.
+ */
+async function smallGaps(run) {
+    const { call, claim, name, users } = run, spaced = (text) => name(text + "  two");
+    const create = async (kind, role, label, tail, body) => {
+        const { status, data } = await call(role, label, "POST", tail, { body });
+        if (status > 299) return undefined;
+        const made = Array.isArray(data) ? data[0] : data;
+        claim(kind, made.id, body.name ?? body.description);
+        return made;
+    };
+    const project = await create("project", "admin", "project", "/projects", { name: name("project"), isPublic: true, billable: true, hourlyRate: { amount: 1200 }, tasks: [{ name: spaced("brought") }] });
+    if (!project) throw new Error("the project was not made");
+    const tasks = "/projects/" + project.id + "/tasks", { data: [brought] } = await call("admin", "project.tasks", "GET", tasks);
+    for (const [label, left] of [["with-budget", {}], ["without-budget", { budgetEstimate: undefined }]]) {
+        const task = await create("task", "admin", "finish." + label + ".create", tasks, { name: name("task-" + label), estimate: "PT2H", budgetEstimate: 900 });
+        if (!task) continue;
+        const { name: stored, estimate, budgetEstimate, billable } = task;
+        await call("admin", "finish." + label, "PUT", tasks + "/" + task.id, { body: { name: stored, assigneeIds: [], userGroupIds: [], estimate, budgetEstimate, billable, status: "DONE", ...left } });
+        await call("admin", "finish." + label + ".read", "GET", tasks + "/" + task.id);
+    }
+    const time = (day) => day + "T00:00:00Z", assignments = "/scheduling/assignments/all", from = "2015-10-05", to = "2015-10-12";
+    const start = await call("owner", "plain-date.start", "GET", assignments, { query: { ...PAGE, start: from, end: time(to) } });
+    const end = await call("owner", "plain-date.end", "GET", assignments, { query: { ...PAGE, start: time(from), end: to } });
+    // The owner is in Europe/Belgrade: 22:30Z of 5 October 2015 is 00:30 of the next day there.
+    const zoned = start.status === 200 || end.status === 200;
+    if (zoned && await create("assignment", "owner", "plain-date.assignment", "/scheduling/assignments/recurring", { userId: users.member, projectId: project.id, start: "2015-10-05T22:30:00Z", end: "2015-10-05T23:30:00Z", hoursPerDay: 1, includeNonWorkingDays: false, published: false })) {
+        await call("owner", "plain-date.start.next-day", "GET", assignments, { query: { ...PAGE, start: "2015-10-06", end: time(to) } });
+        await call("owner", "plain-date.end.same-day", "GET", assignments, { query: { ...PAGE, start: time("2015-10-01"), end: from } });
+    }
+    for (const [label, clock, seconds, billable] of [["a", "2019-03-04T08", HOURS, true], ["b", "2019-03-04T10", HOURS / 2, false], ["c", "2019-03-06T08", 2 * HOURS, true]])
+        await create("entry", "owner", "entry." + label, "/time-entries", { ...span(clock + ":00:00Z", seconds), projectId: project.id, description: name("entry-" + label), billable });
+    const link = await create("sharedReport", "owner", "link", "/shared-reports", { name: name("link"), type: "SUMMARY", isPublic: false, filter: { dateRangeStart: "2019-03-03T00:00:00.000Z", dateRangeEnd: "2019-03-07T23:59:59.999Z", exportType: "JSON",
+        users: { ids: [users.owner], contains: "CONTAINS", status: "ALL" }, projects: { ids: [project.id], contains: "CONTAINS", status: "ALL" }, summaryFilter: { groups: ["PROJECT"] } } });
+    if (link) for (const [label, query] of [["plain", {}], ["empty", { exportType: "" }], ["JSON_V1", { exportType: "JSON_V1" }]])
+        await call("owner", "exportType." + label, "GET", "/shared-reports/" + link.id, { query, outside: true, all: true });
+    const priced = { name: name("category"), priceInCents: 100 };
+    await create("category", "owner", "category.create", "/expenses/categories", priced);
+    await call("owner", "category.read", "GET", "/expenses/categories", { query: { name: priced.name } });
+    const rename = async (label, tail) => {
+        await call("owner", "rename." + label, "PUT", tail, { body: { name: spaced(label) } });
+        await call("owner", "rename." + label + ".read", "GET", tail);
+    };
+    if (brought) await rename("task", tasks + "/" + brought.id);
+    await rename("project", "/projects/" + project.id);
+    for (const kind of zoned ? ["tag"] : ["tag", "client"]) {
+        const made = await create(kind, "owner", kind + ".create", "/" + kind + "s", { name: name(kind) });
+        if (made) await rename(kind, "/" + kind + "s/" + made.id);
+    }
+}
+
 export const topics = {
+    "small-gaps": { description: "Small gaps of five areas: an admin finishes a task that has a budget, a plain date as a bound of the list of assignments, a shared report opened with an empty exportType, a category with a price only, and two spaces inside a new name.",
+        run: smallGaps },
     "tag-spaces-at-the-end": { description: "A tab and a no-break space at the end of a tag name, two spaces in a row, and the same create again; one text with all of it for a client, a project, a task and an entry.",
         run: tagSpacesAtTheEnd },
     "tag-spaces": { description: "A tag name with a tab and one with a no-break space between two letters: the tag is made, read, and searched by the text as it was sent and as Clockify stored it.",
