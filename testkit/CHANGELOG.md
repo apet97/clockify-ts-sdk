@@ -123,6 +123,8 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- Entries for a day off or a holiday follow the recorded writes of every role. A member and a team manager delete their own ones in a list, although the single delete is refused, and a team manager changes its own in a list. An administrator copies them and makes such an entry with `type`; a member's create gets 400. A copy, a batch read and a bulk delete show them as locked. All of these answered 501 or the wrong role error before.
+- A list with entries of two people is refused with 403 below administrator, in either order, and an empty bulk edit answers 200 for every person in the path. Both answered 501.
 - An update of a time entry keeps the custom field values that the request leaves out, for every role, as Clockify does. For a member the twin put the default back, and for an administrator and a team manager it answered 501. The webhook of an update still shows only the values that were sent.
 - The reply to a bulk delete of time entries has `kioskId`, the three approval fields and the zoned times, as recorded.
 - The hourly and cost rate of a member on a project is refused as recorded: 400 without an amount, for every role, and with a `since` in the future, 404 for an unknown project and for a person who is no member of it, 400 for an unknown person. A future `since` stored the rate and answered 200.

@@ -566,7 +566,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return outside("No recording shows this write for a time entry that an invoice line holds.", "seed.invoices");
     }
     if (!recordedChange(changesOf(verb, params, { body, query }, state), state)) return;
-    // Clockify calls its own entry for a day off or a holiday locked, except in the plain list (live-time-off-entries.json rows 47, 48 and 53).
+    // Clockify calls an entry for a day off or a holiday locked, except in the plain list (live-time-off-entries.json rows 47, 48 and 53).
     const closed = reply => automatic(reply) ? { ...reply, isLocked: true } : reply;
     if (verb === "get") {
         const reply = closed(shown(find(visible, id)));
@@ -625,7 +625,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         rows.reverse().sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
         return hydrate(page(rows, false, week ? { ...query, page: 1 } : query)?.map(shown));
     }
-    if (verb === "getMultipleTimeEntries") return visible.filter((e) => body.timeEntryIds.includes(e.id)).map(shown);
+    if (verb === "getMultipleTimeEntries") return visible.filter((e) => body.timeEntryIds.includes(e.id)).map(row => closed(shown(row)));
     if (verb === "markInvoiced") {
         const marked = body.timeEntryIds.map(key => find(state.entries, key));
         if (!marked.every(Boolean)) return absent("entries");
@@ -658,7 +658,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return () => {
             for (const row of rows) view.write("entries", row.id, null);
             // Recorded replies show the deleted entries without their field values.
-            return rows.map(({ invoiced: _, ...row }) => entryReply({ ...read(row), customFieldValues: [] }));
+            return rows.map(({ invoiced: _, ...row }) => closed(entryReply({ ...read(row), customFieldValues: [] })));
         };
     }
     if (verb === "duplicate") {
@@ -669,7 +669,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
             const copy = { ...structuredClone(current), id: nextId(), timeInterval: { start, end, duration, ...(callerZone && { timeZone: callerZone }) } };
             copy.customFieldValues = copy.customFieldValues?.map(value => value.timeEntryId ? { ...value, timeEntryId: copy.id } : value);
             view.write("entries", copy.id, copy, ctx.role);
-            return entryReply(read(copy));
+            return closed(entryReply(read(copy)));
         };
     }
     if (verb === "updateForUser") {
@@ -693,7 +693,9 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     if (unrecordedValue(body, state) && entity.customFieldSupplied !== true) {
         return outside("A field value is recorded only as text for a TXT field, a number for a NUMBER field and a boolean for a CHECKBOX field.", "body.customFields");
     }
-    if (body.type != null && !["REGULAR", "BREAK"].includes(body.type)) return wants("type", "REGULAR or BREAK");
+    // An administrator makes an entry of Clockify's own types, and an update turns an entry into one (live-day-off-writes.json rows 37 to 54).
+    const types = ["REGULAR", "BREAK", ...(verb === "create" || (verb === "update" && !fromTimer) ? ["TIME_OFF", "HOLIDAY"] : [])];
+    if (body.type != null && !types.includes(body.type)) return wants("type", types.join(" or "));
     if (body.description !== undefined && typeof body.description !== "string") return wants("description", "text");
     if (body.billable !== undefined && typeof body.billable !== "boolean") return wants("billable", flag);
     if (body.tagIds != null && (!Array.isArray(body.tagIds) || body.tagIds.some((key) => !find(state.tags, key)))) {

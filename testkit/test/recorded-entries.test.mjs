@@ -38,14 +38,6 @@ test("administrators change and delete an entry that Clockify made for a day off
                 assert.deepEqual([status, body], [rows[index].status, rows[index].response], `row ${index} ${rows[index].role} ${rows[index].case}`);
             }
         }
-        // No recording has these requests for such an entry.
-        const entry = { ...structuredClone(rows[46].response[0]), ...local }, base = `/workspaces/${twin.workspaceId}`, member = twin.asUser(entry.userId, { settings: twin.settings });
-        twin.state.entries.push(entry);
-        for (const [method, path, body] of [["POST", `/user/${entry.userId}/time-entries/${entry.id}/duplicate`], ["DELETE", `/user/${entry.userId}/time-entries?time-entry-ids=${entry.id}`],
-            ["POST", "/time-entries/batch", { timeEntryIds: [entry.id] }]]) {
-            const reply = await member.fetch(base + path, { method, ...(body && { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }) });
-            assert.deepEqual([reply.status, (await reply.json()).parameter], [501, "seed.entries"], method + " " + path);
-        }
     } finally {
         await twin.close();
     }
@@ -62,4 +54,37 @@ test("the reply to a bulk delete has every field of the entries, in either order
     const byStart = (rows) => rows.toSorted((a, b) => a.timeInterval.start < b.timeInterval.start ? -1 : 1);
     const whole = (row, reply) => same(row, reply) && (row.status !== 200 || assert.deepEqual(byStart(reply.body), byStart(row.response), row.role + " " + row.case) === undefined);
     assert.deepEqual(await differences("live-timers", (row) => /^several\..*\.delete$/.test(row.case), whole), []);
+});
+
+test("below administrator a list with the entries of two people is refused in either order, and an empty bulk edit is answered for everyone", async () => {
+    // Rows 35 to 37 and 62 to 64 have malformed IDs in the path.
+    const right = (row, reply) => same(row, reply) && (row.status !== 200 || reply.body?.description === row.response.description);
+    assert.deepEqual(await differences("live-mixed-entries", (row) => !/^no-id\./.test(row.case), right), []);
+});
+
+test("an entry for a day off or a holiday is copied, read, marked, deleted in a list and made by a request as recorded, for each role", async () => {
+    const { rows, twin, send } = recordedSession("live-day-off-writes");
+    try {
+        await send(rows[10]);
+        // The entries as the plain list shows them to the owner, and the requests about them. Clockify itself made them from rows 12, 27 and 55.
+        for (const [listed, first, last] of [[13, 14, 26], [28, 29, 54], [56, 57, 69]]) {
+            twin.state.entries.push(...structuredClone(rows[listed].response));
+            for (let index = first; index <= last; index++) {
+                const reply = await send(rows[index]), { status, response } = rows[index], name = `row ${index} ${rows[index].role} ${rows[index].case}`;
+                if (status >= 400) assert.ok(same(rows[index], reply), name + " " + JSON.stringify(reply));
+                else assert.deepEqual([reply.status, reply.body], [status, response], name);
+            }
+        }
+        // A copy by a team manager and an entry of these types from one are not recorded.
+        const [, own] = rows[28].response, manager = twin.asUser(own.userId, { settings: twin.settings }), base = `/workspaces/${twin.workspaceId}`;
+        const { id: _id, ...entry } = structuredClone(own);
+        twin.state.entries.push({ ...entry, id: "f".repeat(24) });
+        for (const [path, body, parameter] of [[`/user/${own.userId}/time-entries/${"f".repeat(24)}/duplicate`, undefined, "seed.entries"],
+            ["/time-entries", { start: "2018-12-19T00:00:00Z", end: "2018-12-19T00:30:00Z", projectId: twin.state.projects[0].id, type: "TIME_OFF" }, "body.type"]]) {
+            const reply = await manager.fetch(base + path, { method: "POST", ...(body && { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }) });
+            assert.deepEqual([reply.status, (await reply.json()).parameter], [501, parameter], path);
+        }
+    } finally {
+        await twin.close();
+    }
 });
