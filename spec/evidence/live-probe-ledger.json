@@ -8743,7 +8743,7 @@
     },
     {
       "cassette": "wrapper/tests/fixtures/webhook-events/timer-stopped.json",
-      "sha256": "9e6f568d0371198a2a530b12cc3bf558fcec6f6c07035c70966ba5d6a05d14ed",
+      "sha256": "111ac6a9decc3332e5997eb39bf588bbac27e7a6bb71e0e97705ec88b255960d",
       "feature": "control",
       "pool": "synthetic",
       "calls": 0
@@ -10413,6 +10413,62 @@
       "feature": "outcomes",
       "pool": "measured",
       "calls": 171
+    },
+    {
+      "cassette": "spec/evidence/recordings/directory-client-links.json",
+      "sha256": "51db2f5fde05c8a1f9703d20a9a32a475dd75c012b822fe66dcd58d4ae0a9f74",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 24
+    },
+    {
+      "cassette": "spec/evidence/recordings/directory-clients.json",
+      "sha256": "0c4b569f441c77e147c936a88b1bdd3952f287e4015adb86eb7b1ea750da23ef",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 163
+    },
+    {
+      "cassette": "spec/evidence/recordings/directory-custom-field-limit.json",
+      "sha256": "3448d0ebb396876e04c492aa39020c2c3f39687cc8e944ba2d615f2a676659e7",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 23
+    },
+    {
+      "cassette": "spec/evidence/recordings/directory-custom-field-required.json",
+      "sha256": "f2b1de9ce4694938d7a3dbdb5974a18bc4c992ca37b0cc4f8c09dbd905d95237",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 40
+    },
+    {
+      "cassette": "spec/evidence/recordings/directory-custom-field-use.json",
+      "sha256": "7314f0deebcf7aff0f5fc89c2abb047f9abe6d9eff92b3167d990f7279112c32",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 44
+    },
+    {
+      "cassette": "spec/evidence/recordings/directory-custom-fields.json",
+      "sha256": "cdf75a46e8c9604d001fe83109ea4b90e50bed1197368dcd2d1d2739e08d5d11",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 136
+    },
+    {
+      "cassette": "spec/evidence/recordings/directory-tags.json",
+      "sha256": "cd7e08add4c529ee8b4d3944c099fd629d42001c572f71298523cd6d187171c2",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 87
+    },
+    {
+      "cassette": "spec/evidence/recordings/directory-user-groups.json",
+      "sha256": "881165000605baa7d41823abcb31fc8cae39572753ac5fb10cbc3c0325a4f8e6",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 90
     }
   ]
 }
