@@ -341,7 +341,7 @@ describe("clockify_custom_fields_update", () => {
             customFieldsContext(captured, {
                 listForWorkspace: async () => {
                     calls += 1;
-                    if (calls > 2) throw new Error("repeated scan did not terminate");
+                    if (calls > 4) throw new Error("repeated scan did not terminate");
                     return repeated;
                 },
             }),
@@ -351,7 +351,8 @@ describe("clockify_custom_fields_update", () => {
             arguments: { customFieldId: FIELD_ID, name: "Renamed" },
         });
         expect(res.isError).toBe(true);
-        expect(calls).toBe(2);
+        // Two pages of the fields of time entries and two of those of users.
+        expect(calls).toBe(4);
         expect(captured.updateForWorkspace).toBeUndefined();
     });
 

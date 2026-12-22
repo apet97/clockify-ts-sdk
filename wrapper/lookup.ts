@@ -67,17 +67,24 @@ export function findHoliday(
     );
 }
 
-export function findCustomField(
+/**
+ * A custom field of time entries or of users. Clockify's list without `entity-type` has only the fields of time entries, so
+ * a field that is not there is looked up among those of users. A hidden field of users is in neither list
+ * (directory-custom-field-use.json rows 7, 8 and 20), and is not found.
+ */
+export async function findCustomField(
     client: Client<"customFields">,
     { workspaceId, customFieldId }: { workspaceId: string; customFieldId: string },
     options?: LookupOptions,
 ): Promise<ClockifyApi.CustomField | undefined> {
-    return findInWholeList(
-        customFieldId,
-        (page, request) =>
-            client.customFields.listForWorkspace({ workspaceId, page, "page-size": PAGE_SIZE }, request),
-        options,
-    );
+    const find = (filter: { "entity-type"?: ["USER"] }) =>
+        findInWholeList(
+            customFieldId,
+            (page, request) =>
+                client.customFields.listForWorkspace({ workspaceId, page, "page-size": PAGE_SIZE, ...filter }, request),
+            options,
+        );
+    return (await find({})) ?? find({ "entity-type": ["USER"] });
 }
 
 /**

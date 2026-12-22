@@ -267,6 +267,19 @@ describe("a flag that Clockify does not keep", () => {
     });
 });
 
+describe("a custom field of users", () => {
+    // Clockify's list without entity-type leaves it out (directory-custom-field-use.json rows 8 and 20).
+    it("is found and changed by clockify_custom_fields_update", async () => {
+        const { client, workspaceId, call } = await session();
+        const { id } = await client.customFields.createForWorkspace({ workspaceId, body: { name: "Shoe size", type: "TXT", entityType: "USER", status: "VISIBLE" } });
+
+        const updated = await call("clockify_custom_fields_update", { customFieldId: id, name: "Size" });
+
+        expect(updated.isError, updated.text).toBe(false);
+        expect(await client.customFields.listForWorkspace({ workspaceId, "entity-type": ["USER"] })).toMatchObject([{ id, name: "Size", entityType: "USER" }]);
+    });
+});
+
 describe("time off for another person", () => {
     // Clockify answers 400 "Note is mandatory" to an empty, a blank and a missing note (live-empty-texts.json rows 252 to 258).
     it.each([["missing", {}], ["empty", { note: "" }], ["blank", { note: "  " }]])("is not sent with a note that is %s", async (_form, note) => {

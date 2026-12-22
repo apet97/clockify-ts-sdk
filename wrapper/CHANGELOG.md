@@ -115,6 +115,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Fixed
 
+- `findCustomField` and `customFieldUpdate` find a custom field of users (`entityType` USER). Clockify's list without `entity-type` leaves these fields out, so the lookup answered `undefined` and the update refused. A field that is not among those of time entries now costs a second list. Clockify lists no hidden field of users, so such a field is still not found.
 - `projectEstimateBody` sends an amount for an active estimate as `type: "MANUAL"` unless the patch names the type, and throws a `TypeError` for a new amount that Clockify would drop: in an estimate that is off, or with `type: "AUTO"`. Clockify answers 200 to these and keeps the old amount, and a new project has its estimate off and on `AUTO`. To set an amount there, pass `active: true` with it. A patch that repeats the stored amount works as before.
 - `projectEstimateBody` sends an `estimateReset` that the patch gives. Before, it left it out without a message.
 - `findAssignment` asks for the list in the order of the ID. Without a sort, Clockify's pages can repeat one assignment and leave out another (`live-assignments-order.json` rows 39 to 42), and the function could then answer `undefined` for an assignment that exists. Send `"sort-column": "ID"` in your own walk of `scheduling.list` too.
