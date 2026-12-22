@@ -18,5 +18,10 @@
     "match": { "action": "expenseCategories.archive", "metrics": ["fields"], "observed": 200, "fields": ["name"] },
     "reason": "Row 1189 renamed the category and its answer has the new name. Row 1190 archived the category as the next request, and its answer has the old name. The archive read the state before the rename. The other 429 of 430 answers have the present name, so the recording cannot say when the delay occurs.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-wide-members-dashboard-20261214065611929.json#rows/1190"
+  },
+  {
+    "match": { "action": "invoices.get", "metrics": ["http", "transport"], "observed": 400, "predicted": 200, "transport": 200 },
+    "reason": "Row 192 created the invoice and answered 201. Row 193 read it as the next request and got 400, the answer for an invoice that does not exist. Row 194 sent the same read again and got 200. 1,799 other reads of a new invoice show it, so the recording cannot say when the delay occurs.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-domains-20261214074313933.json#rows/193"
   }
 ]

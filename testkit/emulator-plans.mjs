@@ -72,6 +72,11 @@ const named = {
     "timeEntries.deleteMany": ({ query, state }) => [state.entries, [query["time-entry-ids"]].flat()],
 };
 
+// A search of the audit log on TRIAL: 401 without a body, for the owner and for each other role (capabilities-audit-member-20261213085618556.json
+// row 11, ...-project-manager-20261213085650581.json row 11, ...-team-manager-20261213085634869.json row 11).
+const auditLog = { status: 401, body: null, label: "recorded",
+    source: "spec/evidence/cassettes/elevation/capabilities-access-20261213044148188.json#rows/3" };
+
 /**
  * The plan gate that this request meets, or undefined: { requiredPlan, features, answer }. `answer` is what Clockify
  * answers, or undefined when no recording shows it. The stored record tells a change from a value that an update sends
@@ -98,6 +103,7 @@ export function planRefusal(action, plan, { body, query, path, state, userId, ro
         return kept && { requiredPlan: kept.requiredPlan, features: kept.features, kept: true };
     }
     const { requiredPlan, features } = error;
+    if (action === "auditLogReport.search" && plan === "TRIAL" && tokenType === "apiKey") return { requiredPlan, features, answer: auditLog };
     const lookup = matrix().planLookup(action, normalized);
     const [records, ids] = lookup ? named[action]({ path, query, state }) : [];
     const answer = lookup && ids.some(id => !records.some(row => row.id === id)) ? lookup : error.answer;

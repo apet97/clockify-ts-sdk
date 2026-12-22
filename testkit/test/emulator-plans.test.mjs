@@ -184,6 +184,26 @@ for (const [route, minimum] of unrecorded) {
     }
 }
 
+test("a search of the audit log on TRIAL is refused for each role as recorded, and on another plan it gets a local 501", async () => {
+    const elevation = new URL("../../spec/evidence/cassettes/elevation/", import.meta.url);
+    for (const [role, name, at] of [["owner", "capabilities-access-20261213044148188", 3], ["member", "capabilities-audit-member-20261213085618556", 11],
+        ["project_manager", "capabilities-audit-project-manager-20261213085650581", 11], ["team_manager", "capabilities-audit-team-manager-20261213085634869", 11]]) {
+        const row = JSON.parse(readFileSync(new URL(name + ".json", elevation), "utf8")).rows[at];
+        assert.deepEqual([row.role, row.plan, row.status, row.response], [role, "TRIAL", 401, null]);
+        const { page, "page-size": size, ...body } = row.request.body;
+        const search = async plan => {
+            const e = createClockifyEmulator({ plan, rateLimit: false }), caller = e.asRole(role);
+            const response = await caller.fetch("/workspaces/" + e.workspaceId + "/audit-log", { method: "POST",
+                body: JSON.stringify({ page: page ?? 1, "page-size": size ?? 50, ...body, authors: { contains: "CONTAINS", authorIds: [caller.userId] } }) });
+            return [response.status, await response.text(), ...label(response)];
+        };
+        assert.deepEqual(await search("TRIAL"), [401, "", "observed", "recorded"], role);
+        const [status, text] = await search("PRO");
+        assert.equal(status, 501);
+        assert.match(text, /no recording shows how Clockify refuses this operation/);
+    }
+});
+
 test("the workspace carries the plan's Feature flags and a plan switch changes them", () => {
     const e = createClockifyEmulator({ plan: "FREE", rateLimit: false });
     const free = e.workspace;

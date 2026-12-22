@@ -269,7 +269,8 @@ export function entityRequest({ verb, params, body, query, page }, resource, ctx
     if (verb === "delete") {
         const holder = table === "groups" && ["policies", "holidays", "sharedReports", "tasks"].find(name => state[name].some(row =>
             [row.userGroupIds, row.userGroups?.ids, row.visibleToUserGroups].some(ids => Array.isArray(ids) && ids.includes(id))));
-        if (holder) return outside("No recording deletes a group that a record in " + holder + " names.", "seed." + holder);
+        // Clockify deletes such a group (capabilities-sweep-kiosk-on-domains-20261214092448714.json row 465, a holiday).
+        if (holder) return outside("No recording shows what a record in " + holder + " holds after the group that it names was deleted.", "seed." + holder);
         return () => {
             view.write(table, id, null);
             // Clockify takes the deleted record out of the records that name it.
