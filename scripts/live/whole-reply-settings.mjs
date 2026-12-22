@@ -5,7 +5,7 @@
 // cases() sends the requests that the setting decides; the setting stays changed as long as it runs. The roles without
 // rights come first, because a request that Clockify accepts may use up its record.
 import { ALL_ROLES, HOURS, PAGE, UNKNOWN, emptyRange, iso, noNotices, noTimers, nowPlus, oneOf, reportOf, span } from "./whole-reply-helpers.mjs";
-import { daysFrom, policyMaker, scope, submissions } from "./whole-reply-leave.mjs";
+import { asker, daysFrom, policyMaker, scope, submissions } from "./whole-reply-leave.mjs";
 
 const DAY_MS = 24 * HOURS * 1000;
 const LOWER_FIRST = ["member", "team_manager", "admin", "owner"];
@@ -45,10 +45,26 @@ async function peopleAndRates({ call, users }, role) {
     await call(role, "people.info", "POST", "/users/info", { body: { memberships: "WORKSPACE", pageSize: 200 }, ...cut });
 }
 
-const rates = {
-    change: "everyone may see billable rates (\"Who can see billable rates\"), and tasks have rates (\"Task rates\" on)",
-    wants: { onlyAdminsSeeBillableRates: false, taskRateEnabled: true }, follows: ["taskBillableEnabled"],
-    description: "Rates of entries, tasks, projects and people for each role while everyone sees billable rates and tasks have rates.",
+/** Projects whose amounts a role may or may not see: each has one of them, and two are hard to reach. */
+export async function projectsWithAmounts({ call, make, name, users }) {
+    const since = "2016-01-01T00:00:00Z", project = (label, more) => make("project", "owner", "project." + label, { name: name(label), isPublic: true, billable: true, ...more }), made = {};
+    made.budget = await project("budget");
+    await call("owner", "budget.estimate", "PATCH", "/projects/" + made.budget.id + "/estimate", { body: { timeEstimate: { active: false }, budgetEstimate: { estimate: 100_000, type: "MANUAL", active: true } } });
+    made["cost-rate"] = await project("cost-rate", { costRate: { amount: 2000, since } });
+    made["member-cost"] = await project("member-cost");
+    await call("owner", "member-cost.member", "POST", "/projects/" + made["member-cost"].id + "/memberships", { body: { userIds: [users.member], remove: false } });
+    for (const [kind, amount] of [["cost", 1500], ["hourly", 6500]]) await call("owner", "member-cost.member." + kind, "PUT", "/projects/" + made["member-cost"].id + "/users/" + users.member + "/" + kind + "-rate", { body: { amount, since } });
+    made.private = await project("private", { isPublic: false, costRate: { amount: 2100, since }, hourlyRate: { amount: 5100, since } });
+    await call("owner", "private.people", "POST", "/projects/" + made.private.id + "/memberships", { body: { userIds: [users.member, users.team_manager], remove: false } });
+    made.archived = await project("archived", { costRate: { amount: 2200, since }, hourlyRate: { amount: 5200, since } });
+    await call("owner", "archived.archive", "PUT", "/projects/" + made.archived.id, { body: { name: made.archived.name, archived: true, billable: true, isPublic: true } });
+    made.task = await make("task", "owner", "task.with-budget", { name: name("with-budget"), budgetEstimate: 900 }, { tail: "/projects/" + made.budget.id + "/tasks" });
+    return made;
+}
+
+/** The rates and amounts that each role sees, while a setting says who sees them or whether tasks have some. */
+const ratesWhile = (head) => ({
+    ...head,
     async prepare(run) {
         const { call, make, quiet, undo, name, users, roster } = run, { work, project: projectOf } = kit(run), days = ["2016-07-05", "2016-07-12"];
         noNotices(roster);
@@ -62,9 +78,9 @@ const rates = {
         }
         const { data: request } = await call("member", "submit", "POST", "/approval-requests", { body: { periodStart: "2016-07-04T00:00:00Z", period: "WEEKLY" } });
         undo.push(() => quiet("member", "PATCH", "/approval-requests/" + request.id, { body: { state: "WITHDRAWN_SUBMISSION" } }));
-        return { project, tail, task, bare, entries, days };
+        return { project, tail, task, bare, entries, days, amounts: await projectsWithAmounts(run) };
     },
-    async cases(run, { project, tail, task, bare, entries, days }) {
+    async cases(run, { project, tail, task, bare, entries, days, amounts: { task: withBudget, ...amounts } }) {
         const { call, users } = run, { create, entriesOf, report, work } = kit(run), since = "2016-01-01T00:00:00Z", at = tail + "/" + task.id;
         for (const [index, role] of LOWER_FIRST.entries()) {
             for (const kind of ["hourly", "cost"]) {
@@ -89,6 +105,9 @@ const rates = {
             await call(role, "project", "GET", "/projects/" + project.id);
             await call(role, "project.hydrated", "GET", "/projects/" + project.id, { query: hydrated });
             await call(role, "projects", "GET", "/projects", { query: { ...PAGE, name: project.name, ...hydrated } });
+            for (const [label, { id }] of Object.entries(amounts)) await call(role, "amounts." + label, "GET", "/projects/" + id);
+            await call(role, "amounts.list", "GET", "/projects", { query: { ...PAGE, name: run.name("") } });
+            await call(role, "amounts.task", "GET", "/projects/" + amounts.budget.id + "/tasks/" + withBudget.id);
             await peopleAndRates(run, role);
             await call(role, "workspace", "GET", "", { all: true, keep: ({ id, hourlyRate, costRate, memberships }) => ({ id, hourlyRate, costRate, memberships: memberships.filter(({ userId }) => Object.values(users).includes(userId)).map(({ userId, membershipType, ...item }) => ({ userId, membershipType, hourlyRate: item.hourlyRate, costRate: item.costRate })) }) });
             await call(role, "requests.pending", "GET", "/approval-requests", { query: { ...PAGE, status: "PENDING" } });
@@ -97,7 +116,17 @@ const rates = {
             }
         }
     },
-};
+});
+const rates = ratesWhile({
+    change: "everyone may see billable rates (\"Who can see billable rates\"), and tasks have rates (\"Task rates\" on)",
+    wants: { onlyAdminsSeeBillableRates: false, taskRateEnabled: true }, follows: ["taskBillableEnabled"],
+    description: "Rates of entries, tasks, projects and people for each role while everyone sees billable rates and tasks have rates.",
+});
+const taskRates = ratesWhile({
+    change: "tasks have rates (\"Task rates\" on), and still only admins see billable rates",
+    wants: { taskRateEnabled: true }, follows: ["taskBillableEnabled"],
+    description: "Rates of entries, tasks, projects and people for each role while tasks have rates and only admins see billable rates.",
+});
 
 const isLockDate = (value) => typeof value === "string" && Date.parse(value) > Date.now() - 10 * DAY_MS && Date.parse(value) <= Date.now();
 const lock = {
@@ -372,12 +401,14 @@ const costs = {
         return { project, task };
     },
     async cases(run, { project, task }) {
-        const { call, name, users } = run, { create, report } = kit(run), at = "/projects/" + project.id;
+        const { call, quiet, name, users } = run, { create, report } = kit(run), at = "/projects/" + project.id, { costRate: ofWorkspace } = (await quiet("owner", "GET", "")).data;
         const show = (role, label, id = project.id) => call(role, "project." + label, "GET", "/projects/" + id, { query: { hydrated: "true" } });
         for (const role of LOWER_FIRST) await show(role, "read");
         for (const role of ["admin", "owner"]) {
-            const made = await create("project", role, "project.create.with-cost", "/projects", { name: name("new-" + role), isPublic: true, billable: true, costRate: { amount: 100 } });
-            if (made) await show("owner", "after-create", made.id);
+            for (const amount of [100, 0]) {
+                const made = await create("project", role, "project.create.with-cost-" + amount, "/projects", { name: name("new-" + role + "-" + amount), isPublic: true, billable: true, costRate: { amount } });
+                if (made) await show("owner", "after-create", made.id);
+            }
             await call(role, "project.update.with-cost", "PUT", at, { body: { name: project.name, isPublic: true, billable: true, costRate: { amount: 300 } } });
             await show("owner", "after-update");
             await call(role, "member-cost.set", "PUT", at + "/users/" + users.member + "/cost-rate", { body: { amount: 400 } });
@@ -386,6 +417,7 @@ const costs = {
             await call(role, "task-cost.set", "PUT", at + "/tasks/" + task.id + "/cost-rate", { body: { amount: 500 } });
             await show("owner", "after-rates");
             // An empty body changes nobody's rate. It shows whether the switch comes before the body.
+            if (ofWorkspace?.amount === 0) await call(role, "workspace-cost.zero", "PUT", "/cost-rate", { body: { amount: 0 }, all: true, keep: ({ costRate }) => ({ costRate }) });
             for (const [label, tail] of Object.entries({ "person-cost": "/users/" + users[role] + "/cost-rate", "workspace-cost": "/cost-rate" })) await call(role, label + ".empty", "PUT", tail, { body: {} });
         }
         for (const role of LOWER_FIRST) {
@@ -494,5 +526,39 @@ const overtime = {
     },
 };
 
+/** The hours and days of work of people with own hours (member and owner) and without (admin and team manager), while the workspace has other ones. */
+const hours = {
+    change: "set the working days of the workspace to Monday to Thursday, and the hours of a working day to 6",
+    wants: { workCapacity: "PT6H", workingDays: (days) => Array.isArray(days) && [...days].sort().join() === "MONDAY,THURSDAY,TUESDAY,WEDNESDAY" },
+    description: "The hours and days of work of people with and without own ones in the schedule, in the report of attendance and in a request for time off, while the workspace works Monday to Thursday, 6 hours a day.",
+    async prepare(run) {
+        const { make, quiet, users } = run, { project: projectOf, work } = kit(run);
+        noNotices(run.roster);
+        await emptyRange(quiet, "2017-05-22", 14, Object.values(users));
+        const project = await projectOf("hours"), policy = await policyMaker(run)("days", { allowHalfDay: true });
+        for (const role of ALL_ROLES) await make("entry", role, "entry", work("2017-05-23T08:00:00Z", project, role, span("2017-05-23T08:00:00Z", 7 * HOURS)));
+        for (const role of ALL_ROLES) await make("assignment", "owner", "plan." + role, { userId: users[role], projectId: project.id, start: "2099-08-03T00:00:00Z", end: "2099-08-07T23:59:59Z", hoursPerDay: 4, includeNonWorkingDays: false, published: false });
+        return { project, policy };
+    },
+    async cases(run, { policy }) {
+        const { call, users } = run, { report } = kit(run), window = { start: "2099-08-03T00:00:00Z", end: "2099-08-09T23:59:59Z" }, base = "/scheduling/assignments", ask = asker(run);
+        for (const who of ALL_ROLES) {
+            await call("owner", "profile.of-" + who, "GET", "/member-profile/" + users[who], { all: true });
+            await call("owner", "person.of-" + who, "GET", base + "/users/" + users[who] + "/totals", { query: window, all: true });
+            await call(who, "person.own", "GET", base + "/users/" + users[who] + "/totals", { query: window, all: true });
+        }
+        await call("owner", "people", "POST", base + "/user-filter/totals", { body: { ...window, userFilter: oneOf(...Object.values(users)) }, all: true });
+        for (const who of ALL_ROLES) await report("owner", "of-" + who, "attendance", reportOf("2017-05-22", 7, oneOf(users[who])));
+        for (const role of ["admin", "team_manager"]) await report(role, "own", "attendance", reportOf("2017-05-22", 7, oneOf(users[role])));
+        // 14 September 2027 is a Tuesday, 17 September a Friday.
+        for (const role of ALL_ROLES) {
+            await ask(role, "tuesday", policy.id, daysFrom("2027-09-14"));
+            await ask(role, "tuesday.first-half", policy.id, { ...daysFrom("2027-09-14"), isHalfDay: true, halfDayPeriod: "FIRST_HALF" });
+            await ask(role, "friday", policy.id, daysFrom("2027-09-17"));
+            await ask(role, "thursday-to-monday", policy.id, daysFrom("2027-09-16", 5));
+        }
+    },
+};
+
 /** In the order of their value for the open questions. */
-export const states = { rates, lock, "time-off": timeOff, entries, monthly, billable, costs, "semi-monthly": semiMonthly, "all-assignments": allAssignments, overtime };
+export const states = { rates, lock, "time-off": timeOff, entries, monthly, billable, costs, "semi-monthly": semiMonthly, "all-assignments": allAssignments, overtime, "task-rates": taskRates, hours };
