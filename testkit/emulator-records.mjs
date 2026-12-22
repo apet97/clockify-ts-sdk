@@ -18,6 +18,7 @@ import { entriesInListWindow } from "./report-rows.mjs";
 import { projectControl, projectReply } from "./emulator-project-controls.mjs";
 import { copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, projectEstimate, projectRows, taskPlan, taskRows, taskTotal, visibleProjects } from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
+import { workspaceMember } from "./emulator-people-rules.mjs";
 import { assignment } from "./emulator-assignments.mjs";
 import { unrecordedValue } from "./emulator-entry-rules.mjs";
 import { expenseCategory } from "./emulator-categories.mjs";
@@ -471,7 +472,7 @@ function entryRates({ userId, projectId, taskId, billable }, { state, workspace 
     const client = state.clients.find(row => row.id === project?.clientId);
     const task = find(state.tasks, taskId);
     const member = rows => rows?.find(row => row.userId === userId);
-    const levels = [member(project?.memberships), project, member(workspace.memberships)];
+    const levels = [member(project?.memberships), project, ...workspaceMember(userId, { workspace, state })];
     const unmeasured = field => rateSet(task?.[field]) || (rateSet(workspace[field]) && !levels.some(row => rateSet(row?.[field])));
     if (!currency || (client?.currencyId && client.currencyId !== currency.id) || unmeasured("hourlyRate") || unmeasured("costRate") ||
         (levels.some(row => rateSet(row?.costRate)) && workspace.workspaceSettings.isCostRateActive !== true)) return {};

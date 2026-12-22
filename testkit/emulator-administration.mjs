@@ -3,6 +3,7 @@
 // then the role of the caller, then the records that the request names, then the change. Each rule below follows that order.
 import { administers, holdsRole } from "./emulator-controls.mjs";
 import { EMPTY_BODY_REFUSALS } from "./emulator-write-refusals.mjs";
+import { workspaceMember } from "./emulator-people-rules.mjs";
 import { find, instant, outside, plain, text, unseen } from "./emulator-values.mjs";
 
 const recordings = "spec/evidence/recordings/";
@@ -139,12 +140,9 @@ function statusChange({ body, params, seed, role, workspaceId }) {
 
 const amount = message => ({ body }) => !plain(body) ? unrecorded : body.amount == null ? invalid(message) : undefined;
 const member = ({ params, seed }) => find(seed.users, params.userId) ? undefined : noUser;
-/** The row of a person in the membership list of the workspace. The list can name people that the user table does not hold. */
-const listedMember = (workspace, userId) => workspace.memberships?.find(row => row.userId === userId);
 /** Each recorded rate of a member is one of an active member, so a stated other status gets no answer. */
 function ratedMember(input) {
-    const { workspace, params, seed, workspaceId } = input;
-    const row = listedMember(workspace, params.userId) ?? membershipOf(find(seed.users, params.userId) ?? {}, workspaceId);
+    const { workspace, params, seed } = input, [row] = workspaceMember(params.userId, { workspace, state: seed });
     if (!row) return member(input);
     return (row.membershipStatus ?? "ACTIVE") === "ACTIVE" ? undefined :
         unseen("A member's rate is recorded only for an active member. This one is " + row.membershipStatus + ".", "path.userId");
@@ -333,7 +331,7 @@ export function administrationDecision({ action, params }, { query = {}, body },
 }
 
 const workspaceMembership = (user, workspaceId) => ({ userId: user.id, hourlyRate: null, costRate: null, targetId: workspaceId,
-    membershipType: "WORKSPACE", membershipStatus: membershipOf(user, workspaceId)?.membershipStatus ?? user.status });
+    membershipType: "WORKSPACE", membershipStatus: user.status, ...membershipOf(user, workspaceId) });
 
 /** The reads above that are answered from state, whatever decides them. */
 export const administrationReads = new Set(["users.findUserTeamManagers", "scheduling.getUserCapacity",
@@ -384,9 +382,9 @@ export function administrationWrite(action, { userId }, body, { state, workspace
                 return outside("The twin stores a rate only when body.currency is absent or " + currency + ".", "body.currency");
             }
             return () => {
-                let holder = userId === undefined ? workspace : listedMember(workspace, userId);
-                if (!holder) (workspace.memberships ??= []).push(holder = workspaceMembership(user, workspaceId));
-                holder[field] = { amount: body.amount, currency };
+                const listed = workspace.memberships ??= [];
+                if (userId !== undefined && !listed.some(row => row.userId === userId)) listed.push(workspaceMembership(user, workspaceId));
+                for (const holder of userId === undefined ? [workspace] : workspaceMember(userId, { workspace, state })) holder[field] = { amount: body.amount, currency };
                 return workspaceReply(workspace);
             };
         }
