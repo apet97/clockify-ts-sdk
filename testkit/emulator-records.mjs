@@ -31,7 +31,7 @@ import { approvalList } from "./emulator-approval-list.mjs";
 import { directory, personView, rolesView } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
-import { automatic, outside, refused, unaccepted } from "./emulator-values.mjs";
+import { automatic, costRatesOff, outside, refused, unaccepted } from "./emulator-values.mjs";
 
 const maxPageSize = 200;
 const defaultPageSize = 50;
@@ -336,6 +336,7 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     if (projects && !(rate(body.hourlyRate) && rate(body.costRate))) {
         return wants(rate(body.hourlyRate) ? "costRate" : "hourlyRate", "an object with an amount from 0 and an optional since date");
     }
+    if (projects && body.costRate && costRatesOff(ctx.workspace)) return outside(...costRatesOff(ctx.workspace));
     // A project PUT without billable or isPublic sets them to false, and keeps every other field it leaves out. A client
     // must exist (an empty one clears it), a color is a #RRGGBB hex and a note is text.
     if (projects && (current || administers(role))) {
@@ -479,6 +480,7 @@ function rateWrite(action, params, body, ctx) {
         if (action === "projects.updateMemberships") {
             const rates = body.memberships.flatMap(row => [row.hourlyRate, row.costRate]).filter(value => value != null);
             if (!rates.every(value => Number.isFinite(value.amount))) return wants("memberships", "a list of users whose rates have a number as amount");
+            if (body.memberships.some(row => row.costRate) && costRatesOff(ctx.workspace)) return outside(...costRatesOff(ctx.workspace));
             return store({ memberships: [...body.memberships.map(row => member(row.userId, row)), ...groups.map(id => member(id))] });
         }
         const named = [...groups, ...body.userIds ?? []];
