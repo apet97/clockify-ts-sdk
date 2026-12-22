@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {compact,table,citationFindings,checkRoleMatrix,normalPath,recordingState,renderTwin,stateApplies,stateOf,decide,gateOf,PLANNING,ROLES,renderDocs} from "./role-matrix.mjs";
 import {measuredRoleAnswer,roleOperationId} from "../../testkit/emulator-roles.generated.mjs";
+import {loadCapture} from "../spec/official.mjs";
 
-const official=JSON.parse(readFileSync(new URL("../../spec/official/clockify.official.2026-12-18.openapi.json",import.meta.url),"utf8"));
+const official=loadCapture().doc;
 const officialIds=Object.values(official.paths).flatMap(item=>Object.values(item).map(op=>op?.operationId).filter(Boolean));
 // The developer workspace's recorded values of the role settings (settings-baseline.json snapshot).
 const dev={onlyAdminsCreateProject:true,onlyAdminsCreateTag:false,onlyAdminsCreateTask:false,onlyAdminsSeeBillableRates:true,timeTrackingMode:"DEFAULT",lockTimeEntries:null};

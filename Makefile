@@ -1,5 +1,5 @@
 .PHONY: help perfect-fast perfect-full contract-gates model-gates release-proof formal-verify formal-anchors \
-	perfect-live live-differential live-evidence-campaign live-evidence-tests live-evidence-currentness live-harness-tests \
+	perfect-live live-differential live-evidence-campaign live-evidence-tests live-harness-tests \
 	mcp-remote-proof mcp-remote-live-proof mcp-container-service-proof \
 	lint pack-snapshot pack-snapshot-check pack-smoke mcpb mcpb-validate mcpb-smoke \
 	sdk-codegen sdk-codegen-sync sdk-wrapper-build mcp-build testkit-build sdk-codegen-drift \
@@ -9,7 +9,7 @@
 	operation-parity operation-parity-drift mcp-tool-manifest mcp-tool-manifest-drift \
 	mcp-tool-manifest-drift-run mcp-tool-schemas mcp-schema-parity operation-coverage-run \
 	openapi-lint pagination-coverage service-routing-matrix \
-	official-openapi-drift official-openapi-fetch openapi-source-lock sync-locked-openapi \
+	official-openapi-drift official-openapi-fetch openapi-source-lock \
 	generator-comparison \
 	package-contract sdk-public-api examples-contract examples-run snippet-compile \
 	env-contract dependency-boundary tag-hygiene version-consistency secret-hygiene container-hardening gitleaks-config \
@@ -27,7 +27,7 @@ help:
 	'Aggregates:' \
 	'  make contract-gates   Offline API-truth, package, security, release-workflow and doc checks (CI).' \
 	'  make model-gates      Behaviour model links, generated-output drift, spec corrections and the trap registry (part of contract-gates).' \
-	'  make release-proof    breaking-typecheck, operation coverage, published-surface diff, live-evidence currentness.' \
+	'  make release-proof    breaking-typecheck, operation coverage, published-surface diff.' \
 	'  make perfect-fast     scripts/verify.mjs fast: codegen, build, lint, type-check, tests, pack snapshot, perf.' \
 	'  make perfect-full     contract-gates + release-proof + scripts/verify.mjs full.' \
 	'  make formal-verify    TLA+ models: formal/sync.test.mjs, then formal/verify.mjs.' \
@@ -39,6 +39,9 @@ help:
 	'  make perfect-live  live-differential  live-evidence-campaign  mcp-remote-live-proof' \
 	'' \
 	'Regenerate committed truth surfaces:' \
+	'  npm run regenerate    What follows from the recordings and the behaviour model, in the right order.' \
+	'  node scripts/generate-capabilities.mjs    wrapper/internal/capability-data.ts' \
+	'  node scripts/live/write-errors-claims.mjs <recording>    testkit/emulator-write-refusals.mjs' \
 	'  make sdk-codegen  product-surface  openapi-operations  operation-parity  mcp-tool-manifest' \
 	'  make mcp-tool-schemas  error-docs  troubleshooting  readme-tables  llms' \
 	'' \
@@ -81,18 +84,10 @@ formal-anchors:
 	node --test formal/sync.test.mjs
 	node formal/verify.mjs --anchors
 
+# Every test of scripts/live, except the two groups that cassettes-run runs in a CI job of its own.
 live-harness-tests:
-	node --test scripts/live/orchestrator.test.mjs scripts/live/cleanup.test.mjs \
-		scripts/live/project-update-omission-probe.test.mjs scripts/lib/live-differential.test.mjs \
-		scripts/live/role-access-probe.test.mjs scripts/live/write-semantics-round.test.mjs \
-		scripts/live/invoice-units-probe.test.mjs scripts/live/directory-callers.test.mjs \
-		scripts/live/money-probe.test.mjs scripts/live/probe-queue.test.mjs scripts/live/report-measure-probe.test.mjs \
-		scripts/live/reads-import.test.mjs scripts/live/reads-probe.test.mjs scripts/live/reads-writes.test.mjs \
-		scripts/live/webhook-redelivery-probe.test.mjs \
-		scripts/live/webhook-events-probe.test.mjs \
-		scripts/live/developer-recording.test.mjs scripts/live/addon-user-token-probe.test.mjs \
-		scripts/sealed/sealed.test.mjs scripts/live/differential.test.mjs \
-		scripts/drift/drift.test.mjs scripts/drift/drift-plan.test.mjs
+	node --test $(filter-out scripts/live/elevation-% scripts/live/capability-% scripts/live/workspace-only.test.mjs,$(wildcard scripts/live/*.test.mjs)) \
+		scripts/lib/live-differential.test.mjs scripts/sealed/*.test.mjs scripts/drift/*.test.mjs
 perfect-live: live-harness-tests sdk-wrapper-build
 	node scripts/run-live-proof.mjs
 
@@ -104,14 +99,8 @@ live-evidence-campaign: live-harness-tests
 	node scripts/live/run-live-evidence-campaign.mjs
 
 live-evidence-tests:
-	node --test scripts/check-live-evidence-currentness.test.mjs scripts/check-live-evidence-manifest.test.mjs \
-		scripts/import-live-evidence-manifest.test.mjs scripts/record-live-evidence-currentness.test.mjs \
-		scripts/live/live-evidence-attestation.test.mjs scripts/live/run-live-evidence-campaign.test.mjs \
-		scripts/openapi-source-lock.test.mjs scripts/openapi-source-lock-verify.test.mjs \
-		scripts/sync-locked-openapi.test.mjs
-
-live-evidence-currentness: live-evidence-tests
-	node scripts/check-live-evidence-currentness.mjs
+	node --test scripts/check-live-evidence-manifest.test.mjs scripts/import-live-evidence-manifest.test.mjs \
+		scripts/openapi-source-lock.test.mjs scripts/openapi-source-lock-verify.test.mjs
 
 sandbox-key-health:
 	node scripts/check-sandbox-key-health.mjs
@@ -158,16 +147,12 @@ service-routing-matrix:
 official-openapi-drift:
 	node --test scripts/official-openapi-drift.test.mjs
 	node scripts/official-openapi-drift.mjs --report > /dev/null
-	node scripts/check-official-openapi-drift.mjs
 
 official-openapi-fetch:
 	node scripts/official-openapi-drift.mjs --fetch
 
 openapi-source-lock:
 	node scripts/verify-openapi-source-lock.mjs
-
-sync-locked-openapi:
-	node scripts/sync-locked-openapi.mjs
 
 openapi-operations:
 	node scripts/generate-openapi-operations.mjs --write
@@ -244,7 +229,7 @@ package-contract:
 	node scripts/check-package-contract.mjs
 sdk-public-api:
 	node scripts/check-sdk-public-api.mjs
-	node --test scripts/verify-dual-build.test.mjs scripts/plan-recovery.test.mjs
+	node --test scripts/verify-dual-build.test.mjs scripts/plan-recovery.test.mjs scripts/sync-postgres.test.mjs
 
 examples-contract:
 	node scripts/check-examples-contract.mjs
@@ -280,6 +265,7 @@ mcp-context-budget: mcp-build
 
 mcp-contract:
 	node scripts/check-mcp-contract.mjs
+	node --import tsx --test scripts/agent-eval/model-eval.test.mjs
 mcp-write-safety: mcp-tool-manifest-drift
 	$(MAKE) --no-print-directory mcp-write-safety-run
 mcp-write-safety-run:
@@ -369,7 +355,8 @@ changelog-drift:
 	node scripts/check-changelog-entry.mjs
 
 ci-contract:
-	node --test scripts/release-workflow-rules.test.mjs scripts/lib/verify-plan.test.mjs scripts/ship.test.mjs
+	node --test scripts/release-workflow-rules.test.mjs scripts/lib/verify-plan.test.mjs scripts/ship.test.mjs \
+		scripts/verify-quick.test.mjs scripts/test-targets.test.mjs scripts/check-scripts-spaced-path.test.mjs
 
 release-scripts:
 	node --test scripts/release-state.test.mjs scripts/release-boundaries.test.mjs scripts/registry-smoke.test.mjs

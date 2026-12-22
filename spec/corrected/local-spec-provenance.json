@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "purpose": "Provenance for spec/corrected/clockify.corrected.openapi.yaml. This repository is the source of the corrected spec; apet97/go-clockify no longer is. upstreamBase records the last go-clockify revision the spec was taken from and correctedLocal the spec as held here. No upstream sync is planned; upstreamSyncPending is kept as a record. make openapi-lint fails when the corrected or the official spec differs from the sha256 and bytes recorded here, so a spec edit refreshes this record in the same change. spec/surface/openapi-source-lock.json pins a commit of this repository, with this record as its composer, so the lock no longer compares the spec with an independent upstream.",
+  "purpose": "Provenance for spec/corrected/clockify.corrected.openapi.yaml. This repository is the source of the corrected spec; apet97/go-clockify no longer is. upstreamBase records the last go-clockify revision the spec was taken from and correctedLocal the spec as held here. No upstream sync is planned; upstreamSyncPending is kept as a record. A change of the corrected spec gets a line in appliedFixCategories. Its bytes are not recorded here: npm run model:generate writes the file, and npm run model:drift compares it with a new generation. make openapi-lint fails when the official spec differs from the sha256 and bytes recorded here. spec/surface/openapi-source-lock.json pins a commit of this repository, with this record as its composer, so the lock no longer compares the spec with an independent upstream.",
   "upstreamBase": {
     "repository": "apet97/go-clockify",
     "commit": "99a2fed6cf5dae7341d49f8241766b24395ae848",
@@ -58,8 +58,6 @@
       "a row of the detailed report and of a shared one has type (TimeEntryDto), where the official document names none: each of the 1674 recorded rows that keep all fields has one, REGULAR, BREAK or TIME_OFF (spec/evidence/recordings; scripts/spec/sdk-document.test.mjs reads them all)",
       "279 request fields can be null, where the official document has no null, because Clockify accepted a recorded request with null there: the optional fields of a create, a report and a list filter, where null says the same as a field that is left out, and the fields of an update that then have no value. An update that reads null as another value, such as billable of a project as false, or whose answer does not show what null did, still has no null; scripts/spec/sdk-document.test.mjs names these fields. resetOption of the two estimates, isTemplate, currencyId of a client update, and archived of a tag update, where null means false, can be null as before. ClientUpdate has its own fields for it (spec/evidence/recordings; scripts/spec/sdk-document.test.mjs reads them all)",
       "fixedDate, visibleToUsers and visibleToUserGroups of a shared report stand in the body of its create and its update, and the update has a schema of its own (SharedReportUpdate) that requires the name alone: Clockify resets the three when an update leaves them out (spec/evidence/recordings/omissions-sharedreport-admin.json rows 14 to 23, live-link-parts.json rows 78 to 87) and keeps type and filter whatever it sends (live-link-parts.json rows 17 to 77)"
-    ],
-    "sha256": "d9851df3bd3c653f07aef38a664148d5618b6b8cf4c0a0b34463bfa62c35f5fe",
-    "bytes": 860584
+    ]
   }
 }

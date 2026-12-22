@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { loadCapture } from "../spec/official.mjs";
 
 const file = "spec/model/plans.json";
 const read = () => JSON.parse(readFileSync(new URL("../../" + file, import.meta.url)));
@@ -105,7 +106,7 @@ export function compilePlans(actions, table = read()) {
     return { tiers, aliases, requirements, roles, sources: references, ...compileSettings(table, rank) };
 }
 
-const official = () => JSON.parse(readFileSync(new URL("../../spec/official/clockify.official.2026-12-18.openapi.json", import.meta.url)));
+const official = () => loadCapture().doc;
 
 /** Check the Feature flag, workspace setting and unavailable-answer tables against the official schema. */
 function compileSettings(table, rank) {

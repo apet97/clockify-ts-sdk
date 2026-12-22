@@ -2,7 +2,7 @@
 
 Instructions for an agent that works in this repository. [README.md](README.md) is the guide for people.
 
-This is unofficial tooling for the Clockify API, not affiliated with Clockify or CAKE.com. [Layout](#layout) names its parts.
+This is unofficial tooling for the Clockify API, not affiliated with Clockify or CAKE.com.
 
 ## Hard limits
 
@@ -50,19 +50,16 @@ Run them from the repository root. Use Node 22.13 or later.
 
 ## Rules that the code does not show
 
-- **A behaviour claim needs evidence.** Do not state what Clockify does from memory or from its documentation alone. A claim is `observed` only if it cites a recorded row. [docs/behavior-model.md](docs/behavior-model.md) explains the labels. `npm run model:check` enforces the links.
-- **The twin does not guess.** It answers requests that the recordings cover. For any other request it answers HTTP 501 and names what is missing. When you add an answer, add the recording that supports it. `make testkit-check` and `node scripts/emulator-agreement.mjs --check` compare the twin with the recordings. While you work on some operations, use `--only timeEntries.,tags.` instead of `--check`: it replays only their recordings and prints where the twin disagrees.
+- **A behaviour claim needs evidence.** Do not state what Clockify does from memory or from its documentation alone. A claim is `observed` only if it cites a recorded row. [docs/behavior-model.md](docs/behavior-model.md) explains the labels.
+- **The twin does not guess.** It answers requests that the recordings cover. For any other request it answers HTTP 501 and names what is missing. When you add an answer, add the recording that supports it. `make testkit-check` and `node scripts/emulator-agreement.mjs --check` compare the twin with the recordings. `--only timeEntries.,tags.` instead of `--check` replays only the recordings of these operations.
 - **A changed package needs a changelog line.** Add it under `[Unreleased]` in that package's `CHANGELOG.md`. `make changelog-drift` fails without it.
 - **Entry sizes are a contract.** `scripts/contracts/entry-sizes.json` holds the accepted bytes of each public SDK entry. If your change moves a size, run `make size-run` and record the new bytes with their cause, as the earlier entries do.
 - **Formal pins.** `formal/reviewed-source.pins` pins the source that the TLA+ models cover. `node formal/verify.mjs --pins` reports a changed declaration. Review the change against its model before you pin again with `--pin`. CI fails on drift. The [verification skill](.claude/skills/verify-clockify-invariants/SKILL.md) has the procedure.
 - **Nobody reads a sealed set.** A sealed set is a recording of a generated walk on the developer workspace that no person and no agent has seen. It scores the twin on requests that no fix was written for.
-  - `scripts/sealed/record.mjs` writes it outside the repositories. `scripts/sealed/score.mjs` prints counts only.
+  - `scripts/sealed/record.mjs` writes it outside the repositories. `scripts/sealed/score.mjs` prints counts only. Their headers say the rest.
   - Fixes come from the public recordings, never from a sealed set.
   - `spec/evidence/sealed-scores.json` keeps the SHA-256 and the first-contact score of each set, and marks a later score as a repeat.
   - After a score has steered a fix, set `retired` to `true` there and record a new set.
-  - To debug the recorder or the scorer, record a small walk with `--seed` into a scratch folder.
-  - When a run ends without a complete cleanup, `scripts/sealed/clean.mjs <walk.json>` deletes the records that it left.
-  - The first half of a walk is the walk that recorded set 1. Compare a new set with set 1 on the line "families of set 1" only.
   - `scripts/live/differential.mjs` is not a sealed set. It runs a small walk from a new seed and writes each difference to `spec/evidence/differential-findings.jsonl`, which everybody reads.
 - **Read the reason before you change an odd line.** `DECISIONS.md` (root, each package and `scripts/live/`) records each choice whose reason is outside the code. Add a row when you make such a choice.
 - **A test comes first.** It must fail without your change. Take its expected value from a recording or the requirement, not from the code under test.
@@ -72,6 +69,7 @@ Run them from the repository root. Use Node 22.13 or later.
 | File | Source | Regenerate | Check |
 | --- | --- | --- | --- |
 | `wrapper/src/**` | `spec/corrected/`, `scripts/generate-sdk-from-openapi.mjs` | `make sdk-codegen` | `make generated-edit-check` |
+| `spec/corrected/clockify.corrected.openapi.yaml` | `corrections.json`, `sdk-names.json` and `sdk-refinements.json` in `spec/model/`. To change a type: edit a copy, then `node scripts/spec/refinements.mjs --from <copy>` | `npm run model:generate` | `npm run model:drift` |
 | `docs/api-behavior.md`, `spec/model/derived/**`, `spec/model/behavior-model.json`, `wrapper/generated/behavior-*.ts`, `testkit/emulator-behavior.generated.mjs` | `spec/model/`, `spec/evidence/`, `scripts/generate/` | `npm run model:generate` | `npm run model:drift` |
 | `spec/model/roles.json`, `docs/roles-and-permissions.md`, `testkit/emulator-roles.generated.mjs`, `wrapper/internal/role-matrix.generated.ts` | The measured rows, `scripts/model/role-matrix.mjs` | `npm run model:roles` | `npm run model:roles:check` |
 | `testkit/emulator-measured-refusals.generated.mjs` | The measured rows, `scripts/model/measured-refusals.mjs` | `npm run model:refusals` | `npm run model:refusals:check` |
@@ -83,12 +81,12 @@ Run them from the repository root. Use Node 22.13 or later.
 | `wrapper/docs/resources/**` | The synced SDK, `wrapper/scripts/gen-resource-docs.ts` | `make sdk-codegen` | none |
 | Tables between markers in the README files | `scripts/update-readme-tables.mjs` | `make readme-tables` | `make readme-tables-drift` |
 
-`make help` names the other generated files under "Regenerate committed truth surfaces".
+After a new, changed or deleted recording: `npm run evidence:register`, then `npm run regenerate`. It runs the generators in their order (refusals, roles, model, documents, agreement, coverage, live agreement, `llms.txt`) until nothing changes. `make help` names the other generated files.
 
 ## Delivery
 
 - One change for each commit. The title names the area and the effect, in the style of `git log`. The body says what was wrong, what changed and how the test proves it.
 - Update the documents that describe the behaviour you changed.
-- The maintainer pushes with `scripts/ship.sh`. Only if `origin/main` is an ancestor, it pushes `HEAD` to `main` and to the current branch, without force. Then it waits for every CI run of the commit and prints the failed jobs and steps. To follow a rerun, run it again on the same commit.
+- The maintainer pushes with `scripts/ship.sh`. Only if `origin/main` is an ancestor, it pushes `HEAD` to `main` and to the current branch, without force. Then it waits for every CI run of the commit and prints the failed jobs and steps. Run it again to follow a rerun.
 - A change is done when CI on `main` is green for its commit.
 - When a release is published, remove the line about the older npm versions under each install command. `git grep -n '^Until 1.0.0 is released'` finds them all.

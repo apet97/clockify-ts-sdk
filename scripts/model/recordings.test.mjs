@@ -139,9 +139,14 @@ test("membership checks on their own catch missing, duplicate and unregistered p
     const {checkMembership}=await import("./recordings.mjs");
     const first={cassette:"one"},second={cassette:"two"};
     assert.equal(checkMembership([first,second],["one","two"]).size,2);
-    assert.throws(()=>checkMembership([first,second],["one"]),/Missing/);
-    assert.throws(()=>checkMembership([first,first],["one"]),/Duplicate/);
-    assert.throws(()=>checkMembership([first],["one","two"]),/Unregistered/);
+    // Each message names the file and the next step.
+    assert.throws(()=>checkMembership([first,second],["one"]),/Missing.*two.*npm run evidence:register$/);
+    assert.throws(()=>checkMembership([first,first],["one"]),/Duplicate.*one.*Delete one$/);
+    assert.throws(()=>checkMembership([first],["one","two"]),/Unregistered.*: two\. Run npm run evidence:register$/);
+    // A capture of the sandbox is frozen, and a person chooses the pool of a new one.
+    const capture="spec/evidence/cassettes/elevation/three.json";
+    assert.throws(()=>checkMembership([{cassette:capture}],[]),/Missing.*three\.json.*Restore it$/);
+    assert.throws(()=>checkMembership([first],["one",capture]),/three\.json\. Run node scripts\/live\/elevation-evidence\.mjs --register <pool>, then npm run evidence:register$/);
 });
 test("a citation cannot change the row that a subsequent caller sees",()=>{
     const location=ref(find("derive"));
