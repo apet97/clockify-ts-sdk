@@ -48,12 +48,13 @@ clk115 operations show projects.update --json       # input schema, effect, meth
 ```sh
 clk115 projects list --json
 clk115 operations call tags.list -q archived=false -q page-size=200
-clk115 entries list --output csv --fields id,description,start > entries.csv
+clk115 entries list --limit 200 --output csv --fields id,description,start > entries.csv
 ```
 
 `--json` prints one document, `--output ndjson` one line per record, `--output csv` a spreadsheet. Full records are
 large, so keep only the fields that you need with `--fields a,b.c`. A `WARN Unknown --fields` on stderr names the
-available fields. `reports detailed` reads one page and warns when the page is full. If the role cannot see amounts, a
+available fields. `reports detailed` and `entries list` read one page and warn when the page is full: read on with
+`--page`. `entries list` gives 25 entries, or up to 200 with `--limit`. If the role cannot see amounts, a
 report runs again without them and warns.
 
 ## Write
