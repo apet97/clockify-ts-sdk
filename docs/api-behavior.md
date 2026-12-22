@@ -531,6 +531,11 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - The audit log takes at most 31 days and needs both `actions` and `authors`.
 - The attendance report takes a range from the first millisecond of a day to the last of a day, such as
   `2026-02-02T00:00:00.000Z` to `2026-02-05T23:59:59.999Z`. Any other range answers 400.
+- Attendance takes approved time off and holidays from the `capacity` of the day and shows them as `timeOff`: a whole day off
+  and a holiday take all of it, half a day takes half, hours take their length, and work on such a day is overtime. A pending
+  request changes nothing. The entry that Clockify writes for a day off (`TIME_OFF`, `HOLIDAY`) is no work in attendance, but
+  the detailed, summary and weekly reports count it like any entry
+  ([days off](../spec/evidence/recordings/live-attendance-days.json), [entries](../spec/evidence/recordings/live-time-off-entries.json)).
 - `GET` of a shared report returns the rendered report.
 
 ## Money

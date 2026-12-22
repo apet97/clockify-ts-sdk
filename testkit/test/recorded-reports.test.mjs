@@ -6,10 +6,12 @@ import { comparable, recordedSession } from "./recorded-session.mjs";
 
 /**
  * The sessions, each with the cases that a twin cannot repeat or that another test covers. The twin does not submit the week of a person outside
- * UTC yet (owners-rejected). A row about a record that the workspace had before is left out too.
+ * UTC yet (owners-rejected), and it writes no entry for a holiday (today.entries). Of the last session only the reports count here. A row about
+ * a record that the workspace had before is left out too.
  */
 const sessions = { "live-break-reports": undefined, "live-submissions": undefined, "live-approval-columns": /^owners-rejected/,
-    "live-empty-report-filters": undefined, "live-report-ranges": undefined };
+    "live-empty-report-filters": undefined, "live-report-ranges": undefined, "live-attendance-days": /^(managers|today\.entries)/,
+    "live-time-off-entries": /^(?!first\.report)/ };
 
 for (const [name, left] of Object.entries(sessions)) {
     test(name, async (t) => {

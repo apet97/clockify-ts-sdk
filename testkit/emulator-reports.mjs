@@ -1,6 +1,7 @@
 // The report replies of the twin, computed from its state. The rules and shapes come from the complete replies in
 // spec/evidence/recordings/report-surface-*.json (row.case names the request) unless a comment names another file.
 import { administers, holdsRole } from "./emulator-controls.mjs";
+import { daysOff } from "./emulator-days-off.mjs";
 import { workingTime } from "./emulator-member-profiles.mjs";
 import { heldByInvoice } from "./emulator-money.mjs";
 import { approvalColumns, approvalOf, inApprovalState, recordedFormats } from "./emulator-report-approvals.mjs";
@@ -380,12 +381,21 @@ function attendanceFilter(filter) {
     return tests.find((test) => typeof test === "string") ?? ((row) => tests.every((test) => test(row)));
 }
 
-function attendanceDay(user, date, capacity, entries, zone) {
-    const done = entries.filter((entry) => entry.timeInterval.end), at = (entry, key) => Date.parse(entry.timeInterval[key]);
+/** The entries that Clockify writes for a day off. Attendance counts them as time off and not as work: live-time-off-entries.json row 52. */
+const absences = ["TIME_OFF", "HOLIDAY"];
+
+/** The row of one day, or a reason. `part` gives the seconds of the capacity that are off. */
+function attendanceDay(user, date, { full, part, entries, zone }) {
+    const timeOff = part?.(full) ?? 0, written = entries.filter((entry) => absences.includes(entry.type));
+    if (typeof timeOff === "string") return timeOff;
+    if (written.length && (!part || entries.length > written.length)) {
+        return refused("An entry of type " + written[0].type + " is recorded in attendance alone, on a day with approved time off or a holiday.", "seed.entries");
+    }
+    const capacity = full - timeOff, done = entries.filter((entry) => entry.timeInterval.end), at = (entry, key) => Date.parse(entry.timeInterval[key]);
     const seconds = (rows) => rows.reduce((sum, entry) => sum + (at(entry, "end") - at(entry, "start")) / 1000, 0);
-    const [rests, work] = [done.filter((entry) => entry.type === "BREAK"), done.filter((entry) => entry.type !== "BREAK")].map(seconds);
+    const rests = seconds(done.filter((entry) => entry.type === "BREAK")), work = seconds(done.filter((entry) => !["BREAK", ...absences].includes(entry.type)));
     const edge = (pick, key) => done.length ? localTime(pick(...done.map((entry) => at(entry, key))), zone) : null;
-    return { user, date, capacity, totalDuration: work, break: rests, timeOff: 0, toil: 0, overtime: Math.max(0, work - capacity),
+    return { user, date, capacity, totalDuration: work, break: rests, timeOff, toil: 0, overtime: Math.max(0, work - capacity),
         remainingCapacity: Math.max(0, capacity - work), balance: work - capacity, hasRunningEntry: done.length < entries.length,
         zonedStart: edge(Math.min, "start"), zonedEnd: edge(Math.max, "end") };
 }
@@ -408,7 +418,7 @@ function attendanceGroups(rows, [kind, inner], outer) {
 const timeFilters = ["projects", "clients", "tasks", "tags", "billable", "description", "withoutDescription", "archived", "customFields", "approvalState", "invoicingState"];
 
 function attendanceReport(body, page, ctx) {
-    const { view, state, role, workspace } = ctx, settings = workspace.workspaceSettings, filter = body.attendanceFilter;
+    const { view, role, workspace } = ctx, settings = workspace.workspaceSettings, filter = body.attendanceFilter;
     const window = { page: filter.page ?? 1, pageSize: filter.pageSize ?? defaultReportPageSize };
     if (!wholePage(window)) return refused("attendanceFilter needs a page and pageSize of 1 or more.", "body.attendanceFilter");
     const named = timeFilters.find((name) => body[name] != null), zone = body.timeZone ?? profile(ctx).timeZone;
@@ -434,24 +444,20 @@ function attendanceReport(body, page, ctx) {
     if (!sorted) return refused("No recording sorts attendance by " + sortColumn + ".", "body.attendanceFilter.sortColumn");
     const [first, last] = [body.dateRangeStart, body.dateRangeEnd].map((value) => value.slice(0, 10)), rows = [];
     const dates = Array.from({ length: Math.round((Date.parse(last) - Date.parse(first)) / day) + 1 }, (_, index) => shift(first, index));
-    const absent = (row) => row.status?.statusType === "APPROVED" && people.some((user) => user.id === row.userId && chosen(user.id));
-    const during = (period) => period && period.start?.slice(0, 10) <= last && period.end?.slice(0, 10) >= first;
-    if (state.timeOffRequests.some((row) => absent(row) && during(row.timeOffPeriod?.period)) ||
-        state.holidays.some((row) => during({ start: row.datePeriod?.startDate, end: row.datePeriod?.endDate }))) {
-        return refused("No recording shows the attendance of a period with approved time off or a holiday.", "seed.timeOffRequests");
-    }
     const byDay = Map.groupBy(view.read("entries"), (entry) => entry.userId + " " + localDate(Date.parse(entry.timeInterval.start), zone));
-    // A filter for days with time off selects nothing here, because the period has none.
-    for (const user of hasTimeOff === true ? [] : people.filter((person) => chosen(person.id))) {
-        const capacity = scheduleOf(user, ctx);
-        if (typeof capacity === "string") return capacity;
+    for (const user of people.filter((person) => chosen(person.id))) {
+        const capacity = scheduleOf(user, ctx), off = daysOff(user, dates, zone, ctx), unknown = [capacity, off].find((item) => typeof item === "string");
+        if (unknown) return unknown;
         for (const date of dates) {
             const entries = byDay.get(user.id + " " + date) ?? [];
             if (entries.length > 1 && entries.some((entry) => !entry.timeInterval.end)) {
                 return refused("No recording shows a day with a running timer and other entries.", "seed.entries");
             }
-            const row = attendanceDay(user, date, capacity(date), entries, zone);
-            if (kept(row)) rows.push(row);
+            const row = attendanceDay(user, date, { full: capacity(date), part: off.get(date), entries, zone });
+            if (typeof row === "string") return row;
+            if (groups && hasTimeOff != null && row.timeOff) return refused("No recording asks for grouped attendance with or without time off.", "body.attendanceFilter.hasTimeOff");
+            // live-attendance-days.json rows 26 and 27: a Saturday inside an absence has no time off.
+            if (kept(row) && (hasTimeOff == null || hasTimeOff === row.timeOff > 0)) rows.push(row);
         }
     }
     if (!rows.length) return { totals: {}, ...(oversees && !asked ? { entities: page([], false, window, Infinity) } : { groupOne: page([], false, window, Infinity) }) };

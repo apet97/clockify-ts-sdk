@@ -15,6 +15,9 @@ const week = { dateRangeStart: "2026-11-30T00:00:00.000Z", dateRangeEnd: "2026-1
 const entry = (changes) => ({ id: hex(16), userId: self, description: "Work", projectId: project, taskId: null, tagIds: [], billable: true, type: "REGULAR", isLocked: false,
     hourlyRate: usd(7200), costRate: usd(0), timeInterval: { start: "2026-12-01T10:00:00Z", end: "2026-12-01T11:00:00Z", duration: "PT1H", timeZone: "UTC" }, ...changes });
 const expense = (changes) => ({ id: hex(32), userId: self, date: "2026-12-01T00:00:00Z", projectId: project, categoryId: category, notes: "Taxi", billable: true, quantity: 1, total: 500, ...changes });
+/** An approved whole day off, and a holiday of everyone, both on the day of the entry. */
+const absence = (changes) => ({ id: hex(6), userId: self, status: { statusType: "APPROVED" }, timeOffPeriod: { period: { start: "2026-12-01T00:00:00Z", end: "2026-12-01T23:59:59Z" } }, ...changes });
+const holiday = (changes) => ({ id: hex(8), name: "Holiday", everyoneIncludingNew: true, occursAnnually: false, datePeriod: { startDate: "2026-12-01", endDate: "2026-12-01" }, ...changes });
 const clock = { timeZone: "UTC", weekStart: "MONDAY", dateFormat: "DD/MM/YYYY" };
 const grants = { owner: ["WORKSPACE_OWN", "WORKSPACE_ADMIN"], admin: ["WORKSPACE_ADMIN"], team_manager: ["TEAM_MANAGER"], project_manager: ["PROJECT_MANAGER"], member: [],
     "team_manager+project_manager": ["TEAM_MANAGER", "PROJECT_MANAGER"] };
@@ -105,7 +108,15 @@ const unanswered = [
     [{ entries: [entry({ costRate: null })] }, "weekly", { amountShown: "COST" }, /needs an integer costRate/],
     [{ entries: [entry({ costRate: null })] }, "detailed", { amountShown: "EARNED" }, /hourlyRate and costRate/],
     [{ role: "member", settings: { onlyAdminsSeeAllTimeEntries: true }, expenses: [expense()] }, "expenses/detailed", {}, /only admins see all time entries/],
-    [{ holidays: [{ id: hex(6), datePeriod: { startDate: "2026-12-02", endDate: "2026-12-02" } }] }, "attendance", {}, /holiday/],
+    [{ timeOffRequests: [absence({ timeUnit: "HOURS", timeOffPeriod: { period: { start: "2026-12-01T08:00:00Z", end: "2026-12-01T17:00:00Z" } } })] }, "attendance", {}, /more hours off than working time/],
+    [{ timeOffRequests: [absence({ timeOffPeriod: { halfDay: true, period: { start: "2026-12-01T00:00:00Z", end: "2026-12-02T23:59:59Z" } } })] }, "attendance", {}, /over more than one day/],
+    [{ timeOffRequests: [absence({ timeUnit: "DAYS", timeOffPeriod: { period: { start: "2026-12-01T08:00:00Z", end: "2026-12-01T17:00:00Z" } } })] }, "attendance", {}, /runs from 00:00:00 to 23:59:59/],
+    [{ timeOffRequests: [absence({ timeOffPeriod: undefined })] }, "attendance", {}, /needs timeOffPeriod\.period/],
+    [{ timeOffRequests: [absence()], holidays: [holiday()] }, "attendance", {}, /two kinds of time off/],
+    [{ holidays: [holiday({ occursAnnually: true, datePeriod: { startDate: "2025-12-01", endDate: "2025-12-01" } })] }, "attendance", {}, /yearly holiday/],
+    [{ timeOffRequests: [absence()] }, "attendance", { attendanceFilter: { groups: ["USER"], hasTimeOff: true } }, /grouped attendance with or without time off/],
+    [{ entries: [entry({ type: "TIME_OFF" })] }, "attendance", {}, /type TIME_OFF is recorded in attendance alone, on a day/],
+    [{ entries: [entry({ type: "HOLIDAY" }), entry({ id: hex(17) })], holidays: [holiday()] }, "attendance", {}, /type HOLIDAY is recorded in attendance alone/],
     [{ settings: { overtimeCalculationPeriod: "WEEKLY" } }, "attendance", {}, /overtime counted by day/],
     ...[{ attendanceFilter: { groups: ["USER"] } }, { users: only([other]) }, { userGroups: only([hex(7)]) }].map((changes) => [{ role: "project_manager" }, "attendance", changes, /project manager's attendance/]),
 ];
