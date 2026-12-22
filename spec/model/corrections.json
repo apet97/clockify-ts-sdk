@@ -30007,8 +30007,8 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/updates.ts",
-        "line": 633,
-        "anchor": "billFrom: optional(text),"
+        "line": 775,
+        "anchor": "billFrom: orNull(optional(text)),"
       },
       "wanted": "PUT one synthetic billFrom change on an unsent draft and compare GET with the unchanged control."
     },
@@ -30027,8 +30027,8 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/updates.ts",
-        "line": 634,
-        "anchor": "clientAddress: optional(text),"
+        "line": 776,
+        "anchor": "clientAddress: orNull(optional(text)),"
       },
       "wanted": "PUT only a synthetic clientAddress change on an unsent draft and check the subsequent GET for the new value."
     },

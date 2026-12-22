@@ -419,6 +419,28 @@ describe("operationInputProblems", () => {
         }
     });
 
+    it("takes a recorded null of a create and a filter, and of a change that then shows no value", () => {
+        type Row = { case: string; operationId: string; method: string; status: number; request: { body?: object }; response: Record<string, unknown> | null };
+        // Two requests share the type of these bodies, and the other one refuses null or reads it as a value. The estimates: projectEstimateBody.
+        const refused = ["sharedReport.create.name", "link.create.isPublic", "time-off.own.note", "webhook.update.name", "project.estimate.budgetEstimate", "project.estimate.estimateReset",
+            ...["billable", "customFields", "tagIds", "type"].map((key) => "entry-for-member.create." + key)];
+        const wrong: string[] = [];
+        for (const file of ["live-null-fields", "live-empty-texts"]) {
+            const { rows } = JSON.parse(readFileSync(new URL(`../../spec/evidence/recordings/${file}.json`, import.meta.url), "utf8")) as { rows: Row[] };
+            for (const [index, { case: name, operationId, method, status, request: { body }, response }] of rows.entries()) {
+                const field = /^(.+)\.null$/.exec(name)?.[1];
+                if (field === undefined || status >= 300 || body === undefined) continue;
+                const operation = all.find((item) => item.operationId === operationId)!, path = Object.fromEntries((operation.input.properties?.path?.required ?? []).map((key) => [key, "x"]));
+                const key = field.split(".").at(-1)!, reply = [response].flat()[0], value = key === "end" ? (reply?.timeInterval as Record<string, unknown>).end : reply?.[key];
+                const empty = value === null || (key === "clientId" && value === "");
+                const expected = !refused.includes(field) && (method === "POST" || empty);
+                const problems = operationInputProblems(operation, { workspaceId: "w", path, body } as OperationInput);
+                if ((problems.length === 0) !== expected) wrong.push(`${file} ${index} ${name}: ${problems.join() || "taken"}`);
+            }
+        }
+        expect(wrong).toEqual([]);
+    });
+
     it("wants every part that is required, and no null in place of one", () => {
         for (const operation of all) {
             const input = inputFor(operation, false);

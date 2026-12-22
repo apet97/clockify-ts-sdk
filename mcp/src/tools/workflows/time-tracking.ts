@@ -68,7 +68,7 @@ async function refuseMissingRequiredFields(ctx: Context, entry: CreateTimeEntryR
     if (missing.length > 0) throw missingRequiredFieldsError(missing);
 }
 
-function requiredFieldsRefusal(err: unknown, entry: { projectId?: string | undefined; taskId?: string | undefined }): RequiredField[] {
+function requiredFieldsRefusal(err: unknown, entry: Pick<CreateTimeEntryRequest, "projectId" | "taskId">): RequiredField[] {
     return refusedEntryFields(err).filter(
         (field) => !(field === "project" && entry.projectId) && !(field === "task" && entry.taskId),
     );

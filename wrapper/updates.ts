@@ -306,9 +306,9 @@ export const clientUpdate = entityUpdate<InWorkspace & { clientId: string }, Cli
     {
         name,
         address: orNull(text),
-        email: text,
-        note: text,
-        ccEmails: texts,
+        email: orNull(text),
+        note: orNull(text),
+        ccEmails: orNull(texts),
         archived: requiredFlag,
         // The reply to null names a currency (reads-effect-e1-admin.json row 8). No recording shows whether the client had it before.
         currencyId: neverNull(textIfAny),
@@ -328,7 +328,7 @@ export const taskUpdate = entityUpdate<
     "task",
     {
         name,
-        assigneeId: optional(text),
+        assigneeId: orNull(optional(text)),
         assigneeIds: texts,
         userGroupIds: texts,
         billable: requiredFlag,
@@ -410,12 +410,13 @@ export const timeEntryUpdate = entityUpdate<
     "time entry",
     {
         start: { from: "timeInterval.start", is: isName, required: true },
-        end: { from: "timeInterval.end", is: isName },
-        description: text,
+        // null starts the timer of a stopped entry again (live-null-fields.json row 37).
+        end: orNull({ from: "timeInterval.end", is: isName }),
+        description: orNull(text),
         billable: requiredFlag,
-        projectId: text,
+        projectId: orNull(text),
         // Most webhook deliveries hold the task and the tags only as records.
-        taskId: { ...text, from: entryTaskId },
+        taskId: orNull({ ...text, from: entryTaskId }),
         tagIds: { ...texts, from: entryTagIds },
         customFields: {
             from: "customFieldValues",
@@ -482,8 +483,8 @@ export const customFieldUpdate = entityUpdate<
             required: true,
         },
         allowedValues: optional(texts),
-        description: optional(text),
-        placeholder: optional(text),
+        description: orNull(optional(text)),
+        placeholder: orNull(optional(text)),
         onlyAdminCanEdit: optional(flag),
         required: optional(flag),
         status: { is: oneOf("INACTIVE", "VISIBLE", "INVISIBLE"), optional: true },
@@ -604,16 +605,16 @@ export const timeOffPolicyUpdate = entityUpdate<
         },
         users: { from: "userIds", is: isTexts, to: activeScope, takes: isScope, required: true },
         userGroups: { from: "userGroupIds", is: isTexts, to: activeScope, takes: isScope, required: true },
-        automaticAccrual: {
+        automaticAccrual: orNull({
             fields: nested<ClockifyApi.AutomaticAccrualRequest>({
                 amount: { is: isNumber, required: true },
                 period,
                 timeUnit,
             }),
-        },
-        automaticTimeEntryCreation: automaticEntries,
-        color: text,
-        icon: {
+        }),
+        automaticTimeEntryCreation: orNull(automaticEntries),
+        color: orNull(text),
+        icon: orNull({
             is: oneOf(
                 "UMBRELLA",
                 "SNOWFLAKE",
@@ -626,8 +627,8 @@ export const timeOffPolicyUpdate = entityUpdate<
                 "MONETIZATION",
                 "CALENDAR",
             ),
-        },
-        negativeBalance: {
+        }),
+        negativeBalance: orNull({
             fields: nested<ClockifyApi.NegativeBalanceRequest>({
                 amount: number,
                 amountValidForTimeUnit: optional(flag),
@@ -635,7 +636,7 @@ export const timeOffPolicyUpdate = entityUpdate<
                 shouldReset: flag,
                 timeUnit,
             }),
-        },
+        }),
         toilSyncMethod: kept({ is: oneOf("ADD_NEW_USERS", "IGNORE_NEW_USERS", "REMOVE_USERS") }),
     },
     {
@@ -771,16 +772,16 @@ export const invoiceUpdate = entityUpdate<
 >(
     "invoice",
     {
-        billFrom: optional(text),
-        clientAddress: optional(text),
+        billFrom: orNull(optional(text)),
+        clientAddress: orNull(optional(text)),
         clientId: text,
-        companyId: optional(text),
+        companyId: orNull(optional(text)),
         currency: name,
         dueDate: date,
         issuedDate: date,
-        note: optional(text),
+        note: orNull(optional(text)),
         number: name,
-        subject: optional(text),
+        subject: orNull(optional(text)),
         taxType: { is: oneOf("COMPOUND", "SIMPLE", "NONE"), optional: true },
         visibleZeroFields: {
             is: isZeroFields,
@@ -873,9 +874,9 @@ export const recurringAssignmentUpdate = entityUpdate<
         // Clockify stores an assignment without hours when a request sends null (live-plan-lists.json row 144).
         hoursPerDay: { is: (hours) => hours === null || isNumber(hours), required: true, nullable: true, takesNull: true },
         billable: requiredFlag,
-        note: optional(text),
-        taskId: optionalId,
-        startTime: optional(text),
+        note: orNull(optional(text)),
+        taskId: orNull(optionalId),
+        startTime: orNull(optional(text)),
         includeNonWorkingDays: kept(flag),
         seriesUpdateOption: kept(text),
     },

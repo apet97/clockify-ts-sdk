@@ -42794,6 +42794,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AddInvoicePaymentRequest/properties/note/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/AddInvoicePaymentRequest/properties/paymentDate/example",
    "was": "436e912db34cc707"
@@ -43732,10 +43737,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AssignRemoveUsersRequest/properties/remove/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/AssignRemoveUsersRequest/properties/userGroups/$ref",
    "was": "27f0091705242ee0",
    "value": "#/components/schemas/ProjectsUserGroupIdsSchema"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/AssignRemoveUsersRequest/properties/userGroups/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -43770,6 +43785,11 @@
     "items",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/AssignRemoveUsersRequest/properties/userIds/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -44463,6 +44483,11 @@
   },
   {
    "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/amountShown/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
    "path": "/components/schemas/AttendanceReportRequest/properties/amounts/description",
    "value": "Amount columns to include."
   },
@@ -44496,6 +44521,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/amounts/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/AttendanceReportRequest/properties/approvalState/example",
    "was": "c8977e2a31463f2d"
@@ -44516,6 +44546,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/approvalState/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/AttendanceReportRequest/properties/archived/example",
    "was": "fcbcf165908dd18a"
@@ -44533,6 +44568,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/archived/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -44566,10 +44606,20 @@
    "value": "#/components/schemas/ContainsArchivedFilter"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/clients/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/AttendanceReportRequest/properties/currency/$ref",
    "was": "1206de0cfbeedda5",
    "value": "#/components/schemas/ContainsArchivedFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/currency/nullable",
+   "value": true
   },
   {
    "op": "add",
@@ -44586,6 +44636,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/customFields/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/AttendanceReportRequest/properties/dateFormat/description",
    "was": "d646860bc51f6990",
@@ -44599,6 +44654,11 @@
     "example",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/dateFormat/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -44665,6 +44725,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/dateRangeType/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/AttendanceReportRequest/properties/description/example",
    "was": "390875635f84b1b1"
@@ -44704,6 +44769,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/exportType/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/AttendanceReportRequest/properties/invoicingState/example",
    "was": "3e0c843b4ff9819f"
@@ -44724,10 +44794,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/invoicingState/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/AttendanceReportRequest/properties/projects/$ref",
    "was": "1206de0cfbeedda5",
    "value": "#/components/schemas/ContainsArchivedFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/projects/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -44747,6 +44827,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/rounding/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -44769,10 +44854,25 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/sortOrder/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/tags/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/AttendanceReportRequest/properties/tasks/$ref",
    "was": "f9aa127b8c376f04",
    "value": "#/components/schemas/ContainsTaskFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/tasks/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -44790,6 +44890,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/timeFormat/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/AttendanceReportRequest/properties/timeZone/description",
    "was": "c1837d7251a14799",
@@ -44805,10 +44910,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/timeZone/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/AttendanceReportRequest/properties/userGroups/$ref",
    "was": "8b5d89b3f45319f6",
    "value": "#/components/schemas/ContainsUsersFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/userGroups/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -44826,10 +44941,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/userLocale/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/AttendanceReportRequest/properties/users/$ref",
    "was": "8b5d89b3f45319f6",
    "value": "#/components/schemas/ContainsUsersFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/users/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -44852,6 +44977,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/weekStart/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/AttendanceReportRequest/properties/withoutDescription/example",
    "was": "fcbcf165908dd18a"
@@ -44869,6 +44999,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/withoutDescription/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -44889,6 +45024,11 @@
     "enum",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/zoomLevel/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -46303,6 +46443,11 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/description/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/BulkEditTimeEntryRequest/properties/end/description",
    "was": "1a9f4092ed2963c1"
@@ -46387,6 +46532,11 @@
    "op": "remove",
    "path": "/components/schemas/BulkEditTimeEntryRequest/properties/taskId/default",
    "was": "12ae32cb1ec02d01"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/taskId/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -46721,6 +46871,11 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ClientCreate/properties/address/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/ClientCreate/properties/email/default",
    "was": "12ae32cb1ec02d01"
@@ -46742,6 +46897,11 @@
     "format",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ClientCreate/properties/email/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -46792,6 +46952,11 @@
    "op": "remove",
    "path": "/components/schemas/ClientCreate/properties/note/default",
    "was": "12ae32cb1ec02d01"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ClientCreate/properties/note/nullable",
+   "value": true
   },
   {
    "op": "add",
@@ -46885,6 +47050,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ClientUpdate/properties/ccEmails/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/ClientUpdate/properties/currencyId/example",
    "was": "6736ec28a99fe31b"
@@ -46938,6 +47108,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ClientUpdate/properties/email/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/ClientUpdate/properties/name/maxLength",
    "was": "ad57366865126e55"
@@ -46986,6 +47161,11 @@
    "op": "remove",
    "path": "/components/schemas/ClientUpdate/properties/note/default",
    "was": "12ae32cb1ec02d01"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ClientUpdate/properties/note/nullable",
+   "value": true
   },
   {
    "op": "add",
@@ -48062,6 +48242,11 @@
    "value": "#/components/schemas/SeriesUpdateOption"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CopyAssignmentRequest/properties/seriesUpdateOption/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/CopyAssignmentRequest/properties/userId/example",
    "was": "8b6492bc3d87e67e"
@@ -48156,6 +48341,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateBalanceAssignmentV1Request/properties/dateRange/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/CreateBalanceAssignmentV1Request/properties/note/default",
    "was": "12ae32cb1ec02d01"
@@ -48168,6 +48358,11 @@
     "example",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateBalanceAssignmentV1Request/properties/note/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -48294,6 +48489,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateCustomFieldRequest/properties/allowedValues/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/CreateCustomFieldRequest/properties/description/example",
    "was": "c4269ee0f66715e5"
@@ -48310,6 +48510,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateCustomFieldRequest/properties/description/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -48342,6 +48547,11 @@
    "value": "#/components/schemas/CustomFieldEntityType"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateCustomFieldRequest/properties/entityType/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/CreateCustomFieldRequest/properties/name/example",
    "was": "1d147ff5488e58fa"
@@ -48369,6 +48579,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateCustomFieldRequest/properties/onlyAdminCanEdit/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/CreateCustomFieldRequest/properties/placeholder/example",
    "was": "fb077badb70aedf1"
@@ -48388,12 +48603,22 @@
   },
   {
    "op": "add",
+   "path": "/components/schemas/CreateCustomFieldRequest/properties/placeholder/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
    "path": "/components/schemas/CreateCustomFieldRequest/properties/required",
    "value": {
     "default": false,
     "description": "Flag to set whether custom field is mandatory or not.",
     "type": "boolean"
    }
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateCustomFieldRequest/properties/required/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -48424,6 +48649,11 @@
    "op": "add",
    "path": "/components/schemas/CreateCustomFieldRequest/properties/status/$ref",
    "value": "#/components/schemas/CustomFieldStatus"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateCustomFieldRequest/properties/status/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -48532,6 +48762,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateHolidayRequest/properties/color/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/CreateHolidayRequest/properties/everyoneIncludingNew/example",
    "was": "b5bea41b6c623f7c"
@@ -48544,6 +48779,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateHolidayRequest/properties/everyoneIncludingNew/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -48580,6 +48820,16 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateHolidayRequest/properties/occursAnnually/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateHolidayRequest/properties/userGroups/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateHolidayRequest",
    "keys": [
@@ -48612,6 +48862,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateProjectFromTemplateRequest/properties/clientId/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/CreateProjectFromTemplateRequest/properties/color/example",
    "was": "fdcfa9a139a393ad"
@@ -48637,6 +48892,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateProjectFromTemplateRequest/properties/color/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateProjectFromTemplateRequest/properties/isPublic",
    "keys": [
@@ -48644,6 +48904,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateProjectFromTemplateRequest/properties/isPublic/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -48709,6 +48974,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateProjectRequest/properties/billable/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/CreateProjectRequest/properties/clientId/example",
    "was": "a92763f66dabf362"
@@ -48725,6 +48995,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateProjectRequest/properties/clientId/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -48752,16 +49027,36 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateProjectRequest/properties/color/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/CreateProjectRequest/properties/costRate/$ref",
    "was": "5ef2153043b2ca3d",
    "value": "#/components/schemas/RateRequest"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateProjectRequest/properties/costRate/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateProjectRequest/properties/estimate/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/CreateProjectRequest/properties/hourlyRate/$ref",
    "was": "3f865ab7bb0600a6",
    "value": "#/components/schemas/RateRequest"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateProjectRequest/properties/hourlyRate/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -48771,6 +49066,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateProjectRequest/properties/isPublic/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -48785,6 +49085,11 @@
     "items",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateProjectRequest/properties/memberships/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -48826,6 +49131,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateProjectRequest/properties/note/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/CreateProjectRequest/properties/tasks/default",
    "was": "74234e98afe7498f"
@@ -48838,6 +49148,11 @@
     "items",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateProjectRequest/properties/tasks/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -48872,6 +49187,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/billable/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -48921,6 +49241,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/includeNonWorkingDays/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/note/minLength",
    "was": "5feceb66ffc86f38"
@@ -48943,6 +49268,11 @@
     "maxLength",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/note/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -48968,6 +49298,11 @@
    "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/recurringAssignment/$ref",
    "was": "ead36cccf8755566",
    "value": "#/components/schemas/RecurringAssignmentRequestV1"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/recurringAssignment/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -49008,6 +49343,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/startTime/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/taskId/example",
    "was": "6f72a23568f7cd47"
@@ -49024,6 +49364,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/taskId/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -49076,6 +49421,11 @@
    "was": "fcbcf165908dd18a"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/billable/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/CreateTimeEntryRequest/properties/description/maxLength",
    "was": "a176eeb31e601c38"
@@ -49096,6 +49446,11 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/description/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/CreateTimeEntryRequest/properties/end/description",
    "was": "5336836b590f614a"
@@ -49112,6 +49467,16 @@
     "format",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/end/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/projectId/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -49193,6 +49558,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/tagIds/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/CreateTimeEntryRequest/properties/taskId/description",
    "was": "9e896001e7759248"
@@ -49206,6 +49576,11 @@
    "op": "remove",
    "path": "/components/schemas/CreateTimeEntryRequest/properties/taskId/default",
    "was": "12ae32cb1ec02d01"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/taskId/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -49224,6 +49599,11 @@
     "enum",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/type/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -49253,6 +49633,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/allowHalfDay/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/allowNegativeBalance/example",
    "was": "b5bea41b6c623f7c"
@@ -49267,6 +49652,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/allowNegativeBalance/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/archived/example",
    "was": "b5bea41b6c623f7c"
@@ -49279,6 +49669,21 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/archived/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/automaticAccrual/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/automaticTimeEntryCreation/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -49306,6 +49711,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/color/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/everyoneIncludingNew/example",
    "was": "fcbcf165908dd18a"
@@ -49326,6 +49736,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/everyoneIncludingNew/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/hasExpiration/example",
    "was": "fcbcf165908dd18a"
@@ -49344,6 +49759,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/hasExpiration/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -49371,6 +49791,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/icon/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/name/example",
    "was": "33e2c25875288396"
@@ -49395,6 +49820,11 @@
     "minLength",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/negativeBalance/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -49426,6 +49856,11 @@
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/userGroups/$ref",
    "was": "27f0091705242ee0",
    "value": "#/components/schemas/PoliciesUserGroupIdsSchema"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/userGroups/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -50968,6 +51403,11 @@
   },
   {
    "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/amountShown/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
    "path": "/components/schemas/DetailedReportRequest/properties/amounts/description",
    "value": "Amount columns to include."
   },
@@ -51001,6 +51441,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/amounts/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/DetailedReportRequest/properties/approvalState/example",
    "was": "c8977e2a31463f2d"
@@ -51021,6 +51466,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/approvalState/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/DetailedReportRequest/properties/archived/example",
    "was": "fcbcf165908dd18a"
@@ -51038,6 +51488,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/archived/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -51071,10 +51526,20 @@
    "value": "#/components/schemas/ContainsArchivedFilter"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/clients/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/DetailedReportRequest/properties/currency/$ref",
    "was": "1206de0cfbeedda5",
    "value": "#/components/schemas/ContainsArchivedFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/currency/nullable",
+   "value": true
   },
   {
    "op": "add",
@@ -51091,6 +51556,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/customFields/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/DetailedReportRequest/properties/dateFormat/description",
    "was": "d646860bc51f6990",
@@ -51104,6 +51574,11 @@
     "example",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/dateFormat/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -51158,6 +51633,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/dateRangeType/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/DetailedReportRequest/properties/description/example",
    "was": "390875635f84b1b1"
@@ -51175,6 +51655,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/description/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -51203,6 +51688,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/exportType/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/DetailedReportRequest/properties/invoicingState/example",
    "was": "3e0c843b4ff9819f"
@@ -51223,10 +51713,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/invoicingState/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/DetailedReportRequest/properties/projects/$ref",
    "was": "1206de0cfbeedda5",
    "value": "#/components/schemas/ContainsArchivedFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/projects/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -51246,6 +51746,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/rounding/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -51268,10 +51773,25 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/sortOrder/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/tags/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/DetailedReportRequest/properties/tasks/$ref",
    "was": "f9aa127b8c376f04",
    "value": "#/components/schemas/ContainsTaskFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/tasks/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -51289,6 +51809,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/timeFormat/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/DetailedReportRequest/properties/timeZone/description",
    "was": "c1837d7251a14799",
@@ -51302,6 +51827,11 @@
     "example",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/timeZone/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -51323,10 +51853,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/userCustomFields/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/DetailedReportRequest/properties/userGroups/$ref",
    "was": "8b5d89b3f45319f6",
    "value": "#/components/schemas/ContainsUsersFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/userGroups/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -51344,10 +51884,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/userLocale/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/DetailedReportRequest/properties/users/$ref",
    "was": "8b5d89b3f45319f6",
    "value": "#/components/schemas/ContainsUsersFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/users/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -51370,6 +51920,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/weekStart/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/DetailedReportRequest/properties/withoutDescription/example",
    "was": "fcbcf165908dd18a"
@@ -51387,6 +51942,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/withoutDescription/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -51407,6 +51967,11 @@
     "enum",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/zoomLevel/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -53943,6 +54508,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/approvalState/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/ExpenseReportFilterV1/properties/billable/description",
    "was": "2c8102561aa82035",
@@ -53962,6 +54532,21 @@
     "nullable",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/categories/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/clients/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/currency/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -53994,6 +54579,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/dateRangeType/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ExpenseReportFilterV1/properties/exportType",
    "keys": [
@@ -54002,6 +54592,11 @@
     "example",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/exportType/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -54014,6 +54609,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/invoicingState/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ExpenseReportFilterV1/properties/note",
    "keys": [
@@ -54021,6 +54621,11 @@
     "example",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/note/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -54034,6 +54639,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/page/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ExpenseReportFilterV1/properties/pageSize",
    "keys": [
@@ -54043,6 +54653,16 @@
     "minimum",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/pageSize/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/projects/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -54055,6 +54675,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/sortColumn/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ExpenseReportFilterV1/properties/sortOrder",
    "keys": [
@@ -54063,6 +54688,16 @@
     "example",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/sortOrder/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/tasks/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -54074,6 +54709,16 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/timeZone/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/userGroups/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ExpenseReportFilterV1/properties/userLocale",
    "keys": [
@@ -54081,6 +54726,16 @@
     "example",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/userLocale/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/users/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -54093,6 +54748,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/weekStart/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ExpenseReportFilterV1/properties/withoutNote",
    "keys": [
@@ -54100,6 +54760,11 @@
     "example",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/withoutNote/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -54110,6 +54775,11 @@
     "example",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/zoomLevel/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -54525,6 +55195,11 @@
     "example",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/GetTimeEntriesByIdsRequest/properties/hydrated/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -55259,6 +55934,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ImportInvoiceItemsRequest/properties/expenseFieldsForDetailedGroup/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/ImportInvoiceItemsRequest/properties/expensesGroupBy/type",
    "was": "e9e5c1c9e4f62773"
@@ -55292,6 +55972,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ImportInvoiceItemsRequest/properties/expensesGroupBy/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/ImportInvoiceItemsRequest/properties/expensesGroupType/type",
    "was": "e9e5c1c9e4f62773"
@@ -55318,6 +56003,11 @@
     "default",
     "description"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ImportInvoiceItemsRequest/properties/expensesGroupType/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -55352,6 +56042,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ImportInvoiceItemsRequest/properties/roundTimeEntryDuration/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -55408,6 +56103,11 @@
     "type",
     "uniqueItems"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ImportInvoiceItemsRequest/properties/timeEntryFieldsForDetailedGroup/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -55470,6 +56170,11 @@
    "value": "#/components/schemas/TimeEntryPrimaryGroupBy"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ImportInvoiceItemsRequest/properties/timeEntryPrimaryGroupBy/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/ImportInvoiceItemsRequest/properties/timeEntrySecondaryGroupBy/type",
    "was": "e9e5c1c9e4f62773"
@@ -55498,6 +56203,11 @@
    "op": "add",
    "path": "/components/schemas/ImportInvoiceItemsRequest/properties/timeEntrySecondaryGroupBy/$ref",
    "value": "#/components/schemas/TimeEntrySecondaryGroupBy"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ImportInvoiceItemsRequest/properties/timeEntrySecondaryGroupBy/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -55647,6 +56357,11 @@
    "op": "add",
    "path": "/components/schemas/InvoiceCreateRequest/properties/timeViewMode/$ref",
    "value": "#/components/schemas/TimeViewMode"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/InvoiceCreateRequest/properties/timeViewMode/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -56424,6 +57139,11 @@
    }
   },
   {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/companies/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/InvoiceFilterRequest/properties/exactAmount/example",
    "was": "40510175845988f1"
@@ -56442,6 +57162,11 @@
     "format",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/exactAmount/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -56464,6 +57189,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/exactBalance/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/InvoiceFilterRequest/properties/greaterThanAmount/example",
    "was": "0604cd3138feed20"
@@ -56484,6 +57214,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/greaterThanAmount/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/InvoiceFilterRequest/properties/greaterThanBalance/example",
    "was": "0604cd3138feed20"
@@ -56502,6 +57237,11 @@
     "format",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/greaterThanBalance/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -56530,6 +57270,16 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/invoiceNumber/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/issueDate/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/InvoiceFilterRequest/properties/lessThanAmount/example",
    "was": "0604cd3138feed20"
@@ -56548,6 +57298,11 @@
     "format",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/lessThanAmount/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -56570,6 +57325,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/lessThanBalance/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/InvoiceFilterRequest/properties/page",
    "keys": [
@@ -56580,6 +57340,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/page/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/InvoiceFilterRequest/properties/pageSize",
    "keys": [
@@ -56588,6 +57353,11 @@
     "format",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/pageSize/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -56620,6 +57390,11 @@
    "value": "#/components/schemas/InvoiceSortColumn"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/sortColumn/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/InvoiceFilterRequest/properties/sortOrder/type",
    "was": "e9e5c1c9e4f62773"
@@ -56648,6 +57423,11 @@
    "op": "add",
    "path": "/components/schemas/InvoiceFilterRequest/properties/sortOrder/$ref",
    "value": "#/components/schemas/InvoicesSortOrder"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/sortOrder/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -56705,6 +57485,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/statuses/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/InvoiceFilterRequest/properties/strictSearch/description",
    "was": "2d9ca44fb650509f",
@@ -56718,6 +57503,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/strictSearch/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -60738,6 +61528,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ProjectTotalsRequest/properties/page/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/ProjectTotalsRequest/properties/pageSize/example",
    "was": "1a6562590ef19d10"
@@ -60752,6 +61547,11 @@
     "maximum",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ProjectTotalsRequest/properties/pageSize/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -60814,6 +61614,11 @@
    "op": "add",
    "path": "/components/schemas/ProjectTotalsRequest/properties/statusFilter/$ref",
    "value": "#/components/schemas/StatusFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ProjectTotalsRequest/properties/statusFilter/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -63107,6 +63912,11 @@
   },
   {
    "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/amountShown/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
    "path": "/components/schemas/SummaryReportRequest/properties/amounts/description",
    "value": "Amount columns to include."
   },
@@ -63140,6 +63950,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/amounts/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/SummaryReportRequest/properties/approvalState/example",
    "was": "c8977e2a31463f2d"
@@ -63158,6 +63973,11 @@
     "enum",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/approvalState/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -63179,6 +63999,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/archived/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/SummaryReportRequest/properties/billable/example",
    "was": "b5bea41b6c623f7c"
@@ -63198,16 +64023,31 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/billable/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/SummaryReportRequest/properties/clients/$ref",
    "was": "1206de0cfbeedda5",
    "value": "#/components/schemas/ContainsArchivedFilter"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/clients/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/SummaryReportRequest/properties/currency/$ref",
    "was": "1206de0cfbeedda5",
    "value": "#/components/schemas/ContainsArchivedFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/currency/nullable",
+   "value": true
   },
   {
    "op": "add",
@@ -63224,6 +64064,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/customFields/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/SummaryReportRequest/properties/dateFormat/description",
    "was": "d646860bc51f6990",
@@ -63237,6 +64082,11 @@
     "example",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/dateFormat/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -63291,6 +64141,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/dateRangeType/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/SummaryReportRequest/properties/description/example",
    "was": "390875635f84b1b1"
@@ -63308,6 +64163,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/description/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -63330,6 +64190,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/exportType/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/SummaryReportRequest/properties/invoicingState/example",
    "was": "3e0c843b4ff9819f"
@@ -63350,10 +64215,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/invoicingState/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/SummaryReportRequest/properties/projects/$ref",
    "was": "1206de0cfbeedda5",
    "value": "#/components/schemas/ContainsArchivedFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/projects/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -63373,6 +64248,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/rounding/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -63395,16 +64275,31 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/sortOrder/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/SummaryReportRequest/properties/summaryFilter/$ref",
    "was": "0d84f2ae27566dc3",
    "value": "#/components/schemas/SummaryFilter"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/tags/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/SummaryReportRequest/properties/tasks/$ref",
    "was": "f9aa127b8c376f04",
    "value": "#/components/schemas/ContainsTaskFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/tasks/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -63422,6 +64317,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/timeFormat/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/SummaryReportRequest/properties/timeZone/description",
    "was": "c1837d7251a14799",
@@ -63435,6 +64335,11 @@
     "example",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/timeZone/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -63456,10 +64361,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/userCustomFields/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/SummaryReportRequest/properties/userGroups/$ref",
    "was": "8b5d89b3f45319f6",
    "value": "#/components/schemas/ContainsUsersFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/userGroups/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -63477,10 +64392,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/userLocale/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/SummaryReportRequest/properties/users/$ref",
    "was": "8b5d89b3f45319f6",
    "value": "#/components/schemas/ContainsUsersFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/users/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -63503,6 +64428,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/weekStart/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/SummaryReportRequest/properties/withoutDescription/example",
    "was": "fcbcf165908dd18a"
@@ -63520,6 +64450,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/withoutDescription/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -63540,6 +64475,11 @@
     "enum",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/zoomLevel/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -64028,6 +64968,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TaskCreateRequest/properties/assigneeId/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/TaskCreateRequest/properties/assigneeIds/example",
    "was": "e84f87043126a224"
@@ -64064,12 +65009,22 @@
   },
   {
    "op": "add",
+   "path": "/components/schemas/TaskCreateRequest/properties/assigneeIds/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
    "path": "/components/schemas/TaskCreateRequest/properties/billable",
    "value": {
     "default": false,
     "description": "Indicates whether a task is billable or not.",
     "type": "boolean"
    }
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TaskCreateRequest/properties/billable/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -64085,6 +65040,11 @@
     "minimum",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TaskCreateRequest/properties/budgetEstimate/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -64105,6 +65065,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TaskCreateRequest/properties/estimate/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/TaskCreateRequest/properties/id/example",
    "was": "ae7f5d3a435dbb16"
@@ -64121,6 +65086,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TaskCreateRequest/properties/id/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -64173,6 +65143,11 @@
    "value": "#/components/schemas/TaskStatus"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TaskCreateRequest/properties/status/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/TaskCreateRequest/properties/userGroupIds/example",
    "was": "4d36f0e732921cb9"
@@ -64206,6 +65181,11 @@
     "type",
     "uniqueItems"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TaskCreateRequest/properties/userGroupIds/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -64622,6 +65602,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TaskUpdateRequest/properties/assigneeId/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -65551,6 +66536,26 @@
    }
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryCreate/properties/taskId/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryCreate/properties/projectId/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryCreate/properties/end/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryCreate/properties/description/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/TimeEntryDto/description",
    "was": "a865c78393344f13"
@@ -66314,6 +67319,11 @@
   {
    "op": "add",
    "path": "/components/schemas/TimeEntryInfoDto/properties/task/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryInfoDto/properties/project/nullable",
    "value": true
   },
   {
@@ -67978,6 +68988,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeOffRequestSearchRequest/properties/page/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/TimeOffRequestSearchRequest/properties/pageSize/example",
    "was": "1a6562590ef19d10"
@@ -67993,6 +69008,11 @@
     "minimum",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TimeOffRequestSearchRequest/properties/pageSize/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -68013,6 +69033,11 @@
     "format",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TimeOffRequestSearchRequest/properties/start/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -68071,6 +69096,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeOffRequestSearchRequest/properties/statuses/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/TimeOffRequestSearchRequest/properties/userGroups/example",
    "was": "c7f5274daf98d50e"
@@ -68112,6 +69142,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeOffRequestSearchRequest/properties/userGroups/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/TimeOffRequestSearchRequest/properties/users/example",
    "was": "db755e2d25e9fb63"
@@ -68151,6 +69186,11 @@
     "uniqueItems",
     "x-clockify-default"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TimeOffRequestSearchRequest/properties/users/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -68736,6 +69776,11 @@
   },
   {
    "op": "add",
+   "path": "/components/schemas/UpdateCustomFieldRequest/properties/description/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
    "path": "/components/schemas/UpdateCustomFieldRequest/properties/name",
    "value": {
     "description": "Represents a custom field name.",
@@ -68760,6 +69805,11 @@
     "description": "Represents a custom field placeholder value.",
     "type": "string"
    }
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/UpdateCustomFieldRequest/properties/placeholder/nullable",
+   "value": true
   },
   {
    "op": "add",
@@ -68946,12 +69996,22 @@
   },
   {
    "op": "add",
+   "path": "/components/schemas/UpdateInvoiceRequest/properties/billFrom/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
    "path": "/components/schemas/UpdateInvoiceRequest/properties/clientAddress",
    "value": {
     "default": "##default",
     "description": "Represents client address.",
     "type": "string"
    }
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/UpdateInvoiceRequest/properties/clientAddress/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -68992,6 +70052,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/UpdateInvoiceRequest/properties/companyId/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -69084,6 +70149,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UpdateInvoiceRequest/properties/note/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/UpdateInvoiceRequest/properties/number/example",
    "was": "152fc756967bdbf9"
@@ -69123,6 +70193,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/UpdateInvoiceRequest/properties/subject/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -69681,6 +70756,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UpdateRecurringAssignmentRequest/properties/note/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/UpdateRecurringAssignmentRequest/properties/seriesUpdateOption/type",
    "was": "e9e5c1c9e4f62773"
@@ -69749,6 +70829,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UpdateRecurringAssignmentRequest/properties/startTime/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/UpdateRecurringAssignmentRequest/properties/taskId/example",
    "was": "6f72a23568f7cd47"
@@ -69765,6 +70850,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/UpdateRecurringAssignmentRequest/properties/taskId/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -69837,6 +70927,16 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UpdateTimeOffPolicyRequest/properties/automaticAccrual/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/UpdateTimeOffPolicyRequest/properties/automaticTimeEntryCreation/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/UpdateTimeOffPolicyRequest/properties/color/example",
    "was": "04cf80b49c86e191"
@@ -69860,6 +70960,11 @@
     "pattern",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/UpdateTimeOffPolicyRequest/properties/color/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -69915,6 +71020,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UpdateTimeOffPolicyRequest/properties/icon/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/UpdateTimeOffPolicyRequest/properties/name/example",
    "was": "2ac08fe5defc4d8c"
@@ -69939,6 +71049,11 @@
     "minLength",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/UpdateTimeOffPolicyRequest/properties/negativeBalance/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -70447,6 +71562,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UserCapacityTotalsRequest/properties/page/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/UserCapacityTotalsRequest/properties/pageSize/example",
    "was": "1a6562590ef19d10"
@@ -70461,6 +71581,11 @@
     "maximum",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/UserCapacityTotalsRequest/properties/pageSize/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -70479,6 +71604,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/UserCapacityTotalsRequest/properties/search/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -70523,6 +71653,16 @@
    "op": "add",
    "path": "/components/schemas/UserCapacityTotalsRequest/properties/statusFilter/$ref",
    "value": "#/components/schemas/StatusFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/UserCapacityTotalsRequest/properties/statusFilter/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/UserCapacityTotalsRequest/properties/userGroupFilter/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -73239,6 +74379,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WebhookLogsRequest/properties/from/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/WebhookLogsRequest/properties/sortByNewest/default",
    "was": "fcbcf165908dd18a",
@@ -73281,6 +74426,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WebhookLogsRequest/properties/status/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/WebhookLogsRequest/properties/to/example",
    "was": "5d1196b35d2f2851"
@@ -73293,6 +74443,11 @@
     "format",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/WebhookLogsRequest/properties/to/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -73725,6 +74880,11 @@
   },
   {
    "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/amountShown/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
    "path": "/components/schemas/WeeklyReportRequest/properties/amounts/description",
    "value": "Amount columns to include."
   },
@@ -73758,6 +74918,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/amounts/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/WeeklyReportRequest/properties/approvalState/example",
    "was": "c8977e2a31463f2d"
@@ -73776,6 +74941,11 @@
     "enum",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/approvalState/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -73797,6 +74967,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/archived/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/WeeklyReportRequest/properties/billable/example",
    "was": "b5bea41b6c623f7c"
@@ -73816,16 +74991,31 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/billable/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/WeeklyReportRequest/properties/clients/$ref",
    "was": "1206de0cfbeedda5",
    "value": "#/components/schemas/ContainsArchivedFilter"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/clients/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/WeeklyReportRequest/properties/currency/$ref",
    "was": "1206de0cfbeedda5",
    "value": "#/components/schemas/ContainsArchivedFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/currency/nullable",
+   "value": true
   },
   {
    "op": "add",
@@ -73842,6 +75032,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/customFields/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/WeeklyReportRequest/properties/dateFormat/description",
    "was": "d646860bc51f6990",
@@ -73855,6 +75050,11 @@
     "example",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/dateFormat/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -73909,6 +75109,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/dateRangeType/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/WeeklyReportRequest/properties/description/example",
    "was": "390875635f84b1b1"
@@ -73926,6 +75131,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/description/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -73948,6 +75158,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/exportType/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/WeeklyReportRequest/properties/invoicingState/example",
    "was": "3e0c843b4ff9819f"
@@ -73968,10 +75183,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/invoicingState/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/WeeklyReportRequest/properties/projects/$ref",
    "was": "1206de0cfbeedda5",
    "value": "#/components/schemas/ContainsArchivedFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/projects/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -73991,6 +75216,11 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/rounding/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -74013,10 +75243,25 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/sortOrder/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/tags/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/WeeklyReportRequest/properties/tasks/$ref",
    "was": "f9aa127b8c376f04",
    "value": "#/components/schemas/ContainsTaskFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/tasks/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -74034,6 +75279,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/timeFormat/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/WeeklyReportRequest/properties/timeZone/description",
    "was": "c1837d7251a14799",
@@ -74047,6 +75297,11 @@
     "example",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/timeZone/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -74068,10 +75323,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/userCustomFields/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/WeeklyReportRequest/properties/userGroups/$ref",
    "was": "8b5d89b3f45319f6",
    "value": "#/components/schemas/ContainsUsersFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/userGroups/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -74089,10 +75354,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/userLocale/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/WeeklyReportRequest/properties/users/$ref",
    "was": "8b5d89b3f45319f6",
    "value": "#/components/schemas/ContainsUsersFilter"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/users/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -74113,6 +75388,11 @@
     "enum",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/weekStart/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -74140,6 +75420,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/withoutDescription/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/WeeklyReportRequest/properties/zoomLevel/example",
    "was": "9e1f44b0063679a9"
@@ -74158,6 +75443,11 @@
     "enum",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/zoomLevel/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -76387,6 +77677,11 @@
    "op": "remove",
    "path": "/components/schemas/UserIdWithRatesRequest/description",
    "was": "5f02b37b28f8fb7a"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/InvoiceInfoV1/properties/billFrom/nullable",
+   "value": true
   }
  ]
 }
