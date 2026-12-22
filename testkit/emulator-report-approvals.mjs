@@ -26,12 +26,19 @@ export const inApprovalState = (approvalState, { approved }) => ["APPROVED", "UN
 const dates = { "DD/MM/YYYY": ([year, month, day]) => [day, month, year].join("/"), "MM/DD/YYYY": ([year, month, day]) => [month, day, year].join("/") };
 const times = { HOUR24: (time) => time, HOUR12: (time) => String(Number(time.slice(0, 2)) % 12 || 12).padStart(2, "0") + time.slice(2) + (time < "12" ? " AM" : " PM") };
 export const recordedFormats = { dateFormat: Object.keys(dates), timeFormat: Object.keys(times) };
+/**
+ * The keys of a report that hold a number for a format or a locale, which emulator-body.mjs hands over as a text. Each one changed no recorded reply, and
+ * no such reply writes a date in a format: live-other-types.json rows 142, 154, 157, 175, 187, 190, 208, 220, 223, 241, 253, 256 and 283.
+ */
+export const numbered = (body, keys = ["dateFormat", "timeFormat", "userLocale"]) => keys.filter((key) => /^\d+$/.test(body[key]));
 
 /**
  * Writes an instant as a report does, in the time zone and the formats of the request (live-approval-columns.json rows 9 to 51), or gives a
  * reason. Without a format in the request every recorded caller had DD/MM/YYYY and HOUR24 in his own settings.
  */
 function writer({ timeZone, body, settings }) {
+    const [unread] = numbered(body);
+    if (unread) return refused("No recording shows the dates of an approval with a number for " + unread + ".", "body." + unread);
     const other = [["dateFormat", "DD/MM/YYYY"], ["timeFormat", "HOUR24"]].find(([key, usual]) => body[key] == null && (settings[key] ?? usual) !== usual);
     if (other) return refused("The dates of an approval are recorded for a caller with " + other.join(" ") + ", or for a request that names the format.", "seed.users");
     return (at) => {

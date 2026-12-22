@@ -7,7 +7,7 @@ import { isDeepStrictEqual } from "node:util";
 import { matchRoute } from "../emulator-admission.mjs";
 import { filters, ignored, readBody, texts, types } from "../emulator-body.mjs";
 import { createClockifyEmulator } from "../emulator.mjs";
-import { recordedSession } from "./recorded-session.mjs";
+import { comparable, recordedSession } from "./recorded-session.mjs";
 
 const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-other-types.json", import.meta.url), "utf8"));
 const inferred = response => response.headers.get("X-Clockify-Emulator-Evidence");
@@ -38,19 +38,20 @@ test("the tables of the body types are those of the recording", () => {
     assert.deepEqual(rest, [124, 315, 316, 326, 327]);
 });
 
-test("each recorded value of another type gets its recorded status and refusal or a 501, and one that Clockify cannot read never a 501", async () => {
-    const session = recordedSession("live-other-types"), wrong = [], refused = [], open = [];
+test("each recorded value of another type gets its recorded status and refusal, and each report its whole recorded reply", async (t) => {
+    const session = recordedSession("live-other-types"), wrong = [], refused = [];
     for (const [index, row] of rows.entries()) {
         const { status, body } = await session.send(row), { source } = session.twin.requests.at(-1);
+        // A number for a format or a locale, "false" for a flag and "5" for a page change no report.
+        if (row.status === 200 && row.case.startsWith("report.")) {
+            await t.test(index + " " + row.case, () => assert.deepEqual([status, comparable(body, row.response)], [200, comparable(row.response, row.response)]));
+        }
         const right = status === row.status && (status < 400 || isDeepStrictEqual(body, row.response));
         if (unread(row) && ![315, 316].includes(index)) {
             if (right && source === "spec/evidence/recordings/live-other-types.json#/rows/" + index) refused.push(index);
-        } else if (body?.code === "emulator_unknown") open.push(index);
-        else if (!right) wrong.push(`${index} ${row.case}: ${status} ${JSON.stringify(body)?.slice(0, 160)}, recorded ${row.status} ${row.response?.message?.slice(0, 80)}`);
+        } else if (!right) wrong.push(`${index} ${row.case}: ${status} ${JSON.stringify(body)?.slice(0, 160)}, recorded ${row.status} ${row.response?.message?.slice(0, 80)}`);
     }
     assert.deepEqual(wrong, []);
-    // A report with a number for one of its formats, and a report of attendance filtered by a flag of the entries.
-    assert.deepEqual(open, [142, 154, 157, 175, 187, 190, 208, 220, 223, 236, 241, 253, 256, 259, 283]);
     assert.deepEqual(refused, [types, filters].flatMap(table => Object.values(table).flatMap(Object.values).flatMap(Object.values)).toSorted((a, b) => a - b));
 });
 

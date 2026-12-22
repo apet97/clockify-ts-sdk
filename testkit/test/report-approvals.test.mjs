@@ -160,6 +160,8 @@ test("an approval that no recording shows is a reason and not a row", async () =
         ["detailed", { entries }, { dateFormat: "YYYY-MM-DD" }, /report field dateFormat/],
         ["expenses/detailed", { expenses }, { dateFormat: "MM/DD/YYYY" }, /report field dateFormat/],
         ["detailed", { entries, dateFormat: "YYYY-MM-DD", approvals: [request(4, week, "PENDING")] }, {}, /for a caller with dateFormat DD\/MM\/YYYY/],
+        // live-other-types.json rows 142, 154 and 157 have a number here, and an entry without a request.
+        ...["dateFormat", "timeFormat", "userLocale"].map((key) => ["detailed", { entries, approvals: [request(4, week, "PENDING")] }, { [key]: 5 }, new RegExp("dates of an approval with a number for " + key)]),
         ...["detailed", "summary", "weekly"].flatMap((kind) => ["ALL", "APPROVED", "UNAPPROVED"].map((approvalState) =>
             [kind, { entries: [entry(3, "2026-10-06", { approved: true })] }, { approvalState }, /needs the approval request/])),
         ["expenses/detailed", { expenses: [expense(9, "2026-10-06", { approvalRequestId: id(4) })] }, {}, /needs the approval request/],

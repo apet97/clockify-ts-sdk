@@ -6,7 +6,7 @@ import { daysOff } from "./emulator-days-off.mjs";
 import { listedFields, workingTime } from "./emulator-member-profiles.mjs";
 import { heldByInvoice } from "./emulator-money.mjs";
 import { membershipState } from "./emulator-people-rules.mjs";
-import { approvalColumns, approvalOf, inApprovalState, recordedFormats } from "./emulator-report-approvals.mjs";
+import { approvalColumns, approvalOf, inApprovalState, numbered, recordedFormats } from "./emulator-report-approvals.mjs";
 import { weekdays } from "./emulator-report-rules.mjs";
 import {
     billableFilter, idFilter, localDate, localTime, lockedAt, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval,
@@ -228,10 +228,17 @@ function groupLevel(rows, kinds, request, ctx, parents, counts, depth = 0) {
     return result;
 }
 
+/** Why a report has no names for its days, weeks or months: a format or a locale may write them, and no recording shows them with a number for one. */
+function unnamedDates(body, groups) {
+    const [key] = groups.some((name) => ["DATE", "WEEK", "MONTH"].includes(name)) ? numbered(body) : [];
+    return key && refused("No recording shows the name of a day, a week or a month with a number for " + key + ".", "body." + key);
+}
+
 function summaryReport(body, ctx) {
     const request = readRequest(body, ctx);
     if (typeof request === "string") return request;
-    const { groups, sortColumn = "GROUP", summaryChartType, ...extra } = body.summaryFilter;
+    const { groups, sortColumn = "GROUP", summaryChartType, ...extra } = body.summaryFilter, unnamed = unnamedDates(body, groups);
+    if (unnamed) return unnamed;
     void summaryChartType;
     if (Object.keys(extra).length || !["GROUP", "DURATION", "AMOUNT"].includes(sortColumn)) {
         return refused("summaryFilter is recorded with groups, summaryChartType, and sortColumn GROUP, DURATION or AMOUNT.", "body.summaryFilter");
@@ -319,7 +326,7 @@ function expenseRow({ expense, user, project, client, task, category, invoice, l
 /** Expenses of the range with a total for all of them. */
 function expenseReport(body, page, ctx) {
     const { state, view, role, workspace } = ctx, window = { page: body.page ?? 1, pageSize: body.pageSize ?? defaultReportPageSize };
-    const unrecorded = unrecordedField(body), range = unrecorded ?? reportRange(body, ctx), codes = reportCurrencies(ctx);
+    const unrecorded = unrecordedField(body, {}, numbered(body, ["userLocale"])), range = unrecorded ?? reportRange(body, ctx), codes = reportCurrencies(ctx);
     const reason = [range, codes].find((item) => typeof item === "string");
     if (reason) return reason;
     if (!wholePage(window)) return refused("An expense report needs a page and pageSize of 1 or more.", "body.page");
@@ -352,6 +359,7 @@ function expenseReport(body, page, ctx) {
         if (!["ALL", undefined, null].includes(body.invoicingState) && Boolean(row.invoice) !== (body.invoicingState === "INVOICED")) continue;
         if (inApprovalState(body.approvalState, approval)) rows.push({ ...row, approval, locked });
     }
+    if (rows.length && numbered(body).length) return refused("The recorded expense report with a number for userLocale holds no expense.", "body.userLocale");
     const key = expenseOrders[body.sortColumn ?? "DATE"];
     if (!key) return refused("Recorded expense reports sort by ID, PROJECT, USER, CATEGORY, DATE or AMOUNT.", "body.sortColumn");
     rows.sort((a, b) => compareKeys(key(a), key(b)));
@@ -485,14 +493,17 @@ function weekGroups(weeks, [kind, ...inner], person = kind === "USER") {
     });
 }
 
-/** The filters that no recording has in this report. Clockify does not read a filter by project here (live-attendance-more.json rows 40 to 45). */
+/**
+ * The filters that no recording has in this report. Clockify does not read a filter by project here (live-attendance-more.json rows 40 to 45). A flag that is
+ * false changed nothing (live-other-types.json rows 236 and 259).
+ */
 const timeFilters = ["clients", "tasks", "tags", "billable", "description", "withoutDescription", "archived", "customFields", "approvalState", "invoicingState"];
 
 function attendanceReport(body, page, ctx) {
     const { view, role, workspace } = ctx, settings = workspace.workspaceSettings, filter = body.attendanceFilter;
     const window = { page: filter.page ?? 1, pageSize: filter.pageSize ?? defaultReportPageSize };
     if (!wholePage(window)) return refused("attendanceFilter needs a page and pageSize of 1 or more.", "body.attendanceFilter");
-    const other = timeFilters.find((name) => body[name] != null), zone = body.timeZone ?? profile(ctx).timeZone;
+    const other = timeFilters.find((name) => body[name] != null && !(body[name] === false && ["archived", "withoutDescription"].includes(name))), zone = body.timeZone ?? profile(ctx).timeZone;
     if (other) return refused("No recording filters an attendance report by " + other + ".", "body." + other);
     if (!text(zone)) return refused("Without timeZone an attendance report counts days in the time zone of the caller, and the seeded caller has none.", "body.timeZone");
     const period = settings.overtimeCalculationPeriod ?? "DAILY", weekly = period === "WEEKLY";
@@ -511,7 +522,8 @@ function attendanceReport(body, page, ctx) {
         return refused("Attendance groups are recorded with one or two different ones of " + recorded.join(", ") + ".", "body.attendanceFilter.groups");
     }
     const asked = wanted ?? (oversees && weekly ? ["WEEK"] : undefined), groups = asked ?? (oversees ? undefined : ["USER", ...(weekly ? ["WEEK"] : []), "DATE"]);
-    const { sortColumn = "USER", hasTimeOff } = filter;
+    const { sortColumn = "USER", hasTimeOff } = filter, unnamed = groups && unnamedDates(body, groups);
+    if (unnamed) return unnamed;
     if (groups && (filter.sortColumn != null || body.sortOrder != null || weekly && hasTimeOff != null || Object.keys(attendanceFilters).some((name) => filter[name]?.length))) {
         return refused("No recording sorts or filters grouped attendance in this way.", "body.attendanceFilter");
     }
@@ -523,6 +535,7 @@ function attendanceReport(body, page, ctx) {
     const [first, last] = [body.dateRangeStart, body.dateRangeEnd].map((value) => value.slice(0, 10)), rows = [];
     const dates = Array.from({ length: Math.round((Date.parse(last) - Date.parse(first)) / day) + 1 }, (_, index) => shift(first, index));
     const byDay = Map.groupBy(view.read("entries"), (entry) => entry.userId + " " + localDate(Date.parse(entry.timeInterval.start), zone));
+    const active = new Set(ctx.state.projects.filter((project) => !project.archived).map(({ id }) => id));
     for (const user of people.filter((person) => chosen(person.id))) {
         const capacity = scheduleOf(user, ctx), off = daysOff(user, dates, profile(ctx).timeZone ?? "UTC", ctx), unknown = [capacity, off].find((item) => typeof item === "string");
         if (unknown) return unknown;
@@ -530,6 +543,10 @@ function attendanceReport(body, page, ctx) {
             const entries = byDay.get(user.id + " " + date) ?? [];
             if (entries.length > 1 && entries.some((entry) => !entry.timeInterval.end)) {
                 return refused("No recording shows a day with a running timer and other entries.", "seed.entries");
+            }
+            // The entry of row 236 has a project that is not archived. In a detailed report the flag leaves out those of an archived one.
+            if (body.archived === false && entries.some(({ projectId }) => !active.has(projectId))) {
+                return refused("No recording shows whether an attendance report with archived false counts an entry without a project or of an archived one.", "body.archived");
             }
             const row = attendanceDay(user, date, { full: capacity(date), off: off.get(date), entries, zone });
             if (typeof row === "string") return row;
