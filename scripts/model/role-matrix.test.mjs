@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {compact,table,citationFindings,checkRoleMatrix,normalPath,recordingState,renderTwin,stateApplies,stateOf,decide,gateOf,ROLES} from "./role-matrix.mjs";
+import {compact,table,citationFindings,checkRoleMatrix,normalPath,recordingState,renderTwin,stateApplies,stateOf,decide,gateOf,PLANNING,ROLES} from "./role-matrix.mjs";
 import {measuredRoleAnswer,roleOperationId} from "../../testkit/emulator-roles.generated.mjs";
 
 const official=JSON.parse(readFileSync(new URL("../../spec/official/clockify.official.2026-12-18.openapi.json",import.meta.url),"utf8"));
@@ -328,6 +328,15 @@ test("a refusal with another cause, or with none on record, is no rule for the S
         assert.deepEqual([cell.decision,cell.answers.some(a=>a.gate==="passed"),[...new Set(cell.answers.filter(a=>a.gate==="denied").map(a=>a.refused))]],["varies",false,[cause]],name);
         assert.equal(measuredRoleAnswer(operation,role,when).decision,"deny",name);
     }
+});
+
+test("each recorded refusal to plan has ADMINS as those who create assignments, as far as its recording shows the setting", () => {
+    // A recording with another value gives the answer for that value. Then the SDK's table needs a state for it, and not the limit of `PLANNING`.
+    const refusals=table().rows.filter(r=>PLANNING.includes(r.operation)&&staff.includes(r.role)).flatMap(r=>(r.answers??[]).filter(a=>a.gate==="denied"));
+    const values=[...new Set(refusals.map(a=>a.source.split("#")[0]))].flatMap(file=>
+        [...readFileSync(new URL("../../"+file,import.meta.url),"utf8").matchAll(/"whoCanCreateAssignments":\s*"(\w+)"/g)].map(m=>m[1]));
+    assert.ok(refusals.length>150&&values.length>10,refusals.length+" "+values.length);
+    assert.deepEqual([...new Set(values)],["ADMINS"]);
 });
 
 test("a refusal that a setting explains names that setting, also one that the recorded state does not show", () => {

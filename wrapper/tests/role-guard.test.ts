@@ -62,6 +62,19 @@ describe("checkRole", () => {
         }
     });
 
+    it("refuses a team manager and a member who plan only while the workspace lets none but admins create assignments", () => {
+        for (const role of ["team_manager", "member"]) for (const verb of ["createRecurring", "updateRecurring", "deleteRecurring", "changeRecurringPeriod", "copy", "publish"]) {
+            const answer = (settings?: Record<string, unknown>) => checkRole(`scheduling.${verb}`, role, settings), name = `${role} ${verb}`;
+            const planners = (whoCanCreateAssignments: string) => answer({ ...dev, schedulingSettings: { enabled: true, whoCanCreateAssignments } });
+            expect(planners("ADMINS"), name).toMatchObject({ ok: false, decision: "deny", denial: { status: 403 } });
+            // No recording has another value, and none shows a refusal without this setting.
+            for (const sent of [planners("ADMINS_AND_PROJECT_MANAGERS"), planners("EVERYONE"), answer(dev), answer()]) expect(sent.ok, name).toBe(true);
+        }
+        // The setting does not make a refusal more specific than the accepted request of the other role.
+        const admins = { ...dev, schedulingSettings: { whoCanCreateAssignments: "ADMINS" } };
+        expect(checkRole("scheduling.publish", "owner+team_manager", admins).ok).toBe(true);
+    });
+
     it("lets a request through when no recording shows why it was refused, and gives the refusal", () => {
         // recordings/effects-w-e3.json rows 54 to 56: nobody got the removal of a member accepted.
         for (const role of ["project_manager", "team_manager", "member"]) {

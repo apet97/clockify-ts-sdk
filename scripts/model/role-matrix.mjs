@@ -555,6 +555,9 @@ export function renderDocs(t) {
         "",
         ...Object.entries(t.roleProfiles).map(([k,v])=>`- \`roleProfile=${k}\`: ${v}`),
         "",
+        "Every recording that shows `"+PLANNERS+"` has the value `ADMINS`. With another value, or when the setting is not known, the SDK sends",
+        "the requests that create, change, delete, repeat, copy or publish assignments, also where this table has `deny` for a team manager or a member.",
+        "",
         "## Measured answers",
         "",
         "| Operation | Setting state | "+ROLES.join(" | ")+" |",
@@ -585,8 +588,14 @@ export function renderDocs(t) {
 // request that Clockify refused with this denial, or an accepted request where there is none. `acceptedOf` gives the accepted request of a
 // row with a denial. Its file and its row stand at the end.
 const DECISIONS=["allow","deny","varies"];
+// The setting that says who may create assignments. Every recording that shows it has ADMINS, so a refusal below administrator of one of these
+// operations settles nothing for another value. There, and without the setting, the SDK sends the request. The setting limits such a state and
+// makes it no more specific, so a person with two roles gets the same answer as before.
+const PLANNERS="schedulingSettings.whoCanCreateAssignments";
+export const PLANNING=["createRecurring","editRecurring","deleteRRecurringAssignment","editRecurringPeriod","copyAssignment","publishAssignments"];
+const plannersRefuse=r=>PLANNING.includes(r.operation)&&!ADMINS.includes(r.role)&&r.decision!=="allow";
 // The state in which the SDK refuses: also the setting that explains the refusal, when the recorded state does not name it.
-const guarded=r=>({...r.when,...r.proof?.settings});
+const guarded=r=>({...r.when,...r.proof?.settings,...(plannersRefuse(r)&&{[PLANNERS]:"ADMINS"})});
 export function compact(t,{decisionOf=r=>r.decision,whenOf=guarded,acceptedOf=()=>undefined}={}) {
     const tables={operations:[],actions:[],states:[],denials:[],files:[],fields:[]},index=new Map();
     const at=(name,value)=>{const k=name+JSON.stringify(value);if(!index.has(k)){index.set(k,tables[name].length);tables[name].push(value);}return index.get(k);};
@@ -614,7 +623,8 @@ const applies = (when${ts?": Readonly<Record<string, unknown>>":""}, settings${t
     if (v === null) return have === null || have === undefined;
     return have === v;
 });
-const DECISIONS = ["allow", "deny", "varies"]${ts?" as const":""};
+const DECISIONS = ["allow", "deny", "varies"]${ts?` as const;
+const PLANNERS = "${PLANNERS}"`:""};
 
 /** The official operationId the parity catalog names for an SDK action, or the input unchanged. */
 export function roleOperationId(operation${ts?": string":""})${ts?": string":""} {
@@ -638,14 +648,18 @@ export function measuredRoleAnswer(operationId${ts?": string":""}, role${ts?": s
         if (row[0] !== op || !roles.includes(row[1])) continue;
         const when = ROLE_DATA.states[row[2]]${ts?"!":""};
         if (!applies(when, settings)) continue;
-        const n = Object.keys(when).length;
+        const n = Object.keys(when).length${ts?" - Number(PLANNERS in when)":""};
         if (n > size) { size = n; hits = [row]; } else if (n === size) hits.push(row);
     }
-    // No measured state matches: answer only when every measured state of this role agrees.
+    // No measured state matches: answer only when every measured state of this role agrees.${ts?` A state with a value for who may create
+    // assignments does not answer for another value.`:""}
     let everyState = false;
     if (!hits.length) {
         hits = ROLE_DATA.rows.filter((row) => row[0] === op && roles.includes(row[1]));
-        if (!hits.length || new Set(hits.map((row) => row[3])).size !== 1) return { decision: "unknown", operationId, role };
+        if (!hits.length || new Set(hits.map((row) => row[3])).size !== 1${ts?` || hits.some((row) => {
+            const when: Readonly<Record<string, unknown>> = ROLE_DATA.states[row[2]]!;
+            return PLANNERS in when && !applies({ [PLANNERS]: when[PLANNERS] }, settings);
+        })`:""}) return { decision: "unknown", operationId, role };
         everyState = true;
     }
     const decisions = new Set(hits.map((row) => DECISIONS[row[3]]${ts?"!":""}));
