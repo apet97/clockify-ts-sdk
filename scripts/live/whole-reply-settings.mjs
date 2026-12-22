@@ -836,4 +836,45 @@ const noProject = {
 };
 
 /** In the order of their value for the open questions. */
-export const states = { "who-plans": whoPlans, "everyone-plans": everyonePlans, "no-project": noProject, rates, lock, "time-off": timeOff, entries, monthly, billable, "billable-expense": billableExpense, "billable-changes": billableChanges, costs, "semi-monthly": semiMonthly, "all-assignments": allAssignments, overtime, "overtime-groups": overtimeGroups, "task-rates": taskRates, hours, "entry-reports": entryReports };
+const NOT_IN_MANAGER_EXPENSES = "The team manager manages two people of this workspace. Neither is a test account, so no request is about an expense of a person whom it manages. " +
+    "Nothing is recorded with expensesEnabled false either: nobody knows what the web app does with the expenses that people have there while expenses are off.";
+/**
+ * What a team manager may do with expenses: with its own ones, and with those of the test member, whom it does not manage. After a refusal
+ * the owner sends the same request, which shows that the expense exists. The topic manager-expenses sends the same while the setting is off.
+ */
+export const managerExpenses = {
+    change: "Team managers may edit the time of their team: on.",
+    wants: { canManagerEditUsersTime: true },
+    description: "What a team manager may do with its own expenses and with those of the test member, whom it does not manage: create, read, list, change the notes and the amount, " +
+        "move to the other person, and delete. After a refusal the owner sends the same request. " + NOT_IN_MANAGER_EXPENSES,
+    async prepare(run) {
+        const { quiet, users } = run, { category, create, project: projectOf, spent } = kit(run), day = "2017-03-28", made = {};
+        await emptyRange(quiet, day, 1, Object.values(users));
+        const at = { project: await projectOf("manager"), category: await category() };
+        for (const holder of ["team_manager", "member"]) for (const use of ["changed", "moved", "deleted"])
+            made[holder + "." + use] = (await create("expense", "owner", "made-by-owner." + holder + "." + use, "/expenses", spent(holder, day, at, holder + "-" + use))).id;
+        return { at, day, made };
+    },
+    async cases(run, { at, day, made }) {
+        const { call, users } = run, { create, spent } = kit(run), caller = "team_manager";
+        const ask = async (label, method, tail, options, shows = () => true) => {
+            const { status, data } = await call(caller, label, method, tail, options);
+            if (status > 299 || !shows(JSON.stringify(data ?? null))) await call("owner", label + ".by-owner", method, tail, options);
+        };
+        for (const [who, holder, next] of [["own", caller, "member"], ["other", "member", caller]]) {
+            const id = (use) => made[holder + "." + use], one = (use) => "/expenses/" + id(use);
+            const change = (changeFields, person, label, more) => ({ body: { ...spent(person, day, at, label, more), changeFields } });
+            await create("expense", caller, who + ".create", "/expenses", spent(holder, day, at, holder + "-new"));
+            await ask(who + ".get", "GET", one("changed"));
+            await ask(who + ".list", "GET", "/expenses", { query: { ...PAGE, "user-id": users[holder] } }, (text) => text.includes(id("changed")));
+            await ask(who + ".notes", "PUT", one("changed"), change("NOTES", holder, holder + "-other-notes"));
+            await ask(who + ".amount", "PUT", one("changed"), change("AMOUNT", holder, holder + "-other-notes", { amount: 20 }));
+            await ask(who + ".move", "PUT", one("moved"), change("USER", next, holder + "-moved"));
+            await call("owner", who + ".move.read", "GET", one("moved"));
+            await ask(who + ".delete", "DELETE", one("deleted"));
+        }
+        await call(caller, "list.of-everybody", "GET", "/expenses", { query: PAGE });
+    },
+};
+
+export const states = { "manager-expenses": managerExpenses, "who-plans": whoPlans, "everyone-plans": everyonePlans, "no-project": noProject, rates, lock, "time-off": timeOff, entries, monthly, billable, "billable-expense": billableExpense, "billable-changes": billableChanges, costs, "semi-monthly": semiMonthly, "all-assignments": allAssignments, overtime, "overtime-groups": overtimeGroups, "task-rates": taskRates, hours, "entry-reports": entryReports };

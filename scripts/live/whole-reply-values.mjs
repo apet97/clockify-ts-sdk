@@ -2,6 +2,7 @@
 // and about small cases that the builders of the twin asked for.
 import { HOURS, PAGE, emptyRange, iso, noNotices, noTimers, oneOf, reportOf, span } from "./whole-reply-helpers.mjs";
 import { asker, daysFrom, policyBody, policyMaker, scope, submissions } from "./whole-reply-leave.mjs";
+import { managerExpenses } from "./whole-reply-settings.mjs";
 
 const dayAfter = (day, days = 1) => iso(Date.parse(day) + days * 24 * HOURS * 1000).slice(0, 10);
 
@@ -1384,6 +1385,7 @@ async function smallGaps(run) {
 }
 
 export const topics = {
+    "manager-expenses": { description: managerExpenses.description, run: async (run) => managerExpenses.cases(run, await managerExpenses.prepare(run)) },
     "small-gaps": { description: "Small gaps of five areas: an admin finishes a task that has a budget, a plain date as a bound of the list of assignments, a shared report opened with an empty exportType, a category with a price only, and two spaces inside a new name.",
         run: smallGaps },
     "tag-spaces-at-the-end": { description: "A tab and a no-break space at the end of a tag name, two spaces in a row, and the same create again; one text with all of it for a client, a project, a task and an entry.",
