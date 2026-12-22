@@ -1,6 +1,7 @@
 // Holidays: what Clockify answers to the two lists, a create, an update and a delete.
 // Measured in spec/evidence/recordings/omissions-holiday-<role>.json, effects-w-e1.json, effects-w-e2.json, repeats-holidays.json,
 // input-limits-more.json, live-holiday-parts.json and reads-effect-e*-admin.json. Clockify checks the body first, then the role, then the record.
+import { entriesOfHoliday } from "./emulator-automatic-entries.mjs";
 import { administers } from "./emulator-controls.mjs";
 import { assigned, day, denied, inCalendar, limitOrRole, nameTaken, objectId, onlyQuery, refusal, success, unless, withoutText } from "./emulator-people-rules.mjs";
 import { localDate } from "./emulator-report-entries.mjs";
@@ -156,10 +157,12 @@ function write(verb, { params, body }, ctx) {
         occursAnnually: annually, everyoneIncludingNew: everyone, automaticTimeEntryCreation: enabled,
         projectId: enabled ? entry.defaultEntities.projectId ?? null : null, taskId: enabled ? entry.defaultEntities.taskId ?? null : null,
     };
-    return success(200, create ? "reads-effect-e2-admin.json#/rows/66" : "reads-effect-e1-admin.json#/rows/139", () => {
+    const writeEntries = entriesOfHoliday(record, create, ctx);
+    return writeEntries && success(200, create ? "reads-effect-e2-admin.json#/rows/66" : "reads-effect-e1-admin.json#/rows/139", () => {
         const row = create ? record : Object.assign(current, record);
         colors.set(row, body.color ?? null);
         view.write("holidays", row.id, row);
+        writeEntries(row.id);
         return annually ? { ...row, datePeriod: shown } : row;
     });
 }
