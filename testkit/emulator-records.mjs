@@ -677,9 +677,9 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         const listed = entriesInListWindow(rows, { start, end, "get-week-before": before }, callerZone);
         if (listed.refused) return outside(...listed.refused);
         rows = listed.rows;
-        // Of two entries with the same start the later created one comes first (live-page-sizes.json row 69), also after an update
-        // (probe-entry-list.json). In a hydrated list it comes last (live-settings-lock.json rows 45 to 48, 76 to 79, 111 to 114 and 146
-        // to 149). Entries that were created within one second can come in the other order (live-settings-rates.json rows 98 and 131, live-settings-task-rates.json row 98).
+        // Of two entries with the same start the later created one comes first (live-page-sizes.json row 69), and in a hydrated list last
+        // (live-settings-lock.json rows 45 to 48, 76 to 79, 111 to 114 and 146 to 149). An update moves neither (live-same-start-entries.json
+        // rows 14 to 32). Entries that were created within one second can come in the other order (live-settings-rates.json rows 98 and 131, live-settings-task-rates.json row 98).
         if (query.hydrated !== "true") rows.reverse();
         // An entry with parts of a second in its start comes after the others of that second (live-time-forms.json row 66), as in the order of the texts.
         // For two of them in one second that order is inferred.
