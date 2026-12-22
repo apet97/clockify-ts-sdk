@@ -834,7 +834,8 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 
 - The list takes PENDING, APPROVED and WITHDRAWN_APPROVAL, so it cannot list rejected requests or withdrawn
   submissions. Without `status` it has the pending requests. In each item the request is one level down, in
-  `approvalRequest`, beside its `entries` and `expenses`.
+  `approvalRequest`, beside its `entries` and `expenses`. An entry without a project has `"project": null` and
+  `"task": null` there (`live-settings-no-project.json` row 17).
 - Without `types` the list leaves out every EXPENSE request, also when nothing else is pending
   (`live-approval-details.json` rows 23 and 85). `types=TIMESHEET,EXPENSE,TIMESHEET_AND_EXPENSE` gives all requests.
 - `WITHDRAWN_APPROVAL` for a PENDING request answers 200 too (`addon-tokens-approvals.json` row 16). The request then

@@ -46,6 +46,21 @@ test("an item shows breaks, the source of a field's value, and expenses with a u
     await replay("live-approval-details", [...between(5, 18), 22, ...lists].sort((a, b) => a - b), lists);
 });
 
+test("an item shows null for the project and the task of an entry without a project", async () => {
+    // live-settings-no-project.json: the workspace lets the member save an entry without a project. The lists of rows 17 to 23 are before the withdrawal, and those of rows 47 to 51 after it.
+    const asked = [...between(16, 23), ...between(46, 51)];
+    await replay("live-settings-no-project", [10, 11, 14, 15, ...asked], asked);
+    const { twin } = await replay("live-settings-no-project", [10, 11, 14, 15, 16], [16]), { state, workspaceId } = twin;
+    const listed = async () => {
+        const reply = await twin.fetch("/workspaces/" + workspaceId + "/approval-requests"), [{ entries: [{ type, project }] }] = await reply.json();
+        return [type, project, reply.headers.get("X-Clockify-Emulator-Evidence")];
+    };
+    assert.deepEqual(await listed(), ["REGULAR", null, null]);
+    // Every recorded break of a request has a project, so what the item shows for this one is inferred.
+    state.entries.find(({ projectId }) => !projectId).type = "BREAK";
+    assert.deepEqual(await listed(), ["BREAK", null, "inferred"]);
+});
+
 test("the list takes several types, one part of an order and page -1, and refuses an unknown type before it checks the role", async () => {
     // live-approval-types.json: one pending request of each type. An empty `types` is like none, and leaves out the one for expenses.
     const lists = between(19, 31);

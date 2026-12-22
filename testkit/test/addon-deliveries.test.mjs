@@ -659,6 +659,16 @@ test("unrecorded() names what no recording shows of an approval request: expense
     await local.close();
 });
 
+test("unrecorded() names the delivery of an approval request that has an entry without a project", async () => {
+    const { local, call, take } = workspace(approvalEvents, { forceProjects: false }, { at: "2026-12-16T12:00:00Z", now: "2026-12-16T12:00:00Z" });
+    local.state.entries.splice(0);
+    assert.equal((await call("member", "POST", "/time-entries", hour(14, 10))).status, 201);
+    assert.equal((await call("member", "POST", "/approval-requests", { period: "WEEKLY", periodStart: "2026-12-14T00:00:00Z" })).status, 201);
+    assert.deepEqual(take().map(({ body }) => body.timeEntries.map(({ projectId }) => projectId)), [[null]]);
+    assert.deepEqual(local.unrecorded().map(({ event, change, reason }) => [event, change, /an entry without a project/.test(reason)]), [[approvalEvents[0], "approvals.submit", true]]);
+    await local.close();
+});
+
 test("unrecorded() names the delivery of an entry in the week of an approval request", async () => {
     const { local, call } = workspace(["TIME_ENTRY_UPDATED"], { forceProjects: false }, { at: "2026-12-16T12:00:00Z", now: "2026-12-16T12:00:00Z" });
     local.state.entries.splice(0);

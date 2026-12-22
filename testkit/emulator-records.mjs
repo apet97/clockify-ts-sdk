@@ -858,7 +858,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         const rows = balanceRows(action, { params, query }, ctx), shown = rows && page(rows);
         return shown && { count: shown.length && rows.length, balances: shown };
     }
-    if (action === "approvals.list") return approvalList(request, page, ctx);
+    if (action === "approvals.list") return approvalList(request, page, { ...ctx, headers });
     const stated = fromState();
     if (stated !== undefined) return stated;
     if (/^(projects\.updateUser(Hourly|Cost)Rate|tasks\.update(Billable|Cost)Rate|projects\.updateEstimate)$/.test(action)) {

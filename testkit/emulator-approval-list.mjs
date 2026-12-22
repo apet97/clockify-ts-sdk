@@ -98,14 +98,14 @@ const earned = (entry, rate) => rate.amount * (seconds(entry) / 3600);
 const sum = numbers => numbers.reduce((total, number) => total + number, 0);
 const duration = entries => formatDuration(sum(entries.map(seconds)));
 
-/** An entry as the item of a request shows it, or undefined for one that no recording shows. */
+/** An entry as the item of a request shows it, or undefined for one that no recording shows. Without a project it has null for the project and the task (live-settings-no-project.json row 17). */
 function entryView(entry, row, ctx) {
     const { state, workspace } = ctx, { timeInterval: { start, end }, customFieldValues = [], tagIds, billable = false, type = "REGULAR" } = entry;
-    const project = find(state.projects, entry.projectId), task = entry.taskId ? find(state.tasks, entry.taskId) : null;
+    const project = entry.projectId ? find(state.projects, entry.projectId) : null, task = entry.taskId ? find(state.tasks, entry.taskId) : null;
     const tags = (tagIds ?? []).map(id => find(state.tags, id));
-    if (!end || !["REGULAR", "BREAK"].includes(type) || !project || task === undefined || tags.includes(undefined)) {
-        return outside("An approval request is recorded only with regular entries and breaks that have ended and have a project. The seed needs the " +
-            "project, the task and the tags of each entry.", "seed.entries");
+    if (!end || !["REGULAR", "BREAK"].includes(type) || [project, task, ...tags].includes(undefined)) {
+        return outside("An approval request is recorded only with regular entries and breaks that have ended. The seed needs the project, the task and the tags of " +
+            "each entry.", "seed.entries");
     }
     if (!entry.hourlyRate && [workspace, project, task, ...workspaceMember(entry.userId, ctx)].some(level => level?.hourlyRate?.amount || level?.costRate?.amount)) {
         return outside("This entry does not say its rates, and its workspace, person, project or task has one.", "seed.entries");
@@ -117,7 +117,7 @@ function entryView(entry, row, ctx) {
     // The twin knows the source of each value that it wrote. A seeded value that equals a default reads as that default, and any other one as sent.
     const sourceOf = item => {
         const { workspaceDefaultValue, projectDefaultValues = [] } = find(state.customFields, item.customFieldId) ?? {}, value = item.value ?? null;
-        const same = other => isDeepStrictEqual(other ?? null, value), own = projectDefaultValues.find(({ projectId }) => projectId === project.id);
+        const same = other => isDeepStrictEqual(other ?? null, value), own = project && projectDefaultValues.find(({ projectId }) => projectId === project.id);
         return valueSources.get(item) ?? (own && same(own.value) ? "PROJECT" : value === null || same(workspaceDefaultValue) ? "WORKSPACE" : "TIMEENTRY");
     };
     // Clockify links an entry to the request once it is decided. The rates name their currency then, but not when both are 0 (live-approved-form.json row 4).
@@ -130,7 +130,7 @@ function entryView(entry, row, ctx) {
     const isLocked = entry.isLocked === true || lockedOn(start, workspace.workspaceSettings) === true;
     return { id: entry.id, description: entry.description ?? "", billable, type, isLocked, approvalRequestId: decided ? row.id : null,
         tags: tags.map(({ id, name, workspaceId = ctx.workspaceId, archived = false }) => ({ id, name, workspaceId, archived })), task: task && { id: task.id, name: task.name },
-        project: { id: project.id, name: project.name, color: project.color, clientId: project.clientId ?? "", clientName: find(state.clients, project.clientId)?.name ?? "" },
+        project: project && { id: project.id, name: project.name, color: project.color, clientId: project.clientId ?? "", clientName: find(state.clients, project.clientId)?.name ?? "" },
         timeInterval: { start, end, duration: duration([entry]), timeZone, offsetStart: offset(zonedStart, start), offsetEnd: offset(zonedEnd, end), zonedStart, zonedEnd },
         customFieldValues: customFieldValues.map(item => ({ customFieldId: item.customFieldId, timeEntryId: entry.id, value: item.value ?? null,
             sourceType: sourceOf(item) })),
@@ -186,5 +186,8 @@ function approvalItem(row, ctx) {
 /** The reply of the list: one page of the requests as items, or undefined with the reason. */
 export function approvalList({ query = {} }, page, ctx) {
     const rows = listedRows(filled(query), ctx), items = rows && page(rows)?.map(row => approvalItem(row, ctx));
-    return items?.includes(undefined) ? undefined : items;
+    if (items?.includes(undefined)) return undefined;
+    // Every recorded break of a request has a project.
+    if (items?.some(({ entries }) => entries.some(({ type, project }) => type === "BREAK" && !project))) ctx.headers["X-Clockify-Emulator-Evidence"] = "inferred";
+    return items;
 }
