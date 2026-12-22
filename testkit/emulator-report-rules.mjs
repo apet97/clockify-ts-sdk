@@ -43,6 +43,8 @@ export const weekdays = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY",
 const instant = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z?$/;
 export const invalidDate = "Invalid date! dateRangeStart and dateRangeEnd must be present; dateRangeStart and dateRangeEnd must be in ISO date format [1996-03-15T23:59:59.999Z]";
 const zoneOffset = /[+-]\d{2}:?\d{2}$/;
+/** Whether a bound is a text without a date, a T and a time with seconds, such as "2026/01/05". */
+const noDateTime = (bound) => typeof bound === "string" && bound.trim() !== "" && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/i.test(bound);
 const refuse = (code, message, status = 400) => ({ status, code, message });
 const at = (body, path) => path.split(".").reduce((value, key) => value?.[key], body);
 
@@ -132,7 +134,8 @@ const unread = (reason, parameter) => outside(reason, parameter) ?? null;
 
 /**
  * The measured refusal of a report request, undefined when Clockify computes the report, and null with a reason (outside) when no
- * recording shows what Clockify answers. `source` names the recorded row of a refusal that emulator-measured-refusals does not hold.
+ * recording shows what Clockify answers. `source` names the recorded row of a refusal that emulator-measured-refusals does not hold, and
+ * `inferred` marks a recorded text for a request that no recording has.
  */
 export function reportRefusal(kind, body, { role, settings = {} }) {
     if (!plain(body)) return unread("A report needs a body.", "body");
@@ -143,6 +146,8 @@ export function reportRefusal(kind, body, { role, settings = {} }) {
     const { dateRangeStart, dateRangeEnd, timeZone } = body;
     // live-more-time-forms.json rows 100 to 155: a time without a zone is accepted, and one without seconds is not.
     if ([dateRangeStart, dateRangeEnd].some((bound) => zoneOffset.test(String(bound).slice(10)) || /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}Z)?$/.test(bound))) return refuse(501, invalidDate);
+    // Clockify refused every recorded text of this kind. No recording has another one, such as "2026-01-05 10:00", so its refusal is inferred.
+    if ([dateRangeStart, dateRangeEnd].some(noDateTime)) return { ...refuse(501, invalidDate), inferred: true };
     const unreal = ["dateRangeStart", "dateRangeEnd"].find((key) => !realInstant(body[key]));
     if (unreal) return unread("No recording shows a report whose " + unreal + " is not an instant.", "body." + unreal);
     if (timeZone != null && !knownZone(timeZone)) return refuse(501, "The specified report time zone is invalid.");

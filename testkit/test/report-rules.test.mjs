@@ -64,7 +64,7 @@ test("every answer about a report cites a recorded row of the same operation wit
         assert.deepEqual([routes.get(shown.method + " " + shown.path), shown.status], [routes.get(method + " " + path), status], label + " cites " + source);
         seen.add(label.split(" ")[0] + " " + status);
     };
-    const wrong = [{}, { amountShown: "HIDE_AMOUNT" }, { amountShown: "EARNED" }, { amountShown: "COST" }, { amountShown: "ALL" }, { billable: "maybe" }, { dateRangeStart: null }, { timeZone: "Mars" },
+    const wrong = [{}, { amountShown: "HIDE_AMOUNT" }, { amountShown: "EARNED" }, { amountShown: "COST" }, { amountShown: "ALL" }, { billable: "maybe" }, { dateRangeStart: null }, { dateRangeStart: "2026/12/01" }, { timeZone: "Mars" },
         { dateRangeStart: "2027-01-01T00:00:00.000Z" }, { weekStart: "NEVER" }, { users: { ids: [self], contains: "CONTAINS", status: "GONE" } }, { detailedFilter: null, summaryFilter: null, weeklyFilter: null, attendanceFilter: null },
         { detailedFilter: { sortColumn: "USER_DATE" }, attendanceFilter: { sortColumn: "GROUP" } }, { attendanceFilter: { workFilters: [{ value: "x" }] }, detailedFilter: { pageSize: 1001 } }];
     for (const role of Object.keys(grants)) {
@@ -101,7 +101,7 @@ const unanswered = [
         [{ entries: [entry(state)] }, kind, { approvalState }, reason]))),
     ...settled.flatMap(([state, reason]) => [{}, { approvalState: "APPROVED" }, { invoicingState: "INVOICED" }, { invoicingState: "UNINVOICED" }].map((changes) =>
         [{ expenses: [expense(state)] }, "expenses/detailed", changes, reason])),
-    ...kinds.flatMap((kind) => ["garbage", "2026-13-01T00:00:00Z", "2026-02-30T00:00:00Z", "2026-12-01T25:00:00Z", 5].flatMap((bound) => ["dateRangeStart", "dateRangeEnd"].map((key) =>
+    ...kinds.flatMap((kind) => ["2026-13-01T00:00:00Z", "2026-02-30T00:00:00Z", "2026-12-01T25:00:00Z", 5].flatMap((bound) => ["dateRangeStart", "dateRangeEnd"].map((key) =>
         [{}, kind, { [key]: bound }, new RegExp(key + " is not an instant")]))),
     ...kinds.map((kind) => [{}, kind, [], /needs a body/]),
     ...["False", 0, 2, []].flatMap((billable) => [[{ entries: [entry()] }, "detailed", { billable }, /billable as true or false/], [{ expenses: [expense()] }, "expenses/detailed", { billable }, /billable as true or false/]]),
@@ -553,6 +553,32 @@ test("a report, a saved report and an opened link each take their own forms of a
     }
 });
 
+test("a report refuses a text that is no date and time as Clockify refused each recorded one, and the model answers no question about a date", async () => {
+    const mark = "X-Clockify-Emulator-Evidence", message = "Invalid date! dateRangeStart and dateRangeEnd must be present; dateRangeStart and dateRangeEnd must be in ISO date format [1996-03-15T23:59:59.999Z]";
+    for (const decisions of ["recorded", "model"]) {
+        const caller = twin({ decisions }), post = async (path, sent) => {
+            const response = await caller.fetch("/workspaces/" + caller.workspaceId + path, { method: "POST", body: JSON.stringify(sent) });
+            return { status: response.status, body: await response.json(), mark: response.headers.get(mark) };
+        };
+        const report = (kind, changes) => post("/reports/" + kind, { ...week, ...filters[kind], ...changes }), refusal = { status: 400, body: { code: 501, message } };
+        for (const kind of kinds) for (const key of ["dateRangeStart", "dateRangeEnd"]) {
+            const label = decisions + " " + kind + " " + key + " ";
+            // live-more-time-forms.json rows 101 to 155 have these forms, and no recording has the next ones.
+            for (const bound of ["2026-12-01", "2026-12-01T08:00Z", "2026-12-01T10:00:00+02:00"]) assert.deepEqual(await report(kind, { [key]: bound }), { ...refusal, mark: null }, label + bound);
+            for (const bound of ["2026-12-01 10:00", "2026/12/01", "Dec 1 2026", "garbage"]) assert.deepEqual(await report(kind, { [key]: bound }), { ...refusal, mark: "inferred" }, label + bound);
+            for (const bound of ["", "2026-02-30T00:00:00Z", "2026-12-01t08:00:00z"]) {
+                const { status, body } = await report(kind, { [key]: bound });
+                assert.deepEqual([status, body.code, body.parameter], [501, "emulator_unknown", "body." + key], label + bound);
+            }
+        }
+        // Nothing shows a week that ends at noon of its seventh day.
+        const noon = await report("weekly", { dateRangeEnd: "2026-12-06T12:00:00.000Z" });
+        assert.deepEqual([noon.status, noon.body.parameter], [501, "body.dateRangeEnd"], decisions);
+        const saved = await post("/shared-reports", { name: "Saved", type: "SUMMARY", filter: { ...week, ...filters.summary, dateRangeStart: "2026/12/01" } });
+        assert.deepEqual([saved, caller.state.sharedReports], [{ ...refusal, mark: "inferred" }, []], decisions);
+    }
+});
+
 test("a link with locked dates refuses a range that Clockify can read, and what it says to another is not recorded", async () => {
     // live-shared-reports.json row 61. A link without the lock reads an offset and refuses a time without a zone (live-more-time-forms.json rows 179 to 185).
     const caller = twin(), day = "2026-12-01", range = { dateRangeStart: day + "T00:00:00.000Z", dateRangeEnd: day + "T23:59:59.999Z" };
@@ -597,7 +623,7 @@ test("a shared report that no recording covers is not saved, listed or opened", 
     };
     const owner = twin();
     for (const [type, filter] of [["SUMMARY", filters.summary], ["DETAILED", filters.detailed], ["WEEKLY", filters.weekly], ["EXPENSE_DETAILED", {}]]) {
-        await missing(share(owner, "", { ...saved, type, filter: { ...week, ...filter, dateRangeStart: "garbage" } }), /dateRangeStart is not an instant/);
+        await missing(share(owner, "", { ...saved, type, filter: { ...week, ...filter, dateRangeStart: "2026-02-30T00:00:00Z" } }), /dateRangeStart is not an instant/);
     }
     assert.deepEqual(owner.state.sharedReports, []);
     // A twin that asks the model saves no part of a filter that it would leave out later.

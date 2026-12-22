@@ -989,9 +989,9 @@ function reportDecision(action, body, { role, plan, settings }) {
     const kind = reportKind(action), [refusal, why] = explained(() => reportRefusal(kind, body, { role, settings }));
     if (refusal === null) return unexplained(action, why);
     if (refusal) {
-        const { status: http, code, message: reason, source = measuredRefusal(action, http, code) } = refusal;
+        const { status: http, code, message: reason, source = measuredRefusal(action, http, code), inferred } = refusal;
         if (!source) return unknown("Clockify refuses this request in another report, and no recording shows it for this one: " + reason, action, "body");
-        return { action, status: "restricted", evidence: "observed", source, http, code, reason, text: reason };
+        return { action, status: "restricted", evidence: inferred ? "inferred" : "observed", source, http, code, reason, text: reason };
     }
     const { decision } = measuredRoleAnswer(roleOperationId(action), role, settings), source = answeredReport(kind, role, body, settings);
     if (["deny", "unknown"].includes(decision) || !source) return unknown("No recording shows this report for this role in these settings.", action, "role");
@@ -1005,8 +1005,8 @@ function sharedReportDecision(action, params, request, options) {
     const [refusal, why] = explained(() => sharedReportRefusal(action.split(".")[1], params, request, options));
     if (refusal === null) return unexplained(action, why);
     if (refusal) {
-        const { http, code, message: reason } = refusal;
-        return { action, status: "restricted", evidence: "observed", source: measuredRefusal(action, http, code), http, code, reason, text: reason };
+        const { http, code, message: reason, inferred } = refusal;
+        return { action, status: "restricted", evidence: inferred ? "inferred" : "observed", source: measuredRefusal(action, http, code), http, code, reason, text: reason };
     }
     const target = byId(seed, "sharedReports", params.sharedReportId);
     const { isPublic = false } = target ?? (action === "sharedReports.create" ? request.body : { isPublic: true });

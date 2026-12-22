@@ -89,7 +89,7 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
         const refusal = reportRefusal(kinds[type], filter, { role, settings });
         if (refusal === null) return null;
         if (refusal && ![403, 501].includes(refusal.code)) return unknown("No recording shows this filter in a shared report.", "body.filter");
-        if (refusal) return refuse(refusal.code, refusal.message, refusal.status);
+        if (refusal) return { ...refuse(refusal.code, refusal.message, refusal.status), inferred: refusal.inferred };
         if (!administers(role) && (type === "EXPENSE_DETAILED" || filter.amountShown === "HIDE_AMOUNT")) {
             return unknown("No recording shows this role saving a report without amounts.", "role");
         }

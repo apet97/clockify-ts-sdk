@@ -1067,8 +1067,10 @@ export function createClockifyEmulator(options = {}, addon) {
             ((fullUpdates.has(route.action) && recordedTimes(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode)) ||
                 (["TRIAL", "ENTERPRISE"].includes(identity.plan) && entryAdmission(route, request, entryRules)));
         const refusedQuery = listQueryRefusal(route.action, request.query);
-        // The rules of the shared reports say what no recording answers. The model knows their roles only, so it answers no other open question.
+        // The rules of the reports and the shared reports say what no recording answers. The model knows roles and plans only, so it answers no open
+        // question about the body of a report, and none but the role about a shared report.
         const ignored = (strictQueries.has(route.action) && prediction.parameter?.startsWith("query.") && !refusedQuery) ||
+            (/^(reports|expenseReport)\./.test(route.action) && prediction.parameter?.startsWith("body")) ||
             (route.action?.startsWith("sharedReports.") && prediction.parameter !== "role");
         if ((environment.decisions === "model" || modelUpdate) && prediction.http === null && !ignored &&
             !(prediction.status === "restricted" && prediction.requiredPlan)) {
@@ -1148,10 +1150,12 @@ export function createClockifyEmulator(options = {}, addon) {
         if (status === "restricted") {
             const own = http === 403 && unproven();
             if (own) return own;
-            // Only a recorded text goes out as Clockify's (`text`). A model decision, which its header marks, explains itself.
+            // Only a recorded text goes out as Clockify's (`text`). A model decision, which its header marks, explains itself. So does the mark of a
+            // recorded text for a request that no recording has.
             const message = prediction.text ?? (http === 403 ? deniedTask(route, code) ?? deniedText[code] : undefined) ?? (modeled ? reason : untoldRefusal);
-            return finish(json(http, { code, message }, modeled ? { [decisionMarker]: "model" } : {},
-                modeled ? "synthetic" : "observed"), prediction);
+            const supposed = prediction.text !== undefined && prediction.evidence === "inferred";
+            return finish(json(http, { code, message }, { ...(modeled && { [decisionMarker]: "model" }), ...(supposed && { "X-Clockify-Emulator-Evidence": "inferred" }) },
+                modeled || supposed ? "synthetic" : "observed"), prediction);
         }
         const page = headers["Last-Page"] ? Number(request.query.page ?? request.body?.detailedFilter?.page ?? request.body?.page ?? 1) : 0;
         const fault = faults.take(route.action, prepared, page, role, caller);
