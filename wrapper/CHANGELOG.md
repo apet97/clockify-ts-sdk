@@ -95,6 +95,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 ### Changed
 
 - `MODEL_SOURCES` names the evidence with a new recording: a person's own project rate of 0 counts as no rate. No answer of the behavior model changed.
+- `dayIn`, `startOfDayIn`, `localPeriod` and `ws.work` make the `Intl` formatter of a time zone once and keep it, for up to 64 zones. They made a new one on each call, which took most of the time of the call.
 - The operation catalog names the update helper (`replacedBy`) for four `PATCH` operations too. Each of them clears or resets a stored value that its body leaves out: `customFields.updateForProject` (`projectCustomFieldUpdate`), `projects.updateEstimate` (`projectEstimateBody`), `projects.updateMemberships` (`projectMembershipsBody`) and `scheduling.updateRecurring` (`recurringAssignmentUpdate`). Before, only `PUT` operations had one.
 - `sharedReports.update` requires `name` alone. `type` and `filter` are optional, because Clockify ignores both, and the documentation of the method says so; it said that an update merges. A call that sends them still compiles.
 - The type documentation of `periodStart` names the instant to send, the first day of the period at 00:00 UTC, and that of `users.list` and `users.filterWorkspaceUsers` says that `settings.weekStart` in these lists is MONDAY also for a person whose week starts on another day ([`live-addon-week-starts.json`](../spec/evidence/recordings/live-addon-week-starts.json)). Read it from `users.getCurrentUser` or `memberProfiles.get`.
