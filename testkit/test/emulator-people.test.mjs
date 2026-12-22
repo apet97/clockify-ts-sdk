@@ -356,14 +356,17 @@ test("a week that is submitted with its type is accepted once", async () => {
 });
 
 test("a second submission is answered only as a repeat of the first one", async () => {
-    const { local, users, check, unrecorded } = await people(), path = "/approval-requests/users/" + users.owner;
+    const { local, users, send, check, unrecorded } = await people(), path = "/approval-requests/users/" + users.owner;
     entry(local, users.owner, "2017-06-13T09:00:00Z");
     const { body } = recorded("repeats-approvals#10").request;
     const first = await check("repeats-approvals#10", "owner", "POST", path, body);
     assert.equal((await check("repeats-approvals#12", "owner", "POST", path, body)).id, first.id);
     await unrecorded("seed.approvals", "owner", "POST", path, { ...body, type: "TIMESHEET" });
-    await unrecorded("seed.approvals", "owner", "POST", path + "/TIMESHEET_AND_EXPENSE", body);
-    await unrecorded("seed.approvals", "owner", "POST", "/approval-requests", body);
+    // A request does not say which operation made it.
+    for (const again of [path + "/TIMESHEET_AND_EXPENSE", "/approval-requests"]) {
+        const { status, reply } = await send("owner", "POST", again, body);
+        assert.deepEqual([status, reply.id], [201, first.id], again);
+    }
 });
 
 test("a resubmission of a decided week has no recording", async () => {
@@ -726,9 +729,9 @@ test("the twin gives a 501 with its reason for each request that no recording de
         ["body.userIds", "admin", "POST", grant, { policyId: policy, userIds: [admin], balance: 1 }],
         ["body.datePeriod", "admin", "POST", "/holidays", { ...holiday, datePeriod: { startDate: "11.03.2027", endDate: "11.03.2027" } }],
         ["body.occursAnnually", "admin", "POST", "/holidays", { ...holiday, occursAnnually: true }], ["body.users.ids", "admin", "POST", "/holidays", { ...holiday, users: ids(none) }],
-        ["body.period", "admin", "POST", approval, { ...week, period: "MONTHLY" }], ["body.periodStart", "admin", "POST", approval, { ...week, periodStart: "2021-01-11T08:00:00Z" }],
+        ["body.period", "admin", "POST", again, { ...week, type: "TIMESHEET", period: "MONTHLY" }], ["body.periodStart", "admin", "POST", approval, { ...week, periodStart: "2021-01-11T08:00:00Z" }],
         ["body.periodStart", "admin", "POST", approval, { ...week, periodStart: "2021-01-12T00:00:00Z" }],
-        ["path.userId", "admin", "POST", approval + "/users/" + none, week], ["body.type", "admin", "POST", again, { ...week, type: "EXPENSE" }],
+        ["body.type", "admin", "POST", again, { ...week, type: "EXPENSE" }],
         ["body.periodStart", "admin", "POST", again, { type: "TIMESHEET" }], ["body.periodStart", "admin", "POST", again, { ...week, type: "TIMESHEET", periodStart: "2021-01-12T00:00:00Z" }],
         ["body.state", "admin", "PATCH", approval + "/" + submitted, { state: null }],
         ["seed.entries", "admin", "GET", approval],
