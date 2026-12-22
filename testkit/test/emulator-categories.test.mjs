@@ -64,7 +64,7 @@ test("a category request outside the recordings is not answered, and an exhauste
     const local = createClockifyEmulator({ seed: { expenseCategories: [category] }, rateLimit: { limit: 1, windowMs: 5000 } });
     const path = route(local), item = path + "/" + id;
     for (const [target, method, body, parameter] of [[path, "POST", { name: "Meals", priceInCents: "75", unit: "km" }, "body.priceInCents"],
-        [path, "POST", { name: "Meals", hasUnitPrice: true }, "body.unit"], [path + "?sort-column=UNIT", "GET", undefined, "query.sort-column"], [path + "?status=x", "GET", undefined, "query.status"]]) {
+        [path, "POST", { name: "Meals", hasUnitPrice: true }, "body.unit"], [path, "POST", { name: "Meals", priceInCents: 5 }, "body.unit"], [path + "?sort-column=UNIT", "GET", undefined, "query.sort-column"], [path + "?status=x", "GET", undefined, "query.status"]]) {
         const response = await write(local, target, method, body);
         assert.equal(response.status, 501, target);
         assert.equal((await response.json()).parameter, parameter);

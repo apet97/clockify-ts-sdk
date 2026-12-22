@@ -81,12 +81,12 @@ export function categoryRefusal(verb, { categoryId }, { query = {}, body = {} },
     if (current?.archived === true) return refusal("Archived category can not be updated.");
     const wanted = body.name.trim();
     if (nameTaken(state.expenseCategories, wanted, current)) return refusal("Category with name '" + wanted + "' already exists");
-    // Only a unit price needs a unit: a price with hasUnitPrice false is stored without one (live-category-forms.json rows 10 and 11).
-    if (body.unit || !body.hasUnitPrice) return;
-    if (body.priceInCents) {
+    // With hasUnitPrice false a price is stored without a unit (live-category-forms.json rows 10 and 11). No recording leaves the flag out beside a price.
+    if (body.unit || body.hasUnitPrice === false || !(body.hasUnitPrice || body.priceInCents)) return;
+    if (body.hasUnitPrice && body.priceInCents) {
         return refusal(verb === "create" ? "Cannot create category with price without unit" : "Cannot edit category with price without unit.");
     }
-    return outside("A category without a unit is recorded only without a unit price, or with hasUnitPrice true and a price.", "body.unit");
+    return outside("A category without a unit is recorded only without a unit price, with hasUnitPrice false, or with hasUnitPrice true and a price.", "body.unit");
 }
 
 const byName = new Intl.Collator("en", { sensitivity: "base" }).compare;
