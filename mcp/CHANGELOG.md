@@ -32,6 +32,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_scheduling_publish` sends nothing when a filter names a person or a group that is not there, a group without an active member, or nobody. When its filters find nobody, Clockify publishes the drafts of everybody. The tool checks this in the preview and again before it sends, and the preview says whose drafts are published. Without a filter it still publishes everybody's, and the preview says so.
 - The text of `clockify_scheduling_publish` says whose drafts it publishes: everybody's in the date range, unless a filter finds someone. Clockify does so also for an unknown ID and for a group without members ([`live-plan-lists.json`](../spec/evidence/recordings/live-plan-lists.json) rows 69 to 82). Nothing said so.
 - `clockify_time_off_policies_create` says that it needs `userIds` or `userGroupIds`. Clockify refuses a policy for nobody.
 - `clockify_custom_fields_update` and its exact tool find a custom field of users. Before, they answered that the field was not found.
