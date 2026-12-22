@@ -1,6 +1,6 @@
 // Holidays: what Clockify answers to a create, an update and a delete.
 // Measured in spec/evidence/recordings/omissions-holiday-<role>.json, effects-w-e1.json, effects-w-e2.json, repeats-holidays.json,
-// input-limits-more.json and reads-effect-e*-admin.json. Clockify checks the body first, then the role, then the record.
+// input-limits-more.json, live-holiday-parts.json and reads-effect-e*-admin.json. Clockify checks the body first, then the role, then the record.
 import { administers } from "./emulator-controls.mjs";
 import { assigned, day, denied, limitOrRole, nameTaken, objectId, onlyQuery, refusal, success, withoutText } from "./emulator-people-rules.mjs";
 import { find, outside, plain, text } from "./emulator-values.mjs";
@@ -30,13 +30,16 @@ function write(verb, { params, body }, ctx) {
     if (incomplete) return incomplete;
     const { startDate, endDate } = body.datePeriod;
     if (!day(startDate) || !day(endDate)) return outside("A holiday is recorded only with dates of the form YYYY-MM-DD.", "body.datePeriod");
+    const entry = body.automaticTimeEntryCreation ?? undefined, part = "body.automaticTimeEntryCreation";
+    if (entry !== undefined && !plain(entry)) return outside("This part of a holiday is recorded only as an object, or as null.", part);
+    // live-holiday-parts.json rows 1, 3, 6 and 8: the part needs defaultEntities, also when it switches the entries off.
+    const incompletePart = entry !== undefined && !plain(entry.defaultEntities);
+    if (incompletePart && create && !administers(role)) {
+        return outside("No recording shows whether Clockify checks the role or defaultEntities first.", part + ".defaultEntities");
+    }
     const refused = limitOrRole("holidays." + verb, body, administers(role));
     if (refused) return refused === "unknown" ? undefined : refused;
-    const entry = body.automaticTimeEntryCreation;
-    if (entry?.enabled === true && !plain(entry.defaultEntities)) {
-        return create ? outside("A new holiday that creates time entries is recorded only with defaultEntities.", "body.automaticTimeEntryCreation") :
-            refusal(500, 500, "Internal server error.");
-    }
+    if (incompletePart) return create ? refusal(400, 501, "Must provide defaultEntities") : refusal(500, 500, "Internal server error.");
     const current = create ? undefined : find(state.holidays, params.holidayId);
     if (!create && !current) {
         // spec/evidence/cassettes/elevation/developer-holidays-a-20261219171716553.json row 10.

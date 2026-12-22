@@ -480,10 +480,9 @@ test("a date that the calendar does not have has no recorded answer", async () =
         { note: "Trip", timeOffPeriod: { period: { start: none + "T09:00:00Z", end: none + "T13:00:00Z" } } });
 });
 
-test("automatic time entries without default entities fail an update, and a creation has no recording", async () => {
-    const { users, check, unrecorded } = await people(), { body } = recorded("omissions-holiday-admin#39").request;
+test("automatic time entries without default entities fail an update", async () => {
+    const { users, check } = await people(), { body } = recorded("omissions-holiday-admin#39").request;
     const holiday = { ...body, name: "Closed", occursAnnually: false, users: ids(users.member), userGroups: undefined };
-    await unrecorded("body.automaticTimeEntryCreation", "admin", "POST", "/holidays", holiday);
     const { id: made } = await check("reads-effect-e2-admin#66", "admin", "POST", "/holidays", { ...holiday, automaticTimeEntryCreation: undefined }, null);
     await check("omissions-holiday-admin#39", "admin", "PUT", "/holidays/" + made, holiday);
 });
@@ -541,11 +540,14 @@ test("a list of people shows the rates of a membership to an owner and an admin 
 test("the list of time-off requests answers only the recorded filters", async () => {
     const { users, send, check, unrecorded, requests } = await people({ allowNegativeBalance: true }), path = "/time-off/requests";
     assert.equal((await send("member", "POST", requests, inDays("2027-06-16"))).status, 200);
-    for (const [parameter, body] of [["body.userGroups", { userGroups: [users.member] }], ["body.statuses", { statuses: ["WITHDRAWN"] }],
-        ["body.statuses", { statuses: ["FOO"] }], ["body.users", { users: "all" }], ["body.start", { start: "garbage", end: "2027-06-30T00:00:00Z" }],
-        ["body.end", { start: "2027-06-01T00:00:00Z" }], ["body.end", { start: "2027-02-01T00:00:00Z", end: "2027-02-30T00:00:00Z" }]]) {
+    for (const [parameter, body] of [["body.userGroups", { userGroups: [users.member] }], ["body.statuses", { statuses: "PENDING" }],
+        ["body.users", { users: "all" }], ["body.start", { start: "garbage", end: "2027-06-30T00:00:00Z" }], ["body.page", { page: "1" }],
+        ["body.start", { start: "2027-06-01", end: "2027-06-30T00:00:00Z" }], ["body.pageSize", { pageSize: 1.5 }],
+        ["body.end", { start: "2027-02-01T00:00:00Z", end: "2027-02-30T00:00:00Z" }], ["body", { statuses: ["FOO"], pageSize: 0 }],
+        ["body", undefined]]) {
         await unrecorded(parameter, "admin", "POST", path, body);
     }
+    for (const role of ["project_manager", "member"]) await unrecorded("body.users", role, "POST", path, { users: [users.admin] });
     const [{ start, end }, elsewhere] = [{ start: "2027-06-01T00:00:00Z", end: "2027-06-30T00:00:00Z" }, { start: "2027-07-01T00:00:00Z", end: "2027-07-30T00:00:00Z" }];
     for (const [count, body] of [[1, { start, end, users: [users.member], statuses: ["PENDING"] }], [1, { start, end, statuses: ["ALL"] }],
         [0, { start, end, statuses: ["APPROVED"] }], [0, { start, end, users: [users.admin] }], [0, elsewhere]]) {

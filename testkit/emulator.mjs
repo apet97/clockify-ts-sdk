@@ -92,7 +92,6 @@ function replaceRefusal(route, body, seed) {
 const moduleOff = {
     "expenses.list": s => s.expensesEnabled === false,
     "invoices.list": s => s.invoicingEnabled === false,
-    "timeOffPolicies.list": s => s.timeOff?.active === false,
     "scheduling.list": s => s.schedulingEnabled === false,
     "approvals.list": s => s.timeApprovalEnabled === false,
     // capabilities-sweep-task-rates-off-20261214010011932.json rows 756 and 757, ...cost-rates-off-20261214011217437.json row 757.
@@ -1009,7 +1008,7 @@ export function createClockifyEmulator(options = {}, addon) {
             return finish(json(http, { code, message }, modeled ? { [decisionMarker]: "model" } : {},
                 modeled ? "synthetic" : "observed"), prediction);
         }
-        const page = headers["Last-Page"] ? Number(request.query.page ?? request.body?.detailedFilter?.page ?? 1) : 0;
+        const page = headers["Last-Page"] ? Number(request.query.page ?? request.body?.detailedFilter?.page ?? request.body?.page ?? 1) : 0;
         const fault = faults.take(route.action, prepared, page, role, caller);
         const marked = fault.kind === "none" ? {} : { [faultMarker]: fault.kind };
         const failure = () => json(fault.status, { code: fault.status, message: "Service unavailable." }, marked, "synthetic");

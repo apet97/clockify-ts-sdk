@@ -25,7 +25,7 @@ import { expenseCategory } from "./emulator-categories.mjs";
 import { invoice } from "./emulator-invoices.mjs";
 import { expense } from "./emulator-expenses.mjs";
 import { fieldResult } from "./emulator-fields.mjs";
-import { timeOffRequests } from "./emulator-timeoff.mjs";
+import { readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
 import { approvalItem, approvalRows } from "./emulator-approvals.mjs";
 import { directory, personView, rolesView } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
@@ -35,8 +35,9 @@ import { outside, refused, unaccepted } from "./emulator-values.mjs";
 const maxPageSize = 200;
 const defaultPageSize = 50;
 const timerSchemaDefault = 10;
-// The numbers that ask for the first page of a list, beside 1 (live-other-entries.json rows 48 to 50 for the entries).
-const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "timeEntries.listForUser": ["0"] };
+// The numbers that ask for the first page of a list, beside 1 (live-other-entries.json rows 48 to 50 for the entries). The page -1 of a
+// list of policies does not come this far.
+const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "timeOffPolicies.list": ["0"], "timeEntries.listForUser": ["0"] };
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
 const find = (rows, id) => rows.find((row) => row.id === id);
@@ -770,7 +771,11 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (table === "projects" && ["updateTemplate", "setMembers", "updateMemberships"].includes(verb)) {
         return modeled && administers(ctx.role) ? rateWrite(action, params, body, ctx) : projectControl(action, params, request, ctx);
     }
-    if (action === "timeOff.list") return timeOffRequests(request, ctx);
+    if (action === "timeOff.list") {
+        // Page 0 is the first page, and the count is the count of all pages.
+        const rows = timeOffRequests(request, ctx), shown = rows && page(rows, false, { ...body, page: Math.max(1, body.page ?? 1) });
+        return shown && { count: rows.length, requests: shown };
+    }
     if (action === "approvals.list") {
         const rows = approvalRows(request, ctx), items = rows && page(rows)?.map(row => approvalItem(row, ctx));
         return items?.includes(undefined) ? undefined : items;
@@ -818,7 +823,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         // Clockify does not page this list: page 2 of size 1 has the one holiday again (reads-holidays-paging.json row 2).
         case "holidays.list": return state.holidays;
         case "timeOffPolicies.list": {
-            let rows = matching(state.policies, "name", query.name, "policies");
+            let rows = matching(readablePolicies(ctx), "name", query.name, "policies");
             if (!rows) return;
             if (query.status && query.status !== "ALL") {
                 if (rows.some(row => typeof row.archived !== "boolean")) return unfiltered("archived", "policies", flag);

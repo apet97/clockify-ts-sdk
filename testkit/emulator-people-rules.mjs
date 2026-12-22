@@ -26,12 +26,31 @@ export const noSuchDay = (value, where) => {
     return true;
 };
 
-/** The query parameters that the answer reads. Another one has no recording here. */
+/** The query parameters that the answer reads, each sent once. Another one has no recording here. */
 export function onlyQuery(query, ...keys) {
-    const other = Object.keys(query ?? {}).find(key => !keys.includes(key));
+    const other = Object.keys(query ?? {}).find(key => !keys.includes(key) || Array.isArray(query[key]));
     if (other === undefined) return true;
-    outside("No recording of this request has the query parameter " + other + ".", "query." + other);
+    outside("No recording of this request has the query parameter " + other + (keys.includes(other) ? " more than once." : "."), "query." + other);
     return false;
+}
+
+/**
+ * Clockify's refusals of the page and of a page size above 200 in a query (live-policies.json rows 29 and 30, live-balances.json rows 61
+ * and 65). Undefined, with a reason, for a value that no recording sends.
+ */
+export function pageRefusals({ page = "1", "page-size": size = "50" } = {}) {
+    const word = /^[a-z]+$/i.test(page);
+    if (!word && !/^\d{1,9}$/.test(page)) return outside("The page is recorded only as a whole number from 0, or as a word.", "query.page");
+    if (!/^\d{1,9}$/.test(size)) return outside("The page size is recorded only as a whole number.", "query.page-size");
+    return [word && refusal(400, 3000, "Method parameter 'page': Failed to convert value of type 'java.lang.String' to required type 'int'; " +
+        `For input string: "${page}"`), Number(size) > 200 && refusal(400, 501, "Page size cannot be larger than 200")];
+}
+
+/** The answer, or the one refusal among these. No recording has two wrong values in one request, so none shows which refusal comes first. */
+export function unless(refusals, where, answer) {
+    const found = refusals.filter(Boolean);
+    if (found.length > 1) return outside("No recording has two wrong values in this request, so none shows which refusal comes first.", where);
+    return found[0] ?? answer;
 }
 
 /** The page of the rows, or a refusal of the page query (reads-role-owner-paging.json). */

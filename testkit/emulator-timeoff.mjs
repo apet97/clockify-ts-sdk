@@ -4,8 +4,8 @@
 // then the record. A request that no recording decides gets no answer and a reason.
 import { administers, holdsRole } from "./emulator-controls.mjs";
 import { workweek } from "./emulator-member-profiles.mjs";
-import { actsFor, assigned, day, denied, inCalendar, limitOrRole, manages, nameTaken, noSuchDay, objectId, onlyQuery, paged, refusal,
-    success, withoutText } from "./emulator-people-rules.mjs";
+import { actsFor, assigned, day, denied, inCalendar, limitOrRole, manages, nameTaken, noSuchDay, objectId, onlyQuery, paged, pageRefusals,
+    refusal, success, unless, withoutText } from "./emulator-people-rules.mjs";
 import { find, instant, outside, plain, text, unaccepted } from "./emulator-values.mjs";
 
 const units = ["DAYS", "HOURS"];
@@ -80,18 +80,40 @@ function writePolicy(create, { params, body }, ctx) {
 
 // The fields of every recorded policy that an administrator reads.
 const policyFields = ["workspaceId", "name", "archived", "timeUnit", "userIds", "userGroupIds", "everyoneIncludingNew", "approve"];
-// What a caller who does not administer reads as null (probe-reads-by-id.json row 18, omissions-timeoff-team_manager.json row 5).
+// What a caller who does not administer reads as null, and a read of each of these roles.
 const administratorsOnly = ["approve", "color", "icon", "automaticAccrual", "automaticTimeEntryCreation", "userIds", "userGroupIds"];
-const readBy = role => role === "team_manager" ? "omissions-timeoff-team_manager.json#/rows/5" : "probe-reads-by-id.json#/rows/18";
+const readBy = { team_manager: "live-policy-readers.json#/rows/13", project_manager: "reads-role-project-manager-nulls.json#/rows/26",
+    member: "live-policy-readers.json#/rows/18" };
 
 /**
- * Whether a caller who does not administer reads the policy: it holds the caller, directly or through a group, or the caller
- * approves its requests (probe-reads-by-id.json). No recording shows such a caller's read of a policy that holds everyone.
+ * Whether a caller who does not administer reads the policy: it holds the caller, directly, through a group or because it holds
+ * everyone, or the caller approves its requests (live-policy-readers.json, probe-reads-by-id.json).
  */
-function readsPolicy(policy, { state, role, userId }) {
-    if (members({ ...policy, everyoneIncludingNew: false }, state).includes(userId) || policy.approve?.userIds?.includes(userId) === true ||
-        (role === "team_manager" && policy.approve?.teamManagers === true)) return true;
-    return policy.everyoneIncludingNew ? outside("No recording shows this caller's read of a policy that holds everyone.", "seed.policies") : false;
+const readsPolicy = (policy, { state, role, userId }) => members(policy, state).includes(userId) ||
+    policy.approve?.userIds?.includes(userId) === true || (role === "team_manager" && policy.approve?.teamManagers === true);
+
+/** The policies that the caller reads, the oldest first, as the caller sees them. The flag of a policy for everyone reads false. */
+export const readablePolicies = ctx => administers(ctx.role) ? ctx.state.policies : ctx.state.policies.filter(policy => readsPolicy(policy, ctx))
+    .map(policy => ({ ...policy, ...Object.fromEntries(administratorsOnly.map(key => [key, null])), everyoneIncludingNew: false }));
+
+const policyStates = ["ACTIVE", "ARCHIVED", "ALL"];
+// A list that each role got.
+const policiesFor = { owner: "live-policies.json#/rows/2", admin: "live-policies.json#/rows/8", team_manager: "live-policies.json#/rows/14",
+    project_manager: "reads-role-project-manager-nulls.json#/rows/6", member: "live-policies.json#/rows/20" };
+
+/** The answer to the query of a list: a success, whose rows emulator-records.mjs pages, or Clockify's refusal (live-policies.json rows 2 to 32). */
+function listPolicies({ query }, ctx) {
+    const { name, status, "page-size": size } = query;
+    if (!onlyQuery(query, "name", "status", "page", "page-size")) return;
+    if (name === "") return outside("No recording asks for policies with an empty name.", "query.name");
+    if (Number(size) < 1) return outside("No recording asks for policies with a page size below 1.", "query.page-size");
+    if (status === undefined && readablePolicies(ctx).some(policy => policy.archived)) {
+        return outside("No recording shows whether a list without a status has the archived policies.", "query.status", policyStates);
+    }
+    const wrong = pageRefusals(query);
+    return wrong && unless([...wrong, status !== undefined && !policyStates.includes(status) && refusal(400, 501,
+        `You entered invalid value for field : 'status'. Value must be from the following set: [${policyStates.join(", ")}]`)],
+    "query", success(200, policiesFor[ctx.role]));
 }
 
 function policies(verb, { params, body }, ctx) {
@@ -99,15 +121,11 @@ function policies(verb, { params, body }, ctx) {
     if (verb === "create" || verb === "update") return writePolicy(verb === "create", { params, body }, ctx);
     const policy = find(state.policies, params.policyId);
     if (verb === "get") {
-        if (!policy) {
-            return administers(role) && objectId(params.policyId) ? noPolicy(params.policyId) : unknownPolicy();
-        }
-        const reads = administers(role) || readsPolicy(policy, ctx);
-        if (!reads) return reads === false ? denied : undefined;
+        const shown = find(readablePolicies(ctx), params.policyId);
+        if (!shown) return !objectId(params.policyId) && !policy ? unknownPolicy() : administers(role) ? noPolicy(params.policyId) : denied;
         const absent = policyFields.find(key => policy[key] === undefined);
         if (absent) return outside("The seeded policy has no field " + absent + ", which Clockify always returns.", "seed.policies");
-        if (administers(role)) return success(200, "omissions-timeoff-owner.json#/rows/18", policy);
-        return success(200, readBy(role), { ...policy, ...Object.fromEntries(administratorsOnly.map(key => [key, null])) });
+        return success(200, readBy[role] ?? "omissions-timeoff-owner.json#/rows/18", shown);
     }
     if (verb === "updateStatus") {
         if (text(body.status) && !["ACTIVE", "ARCHIVED", "ALL"].includes(body.status)) {
@@ -421,6 +439,7 @@ export function timeOff(action, request, ctx) {
     const [resource, verb] = action.split(".");
     if (action.startsWith("balances.") && verb !== "update") return readBalances(action, request, ctx);
     if (verb === "getBalanceAssignmentsForUserAndPolicy") return assignments[verb](request, ctx);
+    if (action === "timeOffPolicies.list") return listPolicies(request, ctx);
     if (!onlyQuery(request.query)) return;
     if (resource === "timeOffPolicies") return policies(verb, request, ctx);
     if (resource === "balanceAssignment") return assignments[verb](request, ctx);
@@ -428,40 +447,72 @@ export function timeOff(action, request, ctx) {
         case "withdraw": return withdraw(request, ctx);
         case "changeTimeOffRequestStatus": return changeStatus(request, ctx);
         case "update": return updateBalances(request, ctx);
+        case "list": return list(request, ctx);
         default: return submit(request, ctx);
     }
 }
 
-const recordedStatuses = ["ALL", "APPROVED", "PENDING"], filters = ["start", "end", "statuses", "users", "page", "pageSize"];
-const several = (value, valid) => value === undefined || (Array.isArray(value) && value.length > 0 && value.every(valid));
+const listStatuses = ["PENDING", "APPROVED", "REJECTED", "ALL"], listKeys = ["start", "end", "statuses", "users", "page", "pageSize"];
+// A list that each role got.
+const listedFor = { owner: "live-time-off.json#/rows/69", admin: "live-time-off.json#/rows/71", team_manager: "live-time-off.json#/rows/73",
+    project_manager: "reads-r13-project-manager.json#/rows/2", member: "live-time-off.json#/rows/75" };
+const noInstance = problem => refusal(400, 3002, "JSON parse error: Cannot construct instance of `GetTimeOffRequestsV1Request`, problem: " + problem);
 
-/** Whether the recorded lists have these filters. Otherwise it gives the reason. */
-function recordedFilters(body) {
-    if (Object.keys(body).some(key => !filters.includes(key))) return unaccepted("body", body, filters);
-    if (!several(body.statuses, value => recordedStatuses.includes(value))) {
-        return outside("The list is recorded only with these statuses.", "body.statuses", recordedStatuses);
+/** Whether the caller may ask for the requests of these users: true, Clockify's refusal, or undefined with the reason. */
+function asksFor(users, ctx) {
+    const { role, userId } = ctx, others = users.filter(id => id !== userId);
+    if (administers(role) || !others.length) return true;
+    if (role !== "team_manager") return outside("No recording shows what this role gets when it asks for the requests of another user.", "body.users");
+    const managed = others.map(id => manages(ctx, id));
+    if (managed.includes(undefined)) return;
+    if (managed.includes(true) || others.length < users.length) {
+        return outside("A team manager is recorded only with a list of its own requests, or of a user that it does not manage.", "body.users");
     }
-    if (!several(body.users, text)) return outside("The list is recorded only with user IDs in users.", "body.users");
-    const bounds = ["start", "end"].filter(key => !(instant(body[key]) && inCalendar(body[key])));
-    if (bounds.length && (body.start !== undefined || body.end !== undefined)) {
-        return outside("The list is recorded only with a time in both start and end, or in neither.", "body." + bounds[0]);
-    }
-    return true;
+    return refusal(401, 401, "Unauthorized");
 }
 
-/** The list of requests that the caller sees. */
-export function timeOffRequests({ query, body = {} }, ctx) {
-    const { state, role, userId } = ctx;
-    if (!recordedFilters(body)) return;
+/** The answer to the body of a list: a success, whose rows timeOffRequests gives, or Clockify's refusal (live-time-off.json rows 69 to 94). */
+function list({ body }, ctx) {
+    const { start, end, statuses = [], users = [], page = 1, pageSize = 1 } = body, days = day(start) && day(end);
+    if (ctx.bodiless) return outside("The list is recorded only with a JSON object as its body. An empty one asks for every pending request.", "body");
+    if (Object.keys(body).some(key => !listKeys.includes(key))) return unaccepted("body", body, listKeys);
+    if (!Array.isArray(statuses) || !statuses.every(text)) return outside("The list is recorded only with a list of statuses.", "body.statuses", listStatuses);
+    if (!Array.isArray(users) || !users.every(objectId)) return outside("The list is recorded only with a list of user IDs in users.", "body.users");
+    if (!Number.isSafeInteger(page) || page < 0) return outside("The page of this list is recorded only as a whole number from 0.", "body.page");
+    if (!Number.isSafeInteger(pageSize)) return outside("The page size of this list is recorded only as a whole number.", "body.pageSize");
+    for (const [key, value] of Object.entries({ start, end })) {
+        if (value !== undefined && !days && !(instant(value) && inCalendar(value) && !day(value))) {
+            return outside("The list is recorded only with times in start and end, or with days in both.", "body." + key);
+        }
+    }
+    const allowed = asksFor(users, ctx);
+    if (allowed === undefined) return;
+    return unless([
+        days && noInstance("Dates must be in ISO date format [1996-03-15T23:59:59.999Z] and 'end' must be after 'start'"),
+        // The recorder kept the code of this refusal, and not its text. An end alone is accepted.
+        !days && start !== undefined && end === undefined && withoutText(400, 3002),
+        !days && Date.parse(start) > Date.parse(end) && noInstance(`Start datetime ${start} is greater than end datetime ${end}.`),
+        statuses.some(status => !listStatuses.includes(status)) &&
+            refusal(400, 501, `You entered invalid value for field : 'statuses'. Value must be from the following set: [${listStatuses.join(", ")}]`),
+        pageSize < 1 && refusal(400, 501, "Page size must be a positive value."),
+        pageSize > 200 && refusal(400, 501, "Page size cannot be larger than 200."),
+        allowed !== true && allowed,
+    ], "body", success(200, listedFor[ctx.role]));
+}
+
+/**
+ * The requests that the caller sees, the latest start first. Of two with the same start the newer request comes first. Each row has the
+ * balance that the user has now (live-time-off.json rows 69 and 100).
+ */
+export function timeOffRequests({ body = {} }, ctx) {
+    const { state, role, userId } = ctx, { start, end, statuses, users } = body, rows = [];
     // Without statuses the list holds the pending requests only (reads-effect-e2-admin.json row 131: an approved request of the period is
-    // not there; reads-r13-admin.json row 28), and the newest request comes first.
-    const { start, end, statuses = ["PENDING"], users: wanted = [] } = body;
-    const rows = [];
+    // not there; reads-r13-admin.json row 28).
+    const wanted = statuses?.length ? statuses : ["PENDING"], began = row => Date.parse(row.timeOffPeriod?.period?.start);
     for (const row of state.timeOffRequests.toReversed()) {
-        const { statusType } = row.status ?? {}, asked = row.timeOffPeriod?.period;
-        if (!statuses.includes("ALL") && !statuses.includes(statusType)) continue;
-        if (wanted.length && !wanted.includes(row.userId)) continue;
-        if (start !== undefined && asked && (Date.parse(asked.start) > Date.parse(end) || Date.parse(asked.end) < Date.parse(start))) continue;
+        if (!wanted.includes("ALL") && !wanted.includes(row.status?.statusType)) continue;
+        if (users?.length && !users.includes(row.userId)) continue;
+        if (began(row) > Date.parse(end) || Date.parse(row.timeOffPeriod?.period?.end) < Date.parse(start)) continue;
         if (row.userId !== userId && !administers(role)) {
             // reads-r13-team-manager.json row 2: the pending requests of users whom the caller does not manage are not there.
             const managed = holdsRole(role, "team_manager") && manages(ctx, row.userId);
@@ -469,13 +520,8 @@ export function timeOffRequests({ query, body = {} }, ctx) {
             if (managed) return outside("No recording lists the time-off request of a managed user for the team manager.", "role");
             continue;
         }
-        rows.push(row);
+        const policy = find(state.policies, row.policyId), { total, used } = policy ? balanceOf(policy, row.userId, state) : {};
+        rows.push(policy ? { ...row, balance: total - used } : row);
     }
-    const page = Number(query?.page ?? body.page ?? 1), size = Number(query?.["page-size"] ?? body.pageSize ?? 50);
-    const whole = value => Number.isSafeInteger(value) && value >= 1;
-    if (!whole(page) || !whole(size)) {
-        const [key, name] = whole(page) ? ["page-size", "pageSize"] : ["page", "page"], where = query?.[key] != null ? "query." + key : "body." + name;
-        return outside("The twin answers this request only when " + where + " is a whole number from 1.", where);
-    }
-    return { count: rows.length, requests: rows.slice((page - 1) * size, page * size) };
+    return rows.sort((a, b) => began(b) - began(a));
 }
