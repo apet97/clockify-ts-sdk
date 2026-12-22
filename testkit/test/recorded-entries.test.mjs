@@ -45,8 +45,25 @@ test("where no recording has the null, the reply says that it is inferred, and a
         const [status, label, { id, billable }] = await send("POST", "/time-entries", { ...times, billable: null }, caller);
         assert.deepEqual([status, label, billable], [201, evidence, false]);
         const bulk = "/user/" + (caller === e ? e.userId : caller.userId) + "/time-entries";
-        assert.deepEqual((await send("PUT", bulk, [{ ...times, id, end: null }], caller)).slice(0, 1), [400]);
+        // Row 45 of live-null-fields.json is the owner's.
+        assert.deepEqual((await send("PUT", bulk, [{ ...times, id, end: null }], caller)).slice(0, 2), [400, evidence]);
         assert.deepEqual((await send("PUT", bulk, [{ ...times, id, end: null, projectId: "d".repeat(24) }], caller)).slice(0, 1), [501]);
+    }
+});
+
+test("a project manager's read of another person's running entry says that it is inferred", async () => {
+    const [mine, theirs] = ["a", "b"].map((letter) => letter.repeat(24)), at = "2026-12-01T10:00:00Z", project = "c".repeat(24);
+    const settings = { ...emulatorSettings(), onlyAdminsSeeAllTimeEntries: false, onlyAdminsSeePublicProjectsEntries: false };
+    for (const decisions of ["recorded", "model"]) for (const role of ["project_manager", "member", "team_manager", "admin"]) {
+        const e = createClockifyEmulator({ role, decisions, settings, seed: { projects: [{ id: project, name: "work", public: true, archived: false }] } });
+        const other = e.asRole(role === "admin" ? "member" : "admin").userId;
+        const entry = { workspaceId: e.workspaceId, projectId: project, billable: false, description: "work", tagIds: [], type: "REGULAR", isLocked: false };
+        e.state.entries.push({ ...entry, id: mine, userId: e.userId, timeInterval: { start: at, end: null, duration: null } },
+            { ...entry, id: theirs, userId: other, timeInterval: { start: at, end: null, duration: null } });
+        for (const [id, evidence] of [[mine, null], [theirs, role === "project_manager" ? "inferred" : null]]) {
+            const reply = await e.fetch("/workspaces/" + e.workspaceId + "/time-entries/" + id);
+            assert.deepEqual([reply.status, reply.headers.get("X-Clockify-Emulator-Evidence")], [200, evidence], [decisions, role, id].join(" "));
+        }
     }
 });
 

@@ -3,7 +3,7 @@ import { accountRefusal, matchRoute, predictClockifyRequest, emulatorEvidence, e
 import { administrationDecision } from "./emulator-administration.mjs";
 import { inApprovedWeek, keepSubmissions } from "./emulator-approval-records.mjs";
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
-import { entryAdmission, entryRefusal, missingField, storedEntry } from "./emulator-entry-rules.mjs";
+import { assumedRead, entryAdmission, entryRefusal, missingField, storedEntry } from "./emulator-entry-rules.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
 import { fieldAnswer } from "./emulator-fields.mjs";
 import { entityAnswer, seesProject } from "./emulator-entities.mjs";
@@ -39,6 +39,8 @@ export { parseTotalVisibility } from "./emulator-totals.mjs";
 
 const origin = "https://api.clockify.me";
 const marker = "X-Clockify-Emulator";
+/** Marks a reply that follows a rule recorded for another role or for a neighbouring request. */
+const inferred = Object.freeze({ "X-Clockify-Emulator-Evidence": "inferred" });
 const faultMarker = "X-Clockify-Emulator-Fault";
 const decisionMarker = "X-Clockify-Emulator-Decision";
 const operationMarker = "X-Clockify-Emulator-Operation";
@@ -1023,7 +1025,7 @@ export function createClockifyEmulator(options = {}, addon) {
         if (refusedMissing) return rule(refusedMissing);
         const refusedEntry = prediction.requiredPlan ? undefined : entryRefusal(route, request, entryRules);
         if (refusedEntry?.why) return measured(refusedEntry);
-        if (refusedEntry) return rule(json(refusedEntry.status, refusedEntry.body, {}, "observed"), refusedEntry.source);
+        if (refusedEntry) return rule(json(refusedEntry.status, refusedEntry.body, refusedEntry.assumed ? inferred : {}, "observed"), refusedEntry.source);
         const missingRead = missingReadRefusal(route, seed, owner ? "owner" : role);
         if (missingRead) return missingRead.why ? measured(missingRead) : rule(missingRead);
         // Under model decisions a seed without templates is a workspace without templates.
@@ -1117,7 +1119,7 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         if (noAnswer && status !== "restricted") return finish(unknown(route.action, noAnswer), prediction);
         if (http === null && !absent) return finish(unknown(route.action, unmeasured(prediction, role)), prediction);
-        const headers = stated.assumed ? { "X-Clockify-Emulator-Evidence": "inferred" } : {};
+        const headers = { ...((stated.assumed || assumedRead(route, request, entryRules)) && inferred) };
         let prepared;
         if (route.action === "workspaces.list") {
             prepared = [listedWorkspace(workspace, state)];
