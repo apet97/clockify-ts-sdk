@@ -8,7 +8,7 @@ import { denied, manages, onlyQuery, outOfSet, refusal, success, workspaceMember
 import { explained, find, outside } from "./emulator-values.mjs";
 import { formatDuration, zonedWallClock } from "./entry-shapes.mjs";
 
-const live = "live-approval-requests.json#/rows/";
+const live = "live-approval-requests.json#/rows/", details = "live-approval-details.json#/rows/";
 export const requestTypes = ["TIMESHEET_AND_EXPENSE", "TIMESHEET", "EXPENSE"];
 const states = ["PENDING", "APPROVED", "WITHDRAWN_APPROVAL"], orders = ["ASCENDING", "DESCENDING"];
 // Rows 42 and 43: two requests that changed in one second keep the order of their IDs.
@@ -26,13 +26,17 @@ export function requestView(row, { state }) {
         status: { currentApprovalLevel: 1, ...row.status } };
 }
 
-/** Clockify's refusals of the values in the query. The third column is the row that shows each one. */
-const wrongValues = ({ status, types, "sort-column": column, "page-size": size }) => Object.entries({
+/** The types that the list is asked for: one, or several with commas or as repeated keys (live-approval-types.json rows 22 to 30). An empty value is like none. */
+const typesOf = ({ types = "" }) => types === "" ? [] : [types].flat().flatMap(value => value.split(","));
+
+/** Clockify's refusals of the values in the query. The last argument is the row that shows each one. */
+const wrongValues = ({ status, types, "sort-column": column, "sort-order": order, "page-size": size }) => Object.entries({
     status: status !== undefined && !states.includes(status) && outOfSet("status", states, { none: true }, live + 29),
-    types: types !== undefined && !requestTypes.includes(types) && refusal(400, 3000, "Method parameter 'types': Failed to convert value of type " +
+    types: typesOf({ types }).some(type => !requestTypes.includes(type)) && refusal(400, 3000, "Method parameter 'types': Failed to convert value of type " +
         "'java.lang.String' to required type 'java.util.Set'; Failed to convert from type [java.lang.String] to type " +
-        "[@org.springframework.web.bind.annotation.RequestParam @AuthorizationParam ApprovalRequestType] for value [" + types + "]", live + 34),
+        "[@org.springframework.web.bind.annotation.RequestParam @AuthorizationParam ApprovalRequestType] for value [" + types + "]", details + 33),
     "sort-column": column !== undefined && !Object.hasOwn(columns, column) && outOfSet("sort-column", Object.keys(columns), { none: true }, live + 35),
+    "sort-order": order !== undefined && !orders.includes(order) && outOfSet("sort-order", orders, { none: true }, details + 30),
     "page-size": size === "0" && refusal(400, 501, "Page size must be a positive value", live + 27),
 }).filter(([, wrong]) => wrong);
 
@@ -42,21 +46,18 @@ const listed = { owner: live + 14, admin: live + 16, team_manager: "reads-role-t
 
 /** The answer to the query of a list: a success, whose items approvalList gives, or Clockify's refusal. */
 export function listAnswer({ query = {} }, ctx) {
-    // The role comes first: a member gets the same refusal for an unknown status and for a page (addon-tokens-approvals.json rows 110 to 117).
-    if (!approver(ctx)) return denied;
+    // The type is read before the role is checked (live-approval-details.json rows 33 to 35), and the other values after it: a member gets the same
+    // refusal for an unknown status and for a page (addon-tokens-approvals.json rows 110 to 117).
+    const wrong = wrongValues(query), [[parameter, refused] = []] = wrong;
+    if (!approver(ctx) && parameter !== "types") return denied;
     // settingRefusal gives the refusal of a workspace without approval. That it also comes before the values is inferred.
     if (ctx.workspace.workspaceSettings?.timeApprovalEnabled === false) return;
     // `start` and `end` are no parameters of this list, and Clockify ignores them (addon-tokens-approvals.json rows 9, 10, 24 and 25).
     if (!onlyQuery(query, "status", "types", "sort-column", "sort-order", "page", "page-size", "start", "end")) return;
-    const unclear = ["status", "types", "sort-column"].find(key => Array.isArray(query[key]) || query[key] === "" || query[key]?.includes(","));
+    const unclear = ["status", "sort-column", "sort-order"].find(key => Array.isArray(query[key]) || query[key] === "" || query[key]?.includes(","));
     if (unclear) return outside("This parameter is recorded only with one value.", "query." + unclear);
-    const wrong = wrongValues(query), { "sort-column": column, "sort-order": order } = query;
-    if (wrong.length > 1) return outside("No recording sends more than one wrong value.", "query." + wrong[0][0]);
-    if (wrong.length) return wrong[0][1];
-    if (order === undefined ? column !== undefined : !orders.includes(order)) {
-        return outside("The list is recorded with a column only when sort-order is ASCENDING or DESCENDING.", "query.sort-order", orders);
-    }
-    if (order !== undefined && column === undefined) return outside("An order is recorded only with a column.", "query.sort-column", Object.keys(columns));
+    if (wrong.length > 1 || (parameter === "types" && typesOf(query).length > 1)) return outside("No recording sends a wrong value beside another one.", "query." + parameter);
+    if (refused) return refused;
     return success(200, listed[ctx.role]);
 }
 
@@ -68,16 +69,19 @@ function sees(row, ctx) {
 }
 
 /** The requests that the caller sees, before the pages. Without a status they are the pending ones, and the latest week comes first. */
-function listedRows({ status = "PENDING", types, "sort-column": column = "START", "sort-order": order = "DESCENDING" }, ctx) {
-    const rows = [];
+function listedRows(query, ctx) {
+    const { status = "PENDING", "sort-column": column = "START", "sort-order": order = "DESCENDING" } = query, rows = [], types = typesOf(query);
     for (const row of ctx.state.approvals) {
         const { type } = requestView(row, ctx);
-        // Row 105: without `types` the list has no request for expenses alone.
-        if (row.status?.state !== status || (types === undefined ? type === "EXPENSE" : type !== types)) continue;
+        // Without `types` the list has no request for expenses alone, also when it is the only pending one (live-approval-details.json rows 23 and 85).
+        if (row.status?.state !== status || !(types.length ? types : ["TIMESHEET", "TIMESHEET_AND_EXPENSE"]).includes(type)) continue;
         const seen = sees(row, ctx);
         if (seen === undefined) return;
         if (seen) rows.push(row);
     }
+    // One of the two alone is recorded for a list of one request (live-approval-details.json rows 28 and 29).
+    const missing = ["sort-column", "sort-order"].filter(key => query[key] === undefined);
+    if (rows.length > 1 && missing.length === 1) return outside("The order of several requests is recorded only with both sort-column and sort-order, or with neither.", "query." + missing[0]);
     const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0, by = columns[column], sign = order === "ASCENDING" ? 1 : -1;
     return rows.sort((a, b) => sign * compare(by(a), by(b)) || compare(a.id, b.id));
 }

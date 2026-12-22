@@ -35,8 +35,8 @@ import { outside, refused, unaccepted } from "./emulator-values.mjs";
 const maxPageSize = 200;
 const defaultPageSize = 50;
 const timerSchemaDefault = 10;
-// The page numbers that give the first page of these lists, as page 1 does (live-approval-requests.json row 25 for the approval requests).
-const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "approvals.list": ["0"] };
+// The page numbers that give the first page of these lists, as page 1 does (approval requests: live-approval-requests.json row 25, live-approval-details.json row 32).
+const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "approvals.list": ["0", "-1"] };
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
 const find = (rows, id) => rows.find((row) => row.id === id);

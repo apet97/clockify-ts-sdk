@@ -30,7 +30,7 @@ test("the list of approval requests has Clockify's items, filters, order, pages 
     const { twin } = await replay("live-approval-requests", [...between(0, 8), ...between(10, 12), ...lists], lists);
     for (const query of ["", "?status=ZZ", "?types=ZZ", "?sort-column=ZZ", "?page-size=0"]) {
         await twin.fetch("/workspaces/" + twin.workspaceId + "/approval-requests" + query);
-        assert.match(twin.requests.at(-1).source, /^spec\/evidence\/recordings\/live-approval-requests\.json#\/rows\/\d+$/, query);
+        assert.match(twin.requests.at(-1).source, /^spec\/evidence\/recordings\/live-approval-(requests|details)\.json#\/rows\/\d+$/, query);
     }
 });
 
@@ -43,6 +43,15 @@ test("an item shows breaks, the source of a field's value, and expenses with a u
     // Rows 19 to 25: amounts of 2666.67 and 1333.33 are rounded, and the request for expenses has the latest day first.
     const lists = [...between(19, 21), ...between(23, 25)];
     await replay("live-approval-details", [...between(5, 18), 22, ...lists].sort((a, b) => a - b), lists);
+});
+
+test("the list takes several types, one part of an order and page -1, and refuses an unknown type before it checks the role", async () => {
+    // live-approval-types.json: one pending request of each type. An empty `types` is like none, and leaves out the one for expenses.
+    const lists = between(19, 31);
+    await replay("live-approval-types", [...between(10, 18), ...lists], lists);
+    const parameters = between(26, 35), { twin } = await replay("live-approval-details", [...between(5, 18), 22, ...parameters], parameters);
+    await twin.asRole("member").fetch("/workspaces/" + twin.workspaceId + "/approval-requests?types=ZZ");
+    assert.equal(twin.requests.at(-1).source, "spec/evidence/recordings/live-approval-details.json#/rows/33");
 });
 
 test("an approved item names the currency of a rate, and links its expenses", async () => {
@@ -161,10 +170,10 @@ test("without types the list leaves out the requests for expenses alone", async 
 });
 
 test("the list answers 501 with the parameter for each query that no recording shows", async () => {
-    const { twin, list } = seeded([11, 7, "2026-12-07", "05"]);
-    for (const [query, parameter] of [["types=TIMESHEET,EXPENSE", "query.types"], ["types=TIMESHEET&types=EXPENSE", "query.types"], ["status=", "query.status"],
-        ["sort-column=ID", "query.sort-order"], ["sort-order=ASCENDING", "query.sort-column"], ["sort-column=ID&sort-order=ZZ", "query.sort-order"],
-        ["page=-1", "query.page"], ["page-size=-1", "query.page-size"], ["status=ZZ&types=ZZ", "query.status"], ["user=1", "query.user"]]) {
+    const { twin, list } = seeded([11, 7, "2026-12-07", "05"], [12, 8, "2026-12-07", "05"]);
+    for (const [query, parameter] of [["types=TIMESHEET,ZZ", "query.types"], ["types=TIMESHEET&types=", "query.types"], ["status=", "query.status"], ["status=PENDING,APPROVED", "query.status"],
+        ["sort-column=ID", "query.sort-order"], ["sort-order=ASCENDING", "query.sort-column"], ["sort-column=ID&sort-order=", "query.sort-order"], ["sort-column=ZZ&sort-order=ZZ", "query.sort-column"],
+        ["page=-2", "query.page"], ["page-size=-1", "query.page-size"], ["status=ZZ&types=ZZ", "query.status"], ["user=1", "query.user"]]) {
         assert.deepEqual(await list("?" + query), [501, parameter], query);
     }
     twin.configure({ settings: { timeApprovalEnabled: false } });
