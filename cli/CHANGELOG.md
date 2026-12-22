@@ -58,6 +58,8 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 - The `clockify-mcp` skill says that `clockify_time_off_balances_update` adds to the balance, and how to lower one. It said that the tool replaces the balance.
 - `entries list` with an RFC3339 `--from` or `--to` lists the entries that start between those instants. Clockify reads the bounds as wall-clock time in the caller's time zone ([72 live lists](../spec/evidence/drift/time-entry-list-caller-zone-2026-12-21.json)), so outside UTC the window moved by the user's UTC offset. The command now asks for a window 14 hours wider on each side and keeps the entries that start in the given one, so a page can hold fewer rows than `--limit`. A calendar date (`YYYY-MM-DD`) is unchanged: it is a day in your Clockify time zone.
 - `changes apply` closes the plan journal also when the plan stops while the journal is still opening. A journal read after close fails with "The journal is closed."
+- The `clockify-sdk` skill says how to list the entries of a period: `ws.entries.inPeriod`, or `entryListBounds` with `entryStartsIn`. It showed the entry list without this, and a plain `start` and `end` give the wrong hours to a user outside UTC.
+- The clockify-sdk skill starts with the short calls: `ws.work.log` for time by name, `ws.plan` for an import, `ws.entries.inPeriod` for the entries of a period, and the twin for a test without a key. It named none of them, so an agent that started there wrote its own search for names and its own time zone code. The skill also says how to start a timer (`timeEntries.startTimer` starts none), and that an update without `end` makes a finished entry run again.
 
 ## [0.3.0] — 2026-12-14
 

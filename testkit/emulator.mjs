@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { accountRefusal, matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility, untoldRefusal } from "./emulator-admission.mjs";
+import { accountRefusal, bodyAnswer, matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility, unmatched, untoldRefusal } from "./emulator-admission.mjs";
 import { administrationDecision } from "./emulator-administration.mjs";
 import { keepSubmissions } from "./emulator-approval-records.mjs";
 import { readBody } from "./emulator-body.mjs";
@@ -542,7 +542,7 @@ function listener(dispatch, held, failed) {
                 res.once("close", () => held.delete(res));
                 return;
             }
-            response = failed(req.method, new URL(req.url, origin));
+            response = failed(req.method, new URL(req.url, origin), error);
         }
         res.writeHead(response.status, Object.fromEntries(response.headers));
         res.end(Buffer.from(await response.arrayBuffer()));
@@ -819,9 +819,9 @@ export function createClockifyEmulator(options = {}, addon) {
     }
 
     /** Adds one reply to the request log. A refusal keeps its operation, parameter, reason and closest answer there, and joins the probe queue. */
-    function logged(reply, { method, path, role, userId, route, query, body }, evidence) {
+    function logged(reply, { method, path, role, userId, route, query, body, question }, evidence) {
         const refusal = refusals.get(reply), action = route?.action;
-        if (refusal) queueProbe({ method, path, route, query, body, role, refusal });
+        if (refusal) queueProbe({ method, path, route, query, body, role, refusal: { ...refusal, ...question } });
         if (requests.length >= maxRequests) requests.shift();
         requests.push({ method, role, userId, path, status: reply.status, action: action ?? "unknown",
             at: clock.now(), kind: reply.headers.get(marker) ?? "synthetic", ...(evidence?.source && { source: evidence.source }),
@@ -832,11 +832,13 @@ export function createClockifyEmulator(options = {}, addon) {
     }
 
     /** The refusal for a request that made the twin throw. The HTTP listener has no caller of its own, so the log names the primary one. */
-    function failed(method, url) {
+    function failed(method, url, error, actor = primary) {
         const path = addon ? addon.operationPath(url) : url.pathname;
-        const route = matchRoute({ method, path });
-        return logged(unknown(route?.action ?? null, { reason: "The twin raised an error while it answered " + method + " " + path +
-            ". An invalid seed record or a defect of the twin causes this. It is not an answer of Clockify." }), { ...identity, method, path, route, query: queryObject(url.searchParams) });
+        const route = matchRoute({ method, path }), raised = "The twin raised an error while it answered " + method + " " + path;
+        const cause = ". An invalid seed record or a defect of the twin causes this. It is not an answer of Clockify.";
+        const reply = unknown(route?.action ?? null, { reason: raised + ": " + String(error).split("\n")[0].replace(/\.$/, "") + cause });
+        // An error can quote a value of the request, and the probe queue holds none.
+        return logged(reply, { ...actor.identity, method, path, route, query: queryObject(url.searchParams), question: { reason: raised + cause } });
     }
 
     async function dispatch(method, url, bytes, incoming, bound = primary, signal) {
@@ -903,7 +905,7 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         const refusal = addon?.refusal(token, route?.action, request);
         if (refusal) return finish(refusal.reason ? refuse(refusal.reason, refusal.parameter) : json(refusal.status, refusal.body, {}, "synthetic"));
-        if (!route) return finish(refuse("No operation of the Clockify API matches " + method + " " + path + "."));
+        if (!route) return finish(refuse(unmatched(request)));
         const self = Object.hasOwn(ownReads, route.action);
         const otherRead = self && ownReadRefusal(route.action, request, bytes.length > 0, token);
         if (otherRead) return finish(refuse(...otherRead));
@@ -955,6 +957,15 @@ export function createClockifyEmulator(options = {}, addon) {
         signal?.throwIfAborted();
         if (users.get(actor.key) !== actor || !valid(actor, assignment(userId))) {
             return finish(refuse("The roster no longer gives this caller the role that it was bound with. Bind the caller again with asUser or asRole.", "role"));
+        }
+        const installed = token === null ? tokenType === "addonToken" : addon?.installation(token);
+        const unread = method !== "GET" && bodyAnswer(route.action, request.body, installed ? "installation" : token === null && role,
+            environment.decisions === "model");
+        if (unread?.why) return measured(unread);
+        if (unread) {
+            const { status, code, message, assumed, source } = unread, body = { code, message };
+            const headers = assumed ? { "X-Clockify-Emulator-Evidence": "inferred" } : {};
+            return planReply({ status, body, label: "inferred" }) ?? rule(json(status, body, headers, "observed"), source);
         }
         const { body, answer: misread, ownerOnly } = readBody(route.action, request.body);
         if (body !== request.body) request.body = body;
@@ -1255,7 +1266,14 @@ export function createClockifyEmulator(options = {}, addon) {
         request.signal.throwIfAborted();
         const bytes = Buffer.from(await request.arrayBuffer());
         request.signal.throwIfAborted();
-        return dispatch(request.method, new URL(request.url), bytes.length > maxBodyBytes ? null : bytes, request.headers, actor, request.signal);
+        const url = new URL(request.url);
+        try {
+            return await dispatch(request.method, url, bytes.length > maxBodyBytes ? null : bytes, request.headers, actor, request.signal);
+        } catch (error) {
+            // A rejected fetch means a lost connection to the add-on under test. An error of the twin is none.
+            if (request.signal.aborted || error instanceof ConnectionClosed || error instanceof CommittedTimeout) throw error;
+            return failed(request.method, url, error, actor);
+        }
     }
 
     const usable = wanted => state.users.find(user => user.id !== userId && assignment(user.id)?.role === wanted && assignment(user.id).named);

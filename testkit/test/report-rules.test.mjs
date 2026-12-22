@@ -104,7 +104,7 @@ const unanswered = [
     ...kinds.flatMap((kind) => ["garbage", "2026-13-01T00:00:00Z", "2026-02-30T00:00:00Z", "2026-12-01T25:00:00Z"].flatMap((bound) => ["dateRangeStart", "dateRangeEnd"].map((key) =>
         [{}, kind, { [key]: bound }, new RegExp(key + " is not an instant")]))),
     ...kinds.flatMap((kind) => ["dateRangeStart", "dateRangeEnd"].map((key) => [{}, kind, { [key]: true }, new RegExp("No recording sends " + key + " as true or false")])),
-    ...kinds.map((kind) => [{}, kind, [], /needs a body/]),
+    ...kinds.map((kind) => [{}, kind, [], /with a list as its body/]),
     ...["False", 0, 2, []].flatMap((billable) => [[{ entries: [entry()] }, "detailed", { billable }, /No recording sends (the text "False" for billable|billable as a (number|list))/],
         [{ expenses: [expense()] }, "expenses/detailed", { billable }, /billable as true or false/]]),
     ...["archived", "withoutDescription", "rounding"].map((key) => [{ entries: [entry()] }, "detailed", { [key]: 1 }, new RegExp("No recording sends " + key + " as a number")]),

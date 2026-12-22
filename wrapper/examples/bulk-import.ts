@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { createClockifyClient, iterAll } from "@apet97/clockify115-sdk";
+import { entryListBounds } from "@apet97/clockify115-sdk/dates";
 import { classifyWriteOutcome, clockifyErrorDetail, isClockifyRateLimitRefusal } from "@apet97/clockify115-sdk/errors";
 import { resendRefusedWrite } from "@apet97/clockify115-sdk/write-outcome";
 
@@ -23,11 +24,17 @@ const environment = process.env.CLOCKIFY_BASE_URL;
 const client = createClockifyClient({ apiKey, ...(environment && { environment }) });
 
 const rows = readFileSync(file, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as Row);
+// Clockify cuts off the parts of a second, so a row matches its entry by whole seconds.
+const seconds = (time: string | null | undefined) => Math.floor(Date.parse(time ?? "") / 1000);
 const key = (start: string, end: string | null | undefined, description: string | null) =>
-    JSON.stringify([Date.parse(start), Date.parse(end ?? ""), description ?? ""]);
+    JSON.stringify([seconds(start), seconds(end), description ?? ""]);
 
 const times = rows.flatMap(({ start, end }) => [Date.parse(start), Date.parse(end)]);
-const range = { start: new Date(Math.min(...times)).toISOString(), end: new Date(Math.max(...times)).toISOString() };
+// Clockify reads the bounds of this list in the time zone of the key's owner. These bounds hold the rows in every time zone.
+const range = entryListBounds({
+    start: new Date(Math.min(...times)).toISOString(),
+    end: new Date(Math.max(...times)).toISOString(),
+});
 const { id: userId } = await client.users.getCurrentUser();
 const listEntries = client.timeEntries.listForUser.bind(client.timeEntries);
 const present = new Set<string>();
