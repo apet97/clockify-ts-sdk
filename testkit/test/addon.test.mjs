@@ -1227,6 +1227,9 @@ test("act submits the week of the person's own time zone, and the person can wit
         assert.deepEqual([record.dateRange, record.owner.startOfWeek], [{ start: "2026-08-18T22:00:00Z", end: "2026-08-25T21:59:59Z" }, "WEDNESDAY"]);
         settings.weekStart = "SUNDAY";
         await assert.rejects(local.act("approvals.submit"), /whose week starts on SUNDAY/);
+        settings.weekStart = "MONDAY";
+        local.workspace.workspaceSettings.approvalSettings.approvalPeriod = "MONTHLY";
+        await assert.rejects(local.act("approvals.submit"), /recorded only in a workspace with weekly approval/);
     } finally {
         await local.close?.();
     }

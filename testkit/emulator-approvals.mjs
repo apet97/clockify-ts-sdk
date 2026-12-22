@@ -15,6 +15,10 @@ const live = "live-approval-requests.json#/rows/", details = "live-approval-deta
 
 const firstDays = weekdays.slice(0, -1);
 
+/** Whether the workspace approves by the week, or undefined with the reason. */
+export const weekly = ({ workspaceSettings }) => (workspaceSettings?.approvalSettings?.approvalPeriod ?? "WEEKLY") === "WEEKLY" ||
+    outside("Approval requests are recorded only in a workspace with weekly approval. Clockify changes the period only while no request is pending, and the recorded workspace always had pending ones.", "settings.approvalSettings");
+
 /**
  * The time zone and the first day of the week of a person, or undefined with the reason. They decide the person's approval weeks, and the workspace's
  * and the caller's do not (live-approval-weeks.json, live-approval-week-edges.json).
@@ -149,9 +153,7 @@ function submit(action, { params, body }, ctx) {
     const [[parameter, refused] = []] = wrong;
     // Every role gets the refusal of a missing start (write-errors-approvals.json rows 15 to 19 and 25 to 29) and of an unknown type.
     if (refused && (body.periodStart === undefined || refused.status === 403)) return refused;
-    if ((workspace.workspaceSettings?.approvalSettings?.approvalPeriod ?? "WEEKLY") !== "WEEKLY") {
-        return outside("Approval requests are recorded only in a workspace with weekly approval.", "settings.approvalSettings");
-    }
+    if (!weekly(workspace)) return;
     const allowed = !forUser || actsFor(ctx, target);
     if (allowed === undefined) return;
     if (refused && !allowed) return outside("No recording shows whether Clockify checks this value or the role first.", parameter);
@@ -214,9 +216,7 @@ function resubmit(action, { params, body }, ctx) {
     const pair = start === "missing" && (type ?? null) === null || parameter === "body.period" && start === "malformed" && type === "TIMESHEET";
     if (second && !(pair && wrong.length === 2)) return outside("No recording sends these wrong values together.", parameter);
     if (first) return refused;
-    if ((workspace.workspaceSettings?.approvalSettings?.approvalPeriod ?? "WEEKLY") !== "WEEKLY") {
-        return outside("Approval requests are recorded only in a workspace with weekly approval.", "settings.approvalSettings");
-    }
+    if (!weekly(workspace)) return;
     const allowed = !forUser || actsFor(ctx, target);
     if (allowed === undefined) return;
     // The role comes before the form of the start (live-pending-changes.json rows 113 to 115).

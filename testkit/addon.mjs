@@ -5,7 +5,7 @@ import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-ev
 import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
 import { keepSubmissions } from "./emulator-approval-records.mjs";
-import { approvalPerson } from "./emulator-approvals.mjs";
+import { approvalPerson, weekly } from "./emulator-approvals.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
 import { workspaceMember } from "./emulator-people-rules.mjs";
 import { explained } from "./emulator-values.mjs";
@@ -919,7 +919,7 @@ export function emulateAddon(options) {
         let row;
         switch (change) {
             case "approvals.submit": {
-                const owner = member(input.userId ?? userId), [person, unknown] = explained(() => approvalPerson(owner.id, state));
+                const owner = member(input.userId ?? userId), [person, unknown] = explained(() => weekly(local.workspace) && approvalPerson(owner.id, state));
                 if (!person) throw new TypeError(unknown.reason);
                 // The person's own week that holds this moment (reads-role-admin-nulls.json row 7: Sunday 22:00 UTC, two hours east of UTC).
                 const { start, end } = approvalPeriod(zonedWallClock(new Date(input.start ?? local.now()).toISOString(), person.timeZone).slice(0, 10), person);
