@@ -1,9 +1,11 @@
 // Reads and small writes that need only local state: user directories, holidays in a period,
 // scheduling capacity, deprecated templates.
 // Admission and the behaviour model decide the status; these handlers compute the body.
+import { alphabetical, contains, reachedPeople } from "./emulator-assignments.mjs";
 import { changes } from "./emulator-changes.mjs";
-import { administers, holdsRole, managesProject } from "./emulator-controls.mjs";
+import { administers, holdsRole, managesProject, managesWork } from "./emulator-controls.mjs";
 import { workingTime, workweek } from "./emulator-member-profiles.mjs";
+import { firstPage } from "./emulator-money.mjs";
 import { find, instant, outside, refused, text, unaccepted } from "./emulator-values.mjs";
 import { personSettings } from "./entry-shapes.mjs";
 
@@ -76,8 +78,9 @@ function assignedHours(assignments, { start, end }) {
 
 /**
  * The working time of a person in the totals, or a reason as text. In a workspace with 8 hours a day, a person without an own capacity has
- * 7 here (reads-role-admin-nulls.json rows 0, 17 and 38; reads-r13-admin.json rows 0, 26 and 35), so the totals do not take the
- * workspace's value. Every recorded workspace works 8 hours from Monday to Friday.
+ * 7 here with an assigned day (reads-role-admin-nulls.json rows 0, 17 and 38; live-plan-order.json row 10) and null without one
+ * (live-capacity.json row 35), so the totals do not take the workspace's value. An own capacity stands there always (row 44). Every
+ * recorded workspace works 8 hours from Monday to Friday.
  */
 function totalsTime(userId, { state, workspace }) {
     const own = find(state.memberProfiles, userId), { workCapacity, workingDays } = workspace.workspaceSettings;
@@ -89,9 +92,9 @@ function totalsTime(userId, { state, workspace }) {
 
 /** The hours of one person on each assigned day of a period, as the two capacity reads answer them. */
 function capacity(user, hours, ctx) {
-    const { workspaceId } = ctx, userStatus = membershipStatus(user, workspaceId), time = totalsTime(user.id, ctx);
-    return typeof time === "string" ? undefined : { userId: user.id, workspaceId, userName: user.name ?? "", userImage: "", userStatus,
-        capacityPerDay: hours.length ? time.seconds : null, workingDays: userStatus === "ACTIVE" ? time.days : null,
+    const { workspaceId, state } = ctx, userStatus = membershipStatus(user, workspaceId), time = totalsTime(user.id, ctx);
+    return typeof time === "string" ? undefined : { userId: user.id, workspaceId, userName: user.name ?? "", userImage: user.profilePicture ?? "", userStatus,
+        capacityPerDay: hours.length || find(state.memberProfiles, user.id)?.workCapacity ? time.seconds : null, workingDays: userStatus === "ACTIVE" ? time.days : null,
         totalHoursPerDay: hours.map(({ date, total }) => ({ date: date + "T00:00:00Z", totalHours: total })) };
 }
 
@@ -122,7 +125,15 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
     const { state, workspaceId, userId, role, nextId, view, page } = ctx;
     if (action.startsWith("templateDeprecated.")) state.templates ??= [];
     const overlaps = (row, start, end) => Date.parse(row.period.end) >= Date.parse(start) && Date.parse(row.period.start) <= Date.parse(end);
-    const hoursOf = (user, input) => assignedHours(state.assignments.filter(row => row.userId === user.id), input);
+    /**
+     * The assignments of a period in the state that a statusFilter names (live-scheduling-publish.json rows 8 and 9,
+     * live-assignment-filters.json rows 95 to 100). A member sees no draft, also not an own one (live-capacity.json rows 44 and 45).
+     */
+    const planned = ({ start, end, statusFilter: filter = "ALL" }) => state.assignments.filter(row => overlaps(row, start, end) &&
+        (filter === "ALL" || row.published === (filter === "PUBLISHED")) && (administers(role) || row.published !== false));
+    /** Whether a draft of this person would decide the answer to a team manager or a project manager. No recording shows them one. */
+    const draftOf = (user, { start, end }) => managesWork(role) && state.assignments.some(row => row.userId === user.id && row.published === false && overlaps(row, start, end));
+    const drafts = () => outside("No recording shows whether a team manager or a project manager sees a draft in the hours of a person.", "seed.assignments");
     switch (action) {
         case "entityChangesExperimental.listCreated": return changes("created", query, ctx);
         case "entityChangesExperimental.listUpdated": return changes("updated", query, ctx);
@@ -137,7 +148,14 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             const user = find(state.users, params.userId);
             if (!user) return absent("users");
             if (!instant(query.start) || !instant(query.end)) return period(query, "query");
-            const hours = hoursOf(user, query);
+            if (draftOf(user, query)) return drafts();
+            // An administrator gets the days from the start of the period to the end of each assignment, and a member all days of each
+            // (live-schedule-days.json rows 50 to 52, live-capacity.json row 74). The list of people shows the days of the period alone.
+            const own = planned(query).filter(row => row.userId === user.id), dates = own.flatMap(({ period: { start, end } }) => [start, end]).map(date => new Date(date).toISOString()).sort();
+            if (managesWork(role) && own.some(row => Date.parse(row.period.start) < Date.parse(query.start) || Date.parse(row.period.end) > Date.parse(query.end))) {
+                return outside("The totals of a person who is a manager are recorded only for a period that holds the whole assignments.", "query.start");
+            }
+            const hours = own.length ? assignedHours(own, { start: administers(role) ? query.start : dates[0], end: dates.at(-1) }) : [];
             // Without an assigned day in the period the recorded reply is null, not an empty list of days.
             if (!hours.length) return page([]) && null;
             const rows = page(hours);
@@ -145,14 +163,12 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             return rows && capacity(user, rows, ctx);
         }
         case "scheduling.getUsersCapacityFiltered": {
-            const known = ["start", "end", "page", "pageSize", "userFilter", "statusFilter"];
+            const known = ["start", "end", "page", "pageSize", "userFilter", "userGroupFilter", "statusFilter", "search"], { search = "" } = body;
             if (!only(body, known)) return unaccepted("body", body, known);
             if (!instant(body.start) || !instant(body.end)) return period(body, "body");
-            const { userFilter: filter, statusFilter = "ALL" } = body;
-            if (statusFilter !== "ALL" || (filter && (filter.contains !== "CONTAINS" || !Array.isArray(filter.ids) || ![undefined, "ALL", "ACTIVE"].includes(filter.status)))) {
-                return outside("The twin filters this list only by user IDs, with userFilter.contains CONTAINS, userFilter.status ALL or ACTIVE and statusFilter ALL.",
-                    statusFilter === "ALL" ? "body.userFilter" : "body.statusFilter");
-            }
+            if (typeof search !== "string") return outside("The search of this list is recorded only as text.", "body.search");
+            const reached = reachedPeople(body, state, workspaceId);
+            if (!reached) return undefined;
             // A project manager who manages a project reads the schedule of others, and gets no own row without an assigned day
             // (capabilities-access-20261213044300889.json rows 71 and 74, with a roster that names no project). One who manages no
             // project gets the own row, as a member does (reads-role-project-manager-nulls.json rows 34 and 44).
@@ -167,33 +183,24 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
                 .flatMap(row => row.entities?.map(entity => entity.id) ?? []) ?? [] : [];
             const own = id => !administers(role) && id === userId;
             const people = state.users.filter(user => (administers(role) || own(user.id) || managed.includes(user.id)) &&
-                (!filter || (filter.ids.includes(user.id) && (filter.status !== "ACTIVE" || membershipStatus(user, workspaceId) === "ACTIVE"))));
-            const rows = people.map(user => [user, hoursOf(user, body)]).filter(([user, hours]) => own(user.id) || hours.length)
+                reached(user.id) && contains(user.name, search)).sort((a, b) => alphabetical(a.name ?? "", b.name ?? ""));
+            if (people.some(user => draftOf(user, body))) return drafts();
+            const assignments = planned(body), hoursOf = user => assignedHours(assignments.filter(row => row.userId === user.id), body);
+            const rows = people.map(user => [user, hoursOf(user)]).filter(([user, hours]) => own(user.id) || hours.length)
                 .map(([user, hours]) => capacity(user, hours, ctx));
-            return rows.every(Boolean) ? page(rows, false, body) : undefined;
+            return rows.every(Boolean) ? page(rows, false, firstPage(body)) : undefined;
         }
         case "scheduling.listPerProject":
         case "schedulingDeprecated.getProjectTotals": {
             const [input, at] = action === "scheduling.listPerProject" ? [body, "body"] : [query, "query"];
             if (!instant(input.start) || !instant(input.end)) return period(input, at);
-            const known = ["start", "end", "page", ...at === "body" ? ["pageSize", "search", "statusFilter"] : ["page-size"]];
+            const known = ["start", "end", "page", "search", ...at === "body" ? ["pageSize", "statusFilter"] : ["page-size"]], { search = "" } = input;
             if (!only(input, known)) return unaccepted(at, input, known);
-            const { search, statusFilter = "ALL" } = input;
-            if (!["ALL", "PUBLISHED", "UNPUBLISHED"].includes(statusFilter)) {
-                return outside("The statusFilter of this list is recorded only as ALL, PUBLISHED or UNPUBLISHED.", "body.statusFilter");
-            }
-            const named = search === undefined ? view.read("projects") : view.read("projects").filter(project => project.name.includes(search));
-            if (search !== undefined && !named.some(project => project.name === search)) {
-                return outside("The search of this list is recorded only with the whole name of a project.", "body.search");
-            }
-            // live-scheduling-publish.json rows 8 and 9: a project is listed for its assignments in the state that the filter names.
-            const planned = state.assignments.filter(row => overlaps(row, input.start, input.end));
-            const assignments = statusFilter === "ALL" ? planned : planned.filter(row => row.published === (statusFilter === "PUBLISHED"));
-            const projects = named.filter(project => assignments.some(row => row.projectId === project.id));
-            if (projects.some(project => planned.some(row => row.projectId === project.id && !assignments.includes(row)))) {
-                return outside("No recording filters by status when a project has a draft and a published assignment in the period.", "body.statusFilter");
-            }
-            return page(projects.map(project => projectTotals(project, assignments, input, state, workspaceId)), false, input);
+            if (typeof search !== "string") return outside("The search of this list is recorded only as text.", at + ".search");
+            const assignments = planned(input);
+            const projects = view.read("projects").filter(project => contains(project.name, search) && assignments.some(row => row.projectId === project.id))
+                .sort((a, b) => alphabetical(a.name, b.name));
+            return page(projects.map(project => projectTotals(project, assignments, input, state, workspaceId)), false, firstPage(input));
         }
         case "scheduling.listOnProject": {
             if (!instant(query.start) || !instant(query.end)) return period(query, "query");
