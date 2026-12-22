@@ -178,7 +178,7 @@ test("model decisions export a draft as a PDF and import a range without time wi
     assert.equal((await local.fetch(path + "/export?userLocale=en-US")).status, 403);
 });
 
-test("a date of an invoice with parts of a second that no recording has is not answered", async () => {
+test("what no recording has in a date or in the number of an invoice is not answered", async () => {
     const local = createClockifyEmulator({ rateLimit: false, decisions: "model" }), [project] = local.state.projects;
     const base = url(local), input = { ...form(local), clientId: project.clientId }, nanoseconds = "2026-12-01T09:00:00.123456789Z";
     const answer = async (method, route, body) => {
@@ -187,7 +187,10 @@ test("a date of an invoice with parts of a second that no recording has is not a
         return response.ok ? reply.items?.flatMap((line) => line.timeEntryIds) ?? reply.id : [response.status, reply.parameter];
     };
     const path = base + "/" + await answer("POST", base, input);
-    assert.deepEqual(await answer("PUT", path, { ...input, note: "", visibleZeroFields: [], dueDate: nanoseconds }), [501, "body.dueDate"]);
+    const change = { ...input, note: "", visibleZeroFields: [] };
+    assert.deepEqual(await answer("PUT", path, { ...change, dueDate: nanoseconds }), [501, "body.dueDate"]);
+    // Clockify refuses an empty number. One of spaces only is not recorded.
+    assert.deepEqual([await answer("POST", base, { ...input, number: "  " }), await answer("PUT", path, { ...change, number: "  " })], [[501, "body.number"], [501, "body.number"]]);
     // An entry that starts in the very second of `to`. The recorded imports have no parts of a second there, so nothing says whether they count.
     const [own] = local.state.entries, start = "2026-12-01T09:00:00Z";
     local.state.users.find(({ id }) => id === local.userId).settings.timeZone = "UTC";

@@ -272,6 +272,7 @@ function headerRefusal(verb, body) {
             () => body.clientId === null ? outside("No recording updates an invoice with clientId null.", "body.clientId") : undefined,
         required(body.currency, "Currency is required"),
         required(body.number, "Invoice number is required"),
+        () => text(body.number) || typeof body.number !== "string" ? undefined : outside("No recording has an invoice number of spaces only.", "body.number"),
         dated(body.issuedDate, "issuedDate", form), dated(body.dueDate, "dueDate", form),
         () => String(body.currency).length > 100 ? refusal("Currency has to be between 1 and 100 characters long.") : undefined,
         () => String(body.number).length > 3000 ? refusal("Invoice ID has to be between 1 and 3000 characters long") : undefined,
