@@ -145,6 +145,31 @@ test("a changed seeded record is older than any period, and a change list that n
     assert.equal((await send(e, `${root(e)}/entities/created?${types}`)).data.parameter, "query.type");
 });
 
+test("a mark as invoiced and its removal are no update of the entry", async () => {
+    // live-invoiced-changes.json: the list shows the entry that changed after the mark, and never the marked one (rows 3 to 6 and 8 to 11).
+    const e = createClockifyEmulator(quiet), entries = root(e) + "/time-entries", span = { start: "2018-06-05T08:00:00Z", end: "2018-06-05T09:00:00Z" };
+    const add = async description => (await send(e, entries, "POST", { ...span, description })).data.id;
+    const updated = async since => (await send(e, `${root(e)}/entities/updated?` + new URLSearchParams({ type: "TIME_ENTRY",
+        start: since, end: new Date(e.now()).toISOString() }))).data.map(row => [row.id, row.auditMetadata.updatedAt]);
+    const marked = await add("marked"), changed = await add("changed");
+    await e.advance(60_000);
+    const since = new Date(e.now()).toISOString();
+    await e.advance(1000);
+    await send(e, entries + "/" + marked, "PUT", { ...span, description: "changed first" });
+    const first = await updated(since);
+    assert.deepEqual(first, [[marked, "2026-12-16T12:01:01Z"]]);
+    for (const invoiced of [true, false]) {
+        await e.advance(60_000);
+        const start = new Date(e.now()).toISOString();
+        assert.equal((await send(e, entries + "/invoiced", "PATCH", { timeEntryIds: [marked], invoiced })).status, 200);
+        await send(e, entries + "/" + changed, "PUT", { ...span, description: "changed " + invoiced });
+        await e.advance(10_000);
+        assert.deepEqual((await updated(start)).map(([id]) => id), [changed], "invoiced: " + invoiced);
+    }
+    // The time of the last update of the marked entry is still the one before the marks.
+    assert.deepEqual((await updated(since)).filter(([id]) => id === marked), first);
+});
+
 test("reads and refused writes of people, changes and schedules answer the recorded status and text", async () => {
     const e = createClockifyEmulator(quiet);
     // The workspace of the recording holds other records, so a success is compared by its kind only. The recorded project manager

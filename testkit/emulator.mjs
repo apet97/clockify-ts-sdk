@@ -610,6 +610,8 @@ export function createClockifyEmulator(options = {}, addon) {
         replicaWrite(table, id, next, ...rest);
         journal.push({ table, id, at: clock.now(), ...(next === null ? { kind: "deleted", last } : { kind: last ? "updated" : "created" }) });
     };
+    // Clockify does not count a mark as invoiced as an update of the entry (live-invoiced-changes.json rows 3 to 6 and 8 to 11).
+    view.writeUnlisted = replicaWrite;
     const hooks = webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         onWebhook: options.onWebhook, webhookRetryMs: options.webhookRetryMs });
     // An add-on emulator delivers the webhooks of the changes it makes outside the REST API.

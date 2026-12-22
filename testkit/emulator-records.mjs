@@ -597,7 +597,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
             for (const { invoiced: _, ...row } of marked) {
                 const invoice = heldByInvoice(state, row.id);
                 if (invoice) releaseEntry(invoice, row.id);
-                view.write("entries", row.id, { ...row, ...(body.invoiced && { invoiced: true }) });
+                view.writeUnlisted("entries", row.id, { ...row, ...(body.invoiced && { invoiced: true }) });
             }
             return null;
         };
