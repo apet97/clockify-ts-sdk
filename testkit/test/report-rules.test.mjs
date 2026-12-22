@@ -237,11 +237,13 @@ test("an entry that starts exactly on a bound is in the report", async () => {
     }
 });
 
-test("a saved filter starts its week on Monday, also for an author whose own week starts on another day", async () => {
-    const author = twin(), saved = { name: "Saved", type: "SUMMARY", isPublic: true, filter: { ...week, ...filters.summary } };
-    author.state.users.find(({ id }) => id === self).settings = { ...clock, weekStart: "WEDNESDAY" };
-    const { status, body } = await share(author, "", saved);
+test("a saved filter starts its week on Monday beside a member profile with another day, and an author with another day in the settings gets no answer", async () => {
+    const saved = { name: "Saved", type: "SUMMARY", isPublic: true, filter: { ...week, ...filters.summary } };
+    const author = twin({ memberProfiles: [{ id: self, weekStart: "WEDNESDAY" }] }), { status, body } = await share(author, "", saved);
     assert.deepEqual([status, body.filter?.weekStart, body.filter?.timeZone], [200, "MONDAY", clock.timeZone]);
+    author.state.users.find(({ id }) => id === self).settings = { ...clock, weekStart: "WEDNESDAY" };
+    const second = await share(author, "", saved);
+    assert.deepEqual([second.status, /another first day of the week than MONDAY/.test(second.body.message)], [501, true]);
 });
 
 test("the link of a detailed shared report gives the recorded rows and pages", async () => {
