@@ -1714,7 +1714,7 @@ test("a read without a replayable state has the one status that every recorded o
         conflict: [200, 404].map(status => ({ value: { status }, evidence: outcome("owner", status, source).evidence })) };
     for (const [claims, row] of [[[...same, outcome("owner", 404, source)]], [[...same, conflict]], [[outcome("member", 200, source)]],
         [[outcome("owner", 200, source, { plan: "ENTERPRISE" })]], [[outcome("owner", 200, source, { tokenType: "addon" })]], [[]],
-        [[outcome("owner", 200, source)], call("projects.delete")]]) {
+        [same, call("projects.delete")], [same, { ...get, request: { ...get.request, query: { page: "x" } } }]]) {
         assert.equal((await score(claims, row)).results.http, "no-prior-workspace-snapshot");
     }
     // A conflict still shows its rows, so an answer of the emulator can cite them.

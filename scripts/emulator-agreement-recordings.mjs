@@ -1005,12 +1005,13 @@ async function answered({ model, claims }, state, action, row, run) {
 
 /**
  * The strict admission may have no HTTP status for a request. Then the emulator's own reply is the prediction. When the
- * emulator cannot be asked or gives no reply, a read has the status that every recorded outcome for the role shows.
+ * emulator cannot be asked or gives no reply, a read has the status that every recorded outcome for the role shows. A
+ * query can be invalid by itself, which no claim about the role decides, so such a read gets no prediction.
  */
 function completed({ prediction, permission, trial }, claims, action, row) {
     if (prediction.http !== null) return { prediction, permission, decision: "recorded" };
-    const { method, role, plan } = row;
-    const status = trial.http ?? (method === "GET" ? claims.always(action, role, plan) : undefined);
+    const { method, role, plan, request: { query } } = row;
+    const status = trial.http ?? (method === "GET" && !Object.keys(query).length ? claims.always(action, role, plan) : undefined);
     const source = trial.http ? trial.source : status && claims.cite(action, role, status);
     if (!source) return { prediction, permission };
     const answer = trial.http ? trial : { source, code: null };

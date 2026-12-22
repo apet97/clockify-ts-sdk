@@ -7,29 +7,29 @@ The [offline benchmark](../scripts/emulator-agreement.mjs) scores the [testkit e
 | Recording pool | Rows | HTTP coverage | Exact HTTP | Support or restriction | Numeric error code |
 |---|---:|---:|---:|---:|---:|
 | Historical role matrix | 1,211 | 1,127/1,211 (93.06%) | 1,125/1,127 (99.82%) | 1,125/1,125 (100.00%) | 367/367 (100.00%) |
-| Training pool | 115,325 | 114,784/115,325 (99.53%) | 114,313/114,784 (99.59%) | 113,732/114,172 (99.61%) | 20,859/20,859 (100.00%) |
+| Training pool | 115,325 | 114,759/115,325 (99.51%) | 114,288/114,759 (99.59%) | 113,707/114,147 (99.61%) | 20,859/20,859 (100.00%) |
 | Interrupted training runs | 28,064 | 28,034/28,064 (99.89%) | 27,910/28,034 (99.56%) | 27,713/27,809 (99.65%) | 5,719/5,719 (100.00%) |
-| Held-out recordings | 61,984 | 61,504/61,984 (99.23%) | 61,278/61,504 (99.63%) | 60,068/60,248 (99.70%) | 6,913/6,913 (100.00%) |
+| Held-out recordings | 61,984 | 60,318/61,984 (97.31%) | 60,098/60,318 (99.64%) | 58,888/59,068 (99.70%) | 6,913/6,913 (100.00%) |
 | Timing experiments | 783 | 783/783 (100.00%) | 781/783 (99.74%) | 781/781 (100.00%) | — |
-| Other recordings | 2,068 | 1,995/2,068 (96.47%) | 1,964/1,995 (98.45%) | 1,975/1,991 (99.20%) | 182/183 (99.45%) |
-| **All rows** | 209,435 | 208,227/209,435 (99.42%) | 207,371/208,227 (99.59%) | 205,394/206,126 (99.64%) | 34,040/34,041 (100.00%) |
+| Other recordings | 2,068 | 1,973/2,068 (95.41%) | 1,944/1,973 (98.53%) | 1,956/1,972 (99.19%) | 182/183 (99.45%) |
+| **All rows** | 209,435 | 206,994/209,435 (98.83%) | 206,146/206,994 (99.59%) | 204,170/204,902 (99.64%) | 34,040/34,041 (100.00%) |
 
-Across all rows, the model matched HTTP on **207,371/209,435 (99.01%)**. Support was comparable on 206,126/209,435 (98.42%).
+Across all rows, the model matched HTTP on **206,146/209,435 (98.43%)**. Support was comparable on 204,902/209,435 (97.84%).
 
-Of 209,401 recorded HTTP replies, 1,174 had no HTTP prediction. A further 34 rows had no reply or a missing prerequisite.
+Of 209,401 recorded HTTP replies, 2,407 had no HTTP prediction. A further 34 rows had no reply or a missing prerequisite.
 
 | What decided the HTTP status | Exact HTTP |
 |---|---:|
 | A recorded decision covers the request, its settings and its target | 187,691/187,793 (99.95%) |
 | The behaviour model decides from the replayed state (`decisions: "model"`) | 17,509/18,255 (95.91%) |
-| A read whose every recorded outcome for the role has one status | 2,171/2,179 (99.63%) |
+| A read without a query, whose every recorded outcome for the role has one status | 946/946 (100.00%) |
 
 The table includes every unscored HTTP row. It identifies one gap per request. More evidence may still be needed after that gap is filled.
 
 | Missing evidence or response | Rows | Example |
 |---|---:|---|
-| Caller that no row identifies | 449 | [Row 21](../spec/evidence/cassettes/elevation/capabilities-billable-admins-only-20261213081922076.json) |
-| The emulator gives no answer | 253 | [Row 44](../spec/evidence/cassettes/elevation/capabilities-access-20261213082625980.json) |
+| Caller that no row identifies | 1,681 | [Row 1](../spec/evidence/cassettes/elevation/capabilities-assignments-20261213022022951.json) |
+| The emulator gives no answer | 254 | [Row 44](../spec/evidence/cassettes/elevation/capabilities-access-20261213082625980.json) |
 | Request body that the recorder withheld | 221 | [Row 162](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216010821390.json) |
 | Currency, roster, client or expense that no earlier row shows | 152 | [Row 54](../spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json) |
 | Historical case without a measured outcome | 57 | [Row 18](../spec/evidence/role-access-matrix.json) |
@@ -40,16 +40,16 @@ The table includes every unscored HTTP row. It identifies one gap per request. M
 | The emulator's answer is inferred, not recorded | 4 | [Row 3](../spec/evidence/cassettes/elevation/capabilities-access-20261213044148188.json) |
 | No earlier workspace read | 1 | [Row 1](../spec/evidence/cassettes/elevation/domain-payment-ids-20261213080907690.json) |
 
-Disagreements affected 856 HTTP predictions, 732 support outcomes, 1 numeric code, 934 in-memory fetches and 1,055 response projections. A row can differ in more than one comparison.
+Disagreements affected 848 HTTP predictions, 732 support outcomes, 1 numeric code, 934 in-memory fetches and 1,055 response projections. A row can differ in more than one comparison.
 
-Of the 856 HTTP differences, 463 had a proven retry: the same caller sent the identical request again in the same recording, received a 2xx reply, and no other write reached the object in between. These rows still count as differences above.
+Of the 848 HTTP differences, 463 had a proven retry: the same caller sent the identical request again in the same recording, received a 2xx reply, and no other write reached the object in between. These rows still count as differences above.
 
 | HTTP difference | Rows | Example |
 |---|---:|---|
 | 400/501 or 404 on an object created earlier in the run | 15 | [Row 4](../spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-hooks-20261214094156693.json) |
 | Server error, or 404 from a collection | 1 | [Row 90](../spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-hooks-20261214094156693.json) |
 | Other refusal that the same request later passed | 447 | [Row 3](../spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json) |
-| No proven retry | 393 | [Row 314](../spec/evidence/role-access-matrix.json) |
+| No proven retry | 385 | [Row 314](../spec/evidence/role-access-matrix.json) |
 
 Each line groups requests that differed in the same way. The example links to the recording and gives its zero-based row number.
 
@@ -158,10 +158,6 @@ Each line groups requests that differed in the same way. The example links to th
 | `tasks.update` | 1 | 200 | — | — | `duration` | [Row 589](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-entries-20261214134131614.json) |
 | `clients.update` | 2 | 400 | 200 | 200 | http, transport | [Row 515](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-entities-20261214154159073.json) |
 | `timeEntries.duplicate` | 1 | 201 | — | — | `description`, `tagIds` | [Row 483](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-entries-20261214155411108.json) |
-| `scheduling.list` | 4 | 400 | 200 | — | http | [Row 6](../spec/evidence/cassettes/elevation/developer-scheduling-b-20261219171920052.json) |
-| `scheduling.listOnProject` | 1 | 400 | 200 | — | http | [Row 8](../spec/evidence/cassettes/elevation/developer-scheduling-b-20261219171920052.json) |
-| `scheduling.getUserCapacity` | 1 | 400 | 200 | — | http | [Row 10](../spec/evidence/cassettes/elevation/developer-scheduling-b-20261219171920052.json) |
-| `timeEntries.listForUser` | 2 | 400 | 200 | — | http | [Row 22](../spec/evidence/cassettes/elevation/lists-readonly-20261218021147869.json) |
 
 | In-memory fetch | HTTP coverage | Exact HTTP | Response fields |
 |---|---:|---:|---:|
@@ -210,12 +206,12 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `balanceAssignment.getBalanceAssignmentsForUserAndPolicy` | 543 | 543/543 (100.00%) | 542/543 (99.82%) | 543/543 (100.00%) | 536/543 (98.71%) | 531/536 (99.07%) | 391/391 (100.00%) |
 | `balanceAssignment.updateBalanceAssignment` | 11 | 11/11 (100.00%) | 11/11 (100.00%) | 11/11 (100.00%) | 6/11 (54.55%) | 6/6 (100.00%) | — |
 | `balances.getForUser` | 602 | 602/602 (100.00%) | 601/602 (99.83%) | 602/602 (100.00%) | 591/602 (98.17%) | 590/591 (99.83%) | — |
-| `balances.listForPolicy` | 275 | 275/275 (100.00%) | 275/275 (100.00%) | 275/275 (100.00%) | 262/275 (95.27%) | 258/262 (98.47%) | 74/74 (100.00%) |
+| `balances.listForPolicy` | 275 | 273/275 (99.27%) | 273/273 (100.00%) | 273/273 (100.00%) | 262/275 (95.27%) | 258/262 (98.47%) | 74/74 (100.00%) |
 | `balances.update` | 13 | 9/13 (69.23%) | 9/9 (100.00%) | 9/9 (100.00%) | 5/13 (38.46%) | 5/5 (100.00%) | — |
 | `clients.create` | 831 | 831/831 (100.00%) | 831/831 (100.00%) | 831/831 (100.00%) | 820/831 (98.68%) | 820/820 (100.00%) | 804/804 (100.00%) |
 | `clients.delete` | 1,075 | 1,075/1,075 (100.00%) | 1,074/1,075 (99.91%) | 1,064/1,064 (100.00%) | 1,065/1,075 (99.07%) | 1,064/1,065 (99.91%) | — |
 | `clients.get` | 806 | 806/806 (100.00%) | 805/806 (99.88%) | 805/806 (99.88%) | 788/806 (97.77%) | 787/788 (99.87%) | — |
-| `clients.list` | 945 | 945/945 (100.00%) | 945/945 (100.00%) | 945/945 (100.00%) | 878/945 (92.91%) | 878/878 (100.00%) | — |
+| `clients.list` | 945 | 943/945 (99.79%) | 943/943 (100.00%) | 943/943 (100.00%) | 878/945 (92.91%) | 878/878 (100.00%) | — |
 | `clients.update` | 1,171 | 1,171/1,171 (100.00%) | 1,169/1,171 (99.83%) | 1,169/1,169 (100.00%) | 1,160/1,171 (99.06%) | 1,158/1,160 (99.83%) | 902/902 (100.00%) |
 | `customFields.createForWorkspace` | 1,307 | 1,303/1,307 (99.69%) | 1,303/1,303 (100.00%) | 1,302/1,302 (100.00%) | 1,303/1,307 (99.69%) | 1,303/1,303 (100.00%) | 1,139/1,139 (100.00%) |
 | `customFields.deleteForWorkspace` | 1,307 | 1,293/1,307 (98.93%) | 1,293/1,293 (100.00%) | 1,292/1,292 (100.00%) | 1,289/1,307 (98.62%) | 1,289/1,289 (100.00%) | — |
@@ -224,7 +220,7 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `customFields.removeFromProject` | 769 | 769/769 (100.00%) | 769/769 (100.00%) | 622/622 (100.00%) | 769/769 (100.00%) | 769/769 (100.00%) | 79/79 (100.00%) |
 | `customFields.updateForProject` | 1,123 | 1,123/1,123 (100.00%) | 1,123/1,123 (100.00%) | 1,122/1,122 (100.00%) | 1,123/1,123 (100.00%) | 1,123/1,123 (100.00%) | 767/768 (99.87%) |
 | `customFields.updateForWorkspace` | 353 | 351/353 (99.43%) | 351/351 (100.00%) | 350/350 (100.00%) | 351/353 (99.43%) | 351/351 (100.00%) | 186/186 (100.00%) |
-| `entityChangesExperimental.listCreated` | 895 | 895/895 (100.00%) | 895/895 (100.00%) | 895/895 (100.00%) | 749/895 (83.69%) | 749/749 (100.00%) | — |
+| `entityChangesExperimental.listCreated` | 895 | 894/895 (99.89%) | 894/894 (100.00%) | 895/895 (100.00%) | 749/895 (83.69%) | 749/749 (100.00%) | — |
 | `entityChangesExperimental.listDeleted` | 900 | 900/900 (100.00%) | 900/900 (100.00%) | 899/899 (100.00%) | 754/900 (83.78%) | 754/754 (100.00%) | — |
 | `entityChangesExperimental.listUpdated` | 900 | 900/900 (100.00%) | 900/900 (100.00%) | 900/900 (100.00%) | 751/900 (83.44%) | 751/751 (100.00%) | — |
 | `expenseCategories.archive` | 637 | 637/637 (100.00%) | 637/637 (100.00%) | 637/637 (100.00%) | 627/637 (98.43%) | 627/627 (100.00%) | 433/434 (99.77%) |
@@ -267,7 +263,7 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `projects.createFromTemplate` | 279 | 273/279 (97.85%) | 273/273 (100.00%) | 273/273 (100.00%) | 258/279 (92.47%) | 258/258 (100.00%) | — |
 | `projects.delete` | 4,117 | 4,099/4,117 (99.56%) | 4,095/4,099 (99.90%) | 4,075/4,075 (100.00%) | 4,063/4,117 (98.69%) | 4,059/4,063 (99.90%) | — |
 | `projects.get` | 9,446 | 9,437/9,446 (99.90%) | 9,426/9,437 (99.88%) | 9,426/9,426 (100.00%) | 9,320/9,446 (98.67%) | 9,309/9,320 (99.88%) | 8,356/8,915 (93.73%) |
-| `projects.list` | 2,259 | 2,259/2,259 (100.00%) | 2,259/2,259 (100.00%) | 2,259/2,259 (100.00%) | 1,996/2,259 (88.36%) | 1,996/1,996 (100.00%) | — |
+| `projects.list` | 2,259 | 2,251/2,259 (99.65%) | 2,251/2,251 (100.00%) | 2,251/2,251 (100.00%) | 1,996/2,259 (88.36%) | 1,996/1,996 (100.00%) | — |
 | `projects.setMembers` | 283 | 283/283 (100.00%) | 283/283 (100.00%) | 282/282 (100.00%) | 269/283 (95.05%) | 269/269 (100.00%) | 81/82 (98.78%) |
 | `projects.update` | 4,236 | 4,228/4,236 (99.81%) | 4,227/4,228 (99.98%) | 4,227/4,227 (100.00%) | 4,177/4,236 (98.61%) | 4,176/4,177 (99.98%) | 3,848/3,886 (99.02%) |
 | `projects.updateEstimate` | 407 | 407/407 (100.00%) | 407/407 (100.00%) | 407/407 (100.00%) | 391/407 (96.07%) | 391/391 (100.00%) | — |
@@ -283,10 +279,10 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `scheduling.copy` | 233 | 231/233 (99.14%) | 230/231 (99.57%) | 230/230 (100.00%) | 227/233 (97.42%) | 225/227 (99.12%) | 66/66 (100.00%) |
 | `scheduling.createRecurring` | 430 | 422/430 (98.14%) | 422/422 (100.00%) | 420/420 (100.00%) | 418/430 (97.21%) | 417/418 (99.76%) | 259/259 (100.00%) |
 | `scheduling.deleteRecurring` | 501 | 488/501 (97.41%) | 488/488 (100.00%) | 487/487 (100.00%) | 486/501 (97.01%) | 485/486 (99.79%) | 324/324 (100.00%) |
-| `scheduling.getUserCapacity` | 643 | 643/643 (100.00%) | 642/643 (99.84%) | 642/642 (100.00%) | 634/643 (98.60%) | 634/634 (100.00%) | — |
+| `scheduling.getUserCapacity` | 643 | 641/643 (99.69%) | 641/641 (100.00%) | 641/641 (100.00%) | 634/643 (98.60%) | 634/634 (100.00%) | — |
 | `scheduling.getUsersCapacityFiltered` | 304 | 302/304 (99.34%) | 302/302 (100.00%) | 302/302 (100.00%) | 298/304 (98.03%) | 298/298 (100.00%) | 0/4 (0.00%) |
-| `scheduling.list` | 2,665 | 2,665/2,665 (100.00%) | 2,661/2,665 (99.85%) | 2,661/2,661 (100.00%) | 2,629/2,665 (98.65%) | 2,629/2,629 (100.00%) | 2,330/2,332 (99.91%) |
-| `scheduling.listOnProject` | 941 | 941/941 (100.00%) | 940/941 (99.89%) | 940/940 (100.00%) | 932/941 (99.04%) | 924/932 (99.14%) | — |
+| `scheduling.list` | 2,665 | 2,657/2,665 (99.70%) | 2,657/2,657 (100.00%) | 2,657/2,657 (100.00%) | 2,629/2,665 (98.65%) | 2,629/2,629 (100.00%) | 2,330/2,332 (99.91%) |
+| `scheduling.listOnProject` | 941 | 939/941 (99.79%) | 939/939 (100.00%) | 939/939 (100.00%) | 932/941 (99.04%) | 924/932 (99.14%) | — |
 | `scheduling.listPerProject` | 305 | 303/305 (99.34%) | 303/303 (100.00%) | 303/303 (100.00%) | 299/305 (98.03%) | 299/299 (100.00%) | 4/4 (100.00%) |
 | `scheduling.publish` | 223 | 221/223 (99.10%) | 221/221 (100.00%) | 221/221 (100.00%) | 217/223 (97.31%) | 217/217 (100.00%) | — |
 | `scheduling.updateRecurring` | 234 | 228/234 (97.44%) | 228/228 (100.00%) | 227/227 (100.00%) | 226/234 (96.58%) | 225/226 (99.56%) | 66/66 (100.00%) |
@@ -299,19 +295,19 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `tags.create` | 1,236 | 1,236/1,236 (100.00%) | 1,236/1,236 (100.00%) | 1,236/1,236 (100.00%) | 1,224/1,236 (99.03%) | 1,224/1,224 (100.00%) | 1,215/1,215 (100.00%) |
 | `tags.delete` | 1,474 | 1,474/1,474 (100.00%) | 1,472/1,474 (99.86%) | 1,472/1,472 (100.00%) | 1,457/1,474 (98.85%) | 1,455/1,457 (99.86%) | — |
 | `tags.get` | 549 | 549/549 (100.00%) | 548/549 (99.82%) | 548/548 (100.00%) | 533/549 (97.09%) | 532/533 (99.81%) | — |
-| `tags.list` | 777 | 777/777 (100.00%) | 777/777 (100.00%) | 777/777 (100.00%) | 712/777 (91.63%) | 712/712 (100.00%) | — |
+| `tags.list` | 777 | 775/777 (99.74%) | 775/775 (100.00%) | 775/775 (100.00%) | 712/777 (91.63%) | 712/712 (100.00%) | — |
 | `tags.update` | 392 | 392/392 (100.00%) | 391/392 (99.74%) | 391/391 (100.00%) | 388/392 (98.98%) | 387/388 (99.74%) | 136/136 (100.00%) |
 | `tasks.create` | 1,721 | 1,692/1,721 (98.31%) | 1,691/1,692 (99.94%) | 1,692/1,692 (100.00%) | 1,642/1,721 (95.41%) | 1,638/1,642 (99.76%) | 1,581/1,581 (100.00%) |
 | `tasks.delete` | 582 | 582/582 (100.00%) | 582/582 (100.00%) | 540/540 (100.00%) | 573/582 (98.45%) | 571/573 (99.65%) | — |
 | `tasks.get` | 906 | 906/906 (100.00%) | 904/906 (99.78%) | 900/900 (100.00%) | 886/906 (97.79%) | 884/886 (99.77%) | 772/774 (99.74%) |
-| `tasks.list` | 870 | 870/870 (100.00%) | 870/870 (100.00%) | 870/870 (100.00%) | 770/870 (88.51%) | 770/770 (100.00%) | — |
+| `tasks.list` | 870 | 862/870 (99.08%) | 862/862 (100.00%) | 862/862 (100.00%) | 770/870 (88.51%) | 770/770 (100.00%) | — |
 | `tasks.update` | 857 | 857/857 (100.00%) | 857/857 (100.00%) | 857/857 (100.00%) | 839/857 (97.90%) | 839/839 (100.00%) | 711/740 (96.08%) |
 | `tasks.updateBillableRate` | 489 | 489/489 (100.00%) | 482/489 (98.57%) | 487/489 (99.59%) | 479/489 (97.96%) | 474/479 (98.96%) | — |
 | `tasks.updateCostRate` | 490 | 490/490 (100.00%) | 483/490 (98.57%) | 488/490 (99.59%) | 480/490 (97.96%) | 475/480 (98.96%) | — |
 | `templateDeprecated.createMany` | 241 | 237/241 (98.34%) | 237/237 (100.00%) | 230/230 (100.00%) | 234/241 (97.10%) | 234/234 (100.00%) | — |
 | `templateDeprecated.delete1` | 237 | 236/237 (99.58%) | 236/236 (100.00%) | 230/230 (100.00%) | 0/237 (0.00%) | — | — |
 | `templateDeprecated.getTemplate` | 239 | 237/239 (99.16%) | 236/237 (99.58%) | 230/230 (100.00%) | 0/239 (0.00%) | — | — |
-| `templateDeprecated.getTemplates` | 816 | 816/816 (100.00%) | 816/816 (100.00%) | 816/816 (100.00%) | 766/816 (93.87%) | 766/766 (100.00%) | — |
+| `templateDeprecated.getTemplates` | 816 | 766/816 (93.87%) | 766/766 (100.00%) | 766/766 (100.00%) | 766/816 (93.87%) | 766/766 (100.00%) | — |
 | `templateDeprecated.update` | 236 | 236/236 (100.00%) | 236/236 (100.00%) | 230/230 (100.00%) | 0/236 (0.00%) | — | — |
 | `timeEntries.create` | 14,197 | 14,043/14,197 (98.92%) | 14,041/14,043 (99.99%) | 13,598/13,598 (100.00%) | 13,596/14,197 (95.77%) | 13,594/13,596 (99.99%) | 12,433/12,471 (99.70%) |
 | `timeEntries.createForUser` | 3,419 | 3,419/3,419 (100.00%) | 3,403/3,419 (99.53%) | 2,988/3,004 (99.47%) | 3,392/3,419 (99.21%) | 3,367/3,392 (99.26%) | 2,498/2,588 (96.52%) |
@@ -320,7 +316,7 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `timeEntries.duplicate` | 677 | 677/677 (100.00%) | 669/677 (98.82%) | 603/609 (99.01%) | 673/677 (99.41%) | 657/673 (97.62%) | 587/594 (98.82%) |
 | `timeEntries.get` | 7,255 | 7,213/7,255 (99.42%) | 7,195/7,213 (99.75%) | 7,193/7,201 (99.89%) | 7,200/7,255 (99.24%) | 7,182/7,200 (99.75%) | — |
 | `timeEntries.getMultipleTimeEntries` | 1,260 | 1,260/1,260 (100.00%) | 1,260/1,260 (100.00%) | 1,260/1,260 (100.00%) | 1,255/1,260 (99.60%) | 1,255/1,255 (100.00%) | — |
-| `timeEntries.listForUser` | 17,131 | 17,131/17,131 (100.00%) | 17,129/17,131 (99.99%) | 17,128/17,128 (100.00%) | 15,971/17,131 (93.23%) | 15,971/15,971 (100.00%) | — |
+| `timeEntries.listForUser` | 17,131 | 15,998/17,131 (93.39%) | 15,998/15,998 (100.00%) | 15,997/15,997 (100.00%) | 15,971/17,131 (93.23%) | 15,971/15,971 (100.00%) | — |
 | `timeEntries.listInProgress` | 2,196 | 2,196/2,196 (100.00%) | 2,196/2,196 (100.00%) | 2,196/2,196 (100.00%) | 2,147/2,196 (97.77%) | 2,147/2,147 (100.00%) | — |
 | `timeEntries.markInvoiced` | 526 | 526/526 (100.00%) | 526/526 (100.00%) | 526/526 (100.00%) | 526/526 (100.00%) | 526/526 (100.00%) | — |
 | `timeEntries.startTimer` | 1,303 | 1,299/1,303 (99.69%) | 1,289/1,299 (99.23%) | 1,291/1,297 (99.54%) | 1,274/1,303 (97.77%) | 1,264/1,274 (99.22%) | 1,150/1,160 (99.14%) |
@@ -334,7 +330,7 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `timeOffPolicies.create` | 745 | 741/745 (99.46%) | 741/741 (100.00%) | 666/666 (100.00%) | 731/745 (98.12%) | 731/731 (100.00%) | 278/301 (92.36%) |
 | `timeOffPolicies.delete` | 489 | 485/489 (99.18%) | 485/485 (100.00%) | 485/485 (100.00%) | 478/489 (97.75%) | 477/478 (99.79%) | — |
 | `timeOffPolicies.get` | 551 | 543/551 (98.55%) | 542/543 (99.82%) | 542/542 (100.00%) | 536/551 (97.28%) | 531/536 (99.07%) | 343/355 (96.62%) |
-| `timeOffPolicies.list` | 490 | 490/490 (100.00%) | 490/490 (100.00%) | 490/490 (100.00%) | 465/490 (94.90%) | 465/465 (100.00%) | — |
+| `timeOffPolicies.list` | 490 | 486/490 (99.18%) | 486/486 (100.00%) | 486/486 (100.00%) | 465/490 (94.90%) | 465/465 (100.00%) | — |
 | `timeOffPolicies.update` | 266 | 262/266 (98.50%) | 262/262 (100.00%) | 262/262 (100.00%) | 255/266 (95.86%) | 254/255 (99.61%) | 75/75 (100.00%) |
 | `timeOffPolicies.updateStatus` | 493 | 485/493 (98.38%) | 485/485 (100.00%) | 485/485 (100.00%) | 478/493 (96.96%) | 477/478 (99.79%) | 300/300 (100.00%) |
 | `userGroups.addMembers` | 18 | 15/18 (83.33%) | 15/15 (100.00%) | 15/15 (100.00%) | 10/18 (55.56%) | 10/10 (100.00%) | — |
@@ -344,10 +340,10 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `userGroups.removeMember` | 11 | 8/11 (72.73%) | 8/8 (100.00%) | 8/8 (100.00%) | 3/11 (27.27%) | 3/3 (100.00%) | — |
 | `userGroups.update` | 262 | 261/262 (99.62%) | 261/261 (100.00%) | 261/261 (100.00%) | 258/262 (98.47%) | 258/258 (100.00%) | 76/76 (100.00%) |
 | `users.filterWorkspaceUsers` | 318 | 318/318 (100.00%) | 318/318 (100.00%) | 318/318 (100.00%) | 314/318 (98.74%) | 314/314 (100.00%) | — |
-| `users.findUserTeamManagers` | 822 | 822/822 (100.00%) | 822/822 (100.00%) | 822/822 (100.00%) | 800/822 (97.32%) | 800/800 (100.00%) | — |
+| `users.findUserTeamManagers` | 822 | 813/822 (98.91%) | 813/813 (100.00%) | 813/813 (100.00%) | 800/822 (97.32%) | 800/800 (100.00%) | — |
 | `users.getCurrentUser` | 16 | 16/16 (100.00%) | 16/16 (100.00%) | 16/16 (100.00%) | 0/16 (0.00%) | — | — |
 | `users.giveRole` | 17 | 8/17 (47.06%) | 8/8 (100.00%) | 8/8 (100.00%) | 3/17 (17.65%) | 3/3 (100.00%) | — |
-| `users.list` | 2,419 | 2,419/2,419 (100.00%) | 2,419/2,419 (100.00%) | 2,419/2,419 (100.00%) | 2,287/2,419 (94.54%) | 2,287/2,287 (100.00%) | — |
+| `users.list` | 2,419 | 2,417/2,419 (99.92%) | 2,417/2,417 (100.00%) | 2,417/2,417 (100.00%) | 2,287/2,419 (94.54%) | 2,287/2,287 (100.00%) | — |
 | `users.removeRole` | 22 | 13/22 (59.09%) | 13/13 (100.00%) | 12/12 (100.00%) | 8/22 (36.36%) | 8/8 (100.00%) | — |
 | `users.updateUserCustomFieldValue` | 498 | 498/498 (100.00%) | 498/498 (100.00%) | 497/497 (100.00%) | 478/498 (95.98%) | 478/478 (100.00%) | 124/124 (100.00%) |
 | `webhooks.create` | 633 | 633/633 (100.00%) | 633/633 (100.00%) | 633/633 (100.00%) | 626/633 (98.89%) | 626/626 (100.00%) | 467/467 (100.00%) |
@@ -428,7 +424,7 @@ Each line of the disagreement table needs a reason why the recording cannot deci
 ## What the scores measure
 
 - **Exact HTTP** compares the predicted status with the recorded number. Historical rows use the role, original profile and named scenario. Workspace probes use settings, role and the recorded pre-request entity facts. For requests without a labeled target, the emulator derives context from the redacted request and earlier verified state. Dated weekly reports always use the request predictor for HTTP because the permission question omits the date range. The permission answer remains separately scored. A conflicting workspace ID, plan or setting on the owner read invalidates the profile until a new consistent read. Omitted response fields cannot supply missing settings.
-- Three kinds of decision give the exact HTTP prediction, and the report counts each kind separately. A recorded decision comes first. Where no recorded decision covers the request, the emulator answers the same request from the replayed state with [`decisions: "model"`](../testkit/README.md). Where the emulator cannot answer a `GET` request, for example before the first workspace read, the prediction is the status that every [outcome claim](../spec/model/derived/) for the role and plan has. Two claims with different statuses give no prediction. The last two kinds need a recorded row with that answer to that role, or to the owner for an admin. The row can come from a training, historical, interrupted or measured recording, never from a held-out one. Without such a row, the answer is not scored.
+- Three kinds of decision give the exact HTTP prediction, and the report counts each kind separately. A recorded decision comes first. Where no recorded decision covers the request, the emulator answers the same request from the replayed state with [`decisions: "model"`](../testkit/README.md). Where the emulator cannot answer a `GET` request without a query, for example the first workspace read, the prediction is the status that every [outcome claim](../spec/model/derived/) for the role and plan has. Two claims with different statuses give no prediction. A query can be invalid by itself, for example with a date that does not exist, so a request with one gets no prediction from the claims. The last two kinds need a recorded row with that answer to that role, or to the owner for an admin. The row can come from a training, historical, interrupted or measured recording, never from a held-out one. Without such a row, the answer is not scored.
 - **Support or restriction** measures whether the operation was accepted. A 2xx reply counts as accepted except for attempts and unconfirmed or unverified probes, including reports whose contents could not be confirmed. A 403 counts as restricted. A 400 needs a named entry refusal, and a 401 needs a controlled audit-log denial. Other failures remain unclassified. A successful list request alone says nothing about which rows were visible.
 - **Numeric error code** compares the application code where both sides provided one. A matching status can still have the wrong code.
 - **In-memory fetch** sends the projected request through a fresh emulator when the actor's identity is established. It measures exact HTTP again through the public transport. The emulator answers from a recorded decision, or else from its behaviour model. A local 501 for an unmodeled request and other synthetic replies are abstentions.
