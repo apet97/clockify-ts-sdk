@@ -10257,6 +10257,41 @@
       "feature": "windows",
       "pool": "measured",
       "calls": 36
+    },
+    {
+      "cassette": "spec/evidence/recordings/report-surface-attendance-expenses-shared.json",
+      "sha256": "3b547a7fa300175e3b2dd73a3f831814275d455f1875046fbdab75f81574a885",
+      "feature": "reports",
+      "pool": "measured",
+      "calls": 247
+    },
+    {
+      "cassette": "spec/evidence/recordings/report-surface-detailed.json",
+      "sha256": "ce96012f388bef03bf6df026d907d89482b0249966408d5edb567b0fa941423e",
+      "feature": "reports",
+      "pool": "measured",
+      "calls": 197
+    },
+    {
+      "cassette": "spec/evidence/recordings/report-surface-edges.json",
+      "sha256": "517f1bdd5242335d78f0ebe28bd09623134b7f2362637ac7ce0144b47524ea3c",
+      "feature": "reports",
+      "pool": "measured",
+      "calls": 152
+    },
+    {
+      "cassette": "spec/evidence/recordings/report-surface-people.json",
+      "sha256": "72b5ec7975e965349fc8eef2a793a0feb95715fa2d156dc52f155ea4cc5dfe90",
+      "feature": "reports",
+      "pool": "measured",
+      "calls": 29
+    },
+    {
+      "cassette": "spec/evidence/recordings/report-surface-summary-weekly.json",
+      "sha256": "91c164cafe10571200f130b1d771576d300ce108159cf2a4c751a4b0da303766",
+      "feature": "reports",
+      "pool": "measured",
+      "calls": 171
     }
   ]
 }

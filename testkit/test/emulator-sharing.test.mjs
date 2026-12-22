@@ -118,7 +118,7 @@ test("an unmeasured report type or filter cannot create a report or modify someb
     assert.equal((await member.fetch(target)).status, 501);
 });
 
-// reports.json rows 135 to 143 and reads-uncalled-project-manager.json row 6: every role opens a public report, and sees what its author sees.
+// reports.json rows 135 to 143 and reads-uncalled-member.json row 5: a member opens a public report, and sees what its author sees.
 test("the link of a shared report opens the report of its author, amounts included, until the report is removed", async () => {
     const settings = { timeZone: "UTC", weekStart: "MONDAY", dateFormat: "DD/MM/YYYY" }, rate = { amount: 6000, currency: "USD" };
     const project = "1".repeat(24), author = createClockifyEmulator().userId;

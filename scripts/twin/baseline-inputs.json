@@ -9,7 +9,7 @@
   "spec/evidence/fixtures/projects.list.json": "b5f3ae269e1190214c949e6039493479465527a1de265d767d2fa8109439e23d",
   "spec/evidence/fixtures/shared-report.data.json": "2f7ce8e213703fb55bd6418d81ba3ae1c146f1d1875d3e363863f3fa97ed4c50",
   "spec/evidence/fixtures/timeoff.requests.search.json": "5462b2ec5385a44c0eb6a5484c5b52767563cc9553cfc5ce09ef27b9e2648518",
-  "spec/evidence/live-probe-ledger.json": "eb7fb93e9cec25636cfe06ede181ed93f1fa2f21cc21d3562129bd0f27bb8ee7",
+  "spec/evidence/live-probe-ledger.json": "7eddcbe188ef1b365703c0ac492f65d810239143df7432d4a39ea0c7600f255b",
   "spec/evidence/recordings/addon-scopes-partial.json": "9bc62b39db4ea1d10e14826de928ae48c7c6b122745edd58b3cd945f2b61df6f",
   "spec/evidence/recordings/addon-scopes.json": "645f6f4200315be54afc6a5869aa70cbd0032ab914942bbf59147a463bf25f45",
   "spec/evidence/recordings/addon-token.json": "a3dee4d5f1d7a2203ff29121b860e71464baee9060d90831ef8df204150e7405",
@@ -235,6 +235,11 @@
   "spec/evidence/recordings/repeats-team-manager-timeoff.json": "bbf484b79bb60eeae686e76e96199128150782d287810efe2cd96335245a58fe",
   "spec/evidence/recordings/repeats-timeoff.json": "da4b5fa8e625956acc89044006757dd1fc4f0ff6aa95504e840b97f5645b3fb5",
   "spec/evidence/recordings/replace-updates.json": "8145b0ab8f623bdc66bb5214fed4c42c06d699b1a37d8cdd83850f79a9786890",
+  "spec/evidence/recordings/report-surface-attendance-expenses-shared.json": "3b547a7fa300175e3b2dd73a3f831814275d455f1875046fbdab75f81574a885",
+  "spec/evidence/recordings/report-surface-detailed.json": "ce96012f388bef03bf6df026d907d89482b0249966408d5edb567b0fa941423e",
+  "spec/evidence/recordings/report-surface-edges.json": "517f1bdd5242335d78f0ebe28bd09623134b7f2362637ac7ce0144b47524ea3c",
+  "spec/evidence/recordings/report-surface-people.json": "72b5ec7975e965349fc8eef2a793a0feb95715fa2d156dc52f155ea4cc5dfe90",
+  "spec/evidence/recordings/report-surface-summary-weekly.json": "91c164cafe10571200f130b1d771576d300ce108159cf2a4c751a4b0da303766",
   "spec/evidence/recordings/reports.json": "ec59ac51c5424010b1cae5f1a53dcf8899a4082d5c23735d22fe304ab3da3042",
   "spec/evidence/recordings/settings-variation.json": "03961507dcfa796f8bcaff6d2f644d441ebb1a81c537f055600a048cdd501d38",
   "spec/evidence/recordings/unknown-ids.json": "63f4a46a2983e24a85136e304a683e0f1166d48787a302b5a581d3362e363990",
@@ -276,6 +281,5 @@
   "wrapper/tests/fixtures/webhook-events/new-project.json": "c3b85465408e49f13cf9044646114b793e2ffac8de41d9e5911dfe687a6eb7d0",
   "wrapper/tests/fixtures/webhook-events/new-tag.json": "1f05545cbc87307f2bd0d69e0af28ecfc92a8744c81038b8b38f1cbf3f404f05",
   "wrapper/tests/fixtures/webhook-events/new-time-entry.json": "cbc2459dadf5bd7468cc7e3a8a15810280a9060836a464a750718fb67aa3ee04",
-  "wrapper/tests/fixtures/webhook-events/timer-stopped.json": "9e6f568d0371198a2a530b12cc3bf558fcec6f6c07035c70966ba5d6a05d14ed",
-  "spec/evidence/recordings/report-surface-edges.json": "16eb3de9e39dfd12a1e2e32c0a373859e28d09ba655dd50a18e3eab172d7a068"
+  "wrapper/tests/fixtures/webhook-events/timer-stopped.json": "9e6f568d0371198a2a530b12cc3bf558fcec6f6c07035c70966ba5d6a05d14ed"
 }

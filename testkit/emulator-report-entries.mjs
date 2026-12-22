@@ -14,6 +14,7 @@ const wholeRate = (rate, codes) => codes.includes(rate?.currency) && Number.isSa
 export const profile = ({ state, userId }) => state.users.find((user) => user.id === userId)?.settings ?? {};
 
 const unmeasured = ["currency", "userCustomFields", "userLocale", "timeFormat", "dateFormat"];
+const switches = ["archived", "withoutDescription", "withoutNote", "rounding"], phrases = ["description", "note"];
 /**
  * The first field of a request that no recording covers, as a reason, or undefined. Clockify ignores a field that it
  * does not know, and weekStart, zoomLevel and the filter of another report changed no recorded reply.
@@ -21,14 +22,16 @@ const unmeasured = ["currency", "userCustomFields", "userLocale", "timeFormat", 
 export function unrecordedField(body) {
     const field = unmeasured.find((key) => body[key] != null);
     if (field) return refused("No recording covers the report field " + field + ".", "body." + field);
+    const mistyped = switches.find((key) => body[key] != null && typeof body[key] !== "boolean") ?? phrases.find((key) => body[key] != null && typeof body[key] !== "string");
+    if (mistyped) return refused("Recorded reports send " + mistyped + (phrases.includes(mistyped) ? " as text." : " as true or false."), "body." + mistyped);
     if (!["JSON", "JSON_V1", undefined, null].includes(body.exportType)) return refused("Recorded reports have exportType JSON.", "body.exportType");
     if (body.dateRangeType != null && body.dateRangeType !== "ABSOLUTE") return refused("Recorded reports give their own range.", "body.dateRangeType");
 }
 
 const listed = ["ids", "contains", "status"];
 /**
- * An ID filter as a test of one value. The status had no effect. An empty list of users, user groups or tags filters nothing;
- * any other empty list selects nothing.
+ * An ID filter as a test of one value. The status had no effect. An empty list of projects, clients or tasks selects nothing. An empty
+ * list of users, user groups or tags filters nothing: their own filters say so. Each was recorded with contains CONTAINS only.
  */
 export function idFilter(name, filter, keys = listed) {
     if (filter == null) return () => true;
@@ -37,17 +40,21 @@ export function idFilter(name, filter, keys = listed) {
     if (!plain(filter) || !Array.isArray(filter.ids) || !filter.ids.every((id) => typeof id === "string")) {
         return refused("The " + name + " filter needs a list of ids.", "body." + name);
     }
+    if (!filter.ids.length && (name === "categories" || filter.contains !== "CONTAINS")) {
+        return refused("An empty list of ids is recorded only with contains CONTAINS, and not for categories.", "body." + name + ".ids");
+    }
     const ids = new Set(filter.ids);
     return filter.contains === "DOES_NOT_CONTAIN" ? (id) => !ids.has(id) : (id) => ids.has(id);
 }
 
 /** Users and user groups select together: an entry passes when its user passes either filter. */
 export function peopleFilter(body, { state }) {
-    const wanted = ["users", "userGroups"].filter((name) => body[name] != null && body[name].ids?.length !== 0);
+    const wanted = ["users", "userGroups"].filter((name) => body[name] != null);
     const tests = [];
     for (const name of wanted) {
         const test = idFilter(name, body[name]);
         if (typeof test === "string") return test;
+        if (!body[name].ids.length) continue;
         // Without DOES_NOT_CONTAIN's own rule, a user passes through one of the groups that hold him.
         tests.push(name === "users" ? test : (userId) => state.groups.some((group) => group.userIds?.includes(userId) && test(group.id)));
     }
@@ -58,7 +65,9 @@ function tagFilter(filter) {
     if (filter == null) return () => true;
     const test = idFilter("tags", filter, [...listed, "containedInTimeentry"]);
     if (typeof test === "string") return test;
-    if (!filter.ids.length && filter.containedInTimeentry == null) return () => true;
+    if (!filter.ids.length) {
+        return filter.containedInTimeentry == null ? () => true : refused("No recording shows an empty list of tags with containedInTimeentry.", "body.tags.ids");
+    }
     const { ids } = filter, has = (row, id) => row.tags.some((tag) => tag.id === id);
     const any = (row) => ids.some((id) => has(row, id));
     switch (filter.containedInTimeentry) {
@@ -89,7 +98,9 @@ function fieldFilter(filters) {
 // With only admins seeing all entries, a member sees its own entries and, when everyone may see public projects'
 // entries, entries on public projects. A project manager also sees what its entry permission grants (all entries,
 // or public projects' entries, as its scope states) and entries on projects it manages. A team manager sees them
-// all, as recorded.
+// all. In cassettes/elevation the roster shows each role: capabilities-access-20261213084110622.json rows 25 and 35
+// (all), capabilities-access-public-entry-20261213083515960.json row 28 and capabilities-access-20261213083415607.json
+// row 35 (public), capabilities-access-20261213083641849.json rows 25, 35 and 45 (own).
 function seesEntry(entry, project, { role, userId, state, workspace, scope }) {
     const settings = workspace.workspaceSettings ?? {};
     if (settings.onlyAdminsSeeAllTimeEntries !== true || administers(role) || holdsRole(role, "team_manager") ||
@@ -145,9 +156,14 @@ export function readRequest(body, ctx) {
         visible: administers(role) || settings.onlyAdminsSeeBillableRates !== true, descending: body.sortOrder !== "ASCENDING" };
 }
 
-/** The entries that a time report counts, with their names, times and amounts, in the order of the view. */
-export function reportRows(body, request, ctx) {
-    const { view, state, workspace, workspaceId } = ctx, { from, to, round, hidden, codes } = request;
+/** The rates behind each measure. A weekly report with HIDE_AMOUNT still shows the earned amount to a caller who may see it. */
+const ratesOf = { EARNED: ["hourlyRate"], HIDE_AMOUNT: ["hourlyRate"], COST: ["costRate"], PROFIT: ["hourlyRate", "costRate"] };
+const bothRates = ratesOf.PROFIT;
+export const ratesShown = ({ measures }) => [...new Set(measures.flatMap((measure) => ratesOf[measure]))];
+
+/** The entries that a time report counts, with their names, times and amounts, in the order of the view. `rates` names the rates that the reply shows. */
+export function reportRows(body, request, ctx, rates = request.hidden ? [] : bothRates) {
+    const { view, state, workspace, workspaceId } = ctx, { from, to, round, codes } = request;
     const [clientIds, projectIds, taskIds] = ["clients", "projects", "tasks"].map((name) => idFilter(name, body[name]));
     const people = peopleFilter(body, ctx), tagged = tagFilter(body.tags), fields = fieldFilter(body.customFields);
     const invalid = [clientIds, projectIds, taskIds, people, tagged, fields].find((test) => typeof test === "string");
@@ -162,7 +178,6 @@ export function reportRows(body, request, ctx) {
         (!phrase || (row.entry.description ?? "").toLowerCase().includes(phrase)) &&
         (body.withoutDescription !== true || !row.entry.description) &&
         (body.invoicingState == null || body.invoicingState === "ALL" || Boolean(row.entry.invoiced) === (body.invoicingState === "INVOICED")) &&
-        (body.approvalState == null || body.approvalState === "ALL" || body.approvalState === "UNAPPROVED") &&
         seesEntry(row.entry, row.project, ctx);
     const rows = [];
     const unrecorded = (reason, table = "entries") => refused(reason, "seed." + table);
@@ -181,20 +196,21 @@ export function reportRows(body, request, ctx) {
         if (entry.approved || entry.approvalRequestId || entry.approvalStatus || entry.isLocked === true) {
             return unrecorded(id + " is locked or in an approval; no recording shows its row.");
         }
+        // Only now: the recordings of this filter hold no approved entry, so they show an empty report only.
+        if (body.approvalState === "APPROVED") continue;
         const user = state.users.find((item) => item.id === entry.userId);
         if (!user) return unrecorded(id + " belongs to no workspace user.", "users");
         if (entry.projectId != null && !project) return unrecorded(id + " names a project that the seed does not hold.", "projects");
         if (row.tags.length !== (entry.tagIds ?? []).length) return unrecorded(id + " names a tag that the seed does not hold.", "tags");
         const { hourlyRate, costRate } = entry;
-        const priced = wholeRate(hourlyRate, codes) && wholeRate(costRate, codes) && hourlyRate.currency === costRate.currency;
-        if (!priced && !hidden) {
-            return unrecorded(id + " needs integer hourlyRate and costRate in one workspace currency (" + codes.join(", ") + ") for amounts.");
+        if (rates.some((name) => !wholeRate(entry[name], codes)) || (rates.length > 1 && hourlyRate.currency !== costRate.currency)) {
+            return unrecorded(id + " needs an integer " + rates.join(" and ") + " in one workspace currency (" + codes.join(", ") + ") for amounts.");
         }
         const seconds = round ? round(elapsed) : elapsed, hours = seconds / 3600;
-        const rate = priced && entry.billable ? hourlyRate.amount : 0;
-        const cost = priced && workspace.workspaceSettings.isCostRateActive !== false ? costRate.amount : 0;
+        const rate = rates.includes("hourlyRate") && entry.billable ? hourlyRate.amount : 0;
+        const cost = rates.includes("costRate") && workspace.workspaceSettings.isCostRateActive !== false ? costRate.amount : 0;
         rows.push({ ...row, user, start, end, seconds, rate, cost, billable: entry.billable === true,
-            zone: entry.timeInterval.timeZone ?? user.settings?.timeZone, currency: hourlyRate?.currency ?? codes[0],
+            zone: entry.timeInterval.timeZone ?? user.settings?.timeZone, currency: entry[rates[0] ?? "hourlyRate"]?.currency ?? codes[0],
             values: { EARNED: hours * rate, COST: hours * cost, PROFIT: hours * rate - hours * cost, HIDE_AMOUNT: hours * rate } });
     }
     return rows;

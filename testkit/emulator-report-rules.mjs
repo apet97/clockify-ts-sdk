@@ -1,9 +1,9 @@
 // What Clockify checks before it computes a report. Every answer here was measured with the owner key and the four
 // role keys: spec/evidence/recordings/reports.json and report-surface-*.json, unless a comment names another file.
 import { administers } from "./emulator-controls.mjs";
+import { outside, plain } from "./emulator-values.mjs";
 import { maxAttendancePageSize, maxReportPageSize, wallClockInstant } from "./report-rows.mjs";
 
-const plain = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const day = 86_400_000;
 
 /** The method names that Clockify puts in front of a field error. */
@@ -89,9 +89,39 @@ function filterRefusal(kind, body, from, to) {
 /** A report shows amounts unless amountShown is HIDE_AMOUNT. Without amountShown it shows what was earned. */
 export const reportMeasures = (body) => Array.isArray(body.amounts) && body.amounts.length ? body.amounts : [body.amountShown ?? "EARNED"];
 
-/** The measured refusal of a report request, or undefined when Clockify computes the report. */
+const cassettes = "spec/evidence/cassettes/elevation/";
+/** The rows of one role's reports in a recording: without amounts, then with amounts, for the reports that can show them. */
+const inOrder = (file, [summary, attendance, expenses]) => Object.fromEntries(Object.entries({ summary: [summary, summary + 1], detailed: [summary + 4, summary + 5],
+    weekly: [summary + 8, summary + 9], attendance: [attendance], expenses: [expenses] }).map(([kind, rows]) => [kind, rows.map((row) => cassettes + file + "#rows/" + row)]));
+const adminRows = (name, ...rows) => rows.map((row) => "spec/evidence/recordings/report-surface-" + name + ".json#/rows/" + row);
+const ratesShown = "capabilities-sweep-member-rates-on-20261214044552030.json";
+/** For each role, a recorded 200 of each report. The roster of each cassette shows that the project manager held that role. */
+const answeredRows = {
+    owner: inOrder(ratesShown, [103, 33, 1104]), team_manager: inOrder(ratesShown, [133, 47, 1126]),
+    project_manager: inOrder(ratesShown, [163, 61, 1148]), member: inOrder(ratesShown, [193, 75, 1170]),
+    admin: { detailed: adminRows("detailed", 128, 131), summary: adminRows("detailed", 129, 132), weekly: adminRows("detailed", 130, 133),
+        attendance: adminRows("detailed", 144), expenses: adminRows("attendance-expenses-shared", 162) },
+    // No recording shows amounts to a person who holds both roles.
+    "team_manager+project_manager": Object.fromEntries(Object.entries(inOrder("capabilities-sweep-team-manager-project-manager-reference-20261216003331358.json", [89, 41, 595]))
+        .map(([kind, [hidden]]) => [kind, [hidden]])),
+};
+
+/** The recorded row that shows this role a report of this kind, with or without amounts, or undefined. */
+export const answeredReport = (kind, role, body) => answeredRows[role]?.[kind]?.[Number(amountReports.includes(kind) && reportMeasures(body)[0] !== "HIDE_AMOUNT")];
+
+/** Whether a bound names an instant that the calendar and the clock have. */
+const realInstant = (bound) => {
+    const at = instant.test(bound) ? Date.parse(bound.replace(/Z?$/, "Z")) : NaN;
+    return Number.isFinite(at) && new Date(at).toISOString().slice(0, 19) === bound.slice(0, 19);
+};
+const unread = (reason, parameter) => outside(reason, parameter) ?? null;
+
+/**
+ * The measured refusal of a report request, undefined when Clockify computes the report, and null with a reason (outside) when no
+ * recording shows what Clockify answers. `source` names the recorded row of a refusal that emulator-measured-refusals does not hold.
+ */
 export function reportRefusal(kind, body, { role, settings = {} }) {
-    if (!plain(body)) return;
+    if (!plain(body)) return unread("A report needs a body.", "body");
     if (typeof body.billable === "string" && !["true", "false"].includes(body.billable)) return refuse(400, "Could not parse JSON");
     const errors = fieldErrors(kind, body);
     if (errors.length) return refuse(400, errors.join(", "));
@@ -101,7 +131,8 @@ export function reportRefusal(kind, body, { role, settings = {} }) {
         return refuse(501, "Invalid date! dateRangeStart and dateRangeEnd must be present; dateRangeStart and dateRangeEnd must be in ISO " +
             "date format [1996-03-15T23:59:59.999Z]");
     }
-    if (![dateRangeStart, dateRangeEnd].every((bound) => instant.test(bound))) return;
+    const unreal = ["dateRangeStart", "dateRangeEnd"].find((key) => !realInstant(body[key]));
+    if (unreal) return unread("No recording shows a report whose " + unreal + " is not an instant.", "body." + unreal);
     if (timeZone != null && !knownZone(timeZone)) return refuse(501, "The specified report time zone is invalid.");
     const from = wallClockInstant(dateRangeStart, "UTC"), to = wallClockInstant(dateRangeEnd, "UTC");
     if (from > to) return refuse(501, "Invalid date range. dateRangeStart must be before dateRangeEnd.");
@@ -113,14 +144,18 @@ export function reportRefusal(kind, body, { role, settings = {} }) {
     const filter = filterRefusal(kind, body, from, to);
     if (filter) return refuse(501, filter);
     if (kind === "attendance") {
+        const stray = Object.entries(body.attendanceFilter).find(([name, value]) => value != null && (name === "groups" ? !Array.isArray(value) :
+            /Filters$/.test(name) && !(Array.isArray(value) && value.every(plain))));
+        if (stray) return unread("Recorded attendance reports send groups and comparisons as lists.", "body.attendanceFilter." + stray[0]);
         if (from % day || (to + 1) % day) {
             return refuse(501, "dateRangeStart must be at the beginning of a day, and dateRangeEnd must be at the end of a day. " +
                 "Example: [2026-02-02T00:00:00.000Z - 2026-02-05T23:59:59.999Z]");
         }
         if (body.attendanceFilter.pageSize > maxAttendancePageSize) return refuse(501, "Maximum page size is 201");
-        // cassettes/elevation/capabilities-sweep-member-reports-off-20261214034751591.json rows 75 to 77.
-        if (settings.adminOnlyPages?.includes?.("REPORTS") && role === "member") return refuse(403, "You don't have a permission for that action", 403);
-        if (comparedColumns.some((name) => body.attendanceFilter[name]?.some((item) => Number.isNaN(Number(item?.value))))) {
+        if (settings.adminOnlyPages?.includes?.("REPORTS") && role === "member") {
+            return { ...refuse(403, "You don't have a permission for that action", 403), source: cassettes + "capabilities-sweep-member-reports-off-20261214040456452.json#rows/75" };
+        }
+        if (comparedColumns.some((name) => body.attendanceFilter[name]?.some((item) => Number.isNaN(Number(item.value))))) {
             return refuse(500, "Error occurred while generating report", 500);
         }
         if (!body.attendanceFilter.groups?.length && body.attendanceFilter.sortColumn === "GROUP") {

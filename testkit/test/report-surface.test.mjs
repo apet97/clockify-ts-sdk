@@ -7,29 +7,34 @@ import test from "node:test";
 import { createClockifyEmulator } from "../emulator.mjs";
 import { MOCK_ROLE_FIXTURES } from "../mock-clockify-server.mjs";
 
-const recording = (name) => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/report-surface-" + name + ".json", import.meta.url)));
+/** Two members sent requests. The context of a recording lists the rows of the second one, so each row gets the key of its caller. */
+const recording = (name) => {
+    const document = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/report-surface-" + name + ".json", import.meta.url)));
+    const second = new Set(document.context.secondMember.rows);
+    return { ...document, rows: document.rows.map((row, index) => ({ ...row, caller: second.has(index) ? "second member" : row.role })) };
+};
 
 const detailed = recording("detailed"), edges = recording("edges"), generated = (document, operation) => document.rows.filter((row) => row.operationId === operation && row.status === 200);
 const entryRow = /^(?:world\.entry-|timer\.)(.+)$/;
 const details = new Map([detailed, edges].flatMap((document) => generated(document, "generateDetailedReport")).flatMap((row) => row.response.timeentries).filter((row) => row.earnedRate !== undefined).map((row) => [row._id, row]));
 /** Each run made the same entries with new IDs. The detailed report names their rates and people. */
 const entries = new Map([edges, detailed].flatMap((document) => document.rows).filter((row) => entryRow.test(row.case))
-    .map((row) => [entryRow.exec(row.case)[1], { role: row.role, ...details.get(row.response.id) }]));
-const roleOf = new Map([...entries.values()].filter((entry) => entry.userName).map((entry) => [entry.userName, entry.role]));
+    .map((row) => [entryRow.exec(row.case)[1], { caller: row.caller, ...details.get(row.response.id) }]));
+const callerOf = new Map([...entries.values()].filter((entry) => entry.userName).map((entry) => [entry.userName, entry.caller]));
 const persons = recording("people"), roster = persons.rows.find((row) => row.case === "roster").response;
 /** Each person's own week and working hours. The recordings name people by the order of their names, so a name is the same person in every file. */
 const schedules = new Map(persons.rows.filter((row) => row.case === "profile").map((row) => [row.response.name, row.response]));
 
 const summaries = recording("summary-weekly");
-/** The user groups that the workspace already had, with the roles of their members, in the order of a user's groups. */
+/** The user groups that the workspace already had, with the callers among their members, in the order of a user's groups. */
 const olderGroups = (() => {
     const own = summaries.rows.find((row) => row.case === "world.group-UG").response.id, groups = new Map();
-    const roleOf = new Map(summaries.rows.filter((row) => entryRow.test(row.case)).map((row) => [row.response.userId, row.role]));
+    const callers = new Map(summaries.rows.filter((row) => entryRow.test(row.case)).map((row) => [row.response.userId, row.caller]));
     for (const group of summaries.rows.find((row) => row.case === "summary.groups-USER_GROUP-USER").response.groupOne) {
         group._id.forEach((id, index) => {
             if (id === own) return;
-            if (!groups.has(id)) groups.set(id, { id, name: group.name.split(", ")[index], roles: new Set() });
-            for (const child of group.children) groups.get(id).roles.add(roleOf.get(child._id));
+            if (!groups.has(id)) groups.set(id, { id, name: group.name.split(", ")[index], callers: new Set() });
+            for (const child of group.children) groups.get(id).callers.add(callers.get(child._id));
         });
     }
     return [...groups.values()];
@@ -49,11 +54,11 @@ function worldOf(document) {
     }
     for (const row of made.filter((item) => entryRow.test(item.case) && item.response.timeInterval.end)) ids.set(entries.get(entryRow.exec(row.case)[1]).userName, row.response.userId);
     const people = roster.filter((person) => ids.has(person.name)).map(({ name, email, status, settings, roles, memberships }) => ({ id: ids.get(name), name, email, status, settings,
-        memberships: memberships.map(({ targetId, membershipType, membershipStatus }) => ({ targetId, membershipType, membershipStatus })), role: roleOf.get(name),
+        memberships: memberships.map(({ targetId, membershipType, membershipStatus }) => ({ targetId, membershipType, membershipStatus })), caller: callerOf.get(name),
         // A person outside this recording keeps the ID that he has in the roster.
         roles: roles.map((item) => ({ ...item, entities: item.entities.map((entity) => ({ ...entity, id: ids.get(entity.name) ?? entity.id })) })) }));
     // The groups that existed before the run, then the group of the run.
-    const members = (group) => people.filter((person) => group.roles.has(person.role)).map((person) => person.id);
+    const members = (group) => people.filter((person) => group.callers.has(person.caller)).map((person) => person.id);
     const groups = [...olderGroups].map((group) => ({ id: group.id, name: group.name, userIds: members(group) }));
     const values = made.find((row) => entryRow.test(row.case))?.response.customFieldValues ?? [];
     const personal = document.rows.find((row) => row.response?.timeentries?.length)?.response.timeentries[0].userCustomFields ?? [];
@@ -77,18 +82,17 @@ function worldOf(document) {
     } };
 }
 
-/** A twin that holds the records of a recording. ask() sends a recorded request as its role. */
+/** A twin that holds the records of a recording. ask() sends a recorded request as its caller. */
 function twinOf(document) {
-    const { seed, people } = worldOf(document), idOf = (role) => people.find((person) => person.role === role)?.id;
+    const { seed, people } = worldOf(document), idOf = (caller) => people.find((person) => person.caller === caller)?.id;
     // The twin gives a new shared report an ID of its own. Requests and replies are compared with the recorded one.
     const made = new Map(), swap = (value, pairs) => pairs.reduce((result, [from, to]) => result.replaceAll(from, to), value);
     let local;
     return async (row) => {
         local ??= createClockifyEmulator({ role: "owner", userId: idOf("owner"), rateLimit: false, plan: document.context.plan, workspace: { id: "000000000000000000000001" },
-            // The project manager got his role with the projects of the run, after the roster was read.
             seed: { ...seed, users: [{ id: MOCK_ROLE_FIXTURES.otherUserId, ...MOCK_ROLE_FIXTURES.otherUser, status: "DELETED" },
-                ...people.map(({ role, ...person }) => ({ ...person, roles: role === "project_manager" ? [{ role: "PROJECT_MANAGER" }] : person.roles }))] } });
-        const caller = row.role === "owner" ? local : local.asUser(idOf(row.role), { settings: local.settings }), { query, body, path } = row.request;
+                ...people.map(({ caller: _, ...person }) => person)] } });
+        const caller = row.caller === "owner" ? local : local.asUser(idOf(row.caller), { settings: local.settings }), { query, body, path } = row.request;
         const reply = await caller.fetch(swap(path, [...made].map(([own, recorded]) => [recorded, own])) + (query ? "?" + new URLSearchParams(query) : ""), { method: row.method, ...(body && { body: JSON.stringify(body) }) });
         const text = await reply.text();
         if (row.case.startsWith("shared.create") && reply.status === 200) made.set(JSON.parse(text).id, row.response.id);
@@ -121,7 +125,7 @@ const skipped = /\.world\.|\.undo\.|detailed\..*sort-(ID|NATURAL)|long-range|edg
 for (const [name, document] of [["detailed", detailed], ["summary-weekly", summaries], ["attendance-expenses-shared", recording("attendance-expenses-shared")], ["edges", edges], ["people", persons]]) {
     const ask = twinOf(document);
     for (const row of document.rows.filter((item) => (item.operationId || item.case.startsWith("shared.")) && !skipped.test(item.case))) {
-        test(name + ": " + row.case + " as " + row.role, async () => {
+        test(name + ": " + row.case + " as " + row.caller, async () => {
             const reply = await ask(row);
             assert.equal(reply.status, row.status, JSON.stringify(reply.body).slice(0, 300));
             assert.deepEqual(comparable(reply.body), comparable(row.response));
