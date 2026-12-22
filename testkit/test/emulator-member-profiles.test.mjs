@@ -129,14 +129,16 @@ test("a field value that no recording shows is not written", async () => {
         const { status, body } = await write(...request);
         assert.deepEqual([status, body.parameter], [501, parameter], JSON.stringify(request));
     }
-    // An inactive member keeps an active account (live-inactive-members.json row 0). The status stands in the membership.
+    // An inactive member keeps an active account (live-inactive-members.json row 0). The status stands in the membership. No recording has an invited one.
     const [account] = recordedPeople("INACTIVE"), away = createClockifyEmulator({ rateLimit: false });
     const person = away.state.users.find(({ id }) => id === away.fixtures.otherUserId);
     assert.equal(account.status, "ACTIVE");
-    person.memberships = [{ userId: person.id, targetId: away.workspaceId, membershipType: "WORKSPACE", membershipStatus: "INACTIVE" }];
     away.state.customFields.push({ ...definition, workspaceId: away.workspaceId });
-    const refused = await away.fetch(`/workspaces/${away.workspaceId}/users/${person.id}/custom-field/${customFieldId}/value`, { method: "PUT", body: JSON.stringify({ value: "West" }) });
-    assert.deepEqual([refused.status, (await refused.json()).parameter], [501, "path.userId"]);
+    for (const membershipStatus of ["INACTIVE", "PENDING", "DECLINED"]) {
+        person.memberships = [{ userId: person.id, targetId: away.workspaceId, membershipType: "WORKSPACE", membershipStatus }];
+        const refused = await away.fetch(`/workspaces/${away.workspaceId}/users/${person.id}/custom-field/${customFieldId}/value`, { method: "PUT", body: JSON.stringify({ value: "West" }) });
+        assert.deepEqual([refused.status, (await refused.json()).parameter], [501, "path.userId"], membershipStatus);
+    }
     assert.deepEqual(local.state.memberProfiles, []);
     assert.equal((await write(site, { value: "North" })).status, 201);
     assert.deepEqual(await write(text, { value: "West" }).then(({ status, body }) => [status, body.parameter]), [501, "seed.memberProfiles"]);
