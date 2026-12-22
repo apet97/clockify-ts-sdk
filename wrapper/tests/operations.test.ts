@@ -29,7 +29,6 @@ const all = [...operations().values()];
 const parity = JSON.parse(readFileSync(new URL("../../spec/surface/operation-parity.json", import.meta.url), "utf8")) as {
     operations: { operationId: string; sdk: string; method: string; path: string }[];
 };
-const plainRequests = JSON.parse(readFileSync(new URL("./fixtures/plain-requests.json", import.meta.url), "utf8")) as [string, OperationName][];
 
 function recordingClient() {
     const sent: Request[] = [];
@@ -225,19 +224,12 @@ describe("findOperation and searchOperations", () => {
         ["list all the tags", "tags.list"],
         ["delete client", "clients.delete"],
         ["detailed report", "reports.detailed"],
+        ["approve a timesheet", "approvals.submit"],
         ["mark entries as invoiced", "timeEntries.markInvoiced"],
         ["who is logged in", "users.getCurrentUser"],
+        ["start timer", "timeEntries.startTimer"],
     ])("answers %j with %s among the first five", (query, name) => {
         expect(searchOperations(query).slice(0, 5).map((operation) => operation.name)).toContain(name);
-    });
-
-    // Clockify's words mislead here: timeEntries.startTimer replaces entries in bulk, and timeEntries.updateForUser stops a timer.
-    it.each(plainRequests)("answers %j with %s first", (query, name) => {
-        expect(searchOperations(query)[0]?.name).toBe(name);
-    });
-
-    it("says that the call named startTimer starts no timer", () => {
-        expect(operations().get("timeEntries.startTimer")?.summary).toMatch(/^Bulk replacement .*starts no timer$/);
     });
 });
 

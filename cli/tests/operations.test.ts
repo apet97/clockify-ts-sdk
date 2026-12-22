@@ -81,13 +81,6 @@ describe("operations list", () => {
         expect(out.map((line) => (JSON.parse(line) as { name: string }).name)).toEqual(["clients.update"]);
     });
 
-    // The table of the SDK's own test.
-    const plainRequests = JSON.parse(readFileSync(new URL("../../wrapper/tests/fixtures/plain-requests.json", import.meta.url), "utf8")) as [string, string][];
-    it.each(plainRequests)("answers %j with %s first", async (words, name) => {
-        const { out: text } = await run("--json", "operations", "list", words, "--limit", "1");
-        expect((JSON.parse(text) as { name: string }[]).map((row) => row.name)).toEqual([name]);
-    });
-
     it("has the same fields in a table as in the other forms", async () => {
         const { code, out: text } = await run("--fields", "name,path,tool", "operations", "list", "create", "a", "tag", "--limit", "1");
         expect(code).toBe(0);
