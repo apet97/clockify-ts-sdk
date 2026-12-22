@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { accepted, classify, compareReplies, effectFinder, groupOf, groupsOf, improved, keptBy, main, problems, recordings, replayRecordings, skipped, textsInOneState } from "./live-agreement.mjs";
+import { accepted, classify, compareReplies, effectFinder, groupOf, groupsOf, improved, keptBy, main, problems, recordings, replayRecordings, summary, skipped, textsInOneState } from "./live-agreement.mjs";
 import { splitOf } from "./split.mjs";
 
 const id = number => String(number).padStart(24, "0");
@@ -290,6 +290,8 @@ test("a 501 in place of a wrong answer is no loss, and a wrong answer in place o
     const replay = more => ({ counts: { "write-errors-a.json": count(8, [3, 4], more) }, rows: [3, 4].map(index => wrong(index, { recording: "write-errors-a.json" })) });
     const [both, one] = [{ different: 2, unanswered: 0 }, { different: 1, unanswered: 1 }];
     assert.deepEqual(problems(old(both), replay(one)), []);
+    assert.match(summary(old(both), replay(one)), /\n1 more rows than spec\/evidence\/live-agreement\.json says get a 501\./, "The output counts them.");
+    assert.doesNotMatch(summary(old(one), replay(one)), /more rows than/);
     assert.deepEqual(improved(old(both), replay(one)).recordings["write-errors-a.json"], count(8, [3, 4], one), "--write takes the 501 over.");
     assert.match(problems(old(one), replay(both)).join(), /write-errors-a\.json got worse: equal 8, unanswered 0 \(was 1\), different 2 \(was 1\)/);
     assert.deepEqual(improved(old(one), replay(both)).recordings["write-errors-a.json"], count(8, [3, 4], one), "--write keeps the better counts.");

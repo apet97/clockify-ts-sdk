@@ -442,13 +442,15 @@ function totals(title, { counts, rows }, pick) {
         total("unanswered") + " with a 501, " + total("notScored") + " not scored (" + rules.join("; ") + ").";
 }
 
-function summary(state, { counts, rows }) {
+export function summary(state, { counts, rows }) {
     const wrong = rows.filter(({ recording, differences }) => isLive(recording) && differences), older = Object.keys(counts).filter(name => !isLive(name) && counts[name].wrong.length);
     const better = Object.entries(counts).filter(([name, now]) => state.recordings[name] && worseCounts(state.recordings[name], now).length).length;
+    const unknown = Object.entries(counts).reduce((sum, [name, now]) => sum + Math.max(0, now.unanswered - (state.recordings[name] ?? now).unanswered), 0);
     return totals("live", { counts, rows }, isLive) + "\n" +
         "Of the wrong rows, " + wrong.filter(({ follows }) => follows !== undefined).length + " follow a write that the twin did not take as Clockify did, and " + wrong.filter(({ heldOut }) => heldOut).length + " are in held-out recordings.\n" +
         totals("older", { counts, rows }, name => !isLive(name)) + "\n" +
         unexplainedIn(state, counts).length + " older recordings have differences that nobody has explained yet. " + older.filter(name => splitOf(name) === "held-out").length + " more are held out, so nobody reads them." +
+        (unknown ? "\n" + unknown + " more rows than " + stateFile + " says get a 501." : "") +
         (better ? "\n" + better + " recordings are better than " + stateFile + " says. Run: " + command + "--write" : "");
 }
 
