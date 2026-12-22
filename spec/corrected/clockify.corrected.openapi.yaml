@@ -16565,7 +16565,7 @@ components:
         negativeBalance:
           $ref: "#/components/schemas/NegativeBalanceRequest"
         timeUnit:
-          description: "Time unit of the policy. Clockify refuses a create without it with 400 code 501: \"You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]\"."
+          description: "Time unit of the policy. Clockify requires it and has no default: it refuses a create without it with 400 code 501, \"You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]\". An update does not change it."
           enum:
             - DAYS
             - HOURS
@@ -16577,6 +16577,7 @@ components:
       required:
         - approve
         - name
+        - timeUnit
       type: object
     CreateTimeOffRequest:
       example:
@@ -18452,6 +18453,7 @@ components:
       properties:
         amount:
           description: Group amount.
+          nullable: true
           type: number
         children:
           description: Nested child groups.
