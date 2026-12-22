@@ -1,7 +1,7 @@
 // The entries of a report: which ones a request selects, and what each one counts and costs. Every rule was measured
 // with known entries in spec/evidence/recordings/report-surface-*.json (row.case names the request) unless a comment
 // names another file. A request or a seed record outside them gets a reason instead of an answer.
-import { administers, holdsRole } from "./emulator-controls.mjs";
+import { administers, holdsRole, managesProject } from "./emulator-controls.mjs";
 import { invoicing } from "./emulator-money.mjs";
 import { approvalOf, inApprovalState } from "./emulator-report-approvals.mjs";
 import { plain, refused, text } from "./emulator-values.mjs";
@@ -124,8 +124,7 @@ function seesEntry(entry, project, { role, userId, state, workspace, scope }) {
     if ((settings.onlyAdminsSeePublicProjectsEntries === false || (manager && scope?.managerEntryVisibility === "public")) &&
         project?.public === true) return true;
     if (!manager || !project) return false;
-    const binding = state.users.find((user) => user.id === userId)?.roles?.find((item) => item?.role === "PROJECT_MANAGER");
-    return Array.isArray(binding?.entities) && binding.entities.some((item) => item?.id === project.id);
+    return managesProject({ role, users: state.users, userId }, project.id) === true;
 }
 
 /** The workspace's currency codes, the default one first. */
@@ -206,7 +205,7 @@ export function reportRows(body, request, ctx, rates = request.hidden ? [] : bot
         if (end === null) continue;
         if (!Number.isSafeInteger(elapsed) || elapsed < 0 || start % 1000) return unrecorded(id + " needs whole-second start and end instants.");
         if (entry.isLocked === true) return unrecorded(id + " is locked; no recording shows its row.");
-        const approval = approvalOf(entry, start, ctx, "TIMESHEET");
+        const approval = approvalOf(entry, ctx);
         if (typeof approval === "string") return approval;
         if (!inApprovalState(body.approvalState, approval)) continue;
         const user = state.users.find((item) => item.id === entry.userId);

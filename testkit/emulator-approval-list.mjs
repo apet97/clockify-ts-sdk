@@ -1,12 +1,15 @@
 // The list of approval requests: who reads it, its filters, its order and what an item shows.
-// Measured in live-approval-requests.json, live-approval-weeks.json and addon-tokens-approvals.json (spec/evidence/recordings/).
+// Measured in live-approval-requests.json, live-approval-weeks.json, live-approval-details.json, live-approval-types.json,
+// live-approved-form.json and addon-tokens-approvals.json (spec/evidence/recordings/).
+import { isDeepStrictEqual } from "node:util";
+import { heldRecords } from "./emulator-approval-records.mjs";
 import { administers } from "./emulator-controls.mjs";
 import { expenseRow } from "./emulator-expenses.mjs";
 import { denied, manages, onlyQuery, outOfSet, refusal, success, workspaceMember } from "./emulator-people-rules.mjs";
 import { explained, find, outside } from "./emulator-values.mjs";
 import { formatDuration, zonedWallClock } from "./entry-shapes.mjs";
 
-const live = "live-approval-requests.json#/rows/";
+const live = "live-approval-requests.json#/rows/", details = "live-approval-details.json#/rows/";
 export const requestTypes = ["TIMESHEET_AND_EXPENSE", "TIMESHEET", "EXPENSE"];
 const states = ["PENDING", "APPROVED", "WITHDRAWN_APPROVAL"], orders = ["ASCENDING", "DESCENDING"];
 // Rows 42 and 43: two requests that changed in one second keep the order of their IDs.
@@ -24,13 +27,17 @@ export function requestView(row, { state }) {
         status: { currentApprovalLevel: 1, ...row.status } };
 }
 
-/** Clockify's refusals of the values in the query. The third column is the row that shows each one. */
-const wrongValues = ({ status, types, "sort-column": column, "page-size": size }) => Object.entries({
+/** The types that the list is asked for: one, or several with commas or as repeated keys (live-approval-types.json rows 22 to 30). An empty value is like none. */
+const typesOf = ({ types = "" }) => types === "" ? [] : [types].flat().flatMap(value => value.split(","));
+
+/** Clockify's refusals of the values in the query. The last argument is the row that shows each one. */
+const wrongValues = ({ status, types, "sort-column": column, "sort-order": order, "page-size": size }) => Object.entries({
     status: status !== undefined && !states.includes(status) && outOfSet("status", states, { none: true }, live + 29),
-    types: types !== undefined && !requestTypes.includes(types) && refusal(400, 3000, "Method parameter 'types': Failed to convert value of type " +
+    types: typesOf({ types }).some(type => !requestTypes.includes(type)) && refusal(400, 3000, "Method parameter 'types': Failed to convert value of type " +
         "'java.lang.String' to required type 'java.util.Set'; Failed to convert from type [java.lang.String] to type " +
-        "[@org.springframework.web.bind.annotation.RequestParam @AuthorizationParam ApprovalRequestType] for value [" + types + "]", live + 34),
+        "[@org.springframework.web.bind.annotation.RequestParam @AuthorizationParam ApprovalRequestType] for value [" + types + "]", details + 33),
     "sort-column": column !== undefined && !Object.hasOwn(columns, column) && outOfSet("sort-column", Object.keys(columns), { none: true }, live + 35),
+    "sort-order": order !== undefined && !orders.includes(order) && outOfSet("sort-order", orders, { none: true }, details + 30),
     "page-size": size === "0" && refusal(400, 501, "Page size must be a positive value", live + 27),
 }).filter(([, wrong]) => wrong);
 
@@ -40,21 +47,20 @@ const listed = { owner: live + 14, admin: live + 16, team_manager: "reads-role-t
 
 /** The answer to the query of a list: a success, whose items approvalList gives, or Clockify's refusal. */
 export function listAnswer({ query = {} }, ctx) {
-    // The role comes first: a member gets the same refusal for an unknown status and for a page (addon-tokens-approvals.json rows 110 to 117).
-    if (!approver(ctx)) return denied;
+    // The type is read before the role is checked (live-approval-details.json rows 33 to 35), and the other values after it: a member gets the same
+    // refusal for an unknown status and for a page (addon-tokens-approvals.json rows 110 to 117).
+    const wrong = wrongValues(query), [[parameter, refused] = []] = wrong;
+    if (!approver(ctx) && parameter !== "types") return denied;
     // settingRefusal gives the refusal of a workspace without approval. That it also comes before the values is inferred.
     if (ctx.workspace.workspaceSettings?.timeApprovalEnabled === false) return;
     // `start` and `end` are no parameters of this list, and Clockify ignores them (addon-tokens-approvals.json rows 9, 10, 24 and 25).
-    if (!onlyQuery(query, "status", "types", "sort-column", "sort-order", "page", "page-size", "start", "end")) return;
-    const unclear = ["status", "types", "sort-column"].find(key => Array.isArray(query[key]) || query[key] === "" || query[key]?.includes(","));
+    // Of all keys, only the types are recorded more than once.
+    const { types, ...once } = query;
+    if (!onlyQuery(once, "status", "sort-column", "sort-order", "page", "page-size", "start", "end")) return;
+    const unclear = ["status", "sort-column", "sort-order"].find(key => query[key] === "" || query[key]?.includes(","));
     if (unclear) return outside("This parameter is recorded only with one value.", "query." + unclear);
-    const wrong = wrongValues(query), { "sort-column": column, "sort-order": order } = query;
-    if (wrong.length > 1) return outside("No recording sends more than one wrong value.", "query." + wrong[0][0]);
-    if (wrong.length) return wrong[0][1];
-    if (order === undefined ? column !== undefined : !orders.includes(order)) {
-        return outside("The list is recorded with a column only when sort-order is ASCENDING or DESCENDING.", "query.sort-order", orders);
-    }
-    if (order !== undefined && column === undefined) return outside("An order is recorded only with a column.", "query.sort-column", Object.keys(columns));
+    if (wrong.length > 1 || (parameter === "types" && typesOf(query).length > 1)) return outside("No recording sends a wrong value beside another one.", "query." + parameter);
+    if (refused) return refused;
     return success(200, listed[ctx.role]);
 }
 
@@ -66,16 +72,19 @@ function sees(row, ctx) {
 }
 
 /** The requests that the caller sees, before the pages. Without a status they are the pending ones, and the latest week comes first. */
-function listedRows({ status = "PENDING", types, "sort-column": column = "START", "sort-order": order = "DESCENDING" }, ctx) {
-    const rows = [];
+function listedRows(query, ctx) {
+    const { status = "PENDING", "sort-column": column = "START", "sort-order": order = "DESCENDING" } = query, rows = [], types = typesOf(query);
     for (const row of ctx.state.approvals) {
         const { type } = requestView(row, ctx);
-        // Row 105: without `types` the list has no request for expenses alone.
-        if (row.status?.state !== status || (types === undefined ? type === "EXPENSE" : type !== types)) continue;
+        // Without `types` the list has no request for expenses alone, also when it is the only pending one (live-approval-details.json rows 23 and 85).
+        if (row.status?.state !== status || !(types.length ? types : ["TIMESHEET", "TIMESHEET_AND_EXPENSE"]).includes(type)) continue;
         const seen = sees(row, ctx);
         if (seen === undefined) return;
         if (seen) rows.push(row);
     }
+    // One of the two alone is recorded for a list of one request (live-approval-details.json rows 28 and 29).
+    const missing = ["sort-column", "sort-order"].filter(key => query[key] === undefined);
+    if (rows.length > 1 && missing.length === 1) return outside("The order of several requests is recorded only with both sort-column and sort-order, or with neither.", "query." + missing[0]);
     const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0, by = columns[column], sign = order === "ASCENDING" ? 1 : -1;
     return rows.sort((a, b) => sign * compare(by(a), by(b)) || compare(a.id, b.id));
 }
@@ -87,12 +96,12 @@ const duration = entries => formatDuration(sum(entries.map(seconds)));
 
 /** An entry as the item of a request shows it, or undefined for one that no recording shows. */
 function entryView(entry, row, ctx) {
-    const { state, workspace } = ctx, { timeInterval: { start, end }, customFieldValues = [], tagIds, billable = false } = entry;
+    const { state, workspace } = ctx, { timeInterval: { start, end }, customFieldValues = [], tagIds, billable = false, type = "REGULAR" } = entry;
     const project = find(state.projects, entry.projectId), task = entry.taskId ? find(state.tasks, entry.taskId) : null;
     const tags = (tagIds ?? []).map(id => find(state.tags, id));
-    if (!end || (entry.type ?? "REGULAR") !== "REGULAR" || !project || task === undefined || tags.includes(undefined)) {
-        return outside("An approval request is recorded only with regular entries that have ended and have a project. The seed needs the project, " +
-            "the task and the tags of each entry.", "seed.entries");
+    if (!end || !["REGULAR", "BREAK"].includes(type) || !project || task === undefined || tags.includes(undefined)) {
+        return outside("An approval request is recorded only with regular entries and breaks that have ended and have a project. The seed needs the " +
+            "project, the task and the tags of each entry.", "seed.entries");
     }
     if (!entry.hourlyRate && [workspace, project, task, ...workspaceMember(entry.userId, ctx)].some(level => level?.hourlyRate?.amount || level?.costRate?.amount)) {
         return outside("This entry does not say its rates, and its workspace, person, project or task has one.", "seed.entries");
@@ -101,45 +110,53 @@ function entryView(entry, row, ctx) {
     if (rates.some(rate => rate?.currency && rate.currency !== home)) {
         return outside("An approval request is recorded only with rates in the default currency of the workspace.", "seed.entries");
     }
-    // The recorded values are empty ones and one that may be the default of the workspace (reads-role-admin-nulls.json row 7).
-    const known = ({ customFieldId, value = null }) => value === null || find(state.customFields, customFieldId)?.workspaceDefaultValue === value;
-    if (!customFieldValues.every(known)) return outside("No recording shows the sourceType of a custom field value that somebody set.", "seed.entries");
-    // Clockify links an entry to the request and gives its rates a currency once the request is decided (live-approval-again.json row 1).
-    const decided = row.status.state !== "PENDING", [earning, cost] = rates.map(rate => ({ amount: rate?.amount ?? 0, ...(decided && { currency: home }) }));
-    const hourlyRate = { ...earning, amount: billable ? earning.amount : 0 }, amount = earned(entry, hourlyRate);
-    // live-approval-weeks.json row 93: 4.17 shows as 4.
-    if (amount % 1 >= 0.5) return outside("No recording shows whether Clockify rounds the amount of an entry in an approval request up or cuts it.", "seed.entries");
+    const field = ({ customFieldId }) => find(state.customFields, customFieldId);
+    if (customFieldValues.some(item => field(item)?.projectDefaultValues?.some(({ projectId }) => projectId === project.id))) {
+        return outside("No recording shows the sourceType of a custom field that has a default value in the project.", "seed.customFields");
+    }
+    // An own value of the entry is from the TIMEENTRY (live-approval-details.json row 19). An empty one is from the WORKSPACE, and so is the one of
+    // reads-role-admin-nulls.json row 7, which may be the default of the workspace.
+    const inherited = item => (item.value ?? null) === null || isDeepStrictEqual(field(item)?.workspaceDefaultValue, item.value);
+    // Clockify links an entry to the request once it is decided. The rates name their currency then, but not when both are 0 (live-approved-form.json row 4).
+    const decided = row.status.state !== "PENDING", amounts = [billable ? entry.hourlyRate?.amount ?? 0 : 0, entry.costRate?.amount ?? 0];
+    const [hourlyRate, costRate] = amounts.map(amount => ({ amount, ...(decided && amounts.some(Boolean) && { currency: home }) })), amount = earned(entry, hourlyRate);
+    // live-approval-details.json row 19: 2666.67 shows as 2667, and 1333.33 as 1333.
+    if (amount % 1 === 0.5) return outside("No recording shows how an approval request rounds the amount of an entry that is exactly between two whole ones.", "seed.entries");
     // Clockify keeps the zone of an entry with the entry: the one of the person who made it.
     const timeZone = entry.timeInterval.timeZone ?? row.owner?.timeZone ?? "UTC", [zonedStart, zonedEnd] = [start, end].map(time => zonedWallClock(time, timeZone));
     const offset = (local, time) => (Date.parse(local + "Z") - Date.parse(time)) / 1000;
-    return { id: entry.id, description: entry.description ?? "", billable, type: "REGULAR", isLocked: entry.isLocked === true, approvalRequestId: decided ? row.id : null,
+    return { id: entry.id, description: entry.description ?? "", billable, type, isLocked: entry.isLocked === true, approvalRequestId: decided ? row.id : null,
         tags: tags.map(({ id, name, workspaceId = ctx.workspaceId, archived = false }) => ({ id, name, workspaceId, archived })), task: task && { id: task.id, name: task.name },
         project: { id: project.id, name: project.name, color: project.color, clientId: project.clientId ?? "", clientName: find(state.clients, project.clientId)?.name ?? "" },
         timeInterval: { start, end, duration: duration([entry]), timeZone, offsetStart: offset(zonedStart, start), offsetEnd: offset(zonedEnd, end), zonedStart, zonedEnd },
-        customFieldValues: customFieldValues.map(({ customFieldId, value = null }) => ({ customFieldId, timeEntryId: entry.id, value, sourceType: "WORKSPACE" })),
-        hourlyRate, costRate: cost, amount: Math.floor(amount) };
+        customFieldValues: customFieldValues.map(item => ({ customFieldId: item.customFieldId, timeEntryId: entry.id, value: item.value ?? null,
+            sourceType: inherited(item) ? "WORKSPACE" : "TIMEENTRY" })),
+        hourlyRate, costRate, amount: Math.round(amount) };
 }
 
-/** An expense as the item of a request shows it (row 14), or undefined for one that no recording shows. */
+/**
+ * An expense as the item of a pending request (live-approval-details.json row 25) or an approved one (live-approved-form.json row 4) shows it, or
+ * undefined for one that no recording shows.
+ */
 function expenseView(expense, row, { state, workspace }) {
-    const currency = workspace.currencies?.find(item => item.isDefault)?.code, { fileId, category, ...shown } = expenseRow(expense, state);
-    if (row.status.state !== "PENDING") return outside("No recording shows the expense of a request that is not pending.", "seed.expenses");
-    if (fileId || !category || category.hasUnitPrice || !currency) {
-        return outside("An approval request is recorded only with an expense that has a category without a unit price and no receipt.", "seed.expenses");
-    }
-    return { ...shown, category, fileId, fileUrl: "", currency, approvalRequestId: null, approvalStatus: "UNSUBMITTED", detailedApprovalStatus: null, currentApprovalLevel: null };
+    const currency = workspace.currencies?.find(item => item.isDefault)?.code, shown = expenseRow(expense, state), approved = row.status.state === "APPROVED";
+    if (!approved && row.status.state !== "PENDING") return outside("No recording shows the expense of a request whose approval was withdrawn.", "seed.expenses");
+    if (!shown.category || !currency) return outside("An approval request is recorded only with an expense that has a category, in a workspace with a default currency.", "seed.expenses");
+    return { ...shown, fileUrl: shown.fileId ?? "", currency: approved ? null : currency, approvalRequestId: approved ? row.id : null,
+        approvalStatus: approved ? "APPROVED" : "UNSUBMITTED", detailedApprovalStatus: null, currentApprovalLevel: null };
 }
 
-/** The entries and the expenses that the request covers now, as its item shows them, or undefined for one that no recording shows. */
+/**
+ * The entries and the expenses that the request holds, as its item shows them, or undefined for one that no recording shows. The latest comes first, and
+ * records of one time stand by their IDs (live-approval-order.json row 28, reads-role-admin-nulls.json row 7). A record that a resubmission added stands
+ * after them (live-approval-details.json row 46).
+ */
 function covered(row, ctx) {
-    const { state } = ctx, { type, owner, dateRange } = requestView(row, ctx), [from, to] = [dateRange?.start, dateRange?.end].map(Date.parse);
-    if (type === "EXPENSE") return outside("No recording lists a request for expenses alone.", "seed.approvals");
-    const covers = (userId, time) => userId === owner?.userId && Date.parse(time) >= from && Date.parse(time) <= to;
-    const entries = state.entries.filter(({ userId, timeInterval }) => covers(userId, timeInterval?.start))
-        .sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
-    // Rows 8, 87 and 105: a request for time alone does not show the expense of its week.
-    const expenses = type === "TIMESHEET" ? [] : state.expenses.filter(({ userId, date }) => covers(userId, date));
-    if (expenses.length > 1) return outside("No recording shows the order of more than one expense in a request.", "seed.expenses");
+    const held = heldRecords(row, ctx.state), time = ({ timeInterval, date }) => Date.parse(timeInterval?.start ?? date);
+    if ([held.entries, held.expenses].some(([, ...later]) => later.flat().length > 1)) {
+        return outside("No recording shows the order of several records that resubmissions added to a request.", "seed.approvals");
+    }
+    const [entries, expenses] = [held.entries, held.expenses].map(groups => groups.flatMap(group => group.sort((a, b) => time(b) - time(a) || (a.id < b.id ? -1 : 1))));
     const shown = { entries: entries.map(entry => entryView(entry, row, ctx)), expenses: expenses.map(expense => expenseView(expense, row, ctx)) };
     return shown.entries.includes(undefined) || shown.expenses.includes(undefined) ? undefined : shown;
 }
@@ -151,10 +168,7 @@ export function keepCovered(row, ctx) {
     if (!copies.has(row)) copies.set(row, explained(() => covered(row, ctx)));
 }
 
-/**
- * One item: the request, what it covers and the sums. Clockify counts the sums before it rounds (live-approval-weeks.json row 93). A pending
- * request shows what is in its week now.
- */
+/** One item: the request, what it holds and the sums. Clockify counts the sums before it rounds (live-approval-weeks.json row 93). */
 function approvalItem(row, ctx) {
     const pending = row.status.state === "PENDING", [contents, why] = !pending && copies.get(row) || explained(() => covered(row, ctx)), none = "PT0S";
     if (!contents) return outside(why.reason, why.parameter);
@@ -166,8 +180,9 @@ function approvalItem(row, ctx) {
         return outside("No recording shows whether a team manager sees the rates of an approval request when only administrators see rates.",
             "settings.onlyAdminsSeeBillableRates");
     }
-    return { approvalRequest: requestView(row, ctx), entries, trackedTime: tracked, pendingTime: pending ? tracked : none, approvedTime: pending ? none : tracked, breakTime: none,
-        billableTime: duration(entries.filter(({ billable }) => billable)), billableAmount: sum(entries.map(entry => earned(entry, entry.hourlyRate))),
+    return { approvalRequest: requestView(row, ctx), entries, trackedTime: tracked, pendingTime: pending ? tracked : none, approvedTime: pending ? none : tracked,
+        billableTime: duration(entries.filter(({ billable }) => billable)), breakTime: duration(entries.filter(({ type }) => type === "BREAK")),
+        billableAmount: sum(entries.map(entry => earned(entry, entry.hourlyRate))),
         costAmount: sum(entries.map(entry => earned(entry, entry.costRate))), expenses, expenseTotal: sum(expenses.map(({ total }) => total)) };
 }
 

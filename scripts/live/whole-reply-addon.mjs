@@ -116,10 +116,44 @@ async function weekStarts({ call, users }) {
     await call("owner", "profile.never", "GET", "/member-profile/" + UNKNOWN, { credential: INSTALLATION });
 }
 
+/**
+ * Private projects, read and used by people who are not in them. The memberships of each project stand before and after the
+ * requests, so the file shows who is outside and that no request changed it.
+ */
+async function outsideProjects({ call, make, claim, name, users }) {
+    const day = { value: Date.parse("2016-09-05T08:00:00Z") }, claimed = async (kind, answer) => { const { data } = await answer; if (data?.id) claim(kind, data.id, data.name ?? data.description); };
+    const secret = async (role, label, people = []) => {
+        const project = await make("project", role, "project." + label, { name: name(label), isPublic: false, billable: true }), task = await make("task", role, "task." + label, { name: name(label + "-task") }, { tail: "/projects/" + project.id + "/tasks" });
+        if (people.length) await call(role, "people." + label, "POST", "/projects/" + project.id + "/memberships", { body: { userIds: people, remove: false } });
+        return { label, role, at: "/projects/" + project.id, project, task };
+    };
+    const alone = await secret("owner", "of-owner"), shared = await secret("owner", "of-owner-with-member", [users.member]), theirs = await secret("admin", "of-admin");
+    const outside = [[alone, [["admin", KEY], ["admin", USER], ["team_manager", KEY], ["member", KEY]]], [shared, [["admin", KEY], ["admin", USER], ["team_manager", KEY]]], [theirs, [["owner", KEY], ["owner", INSTALLATION], ["owner", USER]]]];
+    for (const [{ label, role: maker, at, project, task }, askers] of outside) {
+        await call(maker, label + ".before", "GET", at);
+        for (const [role, credential] of askers) {
+            const ask = (what, method, tail, options) => call(role, label + "." + what, method, tail, { ...options, credential });
+            await ask("project", "GET", at);
+            await ask("project.hydrated", "GET", at, { query: { hydrated: "true" } });
+            await ask("tasks", "GET", at + "/tasks", { query: { "is-active": "true", page: "1", "page-size": "200" } });
+            await ask("task", "GET", at + "/tasks/" + task.id);
+            await ask("projects", "GET", "/projects", { query: { archived: "false", "page-size": "200" } });
+            await ask("projects.by-name", "GET", "/projects", { query: { archived: "false", name: project.name } });
+            const work = () => ({ ...span(iso(day.value += HOURS * 2_000), HOURS), projectId: project.id, taskId: task.id, description: name("work") });
+            await claimed("entry", ask("entry.for-member", "POST", "/user/" + users.member + "/time-entries", { body: work() }));
+            await claimed("entry", ask("entry.own", "POST", "/time-entries", { body: work() }));
+            await claimed("task", ask("task.create", "POST", at + "/tasks", { body: { name: name("task-" + role + "-" + credential.replaceAll(" ", "-")) } }));
+            await ask("task.update", "PUT", at + "/tasks/" + task.id, { body: { name: task.name } });
+        }
+        await call(maker, label + ".after", "GET", at);
+    }
+}
+
 export const topics = {
     "addon-approvals": { addon, run: approvals, description: "Approval requests of a member, asked and decided with the installation token of an add-on, with a user token of each role and with the API key of each role. " +
         "The change to APPROVED is left out: an approved request that is withdrawn stays in the list of withdrawn approvals for good, so a run could not remove it. An API key's change to APPROVED is recorded elsewhere. " +
         "The state WITHDRAWN_APPROVAL is left out for the same reason since the first run, in which the owner's API key set it on a pending request and Clockify answered 200." },
     "addon-week-starts": { addon, run: weekStarts, description: "The first day of a person's week, read with the installation token of an add-on, with a user token of each role and with the API key of each role: in the member profile, in the two lists of people and in the caller's own user. The lists are cut down to the four people, their week start and their time zone." },
+    "outside-projects": { addon, run: outsideProjects, description: "Private projects, read and used by people who are not in them, with an API key and with a user token: the project, its tasks, the lists, entries on it and tasks in it. The first and the last row of each project show its members." },
     "addon-expenses": { addon, run: expenses, description: "An expense of a member before and after its deletion, read with the installation token of an add-on, with a user token and with the API key." },
 };

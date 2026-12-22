@@ -90,6 +90,17 @@ test("a project update that names an archived client is refused, and its hourly 
     assert.deepEqual([data.hourlyRate.amount, data.billable, data.clientId], [4512, true, ""]);
 });
 
+test("a project update past the request budget stores no hourly rate", async () => {
+    // Clockify gives its quota refusal before it applies a write, so a caller may send that write again.
+    const local = twin({ rateLimit: { limit: 1, windowMs: 1000 },
+        seed: { clients: [{ id: id(48), name: "client", archived: true }], projects: [project(99, "one")] } });
+    const path = "/projects/" + id(99), rate = async () => (await send(local, "GET", path)).data.hourlyRate.amount;
+    assert.equal(await rate(), 0);
+    assert.equal((await send(local, "PUT", path, { archived: false, billable: false, clientId: id(48), hourlyRate: { amount: 4512 } })).status, 429);
+    local.advance(1001);
+    assert.equal(await rate(), 0);
+});
+
 test("the strict prediction refuses a closed client and a taken name as the twin does", async () => {
     const seed = { clients: [{ id: id(48), name: "closed", archived: true }, { id: id(80), name: "Acme", archived: false }],
         projects: [project(24, "open"), project(25, "second"), project(26, "joined", { clientId: id(80) })],
@@ -902,6 +913,21 @@ test("the recorded refusals of project and task writes are repeated for each rol
         }
     }
     assert.equal(compared, 128);
+});
+
+test("a read of the tasks of a missing project gives an answer that Clockify gave", async () => {
+    // Clockify changes its answer from one request to the next, also for a deleted project and for an ID that is no ID.
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-absent-projects.json", import.meta.url), "utf8"));
+    const local = twin(), [create, remove, ...reads] = rows, { data: gone } = await send(local, "POST", "/projects", create.request.body);
+    await send(local, "PUT", "/projects/" + gone.id, { archived: true });
+    assert.equal((await send(local, "DELETE", "/projects/" + gone.id)).status, remove.status);
+    const short = ({ status, code, message }) => [status, code, message].join(" "), cases = Map.groupBy(reads, row => row.case);
+    assert.equal(cases.size, 8);
+    for (const [name, repeats] of cases) {
+        const path = repeats[0].request.path.replace(/^.*?(?=\/projects)/, "").replace(create.response.id, gone.id);
+        const { status, data } = await send(local, "GET", path), recorded = repeats.map(row => short({ status: row.status, ...row.response }));
+        assert.ok(recorded.includes(short({ status, ...data })), `${name}: ${short({ status, ...data })} is none of ${[...new Set(recorded)].join(", ")}`);
+    }
 });
 
 test("a request in a form that no recording has answers 501 and stores nothing", async () => {

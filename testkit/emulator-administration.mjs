@@ -1,10 +1,12 @@
 // The recorded rules of the user, workspace, webhook, scheduling and entity change operations.
 // Clockify checks a request in one order, whatever the operation: first its fields (the same answer for every role),
 // then the role of the caller, then the records that the request names, then the change. Each rule below follows that order.
-import { administers, holdsRole } from "./emulator-controls.mjs";
+import { listedAccounts } from "./emulator-admission.mjs";
+import { administers, managesProject } from "./emulator-controls.mjs";
 import { EMPTY_BODY_REFUSALS } from "./emulator-write-refusals.mjs";
 import { workspaceMember } from "./emulator-people-rules.mjs";
 import { find, instant, nameTaken, outside, plain, text, unseen } from "./emulator-values.mjs";
+import { listedHookTypes } from "./emulator-webhooks.mjs";
 
 const recordings = "spec/evidence/recordings/";
 const refusal = (status, message, code = 501) => ({ status, code, message });
@@ -21,6 +23,7 @@ const namedSet = action => new Set(EMPTY_BODY_REFUSALS[action].message.match(/fo
 const events = namedSet("webhooks.update");
 const roles = namedSet("users.giveRole");
 const statuses = namedSet("workspaces.updateUserStatus");
+const hookTypes = ["USER_CREATED", "SYSTEM", "ADDON"];
 const triggers = ["PROJECT_ID", "USER_ID", "TAG_ID", "TASK_ID", "WORKSPACE_ID", "ASSIGNMENT_ID", "EXPENSE_ID"];
 const fromSet = (field, values) => `You entered invalid value for field: [${field}]. This field can't be empty and can't be null. ` +
     `Make sure that every value representing: [${field}] must be from the following set: ${[...values].join(", ")}.`;
@@ -32,9 +35,8 @@ const memberStates = ["PENDING", "ACTIVE", "DECLINED", "INACTIVE", "ALL"];
 const memberState = value => text(value) && !memberStates.includes(value) ?
     invalid(fromSet("status", memberStates).replace("can't be empty and can't be null", "can be empty and can be null")) : undefined;
 
-const accountStates = ["ACTIVE", "PENDING_EMAIL_VERIFICATION", "NOT_REGISTERED", "LIMITED"];
-const accountState = values => Array.isArray(values) && values.some(value => !accountStates.includes(value)) ?
-    invalid(fromSet("accountStatuses", accountStates).replace("can't be empty", "can be empty")) : undefined;
+const accountState = (field, values) => Array.isArray(values) && values.some(value => !listedAccounts.includes(value)) ?
+    invalid(fromSet(field, listedAccounts).replace("can't be empty", "can be empty")) : undefined;
 
 /**
  * A check of the optional fields of a body against the forms that the recordings show: { field: [test, words for it] }.
@@ -51,18 +53,11 @@ const peopleRoles = ["WORKSPACE_ADMIN", "OWNER", "TEAM_MANAGER", "PROJECT_MANAGE
 const peopleForms = recordedForms({
     name: [text, "text"], email: [text, "text"], includeRoles: [flag, "true or false"],
     roles: [listOf(peopleRoles), "a list of " + peopleRoles.join(", ")],
-    accountStatuses: [listOf(accountStates), "a list of " + accountStates.join(", ")],
+    accountStatuses: [listOf(listedAccounts), "a list of " + listedAccounts.join(", ")],
 });
 
 /** The person's binding of one role, as the roster holds it. */
 const roleBinding = (user, role) => user.roles?.find(row => row?.role === role);
-
-/** Whether the caller manages a project. Undefined when the roster does not say which projects it manages. */
-export function managesProjects({ role, seed, userId }) {
-    if (!holdsRole(role, "project_manager")) return false;
-    const entities = roleBinding(find(seed.users, userId) ?? {}, "PROJECT_MANAGER")?.entities;
-    return Array.isArray(entities) ? entities.length > 0 : undefined;
-}
 
 const admins = ({ role }) => administers(role) ? undefined : denied;
 const everyone = () => undefined;
@@ -72,8 +67,7 @@ const teamPage = ({ role, settings }) => role === "member" && settings.adminOnly
 const ownPerson = input => input.params.userId === input.userId || administers(input.role) ? undefined : projectManagers(input);
 /** Administrators, and a project manager while the roster gives it a project. */
 function projectManagers(input) {
-    if (administers(input.role)) return undefined;
-    const manages = managesProjects(input);
+    const manages = managesProject({ ...input, users: input.seed.users });
     return manages === undefined ? unrecorded : manages ? undefined : denied;
 }
 
@@ -92,16 +86,29 @@ function pageSize(value, at) {
     return Number(value) > 0 ? undefined : positive;
 }
 
-function period({ start, end }, at, missing) {
+// Clockify's refusal of an assignment without a start puts this sentence where the name of the field belongs.
+const emptyStart = "You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |";
+/**
+ * The start and the end of a request. Of two missing dates Clockify names one, and not always the same one
+ * (live-missing-fields.json): the twin names the start. `noDate` answers a text that is no date, where that is recorded.
+ */
+function period({ start, end }, at, missing, noDate) {
     if (start == null) return missing("start");
     if (end == null) return missing("end");
-    const wrong = !instant(start) ? "start" : !instant(end) ? "end" : undefined;
-    return wrong && unseen("The " + wrong + " of this request is recorded only as an instant.", at + "." + wrong);
+    const wrong = Object.entries({ start, end }).filter(([, value]) => !instant(value));
+    if (!wrong.length) return undefined;
+    const [[name]] = wrong, isNoDate = ([, value]) => typeof value === "string" && Number.isNaN(Date.parse(value));
+    return noDate && wrong.every(isNoDate) ? noDate(wrong.map(([name]) => name)) :
+        unseen("The " + name + " of this request is recorded only as an instant.", at + "." + name);
 }
 const reversed = ({ start, end }) => Date.parse(start) > Date.parse(end) ?
     invalid(`Start datetime ${start} is greater than end datetime ${end}.`) : undefined;
-const queryPeriod = query => period(query, "query", name => missingParameter(name, "String"));
-const bodyPeriod = body => period(body ?? {}, "body", name => invalid(dateRefusal(name)));
+const undated = name => invalid(dateRefusal(name));
+const queryPeriod = (query, noDate) => period(query, "query", name => missingParameter(name, "String"), noDate);
+const bodyPeriod = (body, noDate) => period(body ?? {}, "body", undated, noDate);
+/** The period of the reads of totals (live-capacity.json rows 53 to 72). A GET says the same sentence for each text that is no date. */
+const totalsPeriod = ({ query, body }) => body ? bodyPeriod(body, ([name]) => undated(name)) :
+    queryPeriod(query, names => invalid(names.map(() => dateRefusal(emptyStart)).join(",")));
 
 function roleRequest({ body, params, seed }, change) {
     const user = find(seed.users, params.userId);
@@ -181,8 +188,6 @@ const changeTypes = ["APPROVAL_REQUESTS", "BALANCE", "CLIENTS", "CUSTOM_FIELDS",
 const changes = source => ({ http: 200, source, state: ({ query }) => query.type === undefined ? missingParameter("type", "List") :
     [query.type].flat().some(type => !changeTypes.includes(type)) ? invalid(fromSet("type", changeTypes)) : pageSize(query.limit, "query.limit") });
 
-// Clockify's refusal of a new assignment without a start puts this sentence where the name of the field belongs.
-const emptyStart = "You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |";
 /** The start and the end of an assignment write. An empty text counts as a missing one (live-assignments.json rows 6, 7, 12 and 13). */
 const assignmentPeriod = ({ start, end }, missing) => period({ start: start === "" ? undefined : start, end: end === "" ? undefined : end }, "body", missing);
 const wrongHours = refusal(400, "Hours per day must contain a value between 0.01 and 24", 400);
@@ -232,9 +237,10 @@ const rules = {
     "users.list": { http: 200, source: "reads-role-member-nulls.json#/rows/5", role: teamPage, fields: ({ query, entity }) => first(
         text(query["page-size"]) && !/^-?\d+$/.test(query["page-size"]) ? refusal(400, "Method parameter 'page-size': Failed to convert value of " +
             `type 'java.lang.String' to required type 'java.lang.Integer'; For input string: "${query["page-size"]}"`, 3000) : undefined,
-        pageSize(query["page-size"], "query.page-size"), memberState(query.status), entity ? undefined : unrecorded) },
+        pageSize(query["page-size"], "query.page-size"), memberState(query.status),
+        accountState("account-statuses", text(query["account-statuses"]) && [query["account-statuses"]]), entity ? undefined : unrecorded) },
     "users.filterWorkspaceUsers": { http: 200, source: "reads-role-admin-nulls.json#/rows/44", role: teamPage,
-        fields: ({ body = {} }) => first(pageSize(body.pageSize, "body.pageSize"), memberState(body.status), accountState(body.accountStatuses),
+        fields: ({ body = {} }) => first(pageSize(body.pageSize, "body.pageSize"), memberState(body.status), accountState("accountStatuses", body.accountStatuses),
             peopleForms({ body })) },
     "users.findUserTeamManagers": { http: 200, source: "reads-role-admin-nulls.json#/rows/35", state: ({ query }) => pageSize(query["page-size"], "query.page-size") },
     "users.giveRole": { http: 201, source: "repeats-fixes3.json#/rows/2", fields: roleFields, state: input => roleRequest(input, "give") },
@@ -250,7 +256,10 @@ const rules = {
     "workspaces.updateCostRate": { http: 200, source: "reads-r13-admin.json#/rows/35", fields: amount("Amount is required") },
     "workspaces.updateUserHourlyRate": { http: 200, source: "reads-r13-admin.json#/rows/37", fields: amount("must not be null"), state: ratedMember },
     "workspaces.updateUserCostRate": { http: 200, source: "repeats-misc.json#/rows/42", fields: amount("Amount is required"), state: ratedMember },
-    "webhooks.list": { http: 200, source: "reads-role-admin-nulls.json#/rows/11" },
+    // The recorded list of add-on webhooks (row 34) is cut, so the twin has no answer for that type.
+    "webhooks.list": { http: 200, source: "live-webhooks.json#/rows/32",
+        fields: ({ query }) => text(query.type) && !hookTypes.includes(query.type) ? invalid(fromSet("type", hookTypes)) : undefined,
+        state: ({ query }) => query.type === undefined || listedHookTypes.includes(query.type) ? undefined : unrecorded },
     "webhooks.listForAddon": { http: 200, source: "reads-uncalled-admin.json#/rows/8" },
     "webhooks.get": { http: 200, source: "reads-r13-admin.json#/rows/19", state: webhook },
     "webhooks.create": { http: 201, source: "reads-writes-admin.json#/rows/24", fields: webhookFields, state: input =>
@@ -267,29 +276,26 @@ const rules = {
     "entityChangesExperimental.listDeleted": changes("reads-role-admin-nulls.json#/rows/34"),
     "scheduling.list": schedule("reads-role-admin-nulls.json#/rows/36", { role: projectManagers, fields: ({ query }) => queryPeriod(query),
         state: ({ query }) => pageSize(query["page-size"], "query.page-size") }),
-    "scheduling.listOnProject": schedule("reads-role-admin-nulls.json#/rows/41", { role: projectManagers, fields: ({ query }) =>
-        period(query, "query", () => unrecorded), state: ({ query, params, seed }) => !find(seed.projects, params.projectId) ? noProject :
-        Date.parse(query.start) > Date.parse(query.end) ? unrecorded : undefined }),
-    "scheduling.listPerProject": schedule("reads-role-admin-nulls.json#/rows/46", { role: projectManagers, fields: ({ body }) =>
-        first(bodyPeriod(body), body.pageSize > 200 ? invalid("Maximum page size is 200") : undefined),
-        state: ({ body }) => body.pageSize < 1 ? unrecorded : undefined }),
+    "scheduling.listOnProject": schedule("reads-role-admin-nulls.json#/rows/41", { role: projectManagers, fields: totalsPeriod,
+        state: ({ query, params, seed }) => find(seed.projects, params.projectId) ? reversed(query) : noProject }),
+    "scheduling.listPerProject": schedule("reads-role-admin-nulls.json#/rows/46", { role: projectManagers, fields: input =>
+        first(totalsPeriod(input), input.body.pageSize > 200 ? invalid("Maximum page size is 200") : undefined),
+        state: ({ body }) => body.pageSize < 1 ? unrecorded : reversed(body) }),
     "schedulingDeprecated.getProjectTotals": schedule("reads-role-admin-nulls.json#/rows/37", { role: projectManagers,
-        fields: ({ query }) => queryPeriod(query), state: ({ query }) => first(pageSize(query["page-size"], "query.page-size"), reversed(query)) }),
-    "scheduling.getUserCapacity": schedule("reads-role-admin-nulls.json#/rows/38", { role: ownPerson, fields: ({ query }) => queryPeriod(query),
+        fields: totalsPeriod, state: ({ query }) => first(pageSize(query["page-size"], "query.page-size"), reversed(query)) }),
+    "scheduling.getUserCapacity": schedule("reads-role-admin-nulls.json#/rows/38", { role: ownPerson, fields: totalsPeriod,
         state: input => first(member(input), pageSize(input.query["page-size"], "query.page-size"), reversed(input.query)) }),
     "scheduling.getUsersCapacityFiltered": schedule("reads-role-admin-nulls.json#/rows/47", { role: everyone,
-        fields: ({ body }) => first(bodyPeriod(body), pageSize(body.pageSize, "body.pageSize")) }),
+        fields: input => first(totalsPeriod(input), pageSize(input.body.pageSize, "body.pageSize")), state: ({ body }) => reversed(body) }),
     "scheduling.createRecurring": schedule("reads-effect-e2-admin.json#/rows/4", { http: 201, fields: input => first(
         required(input, "projectId", "Project id is required"), required(input, "userId", "User id is required"),
         required(input, "hoursPerDay", "Assignment hours per day is required."),
-        assignmentPeriod(input.body, name => invalid(dateRefusal(name === "start" ? emptyStart : name))), hoursPerDay(input), leastHours(input), assignmentForms(input)),
+        assignmentPeriod(input.body, name => undated(name === "start" ? emptyStart : name)), hoursPerDay(input), leastHours(input), assignmentForms(input)),
         state: ({ body, seed }) => first(find(seed.projects, body.projectId) ? undefined : noProject, member({ params: body, seed }),
             body.taskId == null || find(seed.tasks, body.taskId)?.projectId === body.projectId ? undefined : invalid("Task doesn't belong to Project"),
             reversed(body)) }),
     "scheduling.updateRecurring": schedule("reads-effect-e3-admin.json#/rows/111", { fields: input => first(
-        // An empty body names the start (write-errors-calendar.json rows 20 to 24), a body with other fields and no date the end
-        // (live-assignments.json rows 15 and 17).
-        assignmentPeriod(input.body, name => invalid(dateRefusal(Object.keys(input.body).length && !input.body.end ? "end" : name))),
+        assignmentPeriod(input.body, undated),
         input.body.hoursPerDay == null || (input.body.hoursPerDay > 0 && input.body.hoursPerDay <= 24) ? undefined : unrecorded,
         leastHours(input), assignmentForms(input), seriesOption(input.body.seriesUpdateOption, "body"), forward(input)),
         state: input => first(assignment(input), assignmentTask(input)) }),

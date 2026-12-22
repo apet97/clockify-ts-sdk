@@ -336,6 +336,8 @@
       "entryStartsIn",
       "dayIn",
       "localPeriod",
+      "approvalPeriod",
+      "coveredApprovalPeriod",
       "entriesStartingIn",
       "entriesInPeriod"
     ],

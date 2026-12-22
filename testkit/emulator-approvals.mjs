@@ -3,13 +3,14 @@
 // repeats-approvals.json, repeats-approvals3.json and reads-effect-e1-*.json. Clockify checks the body first, then the role.
 import { administers } from "./emulator-controls.mjs";
 import { approver, keepCovered, listAnswer } from "./emulator-approval-list.mjs";
+import { keepSubmissions, newRecords, resubmitRecords } from "./emulator-approval-records.mjs";
 import { actsFor, denied, inCalendar, manages, onlyQuery, outOfSet, refusal, success } from "./emulator-people-rules.mjs";
 import { find, outside, text } from "./emulator-values.mjs";
 
 const week = 7 * 86_400_000;
 const seconds = time => new Date(time).toISOString().replace(/\.\d+Z$/, "Z");
 const within = (time, start, end) => Date.parse(time) >= start && Date.parse(time) < end;
-const live = "live-approval-requests.json#/rows/", tokens = "addon-tokens-approvals.json#/rows/", matrix = "spec/evidence/role-access-matrix.json#/rows/";
+const live = "live-approval-requests.json#/rows/", details = "live-approval-details.json#/rows/", tokens = "addon-tokens-approvals.json#/rows/", matrix = "spec/evidence/role-access-matrix.json#/rows/";
 
 /** The approval week of a `periodStart`, or a reason why no recording shows it. */
 function range(periodStart, target, { state }) {
@@ -60,11 +61,6 @@ const submitted = {
 // The same submission again while the request is pending. approvals.submitWithType refuses it.
 const repeated = { "approvals.submit": live + 15, "approvals.submitForUser": "repeats-approvals.json#/rows/12", "approvals.submitForUserWithType": "repeats-approvals.json#/rows/20" };
 
-/** When each request was submitted, and the entries and expenses that its week had then. A decision replaces the status, and a report still shows both. */
-export const submissions = new WeakMap();
-const recordsIn = (state, userId, { start, end }) => new Set([...state.entries.filter(row => row.timeInterval?.end && within(row.timeInterval.start, start, end)),
-    ...state.expenses.filter(row => within(row.date, start, end))].filter(row => row.userId === userId).map(row => row.id));
-
 /** Clockify's refusals of the values in a submission, by the parameter that is wrong. */
 function wrongValues(action, type, { period = "WEEKLY", periodStart }) {
     const row = first => live + (first + submitting.indexOf(action));
@@ -87,6 +83,25 @@ function readable({ period, periodStart }) {
         return outside("The start of a period is recorded only as an instant in UTC with whole seconds, such as 2026-12-07T00:00:00Z.", "body.periodStart");
     }
     return true;
+}
+
+const closed = ["REJECTED", "WITHDRAWN_SUBMISSION", "WITHDRAWN_APPROVAL"];
+
+/** The submission of a week that has pending requests for the same records. */
+function submittedAgain(action, type, open, period, { state, userId }) {
+    const [row, second] = open, withType = action === "approvals.submitWithType", time = open.find(item => typeOf(item) === "TIMESHEET");
+    if (newRecords(row, state, type).length) return outside("No recording submits a week again that got a new time entry or expense since.", "seed.approvals");
+    if (open.every(item => sameWeek(item, period) && item.status?.state === "PENDING" && item.status.updatedBy === userId)) {
+        if (!second && typeOf(row) === type) return withType ? refusal(400, 501, "Period already submitted.", live + 90) : success(201, repeated[action], row);
+        // The time or the expenses of a week that was submitted for both: its request stays as it is.
+        if (!second && withType && typeOf(row) === everything) return success(201, details + (type === "TIMESHEET" ? 60 : 61), row);
+        // Everything, after one request for the time and one for the expenses: the first one changes its type, and the second one stays.
+        if (action === "approvals.submit" && type === everything && open.length === 2 && time && open.some(item => typeOf(item) === "EXPENSE")) {
+            return success(201, details + 36, () => Object.assign(time, { type }));
+        }
+    }
+    return outside("A second submission is recorded only from the person who made the pending request: with the same type, with one type after a request for " +
+        "everything, or for everything after a request for the time and one for the expenses.", "seed.approvals");
 }
 
 function submit(action, { params, body }, ctx) {
@@ -112,28 +127,24 @@ function submit(action, { params, body }, ctx) {
     if (!period) return;
     const { entries, expenses } = work(state, target, period.start, period.end);
     if (!entries && !expenses) return refusal(400, 501, "No time or expenses in this period.", live + (44 + submitting.indexOf(action)));
-    if (!entries || (type === "EXPENSE" && !expenses)) {
-        return outside("A week is recorded only with time, and with expenses when it is submitted for its expenses.", "seed.expenses");
+    if (type === "EXPENSE" ? !expenses : !entries) {
+        return outside("A week is recorded with expenses when it is submitted for its expenses, and with time when it is submitted for its time or for everything.",
+            type === "EXPENSE" ? "seed.expenses" : "seed.entries");
     }
-    // A withdrawn request does not count: the week gets a new one (live-submissions.json row 59, live-approval-again.json row 5).
-    const [row, ...more] = requests(state, target, period).filter(item => !item.status?.state?.startsWith("WITHDRAWN") && overlap(typeOf(item), type));
-    if (row) {
-        if (more.length || !sameWeek(row, period) || typeOf(row) !== type || row.status?.state !== "PENDING" || row.status.updatedBy !== userId) {
-            return outside("A second submission is recorded only while the request of the same type is pending, and from the person who made it.", "seed.approvals");
-        }
-        return action === "approvals.submitWithType" ? refusal(400, 501, "Period already submitted.", live + 90) : success(201, repeated[action], row);
-    }
-    return success(201, submitted[action][type], () => {
+    // A request that was withdrawn or rejected does not count: the week gets a new one (live-submissions.json row 59, live-approval-again.json row 5,
+    // live-approval-details.json rows 74, 79 and 84).
+    const open = requests(state, target, period).filter(({ status, ...item }) => !closed.includes(status?.state) && overlap(typeOf(item), type));
+    return open.length ? submittedAgain(action, type, open, period, ctx) : success(201, submitted[action][type], () => {
         const made = record(target, type, period, ctx);
         state.approvals.push(made);
-        submissions.set(made, { at: made.status.updatedAt, ids: recordsIn(state, target, period) });
+        keepSubmissions(state);
         return made;
     });
 }
 
 /** A resubmission. The recording sends each refused body first for the caller and then for another person. */
 function resubmit(action, { params, body }, ctx) {
-    const { state, workspace, workspaceId, userId } = ctx, { type, period = "WEEKLY", periodStart } = body, forUser = params.userId !== undefined, target = params.userId ?? userId;
+    const { state, workspace, workspaceId, userId, now } = ctx, { type, period = "WEEKLY", periodStart } = body, forUser = params.userId !== undefined, target = params.userId ?? userId;
     const row = first => live + (first + (forUser ? 1 : 0)), kinds = forUser ? ["TIMESHEET", "EXPENSE"] : [everything, "TIMESHEET", "EXPENSE"];
     if (!readable(body)) return;
     // Every role gets these two refusals (write-errors-approvals.json rows 10 to 14 and 20 to 24, role-access-matrix.json rows 131, 314, 486 and 663).
@@ -156,18 +167,22 @@ function resubmit(action, { params, body }, ctx) {
     const window = range(periodStart, target, ctx);
     if (!window) return;
     const open = requests(state, target, window).filter(item => ["PENDING", "APPROVED"].includes(item.status?.state));
-    // The type TIMESHEET also finds a request for everything (rows 146 and 147).
-    const found = open.find(item => typeOf(item) === type) ?? (type === "TIMESHEET" ? open.find(item => typeOf(item) === everything) : undefined);
+    // Both types also find a request for everything (rows 146 and 147, live-resubmitted-expenses.json row 27).
+    const found = open.find(item => typeOf(item) === type) ?? open.find(item => typeOf(item) === everything);
     if (found ? found.status.state !== "PENDING" || !sameWeek(found, window) : open.length) {
         return outside("A resubmission is recorded only for a week with a pending request of the type, or without a pending or an approved request.", "seed.approvals");
     }
     if (!found) {
         return refusal(400, 501, `Cannot resubmit entries for user ${target}, workspace ${workspaceId}, period ${seconds(window.start)} - ${seconds(window.end - 1000)}`, live + (forUser ? 154 : 134));
     }
-    // The request stays as it is, also its type. The reply puts the name of the caller beside the IDs of the persons who made and changed it (row 146).
+    // The request stays as it is, also its type and its last change. The reply puts the name of the caller beside the IDs of the persons who made and
+    // changed it (row 146).
     const { name: userName = "", email: userEmail = "" } = find(state.users, userId) ?? {};
-    return success(200, forUser ? live + 146 : type === "EXPENSE" ? live + 135 : "effects-r13-effect.json#/rows/106",
-        { ...found, status: { ...found.status, updatedByUserName: userName }, creator: { ...found.creator, userName, userEmail } });
+    const source = type === "EXPENSE" ? typeOf(found) === type ? live + 135 : "live-resubmitted-expenses.json#/rows/27" : "effects-r13-effect.json#/rows/106";
+    return success(200, forUser ? live + 146 : source, () => {
+        resubmitRecords(found, state, type, seconds(now));
+        return { ...found, status: { ...found.status, updatedByUserName: userName }, creator: { ...found.creator, userName, userEmail } };
+    });
 }
 
 const states = ["WITHDRAWN_SUBMISSION", "WITHDRAWN_APPROVAL", "REJECTED", "APPROVED", "PENDING"];
@@ -179,7 +194,7 @@ const changes = {
 };
 // The recorded changes that Clockify refuses because of the state of the request.
 const refusedChanges = {
-    WITHDRAWN_SUBMISSION: { WITHDRAWN_SUBMISSION: live + 119, REJECTED: live + 120 }, REJECTED: { REJECTED: live + 123 },
+    WITHDRAWN_SUBMISSION: { WITHDRAWN_SUBMISSION: live + 119, REJECTED: live + 120 }, REJECTED: { REJECTED: live + 123, WITHDRAWN_SUBMISSION: details + 72 },
     WITHDRAWN_APPROVAL: { WITHDRAWN_APPROVAL: tokens + 31, REJECTED: tokens + 144 },
 };
 

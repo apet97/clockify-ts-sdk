@@ -742,6 +742,15 @@ function unshown({ seed, shown, deleted }, { method, status }, params) {
     });
 }
 
+/**
+ * What the twin needs for an answer and no recording has: the numbers of the invoices, and the files of the receipts. A comparison never
+ * sees them, because the recorders left both out of the replies. An invoice without a number stays so where another one has its recorded number.
+ */
+function addStandIns(state) {
+    if (!state.invoices.some(row => row.number !== undefined)) state.invoices.forEach((row, index) => { row.number = "stand-in-" + (index + 1); });
+    state.receipts = new Map(state.expenses.filter(row => row.fileId).map(row => [row.fileId, { name: "stand-in.png", bytes: new Uint8Array(1) }]));
+}
+
 async function transport({ model, claims }, action, request, context, workspace, pathParams, unknownTarget) {
     if (action === "expenses.create" || action === "expenses.update") return { reason: "expense-form-redacted" };
     if (pathParams.expenseId && action.startsWith("expenses.")) {
@@ -761,6 +770,7 @@ async function transport({ model, claims }, action, request, context, workspace,
     if (action === "invoices.filter" && request.body?.clients &&
         !workspace.createdClients.has(request.body.clients.ids?.[0])) return { reason: "unrecorded-state" };
     const emulator = model.createClockifyEmulator({ ...context, rateLimit: false });
+    addStandIns(emulator.state);
     if (workspace.currencies && (drafts.has(action) || request.body?.currencyId)) {
         emulator.workspace.currencies.splice(0, Infinity, ...workspace.currencies);
     }

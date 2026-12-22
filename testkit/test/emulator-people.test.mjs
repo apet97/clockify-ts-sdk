@@ -330,7 +330,9 @@ test("the list of approval requests has the entries and the sums of each request
 test("the list of holidays has no pages, and an approved request is not withdrawn", async () => {
     const { local, users } = workspace();
     const pages = [0, 1, 2].map(row => recorded("reads-holidays-paging#" + row));
-    local.state.holidays.splice(0, Infinity, ...pages[0].response.map(row => ({ ...row, workspaceId: local.workspaceId })));
+    // The recorder left the dates out.
+    const datePeriod = { startDate: "2027-05-01", endDate: "2027-05-01" };
+    local.state.holidays.splice(0, Infinity, ...pages[0].response.map(row => ({ ...row, workspaceId: local.workspaceId, datePeriod })));
     for (const { request, response } of pages) {
         const reply = await local.fetch("/workspaces/" + local.workspaceId + "/holidays?" + new URLSearchParams(request.query));
         assert.equal((await reply.json()).length, response.length);
@@ -549,11 +551,10 @@ test("the list of time-off requests answers only the recorded filters", async ()
     for (const [parameter, body] of [["body.userGroups", { userGroups: [users.member] }], ["body.statuses", { statuses: "PENDING" }],
         ["body.users", { users: "all" }], ["body.start", { start: "garbage", end: "2027-06-30T00:00:00Z" }], ["body.page", { page: "1" }],
         ["body.start", { start: "2027-06-01", end: "2027-06-30T00:00:00Z" }], ["body.pageSize", { pageSize: 1.5 }],
-        ["body.end", { start: "2027-02-01T00:00:00Z", end: "2027-02-30T00:00:00Z" }], ["body", { statuses: ["FOO"], pageSize: 0 }],
-        ["body", undefined]]) {
+        ["body.end", { start: "2027-02-01T00:00:00Z", end: "2027-02-30T00:00:00Z" }], ["body", { statuses: ["FOO"], pageSize: 0 }]]) {
         await unrecorded(parameter, "admin", "POST", path, body);
     }
-    for (const role of ["project_manager", "member"]) await unrecorded("body.users", role, "POST", path, { users: [users.admin] });
+    await unrecorded("body.users", "project_manager", "POST", path, { users: [users.admin] });
     const [{ start, end }, elsewhere] = [{ start: "2027-06-01T00:00:00Z", end: "2027-06-30T00:00:00Z" }, { start: "2027-07-01T00:00:00Z", end: "2027-07-30T00:00:00Z" }];
     for (const [count, body] of [[1, { start, end, users: [users.member], statuses: ["PENDING"] }], [1, { start, end, statuses: ["ALL"] }],
         [0, { start, end, statuses: ["APPROVED"] }], [0, { start, end, users: [users.admin] }], [0, elsewhere]]) {
@@ -757,7 +758,7 @@ test("the twin gives a 501 with its reason for each request that no recording de
     const again = approval + "/resubmit-entries-for-approval";
     for (const [parameter, role, ...request] of [
         ["body.timeUnit", "admin", "POST", off, { ...complete, timeUnit: "WEEKS" }], ["body.archived", "admin", "POST", off, { ...complete, archived: true }],
-        ["path.policyId", "admin", "PUT", off + "/" + none, complete], ["seed.policies", "admin", "PUT", off + "/" + old, complete],
+        ["seed.policies", "admin", "PUT", off + "/" + old, complete],
         ["body.users.ids", "admin", "POST", off, { ...complete, users: ids(none) }], ["body.users", "admin", "POST", off, { ...complete, users: "all" }],
         ["body.users.contains", "admin", "POST", off, { ...complete, users: { ...ids(member), contains: "NOT" } }],
         ["body.users.status", "admin", "POST", off, { ...complete, users: { ...ids(member), status: "ANY" } }],
@@ -771,7 +772,6 @@ test("the twin gives a 501 with its reason for each request that no recording de
         ["body.occursAnnually", "admin", "POST", "/holidays", { ...holiday, occursAnnually: true }], ["body.users.ids", "admin", "POST", "/holidays", { ...holiday, users: ids(none) }],
         ["body.period", "admin", "POST", again, { ...week, type: "TIMESHEET", period: "MONTHLY" }], ["body.periodStart", "admin", "POST", approval, { ...week, periodStart: "2021-01-11T08:00:00Z" }],
         ["body.periodStart", "admin", "POST", approval, { ...week, periodStart: "2021-01-12T00:00:00Z" }],
-        ["seed.approvals", "admin", "POST", again, { ...week, type: "EXPENSE" }],
         ["body.periodStart", "admin", "POST", again, { ...week, type: "TIMESHEET", periodStart: "2021-01-12T00:00:00Z" }],
         ["body.state", "admin", "PATCH", approval + "/" + submitted, { state: null }],
         ["seed.entries", "admin", "GET", approval],

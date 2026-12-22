@@ -14,6 +14,18 @@ export const managesWork = actor => holdsRole(actor, "team_manager") || holdsRol
 export const administers = actor => actor === "owner" || actor === "admin";
 
 /**
+ * Whether the caller manages the project, or any project when the call names none: administrators manage all, a project manager those that
+ * its role lists in the roster (`roles[].entities`), and nobody else any. Undefined for a project manager whose role has no such list.
+ */
+export function managesProject({ role, users, userId }, projectId) {
+    if (administers(role)) return true;
+    if (!holdsRole(role, "project_manager")) return false;
+    const entities = users?.find(user => user.id === userId)?.roles?.find(held => held?.role === "PROJECT_MANAGER")?.entities;
+    if (!Array.isArray(entities) || entities.some(item => !item?.id || (item.type ?? item.entityType ?? "PROJECT") !== "PROJECT")) return undefined;
+    return projectId === undefined ? entities.length > 0 : entities.some(item => item.id === projectId);
+}
+
+/**
  * Whether the creation of tasks is not for everyone. A project manager's own workspace read says so in whoCanCreateTasks only: it
  * shows onlyAdminsCreateTask false (capabilities-sweep-member-tasks-off-20261214031741139.json row 51).
  */

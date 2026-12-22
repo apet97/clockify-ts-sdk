@@ -7,6 +7,7 @@ import {
     measuredDefaultVisibility, measuredProjectVisibility, membershipStates,
 } from "./emulator-admission.mjs";
 import { administrationReads, administrationWrite } from "./emulator-administration.mjs";
+import { approvalFields, recordedChange } from "./emulator-approval-records.mjs";
 import { administers } from "./emulator-controls.mjs";
 import { changedEntries } from "./emulator-entry-controls.mjs";
 import { heldByInvoice, releaseEntry } from "./emulator-money.mjs";
@@ -36,8 +37,9 @@ const maxPageSize = 200;
 const defaultPageSize = 50;
 const timerSchemaDefault = 10;
 // The numbers that ask for the first page of a list, beside 1 (live-project-details.json rows 80 to 86 for the entries, live-approval-requests.json
-// row 25 for the approval requests). The page -1 of a list of policies does not come this far.
-const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "timeOffPolicies.list": ["0"], "timeEntries.listForUser": ["0", "-1"], "approvals.list": ["0"] };
+// row 25 and live-approval-details.json row 32 for the approval requests). The page -1 of a list of policies does not come this far.
+const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "timeOffPolicies.list": ["0"], "timeEntries.listForUser": ["0", "-1"],
+    "approvals.list": ["0", "-1"] };
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
 const find = (rows, id) => rows.find((row) => row.id === id);
@@ -253,9 +255,10 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         if ([...(cascade ? [] : [state.assignments]), state.expenses].some(rows => rows.some(row => row[field] === id))) {
             return inUse(cascade ? "expense" : "assignment or expense", field);
         }
-        // The entries of a deleted project or task stay and lose it (probe-project-writes.json rows 31 to 35).
+        // The entries of a deleted project or task stay and lose it (probe-project-writes.json rows 31 to 35). That is no update of
+        // the entry (live-change-order.json rows 81 and 91).
         const release = field => {
-            for (const entry of state.entries.filter(row => row[field] === id)) view.write("entries", entry.id, { ...entry, [field]: null, taskId: null });
+            for (const entry of state.entries.filter(row => row[field] === id)) view.writeUnlisted("entries", entry.id, { ...entry, [field]: null, taskId: null });
         };
         if (cascade) return () => {
             release("projectId");
@@ -411,11 +414,12 @@ function rateWrite(action, params, body, ctx) {
         const updated = { ...project, ...changes }, reply = projectReply(total(updated), ctx);
         return reply && (() => {
             view.write("projects", project.id, updated);
-            // A member who leaves the project loses its tasks (probe-project-writes.json row 20, after updateMemberships).
+            // A member who leaves the project loses its tasks (probe-project-writes.json row 20, after updateMemberships), and that is no
+            // update of the task (live-change-order.json row 69).
             const left = changes.memberships ? memberships.map(row => row.userId).filter(id => !changes.memberships.some(row => row.userId === id)) : [];
             const stay = ids => ids?.filter(id => !left.includes(id));
             for (const task of left.length ? state.tasks.filter(row => row.projectId === project.id) : []) {
-                view.write("tasks", task.id, { ...task, assigneeIds: stay(task.assigneeIds) ?? [], userGroupIds: stay(task.userGroupIds) ?? [] });
+                view.writeUnlisted("tasks", task.id, { ...task, assigneeIds: stay(task.assigneeIds) ?? [], userGroupIds: stay(task.userGroupIds) ?? [] });
             }
             return reply;
         });
@@ -530,6 +534,17 @@ function fieldValues(timeEntryId, projectId, sent = [], held = [], { customField
                 first(projectDefaultValues, row => row.projectId === projectId) ?? workspaceDefaultValue ?? null, name, type }));
 }
 
+/**
+ * The stored entries that a write changes, each with the person and the start that it gets, or with nothing for a deletion. A bulk edit comes back to
+ * entries() for each of its entries.
+ */
+function changesOf(verb, params, { body, query }, state) {
+    const rows = verb === "updateForUser" ? state.entries.filter(row => row.userId === params.userId && row.timeInterval?.end === null) :
+        ["update", "markInvoiced", "delete", "deleteMany"].includes(verb) ? changedEntries("timeEntries." + verb, params, { body, query }).map(id => find(state.entries, id)) : [];
+    return rows.filter(Boolean).map(row => [row, verb.startsWith("delete") ? undefined :
+        { userId: row.userId, start: (verb === "update" && body.start) || row.timeInterval?.start }]);
+}
+
 function entries({ verb, params, body, query, page, headers, entity, source, fromTimer }, ctx) {
     const { state, view, nextId, workspaceId, userId, notVisible } = ctx;
     const { timeEntryId: id } = params;
@@ -549,6 +564,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     if (!recorded && changedEntries("timeEntries." + verb, params, { body, query }).some(key => heldByInvoice(state, key))) {
         return outside("No recording shows this write for a time entry that an invoice line holds.", "seed.invoices");
     }
+    if (!recordedChange(changesOf(verb, params, { body, query }, state), state)) return;
     // Clockify calls its own entry for a day off or a holiday locked, except in the plain list (live-time-off-entries.json rows 47, 48 and 53).
     const closed = reply => automatic(reply) ? { ...reply, isLocked: true } : reply;
     if (verb === "get") {
@@ -718,15 +734,15 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return outside("No recording shows whether this update keeps the custom field values that it does not send.", "body.customFields");
     }
     const held = unsent ? undefined : current?.customFieldValues;
+    const approval = verb === "update" && !fromTimer ? approvalFields(current, state) : {};
+    if (!approval) return;
     return () => {
         for (const row of stopped) view.write("entries", row.id, row);
         record.id = current?.id ?? nextId();
         record.customFieldValues = fieldValues(record.id, record.projectId, body.customFields, held, state);
         const own = ctx.role === "owner" && verb === "create" && record.userId === ctx.userId;
         view.write("entries", record.id, record, ctx.role, own ? "create" : undefined);
-        // An update reply reports both statuses as UNSUBMITTED; a later read of the same entry reports null.
-        const reply = closed(entryReply(record));
-        return verb === "update" && !fromTimer ? { ...reply, approvalStatus: "UNSUBMITTED", detailedApprovalStatus: "UNSUBMITTED" } : reply;
+        return { ...closed(entryReply(record)), ...approval };
     };
 }
 
@@ -768,7 +784,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (kind) return report({ kind, query, body, page }, ctx);
     if (table === "sharedReports") return sharedReport(input, ctx);
     // With model decisions, families the recorded controls leave open are answered from state.
-    const fromState = () => modeled || administrationReads.has(action) || action === "holidays.listInPeriod" ?
+    const fromState = () => modeled || administrationReads.has(action) ?
         directory(action, { ...request, params }, { ...ctx, page }) : undefined;
     if (table === "templateDeprecated") {
         const control = action === "templateDeprecated.getTemplates" ? projectControl(action, params, request, ctx) : undefined;
@@ -824,16 +840,9 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
             const known = ["page", "pageSize", "name", "email", "status", "memberships", "includeRoles", "roles", "accountStatuses"];
             return only(body, known) ? listedUsers(asListQuery(body), "body", page, ctx, modeled) : unaccepted("body", body, known);
         }
-        // Clockify does not page this list: page 2 of size 1 has the one holiday again (reads-holidays-paging.json row 2).
-        case "holidays.list": return state.holidays;
         case "timeOffPolicies.list": {
-            let rows = matching(readablePolicies(ctx), "name", query.name, "policies");
-            if (!rows) return;
-            if (query.status && query.status !== "ALL") {
-                if (rows.some(row => typeof row.archived !== "boolean")) return unfiltered("archived", "policies", flag);
-                rows = rows.filter(row => row.archived === (query.status === "ARCHIVED"));
-            }
-            return page(rows);
+            const rows = matching(readablePolicies(ctx, query.status), "name", query.name, "policies");
+            return rows && page(rows);
         }
     }
     return unbuilt();

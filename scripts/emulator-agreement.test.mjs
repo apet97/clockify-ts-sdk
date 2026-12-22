@@ -105,7 +105,8 @@ const updatedSnapshot = call("workspaces.get", { settings: "after",
     response: { id: workspaceId, workspaceSettings: { ...largeProfile, forceDescription: true } } });
 const roster = call("users.list", { response: [{ id: actor, status: "ACTIVE",
     roles: [{ role: "WORKSPACE_OWN" }, { role: "WORKSPACE_ADMIN" }] }] });
-const noTransport = () => ({ configure() {}, fetch: async () =>
+const double = () => ({ configure() {}, state: { invoices: [], expenses: [] } });
+const noTransport = () => ({ ...double(), fetch: async () =>
     new Response(null, { status: 501, headers: { "X-Clockify-Emulator": "unknown" } }) });
 
 async function collect(rows, options = {}) {
@@ -113,7 +114,7 @@ async function collect(rows, options = {}) {
         recordedAt: options.recordedAt, rows };
     const { createClockifyEmulator = () => assert.fail("unexpected transport call"), ...answers } = options.model ?? {};
     const model = { predictClockifyResponse: () => abstain, predictClockifyRequest: () => abstain, ...answers,
-        createClockifyEmulator: (settings) => ({ configure() {}, ...createClockifyEmulator(settings) }) };
+        createClockifyEmulator: (settings) => ({ ...double(), ...createClockifyEmulator(settings) }) };
     return Array.fromAsync(compareRecording({ run, source: options.recording, model, historical: options.historical, actionFor, claims: options.claims, wanted: options.wanted }));
 }
 
@@ -2177,6 +2178,25 @@ test("item writes, time-off requests and receipts are known to the rows after th
     for (const [file, fileId] of [["a.png", null], [undefined, receipt]]) {
         assert.equal(Object.hasOwn((await seeds("projects.list", kept, upload(file, fileId))).expenses[0], "categoryId"), false);
     }
+});
+
+test("the replay gives the twin a number for each invoice and a file for each receipt, unless a number is recorded", async () => {
+    const [first, second, expense, receipt, category] = [3, 5, 9, 4, 8].map(digit => String(digit).padStart(24, "0"));
+    const made = (id, number) => call("invoices.create", { status: 201, response: { id, ...(number && { number }) } });
+    const saved = { id: expense, workspaceId, userId: actor, date: "2026-12-14T02:30:28Z", projectId: null, taskId: null, billable: false, locked: false };
+    const kept = call("expenseCategories.create", { status: 201, response: { id: category, workspaceId, archived: false } });
+    const upload = call("expenses.create", { status: 201, response: { ...saved, fileId: receipt }, request: { path: "/workspaces/" + workspaceId + "/expenses",
+        query: {}, body: { amount: 1, billable: false, date: saved.date, userId: actor, categoryId: category, file: "a.png" } } });
+    const asked = async (...rows) => {
+        let state;
+        await collect([snapshot, roster, ...rows, call("projects.list")], { model: { createClockifyEmulator: ({ seed: { invoices, expenses } }) =>
+            ({ ...noTransport(), state: state = { invoices: structuredClone(invoices), expenses } }) } });
+        return state;
+    };
+    const { invoices, receipts } = await asked(made(first), made(second), kept, upload);
+    assert.deepEqual(invoices.map(({ number }) => number), ["stand-in-1", "stand-in-2"]);
+    assert.deepEqual([...receipts.keys()], [receipt]);
+    assert.deepEqual((await asked(made(first, "INV-7"), made(second))).invoices.map(({ number }) => number), ["INV-7", undefined]);
 });
 
 test("an answer of the behaviour model may cite any recording its claims come from, but no held-out row", () => {

@@ -1,7 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
 import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility } from "./emulator-admission.mjs";
 import { administrationDecision } from "./emulator-administration.mjs";
-import { changedEntries, isApproved, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
+import { inApprovedWeek, keepSubmissions } from "./emulator-approval-records.mjs";
+import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { entryAdmission, entryRefusal, storedEntry } from "./emulator-entry-rules.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
 import { fieldAnswer } from "./emulator-fields.mjs";
@@ -63,9 +64,10 @@ const heldReads = new Set(["timeEntries.get", "expenses.get", "projects.get", "t
     "tasks.list", "scheduling.listOnProject", "invoices.get", "invoices.export",
     "invoicePayments.list"]);
 
-// The task list of an unknown project was answered this way 7 times in 12, and 404 "PROJECT with ID '…' not found" otherwise
-// (malformed-ids.json, unknown-ids.json row 2, live-project-writes.json rows 213 to 246, developer walk rows 753 to 2588). Add-on
-// tokens saw both. An ID of another length got 404 both times (malformed-ids.json row 5, live-project-writes.json row 238).
+// The task list of a missing project was answered this way 14 times in 32, and 404 "PROJECT with ID '…' not found" otherwise.
+// Clockify changes between the two from one request to the next, also for a deleted project and for an ID that is no ID. The
+// read of one task there changes between the two sentences below (live-absent-projects.json). Add-on tokens saw both answers
+// for the list, too (addon-scopes.json, addon-scopes-partial.json).
 function absentAnswer(missing) {
     const message = missing[0] === "taskId" ? "Task doesn't belong to Project" :
         (absentNames[missing[0]] ?? "Record") + " doesn't belong to Workspace";
@@ -272,18 +274,18 @@ function writeRefusal(route, body, seed, role, { settings, userId }) {
     return undefined;
 }
 
-// A read of a project or task ID that names no record: administrators read which record is missing, another role is refused the
-// project. The task of a known project is missing for every role that asks.
+// A read of a project or task ID that names no record, or a deleted one: administrators read which record is missing, another
+// role is refused the project. The task of a known project is missing for every role that asks.
 function missingReadRefusal({ action, params }, seed, role) {
     const project = seed.projects.some(row => row.id === params.projectId);
     if (action === "tasks.get" && project) {
         return seed.tasks.some(row => row.id === params.taskId && row.projectId === params.projectId) ? undefined :
             absentAnswer(["taskId"]);
     }
-    if (project || !["projects.get", "tasks.list"].includes(action)) return undefined;
-    if (role !== "owner" && role !== "admin") return malformedId(params.projectId, "path.projectId", null) ?? denied();
-    return action === "tasks.list" && params.projectId.length !== 24 ?
-        json(404, { code: 501, message: `PROJECT with ID '${params.projectId}' not found` }, {}, "observed") : absentAnswer(["projectId"]);
+    if (project || !["projects.get", "tasks.list", "tasks.get"].includes(action)) return undefined;
+    if (role === "owner" || role === "admin") return absentAnswer(["projectId"]);
+    // live-project-writes.json rows 229, 237 and 247 to 252. No recording shows another role one task of a missing project.
+    return action === "tasks.get" ? undefined : malformedId(params.projectId, "path.projectId", null) ?? denied();
 }
 
 function emptyBodyRefusal(route, body, seed, role) {
@@ -609,7 +611,8 @@ export function createClockifyEmulator(options = {}, addon) {
         replicaWrite(table, id, next, ...rest);
         journal.push({ table, id, at: clock.now(), ...(next === null ? { kind: "deleted", last } : { kind: last ? "updated" : "created" }) });
     };
-    // Clockify does not count a mark as invoiced as an update of the entry (live-invoiced-changes.json rows 3 to 6 and 8 to 11).
+    // A write that Clockify does not count as an update of the record: a mark as invoiced (live-invoiced-changes.json rows 3 to 6
+    // and 8 to 11), and what the change of one record does to another (live-change-order.json rows 50 to 91).
     view.writeUnlisted = replicaWrite;
     const hooks = webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         onWebhook: options.onWebhook, webhookRetryMs: options.webhookRetryMs });
@@ -740,10 +743,16 @@ export function createClockifyEmulator(options = {}, addon) {
         // that shows Clockify answering this operation with the same status and body code. The prediction's own source
         // belongs to another answer. Past the request budget the answer is the quota refusal, as everywhere.
         const cited = reply => ({ source: measuredRefusal(route.action, reply.status, bodyCodes.get(reply)) });
-        // A rule can name its own row. Without any row, the refusal is a guess, and the twin does not guess.
-        const rule = (reply, source = cited(reply).source) => source === undefined ?
-            finish(refuse("The twin has a rule that refuses this request with HTTP " + reply.status + ", and no recording shows that refusal.")) :
-            budget.allow() ? finish(reply, { source }) : finish(quota());
+        // A rule can name its own row. Without any row, the refusal is a guess, and the twin does not guess. `store` changes
+        // the state for a refusal that Clockify gives after it stored a part of the request: only an answered refusal runs it.
+        const rule = (reply, source = cited(reply).source, store = () => {}) => {
+            if (source === undefined) {
+                return finish(refuse("The twin has a rule that refuses this request with HTTP " + reply.status + ", and no recording shows that refusal."));
+            }
+            if (!budget.allow()) return finish(quota());
+            store();
+            return finish(reply, { source });
+        };
         /**
          * The answer of a module that decides from the measured rules: its refusal, which may name its own row, or the 501 with
          * its reason. Undefined for a success.
@@ -903,11 +912,12 @@ export function createClockifyEmulator(options = {}, addon) {
             measuredWrite?.status === prediction.http || measuredWrite?.[measuredFirst] ? measuredWrite : undefined;
         if (refusedReplace?.why) return measured(refusedReplace);
         if (refusedReplace) {
-            const amount = refusedReplace[storedRate]?.amount, project = state.projects.find(row => row.id === route.params.projectId);
-            if (Number.isFinite(amount) && amount >= 0 && project?.hourlyRate) {
-                view.write("projects", project.id, { ...project, hourlyRate: { ...project.hourlyRate, amount: Math.trunc(amount) } });
-            }
-            return rule(refusedReplace);
+            return rule(refusedReplace, undefined, () => {
+                const amount = refusedReplace[storedRate]?.amount, project = state.projects.find(row => row.id === route.params.projectId);
+                if (Number.isFinite(amount) && amount >= 0 && project?.hourlyRate) {
+                    view.write("projects", project.id, { ...project, hourlyRate: { ...project.hourlyRate, amount: Math.trunc(amount) } });
+                }
+            });
         }
         // Measured with each role key (spec/evidence/recordings/write-errors-*.json, spec/evidence/samples/write-refusals-repeat-*.json):
         // a write whose body is an empty object is refused this way, for a record the caller can see, by every role that got the
@@ -930,7 +940,7 @@ export function createClockifyEmulator(options = {}, addon) {
         // custom fields, project, tags). Recorded decisions fall back to the model for them instead of abstaining,
         // outside timer-only tracking, whose edit refusals the model does not hold, and outside an approved period. A
         // time-entry request that the measured entry rules admit is answered too, on the two plans that they were measured on.
-        const approved = route.action === "timeEntries.update" && isApproved(seed.entries.find(row => row.id === route.params.timeEntryId) ?? {}, seed);
+        const approved = route.action === "timeEntries.update" && inApprovedWeek(seed.entries.find(row => row.id === route.params.timeEntryId) ?? {}, seed);
         const modelUpdate = environment.decisions !== "model" && prediction.http === null && !approved &&
             ((fullUpdates.has(route.action) && wholeSeconds(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode)) ||
                 (["TRIAL", "ENTERPRISE"].includes(identity.plan) && entryAdmission(route, request, entryRules)));
@@ -1042,6 +1052,7 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         const write = typeof prepared === "function";
         const before = write && addon ? addon.snapshot(route) : undefined;
+        if (write) keepSubmissions(state);
         const entryOwner = find(state.entries, route.params.timeEntryId)?.userId;
         let response;
         try {

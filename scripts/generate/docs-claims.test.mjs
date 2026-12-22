@@ -31,7 +31,7 @@ test("the page states the time-window rule of the entry list with the model's tw
 test("the page says of a short page before the last only what the list recordings show", () => {
     const rows = [...recordings().runs([...derivationPools, "measured"])].flatMap(({ run }) => run.rows)
         .filter(row => row.status === 200 && Array.isArray(row.response) && Number(row.request?.query?.["page-size"]) > 0)
-        .map(row => ({ last: String(row.lastPage ?? row.headers?.["last-page"]), count: row.response.length,
+        .map(row => ({ last: String(row.lastPage ?? row.headers?.["last-page"]), count: row.response.length + (row.dropped ?? 0),
             size: Number(row.request.query["page-size"]) }));
     const before = rows.filter(row => row.last === "false");
     assert.ok(before.length > 20);

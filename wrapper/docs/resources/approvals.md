@@ -23,7 +23,7 @@ A request type with body fields also accepts them nested: the path and query fie
 - `workspaceId` (`string`, required)
 - `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — see [Common fields](#common-fields)
 - `period` (`ClockifyApi.ApprovalPeriod`, required)
-- `periodStart` (`string`, required) — Approval period start date in yyyy-MM-ddThh:mm:ssZ format.
+- `periodStart` (`string`, required) — see [Common fields](#common-fields)
 
 ## `submitWithType`
 
@@ -33,7 +33,7 @@ A request type with body fields also accepts them nested: the path and query fie
 - `approvalRequestId` (`"TIMESHEET" | "EXPENSE"`, required) — Represents approval request type. Named approvalRequestId (not type) because this path position collides, at the HTTP routing level, with PATCH .../approval-requests/{approvalRequestId} (updateApprovalStatus) -- Clockify's own server cannot distinguish the two by name, only by position.
 - `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — see [Common fields](#common-fields)
 - `period` (`"WEEKLY" | "SEMI_MONTHLY" | "MONTHLY"`, optional) — Specifies the approval period. It has to match the workspace approval period setting.
-- `periodStart` (`string`, required) — Specifies an approval period start date in yyyy-MM-ddThh:mm:ssZ format.
+- `periodStart` (`string`, required) — see [Common fields](#common-fields)
 
 ## `updateStatus`
 
@@ -51,7 +51,7 @@ A request type with body fields also accepts them nested: the path and query fie
 - `workspaceId` (`string`, required)
 - `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — see [Common fields](#common-fields)
 - `period` (`ClockifyApi.ApprovalPeriod`, required)
-- `periodStart` (`string`, required) — Approval period start date in yyyy-MM-ddThh:mm:ssZ format.
+- `periodStart` (`string`, required) — see [Common fields](#common-fields)
 - `type` (`"TIMESHEET" | "EXPENSE"`, required) — Type of the pending approval request to add to.
 
 ## `submitForUser`
@@ -62,7 +62,7 @@ A request type with body fields also accepts them nested: the path and query fie
 - `userId` (`string`, required)
 - `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — see [Common fields](#common-fields)
 - `period` (`ClockifyApi.ApprovalPeriod`, required)
-- `periodStart` (`string`, required) — Approval period start date in yyyy-MM-ddThh:mm:ssZ format.
+- `periodStart` (`string`, required) — see [Common fields](#common-fields)
 
 ## `submitForUserWithType`
 
@@ -73,7 +73,7 @@ A request type with body fields also accepts them nested: the path and query fie
 - `type` (`"TIMESHEET" | "EXPENSE" | "TIMESHEET_AND_EXPENSE"`, required) — Represents approval request type.
 - `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — see [Common fields](#common-fields)
 - `period` (`"WEEKLY" | "SEMI_MONTHLY" | "MONTHLY"`, optional) — Specifies the approval period. It has to match the workspace approval period setting.
-- `periodStart` (`string`, required) — Specifies an approval period start date in yyyy-MM-ddThh:mm:ssZ format.
+- `periodStart` (`string`, required) — see [Common fields](#common-fields)
 
 ## `resubmitForUser`
 
@@ -83,9 +83,10 @@ A request type with body fields also accepts them nested: the path and query fie
 - `userId` (`string`, required)
 - `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — see [Common fields](#common-fields)
 - `period` (`ClockifyApi.ApprovalPeriod`, required)
-- `periodStart` (`string`, required) — Approval period start date in yyyy-MM-ddThh:mm:ssZ format.
+- `periodStart` (`string`, required) — see [Common fields](#common-fields)
 - `type` (`"TIMESHEET" | "EXPENSE"`, required) — Type of the pending approval request to add to.
 
 ## Common fields
 
 - `timeViewMode`: Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
+- `periodStart`: First day of the period at 00:00 UTC, in yyyy-MM-ddThh:mm:ssZ format. Clockify reads only its UTC date. A week begins on the person's own week start, and a later day of a week can name the next week.
