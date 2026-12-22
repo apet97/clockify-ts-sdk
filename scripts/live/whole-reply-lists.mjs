@@ -331,6 +331,91 @@ async function privatePlan({ call, make, name, users, roster }) {
     }
 }
 
+/**
+ * What the schedule and the lists of changes say to a text that is no time, to hours that are no number and to null in a filter; whom a publication
+ * reaches when one of its two filters names nobody; the days without work of an assignment; and the copy of the last row of a series. A request with
+ * two wrong times is sent four times, because Clockify may name either one.
+ */
+async function planForms({ call, make, quiet, claim, name, users, roster }) {
+    noNotices(roster);
+    const root = "/scheduling/assignments/", recurring = root + "recurring", first = Date.parse("2093-03-02T00:00:00Z"); // a Monday
+    const day = (days) => iso(first + days * WEEK / 7), period = { start: day(0), end: day(6) }, both = { start: "2093-03-02", end: "zz" };
+    const forms = { "plain-date": "2093-03-02", "no-zone": "2093-03-02T00:00:00", "no-seconds": "2093-03-02T00:00Z", "offset-without-colon": "2093-03-02T00:00:00+0200", "no-such-day": "2093-02-30T00:00:00Z", words: "zz" };
+    const bounds = async (label, ask, fields = ["start", "end"]) => {
+        for (const field of fields) for (const [form, value] of Object.entries(forms)) await ask(`${label}.${field}.${form}`, { [field]: value });
+        for (const time of [1, 2, 3, 4]) await ask(label + ".both." + time, both);
+    };
+    const list = (label, change) => call("owner", label, "GET", root + "all", { query: { ...PAGE, ...period, ...change } });
+    if ((await quiet("owner", "GET", root + "all", { query: { ...PAGE, start: day(-7), end: day(140) } })).data.length) throw new Error("the period holds assignments already");
+    await bounds("list", list);
+    for (const kind of ["created", "updated", "deleted"]) {
+        const changes = (label, change) => call("owner", `changes.${kind}.${label}`, "GET", "/entities/" + kind, { query: { type: "TAGS", limit: "50", ...change } });
+        await changes("start.empty", { start: "", end: "2015-10-12T00:00:00Z" });
+        await changes("end.empty", { start: day(0), end: "" });
+        for (const time of [1, 2, 3, 4]) await changes("both." + time, both);
+    }
+    const publish = (label, change) => call("owner", label, "PUT", root + "publish", { body: { ...period, notifyUsers: false, userFilter: people([users.member]), ...change } });
+    await bounds("publish", publish); // the week is still empty
+    for (const [label, change] of Object.entries({ "viewType.unknown": { viewType: "ZZ" }, "viewType.null": { viewType: null }, "notifyUsers.null": { notifyUsers: null } })) await publish("publish." + label, change);
+    await list("list.page-size.words", { "page-size": "zz" });
+    await list("list.page.words", { page: "zz" });
+
+    const project = await make("project", "owner", "project", { name: name("forms"), isPublic: true });
+    const group = await make("group", "owner", "group", { name: name("group") });
+    await call("owner", "group.add", "POST", "/user-groups/" + group.id + "/users", { body: { userId: users.member } });
+    /** What Clockify makes is claimed, also where a refusal is expected. */
+    const create = async (label, change) => {
+        const { status, data } = await call("owner", label, "POST", recurring, { body: { userId: users.member, projectId: project.id, start: day(0), end: day(0), hoursPerDay: 2, ...change } });
+        for (const row of status === 201 ? data : []) claim("assignment", row.id);
+        return data;
+    };
+    // Of the two people with a draft, only the member is in the group. The reply of a deletion shows whether the draft is published.
+    for (const [label, filter] of Object.entries({ "search.null": { search: null }, "userFilter.null": { userFilter: null }, "userGroupFilter.null": { userGroupFilter: null },
+        "unknown-person-and-group": { userFilter: people([UNKNOWN]), userGroupFilter: people([group.id]) }, "nobody-and-group": { userFilter: people([]), userGroupFilter: people([group.id]) },
+        "person-and-unknown-group": { userGroupFilter: people([UNKNOWN]) }, "two-unknown": { userFilter: people([UNKNOWN]), userGroupFilter: people([UNKNOWN]) } })) {
+        const drafts = [];
+        for (const person of ["member", "admin"]) drafts.push((await create(`${label}.draft.${person}`, { userId: users[person] }))[0].id);
+        await call("owner", "totals.people." + label, "POST", root + "user-filter/totals", { body: { ...period, userFilter: people([users.member]), page: 1, pageSize: 50, ...filter }, all: true });
+        await publish("publish." + label, filter);
+        for (const id of drafts) await call("owner", label + ".delete", "DELETE", recurring + "/" + id, { query: { seriesUpdateOption: "THIS_ONE" } });
+    }
+    await bounds("create", create, ["end"]);
+    const [{ id }] = await create("plan"), update = (label, change) => call("owner", label, "PATCH", recurring + "/" + id, { body: { start: day(0), end: day(0), hoursPerDay: 2, ...change } });
+    for (const [label, change] of Object.entries({ "search.null": { search: null }, "pageSize.0": { pageSize: 0 }, "pageSize.-1": { pageSize: -1 } })) {
+        await call("owner", "totals.projects." + label, "POST", root + "projects/totals", { body: { ...period, page: 1, pageSize: 50, ...change } });
+    }
+    for (const page of ["1", "2"]) await call("owner", "totals.person.page-" + page, "GET", root + "users/" + users.member + "/totals", { query: { ...period, page, "page-size": "50" }, all: true });
+    await bounds("update", update, ["start"]);
+    for (const [label, change] of Object.entries({ "startTime.part-of-second": { startTime: "09:00:00.5" }, "hoursPerDay.number-as-text": { hoursPerDay: "1" }, "hoursPerDay.words": { hoursPerDay: "zz" }, "hoursPerDay.true": { hoursPerDay: true } })) {
+        await create("create." + label, change);
+        await update("update." + label, change);
+    }
+    for (const [label, startTime] of Object.entries({ "one-digit": "9:00", "hour-25": "25:00", words: "zz" })) await update("update.startTime." + label, { startTime });
+    await create("create.published.true", { published: true });
+    const other = await make("project", "owner", "other-project", { name: name("other"), isPublic: true });
+    const task = await make("task", "owner", "other-project.task", { name: name("task") }, { tail: "/projects/" + other.id + "/tasks" });
+    await update("update.taskId.of-other-project", { taskId: task.id });
+    await list("written.read");
+
+    for (const time of [1, 2, 3]) {
+        await create("weekend." + time, { start: day(18), end: day(21) }); // Friday to Monday
+        await create("two-weekends." + time, { start: day(18), end: day(28) });
+    }
+    await list("weekends.read", { start: day(18), end: day(28) });
+    const series = await create("series", { start: day(70), end: day(70), recurringAssignment: { repeat: true, weeks: 2 } });
+    const [single] = await create("series-of-one", { start: day(98), end: day(98), recurringAssignment: { repeat: true, weeks: 1 } });
+    for (const [label, id, seriesUpdateOption] of [["last-and-following", series.at(-1).id, "THIS_AND_FOLLOWING"], ["all-of-one", single.id, "ALL"]]) {
+        const { status, data } = await call("owner", "series.copy-" + label, "POST", root + id + "/copy", { body: { userId: users.owner, seriesUpdateOption } });
+        for (const row of status < 300 ? [data].flat() : []) claim("assignment", row.id);
+    }
+    // A change of a series ignores its start and its end (live-series-update.json). Here one of them is no time.
+    for (const bound of ["start", "end"]) {
+        const { status, data } = await call("owner", "series.change." + bound + ".plain-date", "PUT", root + "series/" + series[0].id, { body: { repeat: true, weeks: 3, start: day(70), end: day(70), [bound]: "2093-05-11" } });
+        for (const row of status < 300 ? [data].flat() : []) claim("assignment", row.id);
+    }
+    await list("series.read", { start: day(70), end: day(126) });
+}
+
 /** The order of people, projects and assignments in the lists of the schedule. The plans are made in another order than the names, the IDs and the dates give. */
 async function planOrder({ call, make, name, users, roster }) {
     noNotices(roster);
@@ -530,6 +615,7 @@ export const topics = {
     "change-order": { description: "The lists of created, updated and deleted records with several records and with two types, and the changes elsewhere that count as an update of a record.", run: changeOrder },
     "assignment-filters": { description: "The filters of a publication and of the totals by project, and the update, the deletion and the copy of a part of a series of scheduling assignments.", run: assignmentFilters },
     "private-plan": { description: "The assignments of a private project in the totals of people, of one person and of projects.", run: privatePlan },
+    "plan-forms": { description: "Texts that are no time in the lists and writes of the schedule and in the lists of changes, two of them at once, hours that are no number, null in a filter, a publication with two filters, the days without work and the copy of the last row of a series.", run: planForms },
     "plan-order": { description: "The order of the people, the projects and the assignments in the lists of the schedule.", run: planOrder },
     "plan-lists": { description: "The sorts and the name in the list of assignments, the search and the groups in the totals of people, and the publication for a group and for somebody who is not there.", run: planLists },
     "schedule-days": { description: "The days in the totals of one project and of one person, for a period that holds the plans and for a shorter one.", run: scheduleDays },
