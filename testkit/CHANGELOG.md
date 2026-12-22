@@ -91,6 +91,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- When `whoCanCreateTasks` is not `EVERYONE`, a project manager creates no task in a project that it does not manage: 403, code 501, as recorded, also with a name that is taken. In a project that it manages the twin answers 501, because no recording shows that case. The twin answered 201 when the settings came from the project manager's own workspace read.
 - With cost rates off in the workspace (`isCostRateActive` false), the twin refuses a project member's cost rate with 403, code 501, and still stores the hourly rate, as recorded. It stored both.
 - A detailed report of a workspace without a time-entry custom field has no `customFields` key in its rows, and a weekly group without a project holds only `_id: null` beside its time and amounts, as recorded. The twin sent an empty list, and an empty name with a colour and a client.
 - Types only: the comment of the emulator option `timeZone` says that a component token carries no time zone claim, as measured. It called the option the default of that claim.

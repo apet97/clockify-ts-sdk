@@ -641,6 +641,24 @@ test("a caller who may not write tasks reads no taken name", async () => {
     }
 });
 
+test("a project manager creates no task in a project that it does not manage once tasks are reserved", async () => {
+    // Refused: capabilities-creation-20261213062936918.json row 18 and ...063218389.json row 16. In capabilities-sweep-member-tasks-off-20261214031741139.json
+    // its own workspace read (row 51) shows onlyAdminsCreateTask false, and row 802 refuses the task all the same. Without the setting row 38 of capabilities-measure-20261213022107426.json is 201.
+    const views = [[true, "ADMINS_AND_PROJECT_MANAGERS"], [true, "ADMINS"], [false, "ADMINS_AND_PROJECT_MANAGERS"], [false, "EVERYONE"]];
+    const manager = { id: id(7), name: "Manager", email: "manager@example.invalid", status: "ACTIVE", roles: [{ role: "PROJECT_MANAGER", entities: [{ id: id(25) }] }] };
+    for (const [onlyAdminsCreateTask, whoCanCreateTasks] of views) {
+        const local = twin({ role: "project_manager", userId: id(7), settings: { onlyAdminsCreateTask, entityCreationPermissions: { whoCanCreateTasks } },
+            seed: { users: [manager], projects: [project(24, "foreign"), project(25, "own")], tasks: [task(65, 24, "taken")] } });
+        const create = (number, name) => send(local, "POST", "/projects/" + id(number) + "/tasks", { name }), free = whoCanCreateTasks === "EVERYONE", label = whoCanCreateTasks + " " + onlyAdminsCreateTask;
+        assert.equal((await create(24, "new")).status, free ? 201 : 403, label);
+        assert.equal((await create(24, "taken")).status, free ? 400 : 403, label);
+        if (free) continue;
+        const own = await create(25, "new");
+        assert.equal(own.status, 501, label);
+        assert.match(own.data.message, /project manager who creates a task in a project that it manages/);
+    }
+});
+
 test("the recorded refusals of project and task writes are repeated for each role", async () => {
     // spec/evidence/recordings/write-errors-<role>.json: a private project 7, an archived project 8 and an archived client 3 of another user.
     // Left out: the rate writes, and an empty body of a member list or template mark.

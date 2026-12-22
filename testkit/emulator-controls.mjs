@@ -14,11 +14,20 @@ export const managesWork = actor => holdsRole(actor, "team_manager") || holdsRol
 export const administers = actor => actor === "owner" || actor === "admin";
 
 /**
- * Whether a setting that reserves the creation of projects and clients, tasks or tags for administrators leaves this role out. It
- * refuses a member, a team manager without the grant of Roles & permissions, and a project manager where projects are for
- * ADMINS only (capabilities-creation-20261213063218389.json rows 37 to 39, ...063328538.json row 46).
+ * Whether the creation of tasks is not for everyone. A project manager's own workspace read says so in whoCanCreateTasks only: it
+ * shows onlyAdminsCreateTask false (capabilities-sweep-member-tasks-off-20261214031741139.json row 51).
  */
-export function creationRefused(role, settings, scope, setting) {
+export const tasksReserved = settings => settings?.onlyAdminsCreateTask === true ||
+    ["ADMINS", "ADMINS_AND_PROJECT_MANAGERS"].includes(settings?.entityCreationPermissions?.whoCanCreateTasks);
+
+/**
+ * Whether a setting that reserves the creation of projects and clients, tasks or tags for administrators leaves this role out. It
+ * refuses a member, a team manager without the grant of Roles & permissions, a project manager where projects are for
+ * ADMINS only (capabilities-creation-20261213063218389.json rows 37 to 39, ...063328538.json row 46), and a project manager's task in
+ * a project that it does not manage (rows 16 and 18 of these files, and ...062936918.json row 18).
+ */
+export function creationRefused(role, settings, scope, setting, managed) {
+    if (role === "project_manager" && setting === "onlyAdminsCreateTask") return managed === false && tasksReserved(settings);
     if (settings?.[setting] !== true) return false;
     const who = settings.entityCreationPermissions?.whoCanCreateProjectsAndClients ?? settings.whoCanCreateProjectsAndClients;
     return role === "member" || (role === "team_manager" && scope?.teamManagerCreation === false) ||

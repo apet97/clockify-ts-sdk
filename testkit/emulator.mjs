@@ -19,7 +19,7 @@ import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { assigneeRefusal } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
-import { administers, rosterAssignment } from "./emulator-controls.mjs";
+import { administers, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
 import { explained } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
@@ -263,7 +263,7 @@ function writeRefusal(route, body, seed, role, { settings, userId }) {
             return !task ? refused("Task doesn't belong to Project") : task.status === "ACTIVE" ? refused("Cannot delete an active task") : undefined;
         }
         // A taken name is refused after the role: only a caller who may write tasks in this project sees it.
-        const writes = elevated || (settings.onlyAdminsCreateTask === false &&
+        const writes = elevated || (settings.onlyAdminsCreateTask === false && !tasksReserved(settings) &&
             (project.public === true || project.memberships?.some(row => row.userId === userId)));
         if (writes && input && named(input.name) && sameName(tasks, input.name, params.taskId)) return refused(`Task with name '${input.name}' already exists`);
         return undefined;
