@@ -29,7 +29,8 @@ Every list reads its `start` and `end` as the wall-clock time of each bound's UT
 ### Records and writes
 
 - **Read a record.** A plain read establishes no rule for hydration, embedded pages or other duration formats.
-- **Member durations.** The member controls hid durations on project reads, lists and creates, and on task reads, creates and updates. The hidden task list was empty. Check the status flag apart from permission, and keep the stored totals. An untimed task has `PT0S` on create and detail, and null in a list.
+- **Member durations.** The member controls hid durations on project reads, lists and creates, and on task reads, creates and updates. The hidden task list was empty. Check the status flag apart from permission, and keep the stored totals. An untimed task has `PT0S` on create and detail, and null in a list. A task whose entries are all gone has `PT0S` in a list too, until an update of its project counts it anew (`developer-walk-001-20261221210901542.json`).
+- **Running totals.** Clockify keeps the total of a project and of a task beside the entries. When another person than its owner changed an entry in that walk, the totals stayed as they were for a while (rows 39 and 97, 880 and 885), and an update of the project corrected them (rows 954 and 955). The twin adds up the entries on each read, so it shows the right total where Clockify can show a wrong one.
 - **Delete a parent.** Refuse a delete that leaves a broken reference. Permission alone gives no rule for deleting children.
 - **Billable status.** Tasks inherit the verified project flag. Project creation can depend on the workspace default even when permission does not. Replacement has its own recorded rule.
 - **Mark entries invoiced.** Later reads of the entry omit the mark, and the reports show it. So the state holds the mark, and only a report reads it. An import writes no mark: the line of the invoice names its entries, and the reports look there. After `invoiced: false` the line still names the entry, because no recording reads the invoice at that point. So the twin keeps the entry apart, and answers 501 when it would be imported again.
@@ -38,7 +39,7 @@ Every list reads its `start` and `end` as the wall-clock time of each bound's UT
 
 ### Read one entry
 
-- 302 owner reads of a running entry in the training captures returned 200 with a null `end` and `duration`, for the owner's entries and other roles' entries. No capture shows another role reading a running entry.
+- 302 owner reads of a running entry in the training captures returned 200 with a null `end` and `duration`, for the owner's entries and other roles' entries. A member, a team manager and an administrator read their own running entry too, and by its ID the one of another person on a public project (`live-settings-lock.json` rows 43, 74 and 109, `live-settings-entries.json` rows 34, 67 and 100). A project manager is recorded only with finished ones, so its read of a running one is marked as inferred. `onlyAdminsSeeAllTimeEntries` hides only the lists. A project manager gets the same answers, which no recording shows for a running entry.
 - The add-on scope recording (`spec/evidence/recordings/addon-scopes.json`) read the absent ID `64b7f0c0000000000000dead` with an installation token and got 400 with code 501. It kept no message, so the emulator sends the generic text of a read-lag miss.
 - No capture reads a deleted entry, or a missing ID with an API key, so both stay unknown.
 

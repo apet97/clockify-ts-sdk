@@ -384,7 +384,7 @@
       "name": "CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS",
       "surfaces": ["mcp-remote"],
       "secret": false,
-      "requiredFor": ["bounded remote Clockify request-attempt deadline from 1 through 600 seconds; defaults to 180"],
+      "requiredFor": ["bounded remote Clockify request-attempt deadline from 1 through 600 seconds; unset, 180 for a read and 30 for a write"],
       "evidence": ["mcp/src/http-main.ts", "docs/mcp-remote-operations.md"]
     },
     {

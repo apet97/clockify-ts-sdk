@@ -18,6 +18,12 @@ function taskStatus(value: unknown): ClockifyApi.TaskStatus {
     return status;
 }
 
+/** Clockify answers 201 and 200 to a billable that it does not keep (omit-defaults.json rows 12 and 17). */
+function billableWarnings(asked: boolean | undefined, task: { billable?: boolean | null }): string[] {
+    if (asked === undefined || typeof task.billable !== "boolean" || task.billable === asked) return [];
+    return [`Clockify kept billable: ${task.billable}. A task follows its project while the workspace setting taskBillableEnabled is off.`];
+}
+
 export const registerTasksCommand: Registrar = (program, services) => {
     const tasks = program.command("tasks").description("Manage tasks.");
 
@@ -84,7 +90,7 @@ export const registerTasksCommand: Registrar = (program, services) => {
                 projectId,
                 body,
             };
-            const created: { id?: string; name?: string } = await dispatchedWrite(this, () => client.tasks.create(req));
+            const created: { id?: string; name?: string; billable?: boolean | null } = await dispatchedWrite(this, () => client.tasks.create(req));
             const data = { id: created.id ?? "", name: created.name ?? name };
             printWrote(output, {
                 action: "tasks.create",
@@ -99,6 +105,7 @@ export const registerTasksCommand: Registrar = (program, services) => {
                         reason: "Verify the task.",
                     },
                 ],
+                warnings: billableWarnings(opts.billable, created),
             });
         });
 
@@ -153,7 +160,7 @@ export const registerTasksCommand: Registrar = (program, services) => {
             if (taskUpdate.changed(current, patch).length === 0) {
                 throw new Error("tasks.update values are unchanged; provide a different value.");
             }
-            const updated: { id?: string; name?: string } = await replacingWrite(
+            const updated: { id?: string; name?: string; billable?: boolean | null } = await replacingWrite(
                 this,
                 async () => taskUpdate.body(await client.tasks.get(target), patch),
                 (body) => client.tasks.update({ ...target, body }),
@@ -173,6 +180,7 @@ export const registerTasksCommand: Registrar = (program, services) => {
                         reason: "Verify the update.",
                     },
                 ],
+                warnings: billableWarnings(opts.billable, updated),
             });
         });
 

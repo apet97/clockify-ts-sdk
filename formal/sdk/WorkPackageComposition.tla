@@ -12,7 +12,8 @@ CONSTANTS
     MUT_OkDropsPossiblyCommitted,
     MUT_ClassifierThrowEscapes
 
-McpWorkPackageSteps == <<FALSE, TRUE, TRUE, FALSE>>
+\* A project that is named needs its client. Beside a project_id the client is best effort.
+McpWorkPackageSteps == <<{TRUE, FALSE}, {TRUE}, {TRUE}, {FALSE}>>
 
 N == Len(Required)
 Steps == 1..N
@@ -65,13 +66,14 @@ RunStep ==
                    IF escapes
                      THEN /\ phase' = "done" /\ status' = "escaped"
                           /\ UNCHANGED <<i, okWarned, rbIndex>>
-                   ELSE IF Required[i]
-                   THEN /\ phase' = "rollback" /\ rbIndex' = Len(undos)
-                        /\ UNCHANGED <<i, okWarned, status>>
-                   ELSE /\ i' = i + 1
-                        /\ okWarned' = IF o = "failAmbiguous" /\ ~MUT_OkDropsPossiblyCommitted
-                                         THEN okWarned \cup {i} ELSE okWarned
-                        /\ UNCHANGED <<phase, rbIndex, status>>
+                   ELSE \E must \in Required[i] :
+                        IF must
+                        THEN /\ phase' = "rollback" /\ rbIndex' = Len(undos)
+                             /\ UNCHANGED <<i, okWarned, status>>
+                        ELSE /\ i' = i + 1
+                             /\ okWarned' = IF o = "failAmbiguous" /\ ~MUT_OkDropsPossiblyCommitted
+                                              THEN okWarned \cup {i} ELSE okWarned
+                             /\ UNCHANGED <<phase, rbIndex, status>>
               /\ UNCHANGED <<undos, unrollbackable>>
     /\ UNCHANGED <<reusedGone, rbWarnings>>
 

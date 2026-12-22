@@ -303,8 +303,8 @@
       "description": "Create a shared (public-link) report."
     },
     {
-      "command": "clk115 shared-reports update <id> --name X --type T --filter json [--public|--no-public]",
-      "description": "Replace a shared report by ID (full replace of name, type, and filter)."
+      "command": "clk115 shared-reports update <id> [--name X] [--public|--no-public] [--fixed-date|--no-fixed-date] [--visible-to-users ids] [--visible-to-user-groups ids] [--type T] [--filter json]",
+      "description": "Change the name of a shared report, its visibility, its locked dates or who sees it. The rest stays. Another type or filter than the stored one is refused, because Clockify cannot change them."
     },
     {
       "command": "clk115 shared-reports delete <id>",

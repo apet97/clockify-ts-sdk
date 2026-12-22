@@ -61,7 +61,7 @@ export function completeManualControl(entity) {
 }
 
 export function completeManualPost(body) {
-    if (!entrySecond(body?.start) || !entrySecond(body.end) || Date.parse(body.end) <= Date.parse(body.start) ||
+    if (!entrySecond(body?.start) || !entrySecond(body.end) || Date.parse(body.end) < Date.parse(body.start) ||
         !text(body.description) || !text(body.projectId) || !text(body.taskId) ||
         !Array.isArray(body.tagIds) || body.tagIds.length !== 1 || !text(body.tagIds[0]) ||
         Object.keys(body).some(key => !["start", "end", "projectId", "taskId", "tagIds", "description", "billable"].includes(key))) return;
@@ -110,7 +110,7 @@ export function ownerDeleteShape(id, request, context) {
         !Array.isArray(entry.customFieldValues) || entry.customFieldValues.length ||
         seed.customFields?.some(field => field.status === "VISIBLE" && field.entityType === "TIMEENTRY")) return;
     const interval = entry.timeInterval;
-    if (!entrySecond(interval?.start) || !entrySecond(interval.end) || Date.parse(interval.end) <= Date.parse(interval.start)) return;
+    if (!entrySecond(interval?.start) || !entrySecond(interval.end) || Date.parse(interval.end) < Date.parse(interval.start)) return;
     if (entry.description !== null && (!text(entry.description) || ["Example", "redacted"].includes(entry.description))) return;
     const project = target(seed.projects, entry.projectId);
     const task = target(seed.tasks, entry.taskId);

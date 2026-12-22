@@ -62,23 +62,55 @@ describe("checkRole", () => {
         }
     });
 
-    it("refuses a team manager and a member who plan only while the workspace lets none but admins create assignments", () => {
-        for (const role of ["team_manager", "member"]) for (const verb of ["createRecurring", "updateRecurring", "deleteRecurring", "changeRecurringPeriod", "copy", "publish"]) {
-            const answer = (settings?: Record<string, unknown>) => checkRole(`scheduling.${verb}`, role, settings), name = `${role} ${verb}`;
-            const planners = (whoCanCreateAssignments: string) => answer({ ...dev, schedulingSettings: { enabled: true, whoCanCreateAssignments } });
-            expect(planners("ADMINS"), name).toMatchObject({ ok: false, decision: "deny", denial: { status: 403 } });
-            // No recording has another value, and none shows a refusal without this setting.
-            for (const sent of [planners("ADMINS_AND_PROJECT_MANAGERS"), planners("EVERYONE"), answer(dev), answer()]) expect(sent.ok, name).toBe(true);
+    it("answers a team manager and a member who plan by the setting that says who may create assignments", () => {
+        const verbs = ["createRecurring", "updateRecurring", "deleteRecurring", "changeRecurringPeriod", "copy", "publish"], other = { ...dev, onlyAdminsCreateTag: true };
+        const planners = (role: string, verb: string, whoCanCreateAssignments?: string, settings: Record<string, unknown> = dev) =>
+            checkRole(`scheduling.${verb}`, role, { ...settings, schedulingSettings: { enabled: true, ...(whoCanCreateAssignments && { whoCanCreateAssignments }) } });
+        for (const role of ["team_manager", "member"]) for (const verb of verbs) {
+            const name = `${role} ${verb}`;
+            for (const value of ["ADMINS", "ADMINS_AND_PROJECT_MANAGERS"]) for (const settings of [dev, other]) {
+                expect(planners(role, verb, value, settings), name).toMatchObject({ ok: false, decision: "deny", denial: { status: 403 } });
+            }
+            // No recording shows a refusal without this setting. EVERYONE is the value that the official specification names and Clockify does not have.
+            for (const sent of [planners(role, verb, "EVERYONE"), planners(role, verb), checkRole(`scheduling.${verb}`, role)]) expect(sent, name).toMatchObject({ ok: true, decision: "unknown" });
         }
+        // recordings/live-settings-everyone-plans.json: with ANYONE both plan their own work and copy nothing. A team manager's rows have nobody of the own team.
+        for (const settings of [dev, other]) {
+            expect(verbs.map((verb) => planners("member", verb, "ANYONE", settings).decision)).toEqual(["varies", "varies", "varies", "varies", "deny", "deny"]);
+            expect(verbs.map((verb) => planners("team_manager", verb, "ANYONE", settings).decision)).toEqual(["varies", "varies", "varies", "varies", "varies", "allow"]);
+        }
+        expect(planners("member", "createRecurring", "ANYONE")).toMatchObject({ ownOnly: true, denial: { status: 403, source: "spec/evidence/recordings/live-settings-everyone-plans.json#/rows/41" } });
+        expect(planners("team_manager", "createRecurring", "ANYONE")).not.toHaveProperty("ownOnly");
+        expect(["ADMINS", "ADMINS_AND_PROJECT_MANAGERS", "ANYONE"].map((value) => planners("member", "list", value).decision)).toEqual(["deny", "deny", "allow"]);
         // A project manager's answer depends on the project. It is the same for every value, and names the recorded refusal.
         for (const name of ["scheduling.publish", "scheduling.createRecurring"]) {
             const manager = (value?: string) => checkRole(name, "project_manager", { ...dev, schedulingSettings: { ...(value && { whoCanCreateAssignments: value }) } });
             expect(manager("ADMINS"), name).toMatchObject({ ok: true, decision: "varies", denial: { status: 403 } });
-            for (const value of ["ADMINS_AND_PROJECT_MANAGERS", "EVERYONE", undefined]) expect(manager(value), name).toEqual(manager("ADMINS"));
+            for (const value of ["ADMINS_AND_PROJECT_MANAGERS", "ANYONE", undefined]) expect(manager(value), name).toEqual(manager("ADMINS"));
         }
-        // The setting does not make a refusal more specific than the accepted request of the other role.
-        const admins = { ...dev, schedulingSettings: { whoCanCreateAssignments: "ADMINS" } };
-        expect(checkRole("scheduling.publish", "owner+team_manager", admins).ok).toBe(true);
+        // Two roles together may do what one of them may. The setting does not make a refusal more specific than the accepted request of the other role.
+        for (const roles of ["owner+member", "project_manager+team_manager", "project_manager+member"]) for (const value of ["ADMINS_AND_PROJECT_MANAGERS", "ANYONE"]) {
+            for (const verb of verbs) for (const settings of [dev, other]) {
+                const both = planners(roles, verb, value, settings), name = [roles, verb, value].join(" ");
+                expect(both.ok, name).toBe(true);
+                expect(both, name).not.toHaveProperty("ownOnly");
+            }
+        }
+        expect(checkRole("scheduling.publish", "owner+team_manager", { ...dev, schedulingSettings: { whoCanCreateAssignments: "ADMINS" } }).ok).toBe(true);
+    });
+
+    it("says that a team manager may not leave a group, and lets each other change of its members through", () => {
+        // Nobody recorded a person of the manager's own team, so a refusal of somebody else does not settle the role. The own removal is live-own-group.json row 14.
+        expect(checkRole("userGroups.removeMember", "team_manager", dev).denial?.source).toBe("spec/evidence/recordings/live-own-group.json#/rows/14");
+        for (const name of ["userGroups.removeMember", "userGroups.addMembers"]) {
+            for (const settings of [dev, { ...dev, onlyAdminsCreateTag: true }, undefined]) {
+                const answer = checkRole(name, "team_manager", settings);
+                expect(answer, name).toMatchObject({ ok: true, decision: "varies", denial: { status: 403 } });
+                expect(answer.ownRefused, name).toBe(name === "userGroups.removeMember" ? true : undefined);
+            }
+            expect(checkRole(name, "member", dev), name).toMatchObject({ ok: false, decision: "deny" });
+            expect(checkRole(name, "project_manager+team_manager", dev), name).toMatchObject({ ok: true });
+        }
     });
 
     it("lets a request through when no recording shows why it was refused, and gives the refusal", () => {

@@ -9,14 +9,14 @@ A request type with body fields also accepts them nested: the path and query fie
 `CreateTimeEntryRequest`:
 
 - `workspaceId` (`string`, required)
-- `billable` (`boolean`, optional)
-- `description` (`string`, optional)
-- `end` (`string`, optional)
-- `projectId` (`string`, optional)
+- `billable` (`boolean | null`, optional)
+- `description` (`string | null`, optional)
+- `end` (`string | null`, optional)
+- `projectId` (`string | null`, optional)
 - `start` (`string`, optional) — see [Common fields](#common-fields)
-- `tagIds` (`string[]`, optional)
-- `taskId` (`string`, optional)
-- `type` (`"REGULAR" | "BREAK"`, optional)
+- `tagIds` (`string[] | null`, optional)
+- `taskId` (`string | null`, optional)
+- `type` (`"REGULAR" | "BREAK" | null`, optional)
 
 ## `get`
 
@@ -35,12 +35,12 @@ A request type with body fields also accepts them nested: the path and query fie
 - `timeEntryId` (`string`, required)
 - `billable` (`boolean`, optional)
 - `customFields` (`{ customFieldId?: string; sourceType?: "WORKSPACE" | "PROJECT"; value?: unknown }[]`, optional)
-- `description` (`string`, optional)
-- `end` (`string`, optional) — Omit to start a running timer
-- `projectId` (`string`, optional)
+- `description` (`string | null`, optional)
+- `end` (`string | null`, optional) — An entry without an end is a running timer. null starts the timer of a finished entry again.
+- `projectId` (`string | null`, optional)
 - `start` (`string`, required) — Start timestamp in yyyy-MM-ddThh:mm:ssZ format. Required: a PUT replaces the entry, and the live API answers 400 when start is omitted.
 - `tagIds` (`string[]`, optional)
-- `taskId` (`string`, optional)
+- `taskId` (`string | null`, optional)
 - `type` (`"REGULAR" | "BREAK"`, optional)
 
 ## `delete`
@@ -55,7 +55,7 @@ A request type with body fields also accepts them nested: the path and query fie
 `GetMultipleTimeEntriesTimeEntriesRequest`:
 
 - `workspaceId` (`string`, required)
-- `hydrated` (`boolean`, optional) — Flag to set whether to include additional information of time entries or not.
+- `hydrated` (`boolean | null`, optional) — Flag to set whether to include additional information of time entries or not.
 - `timeEntryIds` (`string[]`, required) — Represents time entry identifiers across the system.
 
 ## `markInvoiced`
@@ -103,15 +103,15 @@ A request type with body fields also accepts them nested: the path and query fie
 - `userId` (`string`, required)
 - `from-entry` (`string`, optional)
 - `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — see [Common fields](#common-fields)
-- `billable` (`boolean`, optional)
-- `customFields` (`{ customFieldId?: string; sourceType?: "WORKSPACE" | "PROJECT"; value?: unknown }[]`, optional)
-- `description` (`string`, optional)
-- `end` (`string`, optional) — Omit to start a running timer
-- `projectId` (`string`, optional)
+- `billable` (`boolean | null`, optional)
+- `customFields` (`{ customFieldId?: string; sourceType?: "WORKSPACE" | "PROJECT"; value?: unknown }[] | null`, optional)
+- `description` (`string | null`, optional)
+- `end` (`string | null`, optional) — Omit to start a running timer
+- `projectId` (`string | null`, optional)
 - `start` (`string`, optional) — see [Common fields](#common-fields)
-- `tagIds` (`string[]`, optional)
-- `taskId` (`string`, optional)
-- `type` (`"REGULAR" | "BREAK"`, optional)
+- `tagIds` (`string[] | null`, optional)
+- `taskId` (`string | null`, optional)
+- `type` (`"REGULAR" | "BREAK" | null`, optional)
 
 ## `startTimer`
 

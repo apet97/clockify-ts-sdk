@@ -48,6 +48,17 @@ test("the first half of a walk is the walk that recorded set 1", () => {
     assert.ok(steps.slice(0, 150).every((step) => core.test(step.path)));
 });
 
+test("a walk is, in its whole length, the walk that recorded set 2", () => {
+    // The digests come from the generator and the OpenAPI file of set 2 (seed "one"). A field that a body gains, loses or
+    // moves in that file changes every random value after it.
+    for (const [steps, digest] of [[300, "6b1646d5faaafa82697ff4e501c76517197e31e0f878e62edd1aac1532596f09"],
+        [1200, "e2a622465311cd986f80fac390af0807c44bfa8cd761fd54bacd068a3030f9eb"]]) {
+        const walk = generateWalk({ seed: "one", steps });
+        assert.ok(walk.steps.some((step) => step.body && step.path.includes("/shared-reports")));
+        assert.equal(createHash("sha256").update(JSON.stringify(walk.steps)).digest("hex"), digest, steps + " steps");
+    }
+});
+
 test("a walk stays inside its limits: the zz- prefix, dates in 2033, and nothing that reaches a person or the workspace", () => {
     const walk = generateWalk({ seed: "limits", steps: 4000 });
     const seen = { roles: new Set(), families: new Set(), refusals: 0 };

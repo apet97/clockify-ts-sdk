@@ -89,3 +89,4 @@ After a new, changed or deleted recording: `npm run evidence:register`, then `np
 - Update the documents that describe the behaviour you changed.
 - The maintainer pushes with `scripts/ship.sh`. Only if `origin/main` is an ancestor, it pushes `HEAD` to `main` and to the current branch, without force. Then it waits for every CI run of the commit and prints the failed jobs and steps. Run it again to follow a rerun.
 - A change is done when CI on `main` is green for its commit.
+- When a release is published, remove the line about the older npm versions under each install command. `git grep -n '^Until 1.0.0 is released'` finds them all.

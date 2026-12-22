@@ -677,8 +677,8 @@ test("a list of people shows the rates of a membership to an owner and an admin 
 test("the list of time-off requests answers only the recorded filters", async () => {
     const { users, send, check, unrecorded, requests } = await people({ allowNegativeBalance: true }), path = "/time-off/requests";
     assert.equal((await send("member", "POST", requests, inDays("2027-06-16"))).status, 200);
-    for (const [parameter, body] of [["body.userGroups", { userGroups: [users.member] }], ["body.statuses", { statuses: "PENDING" }],
-        ["body.users", { users: "all" }], ["body.start", { start: "garbage", end: "2027-06-30T00:00:00Z" }], ["body.page", { page: "1" }],
+    for (const [parameter, body] of [["body.userGroups", { userGroups: [users.member] }], ["body.statuses", { statuses: 5 }],
+        ["body.users", { users: 5 }], ["body.start", { start: "garbage", end: "2027-06-30T00:00:00Z" }], ["body.page", { page: true }],
         ["body.start", { start: "2027-06-01", end: "2027-06-30T00:00:00Z" }], ["body.pageSize", { pageSize: 1.5 }],
         ["body.end", { start: "2027-02-01T00:00:00Z", end: "2027-02-30T00:00:00Z" }], ["body", { statuses: ["FOO"], pageSize: 0 }]]) {
         await unrecorded(parameter, "admin", "POST", path, body);
@@ -701,10 +701,13 @@ test("a write with an ID that names no policy or holiday gets the recorded refus
     for (const [role, row] of [["owner", 95], ["admin", 96], ["team_manager", 97], ["member", 98]]) await check("live-holidays#" + row, role, ...change);
 });
 
-test("a refusal whose text no recording keeps says so", async () => {
-    // A policy for nobody. The recorder of that day kept only the code.
-    const { send } = await people(), { role, request: { body }, status, response: { code } } = recorded("spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#989");
-    assert.deepEqual(await send(role, "POST", "/time-off/policies", body), { status, reply: { code, message: "unknown: Clockify's refusal text is not recorded." } });
+test("a new policy for nobody is refused with the text that is recorded for one of the two forms", async () => {
+    // live-null-fields.json row 362 has the text, for users: null. The recorder of the other row kept only the code, so its text is inferred.
+    const { local, callers } = await people(), { role, request: { body }, status, response: { code } } = recorded("spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#989");
+    for (const [users, mark] of [[body.users, "inferred"], [null, null]]) {
+        const reply = await callers[role].fetch("/workspaces/" + local.workspaceId + "/time-off/policies", { method: "POST", body: JSON.stringify({ ...body, users }) });
+        assert.deepEqual([reply.status, await reply.json(), reply.headers.get("X-Clockify-Emulator-Evidence")], [status, { code, message: "At least one user or user group must be assigned" }, mark]);
+    }
 });
 
 test("with the time-off module off, every recorded operation is refused for every role, before any other check", async () => {
@@ -878,17 +881,20 @@ test("the twin gives a 501 with its reason for each request that no recording de
     entry(local, member, "2021-01-12T09:00:00Z");
     const week = { period: "WEEKLY", periodStart: "2021-01-11T00:00:00Z" }, { id: submitted } = await made("POST", approval, week);
     for (const [parameter, role, ...request] of [
-        ["body.timeUnit", "admin", "POST", off, { ...complete, timeUnit: 5 }], ["body.archived", "admin", "POST", off, { ...complete, archived: true }],
+        ["body.timeUnit", "admin", "POST", off, { ...complete, timeUnit: true }], ["body.archived", "admin", "POST", off, { ...complete, archived: true }],
         ["seed.policies", "admin", "PUT", off + "/" + old, complete],
         ["body.users.ids", "admin", "POST", off, { ...complete, users: ids(none) }], ["body.users", "admin", "POST", off, { ...complete, users: "all" }],
         ["body.users.contains", "admin", "POST", off, { ...complete, users: { ...ids(member), contains: "NOT" } }],
         ["body.users.status", "admin", "POST", off, { ...complete, users: { ...ids(member), status: "ANY" } }],
         ["body.userIds", "admin", "PATCH", "/time-off/balance/policy/" + policy, { userIds: [admin], value: 1 }],
-        ["body.value", "admin", "PATCH", "/time-off/balance/policy/" + policy, { userIds: [member], value: "1" }],
+        ["body.value", "admin", "PATCH", "/time-off/balance/policy/" + policy, { userIds: [member], value: true }],
         ["body.userIds", "admin", "POST", grant, { policyId: policy, userIds: [admin], balance: 1 }],
         ["body.state", "admin", "PATCH", approval + "/" + submitted, { state: null }],
-        ["seed.entries", "admin", "GET", approval],
     ]) await unrecorded(parameter, role, ...request);
+    // The entries do not say their rates. That is no gap while no level has a rate (live-settings-no-project.json row 17).
+    assert.equal((await send("admin", "GET", approval)).status, 200);
+    local.workspace.hourlyRate = { amount: 75, currency: "USD" };
+    await unrecorded("seed.entries", "admin", "GET", approval);
 });
 
 test("a team manager reads a policy that team managers approve, without its people and its approval rule", async () => {

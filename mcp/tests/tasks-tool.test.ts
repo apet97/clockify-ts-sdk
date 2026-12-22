@@ -329,12 +329,10 @@ describe("clockify_tasks_update", () => {
             taskId: "t-1",
             body: {
                 name: "Renamed",
-                assigneeId: "legacy-user",
                 billable: false,
                 estimate: "PT2H",
                 status: "DONE",
                 assigneeIds: ["u-1"],
-                userGroupIds: [],
                 budgetEstimate: 0,
             },
         });
@@ -432,7 +430,7 @@ describe("clockify_tasks_set_rate", () => {
                 taskId: "t-1",
                 rateKind: "COST",
                 amount: 75.5,
-                since: "2026-06-01",
+                since: "2026-06-01T00:00:00Z",
             },
         });
         expect(res.isError).toBeFalsy();
@@ -442,7 +440,7 @@ describe("clockify_tasks_set_rate", () => {
             projectId: "proj-1",
             taskId: "t-1",
             amount: 7550,
-            since: "2026-06-01",
+            since: "2026-06-01T00:00:00Z",
         });
         const meta = envelope(res).meta as {
             rateKind?: string;

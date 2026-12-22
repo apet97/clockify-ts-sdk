@@ -294,7 +294,7 @@ describe("settings by plan", () => {
         const start = { start: "2026-12-20T10:00:00Z", projectId: "p" }, end = "2026-12-20T11:00:00Z";
         const check = (body: Record<string, unknown>) => checkSettings("timeEntries.create", settings, { body });
         expect(check(start)).toEqual({ reason: "required-fields", missing: ["task", "tag"], text: "This workspace requires taskId (forceTasks) and tagIds (forceTags), and this timer starts without them. " +
-            "Clockify accepts the start and then refuses to stop the timer (400 code 501) until timeEntries.update sets them." });
+            "Clockify accepts the start and then refuses to stop the timer (400 code 501) until timeEntryUpdate sets them." });
         expect(check({ ...start, taskId: "t" })?.text).toMatch(/requires tagIds \(forceTags\), and this timer starts without it\./);
         expect(check({ ...start, taskId: "t", tagIds: ["x"] })).toBeUndefined();
         expect(caught(() => check({ ...start, end, taskId: "t" }))).toMatchObject({ reason: "required-tags", setting: "forceTags", recovery: "Supply tagIds." });

@@ -1255,6 +1255,38 @@ async function automaticNow(run) {
     for (const [role, label] of [["team_manager", "before-the-hour"], ["admin", "at-the-hour"]]) await appear(role, label, 1, next + 5 * minute - sent[label], 7_000);
 }
 
+/**
+ * When Clockify makes the automatic entry of time off for the next day. It has to start about five minutes before midnight UTC, the zone of three of the people:
+ * one takes the whole day, one the hour after midnight, and one an hour that begins today and ends tomorrow.
+ */
+async function automaticTomorrow(run) {
+    const { call, make, claim, quiet, name, users, roster } = run, policy = policyMaker(run), hour = HOURS * 1000, minute = hour / 60, next = Math.ceil(Date.now() / hour) * hour, at = (minutes) => iso(next + minutes * minute);
+    const today = at(-60).slice(0, 10), tomorrow = at(0).slice(0, 10), cases = { member: "whole-day", team_manager: "first-hour", admin: "over-midnight" }, people = Object.keys(cases);
+    noNotices(roster);
+    if (today === tomorrow || next - Date.now() > 7 * minute || next - Date.now() < 3 * minute) throw new Error("this topic starts about five minutes before midnight UTC");
+    if (people.some((role) => !["UTC", "Etc/UTC"].includes(roster.find(({ id }) => id === users[role]).settings.timeZone))) throw new Error("one of the three people does not live in UTC");
+    await emptyRange(quiet, today, 2, people.map((role) => users[role]));
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true });
+    const direct = { approve: { requiresApproval: false, specificMembers: false, teamManagers: false, userIds: [] }, automaticTimeEntryCreation: { enabled: true, defaultEntities: { projectId: project.id, taskId: null } } };
+    const days = await policy("days", direct), hours = await policy("hours", { timeUnit: "HOURS", ...direct });
+    const ask = (role, { id }, timeOffPeriod) => call(role, cases[role], "POST", "/time-off/policies/" + id + "/requests", { body: { note: name(cases[role]), timeOffPeriod } });
+    const seen = new Set();
+    const look = async (when) => {
+        for (const role of people) {
+            const { data } = await call("owner", cases[role] + "." + when, "GET", "/user/" + users[role] + "/time-entries", { query: { ...PAGE, start: today + "T00:00:00Z", end: tomorrow + "T23:59:59Z" } });
+            for (const { id, projectId } of data) if (projectId === project.id && !seen.has(id)) claim("entry", id), seen.add(id);
+        }
+    };
+    await ask("member", days, daysFrom(tomorrow));
+    await ask("team_manager", hours, { period: { start: at(0), end: at(60) } });
+    await ask("admin", hours, { period: { start: at(-30), end: at(30) } });
+    await look("at-once");
+    for (const [when, seconds] of [["before-midnight", -10], ["after-midnight", 10], ["later", 90]]) {
+        await pause(next + seconds * 1000 - Date.now());
+        await look(when);
+    }
+}
+
 const again = "/resubmit-entries-for-approval";
 /** What the topics about pending requests of the member share. The weeks start on the Monday `first`, and the member has no record and no request in them. */
 async function pendingWeeks(run, first, count) {
@@ -1867,6 +1899,7 @@ export const topics = {
     "submission-forms": { description: "The forms of periodStart and period in a submission by the member, for a week without records: with each type and without one.", run: (run) => submissionForms(run) },
     "person-submission-forms": { description: "The forms of periodStart and period in a submission by the owner for the member, for a week without records: with each type and without one.", run: (run) => submissionForms(run, { by: "owner", person: "/users/" + run.users.member }) },
     "policy-writes": { description: "The unit of a time-off policy in an update and in a creation: missing, null, the other one, an unknown one.", run: policyWrites },
+    "automatic-tomorrow": { description: "When Clockify makes the automatic entry of time off for the next day: a whole day, the hour after midnight, and an hour that begins today and ends tomorrow. The three people live in UTC, and the run goes over midnight UTC. The lists of entries were read at once, ten seconds before midnight, and ten and ninety seconds after it.", run: automaticTomorrow },
     "automatic-now": { description: "When Clockify makes the automatic entry of time off for today: for hours that have passed, that have begun, that begin three minutes before a full hour and that begin at it. The run started about five minutes before that hour, and `waited` gives the time after the request.", run: automaticNow },
     "time-off-cases": { description: "Smaller cases of time off: names of policies and holidays that differ by capital letters, balances of an archived policy, several balances that expire, hours off that start with seconds, and a policy for a user who does not exist. live-time-off-cases.json is the first run of these cases and is held out; live-leave-answers.json is the second one, from which a rule may come.", run: timeOffCases },
     "two-wrong-values": { description: "Which of two wrong values a submission and a resubmission name, eight times for each pair.", run: twoWrongValues },

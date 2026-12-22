@@ -15,6 +15,10 @@ MCP hosts use `@apet97/clockify115-mcp`. Keys come from the environment or the O
 
 ## Reference
 
+- [Work by name](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/intents.md): log time, run timers and create missing records by name (ws.work, ensure)
+- [Plan and apply](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/plan.md): review a list of changes, write it and resume an import (ws.plan, ws.apply)
+- [Report queries](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/report-query.md): query, stream and reconcile reports
+- [Examples by job](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/README.md): each common job as an SDK script, a CLI command and an MCP tool
 - [Operations](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/openapi-operations.md): every operation with its method and path
 - [API behavior](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/api-behavior.md): what the live API does that its documentation does not say (generated from the model)
 - [Behaviour model](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/behavior-model.md): the model's claim families, evidence labels and how to query them
@@ -62,8 +66,10 @@ These values come from the behaviour model (`spec/model/behavior-model.json`); t
 - Paginate with `iterAll` or `iterPages` (from `iter`), never one page. Walks start at page 1, request 50 rows (cap 200) and stop after 5000 pages.
   Every list that was measured counts its pages from 1. The delivery log of a webhook and the entity changes take
   page 0 as page 1, so a walk from 0 reads the first rows twice.
-- Keep every amount with its currency. Amount units, cross-currency totals and minor-unit precision are unknown in the model;
-  convert with `toMinor`/`toMajor` and the wire helpers in `money`, and never add amounts in different currencies.
+- Keep every amount with its currency. Rates, invoice and report amounts are in minor units: 5000 is 50.00.
+  The `amount` of an expense that you write is in major units; in a category with a unit price, it is the number of units.
+  Totals across currencies and the precision of minor units are unknown in the model.
+  Convert with `toMinor`/`toMajor` and the wire helpers in `money`, and never add amounts in different currencies.
 - Request only the scopes an add-on uses: `scopesForOperations` (from `addon-scopes`). Of 175 operations, 148 have a recorded add-on scope,
   5 are unverified and 22 are unreachable with an add-on token.
 - Update with the builders in `updates` (`projectUpdate`, `timeEntryUpdate`, `expenseUpdate`, `sharedReportUpdate`, ...): a PUT or

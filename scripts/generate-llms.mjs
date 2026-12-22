@@ -11,6 +11,10 @@ const RAW="https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/";
 
 // Hand-written pages the index links to. Each must exist; the description is the one line an agent reads.
 const REFERENCE=[
+    ["Work by name","docs/intents.md","log time, run timers and create missing records by name (ws.work, ensure)"],
+    ["Plan and apply","docs/plan.md","review a list of changes, write it and resume an import (ws.plan, ws.apply)"],
+    ["Report queries","docs/report-query.md","query, stream and reconcile reports"],
+    ["Examples by job","examples/README.md","each common job as an SDK script, a CLI command and an MCP tool"],
     ["Operations","docs/openapi-operations.md","every operation with its method and path"],
     ["API behavior","docs/api-behavior.md","what the live API does that its documentation does not say (generated from the model)"],
     ["Behaviour model","docs/behavior-model.md","the model's claim families, evidence labels and how to query them"],
@@ -128,9 +132,10 @@ export function render({read=path=>readFileSync(join(ROOT,path),"utf8"),list=pat
             ", request "+value("paging.default")+" rows (cap "+value("paging.cap")+") and stop after "+value("paging.walk")+" pages.",
         "  Every list that was measured counts its pages from "+value("paging.start")+". The delivery log of a webhook and the entity changes take",
         "  page 0 as page 1, so a walk from 0 reads the first rows twice.",
-        "- Keep every amount with its currency. Amount units, cross-currency totals and minor-unit precision are "+
-            claim("data.currency-scalar").label+" in the model;",
-        "  convert with `toMinor`/`toMajor` and the wire helpers in `money`, and never add amounts in different currencies.",
+        "- Keep every amount with its currency. Rates, invoice and report amounts are in minor units: 5000 is 50.00.",
+        "  The `amount` of an expense that you write is in major units; in a category with a unit price, it is the number of units.",
+        "  Totals across currencies and the precision of minor units are "+claim("data.currency-scalar").label+" in the model.",
+        "  Convert with `toMinor`/`toMajor` and the wire helpers in `money`, and never add amounts in different currencies.",
         "- Request only the scopes an add-on uses: `scopesForOperations` (from `addon-scopes`). Of "+operations+" operations, "+
             (statuses.recorded??0)+" have a recorded add-on scope,",
         "  "+(statuses.unverified??0)+" are unverified and "+(statuses.unreachable??0)+" are unreachable with an add-on token.",

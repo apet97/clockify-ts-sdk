@@ -31,6 +31,10 @@ const DEFAULT_EXPENSE_PAGE_SIZE = policy.paging.expenseDefault;
 const DEFAULT_EXPENSE_PAGES = policy.paging.expensePages;
 const MAX_EXPENSE_PAGES = policy.paging.expenseMaxPages;
 
+/** Clockify multiplies the amount by the category's unit price when it has one (money-expenses.json rows 19 and 20). */
+const EXPENSE_AMOUNT_HELP =
+    "Amount in major currency units (42.50), not cents. In a category with a unit price, amount is the number of units and Clockify computes the total.";
+
 interface ExpenseUpdateFields {
     amount: number;
     categoryId: string;
@@ -179,7 +183,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
         });
 
     leafCommand(expenses, "create", "write")
-        .requiredOption("--amount <n>", "Amount.", parseExpenseAmount)
+        .requiredOption("--amount <n>", EXPENSE_AMOUNT_HELP, parseExpenseAmount)
         .requiredOption("--category <id>", "Expense category ID.")
         .requiredOption("--date <date>", "Expense date (YYYY-MM-DD or ISO).")
         .option("--user <id>", "Owning user ID (defaults to the API-key owner).")
@@ -245,7 +249,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
 
     leafCommand(expenses, "update", "write")
         .argument("<id>", "Expense ID.")
-        .requiredOption("--amount <n>", "Amount.", parseExpenseAmount)
+        .requiredOption("--amount <n>", EXPENSE_AMOUNT_HELP, parseExpenseAmount)
         .requiredOption("--category <id>", "Expense category ID.")
         .requiredOption("--date <date>", "Expense date (YYYY-MM-DD or ISO).")
         .requiredOption("--user <id>", "Owning user ID.")

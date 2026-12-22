@@ -155,7 +155,7 @@ export function recordOf({case:name="",path="",body,request={}},me) {
     const sent=request.body??body??{};
     const people=[request.pathParams?.userId,sent.userId,sent.userIds,sent.assigneeIds,...[...(request.path??path).matchAll(/\/(?:users?|member-profile)\/([0-9a-f]{24})/g)].map(m=>m[1])].flat().filter(Boolean);
     if(me&&people.length)return people.includes(me)?"own":"other";
-    return /other(?!-(?:task|type|case|source))|another/i.test(name)?"other":/(?:^|[._ ])own|self/i.test(name)?"own":undefined;
+    return /other(?!-(?:task|type|case|source))|another/i.test(name)?"other":/(?:^|[._ ])own(?! fresh group)|self/i.test(name)?"own":undefined;
 }
 
 const dayOf=(doc,row)=>(row.at??doc.recordedAt)?.slice(0,10);
@@ -220,6 +220,20 @@ const SWITCHES={createClient:"onlyAdminsCreateProject",createNewProject:"onlyAdm
 const FLAG_REQUESTS=["updateExpense","createForOthers"];
 const byRequest=({operationId},{when})=>when.onlyAdminsCanChangeBillableStatus===true&&FLAG_REQUESTS.includes(operationId);
 
+// The setting that says who may create assignments. It decides these operations for everybody below administrator. recordings/
+// live-settings-who-plans.json and live-settings-everyone-plans.json have its two other values, and every older recording that shows it has
+// ADMINS. So a refusal in a state without the setting is one with ADMINS. When the setting is not known, the SDK sends the request. The
+// setting limits a state and does not make it more specific, so it cannot outweigh the accepted request of a person's other role.
+const PLANNERS="schedulingSettings.whoCanCreateAssignments";
+export const PLANNING=["createRecurring","editRecurring","deleteRRecurringAssignment","editRecurringPeriod","copyAssignment","publishAssignments","getAllAssignments"];
+// With ANYONE a team manager got 403 for the admin's assignments and for a copy of the own one (rows 75 to 94 of the second file). Nobody in
+// these requests is in the manager's team, so a refusal settles the person, not the role.
+const outsideTeam=({operationId},{role,when})=>role==="team_manager"&&(MEMBERS.includes(operationId)||PLANNING.includes(operationId)&&when[PLANNERS]==="ANYONE");
+// The same for the members of a user group. A team manager got 403 for somebody whom he does not manage (recordings/live-own-group.json row 17)
+// and for people of whom no row says it (live-group-members.json rows 8 and 9). Nobody records a person of the team: the people of the recorded
+// team are no test accounts. So the SDK sends these requests. It refuses only a team manager who leaves a group (live-own-group.json row 14).
+export const MEMBERS=["addUser","deleteUser"];
+
 const key=(op,role,when)=>op+"\u0000"+role+"\u0000"+JSON.stringify(Object.entries(when).sort());
 
 // The sweeps are recordings from other workspaces with requests of every role. Each row names all settings of its moment and, for many
@@ -259,9 +273,10 @@ function answering(all,settings) {
 
 // Puts an accepted request of a sweep into the cells that would refuse it: they say "varies" then. Returns what the sweeps show about
 // the caller's own records and about managed projects, for each operation (`about`) and for each operation of a role (`pairs`). A refusal
-// counts only beside the same request of the owner, accepted under the same settings on the same day.
+// counts only beside the same request of the owner, accepted under the same settings on the same day. `refused` has the first row of every
+// refusal of such a record.
 function addSweeps(cells,rows) {
-    const pairs=new Map(),about=new Map(),accepted=new Map();
+    const pairs=new Map(),about=new Map(),accepted=new Map(),refused=new Map();
     for(const cell of cells.values()) {
         const k=cell.operation+"\u0000"+cell.role;
         if(!pairs.has(k))pairs.set(k,{cells:[],passed:new Set(),denied:new Set()});
@@ -273,7 +288,8 @@ function addSweeps(cells,rows) {
         if(!about.has(operation))about.set(operation,new Set());
         if(record==="own")about.get(operation).add("own");
         if(managed!==undefined)about.get(operation).add("managed");
-        const pair=pairs.get(operation+"\u0000"+role),targets=[record==="own"&&"own",managed===true&&"managed"].filter(Boolean);
+        const name=operation+"\u0000"+role,pair=pairs.get(name),targets=[record==="own"&&"own",managed===true&&"managed"].filter(Boolean);
+        if(gate==="denied"&&targets.length)refused.set(name,{...Object.fromEntries(targets.map(target=>[target,answer.source])),...refused.get(name)});
         const owner=gate==="denied"&&accepted.get([operation,state,record].join());
         if(!pair||(gate==="denied"&&!owner))continue;
         for(const target of targets)pair[gate].add(target);
@@ -284,7 +300,7 @@ function addSweeps(cells,rows) {
         }
         else if(gate==="passed"&&answers.length&&answers.every(c=>decide(c.answers)==="deny"))for(const cell of answers)cell.answers.push(answer);
     }
-    return {pairs,about};
+    return {pairs,about,refused};
 }
 
 const ADMINS=["owner","admin"];
@@ -344,7 +360,8 @@ function prove(cells,{pairs},personal,days,start) {
 // - A person's own record. Without a refused request about one, the role is not refused.
 // - A project that the project manager manages, in the same way.
 // - The role-test workspace let the role do it at its start (roleProfile a), or with a switch of Roles & permissions that no setting
-//   shows (h: a project manager sees rates; i: a project manager approves timesheets).
+//   shows (h: a project manager sees rates; i: a project manager approves timesheets). In the same way the developer workspace against the
+//   role-test workspace, unless a value of PLANNERS explains it.
 // These say themselves what refused: a changed setting that explains the refusal, a permission that was changed in the web app (state), and a
 // switch for administrators (but not to a project manager whom the policy names).
 const HIDDEN_SWITCHES=["h","i"];
@@ -354,7 +371,7 @@ function settle(cells,{pairs,about}) {
         const {operation,role,when,refusedFor,proof}=cell,profile=when.roleProfile,at=state=>cells.get(key(operation,role,state));
         const named=role==="project_manager"&&when[CREATION_POLICY[operation]]==="ADMINS_AND_PROJECT_MANAGERS";
         const pair=pairs.get(operation+"\u0000"+role),open=target=>about.get(operation)?.has(target)&&!refusedFor?.has(target)&&!(pair.denied.has(target)&&!pair.passed.has(target));
-        const elsewhere=profile==="a"?pair.cells.some(c=>c.when.roleProfile===undefined&&passedOf(c).length):profile===undefined&&passedOf(at({roleProfile:"a"})).length;
+        const elsewhere=profile==="a"?pair.cells.some(c=>c.when.roleProfile===undefined&&!(PLANNERS in c.when)&&passedOf(c).length):profile===undefined&&passedOf(at({roleProfile:"a"})).length;
         const judged=ADMINS.includes(role)||when.state!==undefined||(!named&&(proof?.by==="setting"||when[SWITCHES[operation]]===true));
         const reason=judged?undefined:HIDDEN_SWITCHES.some(p=>passedOf(at({roleProfile:p})).length)?"switch":open("own")||(role==="project_manager"&&open("managed"))||elsewhere?"target":undefined;
         if(proof&&!reason)continue;
@@ -380,6 +397,7 @@ export function build() {
         if(answer.gate==="denied"&&LOCK_CODES.includes(answer.code))answer.refused="locked";
         else if(answer.gate==="denied"&&byGrant(op,row))answer.refused="grant";
         else if(answer.gate==="denied"&&byRequest(op,row))answer.refused="request";
+        else if(answer.gate==="denied"&&outsideTeam(op,row))answer.refused="target";
         if(row.plan)answer.plan=row.plan;
         if(row.case)answer.case=row.case;
         if(row.record)answer.record=row.record;
@@ -397,8 +415,10 @@ export function build() {
             .sort((a,b)=>JSON.stringify(a.when).localeCompare(JSON.stringify(b.when)));
         if(!measured.length)
             rows.push({operation:op.operationId,action:op.action,role,when:{},answer:"unknown"});
-        for(const c of measured)rows.push({operation:c.operation,action:c.action,role,when:c.when,
-            decision:decide(c.answers),...(c.proof&&{proof:c.proof}),answers:c.answers});
+        for(const c of measured) {
+            const decision=decide(c.answers),swept=decision==="varies"&&!ADMINS.includes(role)&&shown.refused.get(c.operation+"\u0000"+role);
+            rows.push({operation:c.operation,action:c.action,role,when:c.when,decision,...(c.proof&&{proof:c.proof}),...(swept&&{swept}),answers:c.answers});
+        }
     }
     return {rows,unmatched,conflicts,filled};
 }
@@ -605,7 +625,7 @@ export function renderDocs(t) {
         "| `locked` | The record is before the lock date. |",
         "| `grant` | A grant in Roles & permissions that no request shows. |",
         "| `request` | The request changed the billable flag, or was for a person outside the team. |",
-        "| `target` | Another record can be accepted: the caller's own, or one of a project that the role manages. |",
+        "| `target` | Another record can be accepted: the caller's own, one of a project that the role manages, or one of a person in the manager's team. |",
         "| `switch` | A permission switch that no setting shows. |",
         "| `unproven` | No recording shows the cause, or whose record it was. |",
         "",
@@ -626,8 +646,11 @@ export function renderDocs(t) {
         "",
         ...Object.entries(t.roleProfiles).map(([k,v])=>`- \`roleProfile=${k}\`: ${v}`),
         "",
-        "Every recording that shows `"+PLANNERS+"` has the value `ADMINS`. With another value, or when the setting is not known, the SDK sends",
-        "the requests that create, change, delete, repeat, copy or publish assignments, also where this table has `deny` for a team manager or a member.",
+        "`"+PLANNERS+"` says who lists, creates, changes, deletes, repeats, copies and publishes assignments below administrator: `ADMINS`,",
+        "`ADMINS_AND_PROJECT_MANAGERS` or `ANYONE`. A state without it is one with `ADMINS`. When the setting is not known, the SDK sends these",
+        "requests, also where this table has `deny`. With `ANYONE` a member and a team manager plan and list their own work and copy nothing. The SDK refuses a",
+        "member's new assignment for another person. It sends a team manager's, because no recording shows a person of the manager's own team. A team",
+        "manager's publication gets 200 and leaves the manager's own drafts unpublished.",
         "",
         "## Measured answers",
         "",
@@ -664,17 +687,19 @@ export function renderDocs(t) {
 // Compact data for the twin and the SDK: strings live once in tables, rows are small integers.
 // A row is [operation, role, state, decision, denial (-1 none), source file, source row, fields (-1 none)]. The source is the
 // request that Clockify refused with this denial, or an accepted request where there is none. `acceptedOf` gives the accepted request of a
-// row with a denial. Its file and its row stand at the end.
-const DECISIONS=["allow","deny","varies"];
-// The setting that says who may create assignments. Every recording that shows it has ADMINS, so a refusal below administrator of one of these
-// operations settles nothing for another value. There, and without the setting, the SDK sends the request. The setting limits such a state and
-// does not make it more specific, so it cannot outweigh the accepted request of a person's other role.
-const PLANNERS="schedulingSettings.whoCanCreateAssignments";
-export const PLANNING=["createRecurring","editRecurring","deleteRRecurringAssignment","editRecurringPeriod","copyAssignment","publishAssignments"];
-const plannersRefuse=r=>PLANNING.includes(r.operation)&&!ADMINS.includes(r.role)&&r.decision==="deny";
+// row with a denial. Its file and its row stand at the end. "own" and "others" stand only in the SDK's table (a "varies").
+const DECISIONS=["allow","deny","varies","own","others"];
+// The state of a refusal to plan that an older recording shows: it has the setting at ADMINS, and does not name it.
+const planned=({operation,role,when},decision)=>PLANNING.includes(operation)&&!ADMINS.includes(role)&&decision==="deny"&&!(PLANNERS in when)?{[PLANNERS]:"ADMINS"}:{};
+// With ANYONE a member plans only the own work: each accepted request is about the caller, and each one for another person is refused.
+const plansOwn=({operation,role,when,decision,answers})=>PLANNING.includes(operation)&&role==="member"&&when[PLANNERS]==="ANYONE"&&decision==="varies"&&
+    answers.every(a=>a.gate!=="passed"||a.record==="own")&&answers.some(a=>a.gate==="denied"&&a.record==="other");
+// The role is refused its own request, and one for another person is sent (MEMBERS). No row has a team manager who adds himself to a group.
+const refusedOwn=({operation,role,decision})=>role==="team_manager"&&operation==="deleteUser"&&decision==="varies";
+const sdkDecision=r=>plansOwn(r)?"own":refusedOwn(r)?"others":r.decision;
 // The state in which the SDK refuses: also the setting that explains the refusal, when the recorded state does not name it.
-const guarded=r=>({...r.when,...r.proof?.settings,...(plannersRefuse(r)&&{[PLANNERS]:"ADMINS"})});
-export function compact(t,{decisionOf=r=>r.decision,whenOf=guarded,acceptedOf=()=>undefined}={}) {
+const guarded=r=>({...r.when,...r.proof?.settings,...planned(r,r.decision)});
+export function compact(t,{decisionOf=sdkDecision,whenOf=guarded,acceptedOf=()=>undefined}={}) {
     const tables={operations:[],actions:[],states:[],denials:[],files:[],fields:[]},index=new Map();
     const at=(name,value)=>{const k=name+JSON.stringify(value);if(!index.has(k)){index.set(k,tables[name].length);tables[name].push(value);}return index.get(k);};
     const rows=[];
@@ -683,8 +708,9 @@ export function compact(t,{decisionOf=r=>r.decision,whenOf=guarded,acceptedOf=()
         if(!DECISIONS.includes(decision))continue;
         const op=at("operations",r.operation);
         if(tables.actions.length<=op)tables.actions[op]=r.action;
-        // The refusal of a lock comes first: the SDK's write guard looks for it.
-        const denied=r.answers.find(a=>a.refused==="locked")??r.answers.find(a=>a.gate==="denied"),passed=r.answers.find(a=>a.gate==="passed");
+        // The refusal of a lock comes first: the SDK's write guard looks for it. Then the refusal of the person whom the guard refuses.
+        const refusals=r.answers.filter(a=>a.gate==="denied"),passed=r.answers.find(a=>a.gate==="passed"),person={own:"other",others:"own"}[decision];
+        const denied=refusals.find(a=>a.refused==="locked")??refusals.find(a=>person&&a.record===person)??refusals[0];
         const cite=(denied??passed).source.split("#/rows/");
         const fields=r.answers.find(a=>a.fields)?.fields,accepted=denied&&acceptedOf(r)?.source.split("#/rows/");
         rows.push([op,ROLES.indexOf(r.role),at("states",whenOf(r)),DECISIONS.indexOf(decision),
@@ -701,8 +727,8 @@ const applies = (when${ts?": Readonly<Record<string, unknown>>":""}, settings${t
     if (v === null) return have === null || have === undefined;
     return have === v;
 });
-const DECISIONS = ["allow", "deny", "varies"]${ts?` as const;
-const PLANNERS = "${PLANNERS}"`:""};
+const DECISIONS = ["allow", "deny", "varies", "varies", "varies"]${ts?" as const":""};
+const PLANNERS = "${PLANNERS}";
 
 /** The official operationId the parity catalog names for an SDK action, or the input unchanged. */
 export function roleOperationId(operation${ts?": string":""})${ts?": string":""} {
@@ -726,22 +752,27 @@ export function measuredRoleAnswer(operationId${ts?": string":""}, role${ts?": s
         if (row[0] !== op || !roles.includes(row[1])) continue;
         const when = ROLE_DATA.states[row[2]]${ts?"!":""};
         if (!applies(when, settings)) continue;
-        const n = Object.keys(when).length${ts?" - Number(PLANNERS in when)":""};
+        const n = Object.keys(when).length - Number(PLANNERS in when);
         if (n > size) { size = n; hits = [row]; } else if (n === size) hits.push(row);
     }
-    // No measured state matches: answer only when every measured state of this role agrees.${ts?` A state with a value for who may create
-    // assignments does not answer for another value.`:""}
+    // Rows that were measured with another value of the setting for who may create assignments.
+    const elsewhere = (row${ts?": (typeof ROLE_DATA.rows)[number]":""}) => {
+        const when${ts?": Readonly<Record<string, unknown>>":""} = ROLE_DATA.states[row[2]]${ts?"!":""};
+        return PLANNERS in when && !applies({ [PLANNERS]: when[PLANNERS] }, settings);
+    };
+    // No measured state matches: answer only when every measured state of this role agrees.
     let everyState = false;
     if (!hits.length) {
-        hits = ROLE_DATA.rows.filter((row) => row[0] === op && roles.includes(row[1]));
-        if (!hits.length || new Set(hits.map((row) => row[3])).size !== 1${ts?` || hits.some((row) => {
-            const when: Readonly<Record<string, unknown>> = ROLE_DATA.states[row[2]]!;
-            return PLANNERS in when && !applies({ [PLANNERS]: when[PLANNERS] }, settings);
-        })`:""}) return { decision: "unknown", operationId, role };
+        hits = ROLE_DATA.rows.filter((row) => row[0] === op && roles.includes(row[1]) && !elsewhere(row));
+        if (!hits.length || new Set(hits.map((row) => DECISIONS[row[3]])).size !== 1) return { decision: "unknown", operationId, role };
         everyState = true;
     }
     const decisions = new Set(hits.map((row) => DECISIONS[row[3]]${ts?"!":""}));
     const decision = decisions.size === 1 ? [...decisions][0]${ts?"!":""} : "varies";
+    // Two roles together may do what one of them may. So a refusal does not hold for both when one of them was measured only with another value.
+    if (decision === "deny" && roles.some((index) => !hits.some((row) => row[1] === index) && ROLE_DATA.rows.some((row) => row[0] === op && row[1] === index && elsewhere(row)))) {
+        return { decision: "unknown", operationId, role };
+    }
     const row = ${ts?`hits.find((r) => DECISIONS[r[3]] === (decision === "varies" ? "deny" : decision)) ?? hits[0]!`:"hits.find((r) => r[4] < 0 || r.length > 8)"};
     const denied = hits.find((r) => r[4] >= 0);
     const fieldsRow = hits.find((r) => r[7] >= 0);
@@ -750,7 +781,8 @@ export function measuredRoleAnswer(operationId${ts?": string":""}, role${ts?": s
         const [status, code, message] = ROLE_DATA.denials[denied[4]]${ts?"!":""};
         return { status, ...(code === null ? {} : { code }), ...(message === null ? {} : { message }), source: \`\${ROLE_DATA.files[denied[5]]${ts?"!":""}}#/rows/\${denied[6]}\` };
     })() : undefined;
-    return { decision, operationId, role, ${ts?"source":"...(source ? { source } : {})"}, ...(everyState ? { everyState } : {}), ...(denial ? { denial } : {}),
+    return { decision, operationId, role, ${ts?"source":"...(source ? { source } : {})"}, ...(everyState ? { everyState } : {}), ...(denial ? { denial } : {}),${ts?`
+        ...(hits.every((r) => r[3] === 3) ? { ownOnly: true } : {}), ...(hits.every((r) => r[3] === 4) ? { ownRefused: true } : {}),`:""}
         ...(decision === "allow" && fieldsRow ? { fields: ROLE_DATA.fields[fieldsRow[7]]${ts?"!":""} } : {}) };
 }
 `;
@@ -759,12 +791,32 @@ export function measuredRoleAnswer(operationId${ts?": string":""}, role${ts?": s
 // from the sweeps. So the twin keeps each recorded refusal. The SDK's guard must not take every one of them for a rule.
 const unswept=({answers})=>answers.filter(a=>!a.source.startsWith(SWEEPS));
 const recorded=r=>decide(unswept(r).map(a=>["target","switch","unproven"].includes(a.refused)?{...a,refused:undefined}:a));
+// For each operation, the roles whose refusal no recording has for the caller's own record (`own`), or for a project that a project manager
+// manages (`managed`). The twin refuses such a request too, and marks the answer as inferred. A sweep is a recording too (`swept`). Where a
+// permission switch explains the refusal, it does not depend on whose record it is.
+function presumed({rows}) {
+    const roles={own:{},managed:{}},seen={own:new Set(),managed:new Set()},name=r=>r.operation+"/"+r.role;
+    for(const r of rows) {
+        if(r.answers?.some(a=>a.gate==="denied"&&a.record==="own"))seen.own.add(name(r));
+        for(const target of Object.keys(r.swept??{}))seen[target].add(name(r));
+    }
+    for(const r of rows)if(r.decision==="varies"&&recorded(r)==="deny"&&!ADMINS.includes(r.role)&&!r.answers.some(a=>a.refused==="switch"))for(const target of r.role==="project_manager"?["own","managed"]:["own"]) {
+        if(!seen[target].has(name(r))&&!roles[target][r.operation]?.includes(r.role))(roles[target][r.operation]??=[]).push(r.role);
+    }
+    return roles;
+}
 
 export function renderTwin(t) {
     return `// Generated by scripts/model/role-matrix.mjs from spec/model/roles.json. Do not edit by hand.
 export const ROLE_MATRIX_ROLES = ${JSON.stringify(ROLES)};
-const ROLE_DATA = ${JSON.stringify(compact(t,{decisionOf:recorded,whenOf:r=>r.when,acceptedOf:r=>unswept(r).find(a=>a.gate==="passed")}))};
-${LOOKUP(false)}`;
+const ROLE_DATA = ${JSON.stringify(compact(t,{decisionOf:recorded,whenOf:r=>({...r.when,...planned(r,recorded(r))}),acceptedOf:r=>unswept(r).find(a=>a.gate==="passed")}))};
+${LOOKUP(false)}
+const PRESUMED = ${JSON.stringify(presumed(t))};
+/** Whether the refusal of this role is a conclusion for the caller's own record ("own") or for a project that the caller manages ("managed"): the recordings have it only for others. */
+export const presumesRefusal = (operationId, role, target) => String(role).split("+").some((name) => PRESUMED[target][operationId]?.includes(name));
+/** Whether no recording has this request of a team manager about a person of the own team. */
+export const teamUnrecorded = (operationId) => ${JSON.stringify(MEMBERS)}.includes(operationId);
+`;
 }
 
 export function renderSdk(t) {
@@ -778,6 +830,10 @@ export interface MeasuredRoleAnswer {
     readonly fields?: Readonly<Record<string, string>>;
     /** No recorded state matched the settings; every recorded state of this role gave this answer. */
     readonly everyState?: boolean;
+    /** With "varies": the role may do this for its own record, and each recorded request for another person was refused. The denial is one of these. */
+    readonly ownOnly?: boolean;
+    /** With "varies": the role is refused its own request, and no recording has one for each kind of other person. The denial is one of these. */
+    readonly ownRefused?: boolean;
 }
 export const ROLE_MATRIX_ROLES = ${JSON.stringify(ROLES)} as const;
 const ROLE_DATA: {

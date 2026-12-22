@@ -4,6 +4,7 @@ import {
     type ArchiveThenDeleteAdapter,
 } from "@apet97/clockify115-sdk/ensure";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
+import { projectUpdate } from "@apet97/clockify115-sdk/updates";
 
 type ClockifyClient = ReturnType<typeof createClockifyClient>;
 
@@ -13,12 +14,9 @@ export function projectArchiveThenDeleteAdapter(
     return {
         getCurrent: ({ workspaceId, id }) => client.projects.get({ workspaceId, projectId: id }),
         archive: async ({ workspaceId, id, current }) => {
-            await client.projects.update({
-                workspaceId,
-                projectId: id,
-                name: current.name,
-                archived: true,
-            });
+            // Sends the whole project, so that it stays public and billable if the deletion then fails.
+            const body = projectUpdate.body(current, { archived: true });
+            await client.projects.update({ workspaceId, projectId: id, ...body });
         },
         delete: async ({ workspaceId, id }) => {
             await client.projects.delete({ workspaceId, projectId: id });

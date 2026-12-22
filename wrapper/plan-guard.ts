@@ -430,7 +430,7 @@ export function checkSettings(
     if (!timer) throw new SettingsConflictError(action, first.setting, first.reason, `Supply ${first.supply}.`);
     const it = missing.length > 1 ? "them" : "it";
     return { reason: "required-fields", missing: missing.map(({ name }) => name), text: `This workspace requires ${missing.map(({ needs }) => needs).join(" and ")}, and this timer starts without ${it}. ` +
-        `Clockify accepts the start and then refuses to stop the timer (400 code 501) until timeEntries.update sets ${it}.` };
+        `Clockify accepts the start and then refuses to stop the timer (400 code 501) until timeEntryUpdate sets ${it}.` };
 }
 
 /** Whether a call's settings check reads the workspace custom fields: an entry create on a plan that can have them. */

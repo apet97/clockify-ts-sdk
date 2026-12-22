@@ -70,7 +70,7 @@ export interface WorkStopReceipt {
 }
 
 export interface WorkIntents {
-    /** Numeric durations are elapsed seconds. Local dates need an IANA timezone. */
+    /** Each call writes a new entry. Numeric durations are elapsed seconds. Local dates need an IANA timezone. */
     log(input: WorkLogInput): Promise<WorkReceipt>;
     /** The userId is the caller, used to check for an existing timer. */
     start(input?: WorkStartInput): Promise<WorkReceipt>;

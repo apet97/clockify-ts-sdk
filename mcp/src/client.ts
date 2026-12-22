@@ -282,10 +282,10 @@ function requiredRequestId(value: string): string {
 export function unconfirmedRegionNotice(
     routing: ClockifyRoutingOptions | undefined,
 ): string | undefined {
-    if (routing === undefined || routing.profile === "global") return undefined;
+    if (routing === undefined || routing.profile === "global" || routing.profile === "developer") return undefined;
     const host =
         routing.profile === "subdomain" ? `${routing.subdomain} (${routing.region})` : routing.profile;
-    return `routing: using the documented "${host}" Clockify profile from CLOCKIFY_REGION/CLOCKIFY_SUBDOMAIN (https://docs.clockify.me/#section/API-URLs). Only the global profile has been checked live; unset them to route to api.clockify.me.`;
+    return `routing: using the documented "${host}" Clockify profile from CLOCKIFY_REGION/CLOCKIFY_SUBDOMAIN (https://docs.clockify.me/#section/API-URLs). Only the global and developer profiles have been checked live; unset them to route to api.clockify.me.`;
 }
 
 function makeSetupRequiredContext(error: MissingCredentialsError): Context {
