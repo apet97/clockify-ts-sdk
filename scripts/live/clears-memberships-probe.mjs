@@ -6,15 +6,14 @@
 //
 // Usage: CLOCKIFY_DEV_API_KEY=… node scripts/live/clears-memberships-probe.mjs --workspace <id> --out <file>
 import { existsSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { parseArgs } from "node:util";
 import { redactor } from "./invoice-units-probe.mjs";
 import { refusal } from "./unknowns-probe.mjs";
 import { pick, requestOf, settingsSnapshot } from "./clears-probe.mjs";
+import { LOCK } from "./whole-reply-helpers.mjs";
 
 const BASE = "https://developer.clockify.me/api/v1";
 const DEVELOPER_WORKSPACE = "69bda6b317a0c5babe34b4ff";
-const SETTINGS_LOCK = `${homedir()}/clockify-platform/mission/runs/R12/settings.lock`;
 
 async function main() {
     const { values } = parseArgs({ options: { workspace: { type: "string" }, out: { type: "string" } } });
@@ -27,7 +26,7 @@ async function main() {
     redact(ws);
     const headers = { "X-Api-Key": key, "Content-Type": "application/json" };
     async function send(method, path, body) {
-        if (method !== "GET") while (existsSync(SETTINGS_LOCK)) await new Promise((r) => setTimeout(r, 5000));
+        if (method !== "GET") while (existsSync(LOCK)) await new Promise((r) => setTimeout(r, 5000));
         for (let wait = 1000; ; wait = Math.min(wait * 2, 10_000)) {
             const response = await fetch(`${BASE}/workspaces/${ws}${path}`, { method, headers, body: body && JSON.stringify(body) });
             const text = await response.text();
@@ -51,7 +50,7 @@ async function main() {
         return { status, data };
     }
 
-    while (existsSync(SETTINGS_LOCK)) await new Promise((r) => setTimeout(r, 5000));
+    while (existsSync(LOCK)) await new Promise((r) => setTimeout(r, 5000));
     const info = (await send("GET", "")).data;
     if (info?.id !== ws) throw new Error("The key does not open the named workspace");
     const plan = String(info.featureSubscriptionType).split("_")[0];

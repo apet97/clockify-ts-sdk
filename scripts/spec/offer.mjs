@@ -12,6 +12,11 @@ import { possiblyNarrower } from "./decisions.mjs";
 import { quotation } from "../model/sources.mjs";
 
 export const CITABLE=["derive","interrupted","timing","historical"];
+// What a cited row is read for: its status, or a field in it. A row of a live
+// recording is read for its outcome. Such a recording can leave out fields,
+// so it is no witness that one is missing.
+export const purposeOf=({purpose,wire})=>purpose==="outcomes" && !wire.endsWith("/required")?purpose:
+    /^\/responses\/\d{3}$/.test(wire)?"outcome":"presence";
 // Each reason the recorder or the comparison cannot decide a facet, by the
 // recorder limitation it belongs to. An unnamed reason fails S2.
 export const LIMITS={
@@ -211,7 +216,7 @@ export function evidenceFindings({input,captureDoc,proposalDoc,byEntry,corpus=re
             }
             for (const row of evidence.rows ?? []) {
                 let observation;
-                try { observation=corpus.cite(row,/^\/responses\/\d{3}$/.test(evidence.wire)?"outcome":"presence"); } catch (error) {
+                try { observation=corpus.cite(row,purposeOf(evidence)); } catch (error) {
                     fail(entry.id,"unknown-witness","Row "+row+" cannot be cited: "+error.message,"Cite a registered citable row.");
                     continue;
                 }

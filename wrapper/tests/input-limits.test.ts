@@ -6,6 +6,8 @@ import { createClockifyClient } from "../create-client.js";
 import { INPUT_LIMIT_OPERATIONS, inputLimitProblems, inputLimitRefusal, visibleCustomFieldRefusal } from "../input-limits.js";
 import { callOperation, operationInputProblems, operations } from "../operations.js";
 
+import { officialDocument } from "./official-document.js";
+
 interface Row {
     case: string;
     operationId: string;
@@ -55,7 +57,7 @@ const sent = ({ request }: Row): unknown =>
     JSON.parse(JSON.stringify(request && "body" in request ? request.body : request ?? null), (_key, value: unknown) => (value === "redacted" ? undefined : value));
 
 interface Schema { $ref?: string; properties?: Record<string, Schema>; items?: Schema; format?: string; pattern?: string; minLength?: number; maxLength?: number; minimum?: number }
-const official = json("spec/official/clockify.official.2026-12-18.openapi.json") as {
+const official = officialDocument() as {
     paths: Record<string, Record<string, { requestBody?: { content: Record<string, { schema: Schema }> } }>>;
     components: { schemas: Record<string, Schema> };
 };

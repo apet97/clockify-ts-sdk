@@ -35,9 +35,9 @@ Never ask for a key in chat, and never put one in an argument, a file or a commi
 Prefer a named command. If none fits, search the operation catalog. Both work without credentials.
 
 ```sh
-clk115 commands --json                              # every command with options and risk
+clk115 commands --output csv --fields command,risk  # every command; then --help
 clk115 operations list "archive a project" --json   # ranked search
-clk115 operations show projects.update --json       # input schema, effect, method and path
+clk115 operations show projects.update --json       # schema, route; --fields cli: the command
 ```
 
 `risk` and `effect` say what a call can do: `read`, `local`, `write` and `destructive` for commands;
@@ -48,13 +48,13 @@ clk115 operations show projects.update --json       # input schema, effect, meth
 ```sh
 clk115 projects list --json
 clk115 operations call tags.list -q archived=false -q page-size=200
-clk115 entries list --output csv --fields id,description,start > entries.csv
+clk115 entries list --limit 200 --output csv --fields id,description,start > entries.csv
 ```
 
 `--json` prints one document, `--output ndjson` one line per record, `--output csv` a spreadsheet. Full records are
 large, so keep only the fields that you need with `--fields a,b.c`. A `WARN Unknown --fields` on stderr names the
-available fields. `reports detailed` reads one page and warns when the page is full. If the role cannot see amounts, a
-report runs again without them and warns.
+available fields. `reports detailed` and `entries list` (25 rows, `--limit` up to 200) warn when a page is full: read
+on with `--page`. If the role cannot see amounts, a report runs again without them and warns.
 
 ## Write
 

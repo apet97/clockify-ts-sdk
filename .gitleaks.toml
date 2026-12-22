@@ -22,15 +22,13 @@ useDefault = true
 [allowlist]
 description = "Generated attestation artifacts, credential-leak test fixtures, and untracked agent transcripts"
 paths = [
-    # SHA-256 digests of every governed campaign input; a bare 64-hex string
-    # trips the generic-api-key entropy rule. All three are written by
-    # scripts/record-live-evidence-currentness.mjs and the campaign runner from
-    # fixed templates of hashes and timestamps. No code path puts a credential
-    # in them.
+    # SHA-256 digests of every campaign input; a bare 64-hex string trips the
+    # generic-api-key entropy rule. The campaign runner writes the receipt and
+    # the manifest from fixed templates of hashes and timestamps. No code path
+    # puts a credential in them. The first two paths are of a deleted file of
+    # the same kind: gitleaks scans old commits too, so their narrow exclusion
+    # stays.
     '''spec/evidence/live-evidence-currentness\.json''',
-    # Historical location of the same generated digest manifest. The file was
-    # moved under spec/evidence; gitleaks scans old commits too, so retain the
-    # narrow path exclusion for its former location.
     '''docs/live-evidence-currentness\.json''',
     '''spec/evidence/live-evidence-campaign-receipt\.json''',
     '''spec/evidence/live-evidence-manifest\.json''',

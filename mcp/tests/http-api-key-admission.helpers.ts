@@ -68,8 +68,8 @@ export function previewClient(handler: ReturnType<typeof service>) {
     };
 }
 
-export async function authenticated(caller: string) {
-    const strategy = apiKeyStrategy({ mode: "api-key" });
+export async function authenticated(caller: string, options: Partial<ApiKeyOptions> = {}) {
+    const strategy = apiKeyStrategy({ mode: "api-key", ...options });
     const admission = await strategy.prepare(request(caller, workspace()));
     if ("response" in admission) throw new Error("unexpected rejection");
     const result = await admission.authenticate();

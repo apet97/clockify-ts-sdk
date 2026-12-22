@@ -271,13 +271,29 @@ function defaultRefusal(field, value) {
     return allowedOf(field, value) ? undefined : refused(`You entered invalid default value, value must be in [${field.allowedValues.join(", ")}]`);
 }
 
-// The JSON types that a recorded write has for each key of its body.
-const writeTypes = { name: ["string"], type: ["string"], allowedValues: ["strings"], description: ["string"], placeholder: ["string"],
-    onlyAdminCanEdit: ["boolean"], status: ["string"], entityType: ["string"], required: ["boolean"], workspaceDefaultValue: ["string", "strings", "number", "boolean"] };
-const updateTypes = { ...writeTypes, workspaceDefaultValue: [...writeTypes.workspaceDefaultValue, "null"] }; // live-user-field-defaults.json row 18
-const projectTypes = { status: ["string"], defaultValue: ["string", "strings", "number", "boolean", "null"] };
+// The JSON types that a recorded write has for each key of its body. Null does what leaving the key out does (live-null-fields.json
+// rows 101 to 123, live-empty-texts.json rows 151 to 160, live-user-field-defaults.json row 18).
+const writeTypes = { name: ["string", "null"], type: ["string", "null"], allowedValues: ["strings", "null"], description: ["string", "null"],
+    placeholder: ["string", "null"], onlyAdminCanEdit: ["boolean", "null"], status: ["string", "null"], entityType: ["string", "null"],
+    required: ["boolean", "null"], workspaceDefaultValue: ["string", "strings", "number", "boolean", "null"] };
+const updateTypes = { ...writeTypes, entityType: ["string"] };
+const projectTypes = { status: ["string", "null"], defaultValue: ["string", "strings", "number", "boolean", "null"] };
 // The lists that are recorded with a repeated parameter (directory-custom-fields.json row 40, directory-custom-field-use.json row 22).
 const repeated = { listForWorkspace: ["entity-type", "status"] };
+
+/** A null that no recording has: for this field, leaving the key out has an effect that the recorded fields do not show. */
+function unseenNull(body, type, field, setting) {
+    const requires = body.required === true && upper(body.status) === visible;
+    const [key, , reason] = [
+        ["allowedValues", dropdown(type), "No recording writes a dropdown field with allowedValues null."],
+        ["workspaceDefaultValue", !field && type === "CHECKBOX", "No recording creates a checkbox field with workspaceDefaultValue null."],
+        ["required", field?.required, "No recording updates a required field with required null."],
+        ["onlyAdminCanEdit", field?.onlyAdminCanEdit, "No recording updates a field that only administrators can edit with onlyAdminCanEdit null."],
+        ["onlyAdminCanEdit", field && requires, "No recording makes a field required with onlyAdminCanEdit null."],
+        ["status", setting, "No recording sends status null for a field that has a setting on the project."],
+    ].find(([name, open]) => open && body[name] === null) ?? [];
+    return key && unseen(reason, "body." + key);
+}
 
 /** An update to a required field that no recording decides. */
 function unseenRequired(body, field, settings) {
@@ -303,11 +319,11 @@ export function fieldAnswer({ action, params }, { query, body }, ctx) {
     const [resource, verb] = action.split(".");
     if (resource !== "customFields") return undefined;
     const { seed, role } = ctx;
-    const create = verb === "createForWorkspace", update = verb === "updateForWorkspace", set = verb === "updateForProject";
+    const create = verb === "createForWorkspace", update = verb === "updateForWorkspace", set = verb === "updateForProject", writes = create || update || set;
     const project = params.projectId && find(seed.projects, params.projectId), field = find(seed.customFields, params.customFieldId);
-    if ((create || update || set) && !plain(body)) return undefined;
+    if (writes && !plain(body)) return undefined;
     const types = set ? projectTypes : update ? updateTypes : writeTypes;
-    const unmeasured = unseenRepeat(query, repeated[verb]) ?? ((create || update || set) ? unseenType(body, types) : undefined);
+    const unmeasured = unseenRepeat(query, repeated[verb]) ?? (writes ? unseenType(body, types) : undefined);
     if (unmeasured) return unmeasured;
     const noProject = params.projectId && !project && refused("Project doesn't belong to Workspace");
     if (verb.startsWith("list")) {
@@ -333,8 +349,9 @@ export function fieldAnswer({ action, params }, { query, body }, ctx) {
     if (!administers(role)) return denied;
     if (noProject) return noProject;
     if (!create && !field) return refused("Custom field doesn't belong to Workspace");
-    const unseenUpdate = update && unseenRequired(body, field, ctx.settings);
-    if (unseenUpdate) return unseenUpdate;
+    const setting = set && field.projectDefaultValues?.some(row => row.projectId === project.id);
+    const unseenWrite = (writes ? unseenNull(body, field?.type ?? type, field, setting) : undefined) ?? (update ? unseenRequired(body, field, ctx.settings) : undefined);
+    if (unseenWrite) return unseenWrite;
     if (body?.status != null && !statuses.includes(upper(body.status))) return wrongChoice("status", ["'t", ""], statuses);
     if (create && body.entityType != null && !entities.includes(upper(body.entityType))) return wrongChoice("entityType", ["'t", ""], entities);
     // Only the fields of the same entity type count, and a visible field stays visible.

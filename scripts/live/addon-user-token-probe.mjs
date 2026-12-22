@@ -21,11 +21,11 @@ import { roleKeys } from "../sealed/live-walk.mjs";
 import { claimsOf, describeClaims, settingsOf } from "./addon-token-probe.mjs";
 import { DEVELOPER_WORKSPACE as ws, checkTarget, evidenceText } from "./developer-recording.mjs";
 import { verifyActorRole } from "./elevation.mjs";
+import { LOCK } from "./whole-reply-helpers.mjs";
 
 const host = "https://developer.clockify.me";
 const api = host + "/api/v1", reports = host + "/report/v1";
 const platform = homedir() + "/clockify-platform/";
-const settingsLock = platform + "mission/runs/R12/settings.lock";
 const absentId = "5f0000000000000000000001", notHexadecimal = "z".repeat(24);
 const identifiers = /[0-9a-f]{24}/g;
 const paceMs = 550, settleMs = 5_000, limitedMs = 30_000;
@@ -108,7 +108,7 @@ export async function installation() {
 async function main() {
     const { values } = parseArgs({ options: { out: { type: "string" }, part: { type: "string", default: "all" } } });
     if (!values.out || !["all", "expenses", "closed"].includes(values.part)) throw new Error("usage: see the header");
-    if (existsSync(settingsLock)) throw new Error("the workspace settings are locked by another run");
+    if (existsSync(LOCK)) throw new Error("the workspace settings are locked by another run");
     const keys = roleKeys();
     const { authToken } = await installation();
     const claims = claimsOf(authToken);

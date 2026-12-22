@@ -4,7 +4,7 @@ import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize } from "../../arg-shapes.js";
+import { dayBound, DEFAULT_PAGE_SIZE, zNumberLike, zPageSize } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../../result.js";
 import { collectPagedList, pageMeta } from "../paging.js";
@@ -83,7 +83,7 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
                     .string()
                     .min(1)
                     .optional()
-                    .describe("RFC3339 timestamp; the API defaults to now when omitted."),
+                    .describe("Date or RFC3339 timestamp. Default now."),
                 note: z.string().optional(),
             },
         },
@@ -94,7 +94,7 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
                     invoiceId: args.invoiceId,
                     body: {
                         amount: args.amount,
-                        ...(args.paymentDate !== undefined ? { paymentDate: args.paymentDate } : {}),
+                        paymentDate: args.paymentDate === undefined ? `${new Date().toISOString().slice(0, 19)}Z` : dayBound(args.paymentDate),
                         ...(args.note !== undefined ? { note: args.note } : {}),
                     },
                 }) satisfies ClockifyApi.AddInvoicePaymentRequest,

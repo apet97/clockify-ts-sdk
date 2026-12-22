@@ -5,7 +5,7 @@ import { timeEntryUpdate } from "@apet97/clockify115-sdk/updates";
 import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";
-import { dispatchedWrite, type EntityRef, PartialWorkflowError, provesNotApplied, replacingWrite, successResult, type SuccessEnvelope, timerNotes } from "../../result.js";
+import { dispatchedWrite, type EntityRef, InvalidToolArguments, PartialWorkflowError, provesNotApplied, replacingWrite, successResult, type SuccessEnvelope, timerNotes } from "../../result.js";
 import {
     GuidedError,
     isRequiredField,
@@ -15,6 +15,7 @@ import {
     type RequiredField,
 } from "../../workspace-diagnostics.js";
 import { confirmNoneRuns, confirmRunning, findRunningEntry, stopObservedTimer, stopRunningTimer, type StopOutcome } from "../timer-stop.js";
+import { checkBounds, workedInterval } from "../worked-interval.js";
 
 import {
     arrayOfStrings,
@@ -184,6 +185,7 @@ async function resolveWorkRefs(
 const STOP_FIELDS = ["project", "task", "tag", "description"] as const;
 
 export async function stopWork(ctx: Context, args: AnyRecord) {
+    checkBounds({ end: str(args.end) });
     const userId = await selfId(ctx);
     const end = str(args.end) || new Date().toISOString();
     let outcome: StopOutcome;
@@ -338,6 +340,7 @@ export async function switchWork(ctx: Context, args: AnyRecord) {
 }
 
 export async function fixEntry(ctx: Context, args: AnyRecord) {
+    checkBounds({ start: str(args.start), end: str(args.end) });
     const { updated, body, entryId, taskRemoved } = await updateEntry(ctx, await findEntryForFix(ctx, args), args);
     const fallback = { workspaceId: ctx.workspaceId, timeEntryId: entryId, ...body };
     const ids = entryIds(ctx, updated, fallback);
@@ -419,27 +422,25 @@ async function prepareEntryBody(
 ): Promise<CreateTimeEntryRequest> {
     const billable = strictOptionalBoolean(args.billable, "billable");
     let start = str(args.start);
-    let end = str(args.end) || (requireEnd ? "" : undefined);
-    const durationSeconds =
-        typeof args.duration_seconds === "number" ? args.duration_seconds : args.durationSeconds;
-    if (!start && typeof durationSeconds === "number") {
-        const endMs = Date.parse(end || new Date().toISOString());
-        if (Number.isNaN(endMs)) throw new Error("invalid end: not a valid ISO 8601 timestamp");
-        start = new Date(endMs - durationSeconds * 1000).toISOString();
-        if (requireEnd && !end) end = new Date(endMs).toISOString();
+    let end = str(args.end);
+    const { durationSeconds } = args;
+    const lengthName = args.duration_seconds === undefined ? "durationSeconds" : "duration_seconds";
+    const seconds = args[lengthName];
+    if (requireEnd && typeof seconds === "number") {
+        if (typeof durationSeconds === "number" && durationSeconds !== seconds) {
+            throw new InvalidToolArguments(`duration_seconds ${seconds} and durationSeconds ${durationSeconds} do not agree. Give one of them.`);
+        }
+        ({ start, end } = workedInterval({ start, end }, seconds, lengthName));
     }
     if (!start)
         throw new Error(
             "start is required for clockify_log_work; use duration_seconds with end or clockify_start_work for a running timer",
         );
-    if (Number.isNaN(Date.parse(start))) throw new Error("invalid start: not a valid ISO 8601 timestamp");
+    checkBounds({ start, end });
     if (requireEnd && !end)
         throw new Error(
-            "end is required for clockify_log_work; use clockify_start_work for a running timer",
+            "end or duration_seconds is required for clockify_log_work; use clockify_start_work for a running timer",
         );
-    if (typeof end === "string" && end && Number.isNaN(Date.parse(end))) {
-        throw new Error(`invalid end ${JSON.stringify(end)}: not a valid ISO 8601 timestamp`);
-    }
     const { projectId, taskId, tagIds } = await resolveWorkRefs(ctx, args);
     const request: CreateTimeEntryRequest = {
         workspaceId: ctx.workspaceId,

@@ -46,6 +46,21 @@ test("an item shows breaks, the source of a field's value, and expenses with a u
     await replay("live-approval-details", [...between(5, 18), 22, ...lists].sort((a, b) => a - b), lists);
 });
 
+test("an item shows null for the project and the task of an entry without a project", async () => {
+    // live-settings-no-project.json: the workspace lets the member save an entry without a project. The lists of rows 17 to 23 are before the withdrawal, and those of rows 47 to 51 after it.
+    const asked = [...between(16, 23), ...between(46, 51)];
+    await replay("live-settings-no-project", [10, 11, 14, 15, ...asked], asked);
+    const { twin } = await replay("live-settings-no-project", [10, 11, 14, 15, 16], [16]), { state, workspaceId } = twin;
+    const listed = async () => {
+        const reply = await twin.fetch("/workspaces/" + workspaceId + "/approval-requests"), [{ entries: [{ type, project }] }] = await reply.json();
+        return [type, project, reply.headers.get("X-Clockify-Emulator-Evidence")];
+    };
+    assert.deepEqual(await listed(), ["REGULAR", null, null]);
+    // Every recorded break of a request has a project, so what the item shows for this one is inferred.
+    state.entries.find(({ projectId }) => !projectId).type = "BREAK";
+    assert.deepEqual(await listed(), ["BREAK", null, "inferred"]);
+});
+
 test("the list takes several types, one part of an order and page -1, and refuses an unknown type before it checks the role", async () => {
     // live-approval-types.json: one pending request of each type. An empty `types` is like none, and leaves out the one for expenses.
     const lists = between(19, 31);
@@ -308,7 +323,7 @@ test("without types the list leaves out the requests for expenses alone", async 
 test("the list answers 501 with the parameter for each query that no recording shows", async () => {
     const { twin, list } = seeded([11, 7, "2026-12-07", "05"], [12, 8, "2026-12-07", "05"]);
     for (const [query, parameter] of [["types=TIMESHEET,ZZ", "query.types"], ["types=TIMESHEET&types=", "query.types"], ["sort-column=ID,START", "query.sort-column"],
-        ["sort-column=ID&sort-order=", "query.sort-order"], ["sort-column=ZZ&sort-order=ZZ", "query.sort-column"],
+        ["sort-column=ZZ&sort-order=ZZ", "query.sort-column"],
         ["page=-2", "query.page"], ["page-size=-1", "query.page-size"], ["status=ZZ&types=ZZ", "query.status"], ["user=1", "query.user"]]) {
         assert.deepEqual(await list("?" + query), [501, parameter], query);
     }
@@ -355,8 +370,8 @@ test("the twin answers 501 for a change of state that no recording shows", async
     const change = async (from, body, caller = twin) => {
         row.status = { ...row.status, state: from };
         const response = await caller.fetch("/workspaces/" + twin.workspaceId + "/approval-requests/" + id(11), { method: "PATCH", body: JSON.stringify(body) });
-        const reply = await response.json();
-        return response.status === 200 ? reply.status.note : [response.status, reply.parameter ?? reply.message];
+        const reply = await response.json(), guessed = response.headers.get("X-Clockify-Emulator-Evidence") === "inferred";
+        return response.status !== 200 ? [response.status, reply.parameter ?? reply.message] : guessed ? { guessed: reply.status.note } : reply.status.note;
     };
     for (const [from, to] of [["APPROVED", "APPROVED"], ["APPROVED", "REJECTED"], ["REJECTED", "APPROVED"], ["REJECTED", "WITHDRAWN_APPROVAL"],
         ["WITHDRAWN_SUBMISSION", "APPROVED"], ["WITHDRAWN_APPROVAL", "APPROVED"]]) {
@@ -367,6 +382,8 @@ test("the twin answers 501 for a change of state that no recording shows", async
     // addon-tokens-approvals.json row 16 and reads-effect-e1-admin.json rows 109 and 119: the notes that Clockify keeps. live-submissions.json row 61: a rejection without one.
     assert.deepEqual([await change("PENDING", { state: "REJECTED", note: "No" }), await change("PENDING", { state: "REJECTED" })], ["No", null]);
     assert.deepEqual([await change("PENDING", { state: "APPROVED", note: "Yes" }), await change("APPROVED", { state: "WITHDRAWN_APPROVAL" })], ["", null]);
+    // No recording has an empty note.
+    assert.deepEqual([await change("PENDING", { state: "REJECTED", note: "" }), await change("PENDING", { state: "APPROVED", note: "" })], [{ guessed: "" }, { guessed: "" }]);
     assert.deepEqual(await change("APPROVED", { state: "WITHDRAWN_APPROVAL", note: "Again" }), [501, "body.note"]);
     assert.deepEqual(await change("PENDING", { state: "REJECTED", note: 1 }), [501, "body.note"]);
     // role-access-matrix.json rows 581, 632, 1206 and 1209: a manager approves for the person, and withdraws the approval. No row rejects.
@@ -564,6 +581,6 @@ test("the twin answers 501 for a write whose effect on an approval request no re
     const late = id(24), bill = state.expenses.at(-1).id, { timeInterval, description, billable } = state.entries[0];
     assert.deepEqual([await send("GET", "/time-entries/" + late), await send("DELETE", "/time-entries/" + late), await send("GET", "/expenses/" + bill), await send("DELETE", "/expenses/" + bill)], [200, unknown, 200, unknown]);
     assert.deepEqual([await send("POST", "/expenses", expense("2026-12-10")), await send("PUT", "/expenses/" + bill, expense("2026-12-10", { changeFields: "NOTES", notes: "zz" }))], [unknown, unknown]);
-    // An update that changes nothing in an approved entry is recorded with its status only, and not with the reply.
-    assert.deepEqual(await send("PUT", "/time-entries/" + id(22), { start: timeInterval.start, end: timeInterval.end, projectId: project.id, description, billable, tagIds: [] }), unknown);
+    // The owner's update of an approved entry is refused (role-access-matrix.json row 163).
+    assert.deepEqual(await send("PUT", "/time-entries/" + id(22), { start: timeInterval.start, end: timeInterval.end, projectId: project.id, description, billable, tagIds: [] }), [403, "Can't edit approved time entry."]);
 });

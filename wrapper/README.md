@@ -33,6 +33,8 @@ Other documents:
 npm install @apet97/clockify115-sdk
 ```
 
+Until 1.0.0 is released, npm has SDK 0.14.0, CLI 0.2.0 and MCP 0.2.0, while this page describes `main`: to install `main`, run `npm ci && npm run build && npm pack -w wrapper -w cli -w mcp` in a checkout, then `npm install` the `.tgz` files (with `-g` for the CLI or MCP server, together with the SDK file).
+
 | Runtime | Minimum | Tested |
 | --- | --- | --- |
 | Node.js | **22.13.0** (global `fetch`, `AbortSignal.timeout`, `randomUUID`) | 22.13, 24, 26 (CI) |
@@ -99,9 +101,9 @@ const client = createClockifyClient({ routing }); // auth from env
 
 | Profile | Note |
 | --- | --- |
-| `global` | The only profile that was checked live |
+| `global`, `developer` | Checked live: the behavior model has values measured in production and in the developer environment |
 | `eu`, `us`, `uk`, `au` | The [documented](https://docs.clockify.me/#section/API-URLs) [data regions](https://clockify.me/help/getting-started/data-regions): `https://{euc1,use2,euw2,apse2}.clockify.me/api/v1`, reports under `/report/v1`. A data region needs Pro or Enterprise. |
-| `subdomain`, `developer` | Documented. A `subdomain` profile puts reports under the workspace subdomain. |
+| `subdomain` | Documented. It puts reports under the workspace subdomain. |
 | `custom` | URLs that Clockify does not document. It needs `allowCustomHttpsHosts: true`. |
 
 - Do not pass `routing` with `environment` or `baseUrl`. An invalid value throws before the client exists.
@@ -422,13 +424,18 @@ try {
 }
 ```
 
+`retryable` is about the code and not about your call. It is also true for a write that Clockify stored and whose answer was
+lost, so repeat only a read on it. For a write, use [`classifyWriteOutcome`](#classifying-write-outcomes), or
+`toOperationErrorReceipt(err, { write: true })`, where `retryable` is false if the write could have applied.
+
 `getStableErrorCode(err)` returns only the stable code. `getErrorCode(err)` returns the Clockify body code (`body.code`,
 then `body.error.code`, as a string, or `undefined`). `serverCode` holds the same. Body code `501` is the catch-all
 validation code. A duplicate name answers it too, so read the message.
 
 ## Retries
 
-By default, `GET`, `HEAD` and `OPTIONS` retry up to **2 times** on 408, 429, 500, 502, 503 or 504. The wait follows
+By default, a read retries up to **2 times** on 408, 429, 500, 502, 503 or 504. A read is a `GET`, `HEAD` or `OPTIONS`,
+or a `POST` that only reads, such as a report. The wait follows
 `Retry-After` or `X-RateLimit-Reset`. Without them it starts at 1 s and doubles up to 60 s, with ±20% jitter. A
 connection that drops during a 2xx body, or a body that outlasts `timeoutInSeconds`, is also retried for a read, from
 the same budget.
@@ -443,8 +450,8 @@ A write is not sent again (AM-4). A timeout, a lost connection, a 5xx or a 429 e
   type. Such a write is retried like a read.
 
 Operations measured unsafe are never repeated by the transports: a time entry, expense or invoice create,
-`invoiceItems.delete`, `balanceAssignment.updateBalanceAssignment`. Neither layer retries `POST` or `PATCH`, and
-`retryPolicy.retryableMethods` with one of them throws. Neither sends a `PUT` or `DELETE` again after a 2xx status: the
+`invoiceItems.delete`, `balanceAssignment.updateBalanceAssignment`. Neither layer retries another `POST` or `PATCH`,
+and `retryPolicy.retryableMethods` with one of them throws. Neither sends a `PUT` or `DELETE` again after a 2xx status: the
 server applied it. A later cut or timeout then keeps that status and classifies as `possibly-committed`.
 
 ```typescript
@@ -463,8 +470,8 @@ const client = createClockifyClient({
 - `retryPolicy: false` turns retries off. One request: pass `{ maxRetries: 0 }`.
 - `computeDelay: (attempt, response) => ms` replaces the built-in wait, `Retry-After` handling included ([example](#custom-delay)).
   `parseRetryAfterMs` from `/bounded-fetch` reads that header.
-- With any `retryPolicy`, the factory sets `maxRetries` of the generated client to `0`. A positive per-request
-  `maxRetries` turns those retries on again, so do not combine the two.
+- With any `retryPolicy`, the factory sets `maxRetries` of the generated client to `0`. Both layers share one budget for
+  each call, and a per-request `maxRetries` fixes it: `maxRetries: 3` in the policy and `1` on the call give 2 requests.
 
 ### Custom delay
 
@@ -596,8 +603,8 @@ so more adds only queue time.
 
 ## Timeouts and abort signals
 
-Each attempt has 180 s for `GET`, `HEAD` and `OPTIONS` and 30 s for other methods, headers and typed body included.
-Set `timeoutInSeconds` on the client or on one call. The generated options have no `timeoutMs`; divide by 1000.
+Each attempt has 180 s for a [read](#retries), a report included, and 30 s for a write, headers and typed body included.
+For a long report, set `timeoutInSeconds` on the client or on one call. The generated options have no `timeoutMs`; divide by 1000.
 
 ```typescript
 const client = createClockifyClient({ timeoutInSeconds: 10 });
@@ -613,13 +620,16 @@ await client.projects.list(
 
 A timeout throws `ClockifyApiTimeoutError`. Your abort rejects with the exact `reason` of the signal.
 
+`timeoutInSeconds` can also give a write more than 30 s. A write of a
+[plan](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/plan.md) still ends within 30 s.
+
 `timeoutInSeconds` starts when the request goes to `fetch`, so queue time of a
 [pacer](#staying-under-the-rate-limit) counts. Async suppliers of headers, credentials (`authProvider`) and the base URL
 run before it.
 
 The SDK stops a typed body above 32 MiB and a 429 body above 64 KiB. For a raw or binary response, set the client
 `fetch` to `boundedFetch` from `/bounded-fetch`. Its `deadlineMs` lasts until the last decoded byte, and a body above
-`maxResponseBytes` raises `ResponseTooLargeError`. Defaults: 180 s for reads, 30 s for writes, 32 MiB.
+`maxResponseBytes` raises `ResponseTooLargeError`. Defaults: 180 s for a `GET`, 30 s for a `POST` or another write, 32 MiB.
 
 ### Whole-operation deadlines
 
@@ -698,6 +708,9 @@ The builders are `clientUpdate`, `customFieldUpdate`, `expenseCategoryUpdate`, `
 `update.changed(record, patch)` previews a change and `update.body(record, patch)` gives the body. The `clears`
 claims of each update in `behavior()`, from `/behavior`, show what Clockify resets.
 
+- A plain `timeEntries.update` without `end` turns a finished entry into a running timer, and `tasks.update` without
+  `assigneeIds` removes the assignees. `timeEntryUpdate` and `taskUpdate` keep them. `end: null` in `timeEntryUpdate`
+  starts the timer again.
 - Nothing is sent when each given field already has that value. A reordered list counts as a change, and so does
   `hasExpiration`, which no read returns.
 - A list in the patch replaces the list. An object is merged: `approve`, `automaticAccrual`,
@@ -733,6 +746,8 @@ Three more calls replace a set:
   loses the project rate. `projectMembershipsBody(project, body)` keeps current members and their rates. `{ replace: true }`
   sends your list as the whole set.
 - `projects.updateEstimate` turns off an estimate that is left out. `projectEstimateBody(project, patch)` keeps it.
+  Clockify keeps a new amount only with `active: true` and `type: "MANUAL"` and drops it otherwise, with a 200. The
+  helper sends `MANUAL` for you and throws when the amount would be lost.
 
 ```typescript
 import { projectMembershipsBody } from "@apet97/clockify115-sdk/updates";
@@ -757,7 +772,8 @@ before anything is sent, and `call(action, input)` checks and sends.
   reads the fields once, before `timeEntries.create` or `createForUser`, and skips inactive fields and fields with a
   default. A 401 or 403 on that read (an add-on without `CUSTOM_FIELDS_READ`) skips only this check.
 - Clockify starts a timer without a required field and then refuses to stop it. So `check` returns a `TimerWarning` with
-  `missing` and `text`. Set the fields with `timeEntries.update` before you stop the timer.
+  `missing` and `text`. Set the fields with `timeEntryUpdate` before you stop the timer: a plain
+  `timeEntries.update` clears the other fields of the timer.
 
 ```typescript
 import { PlanUnavailableError, SettingsConflictError, planGuard } from "@apet97/clockify115-sdk";
@@ -787,8 +803,11 @@ if (!answer.ok) console.log(answer.denial);
 ```
 
 The answer is `allow`, `deny`, `varies` or `unknown`. `deny` needs a recording that shows the role or a setting as the
-cause. A refusal without one is `varies`. `varies` and `unknown` have `ok: true`, and `unknown` adds a `warning`. Run the
-plan check first. Owner and admin get the same answers, except that an admin cannot deactivate admins or the owner.
+cause. A refusal without one is `varies`. `varies` and `unknown` have `ok: true`, and `unknown` adds a `warning`. With
+`ownOnly: true` the role may do this about the caller and not for another person. With `ownRefused: true` it may not do
+this about the caller, and nobody recorded it for a person of the caller's team. Run the plan check first. Owner and
+admin mostly get the same answers. An admin cannot deactivate admins or the owner, and
+[a few measured cells differ](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/roles-and-permissions.md#what-each-role-can-do).
 [Roles and permissions](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/roles-and-permissions.md) lists every answer.
 
 ### Guard every write of a client
@@ -1057,9 +1076,14 @@ The factory still wraps your `fetch` with `composedFetch`. If your proxy adds `U
 
 ## Idempotency keys
 
-The Clockify server ignores `Idempotency-Key`. The SDK sends it unchanged when you set it, for proxies that deduplicate:
-`client.tags.create(request, { headers: { "Idempotency-Key": randomUUID() } })`. See
-[`pass-idempotency-key.ts`](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/examples/pass-idempotency-key.ts).
+Clockify ignores `Idempotency-Key`, so the header does not prevent a second record. To run a job again, read the existing
+records and skip them, as
+[`bulk-import.ts`](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/examples/bulk-import.ts) does for time
+entries. `ensureTag`, `ensureProject` and `ensureClient` do it by name. `ws.apply` with a journal continues a
+[plan](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/plan.md) after a stop.
+
+The SDK sends the header unchanged when you set it, for a proxy that deduplicates:
+`client.tags.create(request, withIdempotencyKey(randomUUID()))`.
 
 ## ESM, CommonJS and response headers
 
@@ -1101,9 +1125,14 @@ Subpaths below `@apet97/clockify115-sdk`:
 | List entries that start in a window. Clockify reads the bounds as wall-clock time of the caller. | `workspace.entries.inPeriod({ users, period })` (`entriesInPeriod`), `entriesStartingIn(timeEntries, userId, window)`, or `entryListBounds` (14 hours wider on each side), `entryStartsIn`, `startOfDayIn` | `/dates` |
 | Build report filters and narrow responses | `summaryFilter`, `detailedFilter`, `detailedEntries` | `/reports` |
 | Run bulk work | `mapBounded`, `mapBoundedStream` ([Bulk work](#bulk-work)) | `/bulk` |
+| Compute the same metrics from entries, report rows and feed rows. An unknown value is never zero. | `entryFacts`, `reportRowFacts`, `measure`, `entryMetric`, `reportMoney`; feeds: `feedRow`, `feedRowFacts`, `feedCsv`, `FEED_COLUMNS`; `money`, `addMoney`, `presentMoney`, `CurrencyMismatchError`, `dayOf`; definitions: `SEMANTIC_CATALOG` | `/semantic` |
+| Check a body against Clockify's measured limits before you send it | `inputLimitRefusal`, `inputLimitProblems`, `INPUT_LIMIT_OPERATIONS`; for visible custom fields: `visibleCustomFieldRefusal`, `VISIBLE_CUSTOM_FIELD_LIMIT` | `/input-limits` |
+| Show, store and settle a plan ([Workspace features](#workspace-features)) | `describePlan` (approval text), `parseWorkspaceChanges`, `previousPlanValues` (old values); journals: `createSQLitePlanJournal`, `MemoryPlanJournal`; `resolveMutation`, `MutationPlanError`, `PlanJournalError` | `/plan` |
 
-The [cookbook](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/cookbook.md#archive-then-delete) has examples. The `ensure` helpers take your `list`, `create`, `archive` and `delete`. A rerun reuses the record. Clockify does not
-enforce unique names, so a plain create makes a second "Acme" without an error. The archive helpers take an
+The [cookbook](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/cookbook.md#archive-then-delete) has examples. The `ensure` helpers take your `list`, `create`, `archive` and `delete`. A rerun reuses the record. They
+compare names without letter case and skip archived records unless `includeArchived: true`. For a plain create, Clockify
+refuses a second tag, client or project (of one client) with the same name (400, code `501`), also when the first is
+archived, and accepts the name in another letter case. The archive helpers take an
 `ArchiveThenDeleteAdapter<TCurrent>` with `getCurrent`, `archive` and `delete`. For a client, the archive request replaces the body, so keep its editable state, as
 the [client adapter example](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/examples/archive-then-delete-client-adapter.ts) does.
 

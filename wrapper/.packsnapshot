@@ -108,6 +108,8 @@ dist/cjs/internal/invoice-taxes.d.ts
 dist/cjs/internal/invoice-taxes.js
 dist/cjs/internal/is-record.d.ts
 dist/cjs/internal/is-record.js
+dist/cjs/internal/known-fields.d.ts
+dist/cjs/internal/known-fields.js
 dist/cjs/internal/name-key.d.ts
 dist/cjs/internal/name-key.js
 dist/cjs/internal/page-fingerprint.d.ts
@@ -1357,6 +1359,8 @@ dist/cjs/src/api/types/SharedReportStoredFilter.d.ts
 dist/cjs/src/api/types/SharedReportStoredFilter.js
 dist/cjs/src/api/types/SharedReportTotals.d.ts
 dist/cjs/src/api/types/SharedReportTotals.js
+dist/cjs/src/api/types/SharedReportUpdate.d.ts
+dist/cjs/src/api/types/SharedReportUpdate.js
 dist/cjs/src/api/types/SharedSummaryFilter.d.ts
 dist/cjs/src/api/types/SharedSummaryFilter.js
 dist/cjs/src/api/types/SharedWeeklyFilter.d.ts
@@ -1779,6 +1783,8 @@ dist/esm/internal/invoice-taxes.d.ts
 dist/esm/internal/invoice-taxes.js
 dist/esm/internal/is-record.d.ts
 dist/esm/internal/is-record.js
+dist/esm/internal/known-fields.d.ts
+dist/esm/internal/known-fields.js
 dist/esm/internal/name-key.d.ts
 dist/esm/internal/name-key.js
 dist/esm/internal/page-fingerprint.d.ts
@@ -3027,6 +3033,8 @@ dist/esm/src/api/types/SharedReportStoredFilter.d.ts
 dist/esm/src/api/types/SharedReportStoredFilter.js
 dist/esm/src/api/types/SharedReportTotals.d.ts
 dist/esm/src/api/types/SharedReportTotals.js
+dist/esm/src/api/types/SharedReportUpdate.d.ts
+dist/esm/src/api/types/SharedReportUpdate.js
 dist/esm/src/api/types/SharedSummaryFilter.d.ts
 dist/esm/src/api/types/SharedSummaryFilter.js
 dist/esm/src/api/types/SharedWeeklyFilter.d.ts
