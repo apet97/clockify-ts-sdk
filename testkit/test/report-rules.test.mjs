@@ -374,18 +374,18 @@ test("the group without a client has an empty name when all its entries have a p
 
 test("a report counts the full seconds of an entry with a part of a second, and its row writes the part without the zeros at its end", async () => {
     const rows = recording("live-same-second");
-    const reportOf = async (kind, timeInterval, body) => {
-        const caller = twin({ entries: [entry({ timeInterval, hourlyRate: usd(1200) })] });
+    const reportOf = async (kind, timeInterval, body, rate = 1200) => {
+        const caller = twin({ entries: [entry({ timeInterval, hourlyRate: usd(rate) })] });
         const response = await caller.fetch("/workspaces/" + caller.workspaceId + "/reports/" + kind, { method: "POST", body: JSON.stringify(body) });
         assert.equal(response.status, 200, kind);
         return { reply: await response.json(), evidence: response.headers.get("X-Clockify-Emulator-Evidence") };
     };
     const shown = ({ totals: [{ totalTime, totalAmount }], timeentries: [{ timeInterval, amount, earnedAmount }] }) => ({ totalTime, totalAmount, timeInterval, amount, earnedAmount });
-    // Each recorded report has one entry, which the row before it reads.
+    // Each recorded report has one entry, which the row before it reads. Only the report shows the rate of a member's entry.
     const reports = rows.flatMap(({ path, request, response }, index) => path.endsWith("/reports/detailed") ? [[index, rows[index - 1].response.timeInterval, { ...request.body, users: undefined }, response]] : []);
     assert.equal(reports.filter(([, , , { timeentries: [row] }]) => /\.\d+Z$/.test(row.timeInterval.start)).length, 7);
     for (const [index, stored, body, recorded] of reports) {
-        const { reply, evidence } = await reportOf("detailed", stored, body);
+        const { reply, evidence } = await reportOf("detailed", stored, body, recorded.timeentries[0].earnedRate);
         assert.deepEqual([shown(reply), evidence], [shown(recorded), null], "row " + index);
     }
     // No recording shows such an entry in another time zone or in another report.
