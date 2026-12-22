@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { outside } from "./emulator-values.mjs";
+import { find, outside } from "./emulator-values.mjs";
 import { fieldInstant } from "./entry-shapes.mjs";
 
 const backdatedOffsetMs = 65_000;
@@ -37,6 +37,12 @@ export function coversPerson(entities, personId, groups) {
     if (named.every(({ id }) => groups?.find(group => group.id === id)?.userIds?.includes(personId) === false)) return false;
     return outside(...roleForGroup);
 }
+/** Whether a team manager may manage the user: the role in the seed covers the user, or does not say whom it covers. */
+export const mayManage = (userId, target, { users, groups }) =>
+    (find(users, userId)?.roles ?? []).some(binding => binding.role === "TEAM_MANAGER" && (!binding.entities || coversPerson(binding.entities, target, groups) !== false));
+
+/** The two roles below administrator that every recording about who may plan has. A list of rows about them stands in this order. */
+export const planners = ["member", "team_manager"];
 
 /**
  * Whether the creation of tasks is not for everyone. A project manager's own workspace read says so in whoCanCreateTasks only: it

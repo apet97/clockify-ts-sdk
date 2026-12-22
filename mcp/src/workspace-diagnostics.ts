@@ -116,10 +116,10 @@ export async function diagnosticAccess(memo: WorkspaceAccessMemo | undefined): P
 const lastDiagnostic = new WeakMap<WorkspaceAccessMemo, WorkspaceAccess>();
 
 interface EntryFields {
-    projectId?: string | undefined;
-    taskId?: string | undefined;
-    tagIds?: readonly string[] | undefined;
-    description?: string | undefined;
+    projectId?: string | null | undefined;
+    taskId?: string | null | undefined;
+    tagIds?: readonly string[] | null | undefined;
+    description?: string | null | undefined;
 }
 
 export function missingRequiredFields(access: WorkspaceAccess | undefined, entry: EntryFields): RequiredField[] {

@@ -11,15 +11,15 @@
   },
   "totals": {
     "labels": {
-      "observed": 12268,
+      "observed": 12264,
       "inferred": 2932,
       "documented": 194,
       "owner-stated": 4,
-      "unknown": 6909
+      "unknown": 6911
     },
     "families": {
       "effect": 659,
-      "clears": 529,
+      "clears": 527,
       "lag": 475,
       "pageSize": 273,
       "errors": 14873,
@@ -35,11 +35,11 @@
         "unknown": 61
       },
       "clears": {
-        "observed": 354,
+        "observed": 350,
         "inferred": 65,
         "documented": 0,
         "owner-stated": 0,
-        "unknown": 110
+        "unknown": 112
       },
       "lag": {
         "observed": 361,
@@ -6208,6 +6208,7 @@
     "updateProject.errors",
     "updateProject.nullability",
     "updateProject.nullable.response.duration",
+    "updateProject.omit.public.project_manager.developer",
     "updateProject.outcome.0637c4c515b4e92a6bb1.applied",
     "updateProject.outcome.0637c4c515b4e92a6bb1.message",
     "updateProject.outcome.0904d8cbcb3517e54333.applied",
@@ -6676,6 +6677,7 @@
     "updateTaskOnProject.clears",
     "updateTaskOnProject.errors",
     "updateTaskOnProject.nullability",
+    "updateTaskOnProject.omit.billable.owner.taskBillableEnabled",
     "updateTaskOnProject.outcome.0904d8cbcb3517e54333.applied",
     "updateTaskOnProject.outcome.099792c134797036bcde.applied",
     "updateTaskOnProject.outcome.099792c134797036bcde.message",
@@ -16143,7 +16145,6 @@
       "updateProject.omit.note.project_manager.developer",
       "updateProject.omit.public.admin.developer",
       "updateProject.omit.public.owner.developer",
-      "updateProject.omit.public.project_manager.developer",
       "updateProject.outcome.0637c4c515b4e92a6bb1",
       "updateProject.outcome.082d01822c28bc13568c",
       "updateProject.outcome.0904d8cbcb3517e54333",
@@ -16336,12 +16337,9 @@
       "updateProjectEstimate.omit.budgetEstimate.resetOption.admin",
       "updateProjectEstimate.omit.timeEstimate",
       "updateProjectEstimate.omit.timeEstimate.admin",
-      "updateProjectEstimate.omit.timeEstimate.includeNonBillable",
-      "updateProjectEstimate.omit.timeEstimate.includeNonBillable.admin",
       "updateProjectEstimate.omit.timeEstimate.includeNonBillable.nonbillable-true",
       "updateProjectEstimate.omit.timeEstimate.includeNonBillable.nonbillable-true.admin",
       "updateProjectEstimate.omit.timeEstimate.includeNonBillable.nonbillable-true.project-manager",
-      "updateProjectEstimate.omit.timeEstimate.includeNonBillable.project-manager",
       "updateProjectEstimate.omit.timeEstimate.project-manager",
       "updateProjectEstimate.omit.timeEstimate.resetOption",
       "updateProjectEstimate.omit.timeEstimate.resetOption.admin",
@@ -50796,9 +50794,9 @@
     "updateProject.omit.note.admin.developer":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3720,"witnesses":[{"row":"spec/evidence/recordings/omit-defaults.json#rows/47","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults.json#rows/52","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults.json#rows/56","result":"sequence"}]},
     "updateProject.omit.note.owner.developer":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3721,"witnesses":[{"row":"spec/evidence/recordings/omit-defaults.json#rows/31","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults.json#rows/35","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults.json#rows/39","result":"sequence"}]},
     "updateProject.omit.note.project_manager.developer":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3722,"witnesses":[{"row":"spec/evidence/recordings/omit-defaults.json#rows/64","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults.json#rows/69","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults.json#rows/72","result":"sequence"}]},
-    "updateProject.omit.public.admin.developer":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3720,"witnesses":[{"row":"spec/evidence/recordings/omit-defaults.json#rows/47","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults.json#rows/52","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults.json#rows/56","result":"sequence"}]},
-    "updateProject.omit.public.owner.developer":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3721,"witnesses":[{"row":"spec/evidence/recordings/omit-defaults.json#rows/31","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults.json#rows/35","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults.json#rows/39","result":"sequence"}]},
-    "updateProject.omit.public.project_manager.developer":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3722,"witnesses":[{"row":"spec/evidence/recordings/omit-defaults.json#rows/64","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults.json#rows/69","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults.json#rows/72","result":"sequence"}]},
+    "updateProject.omit.public.admin.developer":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":822,"witnesses":[{"row":"spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/312","result":"sequence"},{"row":"spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/314","result":"sequence"},{"row":"spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/315","result":"sequence"}],"counts":{"checked":3,"incomplete":4,"contradictions":0}},
+    "updateProject.omit.public.owner.developer":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":2037,"witnesses":[{"row":"spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/1745","result":"sequence"},{"row":"spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/1747","result":"sequence"},{"row":"spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/1748","result":"sequence"}],"counts":{"checked":4,"incomplete":11,"contradictions":0}},
+    "updateProject.omit.public.project_manager.developer":{"label":"unknown","family":"clears","rule":"unknown","result":"unresolved","scan":4,"witnesses":[]},
     "updateProject.outcome.0637c4c515b4e92a6bb1":{"label":"observed","family":"errors","rule":"outcome","result":"verified","scan":187,"witnesses":[{"row":"spec/evidence/cassettes/elevation/capabilities-entities-public-active-20261213050304140.json#rows/114","result":"matches"}]},
     "updateProject.outcome.0637c4c515b4e92a6bb1.applied":{"label":"unknown","family":"errors","rule":"unknown","result":"unresolved","scan":4,"witnesses":[]},
     "updateProject.outcome.0637c4c515b4e92a6bb1.message":{"label":"unknown","family":"errors","rule":"unknown","result":"unresolved","scan":4,"witnesses":[]},
@@ -51132,12 +51130,9 @@
     "updateProjectEstimate.omit.budgetEstimate.resetOption.admin":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3776,"witnesses":[{"row":"spec/evidence/recordings/clears-admin.json#rows/75","result":"sequence"},{"row":"spec/evidence/recordings/clears-admin.json#rows/76","result":"sequence"},{"row":"spec/evidence/recordings/clears-admin.json#rows/77","result":"sequence"}]},
     "updateProjectEstimate.omit.timeEstimate":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3777,"witnesses":[{"row":"spec/evidence/recordings/clears-owner.json#rows/55","result":"sequence"},{"row":"spec/evidence/recordings/clears-owner.json#rows/56","result":"sequence"},{"row":"spec/evidence/recordings/clears-owner.json#rows/57","result":"sequence"}]},
     "updateProjectEstimate.omit.timeEstimate.admin":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3778,"witnesses":[{"row":"spec/evidence/recordings/clears-admin.json#rows/55","result":"sequence"},{"row":"spec/evidence/recordings/clears-admin.json#rows/56","result":"sequence"},{"row":"spec/evidence/recordings/clears-admin.json#rows/57","result":"sequence"}]},
-    "updateProjectEstimate.omit.timeEstimate.includeNonBillable":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3779,"witnesses":[{"row":"spec/evidence/recordings/clears-owner.json#rows/63","result":"sequence"},{"row":"spec/evidence/recordings/clears-owner.json#rows/64","result":"sequence"},{"row":"spec/evidence/recordings/clears-owner.json#rows/65","result":"sequence"}]},
-    "updateProjectEstimate.omit.timeEstimate.includeNonBillable.admin":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3780,"witnesses":[{"row":"spec/evidence/recordings/clears-admin.json#rows/63","result":"sequence"},{"row":"spec/evidence/recordings/clears-admin.json#rows/64","result":"sequence"},{"row":"spec/evidence/recordings/clears-admin.json#rows/65","result":"sequence"}]},
     "updateProjectEstimate.omit.timeEstimate.includeNonBillable.nonbillable-true":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3779,"witnesses":[{"row":"spec/evidence/recordings/clears-owner.json#rows/67","result":"sequence"},{"row":"spec/evidence/recordings/clears-owner.json#rows/68","result":"sequence"},{"row":"spec/evidence/recordings/clears-owner.json#rows/69","result":"sequence"}]},
     "updateProjectEstimate.omit.timeEstimate.includeNonBillable.nonbillable-true.admin":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3780,"witnesses":[{"row":"spec/evidence/recordings/clears-admin.json#rows/67","result":"sequence"},{"row":"spec/evidence/recordings/clears-admin.json#rows/68","result":"sequence"},{"row":"spec/evidence/recordings/clears-admin.json#rows/69","result":"sequence"}]},
     "updateProjectEstimate.omit.timeEstimate.includeNonBillable.nonbillable-true.project-manager":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3781,"witnesses":[{"row":"spec/evidence/recordings/clears-project-manager.json#rows/13","result":"sequence"},{"row":"spec/evidence/recordings/clears-project-manager.json#rows/14","result":"sequence"},{"row":"spec/evidence/recordings/clears-project-manager.json#rows/15","result":"sequence"}]},
-    "updateProjectEstimate.omit.timeEstimate.includeNonBillable.project-manager":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3781,"witnesses":[{"row":"spec/evidence/recordings/clears-project-manager.json#rows/9","result":"sequence"},{"row":"spec/evidence/recordings/clears-project-manager.json#rows/10","result":"sequence"},{"row":"spec/evidence/recordings/clears-project-manager.json#rows/11","result":"sequence"}]},
     "updateProjectEstimate.omit.timeEstimate.project-manager":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3782,"witnesses":[{"row":"spec/evidence/recordings/clears-project-manager.json#rows/1","result":"sequence"},{"row":"spec/evidence/recordings/clears-project-manager.json#rows/2","result":"sequence"},{"row":"spec/evidence/recordings/clears-project-manager.json#rows/3","result":"sequence"}]},
     "updateProjectEstimate.omit.timeEstimate.resetOption":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3783,"witnesses":[{"row":"spec/evidence/recordings/clears-owner.json#rows/59","result":"sequence"},{"row":"spec/evidence/recordings/clears-owner.json#rows/60","result":"sequence"},{"row":"spec/evidence/recordings/clears-owner.json#rows/61","result":"sequence"}]},
     "updateProjectEstimate.omit.timeEstimate.resetOption.admin":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3784,"witnesses":[{"row":"spec/evidence/recordings/clears-admin.json#rows/59","result":"sequence"},{"row":"spec/evidence/recordings/clears-admin.json#rows/60","result":"sequence"},{"row":"spec/evidence/recordings/clears-admin.json#rows/61","result":"sequence"}]},
@@ -52471,6 +52466,7 @@
     "updateTaskOnProject.omit.assigneeIds.project_manager.developer":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3901,"witnesses":[{"row":"spec/evidence/recordings/omit-defaults-roles.json#rows/91","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults-roles.json#rows/96","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults-roles.json#rows/98","result":"sequence"}]},
     "updateTaskOnProject.omit.billable.admin.developer":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3302,"witnesses":[{"row":"spec/evidence/recordings/omit-defaults-roles.json#rows/50","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults-roles.json#rows/55","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults-roles.json#rows/60","result":"sequence"}]},
     "updateTaskOnProject.omit.billable.owner.developer":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3303,"witnesses":[{"row":"spec/evidence/recordings/omit-defaults.json#rows/28","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults.json#rows/33","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults.json#rows/37","result":"sequence"}]},
+    "updateTaskOnProject.omit.billable.owner.taskBillableEnabled":{"label":"unknown","family":"clears","rule":"unknown","result":"unresolved","scan":4,"witnesses":[]},
     "updateTaskOnProject.omit.billable.project_manager.developer":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3901,"witnesses":[{"row":"spec/evidence/recordings/omit-defaults-roles.json#rows/91","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults-roles.json#rows/96","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults-roles.json#rows/98","result":"sequence"}]},
     "updateTaskOnProject.omit.estimate.admin.developer":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3302,"witnesses":[{"row":"spec/evidence/recordings/omit-defaults-roles.json#rows/50","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults-roles.json#rows/55","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults-roles.json#rows/60","result":"sequence"}]},
     "updateTaskOnProject.omit.estimate.owner.developer":{"label":"observed","family":"clears","rule":"clears","result":"verified","scan":3303,"witnesses":[{"row":"spec/evidence/recordings/omit-defaults.json#rows/28","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults.json#rows/33","result":"sequence"},{"row":"spec/evidence/recordings/omit-defaults.json#rows/37","result":"sequence"}]},
@@ -53985,5 +53981,5 @@
     "uploadImage.pageSize":{"label":"unknown","family":"pageSize","rule":"unknown","result":"unresolved","scan":4,"witnesses":[]},
     "uploadImage.repeatSafe":{"label":"unknown","family":"repeatSafe","rule":"unknown","result":"unresolved","scan":4,"witnesses":[]}
   },
-  "sealed":{"heldOut":{"effect":{"supports":18,"contradicts":0,"unsupported":641},"clears":{"supports":1,"contradicts":0,"unsupported":528},"lag":{"supports":0,"contradicts":0,"unsupported":475},"pageSize":{"supports":0,"contradicts":0,"unsupported":273},"errors":{"supports":2329,"contradicts":19,"unsupported":12525},"nullability":{"supports":2752,"contradicts":2,"unsupported":2412},"repeatSafe":{"supports":0,"contradicts":0,"unsupported":332}},"other":{"effect":{"supports":4,"contradicts":0,"unsupported":655},"clears":{"supports":0,"contradicts":0,"unsupported":529},"lag":{"supports":0,"contradicts":0,"unsupported":475},"pageSize":{"supports":0,"contradicts":0,"unsupported":273},"errors":{"supports":206,"contradicts":3,"unsupported":14664},"nullability":{"supports":1016,"contradicts":0,"unsupported":4150},"repeatSafe":{"supports":0,"contradicts":0,"unsupported":332}}}
+  "sealed":{"heldOut":{"effect":{"supports":18,"contradicts":0,"unsupported":641},"clears":{"supports":1,"contradicts":0,"unsupported":526},"lag":{"supports":0,"contradicts":0,"unsupported":475},"pageSize":{"supports":0,"contradicts":0,"unsupported":273},"errors":{"supports":2329,"contradicts":19,"unsupported":12525},"nullability":{"supports":2752,"contradicts":2,"unsupported":2412},"repeatSafe":{"supports":0,"contradicts":0,"unsupported":332}},"other":{"effect":{"supports":4,"contradicts":0,"unsupported":655},"clears":{"supports":0,"contradicts":0,"unsupported":527},"lag":{"supports":0,"contradicts":0,"unsupported":475},"pageSize":{"supports":0,"contradicts":0,"unsupported":273},"errors":{"supports":206,"contradicts":3,"unsupported":14664},"nullability":{"supports":1016,"contradicts":0,"unsupported":4150},"repeatSafe":{"supports":0,"contradicts":0,"unsupported":332}}}
 }

@@ -62,12 +62,13 @@ test("the monotonicity table orders only the listed values", () => {
     assert.equal(isEqualOrStricter("forceProjects", true, true), true);
     assert.equal(isStricter("expensesEnabled", false, true), true);
     assert.equal(isStricter("expensesEnabled", true, false), false);
-    for (const name of ["entityCreationPermissions.whoCanCreateTags", "schedulingSettings.whoCanCreateAssignments"]) {
-        assert.equal(isStricter(name, "ADMINS", "EVERYONE"), true);
+    // Everybody has another name in each of the two settings.
+    for (const [name, everybody, unknown] of [["entityCreationPermissions.whoCanCreateTags", "EVERYONE", "ANYONE"], ["schedulingSettings.whoCanCreateAssignments", "ANYONE", "EVERYONE"]]) {
+        assert.equal(isStricter(name, "ADMINS", everybody), true);
         assert.equal(isStricter(name, "ADMINS", "ADMINS_AND_PROJECT_MANAGERS"), true);
-        assert.equal(isStricter(name, "EVERYONE", "ADMINS"), false);
-        assert.equal(isStricter(name, "SOMETHING_NEW", "EVERYONE"), false);
-        assert.equal(isStricter(name, "ADMINS", "SOMETHING_NEW"), false);
+        assert.equal(isStricter(name, everybody, "ADMINS"), false);
+        assert.equal(isStricter(name, unknown, everybody), false);
+        assert.equal(isStricter(name, "ADMINS", unknown), false);
     }
     assert.equal(isStricter("timeTrackingMode", "STOPWATCH_ONLY", "DEFAULT"), true);
     const rendered = infer(many()).compiled.monotonicity;

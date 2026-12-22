@@ -5,23 +5,23 @@
 // open the team page (capabilities-sweep-member-team-off-*.json).
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
 import { administers, holdsRole } from "./emulator-controls.mjs";
-import { find, malformedId, nameTaken, outside, plain, unseen } from "./emulator-values.mjs";
+import { find, malformedId, nameTaken, outside, plain, storedName, unseen } from "./emulator-values.mjs";
 
 const flag = "java.lang.Boolean";
 // `successes` names the row of each operation's first recorded success in `recording`. The request log cites it. `filters` names the
 // list parameters that a recording shows at work, and `types` the JSON types that a recorded write has for each key of its body.
 const kinds = {
     clients: { table: "clients", id: "clientId", label: "Client", flags: { archived: flag }, filters: ["archived"],
-        types: { name: ["string"], email: ["string"], address: ["string", "null"], note: ["string"], ccEmails: ["strings"],
-            currencyId: ["string", "null"], archived: ["boolean"] },
+        types: { name: ["string", "null"], email: ["string", "null"], address: ["string", "null"], note: ["string", "null"], ccEmails: ["strings", "null"],
+            currencyId: ["string", "null"], archived: ["boolean", "null"] },
         creation: ["onlyAdminsCreateProject", "whoCanCreateProjectsAndClients"],
         recording: "directory-clients.json", successes: { create: 0, update: 6, list: 7, get: 53, delete: 80 } },
     tags: { table: "tags", id: "tagId", label: "Tag", flags: { archived: flag, "strict-name-search": "boolean" },
-        filters: ["archived", "strict-name-search", "excluded-ids"], types: { name: ["string"], archived: ["boolean", "null"] },
+        filters: ["archived", "strict-name-search", "excluded-ids"], types: { name: ["string", "null"], archived: ["boolean", "null"] },
         creation: ["onlyAdminsCreateTag", "whoCanCreateTags"],
         recording: "directory-tags.json", successes: { create: 0, update: 7, list: 9, get: 46, delete: 72 } },
     userGroups: { table: "groups", id: "groupId", label: "User group", flags: { includeTeamManagers: "boolean" }, filters: [],
-        types: { name: ["string"], userId: ["string"] },
+        types: { name: ["string", "null"], userId: ["string", "null"] },
         recording: "directory-user-groups.json", successes: { create: 0, addMembers: 13, list: 26, update: 65, removeMember: 79, delete: 85 } },
 };
 
@@ -42,6 +42,8 @@ export function unseenRepeat(query, recorded = []) {
 export const refused = (message, code = 501, status = 400) => ({ status, code, message });
 export const denied = refused("Access Denied", 501, 403);
 const hidden = refused("You don't have permission to perform this action.", 403, 403);
+/** The name of a tag or a client as Clockify stores it. No recording has white space inside the name of a group. */
+const nameOf = (table, name) => table === "groups" ? name.trim() : storedName(name);
 const maxPageSize = 5000, maxInteger = 2 ** 31 - 1;
 
 /** Whether the caller may create this kind of record. Undefined where the recordings with these settings differ. */
@@ -158,7 +160,7 @@ function memberRefusal(verb, { userId }, body, { seed, role, workspaceId }, grou
     if (!administers(role)) return denied;
     if (!group) return refused("User group doesn't belong to Workspace");
     if (verb === "removeMember") return find(seed.users, userId) ? undefined : refused(`USER with ID '${userId}' not found`, 501, 404);
-    if (body.userId === undefined) return refused("Some users do not belong to workspace with id " + workspaceId);
+    if (body.userId == null) return refused("Some users do not belong to workspace with id " + workspaceId);
     const malformed = malformedId(body.userId, "body.userId");
     if (malformed) return malformed.message ? refused(malformed.message) : malformed;
     return find(seed.users, body.userId) ? undefined : refused("User doesn't belong to Workspace");
@@ -211,6 +213,11 @@ export function entityAnswer({ action, params }, { query, body }, ctx, recorded)
     if (!allowed) return denied;
     if (verb !== "create" && !record) return absent;
     if (verb === "delete") return table === "clients" && record.archived !== true ? refused("Cannot delete an active client") : success;
+    // An empty text is no address, and null is none given (live-empty-texts.json rows 74 to 79).
+    if (table === "clients" && body.email === "") return refused("Provided email address is not valid", 1045);
+    // Only the update of an active client is recorded with null in these two (live-null-fields.json rows 97 and 98).
+    const cleared = table === "clients" && ["archived", "ccEmails"].find(key => body[key] === null && (verb === "create" || (key === "archived" && record.archived)));
+    if (cleared) return unseen(`${verb === "create" ? "No recording creates a client" : "No recording updates an archived client"} with ${cleared} null.`, "body." + cleared);
     if (table === "clients" && body.currencyId != null) {
         // An update must name a currency of the workspace. A create ignores an unknown one (directory-client-links.json row 6).
         const currency = find(workspace.currencies, body.currencyId);
@@ -220,7 +227,7 @@ export function entityAnswer({ action, params }, { query, body }, ctx, recorded)
             return unseen("No recording creates a client with a currency of the workspace that is not the default one.", "body.currencyId");
         }
     }
-    const name = body.name.trim();
+    const name = nameOf(table, body.name);
     // A group is refused its own name too.
     if (nameTaken(seed[table], name, table === "groups" ? undefined : record)) return refused(`${label} with name '${name}' already exists`);
     return success;
@@ -298,7 +305,8 @@ export function entityRequest({ verb, params, body, query, page }, resource, ctx
             // Clockify takes the deleted record out of the records that name it, and that is no update of them (live-change-order.json
             // rows 76, 83 and 86).
             if (clients) {
-                relink("projects", row => row.clientId === id, () => ({ clientId: "" }));
+                // A project of the seed can hold the name of its client too (directory-clients.json row 81).
+                relink("projects", row => row.clientId === id, row => ({ clientId: "", ...(row.clientName && { clientName: "" }) }));
                 relink("invoices", row => row.clientId === id, () => ({ clientId: null, clientName: null, clientAddress: null }));
             } else if (table === "tags") {
                 relink("entries", row => row.tagIds?.includes(id), row => ({ tagIds: row.tagIds.filter(tag => tag !== id) }));
@@ -321,7 +329,7 @@ export function entityRequest({ verb, params, body, query, page }, resource, ctx
             return record;
         };
     }
-    const record = { ...current, name: body.name.trim(), workspaceId };
+    const record = { ...current, name: nameOf(table, body.name), workspaceId };
     if (table === "groups") {
         record.userIds ??= [];
         record.teamManagers ??= [];

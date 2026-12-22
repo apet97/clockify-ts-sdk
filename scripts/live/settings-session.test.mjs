@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 
 import { changesOf, compare, valuesOf } from "./settings-session.mjs";
@@ -41,4 +42,9 @@ test("the names of weeks stay readable in an attendance report, and no name of a
     assert.deepEqual(weekNames({ groupOne: [person({ ...week, children: [day] })] }), ["week 1", "first week"]);
     // Without weeks, a person has days or nothing below, or the report is a list of days. A refusal has no groups.
     for (const reply of [{ groupOne: [person(day)] }, { groupOne: [{ _id: "000000000000000000000005", name: "Real person", userName: "Real person" }] }, { entities: [day] }, { groupOne: null }, { code: 501, message: "zz" }, null]) assert.deepEqual(weekNames(reply), []);
+});
+
+test("only one file names the lock that a settings session holds, so no probe waits for another one", () => {
+    const folder = new URL("./", import.meta.url), lock = ["R12", "settings.lock"].join("/");
+    assert.deepEqual(readdirSync(folder).filter((file) => file.endsWith(".mjs") && readFileSync(new URL(file, folder), "utf8").includes(lock)), ["whole-reply-helpers.mjs"]);
 });

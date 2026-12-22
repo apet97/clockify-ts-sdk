@@ -20,7 +20,7 @@ const enums = {
     overtimeCalculationPeriod: ["DAILY", "WEEKLY", "MONTHLY"],
     timeViewMode: ["TIME_SENSITIVE_VIEW", "TIME_SENSITIVE", "TIME_AGNOSTIC_VIEW", "DURATION_ONLY"],
     kioskAuthType: ["PIN", "QR_CODE", "PIN_OR_QR_CODE"],
-    "schedulingSettings.whoCanCreateAssignments": ["ADMINS", "ADMINS_AND_PROJECT_MANAGERS", "EVERYONE"],
+    "schedulingSettings.whoCanCreateAssignments": ["ADMINS", "ADMINS_AND_PROJECT_MANAGERS", "ANYONE"],
     "expenseApprovalSettings.approvalPeriod": ["WEEKLY", "MONTHLY", "DAILY"],
     "expenseApprovalSettings.approvalRoles": ["ADMIN", "TEAM_MANAGER", "PROJECT_MANAGER"],
     "round.round": ["Round to nearest", "Round up to", "Round down to"],

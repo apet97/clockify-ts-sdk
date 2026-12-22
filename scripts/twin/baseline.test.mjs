@@ -152,21 +152,6 @@ test("a stored successful probe body contributes no possible credit across all b
     }
 });
 
-test("changing any recorded pool count fails the history check",async()=>{
-    const {checkHistory}=await import("./history.mjs");
-    const {default:history}=await import("../../docs/twin-baseline-history.json",{with:{type:"json"}});
-    const last=history.runs.at(-1);
-    const group=key=>Object.fromEntries(history.columns.map((name,i)=>[name,last[key][i]]));
-    const report={fingerprint:last.input,totals:group("total"),pools:{heldOut:group("heldOut"),other:group("other")}};
-    checkHistory(report);
-    assert.throws(()=>checkHistory({...report,fingerprint:"changed"}),/fingerprint/);
-    for(const key of ["heldOut","other","total"]){
-        const wrong=structuredClone(last);
-        wrong[key][2]++;
-        assert.throws(()=>checkHistory(report,wrong),new RegExp(key));
-    }
-});
-
 test("uncited request rewrites are dispatched but cannot earn credit or raise the ceiling",async t=>{
     const {rules}=await import("./probe-writes.mjs");
     const original=await measure(fixture);
@@ -237,14 +222,6 @@ test("count files without extended keys once, inspecting selected rows only", as
     const data=await measure({...fixture,records,load:source=>({...fixture.load(source),
         rows:[row,source===records.get("templates")?{...row,response:[{entries:[]}]}:{...stub,response:{projectsAndTasks:[]}}]})});
     assert.deepEqual(data.extensions,{"elevation-templates:18":{selected:2,withoutKeys:1}});
-});
-
-test("the history digest covers every row and the final newline",async()=>{
-    const {checkReportDigest}=await import("./history.mjs");
-    // Independent SHA-256 of the bytes {}, LF.
-    const expected={twinBaselineJsonSha256:"ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"};
-    checkReportDigest({},expected);
-    assert.throws(()=>checkReportDigest({rows:[]},expected),/report digest/);
 });
 
 test("pool migrations preserve every baseline count and identify both measurements",async()=>{

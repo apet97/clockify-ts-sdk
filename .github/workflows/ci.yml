@@ -69,12 +69,24 @@ jobs:
       # what gets packed and published, so change both together.
       - if: matrix.node == '22.13.0'
         run: node scripts/pack-snapshot.mjs --pkg=${{ matrix.target.package }} --check
+      # The commands of docs/mcp-remote-operations.md, so an image that an operator cannot build from a checkout fails here.
+      # scripts/release-workflow-rules.test.mjs compares them with the guide.
+      - name: Build the container image, start it and ask its health routes
+        if: matrix.target.package == 'mcp' && matrix.node == '22.13.0'
+        run: |
+          trap 'docker compose -f deploy/mcp-remote/compose.yaml logs' EXIT
+          export CLOCKIFY_MCP_HOST_ALLOWLIST=mcp.example.com
+          docker compose -f deploy/mcp-remote/compose.yaml up -d --wait
+          curl --fail -H "Host: $CLOCKIFY_MCP_HOST_ALLOWLIST" http://127.0.0.1:3000/healthz
+          curl --fail -H "Host: $CLOCKIFY_MCP_HOST_ALLOWLIST" http://127.0.0.1:3000/readyz
 
   # One macOS job: the CLI's credentials test runs its real, temporary-keychain case only on Darwin, and the packed
   # packages are installed and run there once. Not a second OS matrix.
+  # On Intel: on 2026-12-22 GitHub gave this job no ARM machine for 15 minutes and cancelled it, and an Intel one came in
+  # 80 seconds. What the job proves does not depend on the processor.
   macos-keychain:
     name: macOS keychain and packaged install / Node 22.13.0
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

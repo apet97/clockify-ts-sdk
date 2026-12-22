@@ -8,6 +8,7 @@ import type { UnbrandedString } from "./domain-brand.js";
 import type { IdInput } from "./domain-ids.js";
 import { forbidden, IntentResolutionError, matches, pages, readEmbeddedTasks, readIntentDetail } from "./intent-resolve.js";
 import { isRecord } from "./is-record.js";
+import { onlyKnownFields } from "./known-fields.js";
 
 type Kind = IntentResolutionError["noun"];
 type Scope<K> = K extends "task" ? { projectId?: IdInput<"project"> }
@@ -20,6 +21,11 @@ export type IntentLookup = {
         | { name: UnbrandedString; value?: never }
     )
 }[Kind];
+
+type FieldOf<T> = T extends unknown ? keyof T : never;
+const lookupFields = {
+    kind: true, name: true, value: true, projectId: true, clientId: true, includeArchived: true,
+} satisfies Record<FieldOf<IntentLookup>, true>;
 
 type Row = NamedRecord & Record<string, unknown>;
 
@@ -131,6 +137,7 @@ function acrossProjects(row: Record<string, unknown>, workspaceId: string): Row[
 export async function resolveIntentRef(
     client: ClockifyApiClient, workspaceId: IdInput<"workspace">, input: IntentLookup,
 ): Promise<ResolvedIntentRef> {
+    onlyKnownFields(input, lookupFields, { id: "value", project: "projectId", client: "clientId" });
     const { kind } = input;
     const projectId = input.kind === "task" ? input.projectId : undefined;
     const clientId = input.kind === "project" ? input.clientId : undefined;

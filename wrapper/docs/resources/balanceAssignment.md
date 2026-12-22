@@ -10,8 +10,8 @@ A request type with body fields also accepts them nested: the path and query fie
 
 - `workspaceId` (`string`, required)
 - `balance` (`number`, required) — Represents the amount of balance to be created
-- `dateRange` (`ClockifyApi.DateRangeV1Request`, optional)
-- `note` (`string`, optional) — Represents note attached to updating balance.
+- `dateRange` (`ClockifyApi.DateRangeV1Request | null`, optional)
+- `note` (`string | null`, optional) — Represents note attached to updating balance.
 - `policyId` (`string`, required) — Represents the identifier of the policy where the balance assignment will be created
 - `userIds` (`string[]`, required) — Represents list of users' identifiers whose balance is to be updated.
 

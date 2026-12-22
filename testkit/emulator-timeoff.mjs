@@ -55,13 +55,17 @@ const shownPolicy = ({ hasExpiration: _, ...policy }, { users, groups }) => ({
     ...(policy.everyoneIncludingNew === true && { userIds: listedInSetOrder(users), userGroupIds: groups.map(group => group.id) }),
 });
 
+const policyIcons = ["UMBRELLA", "SNOWFLAKE", "FAMILY", "PLANE", "STETHOSCOPE", "HEALTH_METRICS", "CHILDCARE", "LUGGAGE", "MONETIZATION", "CALENDAR"];
+/** The refusal of a text outside the choices of a field (live-other-types.json rows 403, 422 and 426). Null counts as left out. */
+const wrongChoice = (field, choices, body) => body[field] != null && !choices.includes(body[field]) &&
+    refusal(400, 501, `You entered invalid value for field : '${field}'. Value must be from the following set: [${choices.join(", ")}]`);
+
 /** A new policy or an update of one (live-policies.json rows 33 to 60 and 90). */
 function writePolicy(create, { params, body }, ctx) {
     const { state, role } = ctx;
     if ((body.name ?? "") === "") return refusal(400, 501, "Name is required");
     // live-policy-writes.json rows 33 to 36. An update keeps the unit of the policy and says nothing about another one (rows 11 to 31).
     const { timeUnit = null } = body, smallLetters = create && !units.includes(timeUnit) && units.includes(String(timeUnit).toUpperCase());
-    if (create && timeUnit !== null && typeof timeUnit !== "string") return outside("The time unit of a policy is recorded only as text.", "body.timeUnit", units);
     if (create && !units.includes(timeUnit) && !smallLetters) {
         return refusal(400, 501, "You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]");
     }
@@ -85,11 +89,15 @@ function writePolicy(create, { params, body }, ctx) {
     if (unknown.length > 1 || (unknown.length && (body.users.status !== "ALL" || everyone))) {
         return outside("A new policy with an unknown user is recorded only for one such user, with the status ALL and not for everyone.", "body.users.ids");
     }
+    const blank = ["icon", "toilSyncMethod"].find(key => body[key] === "");
+    if (blank) return outside("No recording has an empty " + blank + ".", "body." + blank);
     const nobody = !everyone && !body.users?.ids.length && !userGroupIds.length;
     return unless([
         body.archived === true && refusal(400, 400, "Updating policy status is not allowed"),
         nameTaken(state.policies, body.name, current) && refusal(400, 501, `Policy with name ${body.name} already exists.`),
         unknown.length > 0 && refusal(400, 501, `Invalid User IDs: [AbstractId[id=${unknown[0]}]]`),
+        wrongChoice("icon", policyIcons, body),
+        !create && wrongChoice("toilSyncMethod", ["ADD_NEW_USERS", "IGNORE_NEW_USERS", "REMOVE_USERS"], body),
         // A new policy is recorded with this text only for users: null (live-null-fields.json row 362).
         nobody && { ...refusal(400, 400, "At least one user or user group must be assigned"), inferred: create && body.users !== null },
         smallLetters && refusal(400, 400, "Policy time unit invalid or not provided. Should be of type [DAYS, HOURS]."),
@@ -714,16 +722,15 @@ const assignments = {
     // live-balances.json rows 90 to 128.
     createBalanceAssignment({ body }, ctx) {
         const { state, role } = ctx, { policyId, userIds, balance } = body;
-        if (typeof balance === "string" && balance.trim() && Number.isNaN(Number(balance))) {
-            return refusal(400, 3002, `JSON parse error: Cannot deserialize value of type \`double\` from String "${balance}": not a valid \`double\` value (as String to convert)`);
-        }
         if (!text(policyId)) return refusal(400, 501, "Policy is required");
         if (!Array.isArray(userIds) || !userIds.length) return refusal(400, 501, "must not be empty");
         if ((balance ?? 0) !== 0 && amount(balance, "balance") === undefined) return;
         if ((balance ?? 0) <= 0) return refusal(400, 501, "Balance has to be a positive value");
         const refused = limitOrRole("balanceAssignment.createBalanceAssignment", body, administers(role));
         if (refused) return refused === "unknown" ? undefined : refused;
-        if (!objectId(policyId)) return outside("No recording assigns a balance of a policy with a malformed ID.", "body.policyId");
+        // live-other-types.json row 445.
+        if (policyId.length !== 24) return refusal(400, 501, "state should be: hexString has 24 characters");
+        if (!objectId(policyId)) return outside("No recording assigns a balance of a policy whose ID has a letter that is not hexadecimal.", "body.policyId");
         const policy = find(state.policies, policyId), users = policy ? balanceUsers(userIds, policy, ctx) : [], range = rangeRefusals(body.dateRange, policy, true);
         if (!users || !range) return;
         const refusals = [!policy && noPolicy(policyId), ...range];
@@ -809,6 +816,7 @@ const listStatuses = ["PENDING", "APPROVED", "REJECTED", "ALL"], listKeys = ["st
 // A list that each role got.
 const listedFor = { owner: "live-time-off.json#/rows/69", admin: "live-time-off.json#/rows/71", team_manager: "live-time-off.json#/rows/73",
     project_manager: "reads-r13-project-manager.json#/rows/2", member: "live-time-off.json#/rows/75" };
+const listDates = "Dates must be in ISO date format [1996-03-15T23:59:59.999Z] and 'end' must be after 'start'";
 const noInstance = problem => refusal(400, 3002, "JSON parse error: Cannot construct instance of `GetTimeOffRequestsV1Request`, problem: " + problem);
 
 /** Whether the caller may ask for the requests of these users: true, Clockify's refusal, or undefined with the reason (live-time-off-details.json rows 84 to 106). */
@@ -836,6 +844,8 @@ function list({ body: sent }, ctx) {
     }
     if (!Number.isSafeInteger(page) || page < 0) return outside("The page of this list is recorded only as a whole number from 0.", "body.page");
     if (!Number.isSafeInteger(pageSize)) return outside("The page size of this list is recorded only as a whole number.", "body.pageSize");
+    // live-other-types.json rows 430 and 435: neither bound is a number.
+    if ([start, end].some(value => /^\d+$/.test(value))) return noInstance(listDates);
     for (const [key, value] of Object.entries({ start, end })) {
         if (value !== undefined && !days && !(instant(value) && inCalendar(value) && !day(value))) {
             return outside("The list is recorded only with times in start and end, or with days in both.", "body." + key);
@@ -848,7 +858,7 @@ function list({ body: sent }, ctx) {
     const inferred = Object.keys(sent).length > Object.keys(body).length ||
         timeOffRequests({ body }, ctx)?.some(row => assignedTo(row.policyId, row.userId, ctx.state).some(({ dateRange }) => plain(dateRange))) === true;
     return unless([
-        days && noInstance("Dates must be in ISO date format [1996-03-15T23:59:59.999Z] and 'end' must be after 'start'"),
+        days && noInstance(listDates),
         // Clockify's whole text is the word "text": Java names its parameter when it reads a date that is missing (live-time-off.json row 90). An end
         // alone is accepted (row 91).
         !days && start !== undefined && end === undefined && refusal(400, 3002, "text"),

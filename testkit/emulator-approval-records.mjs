@@ -146,14 +146,8 @@ export const inSubmittedWeek = (record, state) => state.approvals.some(request =
 export function recordedChange(changes, state) {
     for (const request of state.approvals.filter(row => isIn(row, "PENDING", "APPROVED"))) {
         const moved = changes.filter(([record, next]) => next && (holds(request, record) ? !inWeek(request, next) : !inWeek(request, record) && inWeekAndType(request, next)));
-        if (isIn(request, "APPROVED")) {
-            if (changes.some(([record]) => inWeekAndType(request, record) && !holds(request, record))) {
-                return outside("No recording changes a record of an approved week that its request does not hold: one that was made after the submission, or that ran then.", "seed.approvals");
-            }
-            if (moved.length) return outside("No recording moves a record into or out of an approved week.", "seed.approvals");
-        } else if (moved.some(([record, next]) => record.userId !== next.userId)) {
-            return outside("No recording gives a record of a submitted week to another person.", "seed.approvals");
-        }
+        if (isIn(request, "APPROVED") && moved.length) return outside("No recording moves a record into an approved week.", "seed.approvals");
+        if (moved.some(([record, next]) => record.userId !== next.userId)) return outside("No recording gives a record of a submitted week to another person.", "seed.approvals");
     }
     return true;
 }
@@ -165,8 +159,8 @@ export function recordedChange(changes, state) {
  */
 export function approvalFields(entry, state) {
     const { state: status, currentApprovalLevel = 1 } = approvalRequest(entry, state)?.status ?? {};
-    if (isApproved(entry, state) || status === "WITHDRAWN_APPROVAL") {
-        return outside("No recording shows the approval fields in the reply to an update of an entry that is approved, or whose approval was withdrawn.", "seed.approvals");
+    if (status === "WITHDRAWN_APPROVAL") {
+        return outside("No recording shows the approval fields in the reply to an update of an entry whose approval was withdrawn.", "seed.approvals");
     }
     const [approvalStatus, detailedApprovalStatus] = status === "PENDING" ? [status, status] : ["UNSUBMITTED", status === "REJECTED" ? status : "UNSUBMITTED"];
     return { approvalStatus, detailedApprovalStatus, currentApprovalLevel: detailedApprovalStatus === "UNSUBMITTED" ? null : currentApprovalLevel };

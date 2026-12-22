@@ -210,11 +210,13 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             return rows && capacity(user, rows, ctx);
         }
         case "scheduling.getUsersCapacityFiltered": {
-            const known = ["start", "end", "page", "pageSize", "userFilter", "userGroupFilter", "statusFilter", "search"], { search = "" } = body;
+            const known = ["start", "end", "page", "pageSize", "userFilter", "userGroupFilter", "statusFilter", "search"];
             if (!only(body, known)) return unaccepted("body", body, known);
             if (!isTime(body.start) || !isTime(body.end)) return period(body, "body");
-            if (typeof search !== "string") return outside("The search of this list is recorded only as text.", "body.search");
-            const reached = reachedPeople(body, ctx);
+            // Null counts as left out in both (live-null-fields.json rows 419 and 422).
+            const search = body.search ?? "", { userFilter, userGroupFilter } = body;
+            if (typeof search !== "string") return outside("The search of this list is recorded only as text, null or left out.", "body.search");
+            const reached = reachedPeople({ userFilter, userGroupFilter: userGroupFilter ?? undefined }, ctx);
             if (!reached) return undefined;
             // A project manager who manages a project reads the schedule of others, and gets no own row without an assigned day
             // (capabilities-access-20261213044300889.json rows 71 and 74, with a roster that names no project). One who manages no

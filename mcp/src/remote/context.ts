@@ -3,7 +3,7 @@ import {
     ingressRequestIdFromAuth,
     type AuthenticatedContextResolver,
 } from "../http-context.js";
-import { DEFAULT_CLOCKIFY_TIMEOUT_SECONDS, MAX_CLOCKIFY_TIMEOUT_SECONDS } from "../http-limits.js";
+import { MAX_CLOCKIFY_TIMEOUT_SECONDS } from "../http-limits.js";
 import { ToolAuthorizationError } from "../tool-authorization.js";
 
 import { remotePrincipalFromAuth } from "./auth.js";
@@ -24,9 +24,9 @@ interface PostgresContextResolverOptions {
 export function createPostgresContextResolver(
     options: PostgresContextResolverOptions,
 ): AuthenticatedContextResolver {
-    const clockifyTimeoutSeconds = requireClockifyTimeout(
-        options.clockifyTimeoutSeconds ?? DEFAULT_CLOCKIFY_TIMEOUT_SECONDS,
-    );
+    const limit = options.clockifyTimeoutSeconds === undefined
+        ? {}
+        : { timeoutInSeconds: requireClockifyTimeout(options.clockifyTimeoutSeconds) };
     const credentials = new PostgresCredentialStore(
         options.pool,
         options.keyring,
@@ -57,7 +57,7 @@ export function createPostgresContextResolver(
             workspaceId: credential.workspaceId,
             routing,
             confirmationStore,
-            timeoutInSeconds: clockifyTimeoutSeconds,
+            ...limit,
             requestId,
             ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
             authorizeTool: ({ risk }) => {
