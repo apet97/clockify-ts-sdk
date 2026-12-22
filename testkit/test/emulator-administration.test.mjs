@@ -29,6 +29,10 @@ function same(actual, recorded, ids, at) {
     for (const key of Object.keys(recorded)) same(actual?.[key], recorded[key], ids, at + "." + key);
 }
 
+// Of two bounds that are no time, Clockify names either one in the answer to a body, and both in the answer to a query, in no fixed order.
+const eitherBound = row => /\.both\./.test(row.case);
+const anyBound = ({ code, message }) => ({ code, message: message.replace(/\[(start|end|You entered date in invalid format\. [^\]]*)\]/g, "[a bound]") });
+
 /** Sends the requests of a recorded session in their order and compares each reply. `skip` names the cases that the twin does not answer. */
 async function replay(e, name, { ids: known = {}, skip = [], before = {}, compare = same, rows = recording(name) }) {
     const ids = new Map([[rows[0].request.path.split("/")[2], e.workspaceId], ...Object.entries(known)]);
@@ -53,6 +57,7 @@ async function replay(e, name, { ids: known = {}, skip = [], before = {}, compar
             const undated = body && !Date.parse(body.start) && !Date.parse(body.end) && row.operationId;
             const texts = undated ? recording("live-missing-fields").filter(({ operationId }) => operationId === row.operationId).map(({ response }) => response.message) : [];
             if (body && !Object.keys(body).length) assert.equal(data.code, row.response.code, at);
+            else if (eitherBound(row)) assert.deepEqual(anyBound(data), anyBound(row.response), at);
             else if (texts.length) assert.ok(data.code === row.response.code && texts.includes(data.message), at + " " + data.message);
             else assert.deepEqual({ code: data.code, message: data.message }, { code: row.response.code, message: mapped(row.response).message }, at);
         }
@@ -166,23 +171,26 @@ test("an update of an assignment, the lists of changes and the deliveries of a w
     const rows = recording("live-more-time-forms").filter(row => /^(client|project|webhook)$|^(assignment|changes|deliveries)\b/.test(row.case));
     assert.equal(rows.length, 68);
     await replay(e, "live-more-time-forms", { ids, rows, compare: listLength });
-    // Two such times in one list of changes are not recorded.
-    const list = `${root(e)}/entities/created?` + new URLSearchParams({ type: "TAGS", start: "2015-10-12", end: "2015-10-14" });
-    assert.equal((await send(e, list)).data.parameter, "query.start");
 });
 
-test("a schedule request with a time in another form has an answer only where Clockify's refusal is recorded", async () => {
+test("the schedule and the lists of changes answer the other recorded forms, null and a filter that names nobody as Clockify does", async () => {
+    const { e, ids } = staffed("live-plan-forms");
+    // The managers of the people belong to another test. emulator-body.mjs reads hours that are no number before the operation.
+    const rows = recording("live-plan-forms").filter(row => !/^managers\b|\.hoursPerDay\.(words|true)$/.test(row.case)).map(withoutDropped)
+        .map(row => /\.hoursPerDay\.number-as-text$/.test(row.case) ? { ...row, request: { ...row.request, body: { ...row.request.body, hoursPerDay: Number(row.request.body.hoursPerDay) } } } : row);
+    assert.equal(rows.length, 152);
+    assert.equal(rows.filter(eitherBound).length, 28);
+    await replay(e, "live-plan-forms", { ids, rows, compare: listLength });
+});
+
+test("a schedule request with a number as its time or as its start time has a reason", async () => {
     const e = createClockifyEmulator(quiet), end = "2099-06-17T00:00:00Z", [{ id }] = await assigned(e), before = structuredClone(e.state.assignments);
     const create = { userId: e.userId, projectId: e.fixtures.projects.public.id, hoursPerDay: 1, ...span };
-    for (const start of ["2099-06-15", "2099-06-15T08:00:00", "2099-06-15T08:00Z", "2099-06-15T08:00:00+0200", "2099-02-30T08:00:00Z", "2099-06-15T24:00:01Z"]) {
-        for (const [path, method, body, at] of [["recurring/" + id, "PATCH", { hoursPerDay: 1, start, end }, "body.start"], ["publish", "PUT", { start, end }, "body.start"],
-            ["all?" + new URLSearchParams({ start, end }), "GET", undefined, "query.start"], ["recurring", "POST", { ...create, end: start }, "body.end"]]) {
-            const { status, data } = await send(e, schedule(e) + path, method, body);
-            assert.deepEqual([status, data.parameter], [501, at], method + " " + path + " " + start);
-        }
-    }
-    for (const [method, path, body] of [["POST", "recurring", { ...create, startTime: "09:00:00.5" }], ["PATCH", "recurring/" + id, { hoursPerDay: 1, ...span, startTime: "9:00" }]]) {
-        assert.deepEqual((await send(e, schedule(e) + path, method, body)).data.parameter, "body.startTime", method);
+    for (const [method, path, body, at] of [["PATCH", "recurring/" + id, { hoursPerDay: 1, start: 4085118000, end }, "body.start"], ["PUT", "publish", { start: 4085118000, end }, "body.start"],
+        ["POST", "recurring", { ...create, end: 4085118000 }, "body.end"], ["POST", "recurring", { ...create, startTime: 9 }, "body.startTime"],
+        ["PATCH", "recurring/" + id, { hoursPerDay: 1, ...span, startTime: 9 }, "body.startTime"]]) {
+        const { status, data } = await send(e, schedule(e) + path, method, body);
+        assert.deepEqual([status, data.parameter], [501, at], method + " " + path + " " + at);
     }
     assert.deepEqual(e.state.assignments, before);
 });
@@ -730,22 +738,21 @@ test("an assignment write with a value that no recording shows changes nothing",
         ...values.map(value => [one, "PATCH", { ...update, ...value }, value]),
         [one, "PATCH", { ...update, seriesUpdateOption: 5 }, { seriesUpdateOption: 0 }],
         [copy, "POST", { userId: e.userId, seriesUpdateOption: 5 }, { seriesUpdateOption: 0 }],
-        ["publish", "PUT", { ...period, viewType: "BOGUS" }, { viewType: 0 }],
-        // Clockify ignores the two dates of this request. Only instants are recorded.
-        [series + rows[0].id, "PUT", { repeat: true, weeks: 3, start: "2099-06-15" + "x" }, { start: 0 }],
+        ["publish", "PUT", { ...period, viewType: 5 }, { viewType: 0 }],
+        // Clockify ignores the two dates of this request. Only texts are recorded.
+        [series + rows[0].id, "PUT", { repeat: true, weeks: 3, start: 5 }, { start: 0 }],
         [series + rows[0].id, "PUT", { repeat: true, weeks: 3, end: 5 }, { end: 0 }],
-        // A publication with a search that is no text, with a filter of a form that no recording has, and for a group without members and a person.
+        // A publication with a search that is no text, and with a filter of a form that no recording has.
         ["publish", "PUT", { ...period, search: 5 }, { search: 0 }],
         ["publish", "PUT", { ...period, userFilter: { ids: [e.userId] } }, { userFilter: 0 }],
-        // The copy of the last row of a series with the rows after it.
-        [rows[2].id + "/copy", "POST", { userId: e.userId, seriesUpdateOption: "THIS_AND_FOLLOWING" }, { seriesUpdateOption: 0 }],
     ];
     for (const [path, method, body, field] of cases) {
         const { status, data } = await send(e, schedule(e) + path, method, body);
         assert.deepEqual([status, data.parameter], [501, "body." + Object.keys(field)[0]], method + " " + path + " " + JSON.stringify(body));
     }
-    const both = { userFilter: { ids: [e.userId], contains: "CONTAINS" }, userGroupFilter: { ids: [unknown], contains: "CONTAINS" } };
-    assert.equal((await send(e, schedule(e) + "publish", "PUT", { ...period, ...both })).data.parameter, "body.userGroupFilter.ids");
+    // A filter that names nobody, beside another one, is recorded only with CONTAINS.
+    const both = { userFilter: { ids: [e.userId], contains: "CONTAINS" }, userGroupFilter: { ids: [unknown], contains: "DOES_NOT_CONTAIN" } };
+    assert.equal((await send(e, schedule(e) + "publish", "PUT", { ...period, ...both })).data.parameter, "body.userGroupFilter.contains");
     assert.deepEqual(e.state.assignments, before);
     const roles = `${root(e)}/users/${e.fixtures.otherUserId}/roles`;
     assert.equal((await send(e, roles, "POST", { role: "PROJECT_MANAGER", entityId: id, sourceType: "BOGUS" })).data.parameter, "body.sourceType");
@@ -763,16 +770,17 @@ test("a shorter series drops its last rows", async () => {
 test("a list refuses a page, a size or a bound that no recording shows, also when it is empty", async () => {
     const e = createClockifyEmulator(quiet), period = "start=2099-06-01T00:00:00Z&end=2099-06-30T00:00:00Z";
     for (const kind of ["created", "updated", "deleted"]) {
-        // One time that is no time gets the recorded refusal (live-more-time-forms.json rows 340 to 378). Two are not recorded.
+        // One time that is no time gets the recorded refusal (live-more-time-forms.json rows 340 to 378).
         for (const query of ["start=garbage", "end=x"]) assert.equal((await send(e, `${root(e)}/entities/${kind}?type=TAGS&${query}`)).status, 400, kind + " " + query);
-        for (const query of ["start=garbage&end=x", "limit=abc", "page=x"]) {
+        for (const query of ["limit=abc", "page=x"]) {
             const { status, data } = await send(e, `${root(e)}/entities/${kind}?type=TAGS&${query}`);
             assert.deepEqual([status, data.parameter], [501, "query." + query.split("=")[0]], kind + " " + query);
         }
         // Page 0 is recorded (admin-domain-reads.json row 32, reads-worker-r1-admin.json row 140).
         assert.deepEqual(await send(e, `${root(e)}/entities/${kind}?type=TAGS&page=0&${period}`), { status: 200, data: [] });
     }
-    for (const path of [`all?${period}`, `projects/totals?${period}`, `users/${e.userId}/totals?${period}`]) {
+    // The list of assignments has the recorded refusal of such a page (live-plan-forms.json rows 63 and 64).
+    for (const path of [`projects/totals?${period}`, `users/${e.userId}/totals?${period}`]) {
         for (const query of ["page=abc", "page-size=abc"]) assert.equal((await send(e, schedule(e) + path + "&" + query)).status, 501, path + query);
     }
     assert.equal((await send(e, schedule(e) + "projects/totals", "POST", { ...span, pageSize: "abc" })).status, 501);

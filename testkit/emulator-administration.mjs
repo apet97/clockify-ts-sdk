@@ -86,6 +86,9 @@ const missingParameter = (name, type) => refusal(400, `Required request paramete
 /** The first answer of a list of checks that is an answer. */
 const first = (...answers) => answers.find(answer => answer !== undefined);
 
+/** A page or a page size that is no whole number: the text names the parameter and its type. */
+const wholeNumber = (query, name, type, source) => text(query[name]) && !/^-?\d+$/.test(query[name]) ? { ...refusal(400, `Method parameter '${name}': Failed ` +
+    `to convert value of type 'java.lang.String' to required type '${type}'; For input string: "${query[name]}"`, 3000), ...(source && { source: recordings + source }) } : undefined;
 /** A page size that Clockify refuses. A size above the measured largest one is refused by the paging facts, for the same roles. */
 function pageSize(value, at) {
     if (value === undefined || (at === "body.pageSize" && value === null)) return undefined;
@@ -96,27 +99,26 @@ function pageSize(value, at) {
 // Clockify's refusal of an assignment without a start puts this sentence where the name of the field belongs.
 const emptyStart = "You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |";
 /**
- * The start and the end of a request. Of two missing dates Clockify names one, and not always the same one
- * (live-missing-fields.json): the twin names the start. `noDate` answers the fields with a text that is no time, where that is recorded.
+ * The start and the end of a request. Of two missing dates, and of two texts in a body that are no time, Clockify names one, and not always the same one
+ * (live-missing-fields.json, live-plan-forms.json rows 56 to 59): the twin names the start. `noDate` answers the fields with such a text.
  */
-function period({ start, end }, at, missing, noDate = () => undefined) {
+function period({ start, end }, at, missing, noDate = ([name]) => undated(name)) {
     if (start == null) return missing("start");
     if (end == null) return missing("end");
     const wrong = Object.entries({ start, end }).filter(([, value]) => !isTime(value)).map(([name]) => name);
     if (!wrong.length) return undefined;
-    return ([start, end].every(value => typeof value === "string") && noDate(wrong)) ||
-        unseen("The " + wrong[0] + " of this request is recorded only as a time with seconds and with Z or an offset, such as 2018-11-29T13:00:46Z.", at + "." + wrong[0]);
+    return [start, end].every(value => typeof value === "string") ? noDate(wrong) :
+        unseen("The " + wrong[0] + " of this request is recorded only as text, such as 2018-11-29T13:00:46Z.", at + "." + wrong[0]);
 }
 const reversed = ({ start, end }) => Date.parse(start) > Date.parse(end) ?
     invalid(`Start datetime ${stamp(start)} is greater than end datetime ${stamp(end)}.`) : undefined;
-const undated = name => invalid(dateRefusal(name));
-const queryPeriod = (query, noDate) => period(query, "query", name => missingParameter(name, "String"), noDate);
-const bodyPeriod = (body, noDate) => period(body ?? {}, "body", undated, noDate);
+const undated = (...names) => invalid(names.map(dateRefusal).join(","));
+const unnamedStart = name => undated(name === "start" ? emptyStart : name);
+/** A query with two such texts gets both sentences in one text, in no fixed order (live-plan-forms.json rows 22 to 43). */
+const queryPeriod = (query, noDate = names => undated(...names)) => period(query, "query", name => missingParameter(name, "String"), noDate);
+const bodyPeriod = body => period(body ?? {}, "body", undated);
 /** The period of the reads of totals (live-capacity.json rows 53 to 72, live-edges-of-a-period.json rows 58 to 70). A GET says the same sentence for each text that is no time. */
-const totalsPeriod = ({ query, body }) => body ? bodyPeriod(body, ([name]) => undated(name)) :
-    queryPeriod(query, names => invalid(names.map(() => dateRefusal(emptyStart)).join(",")));
-/** The list of assignments names the bound that has no value (live-empty-filters.json rows 185 and 186). */
-const listPeriod = ({ query }) => queryPeriod(query, ([name, another]) => query[name] === "" && !another ? undated(name) : undefined);
+const totalsPeriod = ({ query, body }) => body ? bodyPeriod(body) : queryPeriod(query, names => invalid(names.map(() => dateRefusal(emptyStart)).join(",")));
 
 function roleRequest({ body, params, seed }, change) {
     const user = find(seed.users, params.userId);
@@ -186,11 +188,11 @@ const logStates = new Set(["ALL", "SUCCEEDED", "FAILED"]);
 const deliveryStates = new Set(["ALL", "SUCCEEDED", "RETRYING", "FAILED"]);
 /** The names of the times of an open period that Clockify refuses, and its sentence, which says that they may be absent (live-more-time-forms.json rows 337 to 393). */
 const noTimes = (period, names) => names.filter(name => text(period?.[name]) && !isTime(period[name]));
-const openDate = name => invalid(dateRefusal(name).replace("can't be null", "can be null"));
+const openDate = (...names) => invalid(names.map(dateRefusal).join(",").replaceAll("can't be null", "can be null"));
 /** Of two such times the search for deliveries names the first (live-webhooks.json row 53). */
 const noLogDate = ({ body }) => { const [name] = noTimes(body, ["from", "to"]); return name && openDate(name); };
-/** No recording has a list of changes with two such times: emulator-changes.mjs gives the reason. */
-const noChangeDate = ({ query }) => { const [name, another] = noTimes(query, ["start", "end"]); return name && !another ? openDate(name) : undefined; };
+/** A list of changes refuses an empty text too, and names both such times. The end came first in each of the three lists (live-plan-forms.json rows 26 to 43). */
+const noChangeDate = ({ query }) => { const names = ["end", "start"].filter(name => typeof query[name] === "string" && !isTime(query[name])); return names.length ? openDate(...names) : undefined; };
 /** The tables that hold the records a webhook can watch, by trigger type. */
 const watched = { PROJECT_ID: "projects", USER_ID: "users", TAG_ID: "tags", TASK_ID: "tasks", ASSIGNMENT_ID: "assignments", EXPENSE_ID: "expenses" };
 function triggerSource({ body: { triggerSource: ids, triggerSourceType: type }, seed, workspaceId, entity }) {
@@ -209,8 +211,6 @@ const changeTypes = ["APPROVAL_REQUESTS", "BALANCE", "CLIENTS", "CUSTOM_FIELDS",
 const changes = source => ({ http: 200, source, state: ({ query }) => query.type === undefined ? missingParameter("type", "List") :
     [query.type].flat().some(type => !changeTypes.includes(type)) ? invalid(fromSet("type", changeTypes)) : pageSize(query.limit, "query.limit") ?? noChangeDate({ query }) });
 
-/** The start and the end of an assignment write. An empty text counts as a missing one (live-assignments.json rows 6, 7, 12 and 13). */
-const assignmentPeriod = ({ start, end }, missing, noDate) => period({ start: start === "" ? undefined : start, end: end === "" ? undefined : end }, "body", missing, noDate);
 const wrongHours = refusal(400, "Hours per day must contain a value between 0.01 and 24", 400);
 const numeric = ({ body }) => body.hoursPerDay == null || typeof body.hoursPerDay === "number" ? undefined : unseen("The hoursPerDay is recorded only as a number.", "body.hoursPerDay");
 const hoursPerDay = input => numeric(input) ?? (input.body.hoursPerDay <= 0 ? invalid("Assignment hours per day should be greater than zero.") :
@@ -224,24 +224,22 @@ const choice = (value, field, values, at) => value == null || values.includes(va
 /** Which rows of a series a request changes. Without the option, Clockify changes the one row. */
 const seriesOption = (value, at) => choice(value, "seriesUpdateOption", ["THIS_ONE", "THIS_AND_FOLLOWING", "ALL"], at);
 const published = ({ body }) => choice(body.statusFilter, "statusFilter", ["PUBLISHED", "UNPUBLISHED", "ALL"], "body");
-const timeOfDay = /^([01]\d|2[0-3])(:[0-5]\d){1,2}$/;
-/** A new assignment refuses a startTime that is no time of day (live-edges-of-a-period.json rows 73 to 76). No recording has one with parts of a second. */
-const clock = ({ body: { startTime } }) => typeof startTime === "string" && !timeOfDay.test(startTime.replace(/\.\d+$/, "")) ?
+const timeOfDay = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d{1,9})?)?$/;
+/** An assignment refuses a startTime that is no time of day (live-edges-of-a-period.json rows 73 to 76, live-plan-forms.json rows 144 to 146). */
+const clock = ({ body: { startTime } }) => typeof startTime === "string" && !timeOfDay.test(startTime) ?
     invalid("You entered invalid value for field : [startTime]. Please make sure that the value for this field is a valid time format") : undefined;
 /** A field that counts as left out when it is null (live-empty-texts.json rows 242, 243, 248 and 249, live-null-fields.json rows 399 to 407). */
 const orNull = ([test, words]) => [value => value === null || test(value), "null or " + words];
 /** The optional fields of an assignment write and of a publish. */
 const assignmentForms = recordedForms({
     note: orNull([value => typeof value === "string", "text"]),
-    // Clockify keeps this time as it was sent (live-time-forms.json rows 104 to 110).
-    startTime: orNull([value => typeof value === "string" && timeOfDay.test(value), "a time HH:mm or HH:mm:ss"]),
+    // Clockify keeps this time as it was sent (live-time-forms.json rows 104 to 110, live-plan-forms.json rows 136 and 137).
+    startTime: orNull([value => typeof value === "string", "text"]),
     billable: orNull([flag, "true or false"]),
     includeNonWorkingDays: orNull([flag, "true or false"]),
-    // live-capacity.json rows 13 to 15. A new assignment is a draft.
-    published: [value => value === false, "false"],
-    notifyUsers: [flag, "true or false"],
-    // ALL: webhook-log/records.json, step 11. TEAM: live-scheduling-publish.json row 47.
-    viewType: [value => ["PROJECTS", "TEAM", "ALL"].includes(value), "PROJECTS, TEAM or ALL"],
+    // A new assignment is a draft, also with true (live-capacity.json rows 13 to 15, live-plan-forms.json row 147).
+    published: [flag, "true or false"],
+    notifyUsers: orNull([flag, "true or false"]),
 });
 /**
  * The scheduling module: off, it refuses every role. While everyone sees all assignments, a member and a team manager read two lists more:
@@ -262,18 +260,12 @@ const schedule = (source, rule) => ({ http: 200, source, ...rule, role: schedule
 const assignment = ({ params, seed }) => find(seed.assignments, params.assignmentId) ? undefined : denied;
 /** No task: Clockify checks no empty ID, and keeps it as it was sent (live-empty-texts.json rows 244 and 245). */
 const noTask = ({ taskId }) => taskId == null || taskId === "";
-function assignmentTask({ params, body, seed }) {
-    const task = find(seed.tasks, body.taskId), projectId = find(seed.assignments, params.assignmentId)?.projectId;
-    // A seeded assignment can lack its project.
-    return noTask(body) || (task && (projectId === undefined || task.projectId === projectId)) ? undefined : !task ? invalid("Task doesn't belong to Workspace") :
-        unseen("No recording updates an assignment to a task that its project does not hold.", "body.taskId");
-}
+/** An update takes the task of another project too (live-plan-forms.json row 150). */
+const assignmentTask = ({ body, seed }) => noTask(body) || find(seed.tasks, body.taskId) ? undefined : invalid("Task doesn't belong to Workspace");
 
 const rules = {
     "users.list": { http: 200, source: "reads-role-member-nulls.json#/rows/5", role: teamPage, fields: ({ query, entity }) => first(
-        text(query["page-size"]) && !/^-?\d+$/.test(query["page-size"]) ? refusal(400, "Method parameter 'page-size': Failed to convert value of " +
-            `type 'java.lang.String' to required type 'java.lang.Integer'; For input string: "${query["page-size"]}"`, 3000) : undefined,
-        pageSize(query["page-size"], "query.page-size"), memberState(query.status), joinedKind(query.memberships),
+        wholeNumber(query, "page-size", "java.lang.Integer"), pageSize(query["page-size"], "query.page-size"), memberState(query.status), joinedKind(query.memberships),
         accountState("account-statuses", text(query["account-statuses"]) && [query["account-statuses"]]), entity ? undefined : unrecorded) },
     "users.filterWorkspaceUsers": { http: 200, source: "reads-role-admin-nulls.json#/rows/44", role: teamPage,
         fields: ({ body = {} }) => first(pageSize(body.pageSize, "body.pageSize"), memberState(body.status), joinedKind(body.memberships), accountState("accountStatuses", body.accountStatuses),
@@ -311,14 +303,16 @@ const rules = {
     "entityChangesExperimental.listCreated": changes("reads-role-admin-nulls.json#/rows/32"),
     "entityChangesExperimental.listUpdated": changes("reads-role-admin-nulls.json#/rows/33"),
     "entityChangesExperimental.listDeleted": changes("reads-role-admin-nulls.json#/rows/34"),
-    "scheduling.list": schedule("reads-role-admin-nulls.json#/rows/36", { role: projectManagers, shared: "live-settings-all-assignments.json#/rows/16", fields: ({ query }) => first(listPeriod({ query }),
+    "scheduling.list": schedule("reads-role-admin-nulls.json#/rows/36", { role: projectManagers, shared: "live-settings-all-assignments.json#/rows/16", fields: ({ query }) => first(
+        wholeNumber(query, "page-size", "int", "live-plan-forms.json#/rows/63"), wholeNumber(query, "page", "int", "live-plan-forms.json#/rows/64"), queryPeriod(query),
         choice(query["sort-column"], "sort-column", ["PROJECT", "USER", "ID"], "query"), choice(query["sort-order"], "sort-order", ["ASCENDING", "DESCENDING"], "query")),
         state: ({ query }) => pageSize(query["page-size"], "query.page-size") }),
     "scheduling.listOnProject": schedule("reads-role-admin-nulls.json#/rows/41", { role: projectManagers, shared: true, fields: totalsPeriod,
         state: ({ query, params, seed }) => find(seed.projects, params.projectId) ? reversed(query) : noProject }),
     "scheduling.listPerProject": schedule("reads-role-admin-nulls.json#/rows/46", { role: projectManagers, shared: true, fields: input =>
         first(totalsPeriod(input), published(input), input.body.pageSize > 200 ? invalid("Maximum page size is 200") : undefined),
-        state: ({ body }) => body.pageSize < 1 ? unrecorded : reversed(body) }),
+        // -1 is refused with the number as its text, and a page of 0 is empty (live-plan-forms.json rows 122 and 123).
+        state: ({ body }) => body.pageSize === -1 ? invalid("-1") : body.pageSize < 0 ? unrecorded : reversed(body) }),
     "schedulingDeprecated.getProjectTotals": schedule("reads-role-admin-nulls.json#/rows/37", { role: projectManagers,
         fields: totalsPeriod, state: ({ query }) => first(pageSize(query["page-size"], "query.page-size"), reversed(query)) }),
     "scheduling.getUserCapacity": schedule("reads-role-admin-nulls.json#/rows/38", { role: ownPerson, shared: true, fields: totalsPeriod,
@@ -328,17 +322,15 @@ const rules = {
     "scheduling.createRecurring": schedule("reads-effect-e2-admin.json#/rows/4", { http: 201, fields: input => first(
         required(input, "projectId", "Project id is required"), required(input, "userId", "User id is required"),
         required(input, "hoursPerDay", "Assignment hours per day is required."),
-        // The text of a start that is no time: live-edges-of-a-period.json rows 57 to 69. No recording has such an end.
-        assignmentPeriod(input.body, name => undated(name === "start" ? emptyStart : name), wrong => wrong.join() === "start" ? undated(emptyStart) : undefined),
+        // A missing or wrong start gets another text than such an end (live-edges-of-a-period.json rows 57 to 69, live-plan-forms.json rows 110 to 119).
+        period(input.body, "body", unnamedStart, ([name]) => unnamedStart(name)),
         hoursPerDay(input), clock(input), assignmentForms(input)),
         state: ({ body, seed }) => first(find(seed.projects, body.projectId) ? undefined : noProject, member({ params: body, seed }),
             noTask(body) || find(seed.tasks, body.taskId)?.projectId === body.projectId ? undefined : invalid("Task doesn't belong to Project"),
             reversed(body)) }),
     "scheduling.updateRecurring": schedule("reads-effect-e3-admin.json#/rows/111", { fields: input => first(
         // An update takes any hours: 0, -1, 25 and 0.005 are stored (live-plan-lists.json rows 140 to 144).
-        // The text of an end that is no time: live-more-time-forms.json rows 318 to 321. No recording has such a start.
-        assignmentPeriod(input.body, undated, wrong => wrong.join() === "end" ? undated("end") : undefined), numeric(input),
-        assignmentForms(input), seriesOption(input.body.seriesUpdateOption, "body")),
+        bodyPeriod(input.body), numeric(input), clock(input), assignmentForms(input), seriesOption(input.body.seriesUpdateOption, "body")),
         state: input => first(assignment(input), reversed(input.body), assignmentTask(input)) }),
     "scheduling.deleteRecurring": schedule("reads-effect-e3-admin.json#/rows/132", {
         fields: ({ query }) => seriesOption(query.seriesUpdateOption, "query"), state: assignment }),
@@ -350,7 +342,8 @@ const rules = {
             if (!row) return refusal(404, `SCHEDULE_ASSIGNMENT with ID '${params.assignmentId}' not found`);
             return first(member({ params: body, seed }), row.hoursPerDay > 0 ? undefined : wrongHours);
         } }),
-    "scheduling.publish": schedule("clears-r13-effect.json#/rows/25", { fields: input => first(bodyPeriod(input.body), assignmentForms(input)),
+    "scheduling.publish": schedule("clears-r13-effect.json#/rows/25", { fields: input => first(bodyPeriod(input.body),
+        choice(input.body?.viewType, "viewType", ["PROJECTS", "TEAM", "ALL"], "body"), assignmentForms(input)),
         state: ({ body }) => reversed(body) }),
 };
 
