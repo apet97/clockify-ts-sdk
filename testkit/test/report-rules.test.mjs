@@ -426,7 +426,7 @@ test("a shared report that no recording covers is not saved, listed or opened", 
     assert.deepEqual(owner.state.sharedReports, []);
     // A twin that asks the model saves no part of a filter that it would leave out later.
     for (const decisions of ["recorded", "model"]) for (const [filter, reason] of [[{ ...saved.filter, billable: true }, /stores billable/],
-        [{ ...saved.filter, projects: { ids: [project] } }, /stores projects without/], [{ ...filters.summary, dateRangeStart: week.dateRangeStart }, /one bound|shows this filter/]]) {
+        [{ ...saved.filter, projects: { ids: [project] } }, /projects only as a list of ids together with contains and status/], [{ ...filters.summary, dateRangeStart: week.dateRangeStart }, /one bound|shows this filter/]]) {
         const caller = twin({ decisions });
         await missing(share(caller, "", { ...saved, filter }), reason);
         assert.deepEqual(caller.state.sharedReports, []);
