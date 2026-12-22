@@ -20,7 +20,7 @@
 | Batch | `mut-batch-missing-create-id` reports a create without the required ID as successful. `mut-batch-reply-rejected` reports an answered write as rejected. `mut-batch-delay-stop` lets the batch run after an unknown result. `mut-batch-wait-for-reader` waits for an output that nobody reads. |
 | Pages | The `mut-iter-*` runs cover: yield before the skip rejection, a missed non-adjacent repeat, a wrong first-seen page, an ignored history cap, truncation at the safety cap, a safety truncation notice and one extra request. |
 | Upload lifetime | Both loops use `runAttempts`, which must release the pending upload before backoff. `links-early-response` drops the pending upload before cleanup on success. A preflight copy must survive a composed hook and be cancelled on an early failure. The latest clone must stay reachable while a retry is possible. |
-| Expired tokens and read repeat | `mut-key-forget-pruned` makes a late confirmation read as used, not as expired. `mut-key-remember-consumed`, `mut-key-remember-unbound` and `mut-key-unbounded-memory` break the three guards of that memory: only pruning remembers, the key holds the binding, the memory is capped. `mut-write-repeat-limited-write` removes the read-only gate of the repeat. |
+| Expired tokens and read repeat | `mut-key-forget-pruned` makes a late confirmation read as used, not as expired. `mut-key-remember-consumed`, `mut-key-remember-unbound` and `mut-key-unbounded-memory` break the three guards of that memory: only pruning remembers, the key holds the binding, the memory is capped. `mut-write-repeat-limited-write` removes the read-only gate of the repeat. `mut-write-ignore-applied` reports a call whose earlier write stays applied as an ordinary failure. |
 
 ## Closed findings
 

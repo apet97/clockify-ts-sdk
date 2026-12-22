@@ -109,7 +109,10 @@ export interface ErrorEnvelope {
         status?: number;
         serverCode?: number;
         confirmation?: ConfirmationError["confirmation"];
-        /** `partially_applied`: an earlier write of the call was applied and was not undone; `changed` names the records. */
+        /**
+         * `applied_render_failed`: Clockify acknowledged the last write. `partially_applied`: it did not, but an earlier write of
+         * the call was applied and was not undone; `changed` names the records.
+         */
         stage?: "applied_render_failed" | "partially_applied";
     };
     recovery?: RecoveryHint;
@@ -385,7 +388,7 @@ export function errorResult(
     if (changed) envelope.changed = changed;
     if (partial?.plan) envelope.plan = partial.plan;
     if (staysApplied(changed)) {
-        envelope.error.stage = "partially_applied";
+        envelope.error.stage ??= "partially_applied";
         if (envelope.recovery.retryable) envelope.recovery = { retryable: false, hint: PARTIALLY_APPLIED };
     }
     const outcome = writeOutcome.getStore();
