@@ -56,8 +56,6 @@ export function approvalColumns({ request, submitted }, report, held) {
     if (state === "WITHDRAWN_SUBMISSION") return open;
     const decided = decisions.includes(state);
     if (!instant(updatedAt) || (decided && typeof updatedByUserName !== "string")) return unrecorded("needs status.updatedAt and status.updatedByUserName for a report.");
-    // A second submission can add a time entry, and only a resubmission after it is recorded with a report (live-moved-records.json row 49).
-    if (!submitted) return unrecorded("took a time entry of this report with a second submission. No recorded report shows its submission time before a resubmission.");
     const write = decided || !expense ? writer(report) : undefined;
     if (typeof write === "string") return write;
     const [submission, decision] = [submitted, updatedAt].map((at) => expense ? { date: at, time: at } : write(at));

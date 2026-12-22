@@ -226,7 +226,7 @@ Five operations are `unverified`. Their answers left the scope requirement open.
   `call(action, input)` throws `PlanUnavailableError` (`code: "plan_feature_unavailable"`, `requiredPlan`,
   `features`, and `answer`, what Clockify would reply). A call a workspace setting refuses throws
   `SettingsConflictError` (`code: "settings_conflict"`): a switched-off feature (403 code 501 `Access Denied`), an end
-  time under Force timer, or a timer start without a project, task, tag or description the workspace requires.
+  time on a new entry of the caller under Force timer, or a finished entry without a field the workspace requires.
   The plan matrix is [`spec/model/plans.json`](../spec/model/plans.json) ([summary](../spec/model/plans.md)).
 
 ## Write outcomes
@@ -495,9 +495,13 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - `timeViewMode=AGGREGATED_TIME_VIEW` and the type BREAK need their workspace settings, otherwise 400 with code 501.
 - A required description applies to API updates: updating an entry that has none answers 400 with code 501 and
   "Description is required field". Entries saved before the requirement keep their empty description.
-- A timer started without a project, task, tag or description that the workspace requires runs, but Clockify refuses to
-  stop it until the field is set. `planGuard(...).check("timeEntries.create", { body })` throws `SettingsConflictError`
-  (reason `required-project`, `required-task`, `required-tags` or `required-description`) before such a start is sent.
+- A timer started without a project, task, tag, description or custom field that the workspace requires runs, but
+  Clockify refuses to stop it (400 code 501) until the field is set. An update of the running timer sets it, and then the
+  stop succeeds ([recorded for a project and a custom field](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216110759524.json),
+  rows 63 to 66 and 33 to 36). So the SDK sends the start and warns: `planGuard(...).check("timeEntries.create", { body })`
+  returns the missing fields, and `writeGuard` gives the same warning to `onWarning`. A finished entry without such a
+  field throws `SettingsConflictError` before it is sent (reason `required-project`, `required-task`, `required-tags`,
+  `required-description` or `required-custom-field`).
 
 ## Dates and time zones
 
@@ -714,6 +718,9 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 - `approvals.submitWithType` carries the request type in the path position that the API names `approvalRequestId`.
   `typedApprovalRequest` builds that request.
+- `approvals.submit` and `approvals.submitForUser` without a `type` submit the time and the expenses. The body takes only
+  `TIMESHEET` and `EXPENSE` as a type: `TIMESHEET_AND_EXPENSE` gets 400 `must match "TIMESHEET|EXPENSE"`
+  (`live-type-in-body.json` rows 12 to 25). In the path, only `approvals.submitForUserWithType` takes it.
 - The list takes PENDING, APPROVED and WITHDRAWN_APPROVAL, so rejected requests and withdrawn submissions cannot be listed.
   Without `status` it has the pending requests. The request itself is one level down in each item, in `approvalRequest`,
   beside its `entries` and `expenses`.
@@ -745,17 +752,20 @@ PUT accepts, and applies only your change. A record without a field that the liv
   until the week is sent again: with a resubmission, or with a second `approvals.submit`, which answers 201 with the same
   request (`live-moved-records.json` rows 38 to 48). A second `approvals.submitWithType` for the same type answers 400 with
   code 501 and "Period already submitted.", also when the week has a new entry (`live-running-in-request.json` row 15).
+  After a request for both types, the person's own `approvals.submitWithType` with `TIMESHEET` also takes new expenses in, and
+  `submitForUserWithType` takes only the records of its type (`live-pending-records.json` rows 81 to 93).
 - A request holds no running timer. A week with nothing but a timer can be submitted, and the request is then empty (rows 12
   and 13 there). The stopped entry joins with a resubmission (rows 18 to 21).
 - A resubmission needs `type`, `TIMESHEET` or `EXPENSE`, in the body. Without it every role is answered 400 with code 501
   and "type is null but nullable is false". The submission itself needs no `type`.
-- A resubmission works only while the request is PENDING. After a rejection, a withdrawn submission or a withdrawn approval it
-  answers 400 with code 501 and `Cannot resubmit entries for user <userId>, workspace <workspaceId>, period <start> - <end>`
-  (`live-approval-requests.json` rows 127 to 130). An APPROVED period got the same answer in an unrecorded live run on
-  2026-12-18. After a rejection, submit again: that makes a new request with a new ID.
-- When the last record of a pending request is deleted, Clockify withdraws the request by itself. It is gone from the list, and
-  a withdrawal answers 400 with code 4006 (`live-moved-records.json` rows 13 to 34, `live-pending-changes.json` rows 42 to
-  44).
+- A resubmission works only while the request is PENDING, and it finds no request for the other type alone. After a rejection,
+  a withdrawn submission or a withdrawn approval it answers 400 with code 501 and
+  `Cannot resubmit entries for user <userId>, workspace <workspaceId>, period <start> - <end>` (`live-approval-requests.json`
+  rows 127 to 130, `live-pending-records.json` rows 98 and 104). An APPROVED period got the same answer in an unrecorded live
+  run on 2026-12-18. After a rejection, submit again: that makes a new request with a new ID.
+- When the last record of a pending request is deleted or moves to another week, Clockify withdraws the request by itself. It
+  is gone from the list, and a withdrawal answers 400 with code 4006 (`live-moved-records.json` rows 13 to 34,
+  `live-pending-records.json` rows 42 to 51).
 - An entry in an APPROVED period cannot be edited or deleted, by the owner either: measured on 2026-12-10, the member's
   PUT and DELETE and the owner's PUT were answered 403 with code 4005 and "Can't edit approved time entry.".
   `classifyClockifyError` says `entry_approved`. Withdraw the approval first (state `WITHDRAWN_APPROVAL`, by

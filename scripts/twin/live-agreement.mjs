@@ -79,7 +79,7 @@ const labelOf = item => plain(item) ? idOf(item) ?? item.date ?? item.name ?? it
  * Compares two replies and gives each difference with its kind (`missing`, `extra`, `value` or `order`) and its field: the
  * path without numbers, IDs and dates. The items of a list are paired by their ID, not by their place.
  */
-export function compareReplies(recordedReply, twinReply, { action, row, sent = new Set(), others = false, onSkip = () => {} }) {
+export function compareReplies(recordedReply, twinReply, { action, row, sent = new Set(), others = false, callers = [], onSkip = () => {} }) {
     const query = { ...row.request?.query, ...(plain(row.request?.body) && row.request.body) };
     const users = action.startsWith("users."), wholeKey = wholeBy[action.split(".")[0]];
     const searched = (users || /^scheduling\.(?:list|getUsersCapacityFiltered)$/.test(action)) && [query.name, query.email, query.search].some(Boolean);
@@ -122,8 +122,10 @@ export function compareReplies(recordedReply, twinReply, { action, row, sent = n
         pairUp((one, two) => one === undefined || two === undefined); // Two different IDs are two records.
         // Clockify sorts a page of people by their names or addresses, and the recorder replaces both.
         const peoplePage = users && page, person = peoplePage || ofPeople.test(field), cutPeople = cut || peoplePage && recorded.length > 0 && !recorded.some(item => Object.hasOwn(item, wholeKey));
+        // A workspace has all its members, or the callers alone when the recorder left out the others.
+        const callersAlone = action.startsWith("workspaces.") && person && recorded.length > 0 && recorded.every(({ userId }) => callers.includes(userId));
         for (const entry of left.values()) if (!skips({ recorded: entry, item: true, page })) found.push({ kind: "missing", field: item, recorded: entry });
-        for (const entry of right.values()) if (!skips({ twin: entry, item: true, page, person, cut: cutPeople })) found.push({ kind: "extra", field: item, twin: entry });
+        for (const entry of right.values()) if (!skips({ twin: entry, item: true, page, person, cut: cutPeople || callersAlone && !callers.includes(entry.userId) })) found.push({ kind: "extra", field: item, twin: entry });
         const order = pairs.sort((a, b) => a[0] - b[0]).map(([, j]) => j);
         if (order.some((j, at) => at > 0 && j < order[at - 1]) && !withoutOrder.test(field) && !peoplePage) {
             found.push({ kind: "order", field: item, recorded: pairs.map(([i]) => labelOf(recorded[i])), twin: [...order].sort((a, b) => a - b).map(j => labelOf(twin[j])) });
@@ -156,7 +158,7 @@ function namesEitherDate(action, { request: { query, body }, response }, reply) 
  * with the rule. A row is not scored when its answer needs a record that the recording did not make, or when the recorder
  * dropped the records or the body that the row would show.
  */
-export function classify({ action, row, reply, same, unnamed = false, sent, others }) {
+export function classify({ action, row, reply, same, unnamed = false, sent, others, callers }) {
     if (unnamed) return { class: "not scored", rule: "record that the recording did not make" };
     if (reply.status === 501) return { class: "unanswered", differences: [{ kind: "unanswered", field: reply.body?.parameter }] };
     if (!same.status) return { class: "different", differences: [{ kind: "status", recorded: row.status, twin: reply.status }] };
@@ -168,7 +170,7 @@ export function classify({ action, row, reply, same, unnamed = false, sent, othe
     if (row.download) return { class: "not scored", rule: "download without its body" };
     const rules = new Set(), recordedIds = new Set(reply.recordedIds.values());
     const differences = compareReplies(withIds(row.response, id => recordedIds.has(id) ? id : unbound), withIds(reply.body, id => reply.recordedIds.get(id) ?? unbound),
-        { action, row, sent, others, onSkip: rule => rules.add(rule) });
+        { action, row, sent, others, callers, onSkip: rule => rules.add(rule) });
     if (differences.length) return { class: "different", differences };
     const rule = [...rules].find(name => wholeRecords.has(name));
     return rule ? { class: "not scored", rule } : { class: "equal" };
@@ -216,16 +218,16 @@ export function effectFinder(known) {
  */
 export async function replayLive(names = liveRecordings()) {
     const counts = {}, rows = [], about = new Map();
-    const factsOf = run => ({
-        sent: textsOf(run.rows.map(row => [row.request?.query, row.request?.body])),
-        others: new Set(run.rows.filter(row => row.dropped).map(actionOf)),
-        effectOf: effectFinder(["000000000000000000000001", ...Object.values(run.context.callers)]),
-    });
+    const factsOf = run => {
+        const callers = Object.values(run.context.callers);
+        return { callers, sent: textsOf(run.rows.map(row => [row.request?.query, row.request?.body])), others: new Set(run.rows.filter(row => row.dropped).map(actionOf)),
+            effectOf: effectFinder(["000000000000000000000001", ...callers]) };
+    };
     await measureRecorded(names.map(name => folder + name), (score, row, reply, run) => {
         const recording = score.file.slice(folder.length), action = actionOf(row), { index } = score;
         if (!about.has(recording)) about.set(recording, factsOf(run));
-        const { sent, others, effectOf } = about.get(recording), follows = effectOf({ index, action, row, reply });
-        const judged = classify({ action, row, reply, same: score.same, unnamed: score.unbound, sent, others: others.has(action) });
+        const { callers, sent, others, effectOf } = about.get(recording), follows = effectOf({ index, action, row, reply });
+        const judged = classify({ action, row, reply, same: score.same, unnamed: score.unbound, sent, others: others.has(action), callers });
         const count = counts[recording] ??= { equal: 0, unanswered: 0, different: 0, notScored: 0, wrong: [] };
         count[columns[judged.class]]++;
         if (judged.differences) count.wrong.push(index);

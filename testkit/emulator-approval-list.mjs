@@ -2,14 +2,14 @@
 // Measured in live-approval-requests.json, live-approval-weeks.json, live-approval-details.json, live-approval-types.json, live-approval-order.json,
 // live-approved-form.json, live-pending-changes.json and addon-tokens-approvals.json (spec/evidence/recordings/).
 import { isDeepStrictEqual } from "node:util";
-import { heldRecords, recordedOrder, valueSources } from "./emulator-approval-records.mjs";
+import { heldRecords, valueSources } from "./emulator-approval-records.mjs";
 import { administers } from "./emulator-controls.mjs";
 import { expenseRow, lockedOn } from "./emulator-expenses.mjs";
 import { denied, manages, onlyQuery, outOfSet, refusal, success, workspaceMember } from "./emulator-people-rules.mjs";
 import { explained, find, outside } from "./emulator-values.mjs";
 import { formatDuration, zonedWallClock } from "./entry-shapes.mjs";
 
-const live = "live-approval-requests.json#/rows/", details = "live-approval-details.json#/rows/";
+const live = "live-approval-requests.json#/rows/", details = "live-approval-details.json#/rows/", records = "live-pending-records.json#/rows/";
 export const requestTypes = ["TIMESHEET_AND_EXPENSE", "TIMESHEET", "EXPENSE"];
 const states = ["PENDING", "APPROVED", "WITHDRAWN_APPROVAL"], orders = ["ASCENDING", "DESCENDING"];
 // Rows 42 and 43: two requests that changed in one second keep the order of their IDs.
@@ -30,6 +30,9 @@ export function requestView(row, { state }) {
 /** The types that the list is asked for: one, or several with commas or as repeated keys (live-approval-types.json rows 22 to 30). An empty value is like none. */
 const typesOf = ({ types = "" }) => types === "" ? [] : [types].flat().flatMap(value => value.split(","));
 
+/** The query without an empty status and an empty column, which are like none (live-pending-records.json rows 111 and 113). */
+const filled = query => Object.fromEntries(Object.entries(query).filter(([key, value]) => value !== "" || !["status", "sort-column"].includes(key)));
+
 /** Clockify's refusals of the values in the query. The last argument is the row that shows each one. */
 const wrongValues = ({ status, types, "sort-column": column, "sort-order": order, "page-size": size }) => Object.entries({
     status: status !== undefined && !states.includes(status) && outOfSet("status", states, { none: true }, live + 29),
@@ -46,10 +49,10 @@ const listed = { owner: live + 14, admin: live + 16, team_manager: "reads-role-t
     project_manager: "spec/evidence/role-access-matrix.json#/rows/1205" };
 
 /** The answer to the query of a list: a success, whose items approvalList gives, or Clockify's refusal. */
-export function listAnswer({ query = {} }, ctx) {
+export function listAnswer({ query: sent = {} }, ctx) {
     // The type is read before the role is checked (live-approval-details.json rows 33 to 35), and the other values after it: a member gets the same
     // refusal for an unknown status and for a page (addon-tokens-approvals.json rows 110 to 117).
-    const wrong = wrongValues(query), [[parameter, refused] = []] = wrong;
+    const query = filled(sent), wrong = wrongValues(query), [[parameter, refused] = []] = wrong;
     if (!approver(ctx) && parameter !== "types") return denied;
     // settingRefusal gives the refusal of a workspace without approval. That it also comes before the values is inferred.
     if (ctx.workspace.workspaceSettings?.timeApprovalEnabled === false) return;
@@ -57,8 +60,10 @@ export function listAnswer({ query = {} }, ctx) {
     // Of all keys, only the types are recorded more than once.
     const { types, ...once } = query;
     if (!onlyQuery(once, "status", "sort-column", "sort-order", "page", "page-size", "start", "end")) return;
-    const unclear = ["status", "sort-column", "sort-order"].find(key => query[key] === "" || query[key]?.includes(","));
+    // Two states with a comma are one unknown state (live-pending-records.json row 112).
+    const unclear = ["sort-column", "sort-order"].find(key => query[key] === "" || query[key]?.includes(","));
     if (unclear) return outside("This parameter is recorded only with one value.", "query." + unclear);
+    if (wrong.map(([key]) => key).join() === "status,sort-column") return refusal(400, 501, wrong.map(([, { body }]) => body.message).join(","), records + 114);
     if (wrong.length > 1 || (parameter === "types" && typesOf(query).length > 1)) return outside("No recording sends a wrong value beside another one.", "query." + parameter);
     if (refused) return refused;
     return success(200, listed[ctx.role]);
@@ -148,7 +153,6 @@ function expenseView(expense, row, ctx) {
 
 /** The entries and the expenses that the request holds, as its item shows them, or undefined for one that no recording shows. */
 function covered(row, ctx) {
-    if (!recordedOrder(row, ctx.state)) return;
     const { entries, expenses } = heldRecords(row, ctx.state);
     const shown = { entries: entries.map(entry => entryView(entry, row, ctx)), expenses: expenses.map(expense => expenseView(expense, row, ctx)) };
     return shown.entries.includes(undefined) || shown.expenses.includes(undefined) ? undefined : shown;
@@ -181,6 +185,6 @@ function approvalItem(row, ctx) {
 
 /** The reply of the list: one page of the requests as items, or undefined with the reason. */
 export function approvalList({ query = {} }, page, ctx) {
-    const rows = listedRows(query, ctx), items = rows && page(rows)?.map(row => approvalItem(row, ctx));
+    const rows = listedRows(filled(query), ctx), items = rows && page(rows)?.map(row => approvalItem(row, ctx));
     return items?.includes(undefined) ? undefined : items;
 }

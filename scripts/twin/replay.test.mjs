@@ -141,10 +141,11 @@ test("a request finds a person whom an earlier read of the workspace lists, and 
     const response = { id: workspace.split("/")[2], memberships: [{ userId: listed, membershipStatus: "INACTIVE" }] };
     const first = { ...owner, operationId: "getWorkspaceOfUser", method: "GET", status: 200, request: { path: workspace, query: {} }, response };
     const activate = userId => ({ ...owner, operationId: "updateUserStatus", method: "PUT", status: 200, request: { path: workspace + "/users/" + userId, query: {}, body: { status: "ACTIVE" } }, response });
-    const run = { recordedAt: "2026-12-16T12:00:00Z", settings: { before: emulatorSettings() }, rows: [activate(listed), first, activate(listed), activate(other)] };
-    const actions = { getWorkspaceOfUser: "workspaces.get", updateUserStatus: "workspaces.updateUserStatus" }, replies = [];
+    const people = { ...owner, operationId: "findWorkspaceUsers", method: "GET", status: 200, request: { path: workspace + "/users", query: {} }, response: [] };
+    const run = { recordedAt: "2026-12-16T12:00:00Z", settings: { before: emulatorSettings() }, rows: [activate(listed), first, activate(listed), activate(other), people] };
+    const actions = { getWorkspaceOfUser: "workspaces.get", updateUserStatus: "workspaces.updateUserStatus", findWorkspaceUsers: "users.list" }, replies = [];
     await replay(fixture, run, ({ reply }) => replies.push(reply), ({ operationId }) => actions[operationId]);
-    assert.deepEqual(replies.map(({ status }) => status), [400, 200, 200, 400]);
+    assert.deepEqual(replies.map(({ status }) => status), [400, 200, 200, 400, 200]);
     assert.deepEqual(replies[2].data.memberships.filter(({ userId }) => userId === listed).map(({ membershipStatus }) => membershipStatus), ["INACTIVE"]);
 });
 

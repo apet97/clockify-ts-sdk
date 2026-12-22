@@ -130,6 +130,17 @@ test("each rule skips what the recorder or Clockify makes, and nothing beside it
     assert.deepEqual(compare({ ...workspace, features: ["KIOSK"] }, { ...workspace, features: ["KIOSK", "TOIL"] }, { action }), ["extra .features[]"], "A feature is no person.");
 });
 
+test("the members of a workspace are cut when only callers are among them, also in a record with its name", () => {
+    // The recorder kept the four callers in live-settings-overtime.json row 51. live-roles.json row 4 has all ten people of this workspace.
+    const workspace = numbers => ({ id: id(1), name: "zz-workspace", memberships: members(numbers) }), options = { action: "workspaces.get", callers: [id(2), id(3)] };
+    assert.deepEqual(compare(workspace([2, 3]), workspace([2, 3, 4]), options), []);
+    assert.deepEqual(compare(workspace([2]), workspace([2, 3, 4]), options), ["extra .memberships[]"], "The recorder keeps each caller, so Clockify did not show this one.");
+    assert.deepEqual(compare(workspace([2, 3]), workspace([2, 4]), options), ["missing .memberships[]"]);
+    assert.deepEqual(compare(workspace([2, 5]), workspace([2, 4, 5]), options), ["extra .memberships[]"], "With somebody else in it, the list is whole.");
+    assert.deepEqual(compare(workspace([]), workspace([4]), options), ["extra .memberships[]"], "An empty list is an answer of Clockify.");
+    assert.deepEqual(compare(workspace([2]), workspace([2, 4]), { ...options, action: "projects.get" }), ["extra .memberships[]"], "The recorder keeps the members of a project.");
+});
+
 test("on a whole page the twin counts the records that the recording made", () => {
     // live-whole-lists.json row 32: Clockify counts 17 categories, and 3 of them are of the recording.
     const recorded = { count: 17, categories: [tag(5), tag(6), tag(7)] }, options = { row: listRow({ dropped: 14 }), others: true };

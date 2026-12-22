@@ -99,9 +99,10 @@ function sender(first, settings, now, zones, scope) {
     const actorId = role => role === "owner" ? local.userId : roster.get(role).id;
     // The recordings withhold the list of people. A person of the recorded workspace that a request names is a person of the twin.
     const meet = path => {
-        for (const { userId: id, membershipStatus: status } of local.workspace.memberships) {
+        for (const { userId: id } of local.workspace.memberships) {
             if (!path.includes("/users/" + id) || local.state.users.some(user => user.id === id)) continue;
-            local.state.users.push({ id, name: "Local member", email: id + "@example.invalid", status, roles: [], settings: { timeZone: "UTC" }, memberships: [] });
+            // The account stays active, also when the workspace deactivated the person (live-inactive-members.json row 0).
+            local.state.users.push({ id, name: "Local member", email: id + "@example.invalid", status: "ACTIVE", roles: [], settings: { timeZone: "UTC" }, memberships: [] });
         }
     };
     return { dispatch, actorId, meet, close: () => local.close(), calls: () => calls, options: structuredClone(options),

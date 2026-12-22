@@ -323,6 +323,29 @@ async function groupSharedReport({ call, make, claim, name, users, roster }) {
     for (const role of ["owner", "admin"]) await read(role, "without-a-group");
 }
 
+/** The link of a detailed shared report while a field of time entries is visible, inactive, invisible and visible again, beside a field that is always inactive. */
+async function linksWithInactiveFields({ call, make, claim, name, roster }) {
+    noNotices(roster);
+    const field = (label, status) => make("field", "owner", "field." + label, { name: name(label), type: "TXT", entityType: "TIMEENTRY", status });
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true }), changing = await field("changing", "VISIBLE");
+    await field("inactive", "INACTIVE");
+    await make("entry", "owner", "entry", { ...span("2024-04-10T08:00:00Z", 2 * HOURS), projectId: project.id, description: name("work"), billable: true, customFields: [{ customFieldId: changing.id, value: "zz-value" }] });
+    const range = { ...reportOf("2024-04-08", 7), projects: oneOf(project.id), detailedFilter: { page: 1, pageSize: 50 } }, links = {};
+    const share = async (label) => {
+        const { data } = await call("owner", "create." + label, "POST", "/shared-reports", { body: { name: name(label), type: "DETAILED", isPublic: false, filter: range } });
+        if (!data?.id) return;
+        claim("sharedReport", data.id, data.name);
+        links[label] = data.id;
+    };
+    await share("made-while-visible");
+    for (const [label, status] of [["visible"], ["inactive", "INACTIVE"], ["invisible", "INVISIBLE"], ["visible-again", "VISIBLE"]]) {
+        if (status) await call("owner", label + ".field", "PUT", "/custom-fields/" + changing.id, { body: { name: name("changing"), type: "TXT", status } });
+        if (status === "INACTIVE") await share("made-while-inactive");
+        for (const [link, id] of Object.entries(links)) await call("owner", label + ".link." + link, "GET", "/shared-reports/" + id, { query: { exportType: "JSON" }, outside: true, all: true });
+        await call("owner", label + ".report", "POST", "/reports/detailed", { body: range, all: true });
+    }
+}
+
 /** Shared reports of one week with two entries: made, listed, read, changed and deleted by each role. */
 async function sharedReports({ call, make, claim, name, users, roster }) {
     noNotices(roster);
@@ -700,6 +723,7 @@ export const topics = {
     webhooks: { description: "Webhooks: each operation as every role, and the log of deliveries to an address that does not exist.", run: webhooks },
     capacity: { description: "The hours that are planned for people and for projects, read by each role, with the refused windows and plans.", run: capacity },
     "group-shared-report": { description: "A private shared report for a user group: read and listed by each role, by the member after he left the group, and by the owner and the administrator after the group was deleted.", run: groupSharedReport },
+    "inactive-field-link": { description: "The link of a detailed shared report while a field of time entries is visible, inactive, invisible and visible again, and the detailed report beside it.", run: linksWithInactiveFields },
     "shared-reports": { description: "Shared reports: made, listed, read, changed and deleted by each role.", run: sharedReports },
     timers: { description: "Running timers of each role, and the requests about several time entries: a person's own ones, those of another person, and what is refused.", run: timers },
     "user-field-defaults": { description: "User fields with a default value: what a profile, the list of people and a person's own record show, before and after the default changes. No value of a person is set.", run: userFieldDefaults },
