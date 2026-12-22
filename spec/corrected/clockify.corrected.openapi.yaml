@@ -22080,6 +22080,10 @@ components:
           type: string
         timeInterval:
           $ref: "#/components/schemas/ReportTimeIntervalDto"
+        type:
+          description: Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.
+          allOf:
+            - $ref: "#/components/schemas/TimeEntryType"
         userEmail:
           description: User email.
           type: string

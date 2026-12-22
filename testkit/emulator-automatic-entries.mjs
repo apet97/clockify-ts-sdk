@@ -2,20 +2,19 @@
 // three recordings of spec/evidence/recordings/: live-time-off-entries.json, live-automatic-days.json (rows 13 to 54) for each kind of request, and
 // live-automatic-now.json (rows 12 to 22) for hours off of today.
 import { isDeepStrictEqual } from "node:util";
-import { inApprovedWeek } from "./emulator-approval-records.mjs";
+import { fieldValues, inApprovedWeek } from "./emulator-approval-records.mjs";
 import { datesBetween, holidaysOf } from "./emulator-holidays.mjs";
-import { workingTime } from "./emulator-member-profiles.mjs";
+import { onWeekdays, workingTime } from "./emulator-member-profiles.mjs";
 import { entryRates, membershipState } from "./emulator-people-rules.mjs";
 import { localDate, localTime } from "./emulator-report-entries.mjs";
 import { daysOff } from "./emulator-timeoff.mjs";
-import { explained, find, outside } from "./emulator-values.mjs";
+import { explained, find, outside, stamp } from "./emulator-values.mjs";
 import { isoDuration } from "./entry-shapes.mjs";
 import { wallClockInstant } from "./report-rows.mjs";
 
 const minute = 60_000, hour = 60 * minute;
 const next = (time, step) => Math.ceil(time / step) * step;
 const zoneOf = user => user.settings?.timeZone ?? "UTC";
-const iso = time => new Date(time).toISOString().replace(".000Z", "Z");
 
 /**
  * The entry of one day, or undefined with the reason. It has the hours of `hours` on the clock of the person, or begins at 09:00 and is as long as the
@@ -28,9 +27,9 @@ function entryOf(type, description, date, user, { projectId, taskId }, hours, ct
     if (typeof works === "string") return;
     const at = time => wallClockInstant(date + "T" + time, timeZone), [first, last] = hours ? [hours.start, hours.end].map(time => at(localTime(Date.parse(time), timeZone).slice(11))) : [at("09:00:00")];
     if (last <= first) return outside("An automatic time entry is recorded only for hours within one day of the person.", "seed.timeOffRequests");
-    const [start, end] = [first, last ?? first + works.seconds * 1000].map(iso);
+    const [start, end] = [first, last ?? first + works.seconds * 1000].map(time => stamp(time));
     const entry = { userId: user.id, workspaceId, description, billable: project.billable === true, type, projectId, taskId: taskId ?? null, tagIds: null,
-        timeInterval: { start, end, duration: isoDuration(start, end), timeZone }, isLocked: false, customFieldValues: [] };
+        timeInterval: { start, end, duration: isoDuration(start, end), timeZone }, isLocked: false };
     if (inApprovedWeek(entry, state)) return outside("No recording writes an automatic time entry into an approved week.", "seed.approvals");
     return { ...entry, ...entryRates(entry, ctx) };
 }
@@ -45,6 +44,7 @@ function entriesOf({ userId, timeUnit, timeOffPeriod }, policy, ctx) {
     const { period, halfDay, halfDayHours } = timeOffPeriod ?? {};
     if (![period?.start, period?.end].every(time => Number.isFinite(Date.parse(time)))) return outside("The seeded request has no period with a start and an end, which Clockify always returns.", "seed.timeOffRequests");
     if (!user) return outside("The person of the request is not in the seed.", "seed.users");
+    if (!onWeekdays(userId, ctx, "The automatic time entry of a day off is")) return;
     if (halfDay && !halfDayHours) return outside("The seeded request for half a day has no halfDayHours, which Clockify always returns.", "seed.timeOffRequests");
     const [from, to] = [period.start, period.end].map(time => localDate(Date.parse(time), zoneOf(user)));
     const entries = daysOff(from, to, user, ctx.state).worked.map(date =>
@@ -63,7 +63,8 @@ const awaited = new WeakMap();
 const writes = (entries, later, ctx) => recordId => {
     const { state, view, nextId, now, schedule } = ctx, write = entry => {
         const id = nextId();
-        view.write("entries", id, { id, ...entry });
+        // Like any other entry it holds a value for each custom field (live-automatic-days.json row 53, foreignFields).
+        view.write("entries", id, { id, ...entry, customFieldValues: fieldValues(id, entry.projectId, undefined, undefined, state) });
     };
     entries.forEach(write);
     if (!awaited.has(state)) awaited.set(state, new Map());
@@ -95,7 +96,7 @@ function laterEntry(entry, { timeUnit }, user, { now }) {
 export function overdue(state, now) {
     const later = awaited.get(state), kept = later && [...state.timeOffRequests.filter(({ status }) => status?.statusType === "APPROVED"), ...state.holidays];
     const item = kept?.flatMap(({ id }) => later.get(id) ?? []).find(({ from }) => from <= now);
-    return item && [item.due > now ? "Clockify writes the automatic time entry of hours off at " + iso(item.due) + " at the latest, and no recording shows whether it does so before." :
+    return item && [item.due > now ? "Clockify writes the automatic time entry of hours off at " + stamp(item.due) + " at the latest, and no recording shows whether it does so before." :
         "No recording shows whether Clockify writes the automatic time entry of this day off when its time comes.", "seed.timeOffRequests"];
 }
 
@@ -132,6 +133,7 @@ export function entriesOfHoliday(holiday, create, ctx) {
         if (membershipState(user.id, ctx) !== "ACTIVE" || period.startDate !== period.endDate || [0, 6].includes(new Date(today).getUTCDay())) {
             return outside("The automatic time entry of a holiday is recorded only for an active person and a holiday of one working day.", "body.datePeriod");
         }
+        if (!onWeekdays(user.id, ctx, "The automatic time entry of a holiday is")) return;
         entries.push(entryOf("HOLIDAY", holiday.name, today, user, holiday, undefined, ctx));
     }
     return entries.every(Boolean) ? writes(entries, later, ctx) : undefined;

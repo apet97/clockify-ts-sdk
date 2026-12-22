@@ -990,7 +990,7 @@ export function createClockifyEmulator(options = {}, addon) {
         // Clockify reads the values of a body before the role and before any record. Whether it also does so before the plan
         // gate is not recorded, so on a plan without the feature the same refusal is inferred.
         const limit = method !== "GET" && limitForEveryRole(route.action, request.body);
-        if (limit) return planReply({ status: limit.status, body: { code: limit.code, message: limit.message }, label: "inferred" }, prediction) ?? measured(limit);
+        if (limit) return (limit.why ? undefined : planReply({ status: limit.status, body: { code: limit.code, message: limit.message }, label: "inferred" }, prediction)) ?? measured(limit);
         // Whoever writes it, Clockify stores a name without the space around it, and compares it so with the names that exist.
         request.body = storedInput(route.action, request.body);
         // The operations with money are decided from the state of the twin. A recorded refusal with another status still comes first.

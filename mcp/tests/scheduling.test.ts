@@ -202,6 +202,14 @@ describe("scheduling completion tools", () => {
     });
 });
 
+it("clockify_scheduling_assignments_list asks for its pages in the order of the ID", async () => {
+    const captured: Record<string, unknown> = {};
+    const client = await connect(schedulingContext(captured));
+    const window = { start: "2026-06-01T00:00:00Z", end: "2026-07-01T00:00:00Z" };
+    await client.callTool({ name: "clockify_scheduling_assignments_list", arguments: { ...window, page: 2, pageSize: 2 } });
+    expect(captured.list).toEqual({ workspaceId: "ws-1", ...window, "sort-column": "ID", page: 2, "page-size": 2 });
+});
+
 describe("scheduling edit/delete re-point to the live recurring routes", () => {
     it("clockify_scheduling_assignments_update calls updateRecurring (PATCH), never the dead bare update", async () => {
         const captured: Record<string, unknown> = {};

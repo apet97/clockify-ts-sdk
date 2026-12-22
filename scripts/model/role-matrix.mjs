@@ -540,6 +540,9 @@ export function renderDocs(t) {
         "(a 400 validation or 404 answer comes before the role gate, and a 403 for a lock, an approval, the timer-only mode,",
         "the plan or a project that the caller cannot see has another cause than the role; these do not settle it).",
         "",
+        "A rate in a reply is `visible` with a value and `hidden` with null. The owner too gets null for a cost rate that nobody has set,",
+        "so `hidden` alone does not show that a role may not see it.",
+        "",
         "Owner and admin behave the same, except that an admin cannot deactivate other admins or the owner (owner-stated).",
         "Where only one of the two was measured for an operation, its answers stand for the other, marked `owner-stated from <role>`",
         "and citing the measured row; `"+OWNER_ADMIN_EXCEPTIONS.join("`, `")+"` are not filled. "+

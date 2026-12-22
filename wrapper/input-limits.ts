@@ -6,6 +6,10 @@
  * directory-custom-field-limit.json; the behaviour model's `<operation>.input-<case>` claims cite the rows). The SDK checks these
  * before sending (`operationInputProblems`, `callOperation`), and the testkit twin answers them as Clockify does.
  *
+ * An empty or a blank text breaks two rules at once: there is no value, and it is too short. For the name of a project or a custom
+ * field and for the number and the currency of a new invoice, Clockify names either rule when the same request is repeated
+ * (live-empty-names.json, input-limits-repeats.json rows 3 and 6). The rules here name one of the two, so Clockify's message can differ.
+ *
  * A limit is here for a route only when a recording of that route or Clockify's document of it states it. A create and
  * its update can differ: Clockify refuses a new holiday that ends before it starts, and stores such an update
  * (live-holidays.json rows 27 and 91). What only the other route shows goes to Clockify.
@@ -50,16 +54,18 @@ const dateField = (nullable: boolean) => (field: string) =>
 
 const name = (min: number, max: number, message: string, trim = true): Rule =>
     ({ kind: "length", at: "name", min, max, ...(trim && { trim: true as const }), message });
+/** A text that is neither empty nor blank. */
+const required = (message: string, at = "name"): Rule => ({ kind: "length", at, min: 1, trim: true, message });
 const tagName: readonly Rule[] = [
-    { kind: "length", at: "name", min: 1, trim: true, message: "Tag name is required" },
+    required("Tag name is required"),
     { kind: "length", at: "name", max: 100, trim: true, message: "Tag name cannot be longer than 100." },
 ];
 const groupName: readonly Rule[] = [
-    { kind: "length", at: "name", min: 1, trim: true, message: "User group name is required" },
+    required("User group name is required"),
     { kind: "length", at: "name", max: 100, trim: true, message: "User group name cannot be longer than 100" },
 ];
 const client = (update: boolean): readonly Rule[] => [
-    { kind: "length", at: "name", min: 1, trim: true, message: "Client name is required" },
+    required("Client name is required"),
     { kind: "length", at: "name", max: 100, trim: true, message: "Client name cannot be longer than 100." },
     { kind: "length", at: "note", max: 3000, message: "Client note cannot be longer than 3000." },
     { kind: "length", at: "address", max: 3000, message: "Client address cannot be longer than 3000." },
@@ -71,8 +77,11 @@ const rate = (at: string): readonly Rule[] => [{ kind: "number", at, min: 0, mes
 /** The date of a rate. A date in the future gets the same text, and only Clockify's clock tells it. */
 const rateDate = (at: string): Rule => ({ kind: "dateTime", at,
     message: (field) => dateField(true)(field).replace("can't be empty.", "can't be empty and can't be in future.") });
+const projectName: readonly Rule[] = [
+    required("Project name is required"), name(2, 250, "Project name has to be between 2 and 250 characters long"),
+];
 const project: readonly Rule[] = [
-    name(2, 250, "Project name has to be between 2 and 250 characters long"),
+    ...projectName,
     { kind: "length", at: "note", max: 16384, message: "Note cannot contain more than 16384 characters." },
     { kind: "match", at: "color", pattern: COLOR, message: "Color not valid" },
     ...rate("hourlyRate.amount"),
@@ -92,19 +101,23 @@ const expense: readonly Rule[] = [
     { kind: "dateTime", at: "date", message: dateField(false) },
 ];
 const category: readonly Rule[] = [
-    { kind: "length", at: "name", min: 1, trim: true, message: "Category name is required" },
+    required("Category name is required"),
     { kind: "length", at: "name", max: 250, trim: true, message: "Category name cannot be longer than 250." },
 ];
 const policy: readonly Rule[] = [
+    required("Name is required"),
     name(2, 100, "Policy name must be between 2 and 100 characters long"),
     { kind: "match", at: "color", pattern: COLOR, message: "Color not valid" },
     { kind: "number", at: "negativeBalance.amount", min: 0, message: "Amount can't be less than 0" },
 ];
 const holiday = (min: number, max: number, message: string): readonly Rule[] => [
+    required("must not be blank"),
     name(min, max, message),
     { kind: "match", at: "color", pattern: COLOR, message: "Color not valid" },
 ];
-const customFieldName = name(2, 250, "Custom field name has to be between 2 and 250 characters long");
+const customFieldName: readonly Rule[] = [
+    required("Name can't be empty"), name(2, 250, "Custom field name has to be between 2 and 250 characters long"),
+];
 const balance = (at: string): Rule => ({ kind: "number", at, max: 10000, message: "Value cannot be larger than 10000" });
 const users: Rule = { kind: "items", at: "userIds", min: 1, message: "must not be empty" };
 
@@ -118,7 +131,7 @@ const RULES: Readonly<Record<string, readonly Rule[]>> = {
     "clients.update": client(true),
     "projects.create": project,
     "projects.update": project,
-    "projects.createFromTemplate": [name(2, 250, "Project name has to be between 2 and 250 characters long")],
+    "projects.createFromTemplate": projectName,
     "projects.updateEstimate": [
         { kind: "number", at: "budgetEstimate.estimate", min: 0, message: POSITIVE },
         { kind: "negativeDuration", at: "timeEstimate.estimate" },
@@ -141,8 +154,8 @@ const RULES: Readonly<Record<string, readonly Rule[]>> = {
     "timeEntries.updateForUser": [{ kind: "dateTime", at: "end", message: dateField(false) }],
     "timeEntries.markInvoiced": [{ kind: "items", at: "timeEntryIds", min: 1, message: "At least one time entry must be provided." }],
     "timeEntries.getMultipleTimeEntries": [{ kind: "items", at: "timeEntryIds", min: 1, message: "At least one time entry must be provided." }],
-    "customFields.createForWorkspace": [customFieldName],
-    "customFields.updateForWorkspace": [customFieldName],
+    "customFields.createForWorkspace": customFieldName,
+    "customFields.updateForWorkspace": customFieldName,
     "expenseCategories.create": category,
     "expenseCategories.update": category,
     "expenses.create": expense,
@@ -151,7 +164,8 @@ const RULES: Readonly<Record<string, readonly Rule[]>> = {
         { kind: "dateTime", at: "issuedDate", message: dateField(false) },
         { kind: "dateTime", at: "dueDate", message: dateField(false) },
         { kind: "length", at: "number", min: 1, max: 3000, message: "Invoice ID has to be between 1 and 3000 characters long" },
-        { kind: "length", at: "currency", min: 1, max: 100, message: "Currency has to be between 1 and 100 characters long." },
+        required("Currency is required", "currency"),
+        { kind: "length", at: "currency", max: 100, message: "Currency has to be between 1 and 100 characters long." },
         { kind: "order", from: "issuedDate", to: "dueDate" },
     ],
     "invoices.update": [
@@ -165,13 +179,12 @@ const RULES: Readonly<Record<string, readonly Rule[]>> = {
         { kind: "length", at: "note", max: 1000, message: "Note length should not exceed 1000 characters" },
     ],
     "holidays.create": [
-        { kind: "length", at: "name", min: 1, message: "must not be blank" },
         ...holiday(2, 100, "Holiday name must be between 2 and 100 characters long"),
         { kind: "order", from: "datePeriod.startDate", to: "datePeriod.endDate" },
     ],
     "holidays.update": holiday(2, 50, "length must be between 2 and 50"),
     "timeOffPolicies.create": policy,
-    "timeOffPolicies.update": [{ kind: "length", at: "name", min: 1, message: "Name is required" }, ...policy],
+    "timeOffPolicies.update": policy,
     "balances.update": [users, balance("value")],
     "balanceAssignment.createBalanceAssignment": [
         users,

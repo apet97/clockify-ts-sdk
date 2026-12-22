@@ -199,7 +199,10 @@ Five operations are `unverified`. Their answers left the scope requirement open.
   [more](../spec/evidence/recordings/input-limits-more.json)); refusals are 400 with code 501 and the message is exact.
   Names: tag and client 100 (`Tag name cannot be longer than 100.`), project 2 to 250, task 1 to 1000, custom field 2
   to 250, expense category 250, time-off policy 2 to 100, holiday 2 to 100 on create but 2 to 50 on update (`length
-  must be between 2 and 50`). Names are trimmed; a blank one is `... is required`. A name with `<`, other characters and then
+  must be between 2 and 50`). Names are trimmed. An empty or a blank one is refused with `... is required`, for a holiday with
+  `must not be blank` and for a task with the message about its length. For a project, a custom field and the currency of a new
+  invoice, the same request gets either of two messages, that it is missing or that it is too short
+  (`live-empty-names.json`). A name with `<`, other characters and then
   `>`, such as `a<b>`, is refused with 400 in every one of these records and in a user group, on create and update. `a<b`,
   `a>b` and `a<>b` are stored (`live-renamed-tags.json`).
   A duplicate (padded or archived too) of a tag, client, project, task, custom field, category or policy is refused,
@@ -718,6 +721,11 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 - `approvals.submitWithType` carries the request type in the path position that the API names `approvalRequestId`.
   `typedApprovalRequest` builds that request.
+- `approvals.submit` and `approvals.submitForUser` submit the time and the expenses together, and their types in this SDK have
+  no field for one of the two. Use `approvals.submitWithType` or `approvals.submitForUserWithType` for that. Only the second
+  one also takes `TIMESHEET_AND_EXPENSE`. A request without the SDK can name `TIMESHEET` or `EXPENSE` as the `type` in the
+  body of the first two; `TIMESHEET_AND_EXPENSE` gets 400 `must match "TIMESHEET|EXPENSE"` there
+  (`live-type-in-body.json` rows 12 to 25).
 - The list takes PENDING, APPROVED and WITHDRAWN_APPROVAL, so rejected requests and withdrawn submissions cannot be listed.
   Without `status` it has the pending requests. The request itself is one level down in each item, in `approvalRequest`,
   beside its `entries` and `expenses`.

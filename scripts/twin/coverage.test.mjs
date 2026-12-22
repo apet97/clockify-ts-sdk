@@ -170,7 +170,7 @@ test("a refusal under settings that the recording does not state is not compared
 
 test("a success whose body names an unknown record is not compared", async () => {
     const row = { case: "entry", method: "POST", path: "/workspaces/{workspaceId}/time-entries", status: 201, response: { id: "a", description: "Planted" },
-        request: { path: ws + "/time-entries", body: { start: "2026-12-19T08:00:00Z", end: "2026-12-19T09:00:00Z", description: "Planted", projectId: "000000000000000000000079" } } };
+        request: { path: ws + "/time-entries", body: { start: "2026-12-19T08:00:00Z", end: "2026-12-19T09:00:00Z", description: "Planted", tagIds: ["000000000000000000000079"] } } };
     const { success, causes } = await entry([row], "timeEntries.create");
     assert.deepEqual([success.compared, causes[0].why], [0, "the request names a record that the recording does not show"]);
 });

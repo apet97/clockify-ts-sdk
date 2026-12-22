@@ -695,8 +695,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
   Update and delete of a grant are for owners and admins: a member, a project manager and a team manager were each
   answered 403 "Access Denied" (code 501) on both.
 - A policy's people are read as flat `userIds` and `userGroupIds` and written as `{contains, ids, status: "ACTIVE"}`.
-  `approve` is required. The people come back in an order of Clockify's own and not as you sent them
-  (`live-balances.json` rows 0 to 3), so compare them as a set.
+  `approve` is required. The people of a policy and of a holiday come back in the order of a Java HashSet of their IDs
+  and not as you sent them (`live-rare-days.json` rows 10 to 14), so compare them as a set.
 
 ## Holidays
 
@@ -718,6 +718,11 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 - `approvals.submitWithType` carries the request type in the path position that the API names `approvalRequestId`.
   `typedApprovalRequest` builds that request.
+- `approvals.submit` and `approvals.submitForUser` submit the time and the expenses together, and their types in this SDK have
+  no field for one of the two. Use `approvals.submitWithType` or `approvals.submitForUserWithType` for that. Only the second
+  one also takes `TIMESHEET_AND_EXPENSE`. A request without the SDK can name `TIMESHEET` or `EXPENSE` as the `type` in the
+  body of the first two; `TIMESHEET_AND_EXPENSE` gets 400 `must match "TIMESHEET|EXPENSE"` there
+  (`live-type-in-body.json` rows 12 to 25).
 - The list takes PENDING, APPROVED and WITHDRAWN_APPROVAL, so rejected requests and withdrawn submissions cannot be listed.
   Without `status` it has the pending requests. The request itself is one level down in each item, in `approvalRequest`,
   beside its `entries` and `expenses`.

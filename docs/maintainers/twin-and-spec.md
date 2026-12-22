@@ -32,7 +32,7 @@ The check fails when a row that was right is wrong, when a group of differences 
 - **An answer got better.** `--write` takes the better counts and drops the reasons without a row.
 - **A recording is new or was recorded again.** `--accept <recording>` takes its counts as they are, worse ones too, so use it only for this. An entry that is there already covers the new rows of its group too: check that its reason is true for them.
 
-Some values say nothing about the twin, such as a masked name or a colour that Clockify chose. `skipped` in the script names each such rule. A row after a write that the twin did not take as Clockify did is an effect of it: it counts, but the reason belongs to the write. A held-out recording (`scripts/twin/split.mjs`) gives counts only.
+Some values say nothing about the twin, such as a masked name or a colour that Clockify chose. `skipped` in the script names each such rule. A row after a write that the twin did not take as Clockify did is an effect of it: it counts, but the reason belongs to the write. A held-out recording (`scripts/twin/split.mjs`) gives counts only. These counts do not say how the twin does on unseen cases: most live recordings have a name that was chosen so that they are not held out.
 
 ## Inspect API contract changes
 

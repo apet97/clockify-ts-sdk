@@ -203,6 +203,11 @@ test("a project that the recorder archived without a row can be deleted, and the
     assert.deepEqual(await unlike("live-plan-lists", /^(?:people|refused)\..*unknown/), [8]);
 });
 
+test("the schedule takes each recorded form of a time and refuses the others as recorded", async () => {
+    assert.deepEqual(await unlike("live-time-forms", /^(?:assignments?|publish)\./), [52]);
+    assert.deepEqual(await unlike("live-edges-of-a-period", /^form\.start/), [12]);
+});
+
 test("a replayed attendance report has neither the twin's own time entries nor a managed person who has left the workspace", async () => {
     const counted = (body) => body.totals?.[0]?.entriesCount ?? body.totals, totals = async (name, rows) => {
         const file = "spec/evidence/recordings/" + name + ".json", found = [];

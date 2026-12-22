@@ -500,6 +500,65 @@ test("time off is answered only for a user who works from Monday to Friday", asy
     await check("reads-r13-member#2", "member", "POST", requests, inDays("2027-06-18"), null);
 });
 
+test("an ID that is no ID gets one refusal in every request: for its length, else for its first letter that is no digit", async () => {
+    const { users, send, requests } = await people(), text = { zz: "state should be: hexString has 24 characters", ["y".repeat(24)]: "invalid hexadecimal character: [y]" };
+    const group = (await send("owner", "POST", "/user-groups", { name: "Crew" })).reply.id;
+    // The row of each request has the ID zz; live-small-refusals.json rows 29 and 37 have both IDs in one request.
+    for (const [row, method, path, body] of [
+        ["live-time-off#141", "DELETE", id => requests + "/" + id],
+        ["live-time-off#114", "PATCH", id => requests + "/" + id, () => ({ status: "APPROVED" })],
+        ["live-member-profiles#21", "GET", id => "/member-profile/" + id],
+        ["directory-user-groups#17", "POST", () => "/user-groups/" + group + "/users", userId => ({ userId })],
+    ]) {
+        assert.equal(recorded(row).response.message, text.zz, row);
+        for (const [id, message] of Object.entries(text)) {
+            const { status, reply } = await send("owner", method, path(id), body?.(id));
+            assert.deepEqual([status, reply.code, reply.message], [400, 501, message], [method, path(id)].join(" "));
+        }
+        // No recorded ID has two letters that are no digits.
+        const unclear = "not-an-id-of-24-letters!", unknown = await send("owner", method, path(unclear), body?.(unclear));
+        assert.deepEqual([unknown.status, unknown.reply.parameter], [501, body?.(unclear).userId ? "body.userId" : path("").includes("member-profile") ? "path.userId" : "path.requestId"], row);
+        // The same letters in capitals are an ID, which names nobody here.
+        const { reply } = await send("owner", method, path(users.member.replace(/^0/, "A")), body?.(users.member.replace(/^0/, "A")));
+        assert.ok(!/hexString|hexadecimal/.test(reply.message), reply.message);
+    }
+    assert.deepEqual([29, 37].map(index => recorded("live-small-refusals#" + index).response.message), Object.values(text).toReversed());
+});
+
+test("where the workspace works on other days, what counts the days without work is a 501 until the person has an own week", async () => {
+    // Every recorded workspace works from Monday to Friday, and so does every person of a recorded day off or assignment.
+    const local = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false, now: "2026-12-07T12:00:00Z" });
+    local.workspace.workspaceSettings.workingDays = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY"];
+    const { state, userId, workspaceId } = local, hex = number => number.toString(16).padStart(24, "0"), policy = hex(3), off = "/time-off/policies/" + policy + "/requests";
+    const automatic = { enabled: true, defaultEntities: { projectId: hex(1), taskId: null } }, period = (day, start, end) => ({ period: { start: day + "T" + start + "Z", end: day + "T" + end + "Z" } });
+    const request = (id, timeUnit, statusType, timeOffPeriod) => ({ id: hex(id), policyId: policy, userId, timeUnit, status: { statusType }, timeOffPeriod });
+    Object.assign(state.users.find(({ id }) => id === userId).settings, utc);
+    Object.assign(state, { projects: [{ id: hex(1), workspaceId, name: "Leave", public: true, billable: false, archived: false }], assignments: [], timeOffRequests: [
+        request(5, "DAYS", "PENDING", period("2026-12-01", "00:00:00", "23:59:59")), request(6, "HOURS", "APPROVED", period("2026-12-02", "09:00:00", "11:00:00"))],
+        policies: [{ id: policy, workspaceId, name: "Leave", timeUnit: "DAYS", userIds: [userId], userGroupIds: [], everyoneIncludingNew: true, archived: false, allowHalfDay: true,
+            allowNegativeBalance: true, approve: { ...approve, userIds: [] }, automaticTimeEntryCreation: automatic }] });
+    const send = async (method, path, body) => {
+        const reply = await local.fetch("/workspaces/" + workspaceId + path, { method, ...(body && { body: JSON.stringify(body) }) }), text = await reply.text();
+        return [reply.status, text ? JSON.parse(text).parameter : undefined, text];
+    };
+    const requests = {
+        "a day off": ["POST", off, inDays("2026-12-08")],
+        "an approval with automatic entries": ["PATCH", off + "/" + hex(5), { status: "APPROVED" }],
+        "a holiday of today with automatic entries": ["POST", "/holidays", { name: "Closed", datePeriod: { startDate: "2026-12-07", endDate: "2026-12-07" }, occursAnnually: false, users: ids(userId), automaticTimeEntryCreation: automatic }],
+        "an assignment": ["POST", "/scheduling/assignments/recurring", { start: "2026-12-10T00:00:00Z", end: "2026-12-14T00:00:00Z", userId, projectId: hex(1), hoursPerDay: 2 }],
+        "the attendance with hours off": ["POST", "/reports/attendance", { dateRangeStart: "2026-12-01T00:00:00.000Z", dateRangeEnd: "2026-12-03T23:59:59.999Z", attendanceFilter: { page: 1, pageSize: 50 } }],
+        "a profile": ["GET", "/member-profile/" + userId],
+    };
+    const answers = async () => Object.fromEntries(await Array.fromAsync(Object.entries(requests), async ([what, request]) => [what, (await send(...request)).slice(0, 2)]));
+    assert.deepEqual(await answers(), Object.fromEntries(Object.keys(requests).map(what => [what, [501, "settings.workingDays"]])));
+    assert.equal((await send("PATCH", "/member-profile/" + userId, { workingDays: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"] }))[0], 200);
+    assert.deepEqual(Object.values(await answers()).map(([status]) => status), [200, 200, 200, 201, 200, 200]);
+    // An assignment that includes the days without work does not count them.
+    state.memberProfiles.length = 0;
+    const [method, path, body] = requests["an assignment"];
+    assert.equal((await send(method, path, { ...body, includeNonWorkingDays: true }))[0], 201);
+});
+
 test("an assignment does not lose the last of its balance without a recording", async () => {
     const { local, users, check, unrecorded, policy } = await people(), balances = "/time-off/balance/policy/" + policy;
     await check("omissions-balances-admin#7", "admin", "PATCH", balances, { userIds: [users.member], value: 5 });

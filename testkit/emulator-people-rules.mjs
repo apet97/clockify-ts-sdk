@@ -1,7 +1,7 @@
 // What the time-off, holiday and approval answers share: refusals, successes with their recording, roles and lists.
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
 import { inApprovedWeek } from "./emulator-approval-records.mjs";
-import { administers } from "./emulator-controls.mjs";
+import { administers, coversPerson } from "./emulator-controls.mjs";
 import { find, outside, plain } from "./emulator-values.mjs";
 
 const recorded = row => row.startsWith("spec/") ? row : "spec/evidence/recordings/" + row;
@@ -22,6 +22,8 @@ export const denied = refusal(403, 501, "Access Denied");
 export const success = (status, row, body) => ({ status, source: recorded(row), body });
 
 export const objectId = value => /^[0-9a-f]{24}$/.test(value ?? "");
+/** The answer to an ID that is no ID, from what malformedId says about it: Clockify's refusal, or undefined with the reason. */
+export const refusedId = ({ message, why }) => message ? refusal(400, 501, message) : outside(why.reason, why.parameter);
 const dated = /^\d{4}-\d\d-\d\d/;
 /** Whether the value starts with a date that the calendar has. Date.parse alone takes February 30 as March 2. */
 export const inCalendar = value => typeof value === "string" && dated.test(value) && Number.isFinite(Date.parse(value.slice(0, 10))) &&
@@ -183,7 +185,7 @@ export function manages({ state, userId }, target) {
     if (!Array.isArray(binding?.entities)) {
         return outside("The seeded role of this team manager does not list the users that the manager manages (roles[].entities).", "seed.users");
     }
-    return binding.entities.some(item => item?.id === target);
+    return coversPerson(binding.entities, target, state.groups);
 }
 
 /**

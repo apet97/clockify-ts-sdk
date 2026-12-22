@@ -29,6 +29,26 @@ const taken = new WeakMap();
  * WORKSPACE for the default. Only the item of an approval request says it (live-pending-changes.json rows 14 to 21).
  */
 export const valueSources = new WeakMap();
+
+/**
+ * The field values of an entry as Clockify stores them on a write (entry-rules-2026-12-22.json, field.*): one for each
+ * time-entry field of the workspace that is not inactive, with the value sent, the value held before, or the default of
+ * the project or the workspace. A value for any other field is dropped. A field made later shows only after the next write.
+ * An update keeps a value that it does not send, for the owner and a member alike (live-entry-replacements.json rows 14, 15, 35, 36, 73, 74,
+ * 94 and 95), and so does the owner's bulk edit (entry-rules-2026-12-22.json row 368: the checkbox stays false and the number 5, neither one the
+ * default). For the roles between them, and for the bulk edit of another role, this is inferred. The webhook of the same update shows the
+ * default in its place (addon.mjs, `raised`).
+ */
+export function fieldValues(timeEntryId, projectId, sent = [], held = [], { customFields = [] }) {
+    const given = (rows, match) => [rows?.find(row => match(row) && row.value !== undefined)].find(row => (row?.value ?? null) !== null);
+    return customFields.filter(field => field.entityType === "TIMEENTRY" && field.status !== "INACTIVE")
+        .map(({ id, name, type, workspaceDefaultValue = null, projectDefaultValues }) => {
+            const own = row => row.customFieldId === id, sentOne = given(sent, own), heldOne = given(held, own), project = given(projectDefaultValues, row => row.projectId === projectId);
+            const value = { customFieldId: id, timeEntryId, value: (sentOne ?? heldOne ?? project)?.value ?? workspaceDefaultValue, name, type };
+            valueSources.set(value, sentOne ? "TIMEENTRY" : heldOne ? valueSources.get(heldOne) : project ? "PROJECT" : "WORKSPACE");
+            return value;
+        });
+}
 const byId = (a, b) => a.id < b.id ? -1 : 1;
 // Clockify lists the latest record of a submission first, and records of one time by their IDs (live-approval-order.json row 28, reads-role-admin-nulls.json row 7).
 const latestFirst = (a, b) => timeOf(b) - timeOf(a) || byId(a, b);

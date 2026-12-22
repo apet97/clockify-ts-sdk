@@ -41,6 +41,15 @@ test("an approval writes the entry of its day, and a rejection takes away only t
     assert.deepEqual([status, body.parameter, state.timeOffRequests.at(-1).status.statusType], [501, "seed.entries", "APPROVED"]);
 });
 
+test("an automatic entry holds a value for each custom field of the workspace, like any other entry", async () => {
+    // live-automatic-days.json row 53 has two such entries, and the recorder left out the values of seven older fields in each (foreignFields).
+    const field = (id, more) => ({ id: hex(id), name: "Field " + id, type: "TXT", entityType: "TIMEENTRY", status: "VISIBLE", workspaceDefaultValue: null, ...more });
+    const { state, request } = workspace({ customFields: [field(80), field(81, { status: "INVISIBLE", workspaceDefaultValue: "Default" }), field(82, { status: "INACTIVE" }), field(83, { entityType: "USER" })] });
+    await request(hex(2), "2026-12-01");
+    const [{ id, customFieldValues }] = state.entries;
+    assert.deepEqual(customFieldValues.map(({ customFieldId, timeEntryId, value }) => [customFieldId, timeEntryId, value]), [[hex(80), id, null], [hex(81), id, "Default"]]);
+});
+
 test("a day off whose entry has not begun has none yet, and nobody knows whether it has one later", async () => {
     const day = "2026-12-08", report = { dateRangeStart: "2026-12-07T00:00:00.000Z", dateRangeEnd: "2026-12-13T23:59:59.999Z", amountShown: "HIDE_AMOUNT", detailedFilter: { page: 1, pageSize: 50 } };
     for (const [make, end] of [

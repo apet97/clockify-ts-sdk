@@ -56,7 +56,7 @@ export const skipped = {
     "clock": ({ recorded, twin, key }) => clock.test(key) && text(recorded) && text(twin) && Math.abs(seconds(recorded) - seconds(twin)) <= 2,
     "colour that Clockify chose": ({ recorded, twin, key, sent }) => /colou?r$/i.test(key) && text(recorded) && text(twin) && !sent.has(recorded),
     "field that the recorder cut": ({ recorded, cut, item }) => recorded === undefined && cut && !item,
-    "custom field of another run": ({ recorded, twin, key, row }) => row.foreignFields > 0 && /^customField/.test(key) && Array.isArray(recorded) && !recorded.length && twin === undefined,
+    "custom field of another run": ({ recorded, twin, key, row }) => row.foreignFields > 0 && /^(customField|userCustomFields$)/.test(key) && Array.isArray(recorded) && !recorded.length && twin === undefined,
     "count with other records": ({ recorded, twin, key, partial }) => partial && isCount(key, recorded) && Number.isInteger(twin),
     "total of a dropped record": ({ recorded, twin, item, row }) => item && recorded === undefined && row.dropped > 0 && plain(twin) && idOf(twin) === undefined,
     "page with other records": ({ recorded, twin, page, partial }) => page && partial && (recorded === undefined || twin === undefined),
@@ -154,16 +154,34 @@ function namesEitherDate(action, { request: { query, body }, response }, reply) 
 }
 
 /**
+ * The texts that are right for each refusal: those that Clockify gave to the same request in the same state, so with no successful write between
+ * them. It checks some values in no fixed order. live-two-wrong-values.json rows 12 to 68 are one request, eight times, with three texts.
+ */
+export function textsInOneState(rows) {
+    let state = new Map();
+    return rows.map(row => {
+        if (success(row.status)) {
+            if (isWrite(row, actionOf(row))) state = new Map();
+            return undefined;
+        }
+        const request = JSON.stringify([row.role, row.method, row.request, row.status, row.response?.code]);
+        if (!state.has(request)) state.set(request, new Set());
+        return state.get(request).add(row.response?.message);
+    });
+}
+
+/**
  * The class of one row: `equal`, `different`, `unanswered` (the twin gives a 501) or `not scored`, with the differences or
  * with the rule. A row is not scored when its answer needs a record that the recording did not make, or when the recorder
  * dropped the records or the body that the row would show.
  */
-export function classify({ action, row, reply, same, unnamed = false, sent, others, callers }) {
+export function classify({ action, row, reply, same, unnamed = false, sent, others, callers, texts }) {
     if (unnamed) return { class: "not scored", rule: "record that the recording did not make" };
     if (reply.status === 501) return { class: "unanswered", differences: [{ kind: "unanswered", field: reply.body?.parameter }] };
     if (!same.status) return { class: "different", differences: [{ kind: "status", recorded: row.status, twin: reply.status }] };
     if (!success(row.status)) {
-        const wrong = ["code", "message"].filter(name => !same[name] && !(name === "message" && namesEitherDate(action, row, reply)));
+        const otherText = texts?.has(reply.body?.message) || namesEitherDate(action, row, reply);
+        const wrong = ["code", "message"].filter(name => !same[name] && !(name === "message" && otherText));
         return wrong.length ? { class: "different", differences: wrong.map(kind => ({ kind, recorded: row.response?.[kind], twin: reply.body?.[kind] })) } : { class: "equal" };
     }
     if (reply.learned) return { class: "not scored", rule: "state from before the recording" };
@@ -192,6 +210,7 @@ const textsOf = (value, found = new Set()) => {
     return found;
 };
 const actionOf = row => matchRoute({ method: row.method, path: row.request.path })?.action ?? row.method + " " + row.path;
+const isWrite = (row, action) => row.method !== "GET" && operations().get(action)?.effect !== "read";
 const idsIn = value => JSON.stringify(value ?? null).match(objectId) ?? [];
 const columns = { "equal": "equal", "unanswered": "unanswered", "different": "different", "not scored": "notScored" };
 
@@ -205,7 +224,7 @@ export function effectFinder(known) {
     return ({ index, action, row, reply }) => {
         const records = new Set([...idsIn([row.request, row.response]), ...idsIn(reply.body).map(id => reply.recordedIds.get(id) ?? id)]);
         const cause = untaken.find(write => write.records.some(id => records.has(id)))?.index;
-        if (row.method !== "GET" && operations().get(action)?.effect !== "read" && success(row.status) !== success(reply.status)) {
+        if (isWrite(row, action) && success(row.status) !== success(reply.status)) {
             untaken.push({ index, records: [...records].filter(id => !known.includes(id)) });
         }
         return cause;
@@ -220,14 +239,14 @@ export async function replayLive(names = liveRecordings()) {
     const counts = {}, rows = [], about = new Map();
     const factsOf = run => {
         const callers = Object.values(run.context.callers);
-        return { callers, sent: textsOf(run.rows.map(row => [row.request?.query, row.request?.body])), others: new Set(run.rows.filter(row => row.dropped).map(actionOf)),
+        return { callers, texts: textsInOneState(run.rows), sent: textsOf(run.rows.map(row => [row.request?.query, row.request?.body])), others: new Set(run.rows.filter(row => row.dropped).map(actionOf)),
             effectOf: effectFinder(["000000000000000000000001", ...callers]) };
     };
     await measureRecorded(names.map(name => folder + name), (score, row, reply, run) => {
         const recording = score.file.slice(folder.length), action = actionOf(row), { index } = score;
         if (!about.has(recording)) about.set(recording, factsOf(run));
-        const { callers, sent, others, effectOf } = about.get(recording), follows = effectOf({ index, action, row, reply });
-        const judged = classify({ action, row, reply, same: score.same, unnamed: score.unbound, sent, others: others.has(action), callers });
+        const { callers, texts, sent, others, effectOf } = about.get(recording), follows = effectOf({ index, action, row, reply });
+        const judged = classify({ action, row, reply, same: score.same, unnamed: score.unbound, sent, others: others.has(action), callers, texts: texts[index] });
         const count = counts[recording] ??= { equal: 0, unanswered: 0, different: 0, notScored: 0, wrong: [] };
         count[columns[judged.class]]++;
         if (judged.differences) count.wrong.push(index);

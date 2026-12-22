@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { createClockifyEmulator } from "../emulator.mjs";
+import { heldRecords } from "../emulator-approval-records.mjs";
 import { comparable, recordedSession } from "./recorded-session.mjs";
 
 const between = (first, last) => Array.from({ length: last - first + 1 }, (_, index) => first + index);
@@ -222,6 +223,29 @@ test("a second submission takes what its operation and its type say, and a resub
     await replay("live-pending-records", [10, 11, ...rows], rows);
 });
 
+test("the list takes an empty status and column as none, and a submission and a resubmission check their values in Clockify's order", async () => {
+    // Rows 116 to 122: starts with an offset. Rows 123 to 144: forms of the values, and two wrong ones together or for a caller without the right.
+    // Row 128 has an unknown type and an unknown period, which Clockify checks in no fixed order.
+    const rows = [...between(111, 114), ...between(116, 127), ...between(129, 144)];
+    await replay("live-pending-records", [10, ...rows], rows);
+});
+
+test("the start of a submission names the week of its day in UTC", async () => {
+    // A Saturday in UTC that is a Sunday in its own zone, and the reverse.
+    await replay("live-submission-edges", between(10, 19), between(10, 19));
+});
+
+test("a wrong type gets one of the answers that Clockify gave to the same request", async () => {
+    // The recordings repeat each request, and an unknown type gets one of two messages, or that of an unknown period beside it.
+    for (const [name, first] of [["live-submission-edges", 20], ["live-type-in-body", 12], ["live-two-wrong-values", 12]]) {
+        const { rows, send } = recordedSession(name), key = ({ role, request }) => JSON.stringify([role, request]), answers = Map.groupBy(rows.slice(first), key);
+        for (const row of rows.slice(first)) {
+            const { status, body } = await send(row), recorded = answers.get(key(row)).map(({ status: code, response }) => [code, response.code, response.message].join(" "));
+            assert.ok(recorded.includes([status, body.code, body.message].join(" ")), [name, row.case, status, JSON.stringify(body)].join(" "));
+        }
+    }
+});
+
 test("a resubmission reads the start, the period and the type as Clockify does, and checks the role before the form of the start", async () => {
     // Rows 84 to 106 send each form for the caller's own week, where the right ones find no request. Rows 107 to 115 are for the week of the owner.
     await replay("live-pending-changes", between(84, 115), between(84, 115));
@@ -277,7 +301,7 @@ test("without types the list leaves out the requests for expenses alone", async 
 
 test("the list answers 501 with the parameter for each query that no recording shows", async () => {
     const { twin, list } = seeded([11, 7, "2026-12-07", "05"], [12, 8, "2026-12-07", "05"]);
-    for (const [query, parameter] of [["types=TIMESHEET,ZZ", "query.types"], ["types=TIMESHEET&types=", "query.types"], ["status=", "query.status"], ["status=PENDING,APPROVED", "query.status"],
+    for (const [query, parameter] of [["types=TIMESHEET,ZZ", "query.types"], ["types=TIMESHEET&types=", "query.types"], ["sort-column=ID,START", "query.sort-column"],
         ["sort-column=ID&sort-order=", "query.sort-order"], ["sort-column=ZZ&sort-order=ZZ", "query.sort-column"],
         ["page=-2", "query.page"], ["page-size=-1", "query.page-size"], ["status=ZZ&types=ZZ", "query.status"], ["user=1", "query.user"]]) {
         assert.deepEqual(await list("?" + query), [501, parameter], query);
@@ -359,13 +383,16 @@ test("the twin answers 501 for a submission that no recording shows", async () =
     };
     const entry = userId => ({ id: id(41), userId, workspaceId: twin.workspaceId, projectId: null, tagIds: [], timeInterval: { start: day, end: "2026-12-08T10:00:00Z" } });
     const expense = userId => ({ id: id(42), userId, workspaceId: twin.workspaceId, date: "2026-12-08T00:00:00Z", quantity: 1, total: 1 });
-    // The last start is a Saturday in its own zone and a Sunday in UTC. With a Monday as the first day the two are in different weeks.
-    for (const [body, parameter] of [[{ period: "monthly" }, "body.period"], [{ period: "Weekly" }, "body.period"], [{ period: 7 }, "body.period"], [{ periodStart: 7 }, "body.periodStart"], [{ periodStart: "2026-12-07T00:00Z" }, "body.periodStart"],
-        [{ type: "ZZ" }, "body.type"], [{ periodStart: "zz", period: "ZZ" }, "body.period"], [{ periodStart: "2026-12-05T23:30:00-03:00" }, "body.periodStart"]]) {
+    for (const [body, parameter] of [[{ period: 7 }, "body.period"], [{ periodStart: 7 }, "body.periodStart"], [{ periodStart: "2026-12-07T00:00:00.1Z" }, "body.periodStart"], [{ periodStart: "", period: "ZZ" }, "body.periodStart"],
+        [{ type: 7 }, "body.type"], [{ type: "timesheet", period: "ZZ" }, "body.type"]]) {
         assert.deepEqual(await send("", body), [501, parameter], JSON.stringify(body));
     }
+    // A caller who may not submit for the person, with a wrong type: which refusal comes first is not recorded.
+    assert.deepEqual(await send("/users/" + twin.userId, { type: "ZZ" }, twin.asRole("member")), [501, "body.type"]);
     state.entries.splice(0, Infinity, entry(twin.userId));
     state.expenses.splice(0, Infinity, expense(twin.userId));
+    // Clockify takes null as the type in an empty week. No recording has it in a week with records.
+    assert.deepEqual(await send("", { type: null }), [501, "body.type"]);
     assert.deepEqual(await send("", { period: "weekly", periodStart: "2026-12-09T12:00:00.000+01:00" }), ["TIMESHEET_AND_EXPENSE", "PENDING"]);
     assert.equal(state.approvals.pop().dateRange.start, "2026-12-07T00:00:00Z");
     const own = "/users/" + twin.userId, unknown = [501, "seed.approvals"];
@@ -386,13 +413,47 @@ test("the twin answers 501 for a submission that no recording shows", async () =
     // A request from before the person got another first day of the week.
     Object.assign(request, { status: { ...request.status, state: "PENDING" }, dateRange: { start: "2026-12-06T00:00:00Z", end: "2026-12-12T23:59:59Z" } });
     assert.deepEqual([await send(""), reason()], [unknown, "No recording submits a week that a request for another week overlaps."]);
-    // A caller who may not submit for the person, with a wrong value: which refusal comes first is not recorded.
-    assert.deepEqual(await send("/users/" + twin.userId, { period: "ZZ" }, twin.asRole("member")), [501, "body.period"]);
-    // A person whom the workspace does not have, alone and with a wrong value.
-    assert.deepEqual([await send("/users/" + id(99)), await send("/users/" + id(99) + "/TIMESHEET", { period: "ZZ" }), await send("/users/" + id(99), { periodStart: "zz" })],
+    // The type for both in the path of the own submission, with a wrong value. A person whom the workspace does not have, alone and with a wrong value.
+    assert.deepEqual(await send("/TIMESHEET_AND_EXPENSE", { period: "ZZ" }), [501, "path.type"]);
+    assert.deepEqual([await send("/users/" + id(99)), await send("/users/" + id(99) + "/TIMESHEET", { period: "MONTHLY" }), await send("/users/" + id(99), { periodStart: "zz" })],
         [[400, "User doesn't belong to Workspace"], [501, "body.period"], [501, "body.periodStart"]]);
     twin.settings.approvalSettings.approvalPeriod = "MONTHLY";
     assert.deepEqual(await send("", { period: "MONTHLY" }), [501, "settings.approvalSettings"]);
+});
+
+test("the twin answers 501 for a second submission that takes new records in a way that no recording shows", async () => {
+    const { twin, state, id } = seeded(), base = "/workspaces/" + twin.workspaceId + "/approval-requests", member = twin.asRole("member").userId, unknown = [501, "seed.approvals"];
+    const send = async (path, body) => {
+        const response = await twin.fetch(base + path, { method: "POST", body: JSON.stringify({ periodStart: "2026-12-07T00:00:00Z", period: "WEEKLY", ...body }) }), reply = await response.json();
+        return response.status === 201 ? reply.type : [response.status, reply.parameter];
+    };
+    const entry = (n, userId) => ({ id: id(n), userId, workspaceId: twin.workspaceId, projectId: null, tagIds: [], timeInterval: { start: `2026-12-08T${n - 30}:00:00Z`, end: `2026-12-08T${n - 29}:00:00Z` } });
+    const expense = (n, userId) => ({ id: id(n), userId, workspaceId: twin.workspaceId, date: "2026-12-08T00:00:00Z", quantity: 1, total: 1 });
+    const start = userId => { state.approvals.splice(0); state.entries.splice(0, Infinity, entry(41, userId)); state.expenses.splice(0); };
+    const held = () => state.approvals.map(request => [request.type, ...Object.values(heldRecords(request, state)).map(({ length }) => length)]);
+    const reason = () => twin.requests.at(-1).refusal.reason;
+    // For another person: the recordings have a second submission without a type (live-pending-changes.json row 67, a new expense), and none with the type in the body.
+    const path = "/users/" + member;
+    start(member);
+    assert.equal(await send(path, { type: "TIMESHEET" }), "TIMESHEET");
+    state.expenses.push(expense(43, member));
+    assert.equal(await send(path), "TIMESHEET");
+    state.entries.push(entry(42, member));
+    assert.deepEqual(await send(path, { type: "TIMESHEET" }), unknown);
+    assert.equal(reason(), "This submission is not recorded for a week that got a new time entry or expense since its request.");
+    assert.deepEqual(held(), [["TIMESHEET", 1, 1]]);
+    // The own expenses after a request for both: recorded for a week that got nothing new (live-approval-details.json row 61, live-pending-records.json row 83).
+    start(twin.userId);
+    state.expenses.push(expense(43, twin.userId));
+    assert.deepEqual([await send(""), await send("/EXPENSE")], ["TIMESHEET_AND_EXPENSE", "TIMESHEET_AND_EXPENSE"]);
+    state.expenses.push(expense(44, twin.userId));
+    assert.deepEqual(await send("/EXPENSE"), unknown);
+    assert.equal(reason(), "No recording submits only the expenses of a week that got a new time entry or expense after a request for both.");
+    assert.deepEqual(held(), [["TIMESHEET_AND_EXPENSE", 1, 1]]);
+    // TIMESHEET takes the new entry and the new expense (live-pending-records.json row 81).
+    state.entries.push(entry(42, twin.userId));
+    assert.equal(await send("/TIMESHEET"), "TIMESHEET_AND_EXPENSE");
+    assert.deepEqual(held(), [["TIMESHEET_AND_EXPENSE", 2, 2]]);
 });
 
 test("the twin answers 501 for a resubmission that no recording shows", async () => {
@@ -403,8 +464,8 @@ test("the twin answers 501 for a resubmission that no recording shows", async ()
             { method: "POST", body: JSON.stringify({ periodStart: "2026-12-07T00:00:00Z", type: "TIMESHEET", ...body }) }), reply = await response.json();
         return response.status === 200 ? reply.id : [response.status, reply.parameter ?? reply.message];
     };
-    for (const [body, parameter] of [[{ type: "timesheet" }, "body.type"], [{ type: "" }, "body.type"], [{ type: "ZZ", periodStart: "zz" }, "body.type"], [{ period: "MONTHLY", periodStart: "zz" }, "body.periodStart"],
-        [{ period: 7 }, "body.period"], [{ period: "monthly" }, "body.period"], [{ periodStart: "2026-12-07T00:00Z" }, "body.periodStart"], [{ periodStart: 7 }, "body.periodStart"], [{ periodStart: null, type: "ZZ" }, "body.periodStart"]]) {
+    for (const [body, parameter] of [[{ type: 7 }, "body.type"], [{ type: "timesheet", periodStart: "zz" }, "body.type"], [{ period: "MONTHLY", periodStart: "zz" }, "body.period"],
+        [{ period: 7 }, "body.period"], [{ periodStart: 7 }, "body.periodStart"], [{ periodStart: null, type: "ZZ" }, "body.periodStart"]]) {
         assert.deepEqual(await send(body), [501, parameter], JSON.stringify(body));
     }
     assert.equal(await send(), id(11));

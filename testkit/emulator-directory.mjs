@@ -3,8 +3,8 @@
 // Admission and the behaviour model decide the status; these handlers compute the body.
 import { alphabetical, contains, reachedPeople } from "./emulator-assignments.mjs";
 import { changes } from "./emulator-changes.mjs";
-import { administers, holdsRole, managesProject, managesWork, sharesSchedule } from "./emulator-controls.mjs";
-import { listedFields, workingTime, workweek } from "./emulator-member-profiles.mjs";
+import { administers, coversPerson, holdsRole, managesProject, managesWork, sharesSchedule } from "./emulator-controls.mjs";
+import { isWorkweek, listedFields, workingTime, workweek } from "./emulator-member-profiles.mjs";
 import { membershipState, workspaceMembers } from "./emulator-people-rules.mjs";
 import { projectFields } from "./emulator-project-controls.mjs";
 import { wholeTask } from "./emulator-projects.mjs";
@@ -84,8 +84,7 @@ function assignedHours(assignments, { start, end }) {
  */
 function totalsTime(userId, { state, workspace }) {
     const own = find(state.memberProfiles, userId), { workCapacity, workingDays } = workspace.workspaceSettings;
-    const usual = [undefined, null, "PT8H"].includes(workCapacity) && (workingDays == null ||
-        (workingDays.length === workweek.length && workweek.every(name => workingDays.includes(name))));
+    const usual = [undefined, null, "PT8H"].includes(workCapacity) && isWorkweek(workingDays ?? workweek);
     return usual || (own?.workCapacity && own.workingDays) ? workingTime(userId, state, { workCapacity: "PT7H" }) :
         refused("The totals of a person without an own working time are recorded only in a workspace that works 8 hours from Monday to Friday.", "settings.workCapacity");
 }
@@ -170,8 +169,10 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
         case "entityChangesExperimental.listUpdated": return changes("updated", query, ctx);
         case "entityChangesExperimental.listDeleted": return changes("deleted", query, ctx);
         case "users.findUserTeamManagers": {
-            const managers = state.users.filter(user => user.id !== params.userId && user.roles?.some(binding => binding?.role === "TEAM_MANAGER" &&
-                (!Array.isArray(binding.entities) || binding.entities.some(item => item?.id === params.userId))));
+            const covers = user => user.roles?.filter(binding => binding?.role === "TEAM_MANAGER")
+                .map(({ entities }) => !Array.isArray(entities) || coversPerson(entities, params.userId, state.groups)) ?? [];
+            const others = state.users.filter(user => user.id !== params.userId), managers = others.filter(user => covers(user).includes(true));
+            if (others.some(user => covers(user).includes(undefined))) return undefined;
             if (managers.some(user => user.status !== "ACTIVE" || membershipState(user.id, ctx) !== "ACTIVE")) {
                 return outside("No recording lists the team managers of a person when one of them is not active in the workspace.", "seed.users");
             }
@@ -213,12 +214,14 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             // Administrators see each person who has an assigned day. Another role sees the own row, also without such a day, and a
             // team manager the rows of the people it manages.
             const managed = holdsRole(role, "team_manager") ? find(state.users, userId)?.roles?.filter(row => row?.role === "TEAM_MANAGER")
-                .flatMap(row => row.entities?.map(entity => entity.id) ?? []) ?? [] : [];
+                .flatMap(row => row.entities ?? []) ?? [] : [];
             const own = id => !administers(role) && id === userId;
             // With the setting on, a member and a team manager get the published assignments of everybody (live-settings-all-assignments.json rows 19 and 25).
             const shared = sharesSchedule(role, ctx.workspace.workspaceSettings);
-            const people = state.users.filter(user => (administers(role) || shared || own(user.id) || managed.includes(user.id)) &&
-                reached(user.id) && contains(user.name, search)).sort((a, b) => alphabetical(a.name ?? "", b.name ?? ""));
+            const sees = ({ id }) => administers(role) || shared || own(id) || coversPerson(managed, id, state.groups);
+            const wanted = state.users.filter(user => reached(user.id) && contains(user.name, search));
+            if (wanted.some(user => sees(user) === undefined)) return undefined;
+            const people = wanted.filter(sees).sort((a, b) => alphabetical(a.name ?? "", b.name ?? ""));
             if (!shared && people.some(user => draftOf(user, body))) return drafts();
             const assignments = planned(body), hoursOf = user => assignedHours(assignments.filter(row => row.userId === user.id), body);
             const rows = people.map(user => [user, hoursOf(user)]).filter(([user, hours]) => own(user.id) || hours.length)
