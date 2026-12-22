@@ -129,7 +129,7 @@ test("what no recording says about a shared report is a 501, also when the model
 test("an update keeps the type and the filter of a shared report, whatever it sends", async () => {
     // live-link-parts.json rows 17 to 86: another type, and each of 26 parts of the filter. The refusals of the CLI and the MCP server rest on it.
     const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-link-parts.json", import.meta.url)));
-    const e = createClockifyEmulator(), { id } = await json(e, "POST", "/shared-reports", rows.find((row) => row.case === "parts.create").request.body);
+    const e = createClockifyEmulator({ rateLimit: false }), { id } = await json(e, "POST", "/shared-reports", rows.find((row) => row.case === "parts.create").request.body);
     const updates = rows.filter((row) => row.method === "PUT");
     assert.equal(updates.length, 35);
     for (const { case: name, request: { body }, response } of updates) {
