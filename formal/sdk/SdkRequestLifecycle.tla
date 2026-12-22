@@ -226,16 +226,22 @@ GCatch(cause) ==
       THEN GRetry
       ELSE GSettle(WrapCause(cause), IF cause = "timeout" /\ LostAnswer THEN "2xx" ELSE "none", "none")
 
+\* admitWrite: the client's write policy judges a write once, after the checks of the call and before its first
+\* attempt. It sends only reads. Its refusal carries NOT_SENT, so it is classified as a request that was blocked
+\* before the send.
+PolicyRefuses == method \in Writes /\ ~Standalone /\ gAttempt = 0
+
 GStart ==
     /\ gpc = "start" /\ ~Settled
     /\ IF userAborted
          THEN /\ GSettle("abort", "none", "none") /\ UNCHANGED cvars
        ELSE IF PassthroughRejectsFollow \/ HostRejected \/ body = "disturbed"
          THEN /\ GSettle("typeError", "none", "none") /\ UNCHANGED cvars
-       ELSE /\ gpc' = "wait"
-            /\ cpc' = [cpc EXCEPT ![gAttempt] = "hook"]
-            /\ cAttempt' = [cAttempt EXCEPT ![gAttempt] = 0]
-            /\ UNCHANGED <<result, cOut, cTemplateUsed, cApplied, cBlocked, cLate>>
+       ELSE \/ /\ PolicyRefuses /\ GSettle("blocked", "none", "none") /\ UNCHANGED cvars
+            \/ /\ gpc' = "wait"
+               /\ cpc' = [cpc EXCEPT ![gAttempt] = "hook"]
+               /\ cAttempt' = [cAttempt EXCEPT ![gAttempt] = 0]
+               /\ UNCHANGED <<result, cOut, cTemplateUsed, cApplied, cBlocked, cLate>>
     /\ UNCHANGED <<spent, env, gAttempt, gResp, winner, userAborted, physical, history, marker, ghost>>
 
 GAbandonOnSignal ==
