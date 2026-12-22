@@ -1165,34 +1165,33 @@ async function submissionForms(run) {
     }
 }
 
-/** When Clockify makes the automatic entry of time off that begins later today. It has to start a few minutes before a full hour. */
+/** When Clockify makes the automatic entry of time off that begins later today: at its start, or at the next full hour. It has to start about five minutes before a full hour. */
 async function automaticNow(run) {
-    const { call, make, claim, quiet, until, name, users, roster } = run, policy = policyMaker(run), hour = HOURS * 1000, next = Math.ceil(Date.now() / hour) * hour, at = (hours) => iso(next + hours * hour), today = at(0).slice(0, 10);
+    const { call, make, claim, quiet, until, name, users, roster } = run, policy = policyMaker(run), hour = HOURS * 1000, minute = hour / 60, next = Math.ceil(Date.now() / hour) * hour, at = (minutes) => iso(next + minutes * minute), today = at(0).slice(0, 10);
     noNotices(roster);
-    if (next - Date.now() > 6 * 60_000 || at(-2).slice(0, 10) !== today) throw new Error("this topic starts a few minutes before a full hour of the day");
+    if (next - Date.now() > 7 * minute || next - Date.now() < 4 * minute || at(-120).slice(0, 10) !== today) throw new Error("this topic starts about five minutes before a full hour of the day");
     await emptyRange(quiet, today, 1, [users.member, users.team_manager, users.admin]);
     const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true });
-    const direct = { approve: { requiresApproval: false, specificMembers: false, teamManagers: false, userIds: [] }, automaticTimeEntryCreation: { enabled: true, defaultEntities: { projectId: project.id, taskId: null } } };
-    const days = await policy("days", direct), hours = await policy("hours", { timeUnit: "HOURS", ...direct }), ours = (list) => list.filter(({ projectId }) => projectId === project.id);
-    const of = (role) => ["/user/" + users[role] + "/time-entries", { query: { ...PAGE, start: today + "T00:00:00Z", end: today + "T23:59:59Z" } }], sent = {};
-    const ask = async (role, label, { id }, timeOffPeriod) => { sent[label] = (await call(role, label, "POST", "/time-off/policies/" + id + "/requests", { body: { note: name(label), timeOffPeriod } })).receivedMs; };
-    /** Reads the entries of today until there are `count` of them. */
+    const { id } = await policy("hours", { timeUnit: "HOURS", approve: { requiresApproval: false, specificMembers: false, teamManagers: false, userIds: [] }, automaticTimeEntryCreation: { enabled: true, defaultEntities: { projectId: project.id, taskId: null } } });
+    const ours = (list) => list.filter(({ projectId }) => projectId === project.id), of = (role) => ["/user/" + users[role] + "/time-entries", { query: { ...PAGE, start: today + "T00:00:00Z", end: today + "T23:59:59Z" } }], sent = {};
+    const ask = async (role, label, from, to) => { sent[label] = (await call(role, label, "POST", "/time-off/policies/" + id + "/requests", { body: { note: name(label), timeOffPeriod: { period: { start: at(from), end: at(to) } } } })).receivedMs; };
+    /** Reads the entries of today until there are `count` of them. The ID of an entry says when it was made. */
     const appear = async (role, label, count, forMs, everyMs) => {
         const [tail, options] = of(role);
         await until("owner", label + ".entries", "GET", tail, options, (list) => ours(list).length >= count, { sinceMs: sent[label], forMs, everyMs });
-        for (const entry of ours((await quiet("owner", "GET", tail, options)).data)) claim("entry", entry.id);
+        for (const entry of ours((await quiet("owner", "GET", tail, options)).data)) {
+            claim("entry", entry.id);
+            console.log("   " + label + ": an entry from " + entry.timeInterval.start + " was made at " + new Date(parseInt(entry.id.slice(0, 8), 16) * 1000).toISOString());
+        }
     };
-    const between = (from, to) => ({ period: { start: at(from), end: at(to) } });
-    await ask("member", "passed", hours, between(-2, -1));
-    await appear("member", "passed", 1, 5_000, 500);
-    await ask("member", "begun", hours, between(-0.5, 0.5));
-    await appear("member", "begun", 2, 5_000, 500);
-    await ask("team_manager", "next-hour", hours, between(0, 1));
-    await ask("admin", "whole-day", days, daysFrom(today));
-    // At once, and then until five minutes after the full hour.
-    for (const [role, label] of [["team_manager", "next-hour"], ["admin", "whole-day"]]) await call("owner", label + ".at-once", "GET", ...of(role));
-    for (const [role, label] of [["team_manager", "next-hour"], ["admin", "whole-day"]]) await appear(role, label, 1, next + 5 * 60_000 - Date.now(), 10_000);
-    for (const [role, label] of [["team_manager", "next-hour"], ["admin", "whole-day"]]) await call("owner", label + ".at-the-end", "GET", ...of(role));
+    await ask("member", "passed", -120, -60);
+    await appear("member", "passed", 1, 5_000, 1_000);
+    await ask("member", "begun", -30, 30);
+    await appear("member", "begun", 2, 5_000, 1_000);
+    await ask("team_manager", "before-the-hour", -3, 57);
+    await ask("admin", "at-the-hour", 0, 60);
+    for (const [role, label] of [["team_manager", "before-the-hour"], ["admin", "at-the-hour"]]) await call("owner", label + ".at-once", "GET", ...of(role));
+    for (const [role, label] of [["team_manager", "before-the-hour"], ["admin", "at-the-hour"]]) await appear(role, label, 1, next + 5 * minute - sent[label], 7_000);
 }
 
 /** Pending requests of the member whose last record goes, that are submitted again with more records, and whose records move to another week. */
@@ -1331,6 +1330,24 @@ async function balanceChanges(run) {
         await call("owner", kind + ".assign", "POST", grants, { body: { note: name("assign"), userIds: [person], policyId: id, balance: 5 } });
         await read("assign");
         await steps("assigned", [-2, 4, -20, 0]);
+    }
+}
+
+/** Rare days in the attendance report: a yearly holiday in a later year, two holidays on one day, and a whole day off beside two hours off. */
+async function rareDays(run) {
+    const { call, make, quiet, name, users, roster } = run, policy = policyMaker(run), ask = asker(run), direct = { approve: { requiresApproval: false, specificMembers: false, teamManagers: false, userIds: [] } };
+    noNotices(roster);
+    await emptyRange(quiet, "2019-09-09", 14, [users.member]);
+    // The same four people in two orders: Clockify gives them back in an order of its own.
+    const people = ALL_ROLES.map((role) => users[role]), turned = people.toReversed();
+    const days = await policy("days", { ...direct, ...scope(...people) }), hours = await policy("hours", { timeUnit: "HOURS", ...direct, ...scope(...turned) });
+    const holiday = (label, date, ids, occursAnnually = false) => make("holiday", "owner", "holiday." + label, { name: name(label), datePeriod: { startDate: date, endDate: date }, occursAnnually, ...scope(...ids) });
+    await holiday("yearly", "2018-09-10", [users.member], true);
+    for (const [label, ids] of [["first", people], ["second", turned]]) await holiday(label, "2019-09-12", ids);
+    await ask("member", "whole-day", days.id, daysFrom("2019-09-17"), true);
+    await ask("member", "two-hours", hours.id, { period: { start: "2019-09-17T09:00:00Z", end: "2019-09-17T11:00:00Z" } }, true);
+    for (const [role, label, filter] of [["owner", "two-weeks", {}], ["owner", "by-date", { groups: ["DATE"] }], ["owner", "has-time-off", { hasTimeOff: true }], ["member", "two-weeks", {}]]) {
+        await call(role, "attendance." + label, "POST", "/reports/attendance", { body: { ...reportOf("2019-09-09", 14, oneOf(users.member)), attendanceFilter: { page: 1, pageSize: 50, ...filter } }, all: true });
     }
 }
 
@@ -1483,10 +1500,11 @@ export const topics = {
     "other-roles": { description: "Whole replies for each role: a submission and a resubmission of the own week, the detailed report, the managers and the changed tags as the administrator, and time off that a named team manager or member decides.", run: otherRoles },
     "submission-forms": { description: "The forms of periodStart and period in a submission by the member, for a week without records: with each type and without one.", run: submissionForms },
     "policy-writes": { description: "The unit of a time-off policy in an update and in a creation: missing, null, the other one, an unknown one.", run: policyWrites },
-    "automatic-now": { description: "When Clockify makes the automatic entry of time off for today: for hours that have passed, that have begun and that begin at the next full hour, and for a whole day of a person whose working day has begun. The run started a few minutes before that hour.", run: automaticNow },
+    "automatic-now": { description: "When Clockify makes the automatic entry of time off for today: for hours that have passed, that have begun, that begin three minutes before a full hour and that begin at it. The run started about five minutes before that hour, and `waited` gives the time after the request.", run: automaticNow },
     "moved-records": { description: "Pending requests of the member: the last record is deleted, more records come after the submission and it is submitted again, and entries move from one week to another.", run: movedRecords },
     "resubmitted-expenses": { description: "The approval columns of two expenses and two entries in the reports, when the second ones came after the submission and the week is submitted again for the time only, then for the expenses.", run: resubmittedExpenses },
     "used-balances": { description: "What a new value does to a balance of 5 while a request for one day uses a part of it: a pending and an approved request, in a policy that allows a negative balance and in one that does not, and the balance after the request is withdrawn or rejected.", run: usedBalances },
+    "rare-days": { description: "The attendance report of the member over a yearly holiday in the year after its date, two holidays on one day, and a whole day off beside two hours off of another policy.", run: rareDays },
     "balance-changes": { description: "What a new value does to a balance: above and below zero, for a person without and with an assignment, in a policy that allows a negative balance, in one that does not, and in one with a limit.", run: balanceChanges },
     balances: { description: "Balances of time-off policies: reads by policy and by person, a new value, and assignments of a balance, with what each role is refused.", run: balances },
     holidays: { description: "Holidays: a creation, an update and a deletion by each role, the lists and the list of a period, with what each role is refused.", run: holidays },
