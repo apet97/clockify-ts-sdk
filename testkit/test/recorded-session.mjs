@@ -70,7 +70,8 @@ export function recordedSession(name, { scopes } = {}) {
     twin.state.users.splice(0, Infinity, ...twin.state.users.filter((user) => [...others, ...Object.values(callers)].includes(user.id)));
     twin.state.entries.length = 0;
     // The custom fields that the workspace had before the session. Only the link of a detailed report shows them (live-shared-reports.json row 33).
-    const fields = rows.find(({ response }) => response?.filters && response.customFields)?.response.customFields ?? [];
+    const own = new Set(rows.filter(({ method }) => method === "POST").map(({ response }) => response?.id)), link = rows.find(({ response }) => response?.filters && response.customFields);
+    const fields = link?.response.customFields.filter((field) => !own.has(field.id)) ?? [];
     twin.state.customFields.push(...fields.map((field) => ({ ...field, workspaceId, entityType: "TIMEENTRY", required: false, onlyAdminCanEdit: false })));
     const local = new Map(), recorded = new Map(), swap = (text, ids) => text.replace(id, (found) => ids.get(found) ?? found), began = Date.parse(recordedAt);
     const ownIds = (record) => JSON.parse(swap(JSON.stringify(record), local)), pair = (theirs, ours) => { local.set(theirs, ours); recorded.set(ours, theirs); };
@@ -159,7 +160,8 @@ export function comparable(value, recorded, key = "") {
     if (/color$/i.test(key) && value) return "(a colour)";
     if (key === "workspaceCurrencies") return currencyForms(value);
     // A shared report has a list of fields here, and the settings of the invoices an object. The days and the roles have two orders in the links of one session.
-    if (["exportFields", "exportVisibleCustomFieldIds", "workingDays", "approvalRoles", "roles"].includes(key) && value?.every?.((item) => typeof item === "string")) return value.toSorted();
+    // The columns of a link stand by their hashes, and those with one hash place in the order in which its creation had them (live-inactive-field-link.json rows 15 and 20).
+    if (["exportFields", "exportVisibleElements", "exportVisibleCustomFieldIds", "workingDays", "approvalRoles", "roles"].includes(key) && value?.every?.((item) => typeof item === "string")) return value.toSorted();
     // The ID of the default currency. No other row of these sessions shows it.
     if (key === "currencyId" && value) return "(an ID)";
     // The order of these people follows from their real IDs, which the recorder replaced. emulator-sharing.test.mjs has IDs with the same places.
