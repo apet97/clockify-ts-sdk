@@ -59,11 +59,7 @@ function workspace(managed = () => []) {
         }
         return reply;
     }
-    async function unknown(role, method, path, body) {
-        const response = await callers[role].fetch("/workspaces/" + local.workspaceId + path, { method, ...(body && { body: JSON.stringify(body) }) });
-        assert.equal(response.headers.get("X-Clockify-Emulator"), "unknown", method + " " + path + " " + await response.text());
-    }
-    return { local, users, check, unknown };
+    return { local, users, callers, check };
 }
 const ids = (...list) => ({ contains: "CONTAINS", ids: list, status: "ACTIVE" });
 const approve = { requiresApproval: true, teamManagers: false, specificMembers: false };
@@ -89,7 +85,7 @@ test("a policy goes from its creation to its deletion with Clockify's replies", 
 });
 
 test("a time-off request is submitted, listed, counted, approved and withdrawn with Clockify's replies", async () => {
-    const { users, check, unknown } = workspace();
+    const { users, check } = workspace();
     const negative = { amount: 10, period: "MONTH", shouldReset: false };
     const hours = await policyFor(check, [users.admin, users.member], { name: "Hours", timeUnit: "HOURS", allowNegativeBalance: true, negativeBalance: negative });
     const at = (row, policy, user) => recorded(row).request.body.timeOffPeriod && ["/time-off/policies/" + policy + (user ? "/users/" + user : "") + "/requests", { ...recorded(row).request.body, note: "Trip" }];
@@ -109,8 +105,8 @@ test("a time-off request is submitted, listed, counted, approved and withdrawn w
     await check("reads-effect-e2-admin#130", "admin", "PATCH", "/time-off/policies/" + days + "/requests/" + asked.id, { status: "APPROVED", note: "Yes" });
     // An approved request is not in a list that names no status.
     await check("reads-effect-e2-admin#131", "admin", "POST", "/time-off/requests", recorded("reads-effect-e2-admin#131").request.body);
-    // The refusal to withdraw it is recorded without its message, so the twin gives none.
-    await unknown("admin", "DELETE", "/time-off/policies/" + days + "/requests/" + asked.id);
+    await check("spec/evidence/cassettes/elevation/capabilities-sweep-time-off-20261215205531714.json#39", "owner", "DELETE",
+        "/time-off/policies/" + days + "/requests/" + asked.id);
 });
 
 test("a request for another user is refused as Clockify refuses it", async () => {
@@ -194,4 +190,83 @@ test("with the time-off module off, Clockify refuses the owner too", async () =>
         assert.equal(response.status, refused(action), action);
         assert.deepEqual(await response.json(), { code: 501, message: "Access Denied" }, action);
     }
+});
+
+test("a member profile is seeded, read and changed field by field, and only by an administrator", async () => {
+    const read = recorded("reads-role-owner-nulls#17").response, sent = recorded("clears-admin#41").request.body;
+    const { local, users, callers } = workspace();
+    local.state.memberProfiles.push({ id: users.member, weekStart: read.weekStart, workCapacity: read.workCapacity, workingDays: read.workingDays });
+    const call = async (role, method, user, body) => {
+        const response = await callers[role].fetch("/workspaces/" + local.workspaceId + "/member-profile/" + user, { method, ...(body && { body: JSON.stringify(body) }) });
+        return [response.status, await response.json()];
+    };
+    const { userCustomFieldValues, hasPendingApprovalRequest, ...fields } = read;
+    for (const role of ["owner", "admin"]) {
+        const [status, profile] = await call(role, "GET", users.member);
+        assert.equal(status, 200);
+        assert.deepEqual(Object.keys(profile).sort(), Object.keys(read).sort());
+        assert.deepEqual({ ...profile, ...expected(fields, profile) }, profile, role);
+    }
+    // clears-admin.json rows 41 to 48: the profile is set, then each change leaves out one field, and the next read has the old value.
+    for (const key of ["weekStart", "workCapacity", "workingDays"]) {
+        const { [key]: kept, ...rest } = sent;
+        await call("admin", "PATCH", users.member, sent);
+        assert.deepEqual((await call("admin", "PATCH", users.member, rest))[1][key], kept);
+    }
+    // reads-r13-admin.json row 1: a change without a field answers the profile as it is.
+    assert.deepEqual(await call("admin", "PATCH", users.member, {}), await call("admin", "GET", users.member));
+    for (const [role, row] of [["project_manager", 57], ["team_manager", 58], ["member", 59]]) {
+        const { status, response } = recorded("write-errors-people#" + row);
+        assert.deepEqual(await call(role, "PATCH", users.member, {}), [status, response], role);
+    }
+    const unknown = recorded("write-errors-people#56");
+    assert.deepEqual(await call("admin", "PATCH", "f".repeat(24), {}), [unknown.status, unknown.response]);
+});
+
+test("the list of approval requests has the entries and the sums of each request, the latest week first", async () => {
+    const zone = "Europe/Berlin", list = recorded("reads-role-admin-nulls#7").response;
+    const { local, users, callers } = workspace(all => [all.member]);
+    const other = structuredClone(list[0].approvalRequest);
+    local.state.approvals.splice(0, Infinity, { ...other, id: "a".repeat(24), status: { ...other.status, state: "APPROVED" } },
+        ...list.map(({ approvalRequest: row }, i) => ({ ...structuredClone(row),
+            owner: { ...row.owner, timeZone: zone, userId: i % 2 ? users.member : users.admin } })).reverse());
+    const worked = list.at(-1);
+    local.state.entries.splice(0, Infinity, ...worked.entries.map(({ id, description, billable, project, timeInterval: { start, end } }) => {
+        local.state.projects.push({ ...local.state.projects[0], ...project });
+        return { id, description, billable, projectId: project.id, taskId: null, tagIds: [], userId: users.member, timeInterval: { start, end }, isLocked: false };
+    }));
+    const get = async (role, query = "") => {
+        const response = await callers[role].fetch("/workspaces/" + local.workspaceId + "/approval-requests" + query), reply = await response.json();
+        assert.equal(response.status, 200, JSON.stringify(reply));
+        return reply;
+    };
+    const want = structuredClone(list);
+    for (const [i, item] of want.entries()) {
+        Object.assign(item.approvalRequest.owner, { timeZone: zone, userId: i % 2 ? users.member : users.admin });
+        // The recorded workspace has custom fields, this one has none.
+        for (const entry of item.entries) Object.assign(entry, { customFieldValues: [] }).timeInterval.timeZone = zone;
+    }
+    assert.deepEqual(await get("admin"), want);
+    assert.deepEqual(await get("owner"), want);
+    // reads-role-team-manager-nulls.json row 7: two of the four requests.
+    assert.deepEqual(await get("team_manager"), want.filter((_, i) => i % 2));
+    assert.deepEqual((await get("admin", "?status=APPROVED")).map(item => item.approvalRequest.id), ["a".repeat(24)]);
+});
+
+test("the list of holidays has no pages, and an approved request is not withdrawn", async () => {
+    const { local, users } = workspace();
+    const pages = [0, 1, 2].map(row => recorded("reads-holidays-paging#" + row));
+    local.state.holidays.splice(0, Infinity, ...pages[0].response.map(row => ({ ...row, workspaceId: local.workspaceId })));
+    for (const { request, response } of pages) {
+        const reply = await local.fetch("/workspaces/" + local.workspaceId + "/holidays?" + new URLSearchParams(request.query));
+        assert.equal((await reply.json()).length, response.length);
+        assert.equal(reply.headers.get("Last-Page"), null);
+    }
+    const policyId = "b".repeat(24), requestId = "c".repeat(24), seeded = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false, now, seed: {
+        policies: [{ ...local.state.policies[0], id: policyId, name: "Leave", archived: false }],
+        timeOffRequests: [{ id: requestId, policyId, userId: users.owner, status: { statusType: "APPROVED" } }],
+    } });
+    const refused = recorded("spec/evidence/cassettes/elevation/capabilities-sweep-time-off-20261215205531714.json#39");
+    const reply = await seeded.fetch("/workspaces/" + seeded.workspaceId + "/time-off/policies/" + policyId + "/requests/" + requestId, { method: "DELETE" });
+    assert.deepEqual([reply.status, (await reply.json()).code], [refused.status, refused.code]);
 });

@@ -212,6 +212,8 @@ const changedReply = record => Object.fromEntries(Object.entries(record).filter(
 
 // repeats-member-r13.json row 38: a second withdrawal of the same request is refused for each role.
 const withdrawn = new WeakMap();
+// An approved request: status and code are in capabilities-sweep-time-off-20261215205531714.json rows 39 and 41. The message comes from a
+// live run of 2026-12-18 (docs/api-behavior.md, Time off).
 
 function withdraw({ params }, ctx) {
     const { state, role, userId } = ctx;
@@ -224,7 +226,8 @@ function withdraw({ params }, ctx) {
     if (record.userId !== userId && !administers(role)) {
         return role === "team_manager" ? outside("No recording withdraws the request of another user as a team manager.", "role") : denied;
     }
-    if (record.status?.statusType !== "PENDING") return outside("The refusal to withdraw a request that is not pending is recorded without its message.", "seed.timeOffRequests");
+    if (record.status?.statusType === "APPROVED") return refusal(400, 400, "Approved time off requests cannot be withdrawn");
+    if (record.status?.statusType !== "PENDING") return outside("No recording withdraws a rejected request.", "seed.timeOffRequests");
     return success(200, "reads-r13-admin.json#/rows/31", () => {
         withdrawn.set(state, (withdrawn.get(state) ?? new Set()).add(record.id));
         state.timeOffRequests.splice(state.timeOffRequests.indexOf(record), 1);

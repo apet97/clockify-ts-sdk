@@ -377,7 +377,8 @@ function dataTables(mock, seed, scenarios) {
             state.templates = [];
             continue;
         }
-        if (!["users", "approvals", "assignments", "expenses", "expenseCategories", "invoices", "webhooks", "groups", "sharedReports", "memberProfiles", "holidays", "policies"].includes(key) ||
+        if (!["users", "approvals", "assignments", "expenses", "expenseCategories", "invoices", "webhooks", "groups", "sharedReports", "memberProfiles", "holidays", "policies",
+            "timeOffRequests", "balanceAssignments"].includes(key) ||
             !Array.isArray(list)) {
             throw new TypeError("Unknown or invalid emulator seed " + key);
         }
@@ -774,7 +775,7 @@ export function createClockifyEmulator(options = {}, addon) {
         if (self) {
             const { id, name, email, settings, memberships } = state.users.find(row => row.id === userId);
             prepared = { id, name, email, settings, ...(request.query["include-memberships"] === "true" && { memberships }) };
-        } else if (answer) {
+        } else if (answer && answer.body !== undefined) {
             prepared = answer.body;
         } else if (status === "supported") {
             let why;

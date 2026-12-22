@@ -14,6 +14,7 @@ import { draftInvoice } from "./emulator-invoices.mjs";
 import { expense } from "./emulator-expenses.mjs";
 import { prepareField } from "./emulator-fields.mjs";
 import { timeOffRequests } from "./emulator-timeoff.mjs";
+import { approvalItem, approvalRows } from "./emulator-approvals.mjs";
 import { directory } from "./emulator-directory.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
 import { outside, refused, unaccepted } from "./emulator-values.mjs";
@@ -573,6 +574,10 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     }
     if (table === "projects" && ["updateTemplate", "setMembers", "updateMemberships"].includes(verb)) return projectControl(action, params, request, ctx);
     if (action === "timeOff.list") return timeOffRequests(request, ctx);
+    if (action === "approvals.list") {
+        const rows = approvalRows(request, ctx), items = rows && page(rows)?.map(row => approvalItem(row, ctx));
+        return items?.includes(undefined) ? undefined : items;
+    }
     const stated = fromState();
     if (stated !== undefined) return stated;
     if (modeled && /^(projects\.updateUser(Hourly|Cost)Rate|tasks\.update(Billable|Cost)Rate|projects\.updateEstimate)$/.test(action)) {
@@ -631,7 +636,8 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
             };
         }
         case "users.list": return listedUsers(state.users, query, page, ctx.workspaceId, modeled);
-        case "holidays.list": return page(state.holidays);
+        // Clockify does not page this list: page 2 of size 1 has the one holiday again (reads-holidays-paging.json row 2).
+        case "holidays.list": return state.holidays;
         case "timeOffPolicies.list": {
             let rows = matching(state.policies, "name", query.name, "policies");
             if (!rows) return;

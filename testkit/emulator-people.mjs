@@ -1,14 +1,15 @@
-// The operations on time off, holidays and approval requests that Clockify's recordings decide in full: the refusal of each check,
-// in the order of the checks, and the success with its state change.
+// The operations on time off, holidays, approval requests and member profiles that Clockify's recordings decide in full: the refusal
+// of each check, in the order of the checks, and the success with its state change.
 import { approvals } from "./emulator-approvals.mjs";
+import { profileAnswer } from "./emulator-member-profiles.mjs";
 import { holidays } from "./emulator-holidays.mjs";
 import { timeOff } from "./emulator-timeoff.mjs";
 import { emulatorRoles } from "./emulator-controls.mjs";
 import { denied } from "./emulator-people-rules.mjs";
 import { outside, plain } from "./emulator-values.mjs";
 
-const families = { approvals, holidays, timeOff, timeOffPolicies: timeOff, balances: timeOff, balanceAssignment: timeOff };
-const lists = new Set(["approvals.list", "holidays.list", "holidays.listInPeriod", "timeOff.list", "timeOffPolicies.list"]);
+const families = { approvals, holidays, timeOff, timeOffPolicies: timeOff, balances: timeOff, balanceAssignment: timeOff, memberProfiles: profileAnswer };
+const lists = new Set(["holidays.list", "holidays.listInPeriod", "timeOff.list", "timeOffPolicies.list"]);
 
 // With the time-off module off, Clockify refuses these for every role, also for the owner
 // (spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json, settings profile-dac6b47bb429).
@@ -26,7 +27,8 @@ export const answersPeople = action => Object.hasOwn(families, action.split(".")
 
 /**
  * Clockify's answer: `{ status, body }` for a refusal, `{ status, source, body }` for a success, where `body` is the reply or the state
- * change that returns it. Undefined when no recording decides the request; the reason is given through `outside`.
+ * change that returns it, or undefined when emulator-records.mjs builds the list. Undefined when no recording decides the request; the
+ * reason is given through `outside`.
  */
 export function peopleAnswer(action, { params, query, body }, ctx) {
     // A caller with two roles is recorded only in reads, and answered there as a team manager.
@@ -36,6 +38,6 @@ export function peopleAnswer(action, { params, query, body }, ctx) {
     }
     if (body !== undefined && !plain(body)) return outside("This request is recorded only with an object as its body.", "body");
     const request = { params, query, body: body ?? {} }, context = { ...ctx, role, bodiless: body === undefined };
-    if (ctx.workspace.workspaceSettings?.timeOff?.active === false && !action.startsWith("approvals.")) return moduleOff(action, request, context);
+    if (ctx.workspace.workspaceSettings?.timeOff?.active === false && !/^(?:approvals|memberProfiles)\./.test(action)) return moduleOff(action, request, context);
     return families[action.split(".")[0]](action, request, context);
 }

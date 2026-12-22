@@ -61,15 +61,15 @@ test("local fetch reads back only committed profile values across callers and fo
     });
     const ref = { userId: caller.userId, customFieldId: field.id };
     const update = value => ({ userCustomFields: [{ customFieldId: field.id, value }] });
-    assert.deepEqual(await send(200, "GET", profile), { userCustomFieldValues: [ref] });
+    assert.deepEqual((await send(200, "GET", profile)).userCustomFieldValues, [ref]);
     const saved = await send(201, "PUT", "/users/" + caller.userId + "/custom-field/" + field.id + "/value", { value: "West" });
     assert.deepEqual(saved, { ...ref, value: "West" });
-    await send(501, "PATCH", profile, { ...update("North"), workCapacity: "PT6H" });
+    await send(501, "PATCH", profile, { ...update("North"), name: "Quinn" });
     await send(429, "PATCH", profile, update("North"));
     await local.advance(1000);
-    assert.deepEqual(await send(200, "GET", profile), { userCustomFieldValues: [saved] });
+    assert.deepEqual((await send(200, "GET", profile)).userCustomFieldValues, [saved]);
     const changed = await send(200, "PATCH", profile, update("North"));
-    assert.deepEqual(changed, { userCustomFieldValues: [{ ...ref, value: "North" }] });
+    assert.deepEqual(changed.userCustomFieldValues, [{ ...ref, value: "North" }]);
     await send(403, "PATCH", profile, update("South"), caller);
     assert.deepEqual(await send(200, "GET", profile), changed);
     await send(204, "DELETE", "/custom-fields/" + field.id);
@@ -82,9 +82,9 @@ test("a seed restores an existing field value only for its exact member", async 
     const local = createClockifyEmulator({ workspaceId, userId: owner, seed: {
         users: [fixture().users[1]], customFields: [definition], memberProfiles: [{ id: member, customFieldId, value: "South" }],
     } });
-    const get = async userId => (await local.fetch(root + "/member-profile/" + userId)).json();
-    assert.deepEqual(await get(member), { userCustomFieldValues: [{ userId: member, customFieldId, value: "South" }] });
-    assert.deepEqual(await get(owner), { userCustomFieldValues: [{ userId: owner, customFieldId }] });
+    const get = async userId => (await (await local.fetch(root + "/member-profile/" + userId)).json()).userCustomFieldValues;
+    assert.deepEqual(await get(member), [{ userId: member, customFieldId, value: "South" }]);
+    assert.deepEqual(await get(owner), [{ userId: owner, customFieldId }]);
 });
 
 test("profile reads bind the requested identity and never copy account details from users.list", () => {

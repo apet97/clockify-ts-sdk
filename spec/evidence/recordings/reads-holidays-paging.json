@@ -1,0 +1,105 @@
+{
+ "description": "Three reads of the holidays on developer.clockify.me with the owner's API key, without a write. The workspace had one holiday. Page 2 of a list with a page size of 1 has the same holiday as page 1, and no reply has the Last-Page header: Clockify does not page this list. IDs and names are pseudonyms.",
+ "environment": "developer",
+ "workspaceIdSha256": "5c6c23d8e43014286aa8df936a528671be1a5be92e5315a51a752bf432f7a4a1",
+ "recordedAt": "2026-12-22T02:48:45.007Z",
+ "producer": "createSession of scripts/live/developer-recording.mjs",
+ "rows": [
+  {
+   "operationId": "getWorkspaceHolidays",
+   "role": "owner",
+   "plan": "ENTERPRISE",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "query": {}
+   },
+   "status": 200,
+   "response": [
+    {
+     "id": "000000000000000000000013",
+     "workspaceId": "000000000000000000000001",
+     "name": "Example",
+     "userIds": [
+      "000000000000000000000002"
+     ],
+     "userGroupIds": [],
+     "everyoneIncludingNew": false,
+     "automaticTimeEntryCreation": false,
+     "projectId": null,
+     "taskId": null
+    }
+   ],
+   "case": "holidays-list",
+   "region": "global",
+   "tokenType": "apiKey"
+  },
+  {
+   "operationId": "getWorkspaceHolidays",
+   "role": "owner",
+   "plan": "ENTERPRISE",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "query": {
+     "page": "1",
+     "page-size": "1"
+    }
+   },
+   "status": 200,
+   "response": [
+    {
+     "id": "000000000000000000000013",
+     "workspaceId": "000000000000000000000001",
+     "name": "Example",
+     "userIds": [
+      "000000000000000000000002"
+     ],
+     "userGroupIds": [],
+     "everyoneIncludingNew": false,
+     "automaticTimeEntryCreation": false,
+     "projectId": null,
+     "taskId": null
+    }
+   ],
+   "case": "holidays-list",
+   "region": "global",
+   "tokenType": "apiKey"
+  },
+  {
+   "operationId": "getWorkspaceHolidays",
+   "role": "owner",
+   "plan": "ENTERPRISE",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/holidays",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/holidays",
+    "query": {
+     "page": "2",
+     "page-size": "1"
+    }
+   },
+   "status": 200,
+   "response": [
+    {
+     "id": "000000000000000000000013",
+     "workspaceId": "000000000000000000000001",
+     "name": "Example",
+     "userIds": [
+      "000000000000000000000002"
+     ],
+     "userGroupIds": [],
+     "everyoneIncludingNew": false,
+     "automaticTimeEntryCreation": false,
+     "projectId": null,
+     "taskId": null
+    }
+   ],
+   "case": "holidays-list",
+   "region": "global",
+   "tokenType": "apiKey"
+  }
+ ]
+}

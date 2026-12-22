@@ -98,8 +98,12 @@ export type EmulatorScope = {
 
 export interface EmulatorSeed extends WorkspaceSeed {
     readonly users?: readonly (EmulatorRow & { id: UserId })[];
-    /** Saved text field values, keyed by roster user ID, separate from users.list. */
-    readonly memberProfiles?: readonly { id: UserId; customFieldId: string; value: string }[];
+    /** The schedule and the saved text field value of a member, keyed by roster user ID, separate from users.list. */
+    readonly memberProfiles?: readonly ({ id: UserId; weekStart?: string; workCapacity?: string; workingDays?: readonly string[] } &
+        ({ customFieldId: string; value: string } | { customFieldId?: never; value?: never }))[];
+    /** Time-off requests with the fields that Clockify returns, and the balances that a policy gives to a user. */
+    readonly timeOffRequests?: readonly (EmulatorRow & { id: string; policyId: string; userId: UserId })[];
+    readonly balanceAssignments?: readonly { id: string; policyId: string; userId: UserId; balance: number }[];
     readonly approvals?: readonly (EmulatorRow & { id: string })[];
     readonly assignments?: readonly (EmulatorRow & { id: string; userId: UserId; projectId: string })[];
     readonly expenses?: readonly (EmulatorRow & { id: string })[];
