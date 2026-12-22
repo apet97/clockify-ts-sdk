@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 import { createClockifyEmulator, emulatorSettings, predictClockifyRequest } from "../emulator.mjs";
+import { comparable, recordedSession } from "./recorded-session.mjs";
 
 const current = existsSync(new URL("../../spec/evidence/cassettes/elevation/capabilities-sweep-full-baseline-20261214001756817.json", import.meta.url));
 const text = { name: "Purchase order", type: "TXT", entityType: "TIMEENTRY", required: false, status: "VISIBLE" };
@@ -102,6 +103,42 @@ test("a project setting keeps its status when a write names none, and a new one 
     seeded({ projectDefaultValues: [], required: true });
     assert.equal((await send(e, 501, "PATCH", project(e) + "/" + id, {})).parameter, "body.status");
     assert.deepEqual(e.state.customFields[0].projectDefaultValues, []);
+});
+
+test("null in a write of a field does what leaving the key out does, as recorded", async () => {
+    // live-null-fields.json and live-empty-texts.json: each key as null, empty or blank, in a creation, an update and the setting of a project.
+    for (const [name, project, first, last] of [["live-null-fields", [10, 11], 100, 123], ["live-empty-texts", [], 150, 160]]) {
+        const session = recordedSession(name);
+        session.twin.state.customFields = [];
+        for (const index of [...project, ...Array.from({ length: last - first + 1 }, (_, step) => first + step)]) {
+            const row = session.rows[index], what = [name, index, row.case].join(" "), { status, body } = await session.send(row);
+            assert.equal(status, row.status, what + " " + JSON.stringify(body));
+            if (index >= first) assert.deepEqual(comparable(body, row.response), comparable(row.response), what);
+        }
+    }
+});
+
+test("a null that no recording has for this kind of field gets a 501 that names the key", async () => {
+    const e = createClockifyEmulator({ decisions: "model", rateLimit: false }), hidden = { ...text, status: "INVISIBLE" };
+    e.state.customFields = [];
+    const missing = async (method, path, body) => (await send(e, 501, method, path, body)).parameter;
+    const region = { ...hidden, name: "Region", type: "DROPDOWN_SINGLE", allowedValues: ["North", "South"] };
+    assert.equal(await missing("POST", workspace, { ...region, allowedValues: null }), "body.allowedValues");
+    assert.equal(await missing("POST", workspace, { ...hidden, type: "CHECKBOX", workspaceDefaultValue: null }), "body.workspaceDefaultValue");
+    const choice = await send(e, 201, "POST", workspace, region), field = await send(e, 201, "POST", workspace, hidden);
+    assert.equal(await missing("PUT", workspace + "/" + choice.id, { ...region, allowedValues: null }), "body.allowedValues");
+    const path = workspace + "/" + field.id, stored = e.state.customFields.find(({ id }) => id === field.id), before = structuredClone(stored);
+    assert.equal(await missing("PUT", path, { ...hidden, entityType: null }), "body.entityType");
+    for (const key of ["required", "onlyAdminCanEdit"]) {
+        stored[key] = true;
+        assert.equal(await missing("PUT", path, { ...hidden, [key]: null }), "body." + key);
+        stored[key] = false;
+    }
+    await e.configure({ settings: { kioskEnabled: false } });
+    assert.equal(await missing("PUT", path, { ...required, name: hidden.name, onlyAdminCanEdit: null }), "body.onlyAdminCanEdit");
+    assert.deepEqual(stored, before);
+    await send(e, 200, "PATCH", project(e) + "/" + field.id, { status: "VISIBLE" });
+    assert.equal(await missing("PATCH", project(e) + "/" + field.id, { status: null }), "body.status");
 });
 
 test("ten USER fields may be visible, the next one is refused, and an update can take the default away", async () => {
