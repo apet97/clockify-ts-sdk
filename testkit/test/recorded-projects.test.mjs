@@ -509,11 +509,11 @@ test("in a public project of the owner, a team manager renames a task without as
         }), []);
         assert.deepEqual(seen, name === "live-five-gaps" ? [403, 403] : [200, 403, 403, 200, 403, 403]);
     }
-    // In a project that the team manager belongs to, both stay accepted, and so does the estimate that the task has already. A caller with a second role as
+    // In a project that the team manager belongs to, or may belong to through a user group, both stay accepted, and so does the estimate that the task has. A caller with a second role as
     // manager of the project has no recording.
     const project = { id: "c".repeat(24), name: "zz project", public: true }, task = { id: "d".repeat(24), projectId: project.id, name: "zz task", status: "ACTIVE" }, boss = "6".repeat(24);
     const member = { userId: boss, membershipType: "PROJECT", membershipStatus: "ACTIVE" }, manages = { role: "PROJECT_MANAGER", entities: [{ id: project.id }] };
-    for (const [own, roles, statuses] of [[{}, [], [403, 403, 200]], [{ memberships: [member] }, [], [200, 200, 200]], [{}, [manages], [501, 501, 501]]]) {
+    for (const [own, roles, statuses] of [[{}, [], [403, 403, 200]], [{ memberships: [member] }, [], [200, 200, 200]], [{ userGroups: [{ id: "f".repeat(24) }] }, [], [200, 200, 200]], [{}, [manages], [501, 501, 501]]]) {
         for (const [index, change] of [{ assigneeIds: [boss] }, { estimate: "PT1H" }, { estimate: "PT0S" }].entries()) {
             const twin = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false, seed: { projects: [{ ...project, ...own }], tasks: [task],
                 users: [{ id: boss, name: "Boss", status: "ACTIVE", roles: [{ role: "TEAM_MANAGER", entities: [] }, ...roles] }] } });

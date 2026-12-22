@@ -308,7 +308,7 @@ export function keepsAssignees({ projectId, taskId }, body, { role, userId, sett
         managesProject({ role, users: seed.users, userId }, projectId) !== false) return false;
     if (!assignedTask(task)) {
         const people = [body.assigneeIds ?? []].flat(), assigns = people.length > 0 && people.every(id => find(seed.users, id));
-        return role === "team_manager" && project.public === true && !belongsTo(project, userId) && !project.archived && task.status === "ACTIVE" &&
+        return role === "team_manager" && project.public === true && !belongsTo(project, userId) && !project.userGroups?.length && !project.archived && task.status === "ACTIVE" &&
             (assigns || (isDuration(body.estimate) && body.estimate !== (task.estimate ?? zeroParts.estimate)));
     }
     const named = ["assigneeIds", "assigneeId", "userGroupIds"].find(key => body[key] !== undefined);
