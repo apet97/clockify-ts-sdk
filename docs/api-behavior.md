@@ -521,7 +521,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 - A weekly report takes seven days. Clockify took an end from 23:59:00 of the seventh day to 00:00:01 of the eighth, and refused
   six days, seven and a half, and more ([recording](../spec/evidence/recordings/live-report-ranges.json) of 2026-12-22). Its bounds need
-  `HH:MM:SS`, and a `Z` only in upper case.
+  `HH:MM:SS`, and a `Z` only in upper case. The end belongs to the range: an entry at midnight of the eighth day counts in the totals
+  and in its group, and only `totalsByDay` has an eighth day for it.
 - The detailed, summary, expense and attendance reports have no longest range: 130 years answered 200 in the same recording.
 - An attendance report needs `attendanceFilter`; an empty object is enough. It needs whole weeks when the overtime period
   is weekly.
@@ -532,10 +533,13 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - The attendance report takes a range from the first millisecond of a day to the last of a day, such as
   `2026-02-02T00:00:00.000Z` to `2026-02-05T23:59:59.999Z`. Any other range answers 400.
 - Attendance takes approved time off and holidays from the `capacity` of the day and shows them as `timeOff`: a whole day off
-  and a holiday take all of it, half a day takes half, hours take their length, and work on such a day is overtime. A pending
+  and a holiday take all of it, half a day takes half, hours take their length, and work on such a day is overtime. The time off
+  of a day adds up, so `capacity` can be negative. A whole day off stands on the date of the person who is off. Hours off stand
+  on the day that their start has in the time zone of the person who asks, not in the `timeZone` of the report. A pending
   request changes nothing. The entry that Clockify writes for a day off (`TIME_OFF`, `HOLIDAY`) is no work in attendance, but
   the detailed, summary and weekly reports count it like any entry
-  ([days off](../spec/evidence/recordings/live-attendance-days.json), [entries](../spec/evidence/recordings/live-time-off-entries.json)).
+  ([days off](../spec/evidence/recordings/live-attendance-days.json), [more days off](../spec/evidence/recordings/live-attendance-more.json),
+  [entries](../spec/evidence/recordings/live-time-off-entries.json)).
 - `GET` of a shared report returns the rendered report.
 
 ## Money

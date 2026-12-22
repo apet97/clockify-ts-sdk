@@ -60,19 +60,6 @@ export function unless(refusals, where, answer) {
     return found[0] ?? answer;
 }
 
-/** The page of the rows, or a refusal of the page query (reads-role-owner-paging.json). */
-export function paged(rows, query = {}) {
-    const [page, size] = [query.page ?? "1", query["page-size"] ?? "50"].map(Number);
-    if (!Number.isSafeInteger(page) || !Number.isSafeInteger(size)) {
-        return outside("The page and the page size are recorded only as whole numbers.", "query.page");
-    }
-    if (size > 200) return refusal(400, 501, "Page size cannot be larger than 200");
-    if (size < 1) return withoutText(400, 501);
-    if (page < 0) return outside("No recording asks for a page below 0.", "query.page");
-    // Page 0 gives the same rows as page 1.
-    return { rows: rows.slice(Math.max(page - 1, 0) * size, Math.max(page, 1) * size) };
-}
-
 /**
  * What the workspace says about a member: the row of the workspace's own list, then the row of the person's record. Clockify shows one row
  * in both places: the rates in the context of the live-*.json recordings come from the list, and report-surface-people.json row 1 shows

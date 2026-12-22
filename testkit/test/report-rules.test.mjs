@@ -17,6 +17,7 @@ const entry = (changes) => ({ id: hex(16), userId: self, description: "Work", pr
 const expense = (changes) => ({ id: hex(32), userId: self, date: "2026-12-01T00:00:00Z", projectId: project, categoryId: category, notes: "Taxi", billable: true, quantity: 1, total: 500, ...changes });
 /** An approved whole day off, and a holiday of everyone, both on the day of the entry. */
 const absence = (changes) => ({ id: hex(6), userId: self, status: { statusType: "APPROVED" }, timeOffPeriod: { period: { start: "2026-12-01T00:00:00Z", end: "2026-12-01T23:59:59Z" } }, ...changes });
+const hoursOff = (start, end) => absence({ id: hex(7), timeUnit: "HOURS", timeOffPeriod: { period: { start, end } } });
 const holiday = (changes) => ({ id: hex(8), name: "Holiday", everyoneIncludingNew: true, occursAnnually: false, datePeriod: { startDate: "2026-12-01", endDate: "2026-12-01" }, ...changes });
 const clock = { timeZone: "UTC", weekStart: "MONDAY", dateFormat: "DD/MM/YYYY" };
 const grants = { owner: ["WORKSPACE_OWN", "WORKSPACE_ADMIN"], admin: ["WORKSPACE_ADMIN"], team_manager: ["TEAM_MANAGER"], project_manager: ["PROJECT_MANAGER"], member: [],
@@ -108,16 +109,17 @@ const unanswered = [
     [{ entries: [entry({ costRate: null })] }, "weekly", { amountShown: "COST" }, /needs an integer costRate/],
     [{ entries: [entry({ costRate: null })] }, "detailed", { amountShown: "EARNED" }, /hourlyRate and costRate/],
     [{ role: "member", settings: { onlyAdminsSeeAllTimeEntries: true }, expenses: [expense()] }, "expenses/detailed", {}, /only admins see all time entries/],
-    [{ timeOffRequests: [absence({ timeUnit: "HOURS", timeOffPeriod: { period: { start: "2026-12-01T08:00:00Z", end: "2026-12-01T17:00:00Z" } } })] }, "attendance", {}, /more hours off than working time/],
-    [{ timeOffRequests: [absence({ timeOffPeriod: { halfDay: true, period: { start: "2026-12-01T00:00:00Z", end: "2026-12-02T23:59:59Z" } } })] }, "attendance", {}, /over more than one day/],
+    [{ timeOffRequests: [hoursOff("2026-12-01T22:00:00Z", "2026-12-02T06:00:00Z")] }, "attendance", {}, /hours off over midnight, or on a day without work/],
+    [{ timeOffRequests: [hoursOff("2026-12-05T08:00:00Z", "2026-12-05T10:00:00Z")] }, "attendance", {}, /hours off over midnight, or on a day without work/],
     [{ timeOffRequests: [absence({ timeUnit: "DAYS", timeOffPeriod: { period: { start: "2026-12-01T08:00:00Z", end: "2026-12-01T17:00:00Z" } } })] }, "attendance", {}, /runs from 00:00:00 to 23:59:59/],
     [{ timeOffRequests: [absence({ timeOffPeriod: undefined })] }, "attendance", {}, /needs timeOffPeriod\.period/],
-    [{ timeOffRequests: [absence()], holidays: [holiday()] }, "attendance", {}, /two kinds of time off/],
+    [{ timeOffRequests: [absence(), hoursOff("2026-12-01T08:00:00Z", "2026-12-01T10:00:00Z")] }, "attendance", {}, /a whole day off beside other time off/],
+    [{ timeOffRequests: [absence({ timeOffPeriod: { halfDay: true, period: { start: "2026-12-01T00:00:00Z", end: "2026-12-01T23:59:59Z" } } })], holidays: [holiday()] }, "attendance", {},
+        /a holiday with half a day or hours off/],
+    [{ holidays: [holiday(), holiday({ id: hex(9), name: "Second" })] }, "attendance", {}, /a day with two holidays/],
     [{ holidays: [holiday({ occursAnnually: true, datePeriod: { startDate: "2025-12-01", endDate: "2025-12-01" } })] }, "attendance", {}, /yearly holiday/],
     [{ holidays: [holiday({ datePeriod: undefined })] }, "attendance", {}, /Holiday 0{23}8 needs a datePeriod/],
-    [{ timeOffRequests: [absence()] }, "attendance", { attendanceFilter: { groups: ["USER"], hasTimeOff: true } }, /grouped attendance with or without time off/],
-    [{ entries: [entry({ type: "TIME_OFF" })] }, "attendance", {}, /type TIME_OFF is recorded in attendance alone, on a day/],
-    [{ entries: [entry({ type: "HOLIDAY" }), entry({ id: hex(17) })], holidays: [holiday()] }, "attendance", {}, /type HOLIDAY is recorded in attendance alone/],
+    [{ entries: [entry({ type: "TIME_OFF" })] }, "attendance", {}, /type TIME_OFF is recorded in attendance on a day with approved time off/],
     [{ settings: { overtimeCalculationPeriod: "WEEKLY" } }, "attendance", {}, /overtime counted by day/],
     ...[{ attendanceFilter: { groups: ["USER"] } }, { users: only([other]) }, { userGroups: only([hex(7)]) }].map((changes) => [{ role: "project_manager" }, "attendance", changes, /project manager's attendance/]),
 ];
@@ -158,10 +160,12 @@ test("a weekly report takes the ends around midnight that Clockify takes, and ab
         assert.equal(status, 501, end);
         assert.match(body.message, /23:59:00 of its seventh day to 00:00:01/);
     }
-    // The end is inclusive, so an entry of the eighth day can be in the range. It would count in the total and in no day.
+    // live-attendance-more.json row 61: the end is inclusive, and an entry at midnight of the eighth day adds that day to totalsByDay and to no group.
     const empty = twin({ entries: [entry()] });
     for (const end of ["2026-12-07T00:00:00Z", "2026-12-07T00:00:01Z"]) {
-        assert.match((await until(end)).body.message, /outside its seven days/, end);
+        const { totals: [{ totalTime }], totalsByDay, groupOne: [group] } = (await until(end)).body;
+        assert.deepEqual([totalTime, totalsByDay.map((cell) => cell.date), totalsByDay.at(-1).duration], [7200, [...dates, "2026-12-07"], 3600], end);
+        assert.deepEqual([group.duration, ...[group, ...group.children].map((item) => item.days.length)], [7200, 7, 7], end);
         assert.deepEqual((await ask(empty, "weekly", { dateRangeEnd: end })).body.totalsByDay.map((cell) => cell.date), dates, end);
     }
 });
