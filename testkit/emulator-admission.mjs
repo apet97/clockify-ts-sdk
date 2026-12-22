@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { entrySecond, fixtureFieldValue, utcInstant } from "./entry-shapes.mjs";
 import {
-    administers, assignedTask, conflictingCaller, creationRefused, emulatorRoles, holdsRole, managesProject, managesWork, rosterAssignment, timerStartAt,
+    administers, assignedTask, conflictingCaller, creationRefused, creationRow, emulatorRoles, holdsRole, managesProject, managesWork, rosterAssignment, timerStartAt,
 } from "./emulator-controls.mjs";
 import { inApprovedWeek, isApproved } from "./emulator-approval-records.mjs";
 import { compactSettingsKeys, completeManualControl, completeManualPost, entrySettings, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
@@ -1095,6 +1095,11 @@ export function predictClockifyRequest(request, options) {
     }
     const joined = decision.status === "unknown" && joinedAnswer(action, entity, request.body, { role, settings, scope });
     if (joined) decision = { action, ...joined };
+    const creation = decision.http === null && !decision.requiredPlan && creationRow(action, role, settings, scope, entity);
+    if (creation) {
+        const [http, code] = model().outcomes.get(creation);
+        decision = { action, status: http < 400 ? "supported" : "restricted", evidence: "inferred", source: creation, http, code };
+    }
     // The recorded success is that of a free name, an open client and known assignees.
     const writes = decision.status === "supported" && plain(request.body);
     const stranger = writes && ["tasks.create", "tasks.update"].includes(action) &&

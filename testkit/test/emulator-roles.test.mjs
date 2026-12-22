@@ -92,6 +92,34 @@ test("a derived permission cites the refusal without borrowing its HTTP reply", 
     assert.deepEqual([result.status, result.http, result.code], ["restricted", null, null]);
 });
 
+test("each role creates a project, a client, a tag and a task as recorded while the workspace keeps that from everyone", async () => {
+    const rights = { projects: ["onlyAdminsCreateProject", "whoCanCreateProjectsAndClients"], clients: ["onlyAdminsCreateProject", "whoCanCreateProjectsAndClients"],
+        tasks: ["onlyAdminsCreateTask", "whoCanCreateTasks"], tags: ["onlyAdminsCreateTag", "whoCanCreateTags"] };
+    const project = { id: "c".repeat(24), name: "zz public", public: true, archived: false, billable: false, memberships: [] }, wrong = [], seen = new Set();
+    // Project managers may create in the first recording and not in the others. A team manager may in the last one only, by the right of its own role.
+    for (const stamp of ["063057786", "063218389", "063328538"]) {
+        const file = `spec/evidence/cassettes/elevation/capabilities-creation-20261213${stamp}.json`, { rows, settings } = read(file);
+        for (const { case: name, role, method, path, request, status, code, entity, settings: profile } of rows) {
+            const kind = path.split("/").at(-1), [flag, policy] = rights[kind] ?? [];
+            if (name !== "probe" || method !== "POST" || !flag) continue;
+            const recorded = settings[profile], own = emulatorSettings(), only = { [flag]: true, entityCreationPermissions: { ...own.entityCreationPermissions, [policy]: recorded.entityCreationPermissions[policy] } };
+            for (const decisions of ["recorded", "model"]) for (const state of [{ settings: recorded, recordedSettings: "0.11" }, { settings: { ...own, ...only } }]) {
+                // Only a team manager has the right, so another role gets its answer without it.
+                const scope = { kiosk: false, ...(role === "team_manager" && { teamManagerCreation: entity.teamManagerCreation }) };
+                const e = createClockifyEmulator({ role, decisions, rateLimit: false, ...state, scope, seed: { projects: [project] } });
+                const reply = await e.fetch(url(e) + (kind === "tasks" ? "/projects/" + project.id : "") + "/" + kind, { method, body: JSON.stringify(request.body) }), body = await reply.json();
+                seen.add([kind, role, recorded.entityCreationPermissions[policy], scope.teamManagerCreation, reply.status].join(" "));
+                if (reply.status !== status || (status >= 400 && body.code !== code)) wrong.push([stamp, kind, role, decisions, Object.keys(state).length, status, reply.status, body.reason].join(" "));
+                // The refusal of a client or a tag cites one row for every role, which holds its text.
+                const { source } = e.requests.at(-1), [cited, row] = source?.split(/#\/?rows\//) ?? [], shown = row && read(cited).rows[row];
+                if (!shown || shown.status !== status || !shown.path.endsWith("/" + kind) || (shown.role !== role && !/^(?:clients|tags)$/.test(kind))) wrong.push([stamp, kind, role, decisions, Object.keys(state).length, "cites", source].join(" "));
+            }
+        }
+    }
+    assert.deepEqual(wrong, []);
+    assert.equal(seen.size, 4 * (3 * 2 + 3));
+});
+
 test("a malformed role leaves the local prediction unknown", () => {
     const request = { method: "PUT", path: "/workspaces/w/tags/t", body: { name: "Edited", archived: false } };
     const predict = (actor) => [
