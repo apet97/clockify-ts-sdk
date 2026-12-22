@@ -65,6 +65,8 @@ test("a person whom the recording does not name is in neither list", () => {
     assert.deepEqual(compare([{ userId: unbound, total: 1 }], [], { action: "reports.attendance" }), []);
     assert.deepEqual(compare({ userIds: [id(2)] }, { userIds: [id(2), id(3)] }), ["extra .userIds[]"], "A named person counts.");
     assert.deepEqual(compare([{ id: unbound, name: "a" }], []), ["missing []"], "A record is no person.");
+    assert.deepEqual(compare({ tagIds: [unbound] }, { tagIds: [] }), ["missing .tagIds[]"], "A lost tag counts.");
+    assert.deepEqual(compare({ tagIds: [unbound] }, { tagIds: [unbound] }), []);
 });
 
 // For each rule: a place that it skips, and the nearest place that it must not skip, with the difference there.
@@ -154,6 +156,20 @@ test("a refusal counts by its status, its code and its text", () => {
         { kind: "code", recorded: 501, twin: 4030 }, { kind: "message", recorded: "Access Denied", twin: "No" }] });
 });
 
+// live-missing-fields.json rows 2, 12, 22 and 32 send one request: Clockify names the end, the start, the end and the start.
+test("a plan without a start and an end is refused with either name", () => {
+    const text = name => "You entered invalid value for field : [" + name + "]. Values that represent [" + name + "] can't be null and can't be empty.";
+    const judge = (body, action = "scheduling.updateRecurring", query = {}) => classify({ action, same: { ...scored, message: false }, reply: reply({ code: 501, message: text("start") }, { status: 400 }),
+        row: listRow({ status: 400, request: request("/scheduling/assignments/series/" + id(5), query, body), response: { code: 501, message: text("end") } }) }).class;
+    assert.equal(judge({}), "equal");
+    assert.equal(judge(null), "equal");
+    assert.equal(judge({ start: null, end: "" }), "equal");
+    assert.equal(judge({ start: "2098-06-01T00:00:00Z" }), "different");
+    assert.equal(judge({ period: { start: "2098-06-01T00:00:00Z" } }), "different");
+    assert.equal(judge(null, "scheduling.updateRecurring", { end: "2098-06-01T00:00:00Z" }), "different");
+    assert.equal(judge({}, "timeEntries.update"), "different", "Clockify names the start of an entry each time (live-entry-replacements.json rows 56 and 115).");
+});
+
 test("a page with the records of others is not scored, but its own records are compared", () => {
     const { row, others } = page("tags"), judge = body => classify({ action: "tags.list", row: { ...row, response: [tag(5)] }, reply: reply(body, { recordedIds: new Map([[id(5), id(5)], [id(6), id(6)]]) }), same: scored, sent: new Set(), others });
     assert.deepEqual(judge([tag(6)]), { class: "not scored", rule: "page with other records" });
@@ -236,6 +252,13 @@ test("a group without a reason, a reason without a row and a new recording fail"
     assert.match(problems({ recordings: {}, groups: [] }, result(count(9, [])))[0], /^live-a\.json is not in .*--accept live-a\.json$/);
     assert.match(problems(state(count(9, [])), { counts: {}, rows: [] })[0], /^live-a\.json is in .* and not in /);
     assert.deepEqual(problems(state(count(9, []), entry(statusMatch, 3)), result(count(9, [])), false), [], "One recording alone does not show that a reason has no row.");
+});
+
+test("groups with the same rows have one cause, and the check asks for one reason", () => {
+    const both = [3, 4].map(index => value(index, ".name", { differences: [".name", ".note"].map(field => ({ kind: "value", field, recorded: "a", twin: "b" })) }));
+    const found = problems(state(count(8, [3, 4, 5])), result(count(8, [3, 4, 5]), ...both, value(5, ".color")));
+    assert.deepEqual(found.map(text => JSON.parse(text.split("\n").at(-1)).match), [{ ...valueMatch, field: [".name", ".note"] }, { ...valueMatch, field: ".color" }]);
+    assert.match(found[0], /^2 rows differ .*\n {2}live-a\.json row 3 .*, value at \.name, \.note\n/);
 });
 
 test("an effect and a held-out recording need no reason, but they count", () => {

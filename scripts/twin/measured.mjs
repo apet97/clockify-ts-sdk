@@ -275,10 +275,6 @@ export async function replaySession(file, run, messages, accept) {
             actors.delete(role);
         }
     }
-    // The default twin has two time entries of its own from the day before the recording. A request for approval of that week would take them, and the
-    // recorded one did not (live-running-in-request.json rows 12 and 13).
-    const weeks = run.environment === "developer" ? run.rows.map(row => row.response?.dateRange).filter(range => range?.start) : [];
-    twin.state.entries = twin.state.entries.filter(({ timeInterval: { start } }) => !weeks.some(week => Date.parse(start) >= Date.parse(week.start) && Date.parse(start) <= Date.parse(week.end)));
     // A recording of a changed setting names the values before the change (context.baseline), and marks the rows of that time.
     let before = false;
     const settle = (baseline) => {
@@ -290,10 +286,6 @@ export async function replaySession(file, run, messages, accept) {
         }
         actors.clear(); // Each caller holds a copy of the settings.
     };
-    // A report must not count the two time entries that the twin starts with, from the day before the recording (live-automatic-days.json rows 58 and 59).
-    const reported = run.rows.map(row => row.request?.body).filter(body => body?.dateRangeStart && body.dateRangeEnd);
-    if (run.environment === "developer") twin.state.entries = twin.state.entries.filter(({ timeInterval: { start } }) =>
-        !reported.some(body => Date.parse(start) >= Date.parse(body.dateRangeStart) && Date.parse(start) <= Date.parse(body.dateRangeEnd)));
     const shown = JSON.stringify(run.rows.map(({ response }) => response));
     try {
         for (const [index, row] of run.rows.entries()) {

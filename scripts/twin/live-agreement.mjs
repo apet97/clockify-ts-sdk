@@ -36,7 +36,7 @@ const clock = /^(?:createdAt|updatedAt|changedAt|deletedAt|respondedAt|approvalT
 const seconds = value => Date.parse(/^\d\d:\d\d:\d\d/.test(value) ? "1 Jan 2026 " + value + " UTC" : value) / 1000;
 /** Clockify gives these lists in two orders for one state: live-schedule-days rows 32 and 33, live-settings-order 0 and 1, live-roles 8 and 10. */
 const withoutOrder = /(?:^|\.)(?:workingDays|totalHoursPerDay|exportFields|approvalRoles|roles|roles\[\]\.entities)$/;
-/** Clockify sorts people by their ID, and the recorder replaces IDs, names and addresses. */
+/** The order of people comes from their real IDs, and the recorder replaces the IDs, the names and the addresses. */
 const ofPeople = /(?:^|\.)(?:userIds|memberships)$/;
 /** The recorder keeps a person and the workspace whole, or a few chosen fields of them. Only the whole record has this field. */
 const wholeBy = { users: "email", workspaces: "name" };
@@ -91,10 +91,9 @@ export function compareReplies(recordedReply, twinReply, { action, row, sent = n
         return !others || partial || pages.length !== 1 ? object
             : Object.fromEntries(Object.entries(object).map(([key, value]) => [key, isCount(key, value) ? pages[0].length : value]));
     };
-    /** A person whom no request and no head of the recording names. The workspace has other people than the twin. */
-    const isStranger = (item, field) => plain(item)
-        ? (item.userId ?? (users && /^\[\](?:\.roles\[\]\.entities\[\])?$/.test(field) ? item.id : undefined)) === unbound
-        : item === unbound;
+    /** A person or a group that no request and no head of the recording names. The workspace has others than the twin. */
+    const isStranger = (item, field) => (!plain(item) ? /(?:userIds|userGroupIds)\[\]$/.test(field) && item
+        : item.userId ?? (users && /^\[\](?:\.roles\[\]\.entities\[\])?$/.test(field) ? item.id : undefined)) === unbound;
 
     function lists(recorded, twin, field, cut) {
         const item = field + "[]", page = !field.includes("[]");
@@ -139,6 +138,15 @@ export function compareReplies(recordedReply, twinReply, { action, row, sent = n
 }
 
 /**
+ * Clockify checks a missing start and a missing end of a plan in no fixed order, so its text names either one:
+ * live-missing-fields.json rows 2, 12, 22 and 32 are one request with both texts. With one of the two dates, the text is fixed.
+ */
+function namesEitherDate(action, { request: { query, body }, response }, reply) {
+    const sent = { ...query, ...(plain(body) && { ...body, ...body.period }) }, open = message => String(message).replace(/\[(?:start|end)\]/g, "[date]");
+    return action.startsWith("scheduling.") && !sent.start && !sent.end && open(response?.message) === open(reply.body?.message);
+}
+
+/**
  * The class of one row: `equal`, `different`, `unanswered` (the twin gives a 501) or `not scored`, with the differences or
  * with the rule. A row is not scored when its answer needs a record that the recording did not make, or when the recorder
  * dropped the records or the body that the row would show.
@@ -148,7 +156,7 @@ export function classify({ action, row, reply, same, unnamed = false, sent, othe
     if (reply.status === 501) return { class: "unanswered", differences: [{ kind: "unanswered", field: reply.body?.parameter }] };
     if (!same.status) return { class: "different", differences: [{ kind: "status", recorded: row.status, twin: reply.status }] };
     if (!success(row.status)) {
-        const wrong = ["code", "message"].filter(name => !same[name]);
+        const wrong = ["code", "message"].filter(name => !same[name] && !(name === "message" && namesEitherDate(action, row, reply)));
         return wrong.length ? { class: "different", differences: wrong.map(kind => ({ kind, recorded: row.response?.[kind], twin: reply.body?.[kind] })) } : { class: "equal" };
     }
     if (reply.learned) return { class: "not scored", rule: "state from before the recording" };
@@ -253,9 +261,9 @@ const show = value => {
     const shown = value === undefined ? "nothing" : JSON.stringify(value);
     return shown.length > 400 ? shown.slice(0, 400) + "…" : shown;
 };
-/** One row with both answers, so that a reader can repair it without this script. */
-export function describe({ recording, index, role, case: name, action, method, request, recorded, twin, heldOut, follows }, difference) {
-    const { kind, field = "" } = difference, whole = ["status", "code", "message", "unanswered"].includes(kind);
+/** One row with both answers, so that a reader can repair it without this script. `fields` names every field of one cause. */
+export function describe({ recording, index, role, case: name, action, method, request, recorded, twin, heldOut, follows }, difference, fields = [difference.field ?? ""]) {
+    const { kind } = difference, field = fields.join(", "), whole = ["status", "code", "message", "unanswered"].includes(kind);
     const query = new URLSearchParams(request.query ?? {}).toString();
     return "  " + recording + " row " + index + " (" + role + ", " + name + "): " + action + ", " + kind + (field && " at " + field) + (follows === undefined ? "" : ", after the write in row " + follows) +
         "\n    request:  " + method + " " + request.path + (query && "?" + query) + (request.body ? " " + show(request.body) : "") +
@@ -276,13 +284,17 @@ export function problems(state, { counts, rows }, whole = true) {
         const own = rows.filter(row => row.recording === name), fresh = own.filter(({ index, differences }) => differences && !was.wrong.includes(index));
         const worse = ["equal", "unanswered", "different"].filter(key => isWorse(key, now, was));
         if (!fresh.length && !worse.length) continue;
-        const shown = fresh.length ? fresh : own.filter(row => worse.includes(columns[row.class]) || row.class === "not scored" && worse.includes("equal"));
+        const shown = fresh.length ? [...fresh.filter(({ follows }) => follows === undefined), ...fresh.filter(({ follows }) => follows !== undefined)] : own.filter(row => worse.includes(columns[row.class]) || row.class === "not scored" && worse.includes("equal"));
         found.push(name + " got worse: " + ["equal", "unanswered", "different", "notScored"].map(key => key + " " + now[key] + (now[key] === was[key] ? "" : " (was " + was[key] + ")")).join(", ") + ".\n" +
             some(shown.map(row => row.differences ? describe(row, row.differences[0]) : "  " + name + " row " + row.index + " (" + row.role + ", " + row.case + "): " + row.action + " is not scored: " + row.rule)));
     }
-    for (const group of groups.filter(item => !state.groups.some(entry => covers(entry, item)))) {
-        found.push(group.rows.length + (group.rows.length === 1 ? " row differs" : " rows differ") + " without a reason in " + stateFile + ".\n" + describe(group.rows[0], group.examples[0]) +
-            "\n    Repair the twin, or add this to \"groups\" with the reason why no rule can exist:\n    " + JSON.stringify({ match: group.match, evidence: evidenceOf(group.rows[0]), reason: "" }));
+    // Groups with the same rows have one cause, such as a person whose settings the twin does not show. One entry covers them.
+    const open = groups.filter(group => !state.groups.some(entry => covers(entry, group)));
+    for (const [{ match, rows: own, examples }, ...others] of Map.groupBy(open, group => JSON.stringify([{ ...group.match, field: 0 }, group.rows.map(evidenceOf)])).values()) {
+        const fields = [match, ...others.map(group => group.match)].map(({ field }) => field ?? "");
+        found.push(own.length + (own.length === 1 ? " row differs" : " rows differ") + " without a reason in " + stateFile + ".\n" + describe(own[0], examples[0], fields) +
+            "\n    Repair the twin, or add this to \"groups\" with the reason why no rule can exist:\n    " +
+            JSON.stringify({ match: others.length ? { ...match, field: fields } : match, evidence: evidenceOf(own[0]), reason: "" }));
     }
     for (const entry of state.groups) {
         const own = rowsOf(entry, groups), name = "The reason for " + JSON.stringify(entry.match);
