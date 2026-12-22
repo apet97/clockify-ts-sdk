@@ -348,7 +348,7 @@ changelog-drift:
 ci-contract:
 	node --test scripts/release-workflow-rules.test.mjs scripts/lib/verify-plan.test.mjs scripts/ship.test.mjs \
 		scripts/verify-quick.test.mjs scripts/test-targets.test.mjs scripts/check-scripts-spaced-path.test.mjs \
-		scripts/lib/script-files.test.mjs
+		scripts/lib/script-files.test.mjs scripts/mcpb-artifacts.test.mjs
 
 release-scripts:
 	node --test scripts/release-state.test.mjs scripts/release-boundaries.test.mjs scripts/registry-smoke.test.mjs
