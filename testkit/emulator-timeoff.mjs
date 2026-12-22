@@ -272,7 +272,11 @@ function withdraw({ params }, ctx) {
         return unseenRequest();
     }
     if (record.userId !== userId && !administers(role)) {
-        return role === "team_manager" ? outside("No recording withdraws the request of another user as a team manager.", "role") : denied;
+        if (role !== "team_manager") return denied;
+        // capabilities-sweep-targeted-task-billable-core8-hooks-20261216055344706.json row 168: for a managed user.
+        const managed = manages(ctx, record.userId);
+        if (managed === undefined) return;
+        if (!managed) return outside("No recording withdraws the request of a user whom the team manager does not manage.", "role");
     }
     if (record.status?.statusType === "APPROVED") return withoutText(400, 400);
     if (record.status?.statusType !== "PENDING") return outside("No recording withdraws a rejected request.", "seed.timeOffRequests");

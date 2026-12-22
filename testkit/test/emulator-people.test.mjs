@@ -109,6 +109,28 @@ test("a time-off request is submitted, listed, counted, approved and withdrawn w
         "/time-off/policies/" + days + "/requests/" + asked.id);
 });
 
+test("a team manager withdraws the request of a managed user, and an answer needs the roster to name the managed users", async () => {
+    const days = recorded("reads-effect-e2-admin#129").request.body;
+    const asked = async (check, users) => {
+        const policy = await policyFor(check, [users.member], { allowNegativeBalance: true }), path = "/time-off/policies/" + policy;
+        const { id } = await check("reads-effect-e2-admin#129", "admin", "POST", path + "/users/" + users.member + "/requests", days, null);
+        return path + "/requests/" + id;
+    };
+    const { users, check, local } = workspace(users => [users.member]), request = await asked(check, users);
+    await check("spec/evidence/cassettes/elevation/capabilities-sweep-targeted-task-billable-core8-hooks-20261216055344706.json#182", "project_manager", "DELETE", request);
+    const reply = await check("spec/evidence/cassettes/elevation/capabilities-sweep-targeted-task-billable-core8-hooks-20261216055344706.json#168", "team_manager", "DELETE", request, undefined, null);
+    assert.equal(reply.userId, users.member);
+    assert.equal(local.state.timeOffRequests.some(row => request.endsWith(row.id)), false);
+    for (const [change, reason] of [[lead => { lead.roles[0].entities = []; }, /does not manage/], [lead => { delete lead.roles[0].entities; }, /does not list the users/]]) {
+        const other = workspace(), path = await asked(other.check, other.users), lead = other.local.state.users.find(user => user.id === other.users.team_manager);
+        change(lead);
+        const manager = other.local.asUser(lead.id, { settings: other.local.settings });
+        const response = await manager.fetch("/workspaces/" + other.local.workspaceId + path, { method: "DELETE" });
+        assert.equal(response.status, 501);
+        assert.match((await response.json()).message, reason);
+    }
+});
+
 test("a request for another user is refused as Clockify refuses it", async () => {
     const { users, check } = workspace();
     const policy = await policyFor(check, [users.member, users.admin]), path = "/time-off/policies/" + policy + "/users/" + users.member + "/requests";
