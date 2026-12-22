@@ -171,6 +171,10 @@ function webhookFields({ body, query }) {
 }
 
 const logStates = new Set(["ALL", "SUCCEEDED", "FAILED"]);
+/** The states of a delivery. No recording shows a filter for ALL of them: emulator-webhooks.mjs answers it with its reason. */
+const deliveryStates = new Set(["ALL", "SUCCEEDED", "RETRYING", "FAILED"]);
+/** A `from` that is no date at all (live-webhooks.json row 53, where `to` is none either). */
+const noLogDate = ({ body }) => text(body?.from) && !/^\d/.test(body.from) ? invalid(dateRefusal("from").replace("can't be null", "can be null")) : undefined;
 /** The tables that hold the records a webhook can watch, by trigger type. */
 const watched = { PROJECT_ID: "projects", USER_ID: "users", TAG_ID: "tags", TASK_ID: "tasks", ASSIGNMENT_ID: "assignments", EXPENSE_ID: "expenses" };
 function triggerSource({ body: { triggerSource: ids, triggerSourceType: type }, seed, workspaceId, entity }) {
@@ -271,8 +275,9 @@ const rules = {
     "webhooks.updateToken": { http: 200, source: "reads-writes-admin.json#/rows/27", state: webhook },
     "webhooks.searchLogs": { http: 200, source: "webhook-redelivery.json#/rows/3", state: input => first(pageSize(input.query.size, "query.size"),
         text(input.body?.status) && !logStates.has(input.body.status) ? invalid(fromSet("status", logStates).replace("can't be null", "can be null")) : undefined,
-        webhook(input)) },
-    "webhooks.getWebhookEventStatusesWithLatestLog": { http: 200, source: "reads-role-owner-nulls.json#/rows/43", state: input => first(pageSize(input.query.size, "query.size"), webhook(input)) },
+        noLogDate(input), webhook(input)) },
+    "webhooks.getWebhookEventStatusesWithLatestLog": { http: 200, source: "reads-role-owner-nulls.json#/rows/43", state: input => first(pageSize(input.query.size, "query.size"),
+        text(input.query.statuses) && !deliveryStates.has(input.query.statuses) ? refusal(400, '400 BAD_REQUEST "Validation failure"', 3000) : undefined, webhook(input)) },
     "entityChangesExperimental.listCreated": changes("reads-role-admin-nulls.json#/rows/32"),
     "entityChangesExperimental.listUpdated": changes("reads-role-admin-nulls.json#/rows/33"),
     "entityChangesExperimental.listDeleted": changes("reads-role-admin-nulls.json#/rows/34"),
