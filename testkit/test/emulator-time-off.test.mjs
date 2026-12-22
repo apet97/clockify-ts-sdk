@@ -148,6 +148,10 @@ test("a time-off request leaves out weekends and holidays, and takes hours and h
     const now = session("live-automatic-now");
     now.state.projects.push(now.rows[10].response);
     await now.same(11, 12, 14, 16, 17);
+    // The two times may have the same seconds or milliseconds (rows 62 and 64). No recording shows the automatic entry of such a request.
+    for (const options of [{}, { addon: true }]) await withAnswers(options).same(...between(61, 65));
+    const { path, body } = now.rows[16].request, { start, end } = body.timeOffPeriod.period, seconds = [start, end].map(time => time.replace(/:\d\dZ$/, ":30Z"));
+    await unanswered(now, [["seed.timeOffRequests", "member", "POST", path.slice(path.indexOf("/time-off")), { timeOffPeriod: { period: { start: seconds[0], end: seconds[1] } } }]]);
 });
 
 /** The member of these recordings works 7 hours a day (live-member-profiles.json row 4), the others work the 8 hours of the workspace. */
@@ -176,7 +180,8 @@ test("a time-off request, a decision or a withdrawal that no recording shows get
         ["body.timeOffPeriod.halfDayPeriod", "member", "POST", days, inDays("2027-06-16", {}, { halfDayPeriod: "NOT_DEFINED" })],
         ["body.timeOffPeriod.isHalfDay", "member", "POST", days, inDays("2027-06-16", {}, { isHalfDay: "yes" })],
         ["body.timeOffPeriod.halfDayHours", "member", "POST", days, inDays("2027-06-16", {}, { halfDayHours: {} })],
-        [period, "member", "POST", hours, inHours("16T08:00:00", "16T10:00:00")], [period, "member", "POST", hours, inHours("16T08:15:30Z", "16T09:15:30Z")],
+        [period, "member", "POST", hours, inHours("16T08:00:00", "16T10:00:00")], [period, "member", "POST", hours, inHours("16T08:00:00Z", "16T10:00:30Z")],
+        [period, "member", "POST", hours, inHours("16T08:00:00Z", "16T10:00:00.500Z")],
         [period, "member", "POST", hours, inHours("17T08:00:00Z", "16T10:00:00Z")],
         [period, "member", "POST", hours, inHours("18T08:00:00Z", "19T10:20:00Z")], [period, "member", "POST", hours, inHours("21T08:00:00Z", "19T10:00:00Z")],
         // Two reasons to refuse, and no recording that shows which one Clockify names.
