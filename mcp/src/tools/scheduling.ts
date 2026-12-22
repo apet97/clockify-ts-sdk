@@ -587,13 +587,11 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
             description:
                 "Publish draft scheduling assignments across a date range; set notifyUsers to alert the affected users.",
             inputSchema: {
-                start: z.string().min(1),
+                start: z.string().min(1).describe("start and end need a time and zone."),
                 end: z.string().min(1),
                 notifyUsers: z.boolean().optional(),
                 search: z.string().optional(),
-                extra: schedulingPublishExtraSchema
-                    .optional()
-                    .describe("Additional publish filters: userFilter, userGroupFilter, viewType."),
+                extra: schedulingPublishExtraSchema.optional(),
             },
         },
         {
@@ -630,16 +628,12 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
             description:
                 "List each user's scheduled capacity totals across a date range, filtered by user, group, or status.",
             inputSchema: {
-                start: z.string().min(1),
+                start: z.string().min(1).describe("start and end need a time and zone."),
                 end: z.string().min(1),
                 search: z.string().optional(),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zPageSize,
-                extra: schedulingCapacityExtraSchema
-                    .optional()
-                    .describe(
-                        "Additional capacity filters: userFilter, userGroupFilter, statusFilter.",
-                    ),
+                extra: schedulingCapacityExtraSchema.optional(),
             },
             idempotent: true,
         },
