@@ -119,7 +119,9 @@ function requestFor(row, known) {
         if (["createExpense", "updateExpense"].includes(operationOf(row)) && body && typeof body === "object") {
             const form = new FormData();
             for (const [key, value] of Object.entries(body)) {
-                if (key === "file") form.append(key, new Blob(["receipt"], { type: "image/png" }), String(value));
+                // A whole-reply recording keeps the file as { name, type, base64 }, an older one only its name.
+                if (key === "file" && value?.base64 !== undefined) form.append(key, new Blob([Buffer.from(value.base64, "base64")], { type: value.type }), value.name);
+                else if (key === "file") form.append(key, new Blob(["receipt"], { type: "image/png" }), String(value));
                 else form.append(key, String(value));
             }
             if (!form.has("notes")) form.append("notes", "Withheld note");
@@ -274,9 +276,12 @@ export async function replaySession(file, run, messages, accept) {
             const answer = Array.isArray(row.response) && row.response.length === 1 ? row.response[0] : row.response;
             const [made, recorded] = [body, row.response].map(reply => Array.isArray(reply) ? reply : [reply]);
             const writes = row.method === "POST" ? made.length === 1 || !searches.has(operationOf(row)) : row.method !== "GET" && Array.isArray(row.response);
-            if (row.status < 300 && status < 300 && made.length === recorded.length && writes) {
+            if (row.status < 300 && status < 300 && made.length === recorded.length && row.method !== "GET") {
                 for (const [i, item] of recorded.entries()) {
-                    if (typeof made[i]?.id === "string" && typeof item?.id === "string" && !known.has(item.id)) known.set(item.id, made[i].id);
+                    // An update of an expense can bring a new receipt.
+                    for (const key of writes ? ["id", "fileId"] : ["fileId"]) {
+                        if (typeof made[i]?.[key] === "string" && typeof item?.[key] === "string" && !known.has(item[key])) known.set(item[key], made[i][key]);
+                    }
                 }
             }
             // Only now, after the row ran, does its answer become something later rows may be seeded from.
