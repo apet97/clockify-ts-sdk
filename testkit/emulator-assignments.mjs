@@ -1,4 +1,5 @@
 import { isDeepStrictEqual as equal } from "node:util";
+import { sharesSchedule } from "./emulator-controls.mjs";
 import { firstPage } from "./emulator-money.mjs";
 import { instant, outside, plain, text, unaccepted } from "./emulator-values.mjs";
 
@@ -171,9 +172,10 @@ function publication(body, state, workspaceId) {
  * The list of assignments (live-plan-lists.json rows 22 to 44). `name` finds a part of the name of a project or of a person. The list stands by
  * the name of the person if the request names no column. Equal rows stand by their start, also when the order is descending, and those with
  * one start as they were made. In a long list Clockify gives equal rows in an order that changes with the page size.
+ * A role that reads the list because everyone sees all assignments gets no draft (live-settings-all-assignments.json rows 16 and 22).
  */
-function assignmentList({ start, end, name = "", "sort-column": column = "USER", "sort-order": order }, state) {
-    const rows = state.assignments.filter(row => overlaps(row, { start, end })).toSorted((a, b) => Date.parse(a.period.start) - Date.parse(b.period.start))
+function assignmentList({ start, end, name = "", "sort-column": column = "USER", "sort-order": order }, state, shared) {
+    const rows = state.assignments.filter(row => overlaps(row, { start, end }) && !(shared && row.published === false)).toSorted((a, b) => Date.parse(a.period.start) - Date.parse(b.period.start))
         .map(row => listed(row, state)).filter(({ projectName, userName }) => contains(projectName, name) || contains(userName, name));
     const key = { USER: "userName", PROJECT: "projectName", ID: "id" }[column], turn = order === "DESCENDING" ? -1 : 1;
     return rows.sort((a, b) => turn * alphabetical(a[key], b[key]));
@@ -183,10 +185,10 @@ function assignmentList({ start, end, name = "", "sort-column": column = "USER",
  * Prepare an assignment read or write from state. emulator-administration.mjs decides the status of each request: a request that
  * reaches this function names records of the seed, and its caller may see and change them.
  */
-export function assignment({ verb, params, query, body, page }, { state, workspaceId, nextId }) {
+export function assignment({ verb, params, query, body, page }, { state, workspaceId, nextId, role, workspace }) {
     const rows = state.assignments;
     if (fields[verb] && !only(body, fields[verb])) return unaccepted("body", body, fields[verb]);
-    if (verb === "list") return page(assignmentList(query, state), false, firstPage(query));
+    if (verb === "list") return page(assignmentList(query, state, sharesSchedule(role, workspace.workspaceSettings)), false, firstPage(query));
     if (verb === "publish") {
         const drafts = publication(body, state, workspaceId);
         return drafts && (() => {

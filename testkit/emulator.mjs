@@ -919,7 +919,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const refusedAdministration = administration && measured(administration);
         if (refusedAdministration) return refusedAdministration;
         // A rule that admits the request does not undo a recorded refusal of it.
-        if (administration && !(prediction.status === "restricted" && prediction.http !== null)) {
+        if (administration && (administration.shared || !(prediction.status === "restricted" && prediction.http !== null))) {
             prediction = { ...prediction, status: "supported", http: administration.http, code: null,
                 source: prediction.http === administration.http ? prediction.source : administration.source };
         }

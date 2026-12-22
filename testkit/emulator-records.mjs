@@ -8,7 +8,7 @@ import {
 import { administrationReads, administrationWrite } from "./emulator-administration.mjs";
 import { approvalFields, recordedChange, valueSources } from "./emulator-approval-records.mjs";
 import { overdue } from "./emulator-automatic-entries.mjs";
-import { administers, managesWork } from "./emulator-controls.mjs";
+import { administers, holdsRole, managesWork } from "./emulator-controls.mjs";
 import { changedEntries } from "./emulator-entry-controls.mjs";
 import { heldByInvoice, releaseEntry } from "./emulator-money.mjs";
 import { reportKind } from "./emulator-report-rules.mjs";
@@ -178,12 +178,14 @@ function listedUsers(query, at, paged, ctx, modeled, headers) {
         if (managesWork(ctx.role) && user.memberships.some(({ membershipType, targetId }) => membershipType === "PROJECT" && isClosedTo(find(state.projects, targetId), ctx.userId))) {
             return outside("No recording shows whether this role sees who is in a private project of others.", at + ".memberships");
         }
-        // live-people-rates.json rows 2 to 9: null for both rates, also in the caller's own membership. Only administrators saw billable rates.
-        if (!administers(ctx.role) && user.memberships?.some(({ hourlyRate, costRate }) => hourlyRate || costRate)) {
-            if (ctx.workspace.workspaceSettings?.onlyAdminsSeeBillableRates !== true) {
-                return outside("What this role sees of the rates in a list of people is recorded only with onlyAdminsSeeBillableRates on.", at + ".memberships");
-            }
-            user.memberships = user.memberships.map(binding => ({ ...binding, hourlyRate: null, costRate: null }));
+        // While only administrators see billable rates, the others get null for both rates, also in the own membership (live-people-rates.json
+        // rows 2 to 9). Else a member and a team manager get both rates of everybody, also the cost rate (live-settings-rates.json rows 79, 80,
+        // 112 and 113, for the membership of the workspace).
+        const { onlyAdminsSeeBillableRates: hidden } = ctx.workspace.workspaceSettings ?? {};
+        if (!administers(ctx.role) && hidden) user.memberships = user.memberships.map(binding => ({ ...binding, hourlyRate: null, costRate: null }));
+        else if (!administers(ctx.role) && user.memberships.some(({ hourlyRate, costRate, membershipType }) => (hourlyRate || costRate) &&
+            (hidden === undefined || membershipType !== "WORKSPACE" || holdsRole(ctx.role, "project_manager")))) {
+            return outside("With onlyAdminsSeeBillableRates off, the rates are recorded for a member and a team manager, in the membership of the workspace.", at + ".memberships");
         }
         if (query["include-roles"] === "true") {
             if (!Array.isArray(roles)) return outside("The twin answers include-roles only when each seeded user holds roles as a list.", "seed.users");

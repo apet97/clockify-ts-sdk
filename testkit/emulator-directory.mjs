@@ -3,7 +3,7 @@
 // Admission and the behaviour model decide the status; these handlers compute the body.
 import { alphabetical, contains, reachedPeople } from "./emulator-assignments.mjs";
 import { changes } from "./emulator-changes.mjs";
-import { administers, holdsRole, managesProject, managesWork } from "./emulator-controls.mjs";
+import { administers, holdsRole, managesProject, managesWork, sharesSchedule } from "./emulator-controls.mjs";
 import { workingTime, workweek } from "./emulator-member-profiles.mjs";
 import { firstPage } from "./emulator-money.mjs";
 import { workspaceMembers } from "./emulator-people-rules.mjs";
@@ -191,9 +191,11 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             const managed = holdsRole(role, "team_manager") ? find(state.users, userId)?.roles?.filter(row => row?.role === "TEAM_MANAGER")
                 .flatMap(row => row.entities?.map(entity => entity.id) ?? []) ?? [] : [];
             const own = id => !administers(role) && id === userId;
-            const people = state.users.filter(user => (administers(role) || own(user.id) || managed.includes(user.id)) &&
+            // With the setting on, a member and a team manager get the published assignments of everybody (live-settings-all-assignments.json rows 19 and 25).
+            const shared = sharesSchedule(role, ctx.workspace.workspaceSettings);
+            const people = state.users.filter(user => (administers(role) || shared || own(user.id) || managed.includes(user.id)) &&
                 reached(user.id) && contains(user.name, search)).sort((a, b) => alphabetical(a.name ?? "", b.name ?? ""));
-            if (people.some(user => draftOf(user, body))) return drafts();
+            if (!shared && people.some(user => draftOf(user, body))) return drafts();
             const assignments = planned(body), hoursOf = user => assignedHours(assignments.filter(row => row.userId === user.id), body);
             const rows = people.map(user => [user, hoursOf(user)]).filter(([user, hours]) => own(user.id) || hours.length)
                 .map(([user, hours]) => capacity(user, hours, ctx));

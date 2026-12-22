@@ -2,7 +2,7 @@
 // Clockify checks a request in one order, whatever the operation: first its fields (the same answer for every role),
 // then the role of the caller, then the records that the request names, then the change. Each rule below follows that order.
 import { joinedKinds, listedAccounts, peopleColumns } from "./emulator-admission.mjs";
-import { administers, managesProject } from "./emulator-controls.mjs";
+import { administers, holdsRole, managesProject, sharesSchedule } from "./emulator-controls.mjs";
 import { EMPTY_BODY_REFUSALS } from "./emulator-write-refusals.mjs";
 import { workspaceMember, workspaceMembers } from "./emulator-people-rules.mjs";
 import { costRatesOff, find, instant, nameTaken, outside, plain, text, unseen } from "./emulator-values.mjs";
@@ -230,17 +230,22 @@ const assignmentForms = recordedForms({
     // ALL: webhook-log/records.json, step 11. TEAM: live-scheduling-publish.json row 47.
     viewType: [value => ["PROJECTS", "TEAM", "ALL"].includes(value), "PROJECTS, TEAM or ALL"],
 });
-/** The scheduling module: off, it refuses every role. Only the recorded sharing of schedules has a rule. */
-function scheduled(allowed) {
+/**
+ * The scheduling module: off, it refuses every role. While everyone sees all assignments, a member and a team manager read two lists more:
+ * `shared` names the recorded row of each. The other reads (`shared: true`) keep their answer, and no recording shows a project manager or a
+ * write of these roles (live-settings-all-assignments.json rows 16 to 27).
+ */
+function scheduled(allowed, shared) {
     return input => {
-        const { schedulingEnabled, schedulingSettings: shared } = input.settings;
+        const { schedulingEnabled, schedulingSettings } = input.settings;
         if (schedulingEnabled === false) return denied;
-        if (!administers(input.role) && (shared?.everyoneCanSeeAllAssignments === true ||
-            (shared?.whoCanCreateAssignments ?? "ADMINS") !== "ADMINS")) return unrecorded;
-        return allowed(input);
+        if (administers(input.role)) return allowed(input);
+        if ((schedulingSettings?.whoCanCreateAssignments ?? "ADMINS") !== "ADMINS") return unrecorded;
+        if (!sharesSchedule(input.role, input.settings)) return allowed(input);
+        return !shared || holdsRole(input.role, "project_manager") ? unrecorded : shared === true ? allowed(input) : undefined;
     };
 }
-const schedule = (source, rule) => ({ http: 200, source, ...rule, role: scheduled(rule.role ?? admins) });
+const schedule = (source, rule) => ({ http: 200, source, ...rule, role: scheduled(rule.role ?? admins, rule.shared) });
 const assignment = ({ params, seed }) => find(seed.assignments, params.assignmentId) ? undefined : denied;
 function assignmentTask({ params, body, seed }) {
     const task = find(seed.tasks, body.taskId), projectId = find(seed.assignments, params.assignmentId)?.projectId;
@@ -291,19 +296,19 @@ const rules = {
     "entityChangesExperimental.listCreated": changes("reads-role-admin-nulls.json#/rows/32"),
     "entityChangesExperimental.listUpdated": changes("reads-role-admin-nulls.json#/rows/33"),
     "entityChangesExperimental.listDeleted": changes("reads-role-admin-nulls.json#/rows/34"),
-    "scheduling.list": schedule("reads-role-admin-nulls.json#/rows/36", { role: projectManagers, fields: ({ query }) => first(queryPeriod(query),
+    "scheduling.list": schedule("reads-role-admin-nulls.json#/rows/36", { role: projectManagers, shared: "live-settings-all-assignments.json#/rows/16", fields: ({ query }) => first(queryPeriod(query),
         choice(query["sort-column"], "sort-column", ["PROJECT", "USER", "ID"], "query"), choice(query["sort-order"], "sort-order", ["ASCENDING", "DESCENDING"], "query")),
         state: ({ query }) => pageSize(query["page-size"], "query.page-size") }),
-    "scheduling.listOnProject": schedule("reads-role-admin-nulls.json#/rows/41", { role: projectManagers, fields: totalsPeriod,
+    "scheduling.listOnProject": schedule("reads-role-admin-nulls.json#/rows/41", { role: projectManagers, shared: true, fields: totalsPeriod,
         state: ({ query, params, seed }) => find(seed.projects, params.projectId) ? reversed(query) : noProject }),
-    "scheduling.listPerProject": schedule("reads-role-admin-nulls.json#/rows/46", { role: projectManagers, fields: input =>
+    "scheduling.listPerProject": schedule("reads-role-admin-nulls.json#/rows/46", { role: projectManagers, shared: true, fields: input =>
         first(totalsPeriod(input), published(input), input.body.pageSize > 200 ? invalid("Maximum page size is 200") : undefined),
         state: ({ body }) => body.pageSize < 1 ? unrecorded : reversed(body) }),
     "schedulingDeprecated.getProjectTotals": schedule("reads-role-admin-nulls.json#/rows/37", { role: projectManagers,
         fields: totalsPeriod, state: ({ query }) => first(pageSize(query["page-size"], "query.page-size"), reversed(query)) }),
-    "scheduling.getUserCapacity": schedule("reads-role-admin-nulls.json#/rows/38", { role: ownPerson, fields: totalsPeriod,
+    "scheduling.getUserCapacity": schedule("reads-role-admin-nulls.json#/rows/38", { role: ownPerson, shared: true, fields: totalsPeriod,
         state: input => first(member(input), pageSize(input.query["page-size"], "query.page-size"), reversed(input.query)) }),
-    "scheduling.getUsersCapacityFiltered": schedule("reads-role-admin-nulls.json#/rows/47", { role: everyone,
+    "scheduling.getUsersCapacityFiltered": schedule("reads-role-admin-nulls.json#/rows/47", { role: everyone, shared: "live-settings-all-assignments.json#/rows/19",
         fields: input => first(totalsPeriod(input), published(input), pageSize(input.body.pageSize, "body.pageSize")), state: ({ body }) => reversed(body) }),
     "scheduling.createRecurring": schedule("reads-effect-e2-admin.json#/rows/4", { http: 201, fields: input => first(
         required(input, "projectId", "Project id is required"), required(input, "userId", "User id is required"),
@@ -351,7 +356,9 @@ export function administrationDecision({ action, params }, { query = {}, body },
         const answer = step?.(input);
         if (answer !== undefined) return answer ?? undefined;
     }
-    return { http: rule.http, source: rule.source.replace(/^(?!spec)/, recordings) };
+    // With the setting on, the recorded refusal of these roles is not the answer: it was recorded with the setting off.
+    const shared = typeof rule.shared === "string" && sharesSchedule(ctx.role, ctx.settings);
+    return { http: rule.http, source: (shared ? rule.shared : rule.source).replace(/^(?!spec)/, recordings), shared };
 }
 
 const workspaceMembership = (user, workspaceId) => ({ userId: user.id, hourlyRate: null, costRate: null, targetId: workspaceId,
