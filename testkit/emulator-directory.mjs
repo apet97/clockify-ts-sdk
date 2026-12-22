@@ -6,6 +6,7 @@ import { changes } from "./emulator-changes.mjs";
 import { administers, holdsRole, managesProject, managesWork } from "./emulator-controls.mjs";
 import { workingTime, workweek } from "./emulator-member-profiles.mjs";
 import { firstPage } from "./emulator-money.mjs";
+import { workspaceMembers } from "./emulator-people-rules.mjs";
 import { find, instant, outside, refused, text, unaccepted } from "./emulator-values.mjs";
 import { personSettings } from "./entry-shapes.mjs";
 
@@ -25,13 +26,9 @@ export function personView({ id, email, name, profilePicture = "", activeWorkspa
         defaultWorkspace: defaultWorkspace ?? workspaceId, settings: { ...personSettings("UTC"), ...settings }, status, customFields };
 }
 
-/** The members that the workspace itself lists. A seed may state the row of a person here or with the person (workspaceMember). */
-export const workspaceMembers = ({ id: workspaceId, memberships: listed = [] }, { users }) => [...listed, ...users.filter(({ id }) => !listed.some(row => row.userId === id))
-    .flatMap(({ id, memberships = [] }) => memberships.filter(row => row.membershipType === "WORKSPACE" && row.targetId === workspaceId).map(row => ({ userId: id, ...row })))];
-
 /** The workspace in the list of the caller's workspaces: every role reads it without the rates of its members (live-roles.json, rows 4 to 7). */
 export const listedWorkspace = (workspace, state) => ({ ...workspace,
-    memberships: workspaceMembers(workspace, state).map(row => ({ ...row, hourlyRate: null, costRate: null })) });
+    memberships: workspaceMembers({ workspace, state }).map(row => ({ ...row, hourlyRate: null, costRate: null })) });
 
 /**
  * The roles of a person as a list shows them (live-roles.json, rows 8 to 15). An administrator's role names the workspace.
