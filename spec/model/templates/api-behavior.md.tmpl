@@ -283,8 +283,8 @@ An uncertain write sets both `receipt.replaySafe` and `receipt.retryable` to fal
 The CLI batch command retries only reads after a 429, and resends a write only after Clockify's own refusal, as above; a
 write that is still refused after its last resend is `rejected` and stops the batch. A write that is sent once is `rejected` at the
 first refusal, and with `--on-error continue` the other rows go on. A write answered with another 429 or another 4xx is `unknown`;
-the batch never resends it and stops. It sends the deletes of lines of one invoice one by one, and after one that was not applied it
-rejects the later ones for that invoice without a request.
+the batch never resends it and stops. It sends the deletes of lines of one invoice one by one. After one that was not applied or is
+`unknown`, it rejects the later ones for that invoice without a request.
 
 An empty 404 from `workspaces.addLimitedUsersWithInfo` is uncertain. On 2026-10-26, a production
 probe received that response after Clockify added the member. Check the workspace membership before taking action.

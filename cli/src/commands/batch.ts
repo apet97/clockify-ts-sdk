@@ -39,9 +39,9 @@ const DEFAULT_MAX_REQUESTS = policy.batch.rows;
 const IS_A_FILE = "The response is a file; use `clk115 operations call --output-file`.";
 const LINES_CHANGED = {
     outcome: "rejected" as Outcome,
-    error: "An earlier delete of a line of this invoice was not applied, so the line numbers may have changed.",
+    error: "An earlier delete of a line of this invoice was not applied or has an unknown outcome, so this line number can name another line.",
     code: "conflict",
-    recovery: "Read the invoice and send the rest again.",
+    recovery: "Read the invoice, then delete the line by the number that it has now.",
 };
 
 async function parseRows(text: string, workspaceId: () => string): Promise<Row[]> {
@@ -196,8 +196,8 @@ export const registerBatchCommand: Registrar = (program, services) => {
                 "wait they can change another record. A write answered with any other 429 has an unknown outcome, so it is\n" +
                 "never sent again and the batch stops.\n" +
                 "Use --on-error continue only for rows that do not depend on each other. Deletes of lines of one invoice\n" +
-                "do, because each delete renumbers the lines after it. So they are sent one by one, and after one that was\n" +
-                "not applied the later ones for that invoice are rejected without a request.\n" +
+                "do, because each delete renumbers the lines after it. So they are sent one by one. After one that was not\n" +
+                "applied or has an unknown outcome, the later ones for that invoice are rejected without a request.\n" +
                 "Interrupting the batch lets the requests in flight finish; interrupting it again gives them up. Every row\n" +
                 "is reported either way. Exit code 1 means that at least one row is not ok, 2 that nothing was sent, and\n" +
                 "128 plus the signal number that an interrupt cut the batch short.\n",
@@ -251,7 +251,7 @@ export const registerBatchCommand: Registrar = (program, services) => {
             const send = (row: Row) =>
                 stop.signal.aborted ? { ...described(row), outcome: "skipped" as Outcome } : attempt(sdk, client, row, control);
             // Each delete of an invoice line renumbers the lines after it. So the deletes of one invoice go one by one, and
-            // none is sent after one that was not applied.
+            // none is sent after one that was not applied or has an unknown outcome.
             const lineDeletes = new Map<unknown, Promise<{ outcome: Outcome }>>();
             const deleteLine = (row: Row) => {
                 const invoiceId = row.input.path?.invoiceId;

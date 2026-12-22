@@ -361,8 +361,8 @@ describe("a rate limit", () => {
         const notApplied = {
             outcome: "rejected",
             code: "conflict",
-            error: "An earlier delete of a line of this invoice was not applied, so the line numbers may have changed.",
-            recovery: "Read the invoice and send the rest again.",
+            error: "An earlier delete of a line of this invoice was not applied or has an unknown outcome, so this line number can name another line.",
+            recovery: "Read the invoice, then delete the line by the number that it has now.",
         };
         let lines: Record<string, string[]>;
 

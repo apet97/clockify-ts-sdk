@@ -846,7 +846,8 @@ Clockify's own rate-limit refusal, a 429 whose body `message` is
   record that they change (see [`currentRecord`](#operation-catalog)). Read that
   record in `beforeResend`, or send the write once with `rateLimitRetries: 0`.
 - A write refused on every send is `refused` with reason `rate-limited`. Nothing
-  was applied, so it is safe to send later.
+  was applied, so you can send it later. For a start, a stop or a line delete,
+  read the record again first.
 
 A 429 with any other body, a timeout and a 5xx are never resent: the write may
 have been applied. `runWrite` reports them as `possibly-committed`. Read the
