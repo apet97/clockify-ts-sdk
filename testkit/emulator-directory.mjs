@@ -1,6 +1,7 @@
 // Reads and small writes that need only local state: user directories, holidays in a period,
 // scheduling capacity, deprecated templates.
 // Admission and the behaviour model decide the status; these handlers compute the body.
+import { managesProjects } from "./emulator-administration.mjs";
 import { administers, holdsRole } from "./emulator-controls.mjs";
 import { find, instant, outside, text, unaccepted } from "./emulator-values.mjs";
 
@@ -111,20 +112,23 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
         case "entityChangesExperimental.listCreated":
         case "entityChangesExperimental.listUpdated":
         case "entityChangesExperimental.listDeleted": {
-            // Every recorded list of updated or deleted records is empty: over four years of the developer workspace, and right
-            // after an update and a delete (admin-domain-changes.json).
-            if (action !== "entityChangesExperimental.listCreated") return [];
             const types = [query.type].flat();
             const from = query.start === undefined ? -Infinity : Date.parse(query.start);
             const to = query.end === undefined ? Infinity : Date.parse(query.end);
-            if (Number.isNaN(from) || Number.isNaN(to)) return period(query, "query");
+            if (Number.isNaN(from)) return wants("query.start", "an instant");
+            if (Number.isNaN(to)) return wants("query.end", "an instant");
+            const size = Number(query.limit ?? 50), number = Number(query.page ?? 1);
+            if (!Number.isSafeInteger(size) || size < 1) return wants("query.limit", whole);
+            if (!Number.isSafeInteger(number) || number < 0) return wants("query.page", "a whole number from 0");
+            // Every recorded list of updated or deleted records is empty: over four years of the developer workspace, and right
+            // after an update and a delete (admin-domain-changes.json).
+            if (action !== "entityChangesExperimental.listCreated") return [];
             if (types.some(type => !changeTables[type]) && !(to < ctx.journal.since)) {
                 return outside("The twin follows new records of the types " + Object.keys(changeTables).join(", ") + " only. " +
                     "For another documented type it answers only a period that ends before the twin started.", "query.type");
             }
             const rows = types.flatMap(type => createdRecords(type, ctx)).filter(({ createdAt }) => createdAt >= from && createdAt <= to);
-            const size = Number(query.limit ?? 50), number = Number(query.page ?? 1);
-            if (rows.length && !(Number.isSafeInteger(number) && number >= 1)) return wants("query.page", whole);
+            if (rows.length && number < 1) return wants("query.page", whole);
             return rows.slice((number - 1) * size, number * size).map(({ row }) => row);
         }
         case "users.filterWorkspaceUsers": {
@@ -163,7 +167,7 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             if (!instant(query.start) || !instant(query.end)) return period(query, "query");
             const answer = capacity(user, state.assignments, query, workspaceId);
             // Without an assigned day in the period the recorded reply is null, not an empty list of days.
-            if (!answer.totalHoursPerDay.length) return null;
+            if (!answer.totalHoursPerDay.length) return page([]) && null;
             const rows = page(answer.totalHoursPerDay);
             if (rows && !rows.length) return outside("No recording shows a page of the days of one person past the last day.", "query.page");
             return rows && { ...answer, totalHoursPerDay: rows };
@@ -176,6 +180,14 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             if (statusFilter !== "ALL" || (filter && (filter.contains !== "CONTAINS" || !Array.isArray(filter.ids) || ![undefined, "ALL", "ACTIVE"].includes(filter.status)))) {
                 return outside("The twin filters this list only by user IDs, with userFilter.contains CONTAINS, userFilter.status ALL or ACTIVE and statusFilter ALL.",
                     statusFilter === "ALL" ? "body.userFilter" : "body.statusFilter");
+            }
+            // A project manager who manages a project reads the schedule of others, and gets no own row without an assigned day
+            // (capabilities-access-20261213044300889.json rows 71 and 74, with a roster that names no project). One who manages no
+            // project gets the own row, as a member does (reads-role-project-manager-nulls.json rows 34 and 44).
+            if (holdsRole(role, "project_manager") && managesProjects({ role, seed: state, userId }) !== false) {
+                return state.assignments.some(row => overlaps(row, body.start, body.end)) ?
+                    outside("The hours of all people are recorded for a manager of a project only when nobody is assigned in the period.", "role") :
+                    page([], false, body);
             }
             // Administrators see each person who has an assigned day. Another role sees the own row, also without such a day, and a
             // team manager the rows of the people it manages.

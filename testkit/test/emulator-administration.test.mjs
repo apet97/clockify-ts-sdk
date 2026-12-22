@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { administrationRules } from "../emulator-administration.mjs";
 import { matchRoute } from "../emulator-admission.mjs";
 import { createClockifyEmulator } from "../emulator.mjs";
 
@@ -62,6 +63,15 @@ function cites({ source, action }, status, at) {
     const row = evidence(file).rows[index];
     assert.equal(row.status, status, at + " cites " + source);
     assert.equal(matchRoute({ method: row.method, path: row.request.path })?.action, action, at + " cites " + source);
+}
+
+/** An answer must cite a row, in a recording or a cassette, where Clockify answered the same operation with the same status. */
+function showsStatus({ source, action }, status) {
+    assert.match(source ?? "", /^spec\/evidence\/.+#\/?rows\/\d+$/, action + " " + status);
+    const [file, index] = source.split(/#\/?rows\//);
+    const row = evidence(file).rows[index];
+    assert.equal(row.status, status, action + " cites " + source);
+    assert.equal(matchRoute({ method: row.method, path: (row.request?.path ?? row.path).replace("{workspaceId}", "0") })?.action, action, action + " cites " + source);
 }
 
 const quiet = { rateLimit: false };
@@ -168,6 +178,294 @@ test("only a manager of a project reads the schedule of others, and a person alw
         assert.deepEqual(await send(caller, `${base}users/${caller.userId}/totals${span}`), { status: 200, data: null }, role);
         const { data } = await send(caller, base + "user-filter/totals", "POST", period);
         assert.deepEqual(data.map(row => [row.userId, row.capacityPerDay, row.totalHoursPerDay]),
-            role === "admin" ? [] : [[caller.userId, null, []]], role);
+            ["admin", "project_manager"].includes(role) ? [] : [[caller.userId, null, []]], role);
     }
+    // A project manager who manages no project gets the own row (reads-role-project-manager-nulls.json rows 34 and 44).
+    const manager = e.asRole("project_manager");
+    e.state.users.find(user => user.id === manager.userId).roles[0].entities = [];
+    const idle = e.asUser(manager.userId, { settings: e.settings });
+    assert.equal((await send(idle, base + "all" + span)).status, 403);
+    assert.deepEqual((await send(idle, base + "user-filter/totals", "POST", period)).data.map(row => [row.userId, row.capacityPerDay, row.totalHoursPerDay]),
+        [[idle.userId, null, []]]);
+});
+
+test("the Team page for administrators only refuses the user lists to a member, and to nobody else", async () => {
+    // Recorded: capabilities-sweep-member-team-off-20261214043658590.json, rows 39, 40, 52, 53, 66 and 67.
+    const e = createClockifyEmulator(quiet);
+    e.configure({ settings: { adminOnlyPages: ["TEAM"] } });
+    for (const [role, status] of [["admin", 200], ["team_manager", 200], ["project_manager", 200], ["member", 403]]) {
+        const caller = e.asRole(role);
+        for (const [path, method, body] of [["/users?page-size=5&include-roles=true"], ["/users/info", "POST", { page: 1, pageSize: 5 }]]) {
+            const reply = await send(caller, root(e) + path, method, body);
+            assert.equal(reply.status, status, role + " " + path);
+            if (status !== 403) continue;
+            assert.deepEqual(reply.data, { code: 501, message: "Access Denied" });
+            showsStatus(e.requests.at(-1), status);
+        }
+    }
+});
+
+test("a body that is no object gets the twin's own 501, and never an error", async () => {
+    const e = createClockifyEmulator(quiet);
+    for (const [path, method] of [["/users/info", "POST"], ["/scheduling/assignments/user-filter/totals", "POST"],
+        ["/scheduling/assignments/projects/totals", "POST"], ["/scheduling/assignments/recurring", "POST"], ["/webhooks", "POST"],
+        [`/users/${e.fixtures.otherUserId}/roles`, "POST"], ["/scheduling/assignments/publish", "PUT"]]) {
+        for (const body of [null, [], 5, "x"]) assert.equal((await send(e, root(e) + path, method, body)).status, 501, path + " " + JSON.stringify(body));
+    }
+});
+
+test("a webhook with a trigger source that the workspace does not hold is never stored", async () => {
+    const e = createClockifyEmulator(quiet), unknown = "f".repeat(24);
+    for (const webhookEvent of ["NEW_TAG", "NEW_TASK"]) {
+        for (const triggerSourceType of ["USER_ID", "TAG_ID", "TASK_ID", "WORKSPACE_ID", "ASSIGNMENT_ID", "EXPENSE_ID"]) {
+            const { status, data } = await send(e, root(e) + "/webhooks", "POST",
+                { name: "zz-source", url: "https://example.invalid/zz", webhookEvent, triggerSourceType, triggerSource: [unknown] });
+            assert.deepEqual([status, data.parameter], [501, "body.triggerSource"], webhookEvent + " " + triggerSourceType);
+        }
+    }
+    assert.deepEqual(e.state.webhooks, []);
+});
+
+test("a webhook without its URL, event, source type or source is refused as recorded", async () => {
+    const e = createClockifyEmulator(quiet), { id } = e.fixtures.projects.public;
+    const own = value => JSON.parse(JSON.stringify(value).replace(recordedId, id));
+    const rows = recording("omissions-webhook-admin"), fixture = rows.find(row => row.case === "fixture.webhook");
+    const { data: hook } = await send(e, root(e) + "/webhooks", "POST", own(fixture.request.body));
+    for (const field of ["url", "webhookEvent", "triggerSourceType", "triggerSource"]) {
+        const { request, response, status } = rows.find(row => row.case === "omit." + field);
+        assert.equal(status, 400);
+        assert.deepEqual(await send(e, `${root(e)}/webhooks/${hook.id}`, "PUT", own(request.body)),
+            { status, data: { code: response.code, message: response.message } }, field);
+    }
+});
+
+const span = { start: "2099-06-15T00:00:00Z", end: "2099-06-17T00:00:00Z" };
+const schedule = e => root(e) + "/scheduling/assignments/";
+async function assigned(e, body = {}) {
+    const { status, data } = await send(e, schedule(e) + "recurring", "POST",
+        { userId: e.userId, projectId: e.fixtures.projects.public.id, hoursPerDay: 1, ...span, ...body });
+    assert.equal(status, 201);
+    return data;
+}
+
+test("an update without billable takes the flag of the project", async () => {
+    // Recorded: a project that is not billable (capabilities-sweep-default-billability-off-domains-20261214090806242.json rows 636 to 641)
+    // and a billable project with an assignment that is not (omissions-scheduling-owner.json rows 0, 21, 22 and 23).
+    const [, , , , , , patched] = evidence("spec/evidence/cassettes/elevation/capabilities-sweep-default-billability-off-domains-20261214090806242.json").rows.slice(635);
+    assert.equal(patched.response[0].billable, false);
+    assert.equal(recording("omissions-scheduling-owner")[23].response.billable, true);
+    for (const [project, stored] of [[false, undefined], [true, false]]) {
+        const e = createClockifyEmulator(quiet);
+        e.state.projects.find(row => row.id === e.fixtures.projects.public.id).billable = project;
+        const [row] = await assigned(e, { ...(stored !== undefined && { billable: stored }) });
+        assert.equal(row.billable, false);
+        const { status, data } = await send(e, schedule(e) + "recurring/" + row.id, "PATCH", { ...patched.request.body });
+        assert.deepEqual([status, data[0].billable], [200, project]);
+    }
+});
+
+test("an assignment write with a value that no recording shows changes nothing", async () => {
+    const e = createClockifyEmulator(quiet), unknown = "f".repeat(24);
+    const { id } = e.fixtures.projects.public;
+    const rows = await assigned(e, { recurringAssignment: { repeat: true, weeks: 3 } });
+    const before = structuredClone(e.state.assignments);
+    const create = { userId: e.userId, projectId: id, hoursPerDay: 1, ...span }, update = { hoursPerDay: 2, ...span };
+    const values = [{ hoursPerDay: 0.005 }, { note: 5 }, { billable: "x" }, { startTime: "99:99" }, { includeNonWorkingDays: "yes" }];
+    const one = "recurring/" + rows[0].id, series = "series/", copy = rows[0].id + "/copy", period = { start: "2099-06-01T00:00:00Z", end: "2099-06-30T00:00:00Z" };
+    const cases = [
+        ...values.map(value => ["recurring", "POST", { ...create, ...value }, value]),
+        ...values.map(value => [one, "PATCH", { ...update, ...value }, value]),
+        [one, "PATCH", { ...update, seriesUpdateOption: "BOGUS" }, { seriesUpdateOption: 0 }],
+        [one, "PATCH", { ...update, seriesUpdateOption: "all" }, { seriesUpdateOption: 0 }],
+        [one, "PATCH", { ...update, taskId: unknown }, { taskId: 0 }],
+        [one, "PATCH", { ...update, start: "2099-06-18T00:00:00Z" }, { start: 0 }],
+        [copy, "POST", { userId: e.userId, seriesUpdateOption: "BOGUS" }, { seriesUpdateOption: 0 }],
+        ["publish", "PUT", { start: period.end, end: period.start }, { start: 0 }],
+        ["publish", "PUT", { ...period, viewType: "BOGUS" }, { viewType: 0 }],
+        // The answers to these keys were not kept (omissions-series-owner.json rows 4 to 12), so their effect is unknown.
+        [series + rows[0].id, "PUT", { repeat: true, weeks: 3, start: span.start }, { start: 0 }],
+        [series + rows[0].id, "PUT", { repeat: true, weeks: 3, end: span.end }, { end: 0 }],
+    ];
+    for (const [path, method, body, field] of cases) {
+        const { status, data } = await send(e, schedule(e) + path, method, body);
+        assert.deepEqual([status, data.parameter], [501, "body." + Object.keys(field)[0]], method + " " + path + " " + JSON.stringify(body));
+    }
+    assert.equal((await send(e, schedule(e) + one + "?seriesUpdateOption=BOGUS", "DELETE")).status, 501);
+    // A series is recorded as changed from its first row, and THIS_AND_FOLLOWING from its second.
+    for (const body of [{ repeat: true, weeks: 1 }, { repeat: true, weeks: 2 }, {}]) {
+        assert.equal((await send(e, schedule(e) + series + rows[1].id, "PUT", body)).status, 501);
+    }
+    assert.equal((await send(e, schedule(e) + "recurring/" + rows[2].id, "PATCH", { ...rows[2].period, hoursPerDay: 2,
+        seriesUpdateOption: "THIS_AND_FOLLOWING" })).status, 501);
+    assert.deepEqual(e.state.assignments, before);
+    const roles = `${root(e)}/users/${e.fixtures.otherUserId}/roles`;
+    assert.equal((await send(e, roles, "POST", { role: "PROJECT_MANAGER", entityId: id, sourceType: "BOGUS" })).data.parameter, "body.sourceType");
+});
+
+test("a shorter series drops its last rows", async () => {
+    // Recorded for a series of two (admin-domain-scheduling.json rows 33 and 34).
+    const e = createClockifyEmulator(quiet);
+    const [first] = await assigned(e, { recurringAssignment: { repeat: true, weeks: 2 } });
+    const { data } = await send(e, schedule(e) + "series/" + first.id, "PUT", { repeat: true, weeks: 1 });
+    assert.deepEqual(data.map(row => [row.id, row.recurring.weeks]), [[first.id, 1]]);
+    assert.deepEqual(e.state.assignments.map(row => row.id), [first.id]);
+});
+
+test("a list refuses a page, a size or a bound that no recording shows, also when it is empty", async () => {
+    const e = createClockifyEmulator(quiet), period = "start=2099-06-01T00:00:00Z&end=2099-06-30T00:00:00Z";
+    for (const kind of ["created", "updated", "deleted"]) {
+        for (const query of ["start=garbage", "end=x", "limit=abc", "page=-5", "page=x"]) {
+            const { status, data } = await send(e, `${root(e)}/entities/${kind}?type=TAGS&${query}`);
+            assert.deepEqual([status, data.parameter], [501, "query." + query.split("=")[0]], kind + " " + query);
+        }
+        // Page 0 is recorded (admin-domain-reads.json row 32, reads-worker-r1-admin.json row 140).
+        assert.deepEqual(await send(e, `${root(e)}/entities/${kind}?type=TAGS&page=0`), { status: 200, data: [] });
+    }
+    for (const path of [`all?${period}`, `projects/totals?${period}`, `users/${e.userId}/totals?${period}`]) {
+        for (const query of ["page=abc", "page-size=abc"]) assert.equal((await send(e, schedule(e) + path + "&" + query)).status, 501, path + query);
+    }
+    assert.equal((await send(e, schedule(e) + "projects/totals", "POST", { ...span, pageSize: "abc" })).status, 501);
+});
+
+test("a role grant follows the group source and the members of a private project", async () => {
+    const e = createClockifyEmulator(quiet), { otherUserId: userId, group } = e.fixtures;
+    const path = `${root(e)}/users/${userId}/roles`;
+    // Recorded: reads-effect-e1-admin.json row 38.
+    const body = { role: "TEAM_MANAGER", entityId: group.id, sourceType: "USER_GROUP" };
+    const source = { type: "USER_GROUP", id: group.id };
+    assert.deepEqual(await send(e, path, "POST", body), { status: 201,
+        data: [{ workspaceId: e.workspaceId, userId, role: { name: "TEAM_MANAGER", id: group.id, source } }] });
+    // Recorded: repeats-fixes2.json rows 1 and 3.
+    const hidden = e.state.projects.find(row => row.public === false);
+    hidden.memberships = hidden.memberships.filter(row => row.userId !== userId);
+    const { response } = recording("repeats-fixes2")[1];
+    assert.deepEqual(await send(e, path, "POST", { role: "PROJECT_MANAGER", entityId: hidden.id }),
+        { status: 403, data: { code: response.code, message: response.message.replace(/[0-9a-f]{24}/, hidden.id) } });
+});
+
+test("a changed status is in the user lists and in the members of the workspace", async () => {
+    const e = createClockifyEmulator(quiet), { otherUserId: id } = e.fixtures;
+    const members = async body => (await send(e, root(e) + "/users/info", "POST", body)).data.map(user => user.id);
+    // The rate puts the person into the members of the workspace.
+    await send(e, `${root(e)}/users/${id}/hourly-rate`, "PUT", { amount: 700 });
+    const { data } = await send(e, `${root(e)}/users/${id}`, "PUT", { status: "INACTIVE" });
+    assert.deepEqual(data.memberships.filter(row => row.userId === id).map(row => row.membershipStatus), ["INACTIVE"]);
+    assert.deepEqual(await members({ status: "ACTIVE" }), [e.userId]);
+    // Without a status the list holds everyone.
+    assert.deepEqual((await members({})).sort(), [e.userId, id].sort());
+});
+
+test("the user lists filter, page and show the roles as asked", async () => {
+    const e = createClockifyEmulator(quiet), { otherUserId: id } = e.fixtures;
+    const info = async body => (await send(e, root(e) + "/users/info", "POST", body)).data;
+    assert.deepEqual((await info({ name: "other" })).map(user => user.id), [id]);
+    assert.equal("roles" in (await info({ name: "other" }))[0], false);
+    assert.deepEqual((await info({ name: "other", includeRoles: true }))[0].roles, []);
+    // Page 0 and a page below it are the first page (admin-domain-reads.json rows 4, 5 and 9).
+    const firstPage = (await send(e, root(e) + "/users?page-size=1&page=1")).data.map(user => user.id);
+    assert.equal(firstPage.length, 1);
+    for (const page of [0, -1]) assert.deepEqual((await send(e, `${root(e)}/users?page-size=1&page=${page}`)).data.map(user => user.id), firstPage);
+    assert.equal((await info({ page: 0, pageSize: 1 })).length, 1);
+});
+
+test("a team manager is listed for the people it manages, and reads their hours", async () => {
+    const e = createClockifyEmulator(quiet), manager = e.asRole("team_manager"), { otherUserId: id } = e.fixtures;
+    const binding = e.state.users.find(user => user.id === manager.userId).roles[0];
+    const managers = async of => (await send(e, `${root(e)}/users/${of}/managers`)).data.map(user => user.id);
+    binding.entities = [{ id, name: "Other User", source: null }];
+    assert.deepEqual([await managers(id), await managers(e.userId)], [[manager.userId], []]);
+    const caller = e.asUser(manager.userId, { settings: e.settings });
+    await assigned(e, { userId: id });
+    await assigned(e);
+    const hours = async (body, by = caller) => (await send(by, schedule(e) + "user-filter/totals", "POST", { ...span, ...body })).data.map(row => row.userId).sort();
+    // Recorded: a team manager gets the own row and one more (reads-role-team-manager-nulls.json row 44).
+    assert.deepEqual(await hours({}), [id, manager.userId].sort());
+    const only = ids => ({ userFilter: { contains: "CONTAINS", ids, status: "ALL" }, statusFilter: "ALL" });
+    // A filter for one person gives an administrator that person, and gives nothing to a team manager that does not manage
+    // the person (effects-r13-effect.json rows 53 and 56).
+    assert.deepEqual(await hours(only([id]), e), [id]);
+    assert.deepEqual(await hours(only([e.userId])), []);
+});
+
+test("the project totals search the name of a project", async () => {
+    // Recorded: effects-r13-effect.json row 52.
+    const e = createClockifyEmulator(quiet), { name } = e.fixtures.projects.public;
+    await assigned(e);
+    await assigned(e, { projectId: e.state.projects.find(row => row.public === false).id });
+    const totals = async body => (await send(e, schedule(e) + "projects/totals", "POST", { ...span, ...body })).data.map(row => row.projectName);
+    assert.equal((await totals({})).length, 2);
+    assert.deepEqual(await totals({ search: name, statusFilter: "ALL", page: 1, pageSize: 50 }), [name]);
+});
+
+test("the list of created records has a range, pages, and the ID of a client as _id", async () => {
+    const e = createClockifyEmulator({ ...quiet, now: "2026-12-22T00:00:00Z" });
+    const created = async query => (await send(e, `${root(e)}/entities/created?${query}`)).data;
+    for (const name of ["zz-a", "zz-b"]) {
+        await send(e, root(e) + "/clients", "POST", { name });
+        await e.advance(60_000);
+    }
+    const rows = await created("type=CLIENTS");
+    // Recorded: admin-domain-reads.json row 34.
+    const [client] = recording("admin-domain-reads")[34].response;
+    assert.deepEqual(["_id" in client, "id" in client], [true, false]);
+    for (const row of rows) assert.deepEqual(["_id" in row, "id" in row], [true, false]);
+    assert.deepEqual(rows.map(row => row.name).sort(), ["zz-a", "zz-b"]);
+    assert.deepEqual((await created("type=CLIENTS&start=2026-12-22T00:00:30Z&end=2026-12-22T00:05:00Z")).map(row => row.name), ["zz-b"]);
+    const pages = [await created("type=CLIENTS&limit=1&page=1"), await created("type=CLIENTS&limit=1&page=2")];
+    assert.deepEqual(pages.map(page => page.length), [1, 1]);
+    assert.notEqual(pages[0][0].name, pages[1][0].name);
+    assert.deepEqual(await created("type=CLIENTS&limit=50&page=1000"), []);
+});
+
+test("publish changes the assignments of its period only", async () => {
+    const e = createClockifyEmulator(quiet);
+    const [inside] = await assigned(e), [outside] = await assigned(e, { start: "2099-08-01T00:00:00Z", end: "2099-08-02T00:00:00Z" });
+    // Recorded: clears-r13-effect.json row 25.
+    assert.equal((await send(e, schedule(e) + "publish", "PUT", { ...span, notifyUsers: false, viewType: "PROJECTS" })).status, 200);
+    assert.deepEqual([inside, outside].map(({ id }) => e.state.assignments.find(row => row.id === id).published), [true, false]);
+});
+
+test("the pages of webhook logs and statuses hold more than 200 rows", async () => {
+    // Recorded: reads-role-admin-paging.json rows 75, 78, 83 and 86.
+    const e = createClockifyEmulator(quiet);
+    const { data: { id } } = await send(e, root(e) + "/webhooks", "POST",
+        { name: "zz-pages", url: "https://example.invalid/zz", webhookEvent: "NEW_TAG", triggerSourceType: "WORKSPACE_ID", triggerSource: [] });
+    for (const size of [201, 5000]) {
+        assert.equal((await send(e, `${root(e)}/webhooks/${id}/logs?size=${size}`, "POST", {})).status, 200);
+        assert.equal((await send(e, `${root(e)}/webhooks/${id}/statuses?size=${size}`)).status, 200);
+    }
+});
+
+test("an operation whose reply was never recorded says so", async () => {
+    const e = createClockifyEmulator(quiet);
+    for (const [path, method, words] of [["/workspaces", "GET", /role matrix/], ["/file/image", "POST", /without the reply/]]) {
+        const { status, data } = await send(e, path, method);
+        assert.equal(status, 501);
+        assert.match(data.reason, words);
+    }
+});
+
+test("every refusal of an administration rule names a recording row that shows it", async () => {
+    // Each operation as each role: with an unknown record in the path, with an empty body, and with the scheduling module off.
+    const { operations } = evidence("spec/surface/operation-parity.json"), unknown = "f".repeat(24);
+    const query = "?type=TAGS&start=2099-06-01T00:00:00Z&end=2099-06-30T00:00:00Z", seen = new Set();
+    for (const schedulingEnabled of [true, false]) {
+        const e = createClockifyEmulator(quiet);
+        e.configure({ settings: { schedulingEnabled, adminOnlyPages: ["TEAM"] } });
+        for (const role of ["owner", "admin", "team_manager", "project_manager", "member"]) {
+            const caller = role === "owner" ? e : e.asRole(role);
+            for (const { sdk, method, path } of operations.filter(row => administrationRules.includes(row.sdk.slice(7)))) {
+                const target = path.replace("{workspaceId}", e.workspaceId).replace(/\{\w+\}/g, unknown) +
+                    (method === "GET" && !sdk.startsWith("client.users.") ? query : "");
+                for (const body of method === "GET" ? [undefined] : [{}, span]) {
+                    const { status, data } = await send(caller, target, method, body);
+                    assert.doesNotMatch(data?.reason ?? "", /no recording shows that refusal/, `${role} ${sdk} ${JSON.stringify(body)}`);
+                    if (status < 400 || status === 501) continue;
+                    showsStatus(e.requests.at(-1), status);
+                    seen.add(sdk.slice(7));
+                }
+            }
+        }
+    }
+    assert.deepEqual(administrationRules.filter(action => !seen.has(action)), []);
 });

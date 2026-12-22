@@ -3,7 +3,7 @@
 // then the role of the caller, then the records that the request names, then the change. Each rule below follows that order.
 import { administers, holdsRole } from "./emulator-controls.mjs";
 import { EMPTY_BODY_REFUSALS } from "./emulator-write-refusals.mjs";
-import { find, instant, outside, plain, text } from "./emulator-values.mjs";
+import { find, instant, outside, plain, text, unseen } from "./emulator-values.mjs";
 
 const recordings = "spec/evidence/recordings/";
 const refusal = (status, message, code = 501) => ({ status, code, message });
@@ -11,8 +11,6 @@ const invalid = message => refusal(400, message);
 const denied = refusal(403, "Access Denied");
 /** The rule stops here: no recording shows this case, so the caller keeps its own answer or refusal. */
 const unrecorded = null;
-/** A refusal whose recording is an elevation cassette. The table of measured refusals does not read these. */
-const citing = (answer, row) => ({ ...answer, source: "spec/evidence/cassettes/elevation/" + row });
 /** For a refusal that is recorded with its status and body code, and without its text. */
 const textUnknown = "unknown: Clockify's refusal text is not recorded.";
 const measuredRoles = new Set(["owner", "admin", "team_manager", "project_manager", "member"]);
@@ -37,7 +35,7 @@ const memberState = value => text(value) && !memberStates.includes(value) ?
 const roleBinding = (user, role) => user.roles?.find(row => row?.role === role);
 
 /** Whether the caller manages a project. Undefined when the roster does not say which projects it manages. */
-function managesProjects({ role, seed, userId }) {
+export function managesProjects({ role, seed, userId }) {
     if (!holdsRole(role, "project_manager")) return false;
     const entities = roleBinding(find(seed.users, userId) ?? {}, "PROJECT_MANAGER")?.entities;
     return Array.isArray(entities) ? entities.length > 0 : undefined;
@@ -45,9 +43,8 @@ function managesProjects({ role, seed, userId }) {
 
 const admins = ({ role }) => administers(role) ? undefined : denied;
 const everyone = () => undefined;
-/** A plain member with the Team page hidden (workspace setting adminOnlyPages). */
-const teamPage = row => ({ role, settings }) => role === "member" && settings.adminOnlyPages?.includes("TEAM") ?
-    citing(denied, "capabilities-sweep-member-team-off-20261214043658590.json#rows/" + row) : undefined;
+/** Everyone reads the people of the workspace, except a member while the Team page is for administrators only. */
+const teamPage = ({ role, settings }) => role === "member" && settings.adminOnlyPages?.includes("TEAM") ? denied : undefined;
 /** A read of the caller's own person, or any person for an administrator and a manager of a project. */
 const ownPerson = input => input.params.userId === input.userId || administers(input.role) ? undefined : projectManagers(input);
 /** Administrators, and a project manager while the roster gives it a project. */
@@ -66,26 +63,29 @@ const missingParameter = (name, type) => refusal(400, `Required request paramete
 const first = (...answers) => answers.find(answer => answer !== undefined);
 
 /** A page size that Clockify refuses. A size above the measured largest one is refused by the paging facts, for the same roles. */
-function pageSize(value, { number = false } = {}) {
-    if (value === undefined || (number && value === null)) return undefined;
-    if (!Number.isSafeInteger(Number(value)) || value === "") return unrecorded;
+function pageSize(value, at) {
+    if (value === undefined || (at === "body.pageSize" && value === null)) return undefined;
+    if (!Number.isSafeInteger(Number(value)) || value === "") return unseen("The page size is recorded only as a whole number.", at);
     return Number(value) > 0 ? undefined : positive;
 }
 
-function period({ start, end }, missing) {
+function period({ start, end }, at, missing) {
     if (start == null) return missing("start");
     if (end == null) return missing("end");
-    if (!instant(start) || !instant(end)) return unrecorded;
-    return undefined;
+    const wrong = !instant(start) ? "start" : !instant(end) ? "end" : undefined;
+    return wrong && unseen("The " + wrong + " of this request is recorded only as an instant.", at + "." + wrong);
 }
 const reversed = ({ start, end }) => Date.parse(start) > Date.parse(end) ?
     invalid(`Start datetime ${start} is greater than end datetime ${end}.`) : undefined;
-const queryPeriod = query => period(query, name => missingParameter(name, "String"));
-const bodyPeriod = body => period(body ?? {}, name => invalid(dateRefusal(name)));
+const queryPeriod = query => period(query, "query", name => missingParameter(name, "String"));
+const bodyPeriod = body => period(body ?? {}, "body", name => invalid(dateRefusal(name)));
 
 function roleRequest({ body, params, seed }, change) {
     const user = find(seed.users, params.userId);
     if (!user) return noUser;
+    if (body.sourceType !== undefined && body.sourceType !== "USER_GROUP") {
+        return unseen("The sourceType of a role is recorded only as absent or as USER_GROUP.", "body.sourceType");
+    }
     // No recording gives or takes the administrator role: that would change what a person may do in the whole workspace.
     if (body.role === "WORKSPACE_ADMIN") return unrecorded;
     const held = roleBinding(user, body.role)?.entities?.some(row => row?.id === body.entityId);
@@ -139,7 +139,8 @@ function triggerSource({ body: { triggerSource: ids, triggerSourceType: type }, 
     if (!entity) return unrecorded;
     const absent = (ids ?? []).find(id => type === "WORKSPACE_ID" ? id !== workspaceId : !find(seed[watched[type]], id));
     if (absent === undefined) return undefined;
-    return type === "PROJECT_ID" ? invalid(`Project with ID ${absent} doesn't belong to Workspace with ID ${workspaceId}`) : unrecorded;
+    return type === "PROJECT_ID" ? invalid(`Project with ID ${absent} doesn't belong to Workspace with ID ${workspaceId}`) :
+        unseen(`No recording shows a webhook with the triggerSourceType ${type} and an ID that the workspace does not hold.`, "body.triggerSource");
 }
 /** A webhook of the seed, in a request with inputs that the twin reads (emulator-webhooks.mjs, modeledWebhookInput). */
 const webhook = ({ params, seed, entity }) => !find(seed.webhooks, params.webhookId) ? noWebhook : entity ? undefined : unrecorded;
@@ -148,7 +149,7 @@ const changeTypes = ["APPROVAL_REQUESTS", "BALANCE", "CLIENTS", "CUSTOM_FIELDS",
     "SCHEDULED_ASSIGNMENT", "TAGS", "TASKS", "TIME_ENTRY", "TIME_ENTRY_CUSTOM_FIELD_VALUE", "TIME_ENTRY_RATE", "TIME_OFF_REQUEST",
     "USER", "USER_GROUPS"];
 const changes = source => ({ http: 200, source, state: ({ query }) => query.type === undefined ? missingParameter("type", "List") :
-    [query.type].flat().some(type => !changeTypes.includes(type)) ? invalid(fromSet("type", changeTypes)) : pageSize(query.limit) });
+    [query.type].flat().some(type => !changeTypes.includes(type)) ? invalid(fromSet("type", changeTypes)) : pageSize(query.limit, "query.limit") });
 
 // Clockify's refusal of a new assignment without a start puts this sentence where the name of the field belongs.
 const emptyStart = "You entered date in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |";
@@ -156,6 +157,30 @@ const wrongHours = refusal(400, "Hours per day must contain a value between 0.01
 const hoursPerDay = ({ body }) => typeof body.hoursPerDay !== "number" || body.hoursPerDay === 0 ? unrecorded :
     body.hoursPerDay < 0 ? invalid("Assignment hours per day should be greater than zero.") : body.hoursPerDay > 24 ? wrongHours : undefined;
 const required = ({ body }, field, message) => body?.[field] == null ? invalid(message) : undefined;
+
+const seriesOptions = ["THIS_ONE", "THIS_AND_FOLLOWING", "ALL"];
+/** Which rows of a series a request changes. Without the option, Clockify changes the one row. */
+const seriesOption = (value, at) => value === undefined || seriesOptions.includes(value) ? undefined :
+    unseen("The seriesUpdateOption is recorded only as absent or as one of " + seriesOptions.join(", ") + ".", at + ".seriesUpdateOption");
+const flag = value => typeof value === "boolean";
+/** The forms in which the recordings show the optional fields of an assignment write and of a publish. */
+const forms = {
+    note: [value => typeof value === "string", "text"],
+    startTime: [value => typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value), "a time HH:mm"],
+    billable: [flag, "true or false"],
+    includeNonWorkingDays: [flag, "true or false"],
+    notifyUsers: [flag, "true or false"],
+    // ALL: webhook-log/records.json, step 11.
+    viewType: [value => ["PROJECTS", "ALL"].includes(value), "PROJECTS or ALL"],
+};
+function recordedForms({ body }) {
+    const wrong = Object.keys(forms).find(field => body[field] !== undefined && !forms[field][0](body[field]));
+    return wrong && unseen("The " + wrong + " of this request is recorded only as absent or as " + forms[wrong][1] + ".", "body." + wrong);
+}
+const leastHours = ({ body }) => body.hoursPerDay > 0 && body.hoursPerDay < 0.01 ?
+    unseen("No recording shows hoursPerDay between 0 and 0.01.", "body.hoursPerDay") : undefined;
+const forward = ({ body }) => Date.parse(body.start) > Date.parse(body.end) ?
+    unseen("No recording of this request has a start after its end.", "body.start") : undefined;
 
 /** The scheduling module: off, it refuses every role. Only the recorded sharing of schedules has a rule. */
 function scheduled(allowed) {
@@ -169,15 +194,21 @@ function scheduled(allowed) {
 }
 const schedule = (source, rule) => ({ http: 200, source, ...rule, role: scheduled(rule.role ?? admins) });
 const assignment = ({ params, seed }) => find(seed.assignments, params.assignmentId) ? undefined : denied;
+function assignmentTask({ params, body, seed }) {
+    const task = find(seed.tasks, body.taskId), projectId = find(seed.assignments, params.assignmentId)?.projectId;
+    // A seeded assignment can lack its project.
+    return body.taskId == null || (task && (projectId === undefined || task.projectId === projectId)) ? undefined :
+        unseen("No recording updates an assignment to a task that its project does not hold.", "body.taskId");
+}
 
 const rules = {
-    "users.list": { http: 200, source: "reads-role-member-nulls.json#/rows/5", role: teamPage(66), fields: ({ query, entity }) => first(
+    "users.list": { http: 200, source: "reads-role-member-nulls.json#/rows/5", role: teamPage, fields: ({ query, entity }) => first(
         text(query["page-size"]) && !/^-?\d+$/.test(query["page-size"]) ? refusal(400, "Method parameter 'page-size': Failed to convert value of " +
             `type 'java.lang.String' to required type 'java.lang.Integer'; For input string: "${query["page-size"]}"`, 3000) : undefined,
-        pageSize(query["page-size"]), memberState(query.status), entity ? undefined : unrecorded) },
-    "users.filterWorkspaceUsers": { http: 200, source: "reads-role-admin-nulls.json#/rows/44", role: teamPage(67),
-        fields: ({ body = {} }) => first(pageSize(body?.pageSize, { number: true }), memberState(body?.status)) },
-    "users.findUserTeamManagers": { http: 200, source: "reads-role-admin-nulls.json#/rows/35", state: ({ query }) => pageSize(query["page-size"]) },
+        pageSize(query["page-size"], "query.page-size"), memberState(query.status), entity ? undefined : unrecorded) },
+    "users.filterWorkspaceUsers": { http: 200, source: "reads-role-admin-nulls.json#/rows/44", role: teamPage,
+        fields: ({ body = {} }) => first(pageSize(body.pageSize, "body.pageSize"), memberState(body.status)) },
+    "users.findUserTeamManagers": { http: 200, source: "reads-role-admin-nulls.json#/rows/35", state: ({ query }) => pageSize(query["page-size"], "query.page-size") },
     "users.giveRole": { http: 201, source: "repeats-fixes3.json#/rows/2", fields: roleFields, state: input => roleRequest(input, "give") },
     "users.removeRole": { http: 204, source: "reads-r13-admin.json#/rows/32", fields: roleFields, state: input => roleRequest(input, "remove") },
     "workspaces.addUser": { fields: ({ body }) => plain(body) && !Object.keys(body).length ? invalid("must not be blank") : unrecorded },
@@ -200,54 +231,64 @@ const rules = {
     "webhooks.update": { http: 200, source: "reads-writes-admin.json#/rows/26", fields: webhookFields, state: input => first(webhook(input), triggerSource(input)) },
     "webhooks.delete": { http: 200, source: "lag-people-admin.json#/rows/330", state: webhook },
     "webhooks.updateToken": { http: 200, source: "reads-writes-admin.json#/rows/27", state: webhook },
-    "webhooks.searchLogs": { http: 200, source: "webhook-redelivery.json#/rows/3", state: input => first(pageSize(input.query.size),
+    "webhooks.searchLogs": { http: 200, source: "webhook-redelivery.json#/rows/3", state: input => first(pageSize(input.query.size, "query.size"),
         text(input.body?.status) && !logStates.has(input.body.status) ? invalid(fromSet("status", logStates).replace("can't be null", "can be null")) : undefined,
         webhook(input)) },
-    "webhooks.getWebhookEventStatusesWithLatestLog": { http: 200, source: "reads-role-owner-nulls.json#/rows/43", state: input => first(pageSize(input.query.size), webhook(input)) },
+    "webhooks.getWebhookEventStatusesWithLatestLog": { http: 200, source: "reads-role-owner-nulls.json#/rows/43", state: input => first(pageSize(input.query.size, "query.size"), webhook(input)) },
     "entityChangesExperimental.listCreated": changes("reads-role-admin-nulls.json#/rows/32"),
     "entityChangesExperimental.listUpdated": changes("reads-role-admin-nulls.json#/rows/33"),
     "entityChangesExperimental.listDeleted": changes("reads-role-admin-nulls.json#/rows/34"),
     "scheduling.list": schedule("reads-role-admin-nulls.json#/rows/36", { role: projectManagers, fields: ({ query }) => queryPeriod(query),
-        state: ({ query }) => pageSize(query["page-size"]) }),
+        state: ({ query }) => pageSize(query["page-size"], "query.page-size") }),
     "scheduling.listOnProject": schedule("reads-role-admin-nulls.json#/rows/41", { role: projectManagers, fields: ({ query }) =>
-        period(query, () => unrecorded), state: ({ query, params, seed }) => !find(seed.projects, params.projectId) ? noProject :
+        period(query, "query", () => unrecorded), state: ({ query, params, seed }) => !find(seed.projects, params.projectId) ? noProject :
         Date.parse(query.start) > Date.parse(query.end) ? unrecorded : undefined }),
     "scheduling.listPerProject": schedule("reads-role-admin-nulls.json#/rows/46", { role: projectManagers, fields: ({ body }) =>
         first(bodyPeriod(body), body.pageSize > 200 ? invalid("Maximum page size is 200") : undefined),
         state: ({ body }) => body.pageSize < 1 ? unrecorded : undefined }),
     "schedulingDeprecated.getProjectTotals": schedule("reads-role-admin-nulls.json#/rows/37", { role: projectManagers,
-        fields: ({ query }) => queryPeriod(query), state: ({ query }) => first(pageSize(query["page-size"]), reversed(query)) }),
+        fields: ({ query }) => queryPeriod(query), state: ({ query }) => first(pageSize(query["page-size"], "query.page-size"), reversed(query)) }),
     "scheduling.getUserCapacity": schedule("reads-role-admin-nulls.json#/rows/38", { role: ownPerson, fields: ({ query }) => queryPeriod(query),
-        state: input => first(member(input), pageSize(input.query["page-size"]), reversed(input.query)) }),
-    "scheduling.getUsersCapacityFiltered": schedule("reads-role-admin-nulls.json#/rows/47", { role: everyone, fields: ({ body }) =>
-        first(bodyPeriod(body), pageSize(body.pageSize, { number: true })) }),
+        state: input => first(member(input), pageSize(input.query["page-size"], "query.page-size"), reversed(input.query)) }),
+    "scheduling.getUsersCapacityFiltered": schedule("reads-role-admin-nulls.json#/rows/47", { role: everyone,
+        fields: ({ body }) => first(bodyPeriod(body), pageSize(body.pageSize, "body.pageSize")) }),
     "scheduling.createRecurring": schedule("reads-effect-e2-admin.json#/rows/4", { http: 201, fields: input => first(
         required(input, "projectId", "Project id is required"), required(input, "userId", "User id is required"),
         required(input, "hoursPerDay", "Assignment hours per day is required."),
-        period(input.body, name => invalid(dateRefusal(name === "start" ? emptyStart : name))), hoursPerDay(input)),
+        period(input.body, "body", name => invalid(dateRefusal(name === "start" ? emptyStart : name))), hoursPerDay(input), leastHours(input), recordedForms(input)),
         state: ({ body, seed }) => first(find(seed.projects, body.projectId) ? undefined : noProject, member({ params: body, seed }),
             body.taskId == null || find(seed.tasks, body.taskId)?.projectId === body.projectId ? undefined : invalid("Task doesn't belong to Project"),
             reversed(body)) }),
-    "scheduling.updateRecurring": schedule("reads-effect-e3-admin.json#/rows/111", { fields: ({ body }) => first(bodyPeriod(body),
-        body.hoursPerDay == null || (body.hoursPerDay > 0 && body.hoursPerDay <= 24) ? undefined : unrecorded), state: assignment }),
-    "scheduling.deleteRecurring": schedule("reads-effect-e3-admin.json#/rows/132", { state: assignment }),
+    "scheduling.updateRecurring": schedule("reads-effect-e3-admin.json#/rows/111", { fields: input => first(bodyPeriod(input.body),
+        input.body.hoursPerDay == null || (input.body.hoursPerDay > 0 && input.body.hoursPerDay <= 24) ? undefined : unrecorded,
+        leastHours(input), recordedForms(input), seriesOption(input.body.seriesUpdateOption, "body"), forward(input)),
+        state: input => first(assignment(input), assignmentTask(input)) }),
+    "scheduling.deleteRecurring": schedule("reads-effect-e3-admin.json#/rows/132", {
+        fields: ({ query }) => seriesOption(query.seriesUpdateOption, "query"), state: assignment }),
     "scheduling.changeRecurringPeriod": schedule("reads-effect-e3-admin.json#/rows/118", { state: assignment }),
-    "scheduling.copy": schedule("reads-effect-e3-admin.json#/rows/142", { fields: input => required(input, "userId", "must not be null"),
+    "scheduling.copy": schedule("reads-effect-e3-admin.json#/rows/142", { fields: input => first(required(input, "userId", "must not be null"),
+        seriesOption(input.body.seriesUpdateOption, "body")),
         state: ({ params, body, seed }) => {
             const row = find(seed.assignments, params.assignmentId);
             if (!row) return refusal(404, `SCHEDULE_ASSIGNMENT with ID '${params.assignmentId}' not found`);
             return find(seed.users, body.userId) ? row.hoursPerDay > 0 ? undefined : wrongHours : unrecorded;
         } }),
-    "scheduling.publish": schedule("clears-r13-effect.json#/rows/25", { fields: ({ body }) => bodyPeriod(body) }),
+    "scheduling.publish": schedule("clears-r13-effect.json#/rows/25", { fields: input => first(bodyPeriod(input.body), recordedForms(input), forward(input)) }),
 };
 
+/** The operations that a rule above decides. */
+export const administrationRules = Object.keys(rules);
+
 /**
- * What the recordings say about a request of these operations: a refusal as { status, code, message }, a success as
- * { http, source }, or undefined when no recording decides it.
+ * What the recordings say about a request of these operations: a refusal as { status, code, message } with a source when it
+ * names its own row, a success as { http, source }, a case that the twin must not answer as unseen(reason, parameter),
+ * or undefined when the older rules of the twin decide.
  */
 export function administrationDecision({ action, params }, { query = {}, body }, ctx) {
     const rule = rules[action];
     if (!rule || !measuredRoles.has(ctx.role)) return undefined;
+    // Every recorded body of these operations is an object.
+    if (body !== undefined && !plain(body)) return unseen("This request is recorded only with a body object.", "body");
     const input = { action, params, query, body, ...ctx };
     const empty = plain(body) && !Object.keys(body).length ? EMPTY_BODY_REFUSALS[action] : undefined;
     if (empty) return refusal(empty.status, empty.message, empty.code);
