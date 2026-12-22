@@ -488,6 +488,8 @@ export interface ToolConfig<InputArgs extends ZodRawShape = ZodRawShape> {
     description: string;
     inputSchema?: InputArgs;
     operationSchema?: JsonSchemaType;
+    /** What the listing shows in place of `operationSchema`. The check does not change. */
+    listedSchema?: JsonSchemaType;
     idempotent?: boolean;
     _meta?: JsonRecord;
 }
@@ -858,6 +860,13 @@ function registerValidatedTool<Args>(
 
 export class InvalidToolArguments extends Error {}
 
+/** The schema that checks as `checked` and is listed as `listed`. */
+function listedAs<Output>(checked: StandardSchemaWithJSON<unknown, Output>, listed: JsonSchemaType | undefined): StandardSchemaWithJSON<unknown, Output> {
+    if (listed === undefined) return checked;
+    const standard = checked["~standard"];
+    return { "~standard": { ...standard, jsonSchema: { ...standard.jsonSchema, input: () => listed } } };
+}
+
 const alwaysLoad = new Set(["clockify_status", "clockify_tools_search", "clockify_tools_read", "clockify_tools_write"]);
 
 function registrationConfig<InputArgs extends ZodRawShape>(
@@ -867,7 +876,7 @@ function registrationConfig<InputArgs extends ZodRawShape>(
     risk: ToolRisk,
     confirmation: "none" | "preview_token" | "target",
 ) {
-    const { idempotent, inputSchema, operationSchema, _meta, title, description } = config;
+    const { idempotent, inputSchema, operationSchema, listedSchema, _meta, title, description } = config;
     const ui = canonicalUiMetadata(_meta);
     const hints = hintsForTool(name, risk);
     return {
@@ -877,7 +886,7 @@ function registrationConfig<InputArgs extends ZodRawShape>(
             server,
             name,
             operationSchema
-                ? fromJsonSchema<ShapeOutput<InputArgs>>(operationSchema)
+                ? listedAs(fromJsonSchema<ShapeOutput<InputArgs>>(operationSchema), listedSchema)
                 : z.strictObject(inputSchema ?? ({} as InputArgs)),
         ),
         outputSchema: LISTED_RESULT_SCHEMA,

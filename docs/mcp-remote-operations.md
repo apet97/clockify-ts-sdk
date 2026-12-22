@@ -164,16 +164,14 @@ For an authenticated npm proxy or a private build CA, pass BuildKit secrets; do 
 docker build \
   --secret id=npmrc,src=/private/build/npmrc \
   --secret id=npm-ca,src=/private/build/npm-ca.pem \
+  --build-arg SOURCE_REVISION="$(git rev-parse HEAD)" \
+  --tag clockify115-mcp-remote:local \
   --file mcp/Dockerfile.remote .
 ```
 
+Compose builds without these secrets. Start the image that you built here with `CLOCKIFY_MCP_PULL_POLICY=never`.
+
 The container proofs of the repository accept the same `CLOCKIFY_MCP_NODE_IMAGE` and `CLOCKIFY_MCP_POSTGRES_IMAGE`, and reject a tag or an unqualified reference before they create anything.
-
-The `admin` Compose profile uses the same image and publishes no port. Before its first local use, run `docker compose build mcp` (with a registry, pull the digest). Then:
-
-```sh
-docker compose --profile admin run --rm admin encryption status
-```
 
 On Linux, first create `deploy/mcp-remote/oauth/secrets/`. Give the MCP secret files the owner `1000:1000` and `postgres-password` the owner `999:999`, all with mode `0600`. Desktop virtualization changes the ownership of bind mounts: check it inside each container; do not weaken the mode check. Set the non-secret OAuth and public URL settings for Compose, and put the loopback listener behind your TLS proxy.
 
@@ -185,6 +183,12 @@ install -m 0600 /projected/keyring.json \
   /run/clockify-mcp-private/keyring.json
 install -m 0600 /projected/oauth-client-secret \
   /run/clockify-mcp-private/oauth-client-secret
+```
+
+The `admin` Compose profile uses the same image and publishes no port. Compose stops each command, also a build, while a required setting is missing, so set them first. Before the first local use of the profile, run `docker compose build mcp` (with a registry, pull the digest). Then:
+
+```sh
+docker compose --profile admin run --rm admin encryption status
 ```
 
 ### Required configuration

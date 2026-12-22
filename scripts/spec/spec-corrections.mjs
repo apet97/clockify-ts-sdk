@@ -101,6 +101,7 @@ function handoverFacts({capture,input,proposal,corpus,totals,operations}) {
     return {
         sdkToOfficial:new Map(operations.map(o=>[o.operationId,o.official.operationId])),
         regularities:input.regularities.length,rows:totals.rows,elevationRows,developerRows,accepted:totals.accepted,success,emptySuccess,
+        liveRows:input.corrections.flatMap(e=>e.evidence ?? []).filter(e=>e.purpose==="outcomes").reduce((n,e)=>n+e.rows.length,0),
         operations:Object.keys(old).length,
         oldDistance:{routes:Object.keys(old).filter(k=>!now[k] || old[k].wire!==now[k].wire).length,
             parameters:differs("parameters"),responses:differs("responses"),requestBody:differs("requestBody"),security:differs("security")},

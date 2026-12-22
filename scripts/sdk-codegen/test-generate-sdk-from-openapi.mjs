@@ -11,8 +11,9 @@ import { build } from "esbuild";
 
 import YAML from "yaml";
 
+import { replacingUpdates } from "../lib/operation-policy.mjs";
 import { INPUT_OPENAPI } from "./constants.mjs";
-import { requestTypeSource, typeBarrelLine } from "./emitter.mjs";
+import { methodSource, requestTypeSource, typeBarrelLine } from "./emitter.mjs";
 import { buildModel } from "./model.mjs";
 import { bodyFields, schemaToDeclaration, typeFromSchema } from "./schema.mjs";
 
@@ -512,6 +513,20 @@ test("every arm of a request union can carry the operation's request body", asyn
                 .map((arm) => `${operation.operationId}:${arm.match(/^export interface (\w+)/)[1]}`);
         });
     assert.deepEqual(bodyless, []);
+});
+
+test("a method says what it does, and an update what it does with a field that the request leaves out", async () => {
+    const model = buildModel(YAML.parse(await readFile(path.join(root, INPUT_OPENAPI), "utf8")));
+    const comments = new Map(model.operations.map((operation) => [operation.operationId, methodSource(model, operation, "X").split("*/")[0]]));
+    assert.deepEqual(model.operations.filter(({ operationId, summary }) => summary && !comments.get(operationId).startsWith(`/**\n * ${summary}\n`)), []);
+    const named = [...comments].flatMap(([operationId, comment]) => {
+        const builder = /`(\w+)` from `@apet97\/clockify115-sdk\/updates` keeps it\.$/m.exec(comment)?.[1];
+        return builder ? [[operationId, builder]] : [];
+    });
+    assert.deepEqual(Object.fromEntries(named), replacingUpdates);
+    // live-update-part-of-a-second.json rows 20 and 21, live-task-empty-lists.json rows 18 and 36.
+    assert.match(comments.get("putWorkspacesWorkspaceIdTimeEntriesTimeEntryId"), /`end` of a finished entry: without it, Clockify starts its timer again\./);
+    assert.match(comments.get("updateTaskOnProject"), /`assigneeIds` of the task: without them, Clockify removes the assignees\./);
 });
 
 function declaresProperty(source, name) {

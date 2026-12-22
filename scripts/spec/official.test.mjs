@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { ROOT } from "../official-openapi-report.mjs";
@@ -39,6 +40,12 @@ test("the pinned capture loads only with its exact bytes", ()=>{
     } finally { rmSync(root,{recursive:true,force:true}); }
 });
 
+
+test("no script and no test names a dated capture: each reads the current one through captures.json", ()=>{
+    const files=execFileSync("git",["ls-files","--cached","--others","--exclude-standard","*.mjs","*.ts"],{cwd:ROOT,encoding:"utf8"}).split("\n").filter(file=>file && existsSync(resolve(ROOT,file)));
+    assert.ok(files.length>500);
+    assert.deepEqual(files.filter(file=>/clockify\.official\.\d/.test(readFileSync(resolve(ROOT,file),"utf8"))),[]);
+});
 
 test("an identical live document writes nothing", async()=>{
     const root=scratch();

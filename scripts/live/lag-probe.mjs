@@ -12,13 +12,12 @@
 // The key is read from the environment only and never written.
 import { createHash } from "node:crypto";
 import { existsSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { parseArgs } from "node:util";
+import { LOCK } from "./whole-reply-helpers.mjs";
 
 const BASE = "https://developer.clockify.me/api/v1";
 const DEV_WORKSPACE = "69bda6b317a0c5babe34b4ff";
 export const PROBES_MS = [0, 50, 100, 250, 500, 1000, 2000, 5000];
-const LOCK = homedir() + "/clockify-platform/mission/runs/R12/settings.lock";
 const ID = /(?<![a-f0-9])[a-f0-9]{24}(?![a-f0-9])/g;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

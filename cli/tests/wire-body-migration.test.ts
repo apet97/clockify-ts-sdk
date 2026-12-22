@@ -685,10 +685,7 @@ describe("strict shared-report requests", () => {
             registerSharedReportsCommand, client, "shared-reports", "create", "--name", "Report", "--type", "summary",
             "--filter", validFilter, "--public",
         );
-        await run(
-            registerSharedReportsCommand, client, "shared-reports", "update", "sr-1", "--name", "Report 2", "--type",
-            "summary", "--filter", validFilter,
-        );
+        await run(registerSharedReportsCommand, client, "shared-reports", "update", "sr-1", "--name", "Report 2");
 
         expect(creates[0]).toMatchObject({
             workspaceId: "ws-1",
@@ -703,11 +700,11 @@ describe("strict shared-report requests", () => {
                 },
             },
         });
-        expect(updates[0]).toMatchObject({
+        expect(updates).toEqual([{
             workspaceId: "ws-1",
             sharedReportId: "sr-1",
-            body: { name: "Report 2", type: "SUMMARY" },
-        });
+            body: { name: "Report 2", isPublic: true, fixedDate: false },
+        }]);
     });
 
     const dated = { dateRangeStart: "2026-06-01T00:00:00Z", dateRangeEnd: "2026-06-30T23:59:59Z", exportType: "JSON" };

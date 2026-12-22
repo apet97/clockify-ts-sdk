@@ -1,4 +1,4 @@
-import { PartialOperationError } from "./errors.js";
+import { isClockifyApiError, PartialOperationError } from "./errors.js";
 import { money as moneyPolicy } from "./generated/behavior-policy.js";
 import { entryTagIds, entryTaskId } from "./internal/entry-links.js";
 import { keepInvoiceTaxes } from "./internal/invoice-taxes.js";
@@ -309,9 +309,9 @@ export const clientUpdate = entityUpdate<InWorkspace & { clientId: string }, Cli
     {
         name,
         address: orNull(text),
-        email: text,
-        note: text,
-        ccEmails: texts,
+        email: orNull(text),
+        note: orNull(text),
+        ccEmails: orNull(texts),
         archived: requiredFlag,
         // The reply to null names a currency (reads-effect-e1-admin.json row 8). No recording shows whether the client had it before.
         currencyId: neverNull(textIfAny),
@@ -331,7 +331,7 @@ export const taskUpdate = entityUpdate<
     "task",
     {
         name,
-        assigneeId: optional(text),
+        assigneeId: orNull(optional(text)),
         assigneeIds: texts,
         userGroupIds: texts,
         billable: requiredFlag,
@@ -412,6 +412,10 @@ function writableCustomFields(values: unknown): unknown {
 
 const isEntryType = oneOf("REGULAR", "BREAK");
 
+// Most webhook deliveries hold the task and the tags only as records.
+const entryTask: Field = { ...text, from: entryTaskId };
+const entryTags: Field = { ...texts, from: entryTagIds };
+
 export type TimeEntryUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateTimeEntriesRequest>;
 export const timeEntryUpdate = entityUpdate<
     InWorkspace & { timeEntryId: string },
@@ -421,13 +425,13 @@ export const timeEntryUpdate = entityUpdate<
     "time entry",
     {
         start: { from: "timeInterval.start", is: isName, required: true },
-        end: { from: "timeInterval.end", is: isName },
-        description: text,
+        // null starts the timer of a stopped entry again (live-null-fields.json row 37).
+        end: orNull({ from: "timeInterval.end", is: isName }),
+        description: orNull(text),
         billable: requiredFlag,
-        projectId: text,
-        // Most webhook deliveries hold the task and the tags only as records.
-        taskId: { ...text, from: entryTaskId },
-        tagIds: { ...texts, from: entryTagIds },
+        projectId: orNull(text),
+        taskId: orNull(entryTask),
+        tagIds: entryTags,
         customFields: {
             from: "customFieldValues",
             is: (value) => Array.isArray(value) && value.every(isRecord),
@@ -445,23 +449,33 @@ export const timeEntryUpdate = entityUpdate<
 export type TimeEntryBulkItem = ClockifyApi.BulkEditTimeEntryRequest;
 export type TimeEntryBulkRef = Omit<ClockifyApi.StartTimerTimeEntriesRequest, "body">;
 
+// Recorded: the bulk PUT clears the tags and the task of an entry that is sent without them, and keeps its custom fields
+// (spec/evidence/recordings/live-bulk-update-left-out.json, rows 16 to 26). It clears the description too, and keeps
+// `billable` (omissions-gap2-<role>.json, rows 6 to 8 and 14 to 16) and `type`. Where each entry needs a project, it
+// refuses an entry without one (rows 10 to 12). No recording shows the other case, so the project is sent as well.
+const bulkCarried: Fields = { description: text, projectId: text, taskId: entryTask, tagIds: entryTags };
+
 /**
- * The bulk time-entry PUT (`timeEntries.startTimer`, PUT /workspaces/{workspaceId}/user/{userId}/time-entries)
- * that keeps each entry's description. Measured with the admin, team manager, project manager and member keys
- * (spec/evidence/recordings/omissions-gap2-<role>.json): an entry sent without description has it reset to "".
- * `body` gives each entry that leaves description out the description of its record in `current` (entries as
- * Clockify reads them, matched by id); a missing record or description throws UnsafeUpdateError, and a null one
- * is left out, as there is nothing to lose. `apply` reads each such entry first (`timeEntries.get`), then sends.
+ * The bulk time-entry PUT (`timeEntries.startTimer`, PUT /workspaces/{workspaceId}/user/{userId}/time-entries) that
+ * keeps the description, project, task and tags of an entry that is sent without them. `body` takes them from the
+ * entry's record in `current` (entries as Clockify reads them, matched by id). A missing record or field throws
+ * UnsafeUpdateError. A null one stays out, because there is nothing to lose. `apply` first reads each entry that leaves
+ * one of them out (`timeEntries.get`), then sends. An entry that moves to another project leaves its task behind.
+ *
+ * Clockify refuses an archived tag in this PUT (404), also one that the entry has already. Take the tag out of the
+ * archive first, or give the `tagIds` of that entry without it: the entry then loses it. No recording shows if the other
+ * entries of a refused request are changed, so read them again. For a member or a team manager Clockify also refuses a
+ * private project (400), and it drops a task that is done, although the request names it, without an error: the reply
+ * has `taskId: null` (entry-rules-2026-12-22.json, rows 233 and 321).
  */
 export const timeEntriesBulkUpdate = {
     body(current: readonly unknown[], entries: readonly TimeEntryBulkItem[]): TimeEntryBulkItem[] {
         return entries.map((entry) => {
-            if (entry.description !== undefined) return { ...entry };
-            const record = current.find((item) => isRecord(item) && item.id === entry.id);
-            const description = isRecord(record) ? record.description : undefined;
-            if (description === null) return { ...entry };
-            if (!isText(description)) throw new UnsafeUpdateError("time entry", "description");
-            return { ...entry, description: description as string };
+            const record: Json = current.find((item): item is Json => isRecord(item) && item.id === entry.id) ?? {};
+            const given = new Set(definedEntries(entry).map(([key]) => key));
+            const moves = entry.projectId !== undefined && record.projectId !== undefined && entry.projectId !== record.projectId;
+            if (moves) given.add("taskId");
+            return { ...entry, ...carry("time entry", bulkCarried, record, "", given) };
         });
     },
     async apply(
@@ -472,7 +486,7 @@ export const timeEntriesBulkUpdate = {
     ): Promise<ClockifyApi.TimeEntriesTimeEntry[]> {
         const current = await Promise.all(
             entries
-                .filter((entry) => entry.description === undefined)
+                .filter((entry) => Object.keys(bulkCarried).some((key) => entry[key as keyof TimeEntryBulkItem] === undefined))
                 .map((entry) => client.timeEntries.get({ workspaceId: ref.workspaceId, timeEntryId: entry.id }, options)),
         );
         return client.timeEntries.startTimer({ ...ref, body: timeEntriesBulkUpdate.body(current, entries) }, options);
@@ -493,8 +507,8 @@ export const customFieldUpdate = entityUpdate<
             required: true,
         },
         allowedValues: optional(texts),
-        description: optional(text),
-        placeholder: optional(text),
+        description: orNull(optional(text)),
+        placeholder: orNull(optional(text)),
         onlyAdminCanEdit: optional(flag),
         required: optional(flag),
         status: { is: oneOf("INACTIVE", "VISIBLE", "INVISIBLE"), optional: true },
@@ -615,16 +629,16 @@ export const timeOffPolicyUpdate = entityUpdate<
         },
         users: { from: "userIds", is: isTexts, to: activeScope, takes: isScope, required: true },
         userGroups: { from: "userGroupIds", is: isTexts, to: activeScope, takes: isScope, required: true },
-        automaticAccrual: {
+        automaticAccrual: orNull({
             fields: nested<ClockifyApi.AutomaticAccrualRequest>({
                 amount: { is: isNumber, required: true },
                 period,
                 timeUnit,
             }),
-        },
-        automaticTimeEntryCreation: automaticEntries,
-        color: text,
-        icon: {
+        }),
+        automaticTimeEntryCreation: orNull(automaticEntries),
+        color: orNull(text),
+        icon: orNull({
             is: oneOf(
                 "UMBRELLA",
                 "SNOWFLAKE",
@@ -637,8 +651,8 @@ export const timeOffPolicyUpdate = entityUpdate<
                 "MONETIZATION",
                 "CALENDAR",
             ),
-        },
-        negativeBalance: {
+        }),
+        negativeBalance: orNull({
             fields: nested<ClockifyApi.NegativeBalanceRequest>({
                 amount: number,
                 amountValidForTimeUnit: optional(flag),
@@ -646,7 +660,7 @@ export const timeOffPolicyUpdate = entityUpdate<
                 shouldReset: flag,
                 timeUnit,
             }),
-        },
+        }),
         toilSyncMethod: kept({ is: oneOf("ADD_NEW_USERS", "IGNORE_NEW_USERS", "REMOVE_USERS") }),
     },
     {
@@ -782,16 +796,16 @@ export const invoiceUpdate = entityUpdate<
 >(
     "invoice",
     {
-        billFrom: optional(text),
-        clientAddress: optional(text),
+        billFrom: orNull(optional(text)),
+        clientAddress: orNull(optional(text)),
         clientId: text,
-        companyId: optional(text),
+        companyId: orNull(optional(text)),
         currency: name,
         dueDate: date,
         issuedDate: date,
-        note: optional(text),
+        note: orNull(optional(text)),
         number: name,
-        subject: optional(text),
+        subject: orNull(optional(text)),
         taxType: { is: oneOf("COMPOUND", "SIMPLE", "NONE"), optional: true },
         visibleZeroFields: {
             is: isZeroFields,
@@ -901,9 +915,9 @@ export const recurringAssignmentUpdate = entityUpdate<
         // Clockify stores an assignment without hours when a request sends null (live-plan-lists.json row 144).
         hoursPerDay: { is: (hours) => hours === null || isNumber(hours), required: true, nullable: true, takesNull: true },
         billable: requiredFlag,
-        note: optional(text),
-        taskId: optionalId,
-        startTime: optional(text),
+        note: orNull(optional(text)),
+        taskId: orNull(optionalId),
+        startTime: orNull(optional(text)),
         includeNonWorkingDays: kept(flag),
         seriesUpdateOption: kept(text),
     },
@@ -923,9 +937,9 @@ export const recurringAssignmentUpdate = entityUpdate<
 
 /**
  * The body a shared report update sends. Measured (spec/evidence/recordings/omissions-sharedreport-*.json): Clockify
- * takes it without filter and type, and leaving out isPublic or fixedDate resets them to false and leaving out
- * visibleToUsers or visibleToUserGroups clears them, so each is carried. The read lists users and groups as
- * {id, name}; the update sends their IDs.
+ * takes it without filter and type, which an update cannot change (`sharedReportConflicts`). Leaving out isPublic or
+ * fixedDate resets them to false and leaving out visibleToUsers or visibleToUserGroups clears them, so each is
+ * carried. The read lists users and groups as {id, name}; the update sends their IDs.
  */
 export interface SharedReportUpdateBody {
     name: string;
@@ -955,11 +969,62 @@ export const sharedReportUpdate = entityUpdate<
     },
     {
         read: (client, ref, options) => findSharedReport(client, ref, options),
-        // The generated request type still requires filter and type; Clockify does not (see above).
-        write: (client, ref, body, options) =>
-            client.sharedReports.update({ ...ref, body: body as unknown as ClockifyRequestBody<ClockifyApi.UpdateSharedReportsRequest> }, options),
+        write: (client, ref, body, options) => client.sharedReports.update({ ...ref, body }, options),
     },
 );
+
+/** Clockify keeps a time without a zone as UTC, and leaves out the milliseconds of a whole second. */
+const instant = (value: unknown): number =>
+    typeof value === "string" ? Date.parse(/T[\d:.]+$/.test(value) ? `${value}Z` : value) : Number.NaN;
+
+const inOrder = (ids: readonly unknown[]): unknown[] => [...ids].sort();
+
+function isKeptAs(key: string, kept: unknown, asked: unknown): boolean {
+    if (key === "dateRangeStart" || key === "dateRangeEnd") return instant(kept) === instant(asked);
+    if (key === "exportType" && asked === "JSON") return kept === "JSON" || kept === "JSON_V1";
+    if (key === "ids" && Array.isArray(kept) && Array.isArray(asked)) return canonical(inOrder(kept)) === canonical(inOrder(asked));
+    // An expense report keeps no page, also not the one that it was made with (report-surface-attendance-expenses-shared.json row 170).
+    if ((key === "page" || key === "pageSize") && (kept ?? null) === null) return true;
+    return canonical(kept ?? null) === canonical(asked ?? null);
+}
+
+function otherParts(path: string, key: string, kept: unknown, asked: unknown): string[] {
+    if (asked === undefined) return [];
+    if (isRecord(kept) && isRecord(asked)) {
+        return Object.entries(asked).flatMap(([part, value]) => otherParts(`${path}.${part}`, part, kept[part], value));
+    }
+    return isKeptAs(key, kept, asked) ? [] : [path];
+}
+
+/**
+ * The parts of a type and a filter that a shared report does not have, such as `["filter.dateRangeStart"]`. Clockify
+ * keeps both for the life of a report: `sharedReports.update` answers 200 to another value and shows the old one
+ * (spec/evidence/recordings/live-link-parts.json rows 17 to 77). So ask before an update, and make a new shared report
+ * for another filter. A part that `asked` leaves out is not compared, and with another type the filter is not.
+ *
+ * `report` is a row of `sharedReports.list`, as `findSharedReport` returns it. Only an opened report shows its filter.
+ * Clockify opens a private report only for its author and the people it is shared with. For anyone else the result is
+ * `["filter"]`, whatever the filter says.
+ */
+export async function sharedReportConflicts(
+    client: Pick<ClockifyApiClient, "sharedReports">,
+    report: ClockifyApi.SharedReport,
+    asked: { type?: string | undefined; filter?: object | undefined },
+    options?: ClockifyRequestOptions,
+): Promise<string[]> {
+    if (asked.type !== undefined && asked.type !== report.type) return ["type"];
+    if (asked.filter === undefined) return [];
+    const { id: sharedReportId } = report;
+    if (sharedReportId === undefined) throw new UnsafeUpdateError("shared report", "id");
+    try {
+        const opened = await (await client.sharedReports.view({ sharedReportId, exportType: "JSON" }, options)).json<unknown>();
+        const filters = isRecord(opened) ? opened.filters : undefined;
+        return otherParts("filter", "filter", isRecord(filters) ? filters.filter : undefined, asked.filter);
+    } catch (error) {
+        if (isClockifyApiError(error) && error.statusCode === 403) return ["filter"];
+        throw error;
+    }
+}
 
 export type ProjectEstimateBody = ClockifyRequestBody<ClockifyApi.UpdateEstimateProjectsRequest>;
 type EstimateKey = "timeEstimate" | "budgetEstimate";
@@ -968,15 +1033,35 @@ const ESTIMATE_FIELDS: Readonly<Record<EstimateKey, readonly string[]>> = {
     budgetEstimate: ["estimate", "type", "active", "resetOption", "includeExpenses"],
 };
 
+function withKeptAmount(key: EstimateKey, stored: Json, given: Json): Json {
+    const merged: Json = { ...stored, ...given };
+    if (given.estimate === undefined) return merged;
+    if (given.type === undefined && merged.active === true) merged.type = "MANUAL";
+    const kept = merged.active === true && merged.type === "MANUAL";
+    const repeated = given.estimate === stored.estimate && (merged.type === stored.type || merged.type === "MANUAL");
+    if (!kept && !repeated) {
+        throw new TypeError(
+            `${key}.estimate ${JSON.stringify(given.estimate)} would be lost: Clockify keeps a new amount only with active: true and type: "MANUAL". Nothing was sent.`,
+        );
+    }
+    return merged;
+}
+
 /**
  * The body for `projects.updateEstimate` that changes only what `patch` names. Measured
  * (spec/evidence/recordings/clears-owner.json): leaving an estimate out of the PATCH turns it off, leaving out
  * its resetOption clears it, and leaving out budgetEstimate.includeExpenses resets it to false. So each estimate
  * the project holds is carried whole, the patch is merged over it, and when the patch turns one estimate on the
  * other is sent off, because Clockify allows only one active estimate.
+ *
+ * Clockify keeps a new amount only in an active estimate of type MANUAL. It answers 200 to every other form and drops
+ * the amount (live-estimate-types.json, live-project-details.json rows 19 to 28). A new project has the type AUTO, which
+ * counts the tasks. So an amount makes an active estimate MANUAL unless the patch names the type, and a new amount that
+ * Clockify would drop is a TypeError. Only the patch turns an estimate on.
  */
 export function projectEstimateBody(current: unknown, patch: ProjectEstimateBody): ProjectEstimateBody {
-    const body: Json = {};
+    // No recording shows what a body without estimateReset does, so only a given one is sent.
+    const body: Json = patch.estimateReset === undefined ? {} : { estimateReset: patch.estimateReset };
     const patched = new Set<EstimateKey>();
     for (const key of ["timeEstimate", "budgetEstimate"] as const) {
         const stored = isRecord(current) && isRecord(current[key]) ? current[key] : undefined;
@@ -989,7 +1074,7 @@ export function projectEstimateBody(current: unknown, patch: ProjectEstimateBody
         const given: unknown = patch[key];
         if (isRecord(given)) {
             patched.add(key);
-            body[key] = { ...carried, ...Object.fromEntries(definedEntries(given)) };
+            body[key] = withKeptAmount(key, carried, Object.fromEntries(definedEntries(given)));
         } else if (Object.keys(carried).length > 0) body[key] = carried;
     }
     const active = (key: EstimateKey): boolean => isRecord(body[key]) && body[key].active === true;

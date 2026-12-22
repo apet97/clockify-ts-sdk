@@ -269,6 +269,45 @@ test("a task shows the total of its completed entries, and a list shows null for
     assert.equal((await send(local, "GET", at)).data.duration, "PT24M");
 });
 
+test("a list shows PT0S for a task whose entries are gone, and null again after an update that gives the project another visibility", async () => {
+    const at = "/projects/" + id(20), times = { start: "2026-12-08T11:00:00Z", end: "2026-12-08T11:07:00Z", description: "work", projectId: id(20), billable: false };
+    const totals = async (local, path = at + "/tasks") => {
+        const reply = await local.fetch("/workspaces/" + local.workspaceId + path), rows = await reply.json(), label = reply.headers.get("X-Clockify-Emulator-Evidence");
+        const tasks = rows.find(row => row.id === id(20))?.tasks ?? rows;
+        return [...[53, 28].map(number => tasks.find(row => row.id === id(number)).duration), ...(label ? [label] : [])];
+    };
+    const emptied = async remove => {
+        const local = twin({ seed: { projects: [project(20, "one", { hourlyRate: usd(1890) })], tasks: [task(53, 20, "emptied"), task(28, 20, "timed")], entries: [entry(1, 20, 28, 15)] } });
+        assert.deepEqual(await totals(local), [null, "PT15M"]);
+        const { data } = await send(local, "POST", "/time-entries", { ...times, taskId: id(53) });
+        assert.deepEqual(await totals(local), ["PT7M", "PT15M"]);
+        await remove(local, "/time-entries/" + data.id);
+        return local;
+    };
+    const deleted = (local, path) => send(local, "DELETE", path), moved = (local, path) => send(local, "PUT", path, times);
+    // Rows 122 to 173, 602 to 744 and 1842 to 1993.
+    for (const remove of [deleted, moved]) {
+        const local = await emptied(remove);
+        assert.deepEqual(await totals(local), ["PT0S", "PT15M"]);
+        assert.deepEqual(await totals(local, "/projects?hydrated=true"), ["PT0S", "PT15M"]);
+    }
+    const same = { hourlyRate: { amount: 1890 }, isPublic: true, billable: true };
+    // Rows 389 to 402, 747 to 812, and 2216 to 2268. No recording shows such a task after another rate alone, the same rate and visibility, or another billable alone.
+    for (const [body, ...expected] of [[{ hourlyRate: { amount: 375 }, isPublic: false }, null], [{ billable: true, isPublic: false }, null],
+        [{ billable: true, costRate: { amount: 1475 } }, "PT0S"], [same, "PT0S", "inferred"], [{ billable: false }, "PT0S", "inferred"],
+        [{ billable: true, hourlyRate: { amount: 375 } }, "PT0S", "inferred"]]) {
+        const local = await emptied(deleted), [total, ...label] = expected, wanted = [total, "PT15M", ...label];
+        assert.equal((await send(local, "PUT", at, { name: "one", ...body })).status, 200);
+        assert.deepEqual(await totals(local), wanted, JSON.stringify(body));
+        assert.deepEqual(await totals(local, "/projects?hydrated=true"), wanted, JSON.stringify(body));
+        // A new entry shows its time, and leaves PT0S again (rows 1766 to 1993).
+        const { data } = await send(local, "POST", "/time-entries", { ...times, taskId: id(53) });
+        assert.deepEqual(await totals(local), ["PT7M", "PT15M"]);
+        await deleted(local, "/time-entries/" + data.id);
+        assert.deepEqual(await totals(local), ["PT0S", "PT15M"]);
+    }
+});
+
 const lists = () => twin({ seed: {
     clients: [{ id: id(1), name: "open", archived: false }, { id: id(2), name: "closed", archived: true }],
     projects: [project(12, "walk-7", { clientId: id(1) }), project(11, "walk-76", { billable: false }), project(13, "walk-1", { clientId: id(2) }),
@@ -277,6 +316,26 @@ const lists = () => twin({ seed: {
     entries: [entry(1, 11, null, 5), entry(2, 12, 31, 2)],
 } });
 const order = ({ status, data }) => status === 200 ? data.map(row => Number(row.id)) : [status, data.code];
+
+test("a list by client is called inferred where the names and the IDs of its projects run in two directions and no recording says which of them decides", async () => {
+    const listed = async (first, second, order) => {
+        const [one, other] = [first, second].map(([name, extra], at) => project(11 + at, "walk-" + name, extra));
+        const local = twin({ seed: { clients: [{ id: id(1), name: "open", archived: false }], projects: [one, other] } });
+        // The fixture projects of every twin have other names.
+        const reply = await local.fetch("/workspaces/" + local.workspaceId + "/projects?name=walk&sort-column=CLIENT_NAME&sort-order=" + order);
+        return [(await reply.json()).map(row => row.name.at(-1)).join(""), reply.headers.get("X-Clockify-Emulator-Evidence") === "inferred"];
+    };
+    const same = { clientId: id(1) };
+    // live-page-sizes.json rows 87 to 91: in the ascending order of one client the names decide.
+    assert.deepEqual(await listed(["b", same], ["a", same], "ASCENDING"), ["ab", false]);
+    assert.deepEqual(await listed(["b", same], ["a", same], "DESCENDING"), ["ab", true]);
+    assert.deepEqual(await listed(["b"], ["a"], "ASCENDING"), ["ab", true]);
+    // probe-project-lists.json rows 18 and 19: projects without a client whose names and IDs run in one direction, before and after one of a client.
+    assert.deepEqual(await listed(["a"], ["b"], "ASCENDING"), ["ab", false]);
+    assert.deepEqual(await listed(["a"], ["b"], "DESCENDING"), ["ab", false]);
+    assert.deepEqual(await listed(["a", same], ["b"], "ASCENDING"), ["ba", false]);
+    assert.deepEqual(await listed(["a", same], ["b"], "DESCENDING"), ["ab", false]);
+});
 
 test("the project list sorts by name and filters by client as recorded", async () => {
     const local = lists();
@@ -822,7 +881,8 @@ test("the owner reads a zero rate of a project that a member made", async () => 
 
 test("an estimate write stores the active estimate and keeps the other one inactive", async () => {
     // Each session in its order: the estimates in the reply to a write, or in the read after it.
-    for (const [file, first, last] of [["clears-owner", 54, 81], ["reads-effect-e3-admin", 108, 110], ["input-limits", 53, 53], ["probe-project-lists", 11, 11]]) {
+    for (const [file, first, last] of [["clears-owner", 54, 81], ["reads-effect-e3-admin", 108, 110], ["input-limits", 53, 53], ["probe-project-lists", 11, 11],
+        ["live-estimate-left-out", 11, 28]]) {
         const local = twin({ seed: { projects: [project(4, "deep-p")] } }), path = "/projects/" + id(4);
         const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + file + ".json", import.meta.url), "utf8"));
         for (const [index, { method, request, response }] of rows.slice(first, last + 1).entries()) {
@@ -832,16 +892,36 @@ test("an estimate write stores the active estimate and keeps the other one inact
             assert.deepEqual(pick(data, keys), pick(response, keys), at);
         }
     }
-    // No recording has these: an estimate that the request leaves out beside an active one while it has a reset, an estimate from
-    // tasks that have one, two faults at once, and a fault in the request of a role below admin.
+    // No recording has these: an estimate from tasks that have one, two faults at once, and a fault in the request of a role below admin.
     const seed = { projects: [project(4, "deep-p")], tasks: [{ ...task(65, 4, "one"), estimate: "PT2H" }] }, path = "/projects/" + id(4) + "/estimate";
     const local = twin({ seed });
+    local.state.tasks.find(row => row.id === id(65)).status = "DONE";
     const on = { type: "MANUAL", active: true }, monthly = { ...on, estimate: "PT1H", resetOption: "MONTHLY" };
     assert.equal((await send(local, "PATCH", path, { timeEstimate: monthly })).status, 200);
-    for (const [body, parameter, caller = local] of [[{ budgetEstimate: { ...on, estimate: 1 } }, "body.timeEstimate"], [{ timeEstimate: { type: "AUTO", active: true } }, "seed.tasks"],
+    for (const [body, parameter, caller = local] of [[{ timeEstimate: { type: "AUTO", active: true } }, "seed.tasks"],
         [{ timeEstimate: { ...monthly, type: "ZZ", resetOption: "ZZ" } }, "body"], [{ timeEstimate: { ...monthly, resetOption: "ZZ" } }, "body", local.asRole("member")]]) {
         const { status, data } = await send(local, "PATCH", path, body, caller);
         assert.deepEqual([status, data.parameter], [501, parameter], JSON.stringify(body));
+    }
+});
+
+test("a project loses the name of its client when the client is deleted, also a name that the seed gave it", async () => {
+    const local = twin({ seed: { clients: [{ id: id(1), name: "closed", archived: true }], projects: [project(4, "one", { clientId: id(1), clientName: "closed" })] } });
+    const shown = async () => { const { data } = await send(local, "GET", "/projects/" + id(4)); return [data.clientId, data.clientName]; };
+    assert.deepEqual(await shown(), [id(1), "closed"]);
+    assert.equal((await send(local, "DELETE", "/clients/" + id(1))).status, 200);
+    assert.deepEqual(await shown(), ["", ""]);
+});
+
+test("an estimate from one open task has the time of that task, and no recording says what two tasks, a budget or an inactive estimate give", async () => {
+    const path = "/projects/" + id(4) + "/estimate", on = { timeEstimate: { active: true, estimate: "PT40H" } };
+    const local = (...tasks) => twin({ seed: { projects: [project(4, "deep-p")], tasks: tasks.map((extra, at) => task(65 + at, 4, "task-" + at, extra)) } });
+    const one = local({ estimate: "PT2H" }), { status, data } = await send(one, "PATCH", path, on);
+    assert.deepEqual([status, data.timeEstimate.estimate, data.timeEstimate.type, data.estimate], [200, "PT2H", "AUTO", { estimate: "PT2H", type: "AUTO" }]);
+    for (const [caller, body, parameter] of [[one, { timeEstimate: { active: false } }, "body.timeEstimate"], [local({ estimate: "PT2H" }, { estimate: "PT1H" }), on, "seed.tasks"],
+        [local({ budgetEstimate: 100 }), { budgetEstimate: { active: true } }, "seed.tasks"], [one, { timeEstimate: { ...on.timeEstimate, resetOption: "MONTHLY" } }, "body.timeEstimate"]]) {
+        const refused = await send(caller, "PATCH", path, body);
+        assert.deepEqual([refused.status, refused.data.parameter], [501, parameter], JSON.stringify(body));
     }
 });
 
@@ -957,7 +1037,7 @@ test("a request in a form that no recording has answers 501 and stores nothing",
     local.state.assignments.push({ id: id(52), projectId: id(5), taskId: id(8), userId: local.userId });
     const stored = () => structuredClone([local.state.projects, local.state.tasks, local.state.templates ?? []]), before = stored(), name = "new one";
     const cases = [
-        ["POST", "/projects", { name, isPublic: true, billable: "yes" }], ["POST", "/projects", { name, isPublic: "yes" }],
+        ["POST", "/projects", { name, isPublic: true, billable: 1 }], ["POST", "/projects", { name, isPublic: 1 }],
         ["POST", "/projects", { name, isPublic: true, estimate: { type: "AUTO", estimate: "PT1H" } }],
         ["POST", "/projects", { name, isPublic: true, estimate: { type: "MANUAL", estimate: "1h" } }],
         ["POST", "/projects", { name, isPublic: true, memberships: [{ userId: id(999) }] }],
@@ -966,8 +1046,8 @@ test("a request in a form that no recording has answers 501 and stores nothing",
         ["PUT", "/projects/" + id(5), { name, memberships: [] }], ["PUT", "/projects/" + id(5), { name, note: 5 }],
         ["POST", "/projects/" + id(5) + "/tasks", { name, assigneeIds: id(9) }], ["POST", "/projects/" + id(5) + "/tasks", { name, estimate: "1h" }],
         ["POST", "/projects/" + id(5) + "/tasks", { name, budgetEstimate: 1.5 }],
-        ["POST", "/projects/from-template", { name, templateProjectId: id(4), isPublic: "yes" }],
-        ["POST", "/projects/from-template", { name, templateProjectId: id(4), color: "red" }],
+        ["POST", "/projects/from-template", { name, templateProjectId: id(4), isPublic: 1 }],
+        ["POST", "/projects/from-template", { name, templateProjectId: id(4), color: true }],
         ["POST", "/projects/from-template", { name, templateProjectId: id(4), clientId: id(2) }],
         ["DELETE", "/projects/" + id(6)], ["DELETE", "/projects/" + id(5) + "/tasks/" + id(8)],
     ];

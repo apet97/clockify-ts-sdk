@@ -430,7 +430,7 @@ describe("clockify_tasks_set_rate", () => {
                 taskId: "t-1",
                 rateKind: "COST",
                 amount: 75.5,
-                since: "2026-06-01",
+                since: "2026-06-01T00:00:00Z",
             },
         });
         expect(res.isError).toBeFalsy();
@@ -440,7 +440,7 @@ describe("clockify_tasks_set_rate", () => {
             projectId: "proj-1",
             taskId: "t-1",
             amount: 7550,
-            since: "2026-06-01",
+            since: "2026-06-01T00:00:00Z",
         });
         const meta = envelope(res).meta as {
             rateKind?: string;

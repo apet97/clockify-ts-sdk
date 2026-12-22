@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { emulatorSettings } from "../../testkit/emulator.mjs";
 import { replay } from "./replay.mjs";
@@ -147,6 +148,19 @@ test("a request finds a person whom an earlier read of the workspace lists, and 
     await replay(fixture, run, ({ reply }) => replies.push(reply), ({ operationId }) => actions[operationId]);
     assert.deepEqual(replies.map(({ status }) => status), [400, 200, 200, 400, 200]);
     assert.deepEqual(replies[2].data.memberships.filter(({ userId }) => userId === listed).map(({ membershipStatus }) => membershipStatus), ["INACTIVE"]);
+});
+
+test("a request names the only payment that the twin holds for an invoice, and none of two", async () => {
+    // Row 33 deletes the payment of row 31. The reply to that one is the invoice, and the recorder withheld the list in row 32.
+    const cassette = "capabilities-sweep-new-actions-payments-20261216035024394.json";
+    const { rows, ...recording } = JSON.parse(readFileSync(new URL("../../spec/evidence/cassettes/elevation/" + cassette, import.meta.url), "utf8"));
+    const statuses = async (...indexes) => {
+        const replies = [];
+        await replay({ feature: recording.feature, cassette }, { ...recording, rows: indexes.map(index => rows[index]) }, ({ reply }) => replies.push(reply.status));
+        return replies;
+    };
+    assert.deepEqual(await statuses(25, 26, 28, 31, 32, 33), [201, 201, 200, 201, 200, 200]);
+    assert.deepEqual(await statuses(25, 26, 28, 31, 37, 33), [201, 201, 200, 201, 201, 400]);
 });
 
 test("a team manager of the developer workspace creates no client while only managers and admins may, elsewhere the twin does not know", async () => {

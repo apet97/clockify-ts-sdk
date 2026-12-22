@@ -1,6 +1,9 @@
+import { readFileSync } from "node:fs";
+
 import fc from "fast-check";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
+import { createClockifyEmulator } from "../../testkit/emulator.mjs";
 import { createClockifyClient } from "../create-client.js";
 import { classifyWriteOutcome, PartialOperationError } from "../errors.js";
 import {
@@ -19,6 +22,7 @@ import {
     tagUpdate,
     taskUpdate,
     timeEntriesBulkUpdate,
+    type TimeEntryBulkItem,
     timeEntryUpdate,
     type TimeOffPolicyPatch,
     timeOffPolicyUpdate,
@@ -527,7 +531,7 @@ describe("update details", () => {
     it.each([
         [clientUpdate, { name: " " }, "client update's name"],
         [clientUpdate, { archived: "yes" }, "client update's archived"],
-        [clientUpdate, { note: null }, "client update's note"],
+        [taskUpdate, { estimate: null }, "task update's estimate"],
         [clientUpdate, { currencyId: 5 }, "client update's currencyId"],
         // Clockify takes these two as null, and the reply does not show what null did.
         [clientUpdate, { currencyId: null }, "client update's currencyId"],
@@ -566,10 +570,12 @@ describe("update details", () => {
         // A record with a value, the patch, and the record as the recorded reply to this null shows it. For the task of a policy
         // that is the reply to a create (live-time-off-entries.json row 22): no recording updates a policy with null.
         [holidayUpdate, { ...HOLIDAY, automaticTimeEntryCreation: true }, { automaticTimeEntryCreation: null }, HOLIDAY],
+        [timeEntryUpdate, { ...ENTRY, timeInterval: { ...ENTRY.timeInterval, end: "2026-01-01T10:00:00Z" } }, { end: null }, ENTRY],
         [projectUpdate, { ...PROJECT, clientId: "c" }, { clientId: null }, PROJECT],
         [projectUpdate, { ...PROJECT, hourlyRate: { amount: 5000, currency: "USD" } }, { hourlyRate: null }, { ...PROJECT, hourlyRate: null }],
         [projectUpdate, { ...PROJECT, costRate: { amount: 5000, currency: "USD" } }, { costRate: null }, { ...PROJECT, costRate: null }],
         [clientUpdate, { ...CLIENT, address: "Street 1" }, { address: null }, CLIENT],
+        [timeEntryUpdate, { ...ENTRY, projectId: "p" }, { projectId: null }, ENTRY],
         [recurringAssignmentUpdate, ASSIGNMENT, { hoursPerDay: null }, { ...ASSIGNMENT, hoursPerDay: null }],
         [timeOffPolicyUpdate, { ...entries("t"), hasExpiration: false }, { automaticTimeEntryCreation: { defaultEntities: { taskId: null } } }, entries(null)],
     ] as const)("sends null for no value, and sees in the record that it is done: %#", (update, current, patch, after) => {
@@ -578,6 +584,37 @@ describe("update details", () => {
         expect(changed(current, patch)).toEqual(Object.keys(patch));
         // A plan reads the record back this way.
         expect(changed(after, patch)).toEqual([]);
+    });
+
+    const changes: Record<string, unknown> = {
+        "client.update": clientUpdate, "task.update": taskUpdate, "project.update": projectUpdate, "entry.update": timeEntryUpdate, "field.update": customFieldUpdate,
+        "policy.update": timeOffPolicyUpdate, "invoice.update": invoiceUpdate, "assignment.update": recurringAssignmentUpdate,
+    };
+    // Each row changes one record with one null. The reply shows either no value then, or another one, such as false for the billable of a project.
+    it.each([["live-null-fields", 43], ["live-empty-texts", 20]] as const)("sends a null exactly where the reply in %s.json shows no value", (file, count) => {
+        type Row = { case: string; status: number; response: Json | Json[] | null };
+        const { rows } = JSON.parse(readFileSync(new URL(`../../spec/evidence/recordings/${file}.json`, import.meta.url), "utf8")) as { rows: Row[] };
+        let compared = 0;
+        for (const [index, { case: name, status, response }] of rows.entries()) {
+            const after = [response].flat()[0], [, change = "", key = ""] = /^(\w+\.update)\.(\w+)\.null$/.exec(name) ?? [];
+            const update = changes[change] as { body: (current: Json, patch: Json) => Json; changed: (current: Json, patch: Json) => string[] } | undefined;
+            if (status >= 300 || !after || !update) continue;
+            compared++;
+            // Clockify shows a project without a client with an empty text, and no policy shows hasExpiration.
+            const value = key === "end" ? (after.timeInterval as Json).end : after[key], patch = { ...(change === "policy.update" && { hasExpiration: false }), [key]: null };
+            if (value === null || (key === "clientId" && value === "")) {
+                expect(update.body(after, patch), `${file} ${index}`).toHaveProperty(key, null);
+                expect(update.changed(after, { [key]: null }), `${file} ${index}`).toEqual([]);
+            } else expect(() => update.body(after, patch), `${file} ${index}`).toThrow(TypeError);
+        }
+        expect(compared).toBe(count);
+    });
+
+    it("sends a null that a bulk update of entries gives, and not the stored value", () => {
+        const given = {
+            id: "e", start: "2026-01-05T08:00:00Z", end: "2026-01-05T09:00:00Z", billable: true, projectId: "p", tagIds: ["g"], description: null, taskId: null,
+        };
+        expect(timeEntriesBulkUpdate.body([{ ...given, description: "Old", taskId: "t" }], [given])).toEqual([given]);
     });
 
     it("changes an assignment without hours and keeps it so", () => {
@@ -1247,9 +1284,9 @@ describe("project estimate body", () => {
     });
 
     it("keeps the other estimate, which leaving it out would turn off", () => {
-        const body = projectEstimateBody(project, { budgetEstimate: { estimate: 5000 } });
+        const body = projectEstimateBody(project, { budgetEstimate: { includeExpenses: false } });
         expect(body.timeEstimate).toEqual(project.timeEstimate);
-        expect(body.budgetEstimate).toEqual({ estimate: 5000, type: "MANUAL", active: false, includeExpenses: true });
+        expect(body.budgetEstimate).toEqual({ estimate: 100000, type: "MANUAL", active: false, includeExpenses: false });
     });
 
     it("turns the other estimate off when the patch turns one on", () => {
@@ -1258,9 +1295,49 @@ describe("project estimate body", () => {
         expect(body.timeEstimate).toMatchObject({ active: false, resetOption: "MONTHLY" });
     });
 
-    it("sends only the patch for a project without estimates", () => {
-        expect(projectEstimateBody({ timeEstimate: null, budgetEstimate: null }, { timeEstimate: { estimate: "PT1H", active: true } }))
-            .toEqual({ timeEstimate: { estimate: "PT1H", active: true } });
+    it("sends an estimateReset that the patch gives", () => {
+        const estimateReset = { interval: "MONTHLY", dayOfMonth: 1, hour: 0 } as const;
+        expect(projectEstimateBody(project, { estimateReset })).toEqual({
+            estimateReset,
+            timeEstimate: project.timeEstimate,
+            budgetEstimate: { estimate: 100000, type: "MANUAL", active: false, includeExpenses: true },
+        });
+    });
+
+    // live-estimate-types.json: Clockify keeps an amount only from a body with active: true and type: "MANUAL". It answers 200 to every
+    // other form and drops the amount.
+    describe("a new amount", () => {
+        const fresh = { timeEstimate: { estimate: "PT0S", type: "AUTO", active: false, resetOption: null, includeNonBillable: true }, budgetEstimate: null };
+
+        it("is sent as MANUAL, which no estimate of a new project is", () => {
+            expect(projectEstimateBody(fresh, { timeEstimate: { estimate: "PT40H", active: true } }))
+                .toEqual({ timeEstimate: { estimate: "PT40H", type: "MANUAL", active: true, includeNonBillable: true } });
+            expect(projectEstimateBody(fresh, { budgetEstimate: { estimate: 100000, active: true } }).budgetEstimate)
+                .toEqual({ estimate: 100000, type: "MANUAL", active: true });
+        });
+
+        it.each([
+            ["an estimate that is off", fresh, { timeEstimate: { estimate: "PT40H" } }, /timeEstimate\.estimate "PT40H".*active: true.*MANUAL/],
+            ["a budget that the project does not have", fresh, { budgetEstimate: { estimate: 100000 } }, /budgetEstimate\.estimate 100000/],
+            ["an estimate that the patch turns off", project, { timeEstimate: { estimate: "PT20H", active: false } }, /timeEstimate/],
+            ["an estimate that counts the tasks", project, { timeEstimate: { estimate: "PT20H", type: "AUTO" } }, /timeEstimate/],
+            ["an estimate that the patch makes count the tasks", project, { timeEstimate: { estimate: "PT10H", type: "AUTO" } }, /timeEstimate/],
+        ] as const)("is refused for %s, because Clockify would drop it", (_case, current, patch, message) => {
+            expect(() => projectEstimateBody(current, patch)).toThrow(message);
+        });
+
+        it("fixes an estimate that counts the tasks, also when both amounts are equal", () => {
+            const counted = { timeEstimate: { ...project.timeEstimate, type: "AUTO" } };
+            expect(projectEstimateBody(counted, { timeEstimate: { estimate: "PT10H" } })).toEqual({ timeEstimate: project.timeEstimate });
+        });
+
+        it("is not what a patch gives that repeats the stored amount", () => {
+            expect(projectEstimateBody(project, { timeEstimate: { estimate: "PT10H", active: false } }).timeEstimate)
+                .toMatchObject({ estimate: "PT10H", type: "MANUAL", active: false });
+            const counted = { timeEstimate: { ...project.timeEstimate, type: "AUTO" } };
+            expect(projectEstimateBody(counted, { timeEstimate: { ...counted.timeEstimate, type: "AUTO", resetOption: "WEEKLY" } }).timeEstimate)
+                .toEqual({ ...counted.timeEstimate, resetOption: "WEEKLY" });
+        });
     });
 });
 
@@ -1355,11 +1432,14 @@ describe("Free-plan project updates (owner-stated, updateProject.free-plan-publi
     });
 });
 
-// Measured (spec/evidence/recordings/omissions-gap2-<role>.json rows 5-9): the bulk PUT resets an omitted description to "".
-describe("bulk time-entry PUT keeps each entry's description", () => {
-    const entry = (id: string, extra: Json = {}) => ({ id, start: "2021-07-01T08:00:00Z", end: "2021-07-01T09:00:00Z", projectId: "p1", billable: true, ...extra });
+// Recorded: the bulk PUT clears the description (spec/evidence/recordings/omissions-gap2-<role>.json rows 6 to 8), the
+// tags and the task (live-bulk-update-left-out.json rows 16 to 22) of an entry that is sent without them.
+describe("bulk time-entry PUT keeps what the caller leaves out", () => {
+    const entry = (id: string, extra: Json = {}) => ({ id, start: "2021-07-01T08:00:00Z", end: "2021-07-01T09:00:00Z", billable: true, ...extra });
+    const stored = { description: "Stored", projectId: "p1", taskId: "t1", tagIds: ["g1", "g2"] };
+    const none = { description: null, projectId: null, taskId: null, tagIds: null };
 
-    it("reads every entry sent without a description and sends its stored one", async () => {
+    it("reads each entry that leaves a field out, then sends its stored description, project, task and tags", async () => {
         const requests: Array<{ method: string; path: string; body: unknown }> = [];
         const fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
             const request = new Request(input, init);
@@ -1367,20 +1447,57 @@ describe("bulk time-entry PUT keeps each entry's description", () => {
             const body: unknown = request.method === "GET" ? undefined : await request.json();
             requests.push({ method: request.method, path, body });
             if (request.method === "PUT") return Response.json(body);
-            return Response.json({ id: path.split("/").at(-1), description: `Stored ${path.split("/").at(-1) ?? ""}` });
+            return Response.json({ ...stored, id: path.split("/").at(-1) });
         };
         const client = createClockifyClient({ apiKey: "k", fetch });
-        await timeEntriesBulkUpdate.apply(client, { workspaceId: "w", userId: "u" }, [entry("e1"), entry("e2", { description: "Given" })]);
-        expect(requests.filter(({ method }) => method === "GET").map(({ path }) => path.split("/").at(-1))).toEqual(["e1"]);
-        const put = requests.find(({ method }) => method === "PUT");
-        expect(put?.path.endsWith("/workspaces/w/user/u/time-entries")).toBe(true);
-        expect(put?.body).toEqual([entry("e1", { description: "Stored e1" }), entry("e2", { description: "Given" })]);
+        const whole = entry("e3", { ...stored, tagIds: [] });
+        await timeEntriesBulkUpdate.apply(client, { workspaceId: "w", userId: "u" }, [entry("e1"), entry("e2", { description: "Given" }), whole]);
+        expect(requests.map(({ method, path }) => `${method} ${path.slice(path.indexOf("/workspaces"))}`)).toEqual([
+            "GET /workspaces/w/time-entries/e1", "GET /workspaces/w/time-entries/e2", "PUT /workspaces/w/user/u/time-entries",
+        ]);
+        expect(requests.at(-1)?.body).toEqual([entry("e1", stored), entry("e2", { ...stored, description: "Given" }), whole]);
     });
 
-    it("refuses an entry whose record holds no description, and leaves a null one out", () => {
-        expect(() => timeEntriesBulkUpdate.body([{ id: "e1" }], [entry("e1")])).toThrow(UnsafeUpdateError);
+    it("an entry in the twin keeps its tags and its task, and the plain PUT clears them", async () => {
+        const twin = createClockifyEmulator({ rateLimit: false });
+        const { workspaceId, userId } = twin;
+        const [task] = twin.state.tasks;
+        const links = { projectId: String(task!.projectId), taskId: String(task!.id), tagIds: [String(twin.state.tags[0]!.id)] };
+        const times = { start: "2026-03-02T09:00:00Z", end: "2026-03-02T10:00:00Z" };
+        const client = createClockifyClient({ apiKey: "offline", fetch: twin.fetch, retryPolicy: false });
+        const { id = "" } = await client.timeEntries.create({ workspaceId, ...times, ...links, description: "Before" });
+        const change = [{ ...times, id, projectId: links.projectId, description: "After" }];
+
+        await timeEntriesBulkUpdate.apply(client, { workspaceId, userId }, change);
+        expect(await client.timeEntries.get({ workspaceId, timeEntryId: id })).toMatchObject({ ...links, description: "After" });
+        await client.timeEntries.startTimer({ workspaceId, userId, body: change });
+        expect(await client.timeEntries.get({ workspaceId, timeEntryId: id })).toMatchObject({ taskId: null, tagIds: [] });
+    });
+
+    it("sends what the caller gives, also an empty value, and no task of the old project", () => {
+        const given = { tagIds: [], description: "", type: "REGULAR", customFields: [{ customFieldId: "f1", value: "x" }] } satisfies Partial<TimeEntryBulkItem>;
+        const [cleared, moved] = timeEntriesBulkUpdate.body(
+            [{ ...stored, id: "e1" }, { ...stored, id: "e2" }],
+            [entry("e1", { ...given, projectId: "p1" }), entry("e2", { projectId: "p2" })],
+        );
+        expect(cleared).toEqual(entry("e1", { ...given, projectId: "p1", taskId: "t1" }));
+        expect(moved).toEqual(entry("e2", { description: "Stored", tagIds: ["g1", "g2"], projectId: "p2" }));
+    });
+
+    it("reads the task and the tags also from the records of a hydrated entry", () => {
+        const hydrated = { id: "e1", description: "Stored", projectId: "p1", task: { id: "t1" }, tags: [{ id: "g1" }, { id: "g2" }] };
+        expect(timeEntriesBulkUpdate.body([hydrated], [entry("e1")])).toEqual([entry("e1", stored)]);
+    });
+
+    it.each(["description", "projectId", "taskId", "tagIds"])("refuses an entry whose record holds no %s, and leaves a null one out", (field) => {
+        const partial = { ...stored, id: "e1", [field]: undefined };
+        expect(() => timeEntriesBulkUpdate.body([partial], [entry("e1")])).toThrow(new UnsafeUpdateError("time entry", field));
+        expect(timeEntriesBulkUpdate.body([{ ...none, id: "e1" }], [entry("e1")])).toEqual([entry("e1")]);
+    });
+
+    it("refuses an entry without a record, unless the caller gives every field", () => {
         expect(() => timeEntriesBulkUpdate.body([], [entry("e1")])).toThrow(UnsafeUpdateError);
-        expect(timeEntriesBulkUpdate.body([{ id: "e1", description: null }], [entry("e1")])).toEqual([entry("e1")]);
-        expect(timeEntriesBulkUpdate.body([{ id: "e1", description: "" }], [entry("e1")])).toEqual([entry("e1", { description: "" })]);
+        expect(() => timeEntriesBulkUpdate.body([], [entry("e1", { ...stored, taskId: undefined })])).toThrow(UnsafeUpdateError);
+        expect(timeEntriesBulkUpdate.body([], [entry("e1", stored)])).toEqual([entry("e1", stored)]);
     });
 });

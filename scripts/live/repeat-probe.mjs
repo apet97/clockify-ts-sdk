@@ -11,14 +11,13 @@
 // Keys are read from the environment only and never written.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { parseArgs } from "node:util";
 import { redactor } from "./invoice-units-probe.mjs";
+import { LOCK } from "./whole-reply-helpers.mjs";
 
 const API = "https://developer.clockify.me/api/v1";
 const REPORTS = "https://developer.clockify.me/report/v1";
 const DEVELOPER_WORKSPACE = "69bda6b317a0c5babe34b4ff";
-const LOCK = homedir() + "/clockify-platform/mission/runs/R12/settings.lock";
 const parity = JSON.parse(readFileSync(new URL("../../spec/surface/operation-parity.json", import.meta.url), "utf8"));
 const OPS = new Map(parity.operations.map((op) => [op.operationId, op]));
 const VOLATILE = new Set(["changeDate", "updatedAt", "lastModified", "modifiedAt", "lastUpdated", "dateUpdated"]);

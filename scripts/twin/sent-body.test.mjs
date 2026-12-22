@@ -116,6 +116,7 @@ test("an expense is sent as a form with the recorded receipt, and a PNG stands i
     const recorded = { amount: 10, changeFields: ["NOTES", "FILE"], file: { name: "zz-receipt.txt", type: "text/plain", base64: Buffer.from("zz-text").toString("base64") } };
     const form = sentForm(recorded, "Withheld note"), file = form.get("file"), empty = sentForm({ file: { ...recorded.file, base64: "" } }, "").get("file");
     assert.deepEqual([form.get("amount"), form.get("changeFields"), form.get("notes")], ["10", "NOTES,FILE", "Withheld note"]);
+    assert.equal(sentForm({ amount: 10 }, undefined).has("notes"), false, "The recording shows that there was no note.");
     assert.deepEqual([file.name, file.type, await file.text(), empty.size], ["zz-receipt.txt", "text/plain", "zz-text", 0]);
     const named = sentForm({ notes: "Bus", file: "zz-sdk-test.png" }, "Withheld note"), stand = new Uint8Array(await named.get("file").arrayBuffer());
     assert.deepEqual([named.get("notes"), named.get("file").name, named.get("file").type, Buffer.from(stand).toString("latin1").slice(1, 4)], ["Bus", "zz-sdk-test.png", "image/png", "PNG"]);

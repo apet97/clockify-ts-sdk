@@ -1236,7 +1236,7 @@ const ANCHORS = [
         "if (result.undo) undos.push({ refs: result.created, undo: result.undo });\n            else unrollbackable.push(...result.created);",
     ]),
     a("mcp/src/tools/workflows/resolve.ts", "create_work_package step order + per-step write tracker (McpWorkPackageSteps)", [
-        'label: "client",\n            classifyFailure: clientWrite.classify,\n            required: false,', "clientWrite.sending();",
+        'label: "client",\n            classifyFailure: clientWrite.classify,\n            required: !projectId,', "clientWrite.sending();",
         'label: "project",\n        classifyFailure: projectWrite.classify,\n        required: true,', "projectWrite.sending();",
         'label: "task",\n            classifyFailure: taskWrite.classify,\n            required: true,', "taskWrite.sending();",
         "label: `tag:${name}`,\n            classifyFailure: tagWrite.classify,\n            required: false,", "tagWrite.sending();",
@@ -1529,6 +1529,7 @@ const COVERAGE = [
     ["mcp/src/tool-authorization.ts", "authorizeToolRequest, configureToolAuthorization", CONFIRM, "Load, RefusedAtOnce"],
     ["mcp/src/server.ts", "buildServer", CONFIRM, "Load, RefusedAtOnce"],
     ["wrapper/errors.ts", "promoteApiError, classifyWriteOutcome", BATCH, "Answer, OutcomeIsTruthful, WriteSentOnce"],
+    ["wrapper/internal/current-record.ts", "currentRecord", BATCH, "Init, Answer, CurrentSentOnce"],
     ["cli/src/commands/batch.ts", "parseRows, attempt, registerBatchCommand", BATCH, "Take, Start, Dequeue, LinesInOrder, Answer, ReadsResentOnlyAfter429, WriteSentOnce, UnknownStopsBatch, OutcomeIsTruthful, Wake, Interrupt, GiveUp, LoseOutput, Write, Finish"],
     [GENERATED, "repeatClass, runAttempts, executeRequest, failedToConnect, failureMayHaveApplied, answerMayHaveApplied", AMBIG, "Limit, CanRepeat, Spend, ReadBudgetBounded, RepeatHarmless, Clears, Verdict, HarmlessRepeatsBounded"],
     ["wrapper/composed-fetch.ts", "runWithRetries", AMBIG, "Limit, CanRepeat, Spend, RepeatHarmless"],

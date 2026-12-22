@@ -18,6 +18,8 @@ try {
         workspaceId,
         dateRangeStart: sevenDaysAgo.toISOString(),
         dateRangeEnd: now.toISOString(),
+        // Without it, Clockify reads both times on the clock of the user.
+        timeZone: "UTC",
         detailedFilter: { page: 1, pageSize: 10 },
     });
 

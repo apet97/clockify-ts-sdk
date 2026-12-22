@@ -2,11 +2,12 @@ import { ClockifyApiError, ClockifyApiTimeoutError } from "@apet97/clockify115-s
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { workspaceCalendar } from "../src/calendar.js";
 import type { Context } from "../src/client.js";
 import { buildServer } from "../src/server.js";
-import { recordExpense, scheduleWork } from "../src/tools/workflows/business.js";
+import { invoiceClientWork, recordExpense, scheduleWork } from "../src/tools/workflows/business.js";
 import { createWorkPackage } from "../src/tools/workflows/resolve.js";
 import { createWorkspaceAccessMemo } from "../src/workspace-diagnostics.js";
 
@@ -526,13 +527,13 @@ describe("workflow tools", () => {
         Object.assign(ctx.client.clients, {
             create: async () => { throw new ClockifyApiError({ statusCode: 502 }); },
         });
-        Object.assign(ctx.client.projects, {
+        Object.assign(ctx.client.tasks, {
             create: async () => { throw new ClockifyApiError({ statusCode: 429 }); },
         });
         const client = await connect(ctx);
         const result = await client.callTool({
             name: "clockify_create_work_package",
-            arguments: { client: "Example", project: "Example" },
+            arguments: { client: "Example", project_id: "p1", task: "Example" },
         });
         expect(parse(result)).toMatchObject({
             ok: false,
@@ -1130,6 +1131,33 @@ describe("workflow tools", () => {
         expect(
             await recordExpense(ctx, { category_id: "cat-1", amount: 10, billable: false }),
         ).toMatchObject({ billable: false });
+    });
+
+    describe("a date that the caller leaves out", () => {
+        // 20:00 on 15 December in Los Angeles. In UTC it is the 16th.
+        const evening = (calendar: Partial<Pick<Context, "calendar">>) => {
+            vi.useFakeTimers({ now: new Date("2026-12-16T04:00:00Z"), toFake: ["Date"] });
+            return { ...fakeContext(), ...calendar };
+        };
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it("is today in the account's time zone, for an expense and for an invoice", async () => {
+            const ctx = evening({ calendar: async () => ({ timeZone: "America/Los_Angeles", weekStart: "MONDAY" }) });
+
+            expect((await recordExpense(ctx, { category_id: "cat-1", amount: 10 })).date).toMatch(/^2026-12-15/);
+            const invoice = await invoiceClientWork(ctx, { client_id: "client", currency: "USD" });
+            expect([invoice.issuedDate, invoice.dueDate].map((date) => date.slice(0, 10))).toEqual(["2026-12-15", "2026-12-29"]);
+            expect(invoice.number).toBe("MCP-20261215-client");
+        });
+
+        it.each([
+            ["no calendar", {}],
+            ["the fallback calendar", { calendar: async () => workspaceCalendar() }],
+        ])("is the UTC day when the account's time zone is not known: %s", async (_case, calendar) => {
+            expect((await recordExpense(evening(calendar), { category_id: "cat-1", amount: 10 })).date).toMatch(/^2026-12-16/);
+        });
     });
 
     it("scheduleWork forwards taskId/note/billable/includeNonWorkingDays into the request", async () => {
@@ -2567,13 +2595,10 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
         expect(ctx.state.clients).toHaveLength(stays ? 1 : 0);
     });
 
-    it("never reports a clean workspace after a best-effort client create timed out", async () => {
+    it("never reports a clean workspace after the create of the project's client timed out", async () => {
         const ctx = fakeContext();
         (ctx.client.clients as { create: unknown }).create = async () => {
             throw new ClockifyApiTimeoutError("Request timed out");
-        };
-        (ctx.client.projects as { create: unknown }).create = async () => {
-            throw new ClockifyApiError({ message: "projects.create rejected", statusCode: 400 });
         };
         const client = await connect(ctx);
         const res = await client.callTool({
@@ -2582,21 +2607,22 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
         });
         expect(res.isError).toBe(true);
         const message = ((parse(res).error as { message: string }).message);
-        expect(message).toMatch(/failed at project/);
+        expect(message).toMatch(/failed at client/);
         expect(message).not.toMatch(/Nothing partial was left behind/);
         expect(message).toMatch(/client failed with an ambiguous outcome/);
         expect(message).toMatch(/verify/);
+        expect(ctx.state.projects).toHaveLength(0);
     });
 
-    it("surfaces possibly_committed on a successful package when the best-effort client create answered 502", async () => {
-        const ctx = fakeContext();
+    it("surfaces possibly_committed on a successful package when the client beside a project ID answered 502", async () => {
+        const ctx = fakeContext({ projects: [{ id: "p9", name: "Launch" }] });
         (ctx.client.clients as { create: unknown }).create = async () => {
             throw new ClockifyApiError({ message: "Bad Gateway", statusCode: 502 });
         };
         const client = await connect(ctx);
         const res = await client.callTool({
             name: "clockify_create_work_package",
-            arguments: { client: "Acme", project: "Launch" },
+            arguments: { client: "Acme", project_id: "p9" },
         });
         expect(res.isError).not.toBe(true);
         const env = parse(res);
@@ -2606,7 +2632,6 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
         expect(committed).toHaveLength(1);
         expect(committed[0]!.message).toMatch(/client failed with an ambiguous outcome/);
         expect(committed[0]!.message).toMatch(/verify/);
-        expect(ctx.state.projects).toHaveLength(1);
     });
 
     it("never reports a clean workspace when the required project create answered 502", async () => {

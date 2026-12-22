@@ -176,7 +176,22 @@ export function replica(clock, state, visibilityDelayMs = {}, samples = [], tota
             projections.set(resource, totalProjection(clock, state.entries, resource, totals, apply));
         }
     }
+    // The tasks that a finished entry was ever on, each with "recorded" or "inferred".
+    const timed = new Map(), finished = entry => entry?.taskId && entry.timeInterval?.end;
+    for (const entry of state.entries ?? []) if (finished(entry)) timed.set(entry.taskId, "recorded");
+    /** Whether the task had finished entries and has none now. A list shows PT0S for it, and null for a task that never had one (`countAnew`). */
+    const emptied = id => state.entries.some(entry => entry.taskId === id && finished(entry)) ? undefined : timed.get(id);
+    /**
+     * An update of a project can count its tasks anew: a list then shows null again for a task without entries. In developer-walk-001-20261221210901542.json
+     * an update with another hourly rate and another visibility did so (rows 379, 389 and 402), and one with another visibility alone (rows 744, 747 and 812).
+     * One that sent neither changed nothing (rows 2216, 2261 and 2268). One with another hourly rate alone corrected the total of its project (rows 954 and
+     * 955), but no task without entries is recorded there. For that one and the others `known` is false, and the lists say that they are inferred.
+     */
+    function countAnew(projectId, known) {
+        for (const { id } of state.tasks.filter(task => task.projectId === projectId && emptied(task.id))) if (known) timed.delete(id); else timed.set(id, "inferred");
+    }
     function write(table, id, next, writer, totalOperation) {
+        if (table === "entries" && finished(next)) timed.set(next.taskId, "recorded");
         const trace = measured.get(table);
         const sample = trace?.series.get(writer) ?? trace?.series.get(undefined);
         if (sample && next && !state[table].some((row) => row.id === id)) {
@@ -194,5 +209,5 @@ export function replica(clock, state, visibilityDelayMs = {}, samples = [], tota
             clock.schedule(snapshot.delay, () => apply(snapshot.rows, id, copy));
         }
     }
-    return { read, write, delay, totals: resource => projections.get(resource)?.rows ?? read("entries") };
+    return { read, write, delay, emptied, countAnew, totals: resource => projections.get(resource)?.rows ?? read("entries") };
 }

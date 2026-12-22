@@ -233,7 +233,7 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
         );
     });
 
-    it("entry_approved: an edit or delete of an entry in an approved period, for every role", () => {
+    it("entry_approved: a refused edit or delete of an entry in an approved period", () => {
         for (const body of [
             { code: 4005, message: "Can't edit approved time entry." },
             { code: 4005, message: "" },

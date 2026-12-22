@@ -1027,7 +1027,7 @@
               "TIME_SENSITIVE_VIEW",
               "AGGREGATED_TIME_VIEW"
             ],
-            "description": "Server default TIME_SENSITIVE_VIEW when omitted; AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace (else 400 code 501)."
+            "description": "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace, else 400."
           }
         },
         "additionalProperties": false
@@ -1055,7 +1055,7 @@
             "description": "ISO 8601 end timestamp (defaults to now)."
           },
           "durationSeconds": {
-            "description": "If set with `end`, computes start = end - durationSeconds.",
+            "description": "Sets the end after `start` or the start before `end`; must agree with both.",
             "type": "integer",
             "minimum": 1
           },
@@ -1341,7 +1341,7 @@
         "properties": {
           "amount": {
             "type": "number",
-            "description": "Amount in MAJOR currency units (19.99 = $19.99). Expense amounts are NOT cents, unlike invoice and rate fields."
+            "description": "MAJOR currency units (19.99 = $19.99), not cents. In a category with a unit price, amount is the number of units and Clockify computes the total."
           },
           "categoryId": {
             "type": "string",
@@ -1503,7 +1503,7 @@
           },
           "amount": {
             "type": "number",
-            "description": "Amount in MAJOR currency units (19.99 = $19.99). Expense amounts are NOT cents, unlike invoice and rate fields."
+            "description": "MAJOR currency units (19.99 = $19.99), not cents. In a category with a unit price, amount is the number of units and Clockify computes the total."
           },
           "categoryId": {
             "type": "string",
@@ -2186,12 +2186,12 @@
           "from": {
             "type": "string",
             "minLength": 1,
-            "description": "ISO start of the import window"
+            "description": "First day, or a time in your time zone (a Z is ignored)."
           },
           "to": {
             "type": "string",
             "minLength": 1,
-            "description": "ISO end of the import window"
+            "description": "Last day, or a time as in from."
           },
           "importExpenses": {
             "default": false,
@@ -2207,7 +2207,7 @@
             ]
           },
           "projectFilter": {
-            "description": "Project filter; status is required, e.g. { \"status\": \"ACTIVE\" }",
+            "description": "Default: every project.",
             "type": "object",
             "properties": {
               "contains": {
@@ -2225,7 +2225,7 @@
                 }
               },
               "status": {
-                "default": "ACTIVE",
+                "default": "ALL",
                 "type": "string",
                 "enum": [
                   "ACTIVE",
@@ -2283,6 +2283,7 @@
             }
           },
           "timeEntryPrimaryGroupBy": {
+            "description": "GROUPED: default PROJECT.",
             "type": "string",
             "enum": [
               "USER",
@@ -2585,7 +2586,7 @@
             "minimum": 1
           },
           "paymentDate": {
-            "description": "RFC3339 timestamp; the API defaults to now when omitted.",
+            "description": "Date or RFC3339 timestamp. Default now.",
             "type": "string",
             "minLength": 1
           },
@@ -3162,7 +3163,7 @@
             "minLength": 1
           },
           "active": {
-            "description": "Whether the estimates you send are enforced.",
+            "description": "Default true. To turn off, repeat the stored amount.",
             "type": "boolean"
           },
           "dry_run": {
@@ -3283,7 +3284,7 @@
                       "type": "integer"
                     },
                     "since": {
-                      "description": "Effective-from ISO date or datetime.",
+                      "description": "Effective-from date or timestamp.",
                       "type": "string",
                       "minLength": 1
                     }
@@ -3301,7 +3302,7 @@
                       "type": "integer"
                     },
                     "since": {
-                      "description": "Effective-from ISO date or datetime.",
+                      "description": "Effective-from date or timestamp.",
                       "type": "string",
                       "minLength": 1
                     }
@@ -3395,7 +3396,7 @@
             "type": "number"
           },
           "since": {
-            "description": "Effective-from date (ISO).",
+            "description": "Effective-from date or timestamp.",
             "type": "string"
           },
           "dry_run": {
@@ -3532,7 +3533,7 @@
         "properties": {
           "amount": {
             "type": "number",
-            "description": "Amount in MAJOR currency units (19.99 = $19.99). Expense amounts are NOT cents, unlike invoice and rate fields."
+            "description": "MAJOR currency units (19.99 = $19.99), not cents. In a category with a unit price, amount is the number of units and Clockify computes the total."
           },
           "date": {
             "type": "string"
@@ -3588,11 +3589,11 @@
         "properties": {
           "dateRangeStart": {
             "type": "string",
-            "description": "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]"
+            "description": "YYYY-MM-DDTHH:MM:SS[Z]"
           },
           "dateRangeEnd": {
             "type": "string",
-            "description": "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]"
+            "description": "YYYY-MM-DDTHH:MM:SS[Z]"
           },
           "dateRangeType": {
             "type": "string",
@@ -4161,7 +4162,7 @@
               "TIME_SENSITIVE_VIEW",
               "AGGREGATED_TIME_VIEW"
             ],
-            "description": "Server default TIME_SENSITIVE_VIEW when omitted; AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace (else 400 code 501)."
+            "description": "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace, else 400."
           }
         },
         "required": [
@@ -4185,11 +4186,11 @@
         "properties": {
           "dateRangeStart": {
             "type": "string",
-            "description": "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]"
+            "description": "YYYY-MM-DDTHH:MM:SS[Z]"
           },
           "dateRangeEnd": {
             "type": "string",
-            "description": "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]"
+            "description": "YYYY-MM-DDTHH:MM:SS[Z]"
           },
           "dateRangeType": {
             "type": "string",
@@ -4698,7 +4699,7 @@
               "TIME_SENSITIVE_VIEW",
               "AGGREGATED_TIME_VIEW"
             ],
-            "description": "Server default TIME_SENSITIVE_VIEW when omitted; AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace (else 400 code 501)."
+            "description": "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace, else 400."
           }
         },
         "required": [
@@ -4721,11 +4722,11 @@
         "properties": {
           "dateRangeStart": {
             "type": "string",
-            "description": "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]"
+            "description": "YYYY-MM-DDTHH:MM:SS[Z]"
           },
           "dateRangeEnd": {
             "type": "string",
-            "description": "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]"
+            "description": "YYYY-MM-DDTHH:MM:SS[Z]"
           },
           "dateRangeType": {
             "type": "string",
@@ -5055,11 +5056,11 @@
         "properties": {
           "dateRangeStart": {
             "type": "string",
-            "description": "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]"
+            "description": "YYYY-MM-DDTHH:MM:SS[Z]"
           },
           "dateRangeEnd": {
             "type": "string",
-            "description": "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]"
+            "description": "YYYY-MM-DDTHH:MM:SS[Z]"
           },
           "dateRangeType": {
             "type": "string",
@@ -5553,7 +5554,7 @@
               "TIME_SENSITIVE_VIEW",
               "AGGREGATED_TIME_VIEW"
             ],
-            "description": "Server default TIME_SENSITIVE_VIEW when omitted; AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace (else 400 code 501)."
+            "description": "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace, else 400."
           }
         },
         "required": [
@@ -5577,11 +5578,11 @@
         "properties": {
           "dateRangeStart": {
             "type": "string",
-            "description": "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]"
+            "description": "YYYY-MM-DDTHH:MM:SS[Z]"
           },
           "dateRangeEnd": {
             "type": "string",
-            "description": "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]"
+            "description": "YYYY-MM-DDTHH:MM:SS[Z]"
           },
           "dateRangeType": {
             "type": "string",
@@ -6053,7 +6054,7 @@
               "TIME_SENSITIVE_VIEW",
               "AGGREGATED_TIME_VIEW"
             ],
-            "description": "Server default TIME_SENSITIVE_VIEW when omitted; AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace (else 400 code 501)."
+            "description": "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace, else 400."
           }
         },
         "required": [
@@ -6085,12 +6086,12 @@
             "description": "yyyy-MM-dd for DAYS-unit policies; RFC3339 datetime for HOURS-unit policies."
           },
           "end": {
-            "description": "RFC3339 end, for HOURS-unit policies. DAYS-unit policies pass days instead.",
+            "description": "RFC3339 end, for HOURS-unit policies only.",
             "type": "string",
             "minLength": 1
           },
           "days": {
-            "description": "Day count, for DAYS-unit policies. HOURS-unit policies pass end instead.",
+            "description": "Day count, for DAYS-unit policies only.",
             "type": "integer"
           },
           "note": {
@@ -6129,7 +6130,7 @@
         "type": "object",
         "properties": {
           "date": {
-            "description": "YYYY-MM-DD or a relative day (\"yesterday\", \"last monday\"); default: today in the account's time zone. Weeks start on the account's own week start.",
+            "description": "YYYY-MM-DD or a relative day (\"yesterday\", \"last monday\"); default: today in the account's time zone.",
             "type": "string"
           },
           "start": {
@@ -6202,7 +6203,8 @@
           },
           "start": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "start and end need a time and zone."
           },
           "end": {
             "type": "string",
@@ -6267,7 +6269,8 @@
           },
           "start": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "start and end need a time and zone."
           },
           "end": {
             "type": "string",
@@ -6357,11 +6360,11 @@
         "properties": {
           "start": {
             "type": "string",
-            "description": "Range start, ISO-8601 datetime (yyyy-MM-ddThh:mm:ssZ). Required — the endpoint 400s (code 3001) without it."
+            "description": "As yyyy-MM-ddThh:mm:ssZ."
           },
           "end": {
             "type": "string",
-            "description": "Range end, ISO-8601 datetime (yyyy-MM-ddThh:mm:ssZ). Required — the endpoint 400s without it."
+            "description": "As yyyy-MM-ddThh:mm:ssZ."
           },
           "page": {
             "default": 1,
@@ -6396,16 +6399,16 @@
         "type": "object",
         "properties": {
           "projectId": {
-            "description": "One project's totals. Uses the GET .../projects/totals/{projectId} endpoint (also requires start/end).",
+            "description": "One project's totals.",
             "type": "string"
           },
           "start": {
             "type": "string",
-            "description": "Range start, ISO-8601 datetime (yyyy-MM-ddThh:mm:ssZ). Required for both the single-project GET and the all-projects search."
+            "description": "As yyyy-MM-ddThh:mm:ssZ."
           },
           "end": {
             "type": "string",
-            "description": "Range end, ISO-8601 datetime (yyyy-MM-ddThh:mm:ssZ). Required for both the single-project GET and the all-projects search."
+            "description": "As yyyy-MM-ddThh:mm:ssZ."
           },
           "page": {
             "default": 1,
@@ -6428,7 +6431,7 @@
     },
     {
       "name": "clockify_scheduling_assignments_update",
-      "paramCount": 12,
+      "paramCount": 13,
       "required": [
         "assignmentId",
         "end",
@@ -6461,6 +6464,10 @@
             "type": "string"
           },
           "billable": {
+            "type": "boolean"
+          },
+          "includeNonWorkingDays": {
+            "description": "Left out, it can be reset to false.",
             "type": "boolean"
           },
           "seriesUpdateOption": {
@@ -7243,12 +7250,9 @@
     },
     {
       "name": "clockify_shared_reports_update",
-      "paramCount": 7,
+      "paramCount": 10,
       "required": [
-        "filter",
-        "name",
-        "shared_report_id",
-        "type"
+        "shared_report_id"
       ],
       "inputSchema": {
         "type": "object",
@@ -7261,7 +7265,31 @@
             "type": "string",
             "minLength": 1
           },
+          "public": {
+            "type": "boolean"
+          },
+          "fixed_date": {
+            "description": "Lock the report's dates for the people who open it.",
+            "type": "boolean"
+          },
+          "visible_to_users": {
+            "description": "IDs of the users that see a private report; [] for nobody.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "visible_to_user_groups": {
+            "description": "IDs of the user groups that see a private report; [] for none.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
           "type": {
+            "description": "The stored type. Another one is refused.",
             "type": "string",
             "enum": [
               "SUMMARY",
@@ -7286,6 +7314,7 @@
             ]
           },
           "filter": {
+            "description": "The stored filter. Another one is refused.",
             "type": "object",
             "properties": {
               "attendanceFilter": {
@@ -7438,11 +7467,7 @@
               "dateRangeStart",
               "exportType"
             ],
-            "additionalProperties": false,
-            "description": "The report filter object (full replace)."
-          },
-          "public": {
-            "type": "boolean"
+            "additionalProperties": false
           },
           "dry_run": {
             "type": "boolean"
@@ -7453,10 +7478,7 @@
           }
         },
         "required": [
-          "shared_report_id",
-          "name",
-          "type",
-          "filter"
+          "shared_report_id"
         ],
         "additionalProperties": false
       }
@@ -7488,7 +7510,7 @@
               "TIME_SENSITIVE_VIEW",
               "AGGREGATED_TIME_VIEW"
             ],
-            "description": "Server default TIME_SENSITIVE_VIEW when omitted; AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace (else 400 code 501)."
+            "description": "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace, else 400."
           }
         },
         "required": [
@@ -7898,7 +7920,7 @@
             "type": "number"
           },
           "since": {
-            "description": "Effective-from date (ISO).",
+            "description": "Effective-from date or timestamp.",
             "type": "string"
           },
           "dry_run": {
@@ -8463,6 +8485,7 @@
       "name": "clockify_time_off_requests_create_for_user",
       "paramCount": 8,
       "required": [
+        "note",
         "policyId",
         "start",
         "userId"
@@ -8496,7 +8519,8 @@
             "minimum": 1
           },
           "note": {
-            "type": "string"
+            "type": "string",
+            "pattern": "\\S"
           },
           "dry_run": {
             "type": "boolean"
@@ -8509,7 +8533,8 @@
         "required": [
           "policyId",
           "userId",
-          "start"
+          "start",
+          "note"
         ],
         "additionalProperties": false
       }
@@ -8635,12 +8660,12 @@
             "description": "yyyy-MM-dd for DAYS-unit policies; RFC3339 datetime for HOURS-unit policies."
           },
           "end": {
-            "description": "RFC3339 end, for HOURS-unit policies. DAYS-unit policies pass days instead.",
+            "description": "RFC3339 end, for HOURS-unit policies only.",
             "type": "string",
             "minLength": 1
           },
           "days": {
-            "description": "Day count, for DAYS-unit policies. HOURS-unit policies pass end instead.",
+            "description": "Day count, for DAYS-unit policies only.",
             "type": "integer"
           },
           "note": {
@@ -8650,7 +8675,7 @@
             "type": "boolean"
           },
           "halfDayPeriod": {
-            "description": "FIRST_HALF | SECOND_HALF | NOT_DEFINED.",
+            "description": "Which half, with isHalfDay.",
             "type": "string",
             "enum": [
               "FIRST_HALF",
@@ -9026,7 +9051,7 @@
             "type": "number"
           },
           "since": {
-            "description": "Effective-from date (ISO).",
+            "description": "Effective-from date or timestamp.",
             "type": "string"
           },
           "dry_run": {
