@@ -6,6 +6,7 @@ import { administers, conflictingCaller, emulatorRoles, holdsRole, rosterAssignm
 import { changedEntries, entrySettings, manualPostShape, ownerDeleteShape, rememberEntryReceipt } from "../testkit/emulator-entry-controls.mjs";
 import { expenseFacts, expenseInput } from "../testkit/emulator-expenses.mjs";
 import { fieldDefaults, fieldRequest } from "../testkit/emulator-fields.mjs";
+import { fullRequestRow } from "../testkit/emulator-projects.mjs";
 import { fieldInstant } from "../testkit/entry-shapes.mjs";
 import { lockProfile } from "../testkit/fixtures.mjs";
 import { asRecorded, projection, unretained } from "./twin/projection.mjs";
@@ -1116,7 +1117,8 @@ async function answered({ model, claims }, state, action, row, run, { body, with
     if (role === "owner" && action === "timeEntries.delete" && state.entryReceipts.has(params.timeEntryId)) {
         wire.entryReceipt = state.entryReceipts.get(params.timeEntryId);
     }
-    if (labeled !== undefined) {
+    // An annotation names the facts of a plain request. Whether a task has assignees, or a new project has tasks, only the request says.
+    if (labeled !== undefined && fullRequestRow(action, params, request, { role, userId, seed }) === false) {
         const entity = entityFor(state, action, row, settings, request);
         if (!entity) {
             return unanswered("missing-or-conflicting-request-facts");
