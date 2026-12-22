@@ -29,6 +29,7 @@ const all = [...operations().values()];
 const parity = JSON.parse(readFileSync(new URL("../../spec/surface/operation-parity.json", import.meta.url), "utf8")) as {
     operations: { operationId: string; sdk: string; method: string; path: string }[];
 };
+const plainRequests = JSON.parse(readFileSync(new URL("./fixtures/plain-requests.json", import.meta.url), "utf8")) as [string, OperationName][];
 
 function recordingClient() {
     const sent: Request[] = [];
@@ -224,12 +225,35 @@ describe("findOperation and searchOperations", () => {
         ["list all the tags", "tags.list"],
         ["delete client", "clients.delete"],
         ["detailed report", "reports.detailed"],
-        ["approve a timesheet", "approvals.submit"],
         ["mark entries as invoiced", "timeEntries.markInvoiced"],
         ["who is logged in", "users.getCurrentUser"],
-        ["start timer", "timeEntries.startTimer"],
     ])("answers %j with %s among the first five", (query, name) => {
         expect(searchOperations(query).slice(0, 5).map((operation) => operation.name)).toContain(name);
+    });
+
+    // Clockify's words mislead here: timeEntries.startTimer replaces entries in bulk, and timeEntries.updateForUser stops a timer.
+    it.each(plainRequests)("answers %j with %s first", (query, name) => {
+        expect(searchOperations(query)[0]?.name).toBe(name);
+    });
+
+    it("puts a deletion first only when the request asks for one", () => {
+        const nouns = ["entry", "timer", "project", "task", "tag", "client", "expense", "invoice", "holiday", "webhook", "user group", "time off policy"];
+        const verbs = ["change", "edit", "rename", "archive", "show", "open", "copy", "stop", "approve", "record"];
+        const requests = nouns.flatMap((noun) => verbs.flatMap((verb) => [`${verb} a ${noun}`, `${verb} the ${noun} of a user`]));
+        expect(requests.filter((request) => searchOperations(request)[0]?.method === "DELETE")).toEqual([]);
+        expect(searchOperations("remove a tag")[0]?.name).toBe("tags.delete");
+        // What stands after "from" or "of" is not what the request deletes.
+        for (const [request, kept] of [
+            ["remove the assignees of a task", "tasks"], ["remove a tag from a time entry", "timeEntries"],
+            ["remove the client from a project", "projects"], ["remove a user from a project", "projects"],
+        ] as const) {
+            const first = searchOperations(request).slice(0, 3).filter(({ method, name }) => method === "DELETE" && name.startsWith(`${kept}.`));
+            expect(first.map(({ name }) => name), request).toEqual([]);
+        }
+    });
+
+    it("says that the call named startTimer starts no timer", () => {
+        expect(operations().get("timeEntries.startTimer")?.summary).toBe("Bulk replace time entries, no timer");
     });
 });
 
@@ -430,7 +454,9 @@ describe("operationInputProblems", () => {
     it("takes a recorded null of a create and a filter, and of a change that then shows no value", () => {
         type Row = { case: string; operationId: string; method: string; status: number; request: { body?: object }; response: Record<string, unknown> | null };
         // Two requests share the type of these bodies, and the other one refuses null or reads it as a value. The estimates: projectEstimateBody.
-        const refused = ["sharedReport.create.name", "link.create.isPublic", "time-off.own.note", "webhook.update.name", "project.estimate.budgetEstimate", "project.estimate.estimateReset"];
+        const refused = ["time-off.own.note", "webhook.update.name", "project.estimate.budgetEstimate", "project.estimate.estimateReset"];
+        // An update never changes the type and the filter of a shared report, so null says the same as leaving them out.
+        const kept = ["link.update.type", "link.update.filter"];
         const wrong: string[] = [];
         for (const file of ["live-null-fields", "live-empty-texts"]) {
             const { rows } = JSON.parse(readFileSync(new URL(`../../spec/evidence/recordings/${file}.json`, import.meta.url), "utf8")) as { rows: Row[] };
@@ -440,7 +466,7 @@ describe("operationInputProblems", () => {
                 const operation = all.find((item) => item.operationId === operationId)!, path = Object.fromEntries((operation.input.properties?.path?.required ?? []).map((key) => [key, "x"]));
                 const key = field.split(".").at(-1)!, reply = [response].flat()[0], value = key === "end" ? (reply?.timeInterval as Record<string, unknown>).end : reply?.[key];
                 const empty = value === null || (key === "clientId" && value === "");
-                const expected = !refused.includes(field) && (method === "POST" || empty);
+                const expected = !refused.includes(field) && (method === "POST" || empty || kept.includes(field));
                 const problems = operationInputProblems(operation, { workspaceId: "w", path, body } as OperationInput);
                 if ((problems.length === 0) !== expected) wrong.push(`${file} ${index} ${name}: ${problems.join() || "taken"}`);
             }

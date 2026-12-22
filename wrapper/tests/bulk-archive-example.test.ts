@@ -57,6 +57,21 @@ it("keeps an archived project public and billable, in the bulk example and befor
     }
 });
 
+it("keeps the fields of the project that the create example archives", async () => {
+    vi.resetModules();
+    vi.stubEnv("CLOCKIFY_API_KEY", crypto.randomUUID());
+    vi.stubEnv("CLOCKIFY_WORKSPACE_ID", crypto.randomUUID());
+    vi.stubEnv("CLOCKIFY_BASE_URL", "http://localhost/mock");
+    const updates: unknown[] = [];
+    vi.stubGlobal("fetch", async (request: Request) => {
+        if (request.method === "PUT") updates.push(await request.json());
+        return Response.json(project);
+    });
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    await import("../examples/create-project.js");
+    expect(updates).toEqual([expect.objectContaining({ archived: true, isPublic: true, billable: true })]);
+});
+
 it("signals failed archives to automation after reporting the outcome", async () => {
     const { log } = await apply(403, "--fail-on-error");
     expect(log).toHaveBeenCalledWith("Archived: 0; failed: 1");

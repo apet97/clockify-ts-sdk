@@ -54,6 +54,20 @@ test("each time entry type names one list of values, and a write takes the recor
     assert.ok([...recorded].every(type => entryType.includes(type)));
 });
 
+test("the entry of a detailed report declares the names that Clockify sends", () => {
+    // Clockify's own document says get_id and locked. The answers say _id and isLocked, for example live-approval-columns.json row 9.
+    const { properties } = schemas.TimeEntryDto, sent = rows(tuning).flatMap(row => row.response?.timeentries ?? []);
+    for (const [name, type] of [["_id", "string"], ["isLocked", "boolean"]]) {
+        const values = sent.map(entry => entry[name]).filter(value => value !== undefined);
+        assert.ok(values.length > 1000 && values.every(value => typeof value === type), name + ": " + values.length);
+        assert.equal(properties[name]?.type, type, name);
+    }
+    for (const name of ["id", "get_id", "locked"]) {
+        assert.ok(!sent.some(entry => name in entry), name);
+        assert.match(properties[name].description, /not in any recorded answer/i, name);
+    }
+});
+
 test("the role of a listed user takes the values that the recordings show", () => {
     const role = deref(schemas.UserDtoV1.properties.roles.items);
     const recorded = new Set(rows().filter(row => row.operationId === "findWorkspaceUsers" && Array.isArray(row.response))
@@ -150,7 +164,7 @@ const fieldsOf = lists => Object.entries(lists).flatMap(([schema, names]) => nam
 const notNoValue = fieldsOf({
     BulkEditTimeEntryRequest: "billable", ClientUpdate: "archived", RateRequest: "since", TimeEntryUpdate: "billable customFields tagIds type",
     TaskUpdateRequest: "assigneeIds billable budgetEstimate estimate status userGroupIds", UpdateBalanceAssignmentV1Request: "balanceChange dateRange note",
-    SharedReportUpdate: "filter isPublic", UpdateBalanceRequest: "note value", UpdateCustomFieldRequest: "allowedValues onlyAdminCanEdit required status type",
+    SharedReportUpdate: "isPublic", UpdateBalanceRequest: "note value", UpdateCustomFieldRequest: "allowedValues onlyAdminCanEdit required status type",
     UpdateHolidayRequest: "color everyoneIncludingNew occursAnnually userGroups",
     UpdateInvoiceRequest: "clientId discountPercent tax2Percent taxPercent taxType visibleZeroFields", UpdateProjectCustomFieldRequest: "status",
     UpdateProjectMembershipsRequest: "userGroups", UpdateProjectRequest: "archived billable color isPublic name note",
@@ -158,11 +172,10 @@ const notNoValue = fieldsOf({
     UpdateTimeOffPolicyRequest: "allowHalfDay allowNegativeBalance archived everyoneIncludingNew hasExpiration toilSyncMethod userGroups",
     patchWorkspacesWorkspaceIdTimeEntriesInvoiced: "invoiced",
 });
-// Another request with the same schema refuses null (live-empty-texts.json rows 166 and 256). A shared report takes null as its name and
-// for isPublic only when it is created (live-empty-texts.json rows 179 and 180, live-null-fields.json rows 275 and 278).
+// Another request with the same schema refuses null (live-empty-texts.json rows 166 and 256).
 // In an estimate, null turns a stored one off (row 68), and projectEstimateBody carries it.
 const otherwiseRefused = fieldsOf({
-    WebhookRequest: "name", SharedReportCreate: "isPublic name", CreateTimeOffRequest: "note",
+    WebhookRequest: "name", CreateTimeOffRequest: "note",
     UpdateProjectEstimateRequest: "budgetEstimate estimateReset timeEstimate",
 });
 const refusedNulls = new Set([...notNoValue, ...otherwiseRefused]);
@@ -173,7 +186,9 @@ const refusedNulls = new Set([...notNoValue, ...otherwiseRefused]);
  */
 function hiddenNulls(document, { sent = false } = {}) {
     const { schemas } = document.components, named = pointer => pointer.split("/").pop();
-    const own = schema => schema?.$ref ? own(schemas[named(schema.$ref)]) : schema;
+    // A reference can name a property of a schema too, as the type of SharedReportUpdate does.
+    const component = pointer => pointer.split("/").slice(2).reduce((node, key) => node[key], document.components);
+    const own = schema => schema?.$ref ? own(component(schema.$ref)) : schema;
     const parts = schema => [own(schema), ...["allOf", "oneOf", "anyOf"].flatMap(key => own(schema)?.[key] ?? []).map(own)];
     // A schema without a type takes every value.
     const nullable = schema => parts(schema).some(part => !part || part.nullable) || schema.nullable ||
@@ -192,7 +207,6 @@ function hiddenNulls(document, { sent = false } = {}) {
     };
     const operations = new Map(Object.values(document.paths).flatMap(Object.values).filter(operation => operation?.operationId)
         .map(operation => [operation.operationId, operation]));
-    const component = pointer => pointer.split("/").slice(2).reduce((node, key) => node[key], document.components);
     for (const { operationId, status, request, response } of rows(sent ? tuning : undefined)) {
         const { requestBody, responses = {} } = status < 300 && operations.get(operationId) || {};
         const [value, declared] = sent ? [request?.body, requestBody] : [response, responses[status] ?? responses[200] ?? responses[201]];

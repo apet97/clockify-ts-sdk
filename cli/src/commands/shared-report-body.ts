@@ -176,7 +176,10 @@ export function parseSharedReportBody(opts: Record<string, unknown>, operation: 
     return defined(parseWith(sharedReportBodySchema, opts, operation));
 }
 
-/** The options of an update: each can be left out. */
-export function parseSharedReportChange(opts: Record<string, unknown>, operation: string): Partial<SharedReportBody> {
+/** The options of an update: each can be left out. No option gives null, which only a create takes as a name and for isPublic. */
+export function parseSharedReportChange(
+    opts: Record<string, unknown>,
+    operation: string,
+): Partial<SharedReportBody> & { name?: string; isPublic?: boolean } {
     return defined(parseWith(sharedReportChangeSchema, opts, operation));
 }

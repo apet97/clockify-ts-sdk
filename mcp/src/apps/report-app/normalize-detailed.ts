@@ -1,3 +1,4 @@
+import { detailedRowId } from "@apet97/clockify115-sdk/reports";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 
 import { REPORTS_APP_MODEL_VERSION } from "./constants.js";
@@ -67,7 +68,7 @@ function detailedRow(entry: ClockifyApi.TimeEntryDto, budget: ReportsAppBudget):
         noteReportsAppBudget(budget, BUDGET_WARNINGS.tags);
     }
     return {
-        id: optionalText(entry.id, budget) ?? optionalText(entry.get_id, budget),
+        id: optionalText(detailedRowId(entry), budget),
         start,
         end,
         durationSeconds: finiteNumber(entry.timeInterval?.duration),
@@ -79,7 +80,7 @@ function detailedRow(entry: ClockifyApi.TimeEntryDto, budget: ReportsAppBudget):
             BUDGET_WARNINGS.descriptions,
         ),
         billable: optionalBoolean(entry.billable),
-        locked: optionalBoolean(entry.locked),
+        locked: entry.isLocked === undefined ? null : entry.isLocked === true,
         user: {
             id: optionalText(entry.userId, budget),
             name: displayText(entry.userName, budget),

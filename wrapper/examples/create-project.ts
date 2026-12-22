@@ -1,4 +1,5 @@
 import { createClockifyClient, ClockifyApiError } from "@apet97/clockify115-sdk";
+import { projectUpdate } from "@apet97/clockify115-sdk/updates";
 
 const apiKey = process.env.CLOCKIFY_API_KEY;
 const workspaceId = process.env.CLOCKIFY_WORKSPACE_ID;
@@ -20,11 +21,8 @@ try {
     if (created.id == null) throw new Error("no project id returned");
     console.log(`Created project ${created.id} (${created.name})`);
 
-    await client.projects.update({
-        workspaceId,
-        projectId: created.id,
-        archived: true,
-    });
+    // An update resets the visibility and the billing of a project that it leaves out. projectUpdate sends the stored values too.
+    await projectUpdate.apply(client, { workspaceId, projectId: created.id }, { archived: true });
     console.log("Archived");
 
     await client.projects.delete({
