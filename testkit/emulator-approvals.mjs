@@ -11,7 +11,7 @@ import { find, outside, text, weekStartOf } from "./emulator-values.mjs";
 
 const seconds = time => new Date(time).toISOString().replace(/\.\d+Z$/, "Z");
 const within = (time, start, end) => Date.parse(time) >= start && Date.parse(time) < end;
-const live = "live-approval-requests.json#/rows/", details = "live-approval-details.json#/rows/", pending = "live-pending-changes.json#/rows/", tokens = "addon-tokens-approvals.json#/rows/", matrix = "spec/evidence/role-access-matrix.json#/rows/";
+const live = "live-approval-requests.json#/rows/", details = "live-approval-details.json#/rows/", pending = "live-pending-changes.json#/rows/", forms = "live-submission-forms.json#/rows/", tokens = "addon-tokens-approvals.json#/rows/", matrix = "spec/evidence/role-access-matrix.json#/rows/";
 
 const firstDays = weekdays.slice(0, -1);
 
@@ -75,28 +75,51 @@ const submitted = {
 // The same submission again while the request is pending. approvals.submitWithType refuses it.
 const repeated = { "approvals.submit": live + 15, "approvals.submitForUser": "repeats-approvals.json#/rows/12", "approvals.submitForUserWithType": "repeats-approvals.json#/rows/20" };
 
+/**
+ * The period that Clockify reads: WEEKLY for none, an empty one or null, and also for "weekly" (live-submission-forms.json rows 22 and 26 to 28,
+ * live-pending-changes.json rows 96 and 99 to 101). Undefined for another known period in small letters and for anything but text.
+ */
+function periodForm(period) {
+    if ((period ?? "") === "" || period === "weekly") return "WEEKLY";
+    if (text(period) && (periods.includes(period) || !periods.includes(period.toUpperCase()))) return period;
+    return outside("A period is recorded in capital letters, as weekly, as an unknown word, empty, null or left out.", "body.period", periods);
+}
+
+/**
+ * What Clockify reads in the start of a period: nothing, an instant, or a text in a wrong form. An instant needs seconds and a zone, and its day has to be
+ * in the calendar (live-submission-forms.json rows 10 to 21, live-pending-changes.json rows 84 to 94). Undefined for a form that no recording has.
+ */
+function startForm(value) {
+    if ((value ?? "") === "") return "missing";
+    const [instant, zone] = text(value) && /^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{3})?(Z|[+-]\d\d:\d\d)?$/.exec(value) || [];
+    if (instant ? !zone || !inCalendar(value) : text(value) && !/^\d{4}-\d\d-\d\d./.test(value)) return "malformed";
+    return instant ? "instant" : outside("The start of a period is recorded as an instant with seconds and a zone, such as 2026-12-07T00:00:00Z.", "body.periodStart");
+}
+
+/** Whether a submission for the person in the path was recorded with values of this form, or undefined with the reason. The caller's own one has more forms. */
+function sentForPerson({ period, periodStart }) {
+    if (period !== undefined && (!text(period) || period === "weekly")) {
+        return outside("A submission for the person in the path is recorded only with a period in capital letters, an unknown word or no period.", "body.period", periods);
+    }
+    const dated = typeof periodStart === "string" && /^\d{4}-\d\d-\d\dT/.test(periodStart);
+    if (periodStart !== undefined && (!text(periodStart) || dated && !(/T\d\d:\d\d:\d\dZ$/.test(periodStart) && inCalendar(periodStart)))) {
+        return outside("A submission for the person in the path is recorded only with a start in UTC with whole seconds, such as 2026-12-07T00:00:00Z.", "body.periodStart");
+    }
+    return true;
+}
+
 /** Clockify's refusals of the values in a submission, by the parameter that is wrong. */
-function wrongValues(action, type, { period = "WEEKLY", periodStart }) {
-    const row = first => live + (first + submitting.indexOf(action));
+function wrongValues(action, type, period, start, { periodStart }) {
+    const row = first => live + (first + submitting.indexOf(action)), form = first => forms + (first + 20 * [everything, "TIMESHEET", "EXPENSE"].indexOf(type));
     return Object.entries({
         "body.period": !periods.includes(period) ? outOfSet("period", periods, { empty: true, none: true }, row(56)) :
             period !== "WEEKLY" && refusal(400, 501, "Approval period has changed, please update your app version.", row(60)),
-        "body.periodStart": periodStart === undefined ? refusal(400, 501, "The periodStart parameter is required.", row(48)) :
-            !/^\d{4}-\d\d-\d\dT/.test(periodStart) && refusal(400, 501, "You entered periodStart in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |", row(64)),
+        "body.periodStart": start === "missing" ? refusal(400, 501, "The periodStart parameter is required.", periodStart === undefined ? row(48) : form(periodStart === "" ? 19 : 20)) :
+            start === "malformed" && refusal(400, 501, "You entered periodStart in invalid format. Example of correct format: | 2018-11-29T13:00:46Z |", /T/.test(periodStart) ? form(15) : row(64)),
         "path.type": action === "approvals.submitWithType" && type === everything ? outOfSet("type", ["TIMESHEET", "EXPENSE"], {}, live + 89) :
             // An unknown type in the path refuses every role, also an administrator.
             !Object.hasOwn(submitted[action], type) && refusal(403, 501, "Access Denied", live + (action === "approvals.submitWithType" ? 91 : 104)),
     }).filter(([, wrong]) => wrong);
-}
-
-/** Why no recording shows the values of a submission, or true. */
-function readable({ period, periodStart }) {
-    if (period !== undefined && !text(period)) return outside("A period is recorded only as text or left out.", "body.period", periods);
-    const dated = typeof periodStart === "string" && /^\d{4}-\d\d-\d\dT/.test(periodStart);
-    if (periodStart !== undefined && (!text(periodStart) || dated && !(/T\d\d:\d\d:\d\dZ$/.test(periodStart) && inCalendar(periodStart)))) {
-        return outside("The start of a period is recorded only as an instant in UTC with whole seconds, such as 2026-12-07T00:00:00Z.", "body.periodStart");
-    }
-    return true;
 }
 
 const closed = ["REJECTED", "WITHDRAWN_SUBMISSION", "WITHDRAWN_APPROVAL"];
@@ -142,13 +165,14 @@ function submit(action, { params, body }, ctx) {
     const { state, userId, workspace } = ctx, typed = action.endsWith("WithType"), forUser = params.userId !== undefined, target = params.userId ?? userId;
     // The path of approvals.submitWithType names its type approvalRequestId.
     const type = typed ? params.type ?? params.approvalRequestId : body.type ?? everything;
-    if (!readable(body)) return;
+    const start = startForm(body.periodStart), named = periodForm(body.period);
+    if (!start || !named || forUser && !sentForPerson(body)) return;
     if (!typed && !Object.hasOwn(submitted[action], type)) return outside("This operation is recorded only with these types in the body.", "body.type", Object.keys(submitted[action]));
-    const wrong = wrongValues(action, type, body);
+    const wrong = wrongValues(action, type, named, start, body);
     if (wrong.length > 1) return outside("No recording sends more than one wrong value.", wrong[0][0]);
     const [[parameter, refused] = []] = wrong;
     // Every role gets the refusal of a missing start (write-errors-approvals.json rows 15 to 19 and 25 to 29) and of an unknown type.
-    if (refused && (body.periodStart === undefined || refused.status === 403)) return refused;
+    if (refused && (start === "missing" || refused.status === 403)) return refused;
     if (!weekly(workspace)) return;
     const allowed = !forUser || actsFor(ctx, target);
     if (allowed === undefined) return;
@@ -157,6 +181,10 @@ function submit(action, { params, body }, ctx) {
     if (!find(state.users, target)) return refusal(400, 501, "User doesn't belong to Workspace", live + (typed ? 103 : 96));
     const period = range(body.periodStart, target, ctx);
     if (!period) return;
+    // A resubmission takes the day in UTC (live-pending-changes.json rows 86 and 87). The recorded submissions with an offset do not name their week.
+    if (range(body.periodStart.slice(0, 19) + "Z", target, ctx).start !== period.start) {
+        return outside("No recording shows which week a submission means when the start is on a day of another week in its own zone than in UTC.", "body.periodStart");
+    }
     const { entries, expenses } = work(state, target, period.start, period.end), held = { TIMESHEET: entries, EXPENSE: expenses, [everything]: entries || expenses };
     // A week with one kind of record is empty for the other type (live-pending-changes.json rows 45 to 62).
     if (!held[type]) return refusal(400, 501, "No time or expenses in this period.", entries || expenses ? pending + (type === "EXPENSE" ? 58 : 47) : live + (44 + submitting.indexOf(action)));
@@ -171,23 +199,12 @@ function submit(action, { params, body }, ctx) {
 }
 
 /**
- * What Clockify reads in the start of a period: nothing, an instant, or a text in a wrong form. An instant needs seconds and a zone, and its day has to be
- * in the calendar (live-pending-changes.json rows 84 to 94). Undefined for a form that no recording has.
- */
-function startForm(value) {
-    if ((value ?? "") === "") return "missing";
-    const [instant, zone] = text(value) && /^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{3})?(Z|[+-]\d\d:\d\d)?$/.exec(value) || [];
-    if (instant ? !zone || !inCalendar(value) : text(value) && !/^\d{4}-\d\d-\d\d./.test(value)) return "malformed";
-    return instant ? "instant" : outside("The start of a period is recorded as an instant with seconds and a zone, such as 2026-12-07T00:00:00Z.", "body.periodStart");
-}
-
-/**
  * Clockify's refusals of the values in a resubmission, in its order. `first` marks those that come before the role: every role gets them
  * (write-errors-approvals.json rows 10 to 14 and 20 to 24, role-access-matrix.json rows 131, 314, 486 and 663, live-pending-changes.json rows 110 to 112).
  */
-function wrongAgain({ type, period, periodStart }, start, forUser) {
-    // The recording sends each refused body first for the caller and then for another person. The period counts in any letter case, and none is WEEKLY.
-    const row = first => live + (first + (forUser ? 1 : 0)), word = (period ?? "") === "" ? "WEEKLY" : String(period).toUpperCase(), required = 'must match "TIMESHEET|EXPENSE"';
+function wrongAgain({ type, periodStart }, start, word, forUser) {
+    // The recording sends each refused body first for the caller and then for another person.
+    const row = first => live + (first + (forUser ? 1 : 0)), required = 'must match "TIMESHEET|EXPENSE"';
     return [
         !periods.includes(word) && { first: true, parameter: "body.period", refused: outOfSet("period", periods, { empty: true, none: true }, pending + (forUser ? 110 : 95)) },
         start === "missing" && { first: true, parameter: "body.periodStart", refused: refusal(400, 501, "The periodStart parameter is required.", periodStart === undefined ? row(type === undefined ? 140 : 142) : pending + 93) },
@@ -201,13 +218,12 @@ function wrongAgain({ type, period, periodStart }, start, forUser) {
 
 /** A resubmission. */
 function resubmit(action, { params, body }, ctx) {
-    const { state, workspace, workspaceId, userId, now } = ctx, { type, period, periodStart } = body, forUser = params.userId !== undefined, target = params.userId ?? userId, start = startForm(periodStart);
-    if (!start) return;
-    if ((period ?? "") !== "" && !text(period)) return outside("A period is recorded only as text, null or left out.", "body.period", periods);
+    const { state, workspace, workspaceId, userId, now } = ctx, { type, period, periodStart } = body, forUser = params.userId !== undefined, target = params.userId ?? userId, start = startForm(periodStart), word = periodForm(period);
+    if (!start || !word) return;
     if ((type ?? null) !== null && !requestTypes.includes(type) && (!text(type) || requestTypes.includes(type.toUpperCase()))) {
         return outside("A resubmission is recorded with a type in capital letters, an unknown word, null, or without a type.", "body.type", ["TIMESHEET", "EXPENSE"]);
     }
-    const wrong = wrongAgain(body, start, forUser), [{ first, parameter, refused } = {}, second] = wrong;
+    const wrong = wrongAgain(body, start, word, forUser), [{ first, parameter, refused } = {}, second] = wrong;
     // An empty body lacks the start and the type (row 140). An unknown period comes before a malformed start (live-pending-changes.json row 106).
     const pair = start === "missing" && (type ?? null) === null || parameter === "body.period" && start === "malformed" && type === "TIMESHEET";
     if (second && !(pair && wrong.length === 2)) return outside("No recording sends these wrong values together.", parameter);

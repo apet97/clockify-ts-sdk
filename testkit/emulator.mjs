@@ -21,7 +21,7 @@ import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { assigneeRefusal, estimateRefusal, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
-import { administers, assignedTask, creationRefused, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
+import { administers, creationRefused, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
 import { explained, find, malformedId, nameTaken, notInSet, unseen, weekStartOf } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
@@ -52,6 +52,9 @@ const modelMessage = (status, action, role, facts) => status === 404 ? "Not foun
 // shared-report and report refusals do, and with 1003 as each of the 17 rows with a text (live-settings-lock.json). The body code still
 // comes from the model or the measured decision.
 const deniedText = { 501: "Access Denied", 403: "You don't have a permission for that action", 1003: "Can't edit locked time entry." };
+// Only the read of one task names the project that the caller does not see (live-outside-projects.json rows 41, 51 and 83, live-project-details.json
+// rows 58 and 72). The project, its list of tasks and the writes read "Access Denied" (rows 38 to 40, 46 to 50, 56 and 57).
+const deniedTask = ({ action, params }, code) => action === "tasks.get" && code === 403 ? `You are not allowed to see the project with ID ${params.projectId}.` : undefined;
 const notVisible = Symbol("not visible yet");
 const maxBodyBytes = 1_048_576;
 const maxRequests = 10_000;
@@ -333,10 +336,6 @@ function writeRefusal(route, body, seed, role, { settings, userId, scope }) {
             if (!elevated) return task ? undefined : denied();
             return !task ? refused("Task doesn't belong to Project") : task.status === "ACTIVE" ? refused("Cannot delete an active task") : undefined;
         }
-        // Omit `assigneeIds`, and a PUT empties the list. A team manager or a member may not do that (omit-defaults-roles.json rows 78 and 108,
-        // live-project-writes.json rows 204 and 205), while a project manager may (row 96).
-        if (task && verb === "update" && ["team_manager", "member"].includes(role) && input && assignedTask(task) && !assignedTask(input) &&
-            seesProject(project, seed, userId)) return json(403, { code: 403, message: "You don't have permission to perform this action." }, {}, "observed");
         // A taken name is refused after the role: only a caller who may write tasks in this project sees it.
         const writes = elevated || (settings.onlyAdminsCreateTask === false && !tasksReserved(settings) && seesProject(project, seed, userId));
         return writes && input ? conflict() : undefined;
@@ -1095,7 +1094,7 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         if (status === "restricted") {
             // Only a recorded text goes out as Clockify's (`text`). A model decision, which its header marks, explains itself.
-            const message = prediction.text ?? (http === 403 ? deniedText[code] : undefined) ?? (modeled ? reason : untoldRefusal);
+            const message = prediction.text ?? (http === 403 ? deniedTask(route, code) ?? deniedText[code] : undefined) ?? (modeled ? reason : untoldRefusal);
             return finish(json(http, { code, message }, modeled ? { [decisionMarker]: "model" } : {},
                 modeled ? "synthetic" : "observed"), prediction);
         }
@@ -1155,7 +1154,7 @@ export function createClockifyEmulator(options = {}, addon) {
             route.action !== "timeEntries.getMultipleTimeEntries" ? withoutRates(response) : response;
         const result = fault.kind === "disconnect-after-write" || fault.kind === "timeout-after-write" ? Response.error() :
             fault.kind === "after-write" ? failure() : json(http, reply, { ...headers, ...(modeled && !recorded && { [decisionMarker]: "model" }) },
-                (self && !ownSource) || rate || (modeled && !recorded) || headers["X-Clockify-Emulator-Evidence"] ? "synthetic" : "observed");
+                (self && !ownSource) || rate || (modeled && !recorded) ? "synthetic" : "observed");
         finish(result, prediction);
         if (write) {
             if (method !== "DELETE") faults.stored(route.action, response, rate?.previous);

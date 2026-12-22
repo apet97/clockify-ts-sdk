@@ -823,8 +823,9 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         isLocked: false,
         customFieldValues: [],
         kioskId: null,
-        hourlyRate: null,
-        costRate: null,
+        // Clockify gives every entry both rates. Neither a project nor a person of this world has one, so the workspace's 0 counts.
+        hourlyRate: { ...workspace.hourlyRate },
+        costRate: { ...workspace.costRate },
         timeInterval: { start, end, duration: end ? isoDuration(start, end) : null },
     });
     const tasks = [task("joined"), task("hidden"), task("public")];

@@ -90,7 +90,8 @@ test("the time unit of a policy: every accepted create sends it, and a create wi
     const refusal = "You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]";
     const refused = creates.filter(row => row.response?.message === refusal);
     assert.ok(refused.length > 10);
-    for (const { status, response, request } of refused) assert.deepEqual([status, response.code, "timeUnit" in request.body], [400, 501, false]);
+    // Three of them send null, an empty text or a value that is no unit (live-policy-writes.json rows 33, 34 and 36).
+    for (const { status, response, request } of refused) assert.deepEqual([status, response.code, ["DAYS", "HOURS"].includes(request.body.timeUnit)], [400, 501, false]);
     // One of them is a create that Clockify accepts when it names the unit (live-policies.json rows 59 and 0).
     const fields = ({ request: { body } }) => Object.keys(body).filter(key => key !== "timeUnit").sort().join();
     assert.ok(refused.some(row => accepted.some(other => fields(other) === fields(row))));

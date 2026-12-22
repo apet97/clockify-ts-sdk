@@ -200,9 +200,19 @@ test("a resubmission finds only a pending request of its type, and gets Clockify
         [...between(128, 130), ...between(133, 155)]);
 });
 
+test("a submission reads the period weekly, an empty one, null and none as WEEKLY, and the start as an instant with seconds and a zone", async () => {
+    // Rows 10 to 29 name no type, 30 to 49 TIMESHEET and 50 to 69 EXPENSE. The week of the member has no records, and a form that Clockify reads gets that far.
+    await replay("live-submission-forms", between(10, 69), between(10, 69));
+});
+
 test("a resubmission reads the start, the period and the type as Clockify does, and checks the role before the form of the start", async () => {
     // Rows 84 to 106 send each form for the caller's own week, where the right ones find no request. Rows 107 to 115 are for the week of the owner.
     await replay("live-pending-changes", between(84, 115), between(84, 115));
+});
+
+test("a request shows an entry from before the lock date as locked", async () => {
+    // The entries of the week are older than the lock. One was written before the lock was set, so the entry itself does not say that it is locked.
+    await replay("live-settings-lock", between(0, 218), [212, 213, 218]);
 });
 
 /** A twin without entries, and its pending requests: `[ID, person, first day, second of the last change, type]`. */
@@ -330,12 +340,20 @@ test("the twin answers 501 for a submission that no recording shows", async () =
     };
     const entry = userId => ({ id: id(41), userId, workspaceId: twin.workspaceId, projectId: null, tagIds: [], timeInterval: { start: day, end: "2026-12-08T10:00:00Z" } });
     const expense = userId => ({ id: id(42), userId, workspaceId: twin.workspaceId, date: "2026-12-08T00:00:00Z", quantity: 1, total: 1 });
-    for (const [body, parameter] of [[{ periodStart: null }, "body.periodStart"], [{ periodStart: "2026-12-07T00:00:00.000Z" }, "body.periodStart"], [{ periodStart: "2026-12-07T00:00:00+01:00" }, "body.periodStart"],
-        [{ periodStart: "2027-02-30T00:00:00Z" }, "body.periodStart"], [{ period: "" }, "body.period"], [{ type: "EXPENSE" }, "body.type"], [{ periodStart: "zz", period: "ZZ" }, "body.period"]]) {
+    // The last start is a Saturday in its own zone and a Sunday in UTC. With a Monday as the first day the two are in different weeks.
+    for (const [body, parameter] of [[{ period: "monthly" }, "body.period"], [{ period: "Weekly" }, "body.period"], [{ period: 7 }, "body.period"], [{ periodStart: 7 }, "body.periodStart"], [{ periodStart: "2026-12-07T00:00Z" }, "body.periodStart"],
+        [{ type: "EXPENSE" }, "body.type"], [{ periodStart: "zz", period: "ZZ" }, "body.period"], [{ periodStart: "2026-12-05T23:30:00-03:00" }, "body.periodStart"]]) {
         assert.deepEqual(await send("", body), [501, parameter], JSON.stringify(body));
+    }
+    // These forms are recorded only for the caller's own submission without an ID in the path.
+    for (const [body, parameter] of [[{ periodStart: null }, "body.periodStart"], [{ periodStart: "2026-12-07T00:00:00.000Z" }, "body.periodStart"], [{ periodStart: "2026-12-07T00:00:00+01:00" }, "body.periodStart"],
+        [{ periodStart: "2027-02-30T00:00:00Z" }, "body.periodStart"], [{ period: "" }, "body.period"], [{ period: null }, "body.period"], [{ period: "weekly" }, "body.period"]]) {
+        for (const path of ["/users/" + twin.userId, "/users/" + twin.userId + "/TIMESHEET"]) assert.deepEqual(await send(path, body), [501, parameter], path + JSON.stringify(body));
     }
     state.entries.splice(0, Infinity, entry(twin.userId));
     state.expenses.splice(0, Infinity, expense(twin.userId));
+    assert.deepEqual(await send("", { period: "weekly", periodStart: "2026-12-09T12:00:00.000+01:00" }), ["TIMESHEET_AND_EXPENSE", "PENDING"]);
+    assert.equal(state.approvals.pop().dateRange.start, "2026-12-07T00:00:00Z");
     const own = "/users/" + twin.userId, unknown = [501, "seed.approvals"];
     // Everything, after a request for the expenses alone. The caller's own ID in the path, after a request for the time.
     assert.deepEqual([await send("/EXPENSE"), await send("")], [["EXPENSE", "PENDING"], unknown]);
@@ -364,7 +382,7 @@ test("the twin answers 501 for a resubmission that no recording shows", async ()
         return response.status === 200 ? reply.id : [response.status, reply.parameter ?? reply.message];
     };
     for (const [body, parameter] of [[{ type: "timesheet" }, "body.type"], [{ type: "" }, "body.type"], [{ type: "ZZ", periodStart: "zz" }, "body.type"], [{ period: "MONTHLY", periodStart: "zz" }, "body.periodStart"],
-        [{ period: 7 }, "body.period"], [{ periodStart: "2026-12-07T00:00Z" }, "body.periodStart"], [{ periodStart: 7 }, "body.periodStart"], [{ periodStart: null, type: "ZZ" }, "body.periodStart"]]) {
+        [{ period: 7 }, "body.period"], [{ period: "monthly" }, "body.period"], [{ periodStart: "2026-12-07T00:00Z" }, "body.periodStart"], [{ periodStart: 7 }, "body.periodStart"], [{ periodStart: null, type: "ZZ" }, "body.periodStart"]]) {
         assert.deepEqual(await send(body), [501, parameter], JSON.stringify(body));
     }
     assert.equal(await send(), id(11));

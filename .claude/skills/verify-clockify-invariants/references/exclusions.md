@@ -31,6 +31,7 @@
 ## Testkit
 
 - Outside the models: token bytes, signatures, key discovery, subscription payloads, automatic webhook retries, handler side effects, disposal of late response bodies, listener changes and more than two installation identities. A timeout ends the modelled call, but it cannot force the handler to stop.
+- `AddonLifecycle` says when the emulator accepts the installation token. Outside it: what it answers while the token is closed, user tokens, the bodies of lifecycle calls and deliveries, and whether Clockify behaves the same. `testkit/test/addon-tokens.test.mjs` replays the recorded lifecycle events (`addon-installation-token.json`), and `testkit/test/addon-deliveries.test.mjs` the recorded deliveries.
 - The fault model starts after admission. Outside it: competition between queued controls, resource routing, rate amounts, replica timing, immediate refusals, disconnects, before-write and after-write failures and page fault payloads. The add-on tests exercise those paths.
 
 ## MCP and CLI

@@ -35,9 +35,11 @@ function entryOf(type, description, date, user, { projectId, taskId }, hours, ct
  * The entries of an approved request, or undefined with the reason: one for each working day, as long as its time off (live-automatic-days.json rows 13
  * to 51). A day gets its entry only when the time has come at which it starts (rows 39 to 42 and 52 to 54, live-time-off-entries.json rows 107 to 109).
  */
-function entriesOf({ userId, timeUnit, timeOffPeriod: { period, halfDay, halfDayHours } }, policy, ctx) {
+function entriesOf({ userId, timeUnit, timeOffPeriod }, policy, ctx) {
     const { enabled, defaultEntities } = policy?.automaticTimeEntryCreation ?? {}, user = find(ctx.state.users, userId);
     if (enabled !== true) return [];
+    const { period, halfDay, halfDayHours } = timeOffPeriod ?? {};
+    if (![period?.start, period?.end].every(time => Number.isFinite(Date.parse(time)))) return outside("The seeded request has no period with a start and an end, which Clockify always returns.", "seed.timeOffRequests");
     if (!user) return outside("The person of the request is not in the seed.", "seed.users");
     if (halfDay && !halfDayHours) return outside("The seeded request for half a day has no halfDayHours, which Clockify always returns.", "seed.timeOffRequests");
     const [from, to] = [period.start, period.end].map(time => localDate(Date.parse(time), zoneOf(user)));

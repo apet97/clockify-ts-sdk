@@ -97,6 +97,8 @@ const MUTANT_RUNS = [
     m("mut-addon-stale", ADDON, ADDON_CFG, { IgnoreTarget: "TRUE" }, "StaleIgnored", "apply a previous installation's reply"),
     m("mut-addon-settings", ADDON, ADDON_CFG, { RestoreSettings: "TRUE" }, "SettingsPreserveStatus", "reactivate the add-on after a settings update"),
     m("mut-addon-no-timeout", ADDON, ADDON_CFG, { IgnoreDeadline: "TRUE" }, "DispatchBounded", "wait indefinitely for an in-process handler"),
+    m("mut-addon-late-end", ADDON, ADDON_CFG, { EndAfterSend: "TRUE" }, "AccessEndsFirst", "keep the installation token while the add-on hears of its removal"),
+    m("mut-addon-failed-install", ADDON, ADDON_CFG, { AcceptFailedInstall: "TRUE" }, "AccessNeedsAnswer", "accept the installation token after the add-on answered INSTALLED with an error"),
     m("mut-fault-owner", FAULTS, FAULTS_CFG, { IgnoreOwner: "TRUE" }, "MatchingReadsOnly", "serve stale rates to a member"),
     m("mut-fault-target", FAULTS, FAULTS_CFG, { IgnoreTarget: "TRUE" }, "MatchingReadsOnly", "consume read lag on a different record"),
     m("mut-fault-retained", FAULTS, FAULTS_CFG, { KeepConsumed: "TRUE" }, "ConsumptionBound", "retain a control after its final occurrence"),
@@ -171,6 +173,8 @@ const MUTANT_RUNS = [
     m("mut-write-forbidden-drops-read-back", RECOVERY, RECOVERY_CFG, { ForbiddenDropsReadBack: "TRUE" }, "DispatchedWriteRecovery", "replace the read-back with the 403 explanation"),
     m("mut-write-repeat-limited-write", RECOVERY, RECOVERY_CFG, { RepeatWrite: "TRUE" }, "DispatchedWriteRecovery",
         "result.ts offerRepeatWhenRateLimited without the risk === \"read\" gate: a rate-limited write that may have applied offers itself again"),
+    m("mut-write-ignore-applied", RECOVERY, RECOVERY_CFG, { IgnoreApplied: "TRUE" }, "DispatchedWriteRecovery",
+        "report a call whose earlier write stays applied as an ordinary failure that can be repeated"),
     m("mut-key-unverified", API_KEY, API_KEY_CFG, { SkipVerification: "TRUE" }, "VerifiedOwners", "admit without an authenticated key"),
     m("mut-key-unbounded", API_KEY, API_KEY_CFG, { UnboundedGrace: "TRUE" }, "StaleAdmissionBound", "admit indefinitely on an old success"),
     m("mut-key-negative", API_KEY, API_KEY_CFG, { AcceptNegative: "TRUE" }, "NegativeDenied", "treat a definitive 401 as positive"),
@@ -411,23 +415,24 @@ const ANCHORS = [
         "} finally {",
         "clearTimeout(dispatchTimer);",
     ]),
-    a("testkit/addon.mjs", "Finish applies a successful reply only to its original installation", [
+    a("testkit/addon.mjs", "The installation token works from the answer to INSTALLED until the add-on is switched off or removed (Works, Dispatch, Finish)", [
         "get subscriptions() { return status === \"ACTIVE\" ? installation.hooks : []; },",
         "let installation = issueInstallation();",
         "let status = \"ACTIVE\";",
-        "function nextStatus(current, type, payload) {",
-        "case \"SETTINGS_UPDATED\": return current;",
-        "case \"STATUS_CHANGED\": return current === \"DELETED\" ? current : payload.status;",
-        "case \"INSTALLED\": return tokens.read(payload.authToken)?.kind === \"installation\" ? \"ACTIVE\" : current;",
-        "case \"DELETED\": return \"DELETED\";",
+        "const why = installation.handling ? \"while the add-on handles INSTALLED\" : installation.failed ? \"after the add-on answered INSTALLED with an error\" :\n" +
+            "            status === \"INACTIVE\" ? \"while the add-on is inactive\" : status === \"DELETED\" ? \"after the add-on was removed\" : undefined;",
+        "const { kind, bearer } = credential, inactive = closed(kind);\n        if (inactive) return inactive;",
+        "const inactive = closed(credential.kind);\n        if (inactive) return inactive;",
         "if (type === \"INSTALLED\" && (status === \"DELETED\" || !tokens.read(installation.authToken))) {",
         "installation = issueInstallation();",
         "const target = installation;",
-        "const result = await receiverApi.post(path, JSON.stringify({ ...ids, ...payload }), {",
-        "if (result.ok && target === installation) {",
-        "const next = nextStatus(status, type, payload);",
-        "if (next !== status) status = next;",
-        "if (type === \"DELETED\") tokens.revoke();",
+        "case \"SETTINGS_UPDATED\": return send();",
+        "if (status !== \"DELETED\") status = payload.status;\n                return send();",
+        "status = \"DELETED\";\n                tokens.revoke();\n                return send();",
+        "Object.assign(target, { handling: true, failed: false });",
+        "result = await send();",
+        "Object.assign(target, { handling: false, failed: !result?.ok });",
+        "if (result?.ok && target === installation && tokens.read(target.authToken)) status = \"ACTIVE\";",
     ]),
     a("testkit/emulator-faults.mjs", "Stored binds a waiting control. Take consumes only matching reads from the aimed caller", [
         "const maxFaults = 100;",
@@ -699,6 +704,7 @@ const ANCHORS = [
     ...gen("GCatch stops on a final response, blocked redirect, terminal error, caller abort or a call that may not repeat", [
         "} catch (cause) {\n            if (cause instanceof FinalResponseError || isBlockedRedirectError(cause) || isTerminalTransportError(cause)) throw cause;",
         "if (cause instanceof ClockifyApiTimeoutError && template.signal.aborted) throw cause;",
+        "if (!read && cause instanceof ClockifyApiTimeoutError && cause.statusCode !== undefined) throw cause;",
         "assertNotAborted(template.signal);",
         "if (!repeatable || !canRetry()) throw cause;",
         'return { kind: "retry", delayMs: retryDelayMs(undefined, attempt), mayHaveApplied: failureMayHaveApplied(cause, read) };',
@@ -933,7 +939,7 @@ const ANCHORS = [
         "fetch: authenticatedBoundaryFetch(rawFetch, allowAlternateHost),",
         "const effectiveMaxRetries = retryPolicy !== undefined ? retry.composedInner : maxRetries;",
     ]),
-    a("wrapper/errors.ts", "Error promotion preserves marks from older clients (Classify)", [
+    a("wrapper/errors.ts", "Error promotion preserves the marks of the retry loops and of older clients (Classify)", [
         "return preserveAmbiguousAttempt(err, promoteUnlatched(err));",
         'if (promoted !== err && hadAmbiguousAttempt(err) && typeof promoted === "object" && promoted !== null) {\n' +
             "        ambiguousWrites.add(promoted);\n" +
@@ -1258,11 +1264,15 @@ const ANCHORS = [
         'await connection.query("BEGIN");',
         'await connection.query("COMMIT");',
     ]),
-    a("mcp/src/result.ts", "dispatchedWrite, errorResult, offerRepeatWhenRateLimited, explainForbidden and invokeTool: invocation-local read-back recovery; a write is resent only after Clockify's own refusal, which is never flagged; only a read repeats itself after a rate limit (ErrorResult repeat, Fail refused)", [
+    a("mcp/src/result.ts", "dispatchedWrite, errorResult, offerRepeatWhenRateLimited, explainForbidden and invokeTool: invocation-local read-back recovery; a write is resent only after Clockify's own refusal, which is never flagged; only a read repeats itself after a rate limit; a call whose earlier write stays applied does not (ErrorResult repeat and partial, Fail refused)", [
         "return resendRefusedWrite(async () => {\n        try {\n            return await send();\n        } catch (cause) {",
         "const outcome = refusedByBudget(cause) ? undefined : writeOutcome.getStore();",
         'if (outcome && classifyWriteOutcome(cause) !== "definitely-failed" && !isClockifyRateLimitRefusal(cause)) {\n                outcome.needsVerification = true;',
         "refusal: (error) => refusedByBudget(error) ? undefined : clockifyRefusal(error),",
+        "envelope.error.stage = \"applied_render_failed\";",
+        "if (staysApplied(changed)) {\n" +
+            "        envelope.error.stage ??= \"partially_applied\";\n" +
+            "        if (envelope.recovery.retryable) envelope.recovery = { retryable: false, hint: PARTIALLY_APPLIED };",
         "if (!acknowledged && outcome?.needsVerification) {",
         "const { tool, args, hint } = envelope.recovery ?? {};",
         "envelope.recovery = {\n            retryable: false,",
@@ -1455,7 +1465,7 @@ function gen(model, fragments) {
 }
 
 const COVERAGE = [
-    ["testkit/addon.mjs", "emulateAddon, receiver, dispatch, issueInstallation, sendLifecycle, nextStatus", ADDON, "Init, Dispatch, Timeout, Expire, Finish, NextStatus, StaleIgnored, SettingsPreserveStatus, OnlyInstallRevives, DispatchBounded"],
+    ["testkit/addon.mjs", "emulateAddon, receiver, dispatch, issueInstallation, closed, sendLifecycle", ADDON, "Init, Works, SentStatus, Dispatch, Finish, Timeout, Expire, StaleIgnored, SettingsPreserveStatus, OnlyInstallRevives, DispatchBounded, AccessNeedsAnswer, AccessEndsFirst"],
     ["testkit/emulator-faults.mjs", "faultControls, control, inject, stored, aimed, matches, take", FAULTS, "Init, Stored, Aimed, Matches, Take, TargetBound, MatchingReadsOnly, ConsumptionBound"],
     [GENERATED, "request, makePassthroughRequest, validatedBaseUrl, runAttempts, executeRequest, dispatchTemplate, isBlockedRedirectError, isTerminalTransportError, abortable, discardBody, abortableDelay", SDK, "GStart, GenMayRetry, GeneratedRespectsPolicy, GCatch, GRetry, GAbandonOnSignal, GLateResponse, GOnCResolved, GOnCRejected, GSettle, GSleepDone, GSleepAbort, TimerFires, Abort, BodyReadDone, BodyReadCancelled, WrapCause"],
     [GENERATED, "repeatClass, isReadOnlyMethod, isRetryableMutation, isClockifyRateLimitBody, failedToConnect, shouldRetryResponse, readResponse, parseBody, markBodyError, localBodyError, bodyReadFailure", SDK, "RepeatOptions, GRepeatable, Limit, Spendable, WriteSentAtMostOnce, ReadOnly, MutationOptIn, ReadRetry, Verified, RateAnswers, ReadFault, LocalBodyError, BodyReadFailed, GConsumeDone, GStrictDecodeFailed, GBodyReadFailed, GErrorBodyReadFailed, GLimitedUser404, ForeignErrorKeepsStatus, Empty404Uncertain"],
@@ -1485,7 +1495,7 @@ const COVERAGE = [
     ["mcp/src/http-auth.ts", "probeKey, remember, keyVerifier", VERIFY_KEY, "Start, Finish, Remember"],
     ["mcp/src/http-auth.ts", "apiKeyStrategy", API_KEY, "Request, Sweep"],
     ["mcp/src/orchestration/confirmation.ts", "forBinding, issueBound, makeRoom, deleteStored, transitionConsume, pruneExpired, storageKey", API_KEY, "Request, MakeRoom, Consume, Sweep, Tick, Remember"],
-    ["mcp/src/result.ts", "dispatchedWrite, invokeTool, errorResult, offerRepeatWhenRateLimited, explainForbidden", RECOVERY, "Fail, ErrorResult"],
+    ["mcp/src/result.ts", "dispatchedWrite, invokeTool, errorResult, staysApplied, offerRepeatWhenRateLimited, explainForbidden", RECOVERY, "Fail, Apply, ErrorResult"],
     ["mcp/src/rate-limit-budget.ts", "rateLimitBudgetFetch, withRateLimitBudget, rateLimitRefusal, refusedByBudget", RECOVERY, "Fail, ErrorResult"],
     ["mcp/src/write-guard.ts", "guidedWriteGuard", RECOVERY, "Fail"],
     ["mcp/src/result.ts", "classifyGuardedCall, defineGuardedTool, confirmationStore", CONFIRM, "IssueCommit, ConsumeDelete, Execute"],

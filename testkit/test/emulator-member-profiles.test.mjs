@@ -66,7 +66,7 @@ test("local fetch reads back only committed profile values across callers and fo
     const update = value => ({ userCustomFields: [{ customFieldId: field.id, value }] });
     assert.deepEqual((await send(200, "GET", profile)).userCustomFieldValues, [{ ...whole, value: null, sourceType: "WORKSPACE" }]);
     const saved = await send(201, "PUT", "/users/" + caller.userId + "/custom-field/" + field.id + "/value", { value: "West" });
-    assert.deepEqual(saved, { ...ref, value: "West" });
+    assert.deepEqual(saved, { ...ref, value: "West", customFieldName: "Region", customFieldType: "TXT" });
     await send(501, "PATCH", profile, { ...update("North"), name: "Quinn" });
     await send(429, "PATCH", profile, update("North"));
     await local.advance(1000);
@@ -79,6 +79,55 @@ test("local fetch reads back only committed profile values across callers and fo
     await local.advance(1000);
     assert.deepEqual(await send(200, "GET", profile), initial);
     assert.deepEqual(local.state.memberProfiles, []);
+});
+
+test("an administrator writes and clears the value of a person's field, and every other role is refused, as recorded", async () => {
+    const recorded = name => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8")).rows;
+    const local = createClockifyEmulator({ rateLimit: false }), target = local.fixtures.otherUserId, root = "/workspaces/" + local.workspaceId;
+    const send = async (role, method, path, body) => {
+        const response = await local.asRole(role).fetch(root + path, { method, ...(body && { body: JSON.stringify(body) }) });
+        return { status: response.status, body: await response.json() };
+    };
+    const made = async field => (await send("owner", "POST", "/custom-fields", { entityType: "USER", status: "VISIBLE", ...field })).body;
+    const field = await made({ name: "Region", type: "TXT" }), write = (role, body, { id } = field, user = target) => send(role, "PUT", `/users/${user}/custom-field/${id}/value`, body);
+    const shown = async () => (await send("owner", "GET", "/member-profile/" + target)).body.userCustomFieldValues.find(row => row.customFieldId === field.id).value;
+    const [filled, cleared] = recorded("reads-effect-e1-admin").slice(63, 65);
+    assert.deepEqual([filled.status, cleared.status, cleared.request.body], [201, 201, {}]);
+    for (const role of ["owner", "admin"]) {
+        // The same value again is accepted (repeats-projects.json rows 73 and 75), and a body without a value clears it (clears-admin.json rows 37 to 40).
+        for (const [{ response }, body, value] of [[filled, { value: "West" }, "West"], [filled, { value: "West" }, "West"], [cleared, {}, null]]) {
+            const reply = await write(role, body);
+            assert.deepEqual(reply, { status: 201, body: { ...response, customFieldId: field.id, userId: target, value, customFieldName: "Region" } }, role);
+            assert.equal(await shown(), value, role);
+        }
+    }
+    // Refused before the body is read, also for the own value (effects-w-e1.json rows 188 to 190, 192 and 193, clears-roles-member.json row 2).
+    const refused = recorded("effects-w-e1").slice(188, 194).filter(({ status }) => status === 403), roles = ["team_manager", "project_manager", "member"];
+    assert.deepEqual([...new Set(refused.map(({ role }) => role))].sort(), [...roles].sort());
+    for (const role of roles) for (const [user, body] of [[local.userId, { value: "West" }], [local.asRole(role).userId, { value: "West" }], [local.userId, {}]]) {
+        assert.deepEqual(await write(role, body, field, user), { status: 403, body: { code: 501, message: "Access Denied" } }, role);
+    }
+    assert.equal(await shown(), null);
+});
+
+test("a field value that no recording shows is not written", async () => {
+    const local = createClockifyEmulator({ rateLimit: false }), root = "/workspaces/" + local.workspaceId, target = local.fixtures.otherUserId;
+    const send = async (method, path, body) => {
+        const response = await local.fetch(root + path, { method, body: JSON.stringify(body) });
+        return { status: response.status, body: await response.json() };
+    };
+    const made = async field => (await send("POST", "/custom-fields", { entityType: "USER", status: "VISIBLE", ...field })).body.id;
+    const text = await made({ name: "Region", type: "TXT" }), site = await made({ name: "Site", type: "DROPDOWN_SINGLE", allowedValues: ["North", "South"] });
+    const number = await made({ name: "Level", type: "NUMBER" }), entry = await made({ name: "Ticket", type: "TXT", entityType: "TIMEENTRY" });
+    const write = (id, body, user = target) => send("PUT", `/users/${user}/custom-field/${id}/value`, body);
+    for (const [parameter, ...request] of [["body.value", text, { value: "" }], ["body.value", site, { value: "West" }], ["body.note", text, { value: "West", note: "x" }],
+        ["path.customFieldId", number, { value: 5 }], ["path.customFieldId", entry, { value: "West" }], ["path.userId", text, { value: "West" }, "f".repeat(24)]]) {
+        const { status, body } = await write(...request);
+        assert.deepEqual([status, body.parameter], [501, parameter], JSON.stringify(request));
+    }
+    assert.deepEqual(local.state.memberProfiles, []);
+    assert.equal((await write(site, { value: "North" })).status, 201);
+    assert.deepEqual(await write(text, { value: "West" }).then(({ status, body }) => [status, body.parameter]), [501, "seed.memberProfiles"]);
 });
 
 test("a deleted field takes its value out of a profile and leaves the working week", async () => {
