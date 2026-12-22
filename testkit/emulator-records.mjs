@@ -109,6 +109,9 @@ function listedUsers(query, at, paged, ctx, modeled) {
     const { state, workspaceId } = ctx, accounts = query["account-statuses"] ? [query["account-statuses"]].flat() : defaultAccounts;
     // Page 0 and a page below it answer the first page, as recorded.
     const page = rows => paged(rows, false, { ...query, page: Math.max(1, Number(query.page ?? 1)) });
+    if (!["NONE", "WORKSPACE", "PROJECT"].includes(query.memberships || "NONE")) {
+        return outside("The memberships of this list are recorded only for WORKSPACE and PROJECT.", at + ".memberships");
+    }
     let rows = state.users;
     if (rows.some(row => !accountStates.includes(row.status))) return unfiltered("status", "users", "one of " + accountStates.join(", "));
     rows = rows.filter(row => accounts.includes(row.status));
@@ -135,14 +138,24 @@ function listedUsers(query, at, paged, ctx, modeled) {
                     "(targetId) and a membershipStatus of " + membershipStates.join(", ") + ".", at + "." + filter);
             }
             if (filterMembership && bindings[0].membershipStatus !== query.status) continue;
-            if (query.memberships === "WORKSPACE") {
-                // Only the owner's list is recorded with rates (report-surface-people.json row 1). The recorded lists of a team manager and
-                // a member keep the type and the status of a membership (live-inactive-members.json rows 16 and 24).
-                if (!administers(ctx.role) && (bindings[0].hourlyRate || bindings[0].costRate)) {
-                    return outside("No recording shows whether this role sees the rates in the memberships of a list of people.", at + ".memberships");
-                }
-                user.memberships = bindings;
+            if (query.memberships === "WORKSPACE") user.memberships = bindings;
+        }
+        if (query.memberships === "PROJECT") {
+            user.memberships = state.projects.flatMap(({ id: targetId, memberships = [] }) => memberships.filter(({ userId }) => userId === user.id)
+                .map(({ userId, hourlyRate = null, costRate = null, membershipStatus = "ACTIVE" }) =>
+                    ({ userId, hourlyRate, costRate, targetId, membershipType: "PROJECT", membershipStatus })));
+            if (user.memberships.length > 1) return outside("No recording shows the order of a person's memberships in several projects.", at + ".memberships");
+            const project = find(state.projects, user.memberships[0]?.targetId);
+            if (project && !project.public && !administers(ctx.role) && !project.memberships.some(({ userId }) => userId === ctx.userId)) {
+                return outside("No recording shows whether this role sees who is in a private project of others.", at + ".memberships");
             }
+        }
+        // live-people-rates.json rows 2 to 9: null for both rates, also in the caller's own membership. Only administrators saw billable rates.
+        if (!administers(ctx.role) && user.memberships?.some(({ hourlyRate, costRate }) => hourlyRate || costRate)) {
+            if (ctx.workspace.workspaceSettings?.onlyAdminsSeeBillableRates !== true) {
+                return outside("What this role sees of the rates in a list of people is recorded only with onlyAdminsSeeBillableRates on.", at + ".memberships");
+            }
+            user.memberships = user.memberships.map(binding => ({ ...binding, hourlyRate: null, costRate: null }));
         }
         if (query["include-roles"] === "true") {
             if (!Array.isArray(roles)) return outside("The twin answers include-roles only when each seeded user holds roles as a list.", "seed.users");

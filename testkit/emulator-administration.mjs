@@ -49,7 +49,6 @@ const listOf = values => value => Array.isArray(value) && value.length > 0 && va
 const peopleRoles = ["WORKSPACE_ADMIN", "OWNER", "TEAM_MANAGER", "PROJECT_MANAGER"];
 const peopleForms = recordedForms({
     name: [text, "text"], email: [text, "text"], includeRoles: [flag, "true or false"],
-    memberships: [value => value === "WORKSPACE", "WORKSPACE"],
     roles: [listOf(peopleRoles), "a list of " + peopleRoles.join(", ")],
     accountStatuses: [listOf(accountStates), "a list of " + accountStates.join(", ")],
 });
