@@ -89,24 +89,32 @@ const collections = new Map([
 ]);
 
 /**
- * The user behind each role's key, from the rows that show it. One key belongs to one user for a whole recording, so a
- * later row names the caller of an earlier one. `callers(run)(index)` leaves out what the row at `index` itself shows.
+ * The user behind each role's key and the time zone of that user, from the rows that show them. For a whole recording one key
+ * belongs to one user with one zone, so a later row names the caller of an earlier one. `callers(run)(index)` leaves out what
+ * the row at `index` itself shows. A new entry takes the zone of its caller. An update keeps the zone of the stored entry.
  */
 function callers(run, actionFor) {
-    const shown = { actor: new Map() }, rows = new Map();
+    const shown = { actor: new Map() }, zones = new Map(), rows = new Map();
+    const note = (key, index) => rows.set(key, [...rows.get(key) ?? [], index]);
     for (const [index, row] of run.rows.entries()) {
-        for (const [role, userId] of identities(actionFor(row), row)) {
+        const action = actionFor(row), { userId: maker, timeInterval } = row.response ?? {};
+        for (const [role, userId] of identities(action, row)) {
             if (!id(userId)) continue;
             rememberActor(shown, role, userId);
-            rows.set(role, [...rows.get(role) ?? [], index]);
+            note(role, index);
         }
+        const zone = timeInterval?.timeZone;
+        if (action !== "timeEntries.create" || !ok(row.status) || !zone || zone === "redacted") continue;
+        zones.set(maker, zones.has(maker) && zones.get(maker) !== zone ? undefined : zone);
+        note(maker, index);
     }
-    return (index) => new Map([...shown.actor].filter(([role]) => rows.get(role).some(at => at !== index)));
+    const known = (map, index) => new Map([...map].filter(([key]) => rows.get(key).some(at => at !== index)));
+    return (index) => ({ actor: known(shown.actor, index), zones: known(zones, index) });
 }
 
 function memory() {
     return {
-        actor: new Map(), callerSettings: new Map(), entryInputs: new Map(), switches: new Map(), deleted: new Set(),
+        actor: new Map(), zones: new Map(), callerSettings: new Map(), entryInputs: new Map(), switches: new Map(), deleted: new Set(),
         workspace: undefined, unverifiedTasks: new Set(), entryReceipts: new Map(), invoiceLines: new Map(),
         seed: Object.fromEntries([...collections.values()].map((name) => [name, new Map()])),
     };
@@ -454,8 +462,9 @@ function routeParams(template, path) {
         key.startsWith("{") ? [[key.slice(1, -1), parts[index]]] : []));
 }
 
-function snapshot({ seed, invoiceLines }) {
+function snapshot({ seed, invoiceLines, zones }) {
     const rows = Object.fromEntries(Object.entries(seed).map(([key, values]) => [key, [...values.values()]]));
+    rows.users = rows.users.map(row => zones.get(row.id) ? { ...row, settings: { ...row.settings, timeZone: zones.get(row.id) } } : row);
     rows.invoices = rows.invoices.map(row => invoiceLines.has(row.id) ? { ...row, items: invoiceLines.get(row.id) } : row);
     return rows;
 }
@@ -1075,7 +1084,7 @@ export async function* compareRecording({ run, source, historical = false, actio
             continue;
         }
         const ignored = historical || elsewhere(state, action, row);
-        if (!historical) state.actor = actors(index);
+        if (!historical) Object.assign(state, actors(index));
         if (!wanted(action)) {
             if (!ignored) remember(state, action, row, run);
             yield skip("not-selected");
