@@ -26,7 +26,7 @@ const project = {
     note: "keep me",
 };
 
-async function session(records: Record<string, unknown>, plan = "PRO") {
+async function session(records: Record<string, unknown>, plan = "PRO", answer = (body: unknown): unknown => body ?? {}) {
     const sent: Array<{ method: string; path: string; body: unknown }> = [];
     const fetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
         const request = new Request(input, init);
@@ -37,7 +37,7 @@ async function session(records: Record<string, unknown>, plan = "PRO") {
         const text = await request.text();
         const body: unknown = text === "" ? undefined : JSON.parse(text);
         sent.push({ method: request.method, path, body });
-        return Response.json(body ?? {});
+        return Response.json(answer(body));
     });
     const ctx = createContext({ apiKey: randomUUID(), workspaceId, fetch });
     ctx.workspaceAccess = createWorkspaceAccessMemo(async () => ({ id: workspaceId, featureSubscriptionType: plan, workspaceSettings: {} }));
@@ -57,6 +57,7 @@ async function session(records: Record<string, unknown>, plan = "PRO") {
             isError: result.isError === true,
             text: block?.type === "text" ? block.text : "",
             data: ((result.structuredContent ?? {}) as { data?: Record<string, unknown> }).data ?? {},
+            warnings: ((result.structuredContent ?? {}) as { warnings?: unknown[] }).warnings ?? [],
         };
     };
     const write = async (name: string, args: Record<string, unknown>) => {
@@ -115,6 +116,26 @@ describe("exact tools for operations an update builder replaces", () => {
             { ...times, ...stored, id: "e1" }, { ...times, ...stored, id: "e2", description: "new", tagIds: [] },
         ] }]);
         expect(preview.carried).toEqual(["[0].description", "[0].projectId", "[0].taskId", "[0].tagIds", "[1].projectId", "[1].taskId"]);
+    });
+
+    it("warns when the answer to a bulk update has lost a task or a tag that the tool carried, by the ID of the entry", async () => {
+        const stored = { description: "kept", projectId: "p1", taskId: "t1", tagIds: ["g1", "g2"] };
+        const ids = ["e1", "e2", "e3"];
+        const records = Object.fromEntries(ids.map((id) => [`/time-entries/${id}`, { ...stored, id }]));
+        // Clockify drops a task that is done for a member (entry-rules-2026-12-22.json row 321). The answer here is in another order.
+        const answer = (body: unknown) => [...(body as { id: string; tagIds: string[] }[])].reverse().map((entry) => ({
+            ...entry, tagIds: [...entry.tagIds].reverse(), ...(entry.id === "e1" && { taskId: null }), ...(entry.id === "e2" && { taskId: null, tagIds: ["g1"] }),
+        }));
+        const { call } = await session(records, "PRO", answer);
+        const times = { start: "2026-06-01T09:00:00Z", end: "2026-06-01T10:00:00Z", billable: true };
+        const args = { path: { userId }, body: [{ ...times, id: "e1" }, { ...times, id: "e2", taskId: "t9" }, { ...times, id: "e3" }] };
+        const name = "clockify_api_time_entries_start_timer";
+        const { data } = await call(name, { ...args, dry_run: true });
+        const { warnings } = await call(name, { ...args, confirm_token: data.confirm_token });
+        expect(warnings).toEqual([
+            { code: "value_not_kept", message: expect.stringMatching(/taskId of the time entry e1\b/) },
+            { code: "value_not_kept", message: expect.stringMatching(/tagIds of the time entry e2\b/) },
+        ]);
     });
 
     it("limits a holiday that is for everyone to the group that the body names, and does not call the rest carried", async () => {

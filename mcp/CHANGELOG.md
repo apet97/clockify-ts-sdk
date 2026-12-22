@@ -32,6 +32,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_api_time_entries_start_timer` warns with `value_not_kept` when Clockify's answer has lost a field that the tool carried, by the ID of the entry. For a member or a team manager, Clockify drops a task that is done and answers 200. The tool also reads at most four entries at a time.
 - `clockify_time_off_policies_update` warns with `value_not_kept` when the policy in Clockify's answer applies to other people or groups than the update names. Clockify answers 200 also when it leaves out a user that it does not know.
 - `clockify_approvals_resubmit` reports the approval request in `changed.updated`. It reported it in `changed.created`, but a resubmit adds to the request that exists.
 - `clockify_scheduling_assignments_create` with `published: true` returns each assignment with `published: true` after the publish. It returned the answer to the create, which still says `false`.

@@ -16,7 +16,7 @@ import { redactWebhook } from "../tools/webhooks.js";
 import { GuidedError } from "../workspace-diagnostics.js";
 
 import type { ExactOperation } from "./catalog.js";
-import { exactBody } from "./replacing-updates.js";
+import { droppedFromEntries, exactBody } from "./replacing-updates.js";
 
 const sdk = () => import("@apet97/clockify115-sdk");
 
@@ -269,7 +269,8 @@ async function responseResult(op: ExactOperation, preview: RequestPreview, respo
         const data: unknown = op.returnsSigningToken
             ? decodeWebhookResponse(bytes)
             : JSON.parse(bytes.toString("utf8"));
-        return successResult(op.name, data, meta(data === null ? "json_null" : "json"));
+        const warnings = op.replacedBy === "timeEntriesBulkUpdate" ? droppedFromEntries(preview.body, preview.carried ?? [], data) : [];
+        return successResult(op.name, data, meta(data === null ? "json_null" : "json"), { warnings });
     }
     const mimeType = header ?? op.responseMedia?.find((media) => !media.includes("*")) ?? "application/octet-stream";
     const result = successResult(op.name, { mimeType, size: bytes.length }, meta(bytes.length ? "binary" : "empty"));

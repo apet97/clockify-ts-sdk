@@ -1,3 +1,4 @@
+import { mapBounded } from "./bulk.js";
 import { isClockifyApiError, PartialOperationError } from "./errors.js";
 import { money as moneyPolicy } from "./generated/behavior-policy.js";
 import { entryTagIds, entryTaskId } from "./internal/entry-links.js";
@@ -419,6 +420,11 @@ const entryTask: Field = { ...text, from: entryTaskId };
 const entryTags: Field = { ...texts, from: entryTagIds };
 
 export type TimeEntryUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateTimeEntriesRequest>;
+/**
+ * The time-entry PUT that keeps what the patch leaves out. For a team manager or a member Clockify drops an archived tag
+ * without an error, also one that the entry has already and that this builder carries: the reply is 200 and has no such tag
+ * (entry-rules-2026-12-22.json, rows 217 and 305). The owner and an admin keep it (rows 41 and 129).
+ */
 export const timeEntryUpdate = entityUpdate<
     InWorkspace & { timeEntryId: string },
     TimeEntryUpdateBody,
@@ -462,7 +468,7 @@ const bulkCarried: Fields = { description: text, projectId: text, taskId: entryT
  * keeps the description, project, task and tags of an entry that is sent without them. `body` takes them from the
  * entry's record in `current` (entries as Clockify reads them, matched by id). A missing record or field throws
  * UnsafeUpdateError. A null one stays out, because there is nothing to lose. `apply` first reads each entry that leaves
- * one of them out (`timeEntries.get`), then sends. An entry that moves to another project leaves its task behind.
+ * one of them out (`timeEntries.get`, four at a time), then sends. An entry that moves to another project leaves its task behind.
  *
  * Clockify refuses an archived tag in this PUT (404), also one that the entry has already. Take the tag out of the
  * archive first, or give the `tagIds` of that entry without it: the entry then loses it. No recording shows if the other
@@ -486,10 +492,10 @@ export const timeEntriesBulkUpdate = {
         entries: readonly TimeEntryBulkItem[],
         options?: ClockifyRequestOptions,
     ): Promise<ClockifyApi.TimeEntriesTimeEntry[]> {
-        const current = await Promise.all(
-            entries
-                .filter((entry) => Object.keys(bulkCarried).some((key) => entry[key as keyof TimeEntryBulkItem] === undefined))
-                .map((entry) => client.timeEntries.get({ workspaceId: ref.workspaceId, timeEntryId: entry.id }, options)),
+        const { ok: current } = await mapBounded(
+            entries.filter((entry) => Object.keys(bulkCarried).some((key) => entry[key as keyof TimeEntryBulkItem] === undefined)),
+            async (entry) => client.timeEntries.get({ workspaceId: ref.workspaceId, timeEntryId: entry.id }, options),
+            { continueOnError: false },
         );
         return client.timeEntries.startTimer({ ...ref, body: timeEntriesBulkUpdate.body(current, entries) }, options);
     },

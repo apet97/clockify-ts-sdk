@@ -1,6 +1,7 @@
 import {
     findAssignment, findCustomField, findExpenseCategory, findHoliday, findProjectCustomField, findSharedReport,
 } from "@apet97/clockify115-sdk/lookup";
+import { mapBounded } from "@apet97/clockify115-sdk/bulk";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import {
     clientUpdate,
@@ -28,6 +29,7 @@ import {
 
 import type { Context } from "../client.js";
 import { isRecord } from "../is-record.js";
+import type { Warning } from "../result.js";
 import { workspacePlan } from "../workspace-diagnostics.js";
 
 // The exact tools take path parameters by the names the update builders' refs use.
@@ -114,10 +116,29 @@ async function bulkTimeEntries(ctx: Context, ref: Ref, entries: unknown): Promis
         throw new Error("invalid input: body must be a list of time entries, each with an id");
     }
     const items = entries as ClockifyApi.BulkEditTimeEntryRequest[];
-    const current = await Promise.all(
-        items.map((entry) => ctx.client.timeEntries.get({ workspaceId: ref.workspaceId, timeEntryId: entry.id })),
+    const { ok: current } = await mapBounded(
+        items,
+        async (entry) => ctx.client.timeEntries.get({ workspaceId: ref.workspaceId, timeEntryId: entry.id }),
+        { continueOnError: false },
     );
     return timeEntriesBulkUpdate.body(current, items);
+}
+
+/**
+ * One warning for each carried field that the answer to a bulk update of time entries holds differently. For a member or a team
+ * manager Clockify drops a task that is done, and answers 200 with `taskId: null` (entry-rules-2026-12-22.json, rows 233 and 321).
+ */
+export function droppedFromEntries(sent: unknown, carriedFields: readonly string[], answer: unknown): Warning[] {
+    if (!Array.isArray(sent) || !Array.isArray(answer)) return [];
+    const plain = (value: unknown) => JSON.stringify(Array.isArray(value) ? [...(value as unknown[])].sort() : value);
+    return carriedFields.flatMap((path) => {
+        const [, index, field = ""] = /^\[(\d+)\]\.(\w+)$/.exec(path) ?? [];
+        const entry: unknown = sent[Number(index)];
+        if (!isRecord(entry)) return [];
+        const stored: unknown = answer.find((item) => isRecord(item) && item.id === entry.id);
+        if (!isRecord(stored) || stored[field] === undefined || plain(stored[field]) === plain(entry[field])) return [];
+        return [{ code: "value_not_kept", message: `Clockify did not keep the ${field} of the time entry ${String(entry.id)}, which was carried from the current record. Read the entry again.` }];
+    });
 }
 
 /** The fields the body carries from the current record because the caller left them out, such as `timeEstimate.resetOption`. */

@@ -1500,6 +1500,21 @@ describe("bulk time-entry PUT keeps what the caller leaves out", () => {
         expect(requests.at(-1)?.body).toEqual([entry("e1", stored), entry("e2", { ...stored, description: "Given" }), whole]);
     });
 
+    it("reads at most four entries at a time", async () => {
+        let open = 0, most = 0;
+        const get = async ({ timeEntryId }: { timeEntryId: string }): Promise<unknown> => {
+            most = Math.max(most, ++open);
+            await new Promise((resolve) => setTimeout(resolve, 1));
+            open--;
+            return { ...stored, id: timeEntryId };
+        };
+        const client = { timeEntries: { get, startTimer: async ({ body }: { body: unknown }) => body } } as unknown as ReturnType<typeof createClockifyClient>;
+        const ids = Array.from({ length: 12 }, (_, index) => `e${index}`);
+        const sent = await timeEntriesBulkUpdate.apply(client, { workspaceId: "w", userId: "u" }, ids.map((id) => entry(id)));
+        expect(sent).toEqual(ids.map((id) => entry(id, stored)));
+        expect(most).toBe(4);
+    });
+
     it("an entry in the twin keeps its tags and its task, and the plain PUT clears them", async () => {
         const twin = createClockifyEmulator({ rateLimit: false });
         const { workspaceId, userId } = twin;
