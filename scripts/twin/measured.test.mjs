@@ -168,6 +168,25 @@ test("an answer about records that the workspace had before the recording is not
     assert.deepEqual(scores, [false, true]);
 });
 
+test("each record of an answer that lists several new ones is known to the rows after it", async () => {
+    const id = number => String(number).padStart(24, "0"), ws = "/workspaces/" + id(1), at = ws + "/scheduling/assignments/";
+    const row = (name, method, path, status, response, request) => ({ case: name, role: "owner", method, path, status, response, request: { path, ...request } });
+    const start = "2099-06-02T00:00:00Z", week = "2099-06-09T00:00:00Z";
+    const assignment = (number, date) => ({ id: id(number), userId: id(3), projectId: id(2), hoursPerDay: 2, period: { start: date, end: date }, published: false });
+    const rows = [
+        row("project", "POST", ws + "/projects", 201, { id: id(2), name: "zz-a", public: true }, { body: { name: "zz-a", isPublic: true } }),
+        row("series", "POST", at + "recurring", 201, [assignment(11, start), assignment(12, week)],
+            { body: { userId: id(3), projectId: id(2), start, end: start, hoursPerDay: 2, recurringAssignment: { repeat: true, weeks: 2 } } }),
+        row("delete", "DELETE", at + "recurring/" + id(12), 200, [assignment(12, week)], { query: { seriesUpdateOption: "THIS_ONE" } }),
+        row("list", "GET", at + "all", 200, [assignment(11, start)], { query: { start, end: week } }),
+    ];
+    const shown = [];
+    await replaySession("live-list-example.json", { recordedAt: "2026-12-22T10:00:00Z", context: { plan: "ENTERPRISE", callers: { owner: id(3) } }, rows }, new Map(),
+        ({ binding }, { case: name }, { status, body }) => shown.push([name, status, binding, Array.isArray(body) ? body.map(({ period }) => period.start) : undefined]));
+    // The deletion takes the second assignment of the twin's own series, and no copy of it that the replay adds.
+    assert.deepEqual(shown.slice(1), [["series", 201, [], [start, week]], ["delete", 200, [], [week]], ["list", 200, [], [start]]]);
+});
+
 test("the clock of the twin follows the recorded time of each request", async () => {
     const ws = "/workspaces/000000000000000000000001", tag = ws + "/tags";
     const write = (sentMs, method, path, name) => ({ case: name, role: "owner", method, path, status: 200, response: { id: "000000000000000000000077" }, request: { path, body: { name } }, observed: { sentMs, receivedMs: sentMs + 200 } });
