@@ -72,17 +72,21 @@ const second = (value: unknown) => {
 const held = (record: Json, key: string) =>
     (key === "start" || key === "end") && isRecord(record.timeInterval) ? record.timeInterval[key] : record[key];
 const blank = (value: unknown) => value === undefined || value === "" ? null : value;
-// Clockify trims a name and writes a space for a line break, a tab and a no-break space (input-limits.json row 7, live-tag-spaces.json
-// rows 10 to 16). A search with the name as it was sent then finds nothing (rows 12 and 17).
-const storedName = (name: unknown) => typeof name === "string" ? name.trim().replace(/\s/gu, " ") : "";
+// The form in which Clockify stores a name, right for each of the 50 names in the recordings input-limits, input-limits-more,
+// live-tag-spaces and live-tag-spaces-at-the-end: a run of white space is one space, each no-break space is one more, and none stays
+// at an end. U+202F stays. A search finds the name only in this form (rows 32 and 33 of the last one). trim() would take more away.
+const storedName = (name: unknown) => typeof name === "string"
+    ? name.replace(/[^\S\u00a0\u2007\u202f\ufeff]+/gu, " ").replace(/\u00a0/gu, " ").replace(/^ +| +$/gu, "") : "";
+// White space, control characters and half surrogate pairs that none of these names has.
+const unrecorded = /(?![ \t\r\n\u00a0\u2003\u202f\u3000])[\s\p{Cc}\p{Cs}]/u;
 const words = (value: unknown) => blank(typeof value === "string" ? value.trim().replace(/\s+/gu, " ") : value);
 
 /**
  * How to compare a value that a create sent with the one that Clockify stored, where the two can differ. A search that misses the
  * record of a lost create sends the create again, so each rule rather finds too much:
  * - a new entry keeps no part of a second (live-time-forms.json rows 15 to 26, live-same-second.json rows 31 to 63),
- * - a name is trimmed and a line break in it becomes a space (input-limits.json rows 4, 7, 19, 36 and 59),
- * - a description keeps the space around it (row 71), but no recording shows a line break in one, so white space does not count.
+ * - white space in a name changes (storedName). A description is stored as it was sent (live-tag-spaces-at-the-end.json row 38), and
+ *   its white space does not count either.
  */
 const stored = new Map<string, (value: unknown) => unknown>([
     ["start", second], ["end", second], ["name", words], ["description", words],
@@ -241,7 +245,8 @@ async function searchMatching(
             rows = await listAll(client, "timeEntries.listForUser", workspaceId, { userId },
                 entryListBounds({ start: String(body.start), end: String(body.end) }));
         } else {
-            // No recording has a tab or a no-break space at the edge of a name. If it stays as a space, only a search for a part finds it.
+            // At the start of a name only the space is recorded, and at the end also the tab and the no-break space. If another one stays as
+            // a space, only a search for a part finds the name.
             const strict = resource === "clients" || /^[^\S ]|[^\S ]$/u.test(String(body.name)) ? {} : { "strict-name-search": true };
             const where = resource === "tasks" ? { projectId: (change.path as { projectId?: string } | undefined)?.projectId } : {};
             rows = await listAll(client, `${resource}.list` as OperationName, workspaceId, where, { name, ...strict });
@@ -292,6 +297,9 @@ async function searchCreated(
     return fresh.length ? { status: "found", value: fresh[0]! } : { status: "absent" };
 }
 
+const UNRECORDED_REASON = "The search found nothing, but it is not known how Clockify stores a character of this name or description. " +
+    "Look for the record in Clockify and resolve the item.";
+
 const CANDIDATE_REASON = "One new record matches this create, but nothing shows this create made it. " +
     "Check the candidate and resolve the item.";
 
@@ -310,11 +318,13 @@ export async function readBackChange(
     if (item.kind === "create") {
         const excluded = item.existing && new Set([...item.existing, ...claimed]);
         const found = await resolveUncertainWrite(() => searchCreated(client, workspaceId, userId, change, excluded), { lag });
+        const { name, description }: Json = isRecord(change.body) ? change.body : {};
         switch (found.status) {
             // Clockify records nothing that ties a record to the request that made it, so another
             // client's identical create is indistinguishable from ours: offer it, never adopt it.
             case "found": return { outcome: "unknown", reason: CANDIDATE_REASON, candidate: String(found.value.id) };
-            case "absent": return { outcome: "not-applied" };
+            case "absent": return [name, description].some((text) => typeof text === "string" && unrecorded.test(text))
+                ? { outcome: "unknown", reason: UNRECORDED_REASON } : { outcome: "not-applied" };
             case "unreadable": return { outcome: "unknown", reason: found.reason };
         }
     }

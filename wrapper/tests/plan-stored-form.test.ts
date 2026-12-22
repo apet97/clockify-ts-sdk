@@ -58,18 +58,44 @@ describe("a create whose answer was lost, for values that Clockify stores in ano
         expect(result.results).toMatchObject([{ status: "reconcile", candidate: made!.id }]);
     });
 
-    // input-limits.json row 7 and live-tag-spaces.json rows 10 to 18: the stored name has a space there, and only a search with it finds the tag.
-    // The last three are in no recording, so the tag must be found in both forms that are possible.
+    // Each form of a name in the recordings input-limits (rows 4 to 62), live-tag-spaces (10 and 15) and live-tag-spaces-at-the-end
+    // (10 to 37). Their other names have no white space and are stored as sent. A strict search finds the name only in its stored form.
     it.each([
-        ["a line break", "Field\nwork", "Field work"], ["a tab", "Field\twork", "Field work"], ["a no-break space", "Field\u00a0work", "Field work"],
-        ["a tab at the edge", "\tField work", "Field work"], ["a tab at the edge", "\tField work", " Field work"],
-        ["a no-break space at the edge", "Field work\u00a0", "Field work "],
-    ])("finds a tag whose name has %s: %j stored as %j", async (_case, name, stored) => {
-        const { local, sent, ws } = lost("POST", (twin) => { twin.state.tags.at(-1)!.name = stored; });
-        const result = await ws.apply(await ws.plan([{ key: "row-1", action: "tags.create", body: { name } }]), { budget: 1, lag });
+        ["tags", "  tagpad  ", "tagpad"], ["clients", "  clpad  ", "clpad"], ["projects", "  ppad  ", "ppad"], ["tasks", "  tpad  ", "tpad"],
+        ["tags", "tag&\"'\u00e9\u6f22\ud83d\ude42", "tag&\"'\u00e9\u6f22\ud83d\ude42"], ["tags", "tag\nline", "tag line"],
+        ["tags", "a\tb", "a b"], ["tags", "c\u00a0d", "c d"], ["tags", "aa\t", "aa"], ["tags", "bb\u00a0", "bb"], ["tags", "c  d", "c d"],
+        ["tags", "e\t\u00a0f", "e  f"], ["tags", "g\th", "g h"], ["tags", "i\t\tj", "i j"], ["tags", "k\t l", "k l"],
+        ["tags", "m \u00a0n", "m  n"], ["tags", "o\u00a0\u00a0p", "o  p"], ["tags", "q\r\nr", "q r"],
+        ["tags", "s\u202ft\u2003u\u3000v", "s\u202ft u v"], ["clients", "client\tb\u00a0c  d\t", "client b c d"],
+        ["projects", "project\tb\u00a0c  d\t", "project b c d"], ["tasks", "task\tb\u00a0c  d\t", "task b c d"],
+        // Not recorded: a tab at the start. The search finds both forms that are possible.
+        ["tags", "\tField work", "Field work"], ["tags", "\tField work", " Field work"],
+    ] as const)("finds the record of %s.create for the name %j, stored as %j", async (resource, name, stored) => {
+        const { local, sent, ws } = lost("POST", (twin) => { twin.state[resource].at(-1)!.name = stored; });
+        const path = resource === "tasks" ? { path: { projectId: String(local.state.projects[2]!.id) } } : {};
+        const plan = await ws.plan([{ key: "row-1", action: `${resource}.create`, ...path, body: { name } } as WorkspaceChange]);
+        const result = await ws.apply(plan, { budget: 1, lag });
         expect(sent).toEqual([201]);
-        expect(result.results).toMatchObject([{ status: "reconcile", candidate: local.state.tags.at(-1)!.id }]);
+        expect(result.results).toMatchObject([{ status: "reconcile", candidate: local.state[resource].at(-1)!.id }]);
     });
+
+    it.each([["a figure space", "\u2007"], ["a byte order mark", "\ufeff"], ["a control character", "\u0007"], ["half an emoji", "\ud83d"]])(
+        "sends no second create when the search misses a text with %s, which no recording has", async (_case, character) => {
+            for (const change of [
+                { key: "row-1", action: "tags.create", body: { name: `Field${character}work` } },
+                entry({ start: "2026-02-01T10:00:00Z", end: "2026-02-01T11:00:00Z", description: `import${character}row` }),
+            ] as WorkspaceChange[]) {
+                const { sent, ws } = lost("POST", ({ state }) => {
+                    if (change.action === "tags.create") state.tags.at(-1)!.name = "Fieldwork";
+                    else state.entries.find((row) => row.description === `import${character}row`)!.description = "import?row";
+                });
+                const [plan, journal] = [await ws.plan([change]), new MemoryPlanJournal()];
+                for (let run = 0; run < 2; run++) {
+                    expect((await ws.apply(plan, { budget: 1, lag, journal })).results).toMatchObject([{ status: "reconcile" }]);
+                }
+                expect(sent).toEqual([201]);
+            }
+        });
 });
 
 describe("records that match a create before it is sent", () => {
