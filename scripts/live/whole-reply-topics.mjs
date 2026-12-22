@@ -3,7 +3,7 @@
 import { DEVELOPER_WORKSPACE as ws } from "./developer-recording.mjs";
 import { claimsOf } from "./addon-token-probe.mjs";
 import { installation } from "./addon-user-token-probe.mjs";
-import { ALL_ROLES, HOURS, PAGE, READS, UNKNOWN, iso, noNotices, nowPlus, pause, span, watch } from "./whole-reply-helpers.mjs";
+import { ALL_ROLES, HOURS, PAGE, READS, UNKNOWN, iso, noNotices, nowPlus, oneOf, pause, reportOf, span, watch } from "./whole-reply-helpers.mjs";
 import { scope } from "./whole-reply-leave.mjs";
 
 
@@ -260,6 +260,33 @@ async function assignmentChanges({ call, make, until, name, users, roster }) {
     await changes("deleted", between, receivedMs, 60_000);
     // Only reads. live-other-types.json made two invoices before this period and deleted them in it.
     for (const list of ["created", "updated", "deleted"]) await call("owner", "invoices." + list, "GET", "/entities/" + list, { query: { type: "INVOICES", start: "2026-12-22T14:15:55Z", end: "2026-12-22T14:20:00Z", limit } });
+}
+
+/**
+ * The `Date` header of five replies. `observed` gets it beside this computer's clock before and after the call. The header has
+ * whole seconds, so with equal clocks it lies at most one second before `before` and never after `after`.
+ */
+async function dateHeader({ call, claim, name, users }) {
+    const seen = [], timed = async (request) => {
+        const before = Date.now(), { headers, row } = await request(), after = Date.now(), date = headers.get("date"), at = Date.parse(date);
+        Object.assign(row.observed, { date, before: new Date(before).toISOString(), after: new Date(after).toISOString() });
+        seen.push({ date, fits: at > before - 1000 && at <= after, beforeMs: at - before, afterMs: at - after });
+    };
+    let project;
+    await timed(async () => {
+        const answer = await call("owner", "project.create", "POST", "/projects", { body: { name: name("date"), isPublic: false } });
+        project = answer.data;
+        if (!project?.id) throw new Error("the project was not made: " + answer.status);
+        claim("project", project.id, project.name);
+        return answer;
+    });
+    await timed(() => call("owner", "project.read", "GET", "/projects/" + project.id));
+    await timed(() => call("owner", "people", "GET", "/users", { query: PAGE }));
+    await timed(() => call("owner", "entries", "GET", "/user/" + users.member + "/time-entries", { query: { "page-size": "1" } }));
+    await timed(() => call("owner", "report", "POST", "/reports/detailed", { body: { ...reportOf("2014-03-03", 1, oneOf(users.member)), detailedFilter: { page: 1, pageSize: 50 } } }));
+    const least = (key) => Math.min(...seen.map((item) => item[key])), most = (key) => Math.max(...seen.map((item) => item[key]));
+    topics["date-header"].description += " Measured: " + seen.filter(({ date }) => date).length + " of " + seen.length + " replies have the header, and " + seen.filter(({ fits }) => fits).length +
+        " fit equal clocks. Header minus the clock before the call: " + least("beforeMs") + " to " + most("beforeMs") + " ms; minus the clock after it: " + least("afterMs") + " to " + most("afterMs") + " ms.";
 }
 
 /** Only reads: the deleted invoices of earlier runs, each over a period from just after its creation until the run was over. */
@@ -532,6 +559,7 @@ async function addonWebhooks({ call }) {
 }
 
 export const topics = {
+    "date-header": { run: dateHeader, description: "The Date header of five replies: a project made and read, the list of people, a list of time entries, and a detailed report. `observed` holds the header (`date`) and this computer's clock right before and after each call (`before`, `after`). The header has whole seconds." },
     "invoice-deletions": { run: deletedInvoices, description: "The list of deleted invoices, over eight periods in which an earlier run deleted its invoices. It answers with the whole invoice, or with 500 for the same period each time. The run only reads." },
     "assignment-changes": { run: assignmentChanges, description: "An assignment with billable: false on a billable project, updated without billable three times by an admin and three times by the owner. Before each of these updates the owner sets the flag to false again, and a read follows each. Then the lists of changes for assignments over the same time, and for invoices over a time in which an earlier run deleted two." },
     "people-rates": { description: "The rates of the four people in the lists of people, for each role: in their membership of the workspace and in the one of a project of the run. The rows leave out other people and other memberships.", run: peopleRates },
