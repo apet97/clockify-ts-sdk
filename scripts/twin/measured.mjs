@@ -264,6 +264,11 @@ export async function replaySession(file, run, messages, accept) {
         }
         actors.clear(); // Each caller holds a copy of the settings.
     };
+    // A report must not count the two time entries that the twin starts with, from the day before the recording (live-automatic-days.json rows 58 and 59).
+    const reported = run.rows.map(row => row.request?.body).filter(body => body?.dateRangeStart && body.dateRangeEnd);
+    if (run.environment === "developer") twin.state.entries = twin.state.entries.filter(({ timeInterval: { start } }) =>
+        !reported.some(body => Date.parse(start) >= Date.parse(body.dateRangeStart) && Date.parse(start) <= Date.parse(body.dateRangeEnd)));
+    const shown = JSON.stringify(run.rows.map(({ response }) => response));
     try {
         for (const [index, row] of run.rows.entries()) {
             if (!Number.isInteger(row.status) || !row.method) continue;
@@ -275,7 +280,10 @@ export async function replaySession(file, run, messages, accept) {
             const { body: sent, withheld } = sentBody(named, {}, index);
             const { target, init, unbound } = requestFor({ ...named, request: { ...named.request, body: sent } }, known);
             // The clock follows the recording, because a period can lie between two of its writes. A row without a time does not move it.
-            const time = Date.parse(run.recordedAt) + row.observed?.sentMs;
+            // Clockify stamps a change of an approval in whole seconds. A stamp after the request was sent means that the change fell into the next second,
+            // which a report shows (live-approval-columns.json rows 45 and 46).
+            const asked = Date.parse(run.recordedAt) + row.observed?.sentMs, stamped = Date.parse(row.response?.status?.updatedAt);
+            const time = stamped > asked && stamped - asked < 1000 ? stamped : asked;
             if (time > twin.now()) await twin.advance(time - twin.now());
             let status, body;
             try {
@@ -291,7 +299,9 @@ export async function replaySession(file, run, messages, accept) {
             const person = known.get(/\/users\/([0-9a-f]{24})\/managers$/.exec(row.request?.path ?? "")?.[1]);
             if (person && Array.isArray(row.response) && row.response.some(({ id }) => id === callers.get("team_manager"))) {
                 const { entities } = twin.state.users.find(({ id }) => id === known.get(callers.get("team_manager"))).roles.find((binding) => binding.role === "TEAM_MANAGER");
-                if (!entities.some(({ id }) => id === person)) entities.push({ id: person, name: "", source: null });
+                // One of the two managed people has left the workspace (live-roles.json row 8), and no report of a recording names that person.
+                const left = !shown.includes('"userId":"' + /\/users\/([0-9a-f]{24})/.exec(row.request.path)[1] + '"');
+                if (!entities.some(({ id }) => id === person)) entities.push({ id: person, name: "", source: null, membershipStatus: left ? "INACTIVE" : "ACTIVE" });
                 actors.delete("team_manager"); // A caller holds a copy of its roles.
             }
             // Bind a record the recording created to the one the twin created. A write can answer with several records in one order, such as
