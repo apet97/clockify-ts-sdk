@@ -196,6 +196,9 @@ function parsePath(path) {
     }
 }
 
+/** The operation with this name, given as the SDK's method (timeEntries.create) or as Clockify's operationId (createTimeEntry). */
+export const operationNamed = name => model().routes.find(({ action }) => action === name || roleOperationId(action) === name)?.action;
+
 export function matchRoute(request) {
     const parts = parsePath(request?.path);
     if (!parts) return;

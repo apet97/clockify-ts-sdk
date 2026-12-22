@@ -794,6 +794,17 @@ test("invalid or unbounded controls and non-loopback destinations fail before di
         { kind: "not-visible", resource: "tags", status: 403 }, { kind: "not-visible", resource: "unknown" },
         { kind: "repeat-page", page: 1 }, { kind: "skip-page", page: 0 },
     ]) assert.throws(() => local.inject({ ...bad, remaining: 1 }));
+    // A fault that names no operation of Clockify hits nothing, and one with a misspelt key hits every request.
+    for (const [bad, text] of [
+        [{ kind: "server-error", operation: "createTimeEntry" }, /Unknown operation "createTimeEntry"\. Use "timeEntries\.create"\./],
+        [{ kind: "server-error", operation: "entries.create" }, /Unknown operation "entries\.create"\..*X-Clockify-Emulator-Operation/],
+        [{ kind: "server-error", operations: "timeEntries.create" }, /no "operations".*operation/], [{ kind: "clockify-429", retryafter: 5 }, /no "retryafter".*retryAfter/],
+        [{ kind: "stale-rates", operation: "projects.get" }, /no "operation"/], [{ kind: "server-eror" }, /Unknown fault kind "server-eror".*server-error/],
+    ]) {
+        assert.throws(() => local.inject({ ...bad, remaining: 1 }), text);
+        assert.throws(() => createClockifyEmulator({ faults: [{ ...bad, remaining: 1 }] }), text);
+    }
+    assert.equal(local.clearFaults(), 0);
     assert.throws(() => createClockifyEmulator({ faults: new Array(101) }), RangeError);
     for (const addonUrl of ["https://example.invalid", "http://127.0.0.1.invalid", "http://user@localhost"]) {
         assert.throws(() => emulateAddon({ manifest, addonUrl }), /loopback/);
