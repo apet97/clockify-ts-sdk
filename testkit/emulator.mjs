@@ -7,7 +7,7 @@ import { expenseForm } from "./emulator-expenses.mjs";
 import { fieldAnswer } from "./emulator-fields.mjs";
 import { entityAnswer } from "./emulator-entities.mjs";
 import { moneyDecision } from "./emulator-finance.mjs";
-import { inputRefusal, limitForEveryRole, storedInput } from "./emulator-input-limits.mjs";
+import { limitForEveryRole, storedInput, takenNameRefusal } from "./emulator-input-limits.mjs";
 import { activeMembership, assertNever } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
 import { bodyRefusal, planFeatures, planRefusal, refuseUnavailableSettings } from "./emulator-plans.mjs";
@@ -826,6 +826,11 @@ export function createClockifyEmulator(options = {}, addon) {
         if (entity && prediction.http !== entity.status) {
             prediction = { action: route.action, status: "supported", http: entity.status, code: null, source: entity.source };
         }
+        // Clockify reads the values of a body before the role, before the plan gate (planReply) and before any record.
+        const limit = method !== "GET" && limitForEveryRole(route.action, request.body);
+        if (limit) return measured(limit);
+        // Whoever writes it, Clockify stores a name without the space around it, and compares it so with the names that exist.
+        request.body = storedInput(route.action, request.body);
         // The operations with money are decided from the state of the twin. A recorded refusal with another status still comes first.
         const money = prediction.requiredPlan ? undefined :
             moneyDecision(route, request, { ...local, role: owner ? "owner" : role, settings, recorded: prediction.http });
@@ -855,8 +860,6 @@ export function createClockifyEmulator(options = {}, addon) {
         if (refusedEntry) return rule(json(refusedEntry.status, refusedEntry.body, {}, "observed"), refusedEntry.source);
         const missingRead = missingReadRefusal(route, seed, owner ? "owner" : role);
         if (missingRead) return rule(missingRead);
-        const limit = method !== "GET" && limitForEveryRole(route.action, request.body);
-        if (limit) return measured(limit);
         // Under model decisions a seed without templates is a workspace without templates.
         const known = environment.decisions === "model" ? { ...seed, templates: seed.templates ?? [] } : seed;
         const measuredWrite = writeRefusal(route, request.body, known, owner ? "owner" : role, { settings, userId });
@@ -884,11 +887,9 @@ export function createClockifyEmulator(options = {}, addon) {
         if (answer) prediction = { status: "supported", http: answer.status, source: answer.source, entity: prediction.entity };
         const gated = (prediction.http === null || prediction.http < 400) && planReply(bodyRefusal(route.action, method, request.body), prediction);
         if (gated) return gated;
-        // Measured input limits and duplicate names (owner API key); a recorded refusal of the request still comes first.
-        const limited = (prediction.http === null || prediction.http < 400) && (role === "owner" || addon?.installation(token)) &&
-            method !== "GET" && inputRefusal(route.action, request.body, state, route.params);
-        if (limited) return rule(json(limited.status, limited.body, {}, "observed"));
-        if (role === "owner" || addon?.installation(token)) request.body = storedInput(route.action, request.body);
+        // A taken name is measured with the owner's and the admin's key; a recorded refusal of the request still comes first.
+        const taken = (prediction.http === null || prediction.http < 400) && (owner || role === "admin") && takenNameRefusal(route.action, request.body, state, route.params);
+        if (taken) return rule(json(taken.status, taken.body, {}, "observed"));
         const refusedBySetting = !self && settingRefusal(route, request.body, settings,
             { role, userId, workspaceName: workspace.name, seed, now: clock.now() });
         if (refusedBySetting) return measured(refusedBySetting);

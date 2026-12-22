@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { createClockifyEmulator } from "../index.mjs";
@@ -102,5 +103,78 @@ test("a workspace custom-field list with several fields, or a field created with
         assert.deepEqual((await typed.json()).map(field => field.name), ["re-lag-a", "re-lag-b"]);
     } finally {
         await e.close();
+    }
+});
+
+const recorded = name => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8"));
+const id = n => String(n).padStart(24, "0");
+
+// input-limits-<role>.json and input-limits-<role>-more.json: 62 requests, most with one value past a limit, sent with the key of each role.
+test("each role gets the recorded answer to a value past a limit, before its role is checked", async () => {
+    const day = "2024-03-14T08:", roles = ["admin", "team-manager", "project-manager", "member"], differences = [];
+    for (const more of ["", "-more"]) {
+        const files = roles.map(role => recorded("input-limits-" + role + more));
+        for (const { rows, context } of files) {
+            const { role } = context, named = at => recorded("input-limits-" + role.replace("_", "-")).rows[at].request.body.name;
+            const e = createClockifyEmulator({ role, userId: id(5), workspaceId: id(1), plan: context.plan, settings: context.settings.before.workspaceSettings, rateLimit: false, seed: {
+                tags: [{ id: id(2), name: named(2), archived: false }], clients: [{ id: id(3), name: named(5), archived: false }],
+                projects: [{ id: id(4), name: named(9), clientId: id(3), public: true, archived: false, billable: false, memberships: [] }],
+                tasks: [{ id: id(6), projectId: id(4), name: named(18), status: "ACTIVE" }],
+                entries: [{ id: id(7), userId: id(5), projectId: id(4), taskId: null, tagIds: [], billable: false, type: "REGULAR", description: "", isLocked: false,
+                    timeInterval: { start: day + "00:00Z", end: day + "10:00Z", duration: "PT10M" }, customFieldValues: [] }],
+                customFields: [{ id: id(9), name: "zz-field", type: "TXT", entityType: "TIMEENTRY", status: "INACTIVE", required: false }],
+                expenseCategories: [{ id: id(10), name: "zz-category", archived: false, hasUnitPrice: false, priceInCents: 0, unit: null }],
+                invoices: [{ id: id(11), number: "zz-invoice", clientId: id(3), currency: "USD", status: "UNSENT", amount: 0, items: [] }],
+                holidays: [{ id: id(13), name: "zz-holiday", datePeriod: { startDate: "2031-03-03", endDate: "2031-03-03" } }],
+                policies: [{ id: id(14), name: "zz-policy" }],
+            } });
+            try {
+                for (const [at, { case: name, method, request: { path, query, body }, response }] of rows.entries()) {
+                    // A request that only some roles may send is refused to the others for their role, and measures no limit.
+                    if (files.some(file => file.rows[at].status !== 400)) continue;
+                    const form = path.includes("/expenses") && !path.includes("/categories") && new globalThis.FormData();
+                    if (form) for (const [key, value] of Object.entries(body)) form.append(key, value);
+                    const reply = await e.fetch(path + (query ? "?" + new URLSearchParams(query) : ""), { method,
+                        ...(body !== undefined && (form ? { body: form } : { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } })) });
+                    const text = await reply.text(), got = text ? JSON.parse(text) : null;
+                    // Of two wrong values Clockify names either one: each role's answer to the same request is as good.
+                    if (reply.status !== 400 || got.code !== response.code || !files.some(file => file.rows[at].response.message === got.message)) {
+                        differences.push([role, name, response.message, reply.status, got?.message].join(" | "));
+                    }
+                }
+            } finally {
+                await e.close();
+            }
+        }
+    }
+    assert.deepEqual(differences, []);
+});
+
+// The owner's rows of input-limits.json: 36 and 45 (projects), 59 and 61 (tasks). Clockify trims the name that it stores, so the role of the writer
+// does not matter. The refusal of a project's taken name is recorded for the owner and an admin only.
+test("a name is stored without the space around it for every role, and is then taken", async () => {
+    const { rows } = recorded("input-limits"), row = name => rows.find(item => item.case === name);
+    const [project, takenProject, task, takenTask] = ["project.name-padded", "project.dup-padded", "task.name-padded", "task.dup-exact"].map(row);
+    for (const role of ["owner", "admin", "team_manager", "project_manager", "member"]) {
+        const e = createClockifyEmulator({ role, userId: id(5), workspaceId: id(1), rateLimit: false, seed: { projects: [{ id: id(4), name: "zz-other",
+            clientId: "", public: true, archived: false, billable: false, memberships: [{ userId: id(5), membershipType: "PROJECT", membershipStatus: "ACTIVE" }] }] } });
+        const create = async (path, name) => {
+            const reply = await e.fetch("/workspaces/" + id(1) + "/" + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
+            return [reply.status, await reply.json()];
+        };
+        try {
+            for (const [path, padded, taken, answered] of [["projects", project, takenProject, ["owner", "admin"].includes(role)],
+                ["projects/" + id(4) + "/tasks", task, takenTask, true]]) {
+                const { name } = padded.request.body;
+                const [status, stored] = await create(path, name);
+                assert.deepEqual([status, stored.name], [padded.status, name.trim()], role + " " + path);
+                const [again, reply] = await create(path, name);
+                const message = taken.response.message.replaceAll(taken.request.body.name.trim(), name.trim());
+                if (answered) assert.deepEqual([again, reply.message], [taken.status, message], role + " " + path);
+                else assert.equal(again, 501, role + " " + path);
+            }
+        } finally {
+            await e.close();
+        }
     }
 });
