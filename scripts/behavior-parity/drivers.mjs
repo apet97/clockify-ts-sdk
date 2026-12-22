@@ -48,8 +48,17 @@ export async function driveCli({ baseUrl, workspaceId }, argv) {
     const errored = [];
     const originalLog = console.log;
     const originalError = console.error;
+    const originalWrite = process.stdout.write;
     console.log = (msg) => logged.push(String(msg ?? ""));
     console.error = (msg) => errored.push(String(msg ?? ""));
+    // The batch command writes to the stream and waits for it. What else goes there comes from the test runner.
+    process.stdout.write = (chunk, ...rest) => {
+        const done = rest.at(-1);
+        if (typeof chunk !== "string" || typeof done !== "function") return originalWrite.call(process.stdout, chunk, ...rest);
+        logged.push(chunk);
+        done();
+        return true;
+    };
     let code;
     try {
         code = await withClockifyEnv({ baseUrl, workspaceId }, () =>
@@ -58,6 +67,7 @@ export async function driveCli({ baseUrl, workspaceId }, argv) {
     } finally {
         console.log = originalLog;
         console.error = originalError;
+        process.stdout.write = originalWrite;
     }
     const stdout = logged[logged.length - 1] ?? "";
     const stderr = errored[errored.length - 1] ?? "";
@@ -72,7 +82,7 @@ export async function driveCli({ baseUrl, workspaceId }, argv) {
     return { outcomeClass: "ok", errorCode: null, data: JSON.parse(stdout) };
 }
 
-async function withMcpClient({ baseUrl, workspaceId }, fn) {
+export async function withMcpClient({ baseUrl, workspaceId }, fn) {
     const { loadContext } = await import("../../mcp/src/client.ts");
     const { buildServer } = await import("../../mcp/src/server.ts");
     const ctx = loadContext({
@@ -113,9 +123,7 @@ export async function driveMcpGuarded(mockCtx, toolName, args) {
     return withMcpClient(mockCtx, async (client) => {
         const preview = await client.callTool({ name: toolName, arguments: { ...args, dry_run: true } });
         const previewResult = normalizeMcpResponse(preview);
-        if (previewResult.outcomeClass !== "ok") {
-            throw new Error(`dry_run for ${toolName} did not succeed: ${JSON.stringify(previewResult)}`);
-        }
+        if (previewResult.outcomeClass !== "ok") return previewResult;
         const confirmToken = previewResult.data.data.confirm_token;
         const response = await client.callTool({
             name: toolName,

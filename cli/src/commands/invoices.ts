@@ -86,9 +86,10 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
             const data = {
                 id: created.id ?? "",
                 number: created.number ?? "",
-                status: created.status ?? "",
+                // Clockify answers a new invoice without its status and its amount.
+                ...(created.status !== undefined && { status: created.status }),
                 currency: created.currency ?? "",
-                amount: created.amount ?? 0,
+                ...(created.amount !== undefined && { amount: created.amount }),
             };
             printWrote(output, {
                 action: "invoices.create",

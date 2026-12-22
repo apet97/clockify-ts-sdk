@@ -711,10 +711,15 @@ claims of each update in `behavior()`, from `/behavior`, show what Clockify rese
 - A plain `timeEntries.update` without `end` turns a finished entry into a running timer, and `tasks.update` without
   `assigneeIds` removes the assignees. `timeEntryUpdate` and `taskUpdate` keep them. `end: null` in `timeEntryUpdate`
   starts the timer again.
+- For a team manager or a member, Clockify drops an archived tag in a time-entry update without an error, also one that
+  the entry has already and that `timeEntryUpdate` carries. Compare `tagIds` in the answer. The owner and an admin keep it.
 - Nothing is sent when each given field already has that value. A reordered list counts as a change, and so does
   `hasExpiration`, which no read returns.
 - A list in the patch replaces the list. An object is merged: `approve`, `automaticAccrual`,
   `automaticTimeEntryCreation` and `negativeBalance` of a policy, and `datePeriod` of a holiday.
+- `users` or `userGroups` in the patch of a policy or a holiday that is for everyone limits it to them. The update then
+  also sends `everyoneIncludingNew: false` and names nobody in the other list. Give `everyoneIncludingNew: true` beside
+  the list to leave it for everyone.
 - `UnsafeUpdateError` means that the record cannot be written back, for example when it lacks a field that the update
   would reset. `TypeError` means an unknown field or a wrong type.
 - `timeOffPolicyUpdate` needs `hasExpiration` in each patch. Clockify does not return the color of a holiday, so pass
@@ -1039,7 +1044,8 @@ const client = createClockifyClient({
 - Hooks get the live `ctx.headers` with `X-Api-Key` or `X-Addon-Token`, and the unredacted `ctx.url`. Redact both before
   you log them.
 - Read a clone of the response, as in `await response.clone().json()`, or the caller cannot read the body.
-  Read or cancel each clone that you make: while one is unread, `await response.body.cancel()` does not end.
+  Read or cancel each clone that you make: while one is unread, `await response.body.cancel()` does not end, and the
+  connection stays open as long as somebody holds the answer.
 - A retry event needs a `retryPolicy`. Without one, each retry of the generated client looks like one more request.
 - The client also accepts a `logging` option. The SDK sends it no request events.
 - `otelHooks({ startSpan })` from `/otel-hooks` gives span attributes of the OpenTelemetry HTTP conventions (v1.27,

@@ -727,6 +727,48 @@ describe("update details", () => {
         });
     });
 
+    describe("of what is for everyone, for the people or groups that the patch names", () => {
+        // A policy for everyone is read with the IDs of everyone, a holiday with the lists it had before.
+        const everyone = { userIds: ["u", "v"], userGroupIds: ["g", "h"] };
+        const cases = [
+            {
+                entity: "policy", status: "ACTIVE" as const, record: { ...POLICY, ...everyone },
+                body: (current: Json, patch: Json) => timeOffPolicyUpdate.body(current, { hasExpiration: true, ...patch }),
+                changed: (current: Json, patch: Json) => timeOffPolicyUpdate.changed(current, { hasExpiration: true, ...patch }),
+            },
+            {
+                entity: "holiday", status: "ALL" as const, record: { ...HOLIDAY, ...everyone },
+                body: (current: Json, patch: Json) => holidayUpdate.body(current, patch),
+                changed: (current: Json, patch: Json) => holidayUpdate.changed(current, patch),
+            },
+        ];
+
+        it.each(cases)("limits a $entity to them", ({ status, body, record }) => {
+            const users = scope(["u"], status), userGroups = scope(["g"], status);
+            for (const flag of [{}, { everyoneIncludingNew: false }]) {
+                expect(body(record, { ...flag, users })).toMatchObject({ everyoneIncludingNew: false, users, userGroups: { ids: [] } });
+                expect(body(record, { ...flag, userGroups })).toMatchObject({ everyoneIncludingNew: false, users: { ids: [] }, userGroups });
+            }
+        });
+
+        it.each(cases)("counts it as a change of a $entity when the list names the same people", ({ status, changed, record }) => {
+            expect(changed(record, { users: scope(everyone.userIds, status) })).toContain("everyoneIncludingNew");
+        });
+
+        it.each(cases)("leaves a $entity for everyone when the patch says so or names no list", ({ status, body, record }) => {
+            expect(body(record, { everyoneIncludingNew: true, users: scope(["u"], status) }).everyoneIncludingNew).toBe(true);
+            expect(body(record, { name: "New" })).toMatchObject({
+                everyoneIncludingNew: true, users: { ids: everyone.userIds }, userGroups: { ids: everyone.userGroupIds },
+            });
+        });
+
+        it.each(cases)("keeps the other list of a $entity that is for some people", ({ status, body, record }) => {
+            expect(body({ ...record, everyoneIncludingNew: false }, { users: scope(["w"], status) })).toMatchObject({
+                everyoneIncludingNew: false, users: { ids: ["w"] }, userGroups: { ids: everyone.userGroupIds },
+            });
+        });
+    });
+
     it.each(["userIds", "userGroupIds", "everyoneIncludingNew"])("refuses a holiday read without %s", (key) => {
         const { [key]: _left, ...incomplete } = HOLIDAY as Json;
         expect(() => holidayUpdate.body(incomplete, { name: "New" })).toThrow(UnsafeUpdateError);
@@ -1049,7 +1091,7 @@ describe("update details", () => {
 
     it("compares values whatever the order of their keys", () => {
         const scoped = { status: "ACTIVE" as const, ids: ["u"], contains: "CONTAINS" as const };
-        const policy = { ...POLICY, userIds: ["u"] };
+        const policy = { ...POLICY, everyoneIncludingNew: false, userIds: ["u"] };
         expect(timeOffPolicyUpdate.changed(policy, { hasExpiration: true, users: scoped })).toEqual(["hasExpiration"]);
         const field = { name: "F", type: "TXT", workspaceDefaultValue: { b: [{ d: 1, c: 2 }], a: 1 } };
         expect(customFieldUpdate.changed(field, { workspaceDefaultValue: { a: 1, b: [{ c: 2, d: 1 }] } })).toEqual([]);
@@ -1456,6 +1498,21 @@ describe("bulk time-entry PUT keeps what the caller leaves out", () => {
             "GET /workspaces/w/time-entries/e1", "GET /workspaces/w/time-entries/e2", "PUT /workspaces/w/user/u/time-entries",
         ]);
         expect(requests.at(-1)?.body).toEqual([entry("e1", stored), entry("e2", { ...stored, description: "Given" }), whole]);
+    });
+
+    it("reads at most four entries at a time", async () => {
+        let open = 0, most = 0;
+        const get = async ({ timeEntryId }: { timeEntryId: string }): Promise<unknown> => {
+            most = Math.max(most, ++open);
+            await new Promise((resolve) => setTimeout(resolve, 1));
+            open--;
+            return { ...stored, id: timeEntryId };
+        };
+        const client = { timeEntries: { get, startTimer: async ({ body }: { body: unknown }) => body } } as unknown as ReturnType<typeof createClockifyClient>;
+        const ids = Array.from({ length: 12 }, (_, index) => `e${index}`);
+        const sent = await timeEntriesBulkUpdate.apply(client, { workspaceId: "w", userId: "u" }, ids.map((id) => entry(id)));
+        expect(sent).toEqual(ids.map((id) => entry(id, stored)));
+        expect(most).toBe(4);
     });
 
     it("an entry in the twin keeps its tags and its task, and the plain PUT clears them", async () => {

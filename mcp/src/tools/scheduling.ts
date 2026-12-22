@@ -332,7 +332,9 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                     }
                     receipt.warnings = [...(receipt.warnings ?? []), { code: "publish_scope", message: PUBLISH_NOTICE }];
                 }
-                return successResult("clockify_scheduling_assignments_create", created, {
+                // Clockify answered the create before the publish, so its answer still calls each assignment a draft.
+                const assignments = published === true ? created.map((assignment) => ({ ...assignment, published })) : created;
+                return successResult("clockify_scheduling_assignments_create", assignments, {
                     workspaceId: preview.createRequest.workspaceId, published,
                     ...(publish && { publishScope: assignmentPublishScope(publish) }),
                 }, receipt);

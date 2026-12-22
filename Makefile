@@ -211,7 +211,7 @@ testkit-check: testkit-build
 	npm run twin:baseline:test
 
 mock-contract:
-	node --import tsx --test scripts/behavior-parity/behavior-parity.test.mjs
+	node --import tsx --test scripts/behavior-parity/*.test.mjs
 	node scripts/check-mock-clockify-contract.mjs
 	node --test scripts/mock-clockify-server.role.test.mjs
 replay-fixtures:

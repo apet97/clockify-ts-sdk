@@ -1,6 +1,7 @@
 import {
     findAssignment, findCustomField, findExpenseCategory, findHoliday, findProjectCustomField, findSharedReport,
 } from "@apet97/clockify115-sdk/lookup";
+import { mapBounded } from "@apet97/clockify115-sdk/bulk";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import {
     clientUpdate,
@@ -22,11 +23,13 @@ import {
     timeOffPolicyUpdate,
     webhookUpdate,
     type ProjectMembershipsBody,
+    type TimeOffPolicyPatch,
     type UpdateBodyOptions,
 } from "@apet97/clockify115-sdk/updates";
 
 import type { Context } from "../client.js";
 import { isRecord } from "../is-record.js";
+import type { Warning } from "../result.js";
 import { workspacePlan } from "../workspace-diagnostics.js";
 
 // The exact tools take path parameters by the names the update builders' refs use.
@@ -70,8 +73,6 @@ const builders: Readonly<Record<string, Build>> = {
         findExpenseCategory(ctx.client, { workspaceId: ref.workspaceId, categoryId: param(ref, "categoryId") })),
     expenseUpdate: entity("expense", expenseUpdate, (ctx, ref) =>
         ctx.client.expenses.get({ workspaceId: ref.workspaceId, expenseId: param(ref, "expenseId") })),
-    holidayUpdate: entity("holiday", holidayUpdate, (ctx, ref) =>
-        findHoliday(ctx.client, { workspaceId: ref.workspaceId, holidayId: param(ref, "holidayId") })),
     invoiceUpdate: entity("invoice", invoiceUpdate, (ctx, ref) =>
         ctx.client.invoices.get({ workspaceId: ref.workspaceId, invoiceId: param(ref, "invoiceId") })),
     projectCustomFieldUpdate: entity("project custom field", projectCustomFieldUpdate, async (ctx, ref) => {
@@ -106,8 +107,6 @@ const builders: Readonly<Record<string, Build>> = {
         ctx.client.tasks.get({ workspaceId: ref.workspaceId, projectId: param(ref, "projectId"), taskId: param(ref, "taskId") })),
     timeEntryUpdate: entity("time entry", timeEntryUpdate, (ctx, ref) =>
         ctx.client.timeEntries.get({ workspaceId: ref.workspaceId, timeEntryId: param(ref, "timeEntryId") })),
-    timeOffPolicyUpdate: entity("time-off policy", timeOffPolicyUpdate, (ctx, ref) =>
-        ctx.client.timeOffPolicies.get({ workspaceId: ref.workspaceId, policyId: param(ref, "policyId") })),
     webhookUpdate: entity("webhook", webhookUpdate, (ctx, ref) =>
         ctx.client.webhooks.get({ workspaceId: ref.workspaceId, webhookId: param(ref, "webhookId") })),
 };
@@ -117,10 +116,29 @@ async function bulkTimeEntries(ctx: Context, ref: Ref, entries: unknown): Promis
         throw new Error("invalid input: body must be a list of time entries, each with an id");
     }
     const items = entries as ClockifyApi.BulkEditTimeEntryRequest[];
-    const current = await Promise.all(
-        items.map((entry) => ctx.client.timeEntries.get({ workspaceId: ref.workspaceId, timeEntryId: entry.id })),
+    const { ok: current } = await mapBounded(
+        items,
+        async (entry) => ctx.client.timeEntries.get({ workspaceId: ref.workspaceId, timeEntryId: entry.id }),
+        { continueOnError: false },
     );
     return timeEntriesBulkUpdate.body(current, items);
+}
+
+/**
+ * One warning for each carried field that the answer to a bulk update of time entries holds differently. For a member or a team
+ * manager Clockify drops a task that is done, and answers 200 with `taskId: null` (entry-rules-2026-12-22.json, rows 233 and 321).
+ */
+export function droppedFromEntries(sent: unknown, carriedFields: readonly string[], answer: unknown): Warning[] {
+    if (!Array.isArray(sent) || !Array.isArray(answer)) return [];
+    const plain = (value: unknown) => JSON.stringify(Array.isArray(value) ? [...(value as unknown[])].sort() : value);
+    return carriedFields.flatMap((path) => {
+        const [, index, field = ""] = /^\[(\d+)\]\.(\w+)$/.exec(path) ?? [];
+        const entry: unknown = sent[Number(index)];
+        if (!isRecord(entry)) return [];
+        const stored: unknown = answer.find((item) => isRecord(item) && item.id === entry.id);
+        if (!isRecord(stored) || stored[field] === undefined || plain(stored[field]) === plain(entry[field])) return [];
+        return [{ code: "value_not_kept", message: `Clockify did not keep the ${field} of the time entry ${String(entry.id)}, which was carried from the current record. Read the entry again.` }];
+    });
 }
 
 /** The fields the body carries from the current record because the caller left them out, such as `timeEstimate.resetOption`. */
@@ -150,6 +168,23 @@ async function projectMembers(ctx: Context, ref: Ref, given: Record<string, unkn
     return { body, carried: carried(body, given), removed };
 }
 
+/** A list limits what is for everyone. The flag and the other list that go with it are then not from the record. */
+function assignedTo(current: { everyoneIncludingNew?: boolean }, body: { everyoneIncludingNew?: boolean }, given: Record<string, unknown>): ExactBody {
+    const limited = current.everyoneIncludingNew === true && body.everyoneIncludingNew === false && ("users" in given || "userGroups" in given);
+    return { body, carried: carried(body, given).filter((field) => !limited || !["everyoneIncludingNew", "users", "userGroups"].includes(field)) };
+}
+
+async function holiday(ctx: Context, ref: Ref, given: Record<string, unknown>): Promise<ExactBody> {
+    const current = await findHoliday(ctx.client, { workspaceId: ref.workspaceId, holidayId: param(ref, "holidayId") });
+    if (current === undefined) throw new Error("The holiday was not found.");
+    return assignedTo(current, holidayUpdate.body(current, given), given);
+}
+
+async function timeOffPolicy(ctx: Context, ref: Ref, given: Record<string, unknown>): Promise<ExactBody> {
+    const current = await ctx.client.timeOffPolicies.get({ workspaceId: ref.workspaceId, policyId: param(ref, "policyId") });
+    return assignedTo(current, timeOffPolicyUpdate.body(current, given as TimeOffPolicyPatch), given);
+}
+
 /**
  * The body an exact write sends. An operation the catalog marks `replacedBy` takes away what its body leaves out: its
  * body is built by that update builder from the current record and the caller's fields (and, for projects, the
@@ -167,6 +202,8 @@ export async function exactBody(
     else {
         if (!isRecord(given)) throw new Error("invalid input: body must be an object");
         if (replacedBy === "projectMembershipsBody") return projectMembers(ctx, ref, given);
+        if (replacedBy === "holidayUpdate") return holiday(ctx, ref, given);
+        if (replacedBy === "timeOffPolicyUpdate") return timeOffPolicy(ctx, ref, given);
         const build = builders[replacedBy];
         if (build === undefined) throw new Error(`invalid input: no update builder ${replacedBy} for this operation`);
         body = await build(ctx, ref, given);

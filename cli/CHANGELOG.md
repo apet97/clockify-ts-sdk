@@ -38,6 +38,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Fixed
 
+- `invoices create` leaves out `status` and `amount` when Clockify's answer has none, which is so in every recording. It printed `"status": ""` and `"amount": 0`. Run `invoices list` to see them.
 - The help of `reports summary`, `detailed` and `weekly` gives the units: durations in seconds, money in minor units.
 - `tasks create --billable`, `tasks update --billable` and `--no-billable` warn when Clockify keeps another value. While the workspace setting `taskBillableEnabled` is off, a task follows its project, and Clockify answers 200 all the same. The warning is in `warnings` of the JSON answer and on stderr with every other output.
 - The help of `expenses create` and `expenses update` and the README say what `--amount` means in a category with a unit price: the number of units. They called it money in every case, so 120 km at 0.45 could be entered as 54 and be recorded as 54 km.

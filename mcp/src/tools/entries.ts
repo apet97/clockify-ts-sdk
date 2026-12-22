@@ -226,7 +226,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
         {
             title: "Update a time entry",
             description:
-                "Destructive full REPLACE (PUT). Omitted end, description, projectId, taskId, tagIds, billable and custom fields are CLEARED. Supply all fields to keep or use clockify_fix_entry to preserve them.",
+                "Destructive full REPLACE (PUT). Omitted end, description, projectId, taskId, tagIds and custom fields are CLEARED; billable is kept. Supply them or use clockify_fix_entry.",
             inputSchema: {
                 timeEntryId: z.string().min(1),
                 start: z.string().min(1),

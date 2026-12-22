@@ -1,3 +1,4 @@
+import { mapBounded } from "./bulk.js";
 import { isClockifyApiError, PartialOperationError } from "./errors.js";
 import { money as moneyPolicy } from "./generated/behavior-policy.js";
 import { entryTagIds, entryTaskId } from "./internal/entry-links.js";
@@ -252,19 +253,21 @@ interface Access<Ref, Body, Entity> {
         options?: ClockifyRequestOptions,
     ) => PromiseLike<Entity>;
     finish?: (body: Body, current: unknown, patch: Partial<Body>, options: UpdateBodyOptions) => Body;
+    /** What the patch asks for besides the fields it names. */
+    complete?: (current: unknown, patch: object) => object;
 }
 
 function entityUpdate<Ref, Body extends object, Entity, Patch extends object = UpdatePatch<Body>>(
     entity: string,
     fields: FieldsOf<Body>,
-    { read, write, finish = (body) => body }: Access<Ref, Body, Entity>,
+    { read, write, finish = (body) => body, complete = (_current, patch) => patch }: Access<Ref, Body, Entity>,
 ): EntityUpdate<Ref, Body, Entity, Patch> & {
     /** Project only the requested fields to their writable names, without response metadata. */
     previous(current: unknown, keys: readonly string[]): Json;
 } {
     const body = (current: unknown, patch: object = {}, options: UpdateBodyOptions = {}) =>
-        finish(merge(entity, fields, current, patch) as Body, current, patch, options);
-    const changed = (current: unknown, patch: Patch) => changedFields(entity, fields, current, patch);
+        finish(merge(entity, fields, current, complete(current, patch)) as Body, current, patch, options);
+    const changed = (current: unknown, patch: Patch) => changedFields(entity, fields, current, complete(current, patch));
     return {
         body,
         changed,
@@ -417,6 +420,11 @@ const entryTask: Field = { ...text, from: entryTaskId };
 const entryTags: Field = { ...texts, from: entryTagIds };
 
 export type TimeEntryUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateTimeEntriesRequest>;
+/**
+ * The time-entry PUT that keeps what the patch leaves out. For a team manager or a member Clockify drops an archived tag
+ * without an error, also one that the entry has already and that this builder carries: the reply is 200 and has no such tag
+ * (entry-rules-2026-12-22.json, rows 217 and 305). The owner and an admin keep it (rows 41 and 129).
+ */
 export const timeEntryUpdate = entityUpdate<
     InWorkspace & { timeEntryId: string },
     TimeEntryUpdateBody,
@@ -460,7 +468,7 @@ const bulkCarried: Fields = { description: text, projectId: text, taskId: entryT
  * keeps the description, project, task and tags of an entry that is sent without them. `body` takes them from the
  * entry's record in `current` (entries as Clockify reads them, matched by id). A missing record or field throws
  * UnsafeUpdateError. A null one stays out, because there is nothing to lose. `apply` first reads each entry that leaves
- * one of them out (`timeEntries.get`), then sends. An entry that moves to another project leaves its task behind.
+ * one of them out (`timeEntries.get`, four at a time), then sends. An entry that moves to another project leaves its task behind.
  *
  * Clockify refuses an archived tag in this PUT (404), also one that the entry has already. Take the tag out of the
  * archive first, or give the `tagIds` of that entry without it: the entry then loses it. No recording shows if the other
@@ -484,10 +492,10 @@ export const timeEntriesBulkUpdate = {
         entries: readonly TimeEntryBulkItem[],
         options?: ClockifyRequestOptions,
     ): Promise<ClockifyApi.TimeEntriesTimeEntry[]> {
-        const current = await Promise.all(
-            entries
-                .filter((entry) => Object.keys(bulkCarried).some((key) => entry[key as keyof TimeEntryBulkItem] === undefined))
-                .map((entry) => client.timeEntries.get({ workspaceId: ref.workspaceId, timeEntryId: entry.id }, options)),
+        const { ok: current } = await mapBounded(
+            entries.filter((entry) => Object.keys(bulkCarried).some((key) => entry[key as keyof TimeEntryBulkItem] === undefined)),
+            async (entry) => client.timeEntries.get({ workspaceId: ref.workspaceId, timeEntryId: entry.id }, options),
+            { continueOnError: false },
         );
         return client.timeEntries.startTimer({ ...ref, body: timeEntriesBulkUpdate.body(current, entries) }, options);
     },
@@ -584,6 +592,18 @@ const holidayScope = (from: string): Field => ({
     nullable: true,
 });
 
+/**
+ * A list in the patch limits what is for everyone to the people and groups that it names. Beside `everyoneIncludingNew: true`, Clockify
+ * takes the list and the record stays for everyone. The other list then names nobody, because the one that was read can hold everyone.
+ */
+const limitedTo = (status: "ALL" | "ACTIVE") => (current: unknown, patch: object): object => {
+    const given = Object.fromEntries(definedEntries(patch));
+    const limits = ("users" in given || "userGroups" in given) && given.everyoneIncludingNew !== true;
+    if (!limits || !isRecord(current) || current.everyoneIncludingNew !== true) return patch;
+    const nobody = scope(status)([]);
+    return { users: nobody, userGroups: nobody, ...given, everyoneIncludingNew: false };
+};
+
 export type TimeOffPolicyUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateTimeOffPoliciesRequest>;
 export type TimeOffPolicyPatch = NestedPatch<TimeOffPolicyUpdateBody, NestedPolicyField> & { hasExpiration: boolean };
 type NestedPolicyField = "approve" | "automaticAccrual" | "automaticTimeEntryCreation" | "negativeBalance";
@@ -666,6 +686,7 @@ export const timeOffPolicyUpdate = entityUpdate<
     {
         read: (client, ref, options) => client.timeOffPolicies.get(ref, options),
         write: (client, ref, body, options) => client.timeOffPolicies.update({ ...ref, body }, options),
+        complete: limitedTo("ACTIVE"),
     },
 );
 
@@ -709,6 +730,7 @@ export const holidayUpdate = entityUpdate<
     {
         read: (client, ref, options) => findHoliday(client, ref, options),
         write: (client, ref, body, options) => client.holidays.update({ ...ref, body }, options),
+        complete: limitedTo("ALL"),
     },
 );
 

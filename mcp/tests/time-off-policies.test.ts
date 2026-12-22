@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Context } from "../src/client.js";
 
 import { callGuarded } from "./guarded-call.js";
-import { connectEach } from "./harness.js";
+import { connectEach, envelope } from "./harness.js";
 import { policyRecord } from "./records.js";
 
 const connect = connectEach();
@@ -37,7 +37,7 @@ function existingPolicy(): Record<string, unknown> {
     };
 }
 
-function policiesContext(captured: Record<string, unknown>, policy = existingPolicy()): Context {
+function policiesContext(captured: Record<string, unknown>, policy = existingPolicy(), answer: object = {}): Context {
     return {
         workspaceId: "ws-1",
         client: {
@@ -52,7 +52,7 @@ function policiesContext(captured: Record<string, unknown>, policy = existingPol
                 },
                 update: async (req: unknown) => {
                     captured.update = req;
-                    return { id: "pol-1" };
+                    return { id: "pol-1", ...answer };
                 },
                 create: async (req: unknown) => {
                     captured.create = req;
@@ -130,6 +130,23 @@ describe("clockify_time_off_policies_update — replace-safe, flat body, scope r
         expect(update.userIds).toBeUndefined();
         expect(update.workspaceId).toBe("ws-1");
         expect(update.policyId).toBe("pol-1");
+    });
+
+    it.each([
+        ["is still for everyone", { everyoneIncludingNew: true, userIds: ["u1", "u2", "u9"], userGroupIds: ["g1"] }, ["everyoneIncludingNew: true"]],
+        ["has other users and groups", { everyoneIncludingNew: false, userIds: ["u1", "u9"], userGroupIds: [] }, ["2 users", "0 user groups"]],
+        ["has the named scope in another order", { everyoneIncludingNew: false, userIds: ["u9"], userGroupIds: ["g1"] }, []],
+        ["names no scope", {}, []],
+    ])("compares the scope in Clockify's answer with the one that was sent, when the policy %s", async (_case, answer, kept) => {
+        const client = await connect(policiesContext({}, existingPolicy(), answer));
+        const res = await callGuarded(client, {
+            name: "clockify_time_off_policies_update",
+            arguments: { policyId: "pol-1", hasExpiration: true, userIds: ["u9"] },
+        });
+        const { ok, warnings = [] } = envelope(res) as { ok: boolean; warnings?: { code: string; message: string }[] };
+        expect(ok).toBe(true);
+        expect(warnings.map(({ code }) => code)).toEqual(kept.map(() => "value_not_kept"));
+        kept.forEach((text, index) => { expect(warnings[index]?.message).toContain(text); });
     });
 
     it("lets explicit userIds replace the scope", async () => {
