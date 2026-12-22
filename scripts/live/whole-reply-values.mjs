@@ -1156,7 +1156,31 @@ async function timesOfOneSecond(run) {
     }
 }
 
+/** What a bulk update of time entries does to a field that it leaves out, and with an archived tag that the entry has. A read stands before and after each update. */
+async function bulkUpdateLeftOut(run) {
+    const { call, make, quiet, name, users } = run, day = "2016-01-04";
+    await emptyRange(quiet, day, 1, [users.owner]);
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true }), task = await make("task", "owner", "task", { name: name("task") }, { tail: "/projects/" + project.id + "/tasks" });
+    const kept = await make("tag", "owner", "tag", { name: name("tag") }), old = await make("tag", "owner", "tag.old", { name: name("old") });
+    const field = await make("field", "owner", "field", { name: name("field"), type: "TXT", entityType: "TIMEENTRY", status: "VISIBLE", workspaceDefaultValue: name("default") });
+    const whole = { ...span(day + "T08:00:00Z", HOURS), description: name("entry"), projectId: project.id, taskId: task.id, tagIds: [kept.id, old.id], billable: true, customFields: [{ customFieldId: field.id, sourceType: "TIMEENTRY", value: name("value") }] };
+    const { id } = await make("entry", "owner", "entry", whole), send = (label, body) => call("owner", label, "PUT", "/user/" + users.owner + "/time-entries", { body: [{ ...body, id }] });
+    const between = async (label, body) => {
+        await call("owner", label + ".before", "GET", "/time-entries/" + id);
+        await send(label, body);
+        await call("owner", label + ".after", "GET", "/time-entries/" + id);
+    };
+    for (const left of ["tagIds", "taskId", "customFields"]) {
+        await between("without-" + left, Object.fromEntries(Object.entries(whole).filter(([key]) => key !== left)));
+        await send("whole-again", whole);
+    }
+    await call("owner", "tag.archive", "PUT", "/tags/" + old.id, { body: { name: name("old"), archived: true } });
+    await between("with-its-archived-tag", whole);
+}
+
 export const topics = {
+    "bulk-update-left-out": { description: "What does a bulk update of time entries do to a field that it leaves out? An entry with a task, two tags and a value of a custom field, without each of them in turn, and then with all of them after one tag was archived. A read of the entry stands before and after each update.",
+        run: bulkUpdateLeftOut },
     "same-second": { description: "Two times of one second with parts of it. A timer of the owner and of the member that stops in the second in which it started, with a later part, with an earlier part and with none, and one second later with a smaller part. Then the same times in a new entry, in an update, in a bulk update and in an entry for another person, and updates that change only one of the two times. A read of the entry follows each write, and the detailed report of the owner follows each entry that has ended.",
         run: timesOfOneSecond },
     "group-without-client": { description: "The reports of a week with one entry on a project without a client and one on a project with a client: the summary by client, by client and project, and by project, the weekly report by client, and the detailed report.",
