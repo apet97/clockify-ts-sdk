@@ -27,7 +27,7 @@ function withField(overrides) {
 const REJECTIONS = [
     ["an absolute composerPath", { composerPath: "/etc/passwd" }, "composerPath"],
     ["a non-HTTPS-GitHub repository URL", { repositoryUrl: "git@github.com:example-org/example-openapi.git" }, "repositoryUrl"],
-    ["a local-path repository URL", { repositoryUrl: "/Users/15x/Downloads/WORKING/addons-me/GOCLMCP" }, "repositoryUrl"],
+    ["a local-path repository URL", { repositoryUrl: "/srv/operator/clockify" }, "repositoryUrl"],
     ["the branch name main as a commit", { commit: "main" }, "commit"],
     ["a short SHA as a commit", { commit: "0123abcd" }, "commit"],
     ["a tag-shaped commit", { commit: "v1.2.3" }, "commit"],
