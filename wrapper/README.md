@@ -390,6 +390,8 @@ on the time-entry, project, client and tag lists.
 Every walk has a 5,000-request safety limit (`MAX_WALK_PAGES`).
 If another page is needed, the walk throws `IncompletePagesError`. A `maxPages` of 5,000 or less
 permits truncation and calls `onTruncated` when more pages remain.
+A page with `Last-Page: false` and fewer rows than `pageSize` does not stop the walk, and `iterAll` does not
+report it. No recording shows such a page. With `iterPages`, `hasNextPage && items.length < pageSize` finds it.
 
 `iterPages` checks reported positions and remembers at most 5,000 page fingerprints.
 Inspect `reason.kind` for `skipped-page`, `repeated-page` or `page-limit`. A repeat

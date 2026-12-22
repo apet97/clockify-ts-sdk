@@ -3,6 +3,7 @@ import { expectTypeOf, test } from "vitest";
 import { createClockifyClient, type ClockifyClient } from "../../create-client.js";
 import { invoiceUpdateBodyFromExisting } from "../../invoice-body.js";
 import { wrapResource } from "../../scoped-client.js";
+import type * as ClockifyApi from "../../src/api/index.js";
 
 test("createClockifyClient with explicit apiKey returns ClockifyClient", () => {
     const c = createClockifyClient({ apiKey: "x" });
@@ -97,4 +98,34 @@ test("invoice GET results can be patched and PUT", async () => {
     const invoice = await client.invoices.get({ workspaceId, invoiceId });
     const body = invoiceUpdateBodyFromExisting(invoice, { note: "Reviewed" });
     await client.invoices.update({ workspaceId, invoiceId, body });
+});
+
+test("one paging helper takes the page number of every list", () => {
+    const client = createClockifyClient();
+    const paged = { workspaceId, page: 1 as number };
+    void client.projects.list(paged);
+    void client.timeOffPolicies.list(paged);
+    const changes = { ...paged, limit: 50 as number, type: ["TAGS" as const] };
+    void client.entityChangesExperimental.listCreated(changes);
+    void client.entityChangesExperimental.listUpdated(changes);
+    void client.entityChangesExperimental.listDeleted(changes);
+});
+
+test("every time entry type has the same values", () => {
+    expectTypeOf<ClockifyApi.TimeEntry["type"]>().toEqualTypeOf<ClockifyApi.TimeEntryType>();
+    expectTypeOf<NonNullable<ClockifyApi.TimeEntriesTimeEntry["type"]>>().toEqualTypeOf<ClockifyApi.TimeEntryType>();
+    expectTypeOf<NonNullable<ClockifyApi.TimeEntryDtoImplV1["type"]>>().toEqualTypeOf<ClockifyApi.TimeEntryType>();
+    expectTypeOf<NonNullable<ClockifyApi.TimeEntryWithRatesDtoV1["type"]>>().toEqualTypeOf<ClockifyApi.TimeEntryType>();
+});
+
+test("the roles of a user and the reply to a role grant are typed", async () => {
+    const client = createClockifyClient();
+    const [user] = await client.users.list({ workspaceId, "include-roles": true });
+    const role = user!.roles![0]!;
+    expectTypeOf(role.role).toEqualTypeOf<"WORKSPACE_OWN" | "WORKSPACE_ADMIN" | "TEAM_MANAGER" | "PROJECT_MANAGER">();
+    // No recording shows what else a role holds, so the compiler asks for a check.
+    expectTypeOf(role.entities).toBeUnknown();
+    const grant = {} as ClockifyApi.RoleAssignmentDtoV1;
+    expectTypeOf(grant.role!.id).toEqualTypeOf<string | undefined>();
+    expectTypeOf(grant.role!.source!.type).toEqualTypeOf<"USER_GROUP" | undefined>();
 });

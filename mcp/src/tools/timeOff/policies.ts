@@ -28,7 +28,7 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
         async (args) => {
             const req: ClockifyApi.ListTimeOffPoliciesRequest = {
                 workspaceId: ctx.workspaceId,
-                page: String(args.page ?? 1),
+                page: args.page ?? 1,
                 "page-size": args.pageSize ?? DEFAULT_PAGE_SIZE,
             };
             const items = await ctx.client.timeOffPolicies.list(req);

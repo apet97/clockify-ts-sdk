@@ -11,7 +11,7 @@
 **Request fields** (`ListTimeOffPoliciesRequest`):
 
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `page` (`string`, optional) — Page number.
+- `page` (`number`, optional) — Page number.
 - `page-size` (`number`, optional) — Page size.
 - `name` (`string`, optional) — Filters policies to names that contain the provided string.
 - `status` (`"ACTIVE" \| "ARCHIVED" \| "ALL"`, optional) — Filters policies by status.

@@ -195,7 +195,7 @@ const checks = {
         hourlyRate: nullableRate, costRate: nullableRate, customFieldValues: records, kioskId: nullableText,
         kiosk: nullableObject, project: nullableObject, tags: records, task: nullableObject, user: nullableObject,
         description: value => value === null || text(value),
-        type: oneOf<ClockifyApi.TimeEntry["type"]>({ REGULAR: true, BREAK: true, TIMEOFF: true, HOLIDAY: true, OVERTIME: true }),
+        type: oneOf<ClockifyApi.TimeEntryType>({ REGULAR: true, BREAK: true, HOLIDAY: true, TIME_OFF: true }),
     },
     customFields: {
         id, name: optionalText, description: nullableText, workspaceId: optionalText, placeholder: optionalText,

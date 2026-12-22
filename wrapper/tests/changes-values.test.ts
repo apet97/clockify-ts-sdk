@@ -96,6 +96,19 @@ it("rejects unknown task status and malformed entry intervals before initializin
     await feed.close();
 });
 
+it("reads an entry of each documented type into the change feed", async () => {
+    const { ws, rows } = fixture();
+    const feed = ws.changes();
+    rows["time-entries"] = ["REGULAR", "BREAK", "HOLIDAY", "TIME_OFF"].map((type, index) => ({ ...entry, id: String(index).repeat(24), type }));
+    await feed.reconcile();
+    const { records } = await feed.snapshot();
+    expect(records.flatMap(({ kind, data }) => (kind === "timeEntries" ? [data.type] : [])).sort())
+        .toEqual(["BREAK", "HOLIDAY", "REGULAR", "TIME_OFF"]);
+    rows["time-entries"] = [{ ...entry, type: "TIMEOFF" }];
+    await expect(feed.reconcile()).rejects.toThrow(/timeEntries/);
+    await feed.close();
+});
+
 it("keeps an omitted description distinct from an explicit null or empty string through replay", async () => {
     const { ws, rows } = fixture();
     const storage = store();

@@ -900,11 +900,13 @@
           },
           "page": {
             "description": "Zero-based page number.",
-            "type": "string"
+            "type": "integer",
+            "minimum": 0
           },
           "limit": {
             "description": "Records per page.",
-            "type": "string"
+            "type": "integer",
+            "minimum": 1
           }
         },
         "required": [

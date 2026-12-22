@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
 import fc from "fast-check";
@@ -129,6 +130,31 @@ describe("one meaning for every number", () => {
         expect(entryMetric("profit", mixed)).toEqual({ known: false, reason: "conflict" });
         expect(SEMANTIC_CATALOG.metrics.profit.summary.amountShown).toBe("PROFIT");
         expect(SEMANTIC_CATALOG.dimensions.client.summaryGroup).toBe("CLIENT");
+    });
+
+    it("names only summary report fields that a recorded reply holds", () => {
+        const folder = new URL("../../spec/evidence/recordings/", import.meta.url);
+        type Group = Record<string, unknown> & { children?: Group[]; amounts?: { type?: string }[] };
+        const replies = readdirSync(folder).filter((name) => name.endsWith(".json"))
+            .flatMap((name) => (JSON.parse(readFileSync(new URL(name, folder), "utf8")) as { rows?: {
+                path?: string; status?: number; request?: { body?: { amountShown?: string } };
+                response?: { totals?: (Group | null)[]; groupOne?: Group[] };
+            }[] }).rows ?? [])
+            .filter((row) => row.path?.endsWith("/reports/summary") && row.status === 200);
+        const flat = (groups: Group[] = []): Group[] => groups.flatMap((group) => [group, ...flat(group.children)]);
+        for (const [name, { summary }] of Object.entries(SEMANTIC_CATALOG.metrics)) {
+            const shown = replies.filter((row) => row.request?.body?.amountShown === summary.amountShown);
+            const totals = shown.flatMap((row) => row.response?.totals ?? []).filter((total) => total !== null);
+            const groups = shown.flatMap((row) => flat(row.response?.groupOne));
+            expect(totals.length, `${name}: recorded totals`).toBeGreaterThan(0);
+            expect(groups.length, `${name}: recorded groups`).toBeGreaterThan(0);
+            const holds = (rows: Group[], field: string) => rows.some((row) => Object.hasOwn(row, field) &&
+                (field !== "amounts" || row.amounts?.some(({ type }) => type === summary.amountShown)));
+            expect(holds(totals, summary.total), `${name}: total field ${summary.total}`).toBe(true);
+            if (summary.group !== null) expect(holds(groups, summary.group), `${name}: group field ${summary.group}`).toBe(true);
+            // A metric that the groups do not carry says where its value per group comes from.
+            else expect(summary.groupInstead, name).toMatch(/measure/);
+        }
     });
 
     it("keeps hidden report amounts unknown instead of zero", () => {

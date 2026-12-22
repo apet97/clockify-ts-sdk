@@ -939,13 +939,13 @@
           "name": "page",
           "in": "query",
           "required": false,
-          "schemaType": "string"
+          "schemaType": "integer"
         },
         {
           "name": "limit",
           "in": "query",
           "required": false,
-          "schemaType": "string"
+          "schemaType": "integer"
         }
       ]
     },
@@ -993,13 +993,13 @@
           "name": "page",
           "in": "query",
           "required": false,
-          "schemaType": "string"
+          "schemaType": "integer"
         },
         {
           "name": "limit",
           "in": "query",
           "required": false,
-          "schemaType": "string"
+          "schemaType": "integer"
         }
       ]
     },
@@ -1047,13 +1047,13 @@
           "name": "page",
           "in": "query",
           "required": false,
-          "schemaType": "string"
+          "schemaType": "integer"
         },
         {
           "name": "limit",
           "in": "query",
           "required": false,
-          "schemaType": "string"
+          "schemaType": "integer"
         }
       ]
     },
@@ -4797,7 +4797,7 @@
           "name": "page",
           "in": "query",
           "required": false,
-          "schemaType": "string"
+          "schemaType": "integer"
         },
         {
           "name": "page-size",

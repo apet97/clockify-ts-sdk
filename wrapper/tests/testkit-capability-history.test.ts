@@ -62,7 +62,7 @@ describe("history access for a single change tracker document type", () => {
                         source: run.path + "#rows/" + String(run.rows.indexOf(row)),
                     });
                     if (method === "listCreated") expect(ws.capabilities(context)[action]).toEqual(prediction);
-                    const result = ws.entityChangesExperimental[method]({ type: [type], start: start!, end: end!, limit: limit! });
+                    const result = ws.entityChangesExperimental[method]({ type: [type], start: start!, end: end!, limit: Number(limit) });
                     if (row.status === 200) await expect(result).resolves.toEqual([]);
                     else await expect(result).rejects.toMatchObject({ statusCode: 403 });
                 }
@@ -96,7 +96,7 @@ describe("history access for a single change tracker document type", () => {
 describe("history access with repeated type parameters", () => {
     const run = capture("changes-combined-20261213080835622");
     const filters = [["PROJECTS", "TAGS"], ["TAGS", "PROJECTS"]] as const;
-    const interval = { start: "2026-12-08T03:17:00Z", end: "2026-12-08T03:18:00Z", limit: "1" };
+    const interval = { start: "2026-12-08T03:17:00Z", end: "2026-12-08T03:18:00Z", limit: 1 };
 
     it.each(roles)("replays both query orders for %s and cites the exact wire request", async (role) => {
         const probes = run.rows.filter((r) => r.case === "probe" && r.role === role);
@@ -107,7 +107,7 @@ describe("history access with repeated type parameters", () => {
             for (const changes of filters) {
                 const row = probes.find((r) => r.operationId === id &&
                     Array.isArray(r.request.query.type) && r.request.query.type[0] === changes[0])!;
-                expect(row.request.query).toEqual({ ...interval, type: changes });
+                expect(row.request.query).toEqual({ ...interval, limit: "1", type: changes });
                 expect(row.status).toBe(role === "owner" ? 200 : 403);
                 const context = { entity: { changes } };
                 const prediction = ws.can(action, context);
