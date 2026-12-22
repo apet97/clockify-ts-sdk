@@ -38,6 +38,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Fixed
 
+- The help of `api`, `batch` and `operations call` says what an update does with a field that the body leaves out: a finished time entry without `end` becomes a running timer, and a task without `assigneeIds` loses its assignees. The hint for a timer without a required custom field says to send the other fields too, because the update that it names clears them.
 - `operations list "start a timer"` gives `timeEntries.create` first. It gave `timeEntries.startTimer`, which starts no timer but replaces entries in bulk. Other plain requests lead to the right operation too, such as "update many entries", "request time off" and "approve a timesheet".
 - `scheduling list` gives its pages in the order of the ID, so a walk with `--page` has each assignment once; without a sort, Clockify can repeat one and leave out another. The command that it proposes after an uncertain publication asks for the same order.
 - `operations call` and `batch` send `null` in 275 request fields in which Clockify accepts it, such as `clientId` of a project update or each filter of a report. They refused it as a wrong input. The SDK changelog describes the fields.

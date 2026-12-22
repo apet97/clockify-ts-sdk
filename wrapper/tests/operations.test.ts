@@ -121,6 +121,14 @@ describe("the operation catalog", () => {
         expect(named.sort()).toEqual(helpers.sort());
     });
 
+    it("says what an entry and a task lose when the body leaves a field out", () => {
+        // live-update-part-of-a-second.json rows 20 and 21, live-task-empty-lists.json rows 18 and 36.
+        expect(findOperation("timeEntries.update")?.description).toMatch(/`end` of a finished entry: without it, Clockify starts its timer again/);
+        expect(findOperation("tasks.update")?.description).toMatch(/`assigneeIds` of the task: without them, Clockify removes the assignees/);
+        const { end } = (findOperation("timeEntries.update")!.input.properties!.body as { properties: Record<string, { description?: string }> }).properties;
+        expect(end?.description).toMatch(/null starts the timer of a finished entry again/);
+    });
+
     it("names one for each update that takes away a stored value when its body leaves something out", () => {
         // In these the schema requires the only field, so nothing can be left out.
         const oneField = ["expenseCategories.archive", "projects.updateTemplate", "users.updateUserCustomFieldValue"];

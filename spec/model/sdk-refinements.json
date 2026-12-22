@@ -19534,7 +19534,7 @@
   {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{taskId}/put/description",
-   "value": "Inferred as PUT on the task-by-id path because the uploaded Markdown includes the update operation details but omits its method/path line."
+   "value": "Send the `assigneeIds` of the task: without them, Clockify removes the assignees."
   },
   {
    "op": "remove",
@@ -29131,6 +29131,11 @@
     "x-fern-sdk-group-name",
     "x-fern-sdk-method-name"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/paths/~1workspaces~1{workspaceId}~1time-entries~1{timeEntryId}/put/description",
+   "value": "Send the `end` of a finished entry: without it, Clockify starts its timer again."
   },
   {
    "op": "remove",
@@ -67553,6 +67558,12 @@
     },
     {
      "properties": {
+      "end": {
+       "description": "An entry without an end is a running timer. null starts the timer of a finished entry again.",
+       "format": "date-time",
+       "nullable": true,
+       "type": "string"
+      },
       "start": {
        "description": "Start timestamp in yyyy-MM-ddThh:mm:ssZ format. Required: a PUT replaces the entry, and the live API answers 400 when start is omitted.",
        "format": "date-time",

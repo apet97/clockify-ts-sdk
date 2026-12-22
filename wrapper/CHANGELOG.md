@@ -115,6 +115,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Fixed
 
+- The raw updates say what they do with a field that the request leaves out. An editor shows it for each method of the client that has a builder on `/updates`: `timeEntries.update` without `end` turns a finished entry into a running timer, and `tasks.update` without `assigneeIds` removes the assignees. It names the builder that keeps them, and each other method shows its summary. The operation catalog has the same texts. The warning for a timer without a required field names `timeEntryUpdate`, which keeps the other fields, and no longer `timeEntries.update`.
 - `searchOperations` finds the right call for plain requests. "start a timer" gave `timeEntries.startTimer` first, which starts no timer but replaces entries in bulk. Now `timeEntries.create` comes first. "update many entries" gave the deletion first, "request time off" the change of a request's status, and "log time" a webhook log. The summary of `timeEntries.startTimer` is "Bulk replacement of time entries, starts no timer". It was "Bulk edit time entries".
 - `projectEstimateBody` sends an `estimateReset` that the patch gives. Before, it left it out without a message.
 - `findAssignment` asks for the list in the order of the ID. Without a sort, Clockify's pages can repeat one assignment and leave out another (`live-assignments-order.json` rows 39 to 42), and the function could then answer `undefined` for an assignment that exists. Send `"sort-column": "ID"` in your own walk of `scheduling.list` too.

@@ -13,7 +13,7 @@ import { AlreadyReportedError, dataLines, fixedColumns, printWarning, rowLine, w
 import { writeLine } from "../stdout.js";
 import { readAgain } from "../write-outcome.js";
 
-import { parseIntArg, readTextInput, rootProgram } from "./helpers.js";
+import { LEFT_OUT_HELP, parseIntArg, readTextInput, rootProgram } from "./helpers.js";
 import { declareMutation, leafCommand } from "./leaf-command.js";
 import { answersWithFile, requireOperation, resolvedRequest, responseData } from "./operations.js";
 import type { Registrar } from "./types.js";
@@ -200,7 +200,8 @@ export const registerBatchCommand: Registrar = (program, services) => {
                 "not applied the later ones for that invoice are rejected without a request.\n" +
                 "Interrupting the batch lets the requests in flight finish; interrupting it again gives them up. Every row\n" +
                 "is reported either way. Exit code 1 means that at least one row is not ok, 2 that nothing was sent, and\n" +
-                "128 plus the signal number that an interrupt cut the batch short.\n",
+                "128 plus the signal number that an interrupt cut the batch short.\n" +
+                LEFT_OUT_HELP,
         )
         .action(async function (this: Command, source: string, opts: BatchOptions) {
             declareMutation(this, false);

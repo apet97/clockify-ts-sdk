@@ -11,7 +11,7 @@ import { fixedColumns, printData, printObject, printRecords, type OutputRecord }
 import { printReceipt } from "../receipt.js";
 import { generalWrite } from "../write-outcome.js";
 
-import { collect, parseIntArg, parseJson, parsePair, readTextInput, rootProgram, type QueryPair } from "./helpers.js";
+import { collect, LEFT_OUT_HELP, parseIntArg, parseJson, parsePair, readTextInput, rootProgram, type QueryPair } from "./helpers.js";
 import { declareMutation, leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -175,7 +175,7 @@ export const registerOperationsCommand: Registrar = (program, services) => {
                 "  $ clk115 operations call tags.list -q archived=false\n" +
                 "  $ clk115 operations call tags.create --body '{\"name\":\"focus\"}' --dry-run\n" +
                 "  $ clk115 operations call expenses.create --body @expense.json --file receipt.pdf\n" +
-                "\nAn operation that replaces a record resets the fields you leave out; `operations show` names the safe update.\n",
+                LEFT_OUT_HELP,
         )
         .action(async function (this: Command, reference: string, opts: CallOptions) {
             const operation = await requireOperation(reference);
