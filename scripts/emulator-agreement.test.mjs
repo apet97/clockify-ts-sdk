@@ -7,6 +7,7 @@ import { checkFiles, checkProvenance, compareTagDelivery, compareTimeEntryDelive
 import { outcomeClaims } from "./emulator-agreement-claims.mjs";
 import { compareRecording, entryReceipts, fieldReceipts, observedSupport, operationIndex, transientReply } from "./emulator-agreement-recordings.mjs";
 import { recordTotalVisibility, recordVisibility, visibilityTrial } from "./emulator-agreement-timing.mjs";
+import { createClockifyEmulator } from "../testkit/emulator.mjs";
 import { actorTiming } from "../testkit/test/actor-timing-fixture.mjs";
 
 const folder = "spec/evidence/cassettes/elevation/";
@@ -2303,6 +2304,20 @@ test("an accepted status change is in the roster of the next request, also when 
     // The account of an inactive member stays active, and the membership has the new status (live-inactive-members.json rows 0 to 31).
     const own = status => ["ACTIVE", [[workspaceId, "WORKSPACE", status]]];
     assert.deepEqual(seen, [["ACTIVE", undefined], own("INACTIVE"), own("INACTIVE"), own("ACTIVE")]);
+});
+
+test("a person whose status the recorder masked is in the roster without one, and the emulator takes that roster", async () => {
+    const people = { ...roster, response: [...roster.response, { id: project, name: "redacted", status: "redacted", roles: [] }] }, seen = [];
+    await collect([snapshot, people, call("workspaces.updateUserStatus", { request: { path: `/workspaces/${workspaceId}/users/${project}`, query: {}, body: { status: "ACTIVE" } } })], { model: {
+        predictClockifyRequest(request, { seed }) {
+            if (request.method === "PUT") seen.push(seed.users);
+            return abstain;
+        },
+        createClockifyEmulator: noTransport,
+    } });
+    const [users] = seen, person = users.find(user => user.id === project);
+    assert.deepEqual(["status" in person, person.name, users.length], [false, "redacted", roster.response.length + 1]);
+    assert.doesNotThrow(() => createClockifyEmulator({ workspaceId, seed: { users } }));
 });
 
 test("a derived refusal needs its rule and every anchor, and never supplies HTTP", () => {

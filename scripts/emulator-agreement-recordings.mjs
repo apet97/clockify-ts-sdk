@@ -422,7 +422,8 @@ function remember(state, action, row, run, index) {
     const data = action === "expenseCategories.list" ? response?.categories :
         action === "webhooks.list" ? response?.webhooks :
         action === "sharedReports.list" ? response?.reports : response;
-    for (const item of Array.isArray(data) ? data : [data]) {
+    for (const shown of Array.isArray(data) ? data : [data]) {
+        const item = family === "users" ? withoutMaskedStatus(shown) : shown;
         if (!id(item?.id) || state.deleted.has(family + "/" + item.id)) continue;
         if (family === "expenses") {
             if (!["create", "get", "update"].includes(verb)) continue;
@@ -497,6 +498,13 @@ function remember(state, action, row, run, index) {
         }
         objects.set(item.id, action === "timeEntries.listForUser" ? timerRead(state, row, item) : item);
     }
+}
+
+/** The recorder masks the status of a person in some replies. The status is unknown then, and the emulator takes no person with one that no account has. */
+function withoutMaskedStatus(person) {
+    if (person?.status !== "redacted") return person;
+    const { status, ...shown } = person;
+    return shown;
 }
 
 function entryInput(state, action, request) {
