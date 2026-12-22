@@ -324,7 +324,7 @@ test("a policy keeps its unit, and a list has the active policies by name, then 
     // Row 32 lists the second policy first. Rows 33 to 36 are creates with a wrong unit.
     await same(...between(10, 36));
     const { timeUnit: _, ...complete } = rows[35].request.body;
-    await unanswered(run, [["body.timeUnit", "owner", "POST", path, { ...complete, timeUnit: 5 }], ["body", "owner", "POST", path, { ...complete, timeUnit: "days", name: state.policies[0].name }]]);
+    await unanswered(run, [["body.timeUnit", "owner", "POST", path, { ...complete, timeUnit: true }], ["body", "owner", "POST", path, { ...complete, timeUnit: "days", name: state.policies[0].name }]]);
     const cassette = "capabilities-sweep-targets-time-off-20261214050522978.json";
     const { response: listed } = JSON.parse(readFileSync(new URL("../../spec/evidence/cassettes/elevation/" + cassette, import.meta.url), "utf8")).rows[67];
     assert.deepEqual(listed.map(({ archived }) => archived), [...Array(8).fill(false), ...Array(4).fill(true)]);
@@ -531,7 +531,7 @@ test("a balance is granted, changed and removed with Clockify's replies and refu
     const other = { ...expiring, userIds: [users.admin] }, dates = (start, end) => ({ dateRange: { start, end } });
     const own = (item, assignment = item.id) => [grants, assignment, "user", item.userId, "policy", item.policyId].join("/"), held = { id, userId: users.member, policyId: expiring.policyId };
     await unanswered(run, [
-        ["body.dateRange.end", "owner", "POST", grants, { ...other, ...dates("2027-01-01", "zz") }], ["body.balance", "owner", "POST", grants, { ...limited, balance: "2" }],
+        ["body.dateRange.end", "owner", "POST", grants, { ...other, ...dates("2027-01-01", "zz") }], ["body.balance", "owner", "POST", grants, { ...limited, balance: true }],
         // The owner is in another time zone than the others.
         ["body.dateRange", "owner", "POST", grants, { ...other, userIds: [users.owner] }], ["body.dateRange", "admin", "PUT", own(held), dates("2027-02-01", "2027-11-30")],
         ["body.dateRange", "owner", "PUT", own(held), { balanceChange: 1 }], ["body.balanceChange", "owner", "PUT", own(held), { balanceChange: -4, ...dates("2027-02-01", "2027-11-30") }],

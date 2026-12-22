@@ -6,7 +6,7 @@ import { isTime } from "./emulator-assignments.mjs";
 import { administers, holdsRole, managesProject, sharesSchedule } from "./emulator-controls.mjs";
 import { EMPTY_BODY_REFUSALS } from "./emulator-write-refusals.mjs";
 import { membershipState, newRate, PERSON_RATE, setMembershipStatus, WORKSPACE_RATE, workspaceMember, workspaceMembers } from "./emulator-people-rules.mjs";
-import { costRatesOff, find, nameTaken, outside, plain, stamp, text, unseen } from "./emulator-values.mjs";
+import { costRatesOff, find, malformedId, nameTaken, outside, plain, stamp, text, unseen } from "./emulator-values.mjs";
 import { listedHookTypes } from "./emulator-webhooks.mjs";
 
 const recordings = "spec/evidence/recordings/";
@@ -156,6 +156,12 @@ function statusChange({ body, params, seed, role, workspace }) {
 
 const amount = message => ({ body }) => !plain(body) ? unrecorded : body.amount == null ? invalid(message) : undefined;
 const member = ({ params, seed }) => find(seed.users, params.userId) ? undefined : noUser;
+/** The person of an assignment: the refusal names a wrong length of the ID (live-other-types.json rows 460 and 473). */
+function assignee({ body, seed }) {
+    if (body.userId === "") return unseen("No recording has an assignment for an empty userId.", "body.userId");
+    const malformed = malformedId(body.userId, "body.userId");
+    return malformed && !find(seed.users, body.userId) ? malformed.message ? invalid(malformed.message) : malformed : member({ params: body, seed });
+}
 /** Each recorded rate of a member is one of an active member, so a stated other status gets no answer. */
 function ratedMember(input) {
     const { workspace, params, seed } = input, context = { workspace, state: seed }, status = membershipState(params.userId, context);
@@ -211,6 +217,7 @@ const changes = source => ({ http: 200, source, state: ({ query }) => query.type
 
 /** The start and the end of an assignment write. An empty text counts as a missing one (live-assignments.json rows 6, 7, 12 and 13). */
 const assignmentPeriod = ({ start, end }, missing, noDate) => period({ start: start === "" ? undefined : start, end: end === "" ? undefined : end }, "body", missing, noDate);
+const aNumber = value => /^\d+$/.test(value);
 const wrongHours = refusal(400, "Hours per day must contain a value between 0.01 and 24", 400);
 const numeric = ({ body }) => body.hoursPerDay == null || typeof body.hoursPerDay === "number" ? undefined : unseen("The hoursPerDay is recorded only as a number.", "body.hoursPerDay");
 const hoursPerDay = input => numeric(input) ?? (input.body.hoursPerDay <= 0 ? invalid("Assignment hours per day should be greater than zero.") :
@@ -328,16 +335,17 @@ const rules = {
     "scheduling.createRecurring": schedule("reads-effect-e2-admin.json#/rows/4", { http: 201, fields: input => first(
         required(input, "projectId", "Project id is required"), required(input, "userId", "User id is required"),
         required(input, "hoursPerDay", "Assignment hours per day is required."),
-        // The text of a start that is no time: live-edges-of-a-period.json rows 57 to 69. No recording has such an end.
-        assignmentPeriod(input.body, name => undated(name === "start" ? emptyStart : name), wrong => wrong.join() === "start" ? undated(emptyStart) : undefined),
+        // The text of a start that is no time: live-edges-of-a-period.json rows 57 to 69, and of a number as its end: live-other-types.json row 462.
+        assignmentPeriod(input.body, name => undated(name === "start" ? emptyStart : name), ([name, another]) => another ? undefined : name === "start" ? undated(emptyStart) :
+            aNumber(input.body.end) ? undated("end") : undefined),
         hoursPerDay(input), clock(input), assignmentForms(input)),
-        state: ({ body, seed }) => first(find(seed.projects, body.projectId) ? undefined : noProject, member({ params: body, seed }),
+        state: ({ body, seed }) => first(find(seed.projects, body.projectId) ? undefined : noProject, assignee({ body, seed }),
             noTask(body) || find(seed.tasks, body.taskId)?.projectId === body.projectId ? undefined : invalid("Task doesn't belong to Project"),
             reversed(body)) }),
     "scheduling.updateRecurring": schedule("reads-effect-e3-admin.json#/rows/111", { fields: input => first(
         // An update takes any hours: 0, -1, 25 and 0.005 are stored (live-plan-lists.json rows 140 to 144).
-        // The text of an end that is no time: live-more-time-forms.json rows 318 to 321. No recording has such a start.
-        assignmentPeriod(input.body, undated, wrong => wrong.join() === "end" ? undated("end") : undefined), numeric(input),
+        // The text of an end that is no time: live-more-time-forms.json rows 318 to 321, and of a number as its start: live-other-types.json row 470.
+        assignmentPeriod(input.body, undated, ([name, another]) => another || (name === "start" && !aNumber(input.body.start)) ? undefined : undated(name)), numeric(input),
         assignmentForms(input), seriesOption(input.body.seriesUpdateOption, "body")),
         state: input => first(assignment(input), reversed(input.body), assignmentTask(input)) }),
     "scheduling.deleteRecurring": schedule("reads-effect-e3-admin.json#/rows/132", {
@@ -348,7 +356,7 @@ const rules = {
         state: ({ params, body, seed }) => {
             const row = find(seed.assignments, params.assignmentId);
             if (!row) return refusal(404, `SCHEDULE_ASSIGNMENT with ID '${params.assignmentId}' not found`);
-            return first(member({ params: body, seed }), row.hoursPerDay > 0 ? undefined : wrongHours);
+            return first(assignee({ body, seed }), row.hoursPerDay > 0 ? undefined : wrongHours);
         } }),
     "scheduling.publish": schedule("clears-r13-effect.json#/rows/25", { fields: input => first(bodyPeriod(input.body), assignmentForms(input)),
         state: ({ body }) => reversed(body) }),

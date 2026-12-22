@@ -215,14 +215,14 @@ test("a request that no recording decides answers 501 and names what decides", a
     const named = body => ({ name: "zz-new", ...body }), text = body => ({ name: "zz-new", type: "TXT", ...body });
     const cases = [
         // A JSON type that no recorded write has.
-        ...[["email", 5], ["note", 5], ["address", 5], ["ccEmails", "zz"], ["ccEmails", [5]], ["archived", "true"], ["currencyId", 5], ["name", 5]]
+        ...[["email", true], ["note", true], ["address", true], ["ccEmails", 5], ["ccEmails", [5]], ["archived", 1], ["currencyId", 5], ["name", 5]]
             .flatMap(([key, value]) => [["POST", "/clients"], ["PUT", at]].map(([method, tail]) => [{}, method, tail, named({ [key]: value }), "body." + key])),
-        ...[["archived", "yes"], ["name", 5]].flatMap(([key, value]) => [["POST", "/tags"], ["PUT", tag]].map(([method, tail]) => [{}, method, tail, named({ [key]: value }), "body." + key])),
+        ...[["archived", 1], ["name", 5]].flatMap(([key, value]) => [["POST", "/tags"], ["PUT", tag]].map(([method, tail]) => [{}, method, tail, named({ [key]: value }), "body." + key])),
         [{}, "POST", groups, { name: 5 }, "body.name"], [{}, "PUT", groups + "/" + group.id, { name: 5 }, "body.name"],
-        [{}, "POST", groups + "/" + group.id + "/users", { userId: 5 }, "body.userId"],
-        ...[["description", 5], ["placeholder", 7], ["onlyAdminCanEdit", "x"], ["allowedValues", [1, 2]], ["required", "true"], ["status", 5], ["entityType", 5], ["type", 5], ["name", 5], ["workspaceDefaultValue", {}]]
+        [{}, "POST", groups + "/" + group.id + "/users", { userId: true }, "body.userId"],
+        ...[["description", 5], ["placeholder", true], ["onlyAdminCanEdit", 1], ["allowedValues", [1, 2]], ["required", 1], ["status", true], ["entityType", true], ["type", true], ["name", 5], ["workspaceDefaultValue", {}]]
             .flatMap(([key, value]) => [["POST", "/custom-fields"], ["PUT", first]].map(([method, tail]) => [{}, method, tail, text({ [key]: value }), "body." + key])),
-        [{ seed: linked }, "PATCH", "/projects/" + id("e1") + first, { status: 5 }, "body.status"],
+        [{ seed: linked }, "PATCH", "/projects/" + id("e1") + first, { status: true }, "body.status"],
         // A list parameter that no recording shows at work on this list, or that is sent twice.
         [{}, "GET", groups + "?archived=false", undefined, "query.archived"], [{}, "GET", groups + "?excluded-ids=" + group.id, undefined, "query.excluded-ids"],
         [{}, "GET", groups + "?name=zz&strict-name-search=true", undefined, "query.strict-name-search"],

@@ -149,6 +149,11 @@ Five operations are `unverified`: their answers left the scope requirement open.
 - HTTP 403 can also come from a workspace setting. Code 4030: [Force timer](./capabilities.md#force-timer) blocked
   the request (current timers could still be stopped). Code 1003: locked time entry. Code 1006: locked expense.
   Code 4005: approved period (see [Approvals](#approvals)). Code 501 can occur with disabled rates and other refusals.
+- Clockify takes some body values of another JSON type: `"true"` for a flag, `"5"` for a number, and `5` for a text, which
+  counts as `"5"`. It refuses another text for a flag or a number, a text for a list or an object, and a list for a filter:
+  400 with code 3002 and `JSON parse error: …`, in the reports 400 with code 400 and `Could not parse JSON`
+  ([recording](../spec/evidence/recordings/live-other-types.json)). It reads the JSON before the role, so a member gets this
+  400 also where a 403 would follow ([recording](../spec/evidence/recordings/input-limits-member.json)).
 - 400 can be a quota: code 4000 seats, 4033 custom fields, 40999 workspaces.
 - `X-Request-Id` is not echoed. `x-amz-cf-id` identifies a response.
 - Error texts repeat submitted values. `err.message` leaves the body out; `clockifyErrorDetail` includes it.

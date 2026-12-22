@@ -8,7 +8,7 @@ import { seesProject } from "./emulator-entities.mjs";
 import { boundRefusal } from "./emulator-entry-list.mjs";
 import { entryTime, splitSecond } from "./entry-shapes.mjs";
 import { moment } from "./emulator-money.mjs";
-import { automatic, find, malformedId, plain, unseen } from "./emulator-values.mjs";
+import { automatic, find, malformedId, notInSet, plain, unseen } from "./emulator-values.mjs";
 
 const refusal = (message, status = 400, code = 501) => ({ status, body: { code, message } });
 const denied = refusal("Access Denied", 403);
@@ -90,10 +90,14 @@ function incomplete(input, ctx) {
     if (moment(input.end) - moment(input.start) > 999 * 3_600_000) return refusal("Time entry cannot have duration more than 999 hours.");
 }
 
+const entryTypes = ["REGULAR", "BREAK", "HOLIDAY", "TIME_OFF"];
+/** live-other-types.json rows 20, 28, 38 and 46. No recording has a wrong type beside another fault. */
+const badType = ({ type }) => typeof type === "string" && type && !entryTypes.includes(type) ? refusal(notInSet("type", entryTypes, "can")) : undefined;
+
 /** The checks of one entry's content, in Clockify's order. */
 function badEntry(input, ctx, created) {
     return badReference(input, ctx, created) ?? (given(input.end) ? unusableWork(input, ctx) : undefined) ?? incomplete(input, ctx) ??
-        badValue(input, ctx);
+        badValue(input, ctx) ?? badType(input);
 }
 
 /** The field a timer needs to stop. With the kiosk on, every recorded stop succeeds whatever fields the workspace asks for. */
@@ -244,11 +248,8 @@ function recordedRefusal({ action, params }, { body, query }, ctx) {
         case "markInvoiced": {
             const ids = body?.timeEntryIds;
             if (plain(body) && (ids == null || (Array.isArray(ids) && !ids.length))) return refusal("At least one time entry must be provided.");
-            if (typeof ids === "string" && ids) return refusal("JSON parse error: Cannot construct instance of `java.util." +
-                (verb === "markInvoiced" ? "HashSet" : "ArrayList") + "` (although at least one Creator exists): no String-argument " +
-                `constructor/factory method to deserialize from String value ('${ids}')`, 400, 3002);
-            if (!Array.isArray(ids)) return unseen("This request is recorded only with a list or a text in timeEntryIds.", "body.timeEntryIds");
-            if (verb === "markInvoiced") return elevated ? badList(ids, ctx) : denied;
+            if (!Array.isArray(ids)) return unseen("This request is recorded only with a list in timeEntryIds.", "body.timeEntryIds");
+            if (verb === "markInvoiced") return elevated ? badList(ids, ctx) ?? approvedWrite(verb, ids.map(id => find(state.entries, id)), ctx) : denied;
             return ids.filter(id => !find(state.entries, id)).map(id => badId(id, "body.timeEntryIds", `Invalid ObjectId: '${id}'`)).find(Boolean) ??
                 badList(ids, ctx);
         }
@@ -305,8 +306,10 @@ function recordedRefusal({ action, params }, { body, query }, ctx) {
             if (body.some(item => sealed(find(state.entries, item.id), ctx) || sealed(item, ctx))) return;
             for (const item of body) {
                 if (given(item.projectId) && !find(state.projects, item.projectId)) return refusal(`PROJECT with ID '${item.projectId}' not found`, 404);
+                // live-other-types.json row 45: the text 5. A task that the twin does not hold may be one of the workspace.
+                if (given(item.projectId) && given(item.taskId) && !/^[0-9a-f]{24}$/i.test(item.taskId)) return refusal(`TASK with ID '${item.taskId}' not found`, 404);
                 const tag = item.tagIds?.find(id => find(state.tags, id)?.archived !== false);
-                const wrong = tag === undefined ? incomplete(item, ctx) : refusal(`TAG with ID '${tag}' not found`, 404);
+                const wrong = tag === undefined ? incomplete(item, ctx) ?? badType(item) : refusal(`TAG with ID '${tag}' not found`, 404);
                 if (wrong) return wrong;
             }
             return body.map(item => flagRefusal(item, find(state.entries, item.id))).find(Boolean);

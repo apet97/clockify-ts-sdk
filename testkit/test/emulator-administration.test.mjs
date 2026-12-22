@@ -723,13 +723,13 @@ test("an assignment write with a value that no recording shows changes nothing",
     const rows = await assigned(e, { recurringAssignment: { repeat: true, weeks: 3 } });
     const before = structuredClone(e.state.assignments);
     const create = { userId: e.userId, projectId: id, hoursPerDay: 1, ...span }, update = { hoursPerDay: 2, ...span };
-    const values = [{ hoursPerDay: "2" }, { note: 5 }, { billable: "x" }, { startTime: 9 }, { includeNonWorkingDays: "yes" }];
+    const values = [{ hoursPerDay: true }, { note: 5 }, { billable: 1 }, { startTime: 9 }, { includeNonWorkingDays: 1 }];
     const one = "recurring/" + rows[0].id, series = "series/", copy = rows[0].id + "/copy", period = { start: "2099-06-01T00:00:00Z", end: "2099-06-30T00:00:00Z" };
     const cases = [
         ...values.map(value => ["recurring", "POST", { ...create, ...value }, value]),
         ...values.map(value => [one, "PATCH", { ...update, ...value }, value]),
-        [one, "PATCH", { ...update, seriesUpdateOption: 5 }, { seriesUpdateOption: 0 }],
-        [copy, "POST", { userId: e.userId, seriesUpdateOption: 5 }, { seriesUpdateOption: 0 }],
+        [one, "PATCH", { ...update, seriesUpdateOption: true }, { seriesUpdateOption: 0 }],
+        [copy, "POST", { userId: e.userId, seriesUpdateOption: true }, { seriesUpdateOption: 0 }],
         ["publish", "PUT", { ...period, viewType: "BOGUS" }, { viewType: 0 }],
         // Clockify ignores the two dates of this request. Only instants are recorded.
         [series + rows[0].id, "PUT", { repeat: true, weeks: 3, start: "2099-06-15" + "x" }, { start: 0 }],
@@ -775,7 +775,7 @@ test("a list refuses a page, a size or a bound that no recording shows, also whe
     for (const path of [`all?${period}`, `projects/totals?${period}`, `users/${e.userId}/totals?${period}`]) {
         for (const query of ["page=abc", "page-size=abc"]) assert.equal((await send(e, schedule(e) + path + "&" + query)).status, 501, path + query);
     }
-    assert.equal((await send(e, schedule(e) + "projects/totals", "POST", { ...span, pageSize: "abc" })).status, 501);
+    assert.equal((await send(e, schedule(e) + "projects/totals", "POST", { ...span, pageSize: true })).status, 501);
 });
 
 test("a role grant follows the group source and the members of a private project", async () => {

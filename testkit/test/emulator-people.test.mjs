@@ -677,8 +677,8 @@ test("a list of people shows the rates of a membership to an owner and an admin 
 test("the list of time-off requests answers only the recorded filters", async () => {
     const { users, send, check, unrecorded, requests } = await people({ allowNegativeBalance: true }), path = "/time-off/requests";
     assert.equal((await send("member", "POST", requests, inDays("2027-06-16"))).status, 200);
-    for (const [parameter, body] of [["body.userGroups", { userGroups: [users.member] }], ["body.statuses", { statuses: "PENDING" }],
-        ["body.users", { users: "all" }], ["body.start", { start: "garbage", end: "2027-06-30T00:00:00Z" }], ["body.page", { page: "1" }],
+    for (const [parameter, body] of [["body.userGroups", { userGroups: [users.member] }], ["body.statuses", { statuses: 5 }],
+        ["body.users", { users: 5 }], ["body.start", { start: "garbage", end: "2027-06-30T00:00:00Z" }], ["body.page", { page: true }],
         ["body.start", { start: "2027-06-01", end: "2027-06-30T00:00:00Z" }], ["body.pageSize", { pageSize: 1.5 }],
         ["body.end", { start: "2027-02-01T00:00:00Z", end: "2027-02-30T00:00:00Z" }], ["body", { statuses: ["FOO"], pageSize: 0 }]]) {
         await unrecorded(parameter, "admin", "POST", path, body);
@@ -878,16 +878,15 @@ test("the twin gives a 501 with its reason for each request that no recording de
     entry(local, member, "2021-01-12T09:00:00Z");
     const week = { period: "WEEKLY", periodStart: "2021-01-11T00:00:00Z" }, { id: submitted } = await made("POST", approval, week);
     for (const [parameter, role, ...request] of [
-        ["body.timeUnit", "admin", "POST", off, { ...complete, timeUnit: 5 }], ["body.archived", "admin", "POST", off, { ...complete, archived: true }],
+        ["body.timeUnit", "admin", "POST", off, { ...complete, timeUnit: true }], ["body.archived", "admin", "POST", off, { ...complete, archived: true }],
         ["seed.policies", "admin", "PUT", off + "/" + old, complete],
         ["body.users.ids", "admin", "POST", off, { ...complete, users: ids(none) }], ["body.users", "admin", "POST", off, { ...complete, users: "all" }],
         ["body.users.contains", "admin", "POST", off, { ...complete, users: { ...ids(member), contains: "NOT" } }],
         ["body.users.status", "admin", "POST", off, { ...complete, users: { ...ids(member), status: "ANY" } }],
         ["body.userIds", "admin", "PATCH", "/time-off/balance/policy/" + policy, { userIds: [admin], value: 1 }],
-        ["body.value", "admin", "PATCH", "/time-off/balance/policy/" + policy, { userIds: [member], value: "1" }],
+        ["body.value", "admin", "PATCH", "/time-off/balance/policy/" + policy, { userIds: [member], value: true }],
         ["body.userIds", "admin", "POST", grant, { policyId: policy, userIds: [admin], balance: 1 }],
         ["body.state", "admin", "PATCH", approval + "/" + submitted, { state: null }],
-        ["seed.entries", "admin", "GET", approval],
     ]) await unrecorded(parameter, role, ...request);
 });
 
