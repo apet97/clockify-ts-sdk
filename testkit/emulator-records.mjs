@@ -520,7 +520,10 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return page(timers)?.map(shown);
     }
     if (verb === "listForUser") {
-        if (!find(state.users, params.userId)) return outside("The list of an unknown person's entries is recorded only for a member.", "path.userId");
+        // The roster lacks the add-on's own user, whose list is empty (addon-user-tokens.json, a row of `installation`).
+        if (!find(state.users, params.userId) && !ctx.ownUser?.(params.userId)) {
+            return outside("The list of an unknown person's entries is recorded only for a member.", "path.userId");
+        }
         const hydrate = replies => {
             const full = query.hydrated === "true" ? replies?.map(reply => hydratedEntry(reply, ctx)) : replies;
             return full?.every(Boolean) ? full : undefined;
