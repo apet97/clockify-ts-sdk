@@ -198,6 +198,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- `createClockifyEmulator` names a scenario that it does not have, and the ones that it has. The package page has a table of all creation options with their defaults.
 - A body value of another JSON type gets Clockify's recorded answer in each of the operations that `live-other-types.json` has: `"true"` counts as `true`, `"5"` as `5` and `5` as `"5"`, and a value that Clockify cannot read is refused in its words (400 with code 3002, in the reports with code 400). Before, the twin gave a success for 73 recorded requests that Clockify refused, and it stored `"true"` as `false` for `allowNegativeBalance` of a time-off policy. A value that no recording sends, such as `1` for a flag, gets a 501 that names the key.
 - A wrong choice gets Clockify's recorded refusal where the twin gave a success or a 501 (`live-other-types.json`): `zoomLevel`, `dateRangeType` and `weekStart` of a report, `sortColumn` of an expense report, `icon` and `toilSyncMethod` of a time-off policy, `type` of a time entry, `status` in the update of a task, `color` of a project from a template, `timeViewMode` of a new invoice, and a grouping that the `timeEntryGroupType` of an import does not read. A bulk edit of entries refuses a `taskId` that is no ID, and an assignment or a grant of time off refuses an ID of another length than 24. A number in place of a date is refused in a report, an invoice, a payment, an import, an assignment and the list of time-off requests.
 - A write to an entry in an approved week is refused as recorded, or it gets a 501 with the reason. With `decisions: "model"`, which `checkInvariants` uses, the twin deleted, copied, stopped and changed such entries for most roles, so an add-on that deletes approved time was green. Recorded are a member's update and delete of an own entry and the owner's update of it (403, code 4005), also when the update changes something, and a member's new finished entry (`role-access-matrix.json` rows 163 and 347 to 349). The owner's update of an own entry gets the same refusal, with the label `inferred`. The owner's delete was never measured.
@@ -626,7 +627,6 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changed
 
-- `createClockifyEmulator` names a scenario that it does not have, and the ones that it has. The package page has a table of all creation options with their defaults.
 - The locked, archived and required-custom-fields scenarios now return their recorded settings without extra defaults from the older role matrix. A partial mixture of the two profiles cannot establish permissions with SDK 0.12.
 
 ## [0.4.0] — 2026-12-13
