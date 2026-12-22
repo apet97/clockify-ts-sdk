@@ -2293,12 +2293,16 @@ test("an accepted status change is in the roster of the next request, also when 
     const seen = [];
     await collect([snapshot, people, change("INACTIVE"), { ...change("ACTIVE"), status: 403 }, change("ACTIVE"), change("INACTIVE")], { model: {
         predictClockifyRequest(request, { seed }) {
-            if (request.method === "PUT") seen.push(seed.users.find(user => user.id === project).status);
+            if (request.method !== "PUT") return abstain;
+            const { status, memberships } = seed.users.find(user => user.id === project);
+            seen.push([status, memberships?.map(({ targetId, membershipType, membershipStatus }) => [targetId, membershipType, membershipStatus])]);
             return abstain;
         },
         createClockifyEmulator: noTransport,
     } });
-    assert.deepEqual(seen, ["ACTIVE", "INACTIVE", "INACTIVE", "ACTIVE"]);
+    // The account of an inactive member stays active, and the membership has the new status (live-inactive-members.json rows 0 to 31).
+    const own = status => ["ACTIVE", [[workspaceId, "WORKSPACE", status]]];
+    assert.deepEqual(seen, [["ACTIVE", undefined], own("INACTIVE"), own("INACTIVE"), own("ACTIVE")]);
 });
 
 test("a derived refusal needs its rule and every anchor, and never supplies HTTP", () => {
