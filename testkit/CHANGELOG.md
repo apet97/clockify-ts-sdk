@@ -198,6 +198,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- `GET /time-entries/{id}` shows the name that a custom field has now, also when the entry was not written since the field was renamed (`live-change-links.json`). It showed the name from the last write of the entry. No recording that a rule may use lists entries after a rename, so the lists keep that older name and then say `X-Clockify-Emulator-Evidence: inferred`.
 - A rename with several spaces inside the name no longer says `inferred`, and a new project takes a task with such a name. Clockify stores one space in both (`live-small-gaps.json`). A project copied from a template also gets its name in Clockify's form, with `X-Clockify-Emulator-Evidence: inferred` where that differs from the request. It kept the name as sent. A task of a new project with a figure space or a control character in its name answers 501.
 - `GET /entities/created` and `/entities/updated` answer 501 for a project whose estimate comes from more than one task, from a finished one or from a budget, as the read of the project does. They showed the time of the first task. `unrecorded()` names each webhook delivery with a project whose estimate comes from its tasks, because no recording holds one.
 - `unrecorded()` also names the delivery of an entry that shows the rate of its task. No recorded delivery has an entry whose task has a rate. Before, it named one only when the twin left that rate out.
