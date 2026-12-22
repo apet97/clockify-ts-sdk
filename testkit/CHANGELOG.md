@@ -96,6 +96,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- `customFields.updateForProject` without a `status` keeps the status that the field has on the project. The twin gave it the status of the field, so a visible one could turn invisible. Without a setting on the project yet, the new one is `INVISIBLE`; for a visible field that case is a 501, because no recording shows it.
 - Every reply with a task has the 13 fields that Clockify sends, also when the seed holds fewer. Below admin `budgetEstimate` is null while `onlyAdminsSeeBillableRates` is on; the twin showed the budget. A task with a rate, and with the setting off a task with a budget, are a 501 for these roles: no recording shows them.
 - A webhook delivery about a project or a task has the stored amounts, whoever made the change. When a role below admin made it, the twin delivered null or 0.
 - `timeEntries.delete` deletes an entry that a line of an invoice holds, as Clockify does. The invoice keeps its lines, its amount and `containsImportedTimes`. Until now the twin answered with 501.

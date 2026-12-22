@@ -74,6 +74,36 @@ test("an inactive workspace field can be attached, inspected and removed on a si
     assert.deepEqual(e.state.customFields, []);
 });
 
+test("a project setting keeps its status when a write names none, and a new one is invisible", async () => {
+    const read = name => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8")).rows;
+    const shown = fields => fields.flatMap(field => field.projectDefaultValues).map(({ value, status }) => ({ value, status }));
+    const e = createClockifyEmulator({ decisions: "model", rateLimit: false });
+    e.state.customFields = [];
+    // clears-owner.json: each write of the project's setting, and the list after it.
+    const clears = read("clears-owner"), { id } = await send(e, 201, "POST", workspace, { ...clears[107].request.body, name: "Kept" });
+    for (let index = 108; index < 119; index += 2) {
+        await send(e, 200, "PATCH", project(e) + "/" + id, clears[index].request.body);
+        assert.deepEqual(shown(await send(e, 200, "GET", workspace)), shown(clears[index + 1].response), "clears-owner.json row " + index);
+    }
+    // live-fields.json: an INACTIVE setting is gone, and the one that `{}` makes shows null in the reply and INVISIBLE in the list.
+    const live = read("live-fields"), field = e.state.customFields[0];
+    Object.assign(field, { status: "INACTIVE" });
+    await send(e, 200, "PATCH", project(e) + "/" + id, live[35].request.body);
+    assert.deepEqual(shown([await send(e, 200, "PATCH", project(e) + "/" + id, live[37].request.body)]), shown([live[37].response]));
+    const listed = live[38].response.filter(row => row.id === live[37].response.id);
+    assert.deepEqual(shown(await send(e, 200, "GET", project(e))), shown(listed));
+    // reads-effect-e2-admin.json rows 19, 25 and 32: the reply shows the status that the setting keeps, also for a visible field.
+    Object.assign(field, { status: "VISIBLE" });
+    for (const [index, { response }] of read("reads-effect-e2-admin").entries()) if ([19, 25, 32].includes(index)) {
+        const body = index === 19 ? { status: "INVISIBLE", defaultValue: "redacted" } : index === 25 ? { defaultValue: "redacted" } : {};
+        assert.deepEqual(shown([await send(e, 200, "PATCH", project(e) + "/" + id, body)]), shown([response]), "reads-effect-e2-admin.json row " + index);
+    }
+    // No recording has a write without a status for a visible field that has no setting on the project.
+    Object.assign(field, { projectDefaultValues: [] });
+    assert.equal((await send(e, 501, "PATCH", project(e) + "/" + id, {})).parameter, "body.status");
+    assert.deepEqual(field.projectDefaultValues, []);
+});
+
 test("removing an overridden globally visible field fails without removing its default or the field", async () => {
     const e = createClockifyEmulator();
     const field = await send(e, 201, "POST", workspace, text);
