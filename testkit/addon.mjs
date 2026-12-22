@@ -748,7 +748,9 @@ export function emulateAddon(options) {
             const context = { ...local, changedAt, unshown, invented }, when = unusual(installation);
             if (!when) return notifications(context, hooks, route, ...change);
             // The twin sends an event while it has the status ACTIVE. No recording shows that Clockify does, or that it sends none in the other states.
-            const active = status === "ACTIVE", due = notifications(active ? context : { ...context, invented: new Map() }, installation.hooks, route, ...change);
+            const active = status === "ACTIVE", noted = new Map(), due = notifications({ ...context, invented: noted }, installation.hooks, route, ...change);
+            // What a body has matters only when it was sent. A note without an event is about the change itself.
+            for (const [name, item] of noted) if (active || item.event === null) invented.set(name, item);
             for (const { hook } of due) note(hook.event, route.action, `No recording shows an event ${when}. The twin sent ${active ? "it" : "none"}.`);
             return active ? due : [];
         },
