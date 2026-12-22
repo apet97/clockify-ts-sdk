@@ -20,8 +20,8 @@ Over all rows, the model matched HTTP on **208,969/212,160 (98.50%)**. Support w
 
 | What decided the HTTP status | Exact HTTP |
 |---|---:|
-| A recorded decision covers the request, its settings and its target | 206,653/206,725 (99.97%) |
-| The behaviour model decides from the replayed state (`decisions: "model"`) | 2,316/2,327 (99.53%) |
+| A recorded decision covers the request, its settings and its target | 206,654/206,726 (99.97%) |
+| The behaviour model decides from the replayed state (`decisions: "model"`) | 2,315/2,326 (99.53%) |
 
 ## Unscored rows
 
@@ -110,12 +110,12 @@ Each line is a group of requests that differed in the same way, with one example
 | In-memory fetch | HTTP coverage | Exact HTTP | Response fields |
 |---|---:|---:|---:|
 | Historical role matrix | 0/1,211 (0.00%) | — | — |
-| Training pool | 114,616/118,050 (97.09%) | 114,596/114,616 (99.98%) | 42,927/43,068 (99.67%) |
+| Training pool | 114,617/118,050 (97.09%) | 114,597/114,617 (99.98%) | 42,927/43,068 (99.67%) |
 | Interrupted training runs | 27,621/28,064 (98.42%) | 27,593/27,621 (99.90%) | 10,888/10,902 (99.87%) |
 | Held-out recordings | 58,302/61,984 (94.06%) | 58,273/58,302 (99.95%) | 20,991/21,608 (97.14%) |
 | Timing experiments | 780/783 (99.62%) | 778/780 (99.74%) | 296/296 (100.00%) |
 | Other recordings | 1,927/2,068 (93.18%) | 1,916/1,927 (99.43%) | 600/614 (97.72%) |
-| **All rows** | 203,246/212,160 (95.80%) | 203,156/203,246 (99.96%) | 75,702/76,488 (98.97%) |
+| **All rows** | 203,247/212,160 (95.80%) | 203,157/203,247 (99.96%) | 75,702/76,488 (98.97%) |
 
 The response fields include these report checks. Weekly reports come from the one-minute controls; summary and detailed reports also include reports computed from local entries.
 
@@ -291,7 +291,7 @@ Coverage counts predictions against every recorded attempt of the operation.
 | `users.findUserTeamManagers` | 822 | 813/822 (98.91%) | 813/813 (100.00%) | 813/813 (100.00%) | 800/822 (97.32%) | 800/800 (100.00%) | — |
 | `users.getCurrentUser` | 16 | 16/16 (100.00%) | 16/16 (100.00%) | 16/16 (100.00%) | 0/16 (0.00%) | — | — |
 | `users.giveRole` | 17 | 8/17 (47.06%) | 8/8 (100.00%) | 8/8 (100.00%) | 0/17 (0.00%) | — | — |
-| `users.list` | 2,420 | 2,418/2,420 (99.92%) | 2,418/2,418 (100.00%) | 2,418/2,418 (100.00%) | 2,287/2,420 (94.50%) | 2,287/2,287 (100.00%) | — |
+| `users.list` | 2,420 | 2,418/2,420 (99.92%) | 2,418/2,418 (100.00%) | 2,418/2,418 (100.00%) | 2,288/2,420 (94.55%) | 2,288/2,288 (100.00%) | — |
 | `users.removeRole` | 22 | 9/22 (40.91%) | 9/9 (100.00%) | 12/12 (100.00%) | 1/22 (4.55%) | 1/1 (100.00%) | — |
 | `users.updateUserCustomFieldValue` | 498 | 498/498 (100.00%) | 498/498 (100.00%) | 497/497 (100.00%) | 498/498 (100.00%) | 498/498 (100.00%) | 144/144 (100.00%) |
 | `webhooks.create` | 633 | 633/633 (100.00%) | 633/633 (100.00%) | 633/633 (100.00%) | 626/633 (98.89%) | 626/626 (100.00%) | 467/467 (100.00%) |
