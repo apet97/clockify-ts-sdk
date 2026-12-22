@@ -924,6 +924,12 @@ function provenance({ status, source, evidence, rule, derivedFrom }) {
 
 const unanswered = (reason) => ({ prediction: { status: "unknown", http: null, code: null }, trial: { reason } });
 
+/** A row whose workspace, plan or settings no earlier read confirmed. It gets no answer, and the replay learns nothing from it. */
+function elsewhere({ workspace }, action, { role, plan, settings, request }) {
+    return Object.keys(workspace?.settings ?? {}).length > 0 && (action !== "workspaces.get" || role !== "owner") &&
+        (workspace.plan !== plan || workspace.label !== settings || workspace.workspaceId !== request.path.split("/")[2]);
+}
+
 /** What the emulator says about one request, from the state that the earlier rows left. */
 async function answered({ model, claims }, state, action, row, run) {
     const { role, entity: labeled } = row;
@@ -932,10 +938,6 @@ async function answered({ model, claims }, state, action, row, run) {
     let prediction, permission;
     const { plan } = workspace;
     const settings = state.callerSettings.get(role) ?? workspace.settings;
-    if ((action !== "workspaces.get" || role !== "owner") &&
-        (plan !== row.plan || workspace.label !== row.settings || workspace.workspaceId !== row.request.path.split("/")[2])) {
-        return { ...unanswered("unverified-workspace-change"), ignored: true };
-    }
     const { region, tokenType } = row;
     const { method, request: { path, query, body } } = row;
     const request = { method, path, query, ...(body !== undefined && { body }) };
@@ -1022,7 +1024,8 @@ function completed({ prediction, permission, trial }, claims, action, row) {
     };
 }
 
-export async function* compareRecording({ run, historical = false, actionFor, model, claims = noClaims }) {
+/** With `wanted`, a row of another operation only changes what the replay remembers. It gets no prediction. */
+export async function* compareRecording({ run, historical = false, actionFor, model, claims = noClaims, wanted = () => true }) {
     const state = memory();
     const actors = historical ? undefined : callers(run, actionFor);
     for (const [index, row] of run.rows.entries()) {
@@ -1034,9 +1037,17 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
         }
         const role = row.role;
         const kind = historical ? "historical" : row.entity === undefined ? "request" : "entity";
+        const skip = (reason) => ({ index, kind, action, role, http: row.status,
+            results: Object.fromEntries(metrics.map((key) => [key, reason])) });
         if (row.status === null) {
-            const reason = historical ? "prerequisite-missing" : "no-response";
-            yield { index, kind, action, role, http: null, results: Object.fromEntries(metrics.map((key) => [key, reason])) };
+            yield skip(historical ? "prerequisite-missing" : "no-response");
+            continue;
+        }
+        const ignored = historical || elsewhere(state, action, row);
+        if (!historical) state.actor = actors(index);
+        if (!wanted(action)) {
+            if (!ignored) remember(state, action, row, run);
+            yield skip("not-selected");
             continue;
         }
         let reply;
@@ -1044,9 +1055,8 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
             reply = { trial: { reason: "historical-no-wire-request" }, prediction: model.predictClockifyResponse(action,
                 { role, plan: row.plan, region: "global", tokenType: "apiKey", historical: { profile: row.profile, case: row.case } }) };
         } else {
-            state.actor = actors(index);
-            reply = await answered({ model, claims }, state, action, row, run);
-            if (!reply.ignored) remember(state, action, row, run);
+            reply = ignored ? unanswered("unverified-workspace-change") : await answered({ model, claims }, state, action, row, run);
+            if (!ignored) remember(state, action, row, run);
         }
         const { trial } = reply;
         if (!["supported", "restricted", "unknown"].includes(reply.prediction.status) ||
