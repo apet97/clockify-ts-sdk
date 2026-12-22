@@ -389,3 +389,17 @@ test("a value below 0 lowers a balance to 0 at the least, and no list shows an a
     assert.deepEqual([await change(5), await change(-2)], [204, 204]);
     await unanswered(run, [["body.value", "owner", "PATCH", policy, { userIds, value: -1 }]]);
 });
+
+test("a balance assignment shows what the requests of its user leave of it", async () => {
+    const run = withBalances(), { local, state, users, send } = run, [{ id: policyId }] = state.policies, userId = users.member;
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/reads-role-team-manager-nulls.json", import.meta.url), "utf8"));
+    // The same person and policy: 2 of 14 days are used.
+    const [recorded] = rows[27].response, { used } = rows[37].response.balances.find(row => row.policyId === recorded.policyId);
+    state.balanceAssignments.splice(0, Infinity, { ...recorded, balance: recorded.accrued, userId, policyId });
+    state.timeOffRequests.push({ id: "9".repeat(24), policyId, userId, balanceDiff: used, status: { statusType: "APPROVED" } });
+    const path = "/time-off/balance/assignment/user/" + userId + "/policy/" + policyId;
+    const { body } = await send({ role: "owner", method: "GET", request: { path: "/workspaces/" + local.workspaceId + path } });
+    assert.deepEqual(body, [{ ...recorded, userId, policyId }]);
+    state.balanceAssignments[0].dateRange = { start: "2027-01-01T00:00:00Z", end: "2027-12-31T23:59:59.999Z" };
+    await unanswered(run, [["seed.timeOffRequests", "owner", "GET", path]]);
+});
