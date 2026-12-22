@@ -20,14 +20,14 @@ A request type with body fields also accepts them nested: the path and query fie
 `CreateForWorkspaceCustomFieldsRequest`:
 
 - `workspaceId` (`string`, required)
-- `allowedValues` (`string[]`, optional) — Represents a list of custom field allowed values.
-- `description` (`string`, optional) — Represents custom field description.
-- `entityType` (`ClockifyApi.CustomFieldEntityType`, optional)
+- `allowedValues` (`string[] | null`, optional) — Represents a list of custom field allowed values.
+- `description` (`string | null`, optional) — Represents custom field description.
+- `entityType` (`ClockifyApi.CustomFieldEntityType | null`, optional)
 - `name` (`string`, required) — Represents custom field name.
-- `onlyAdminCanEdit` (`boolean`, optional) — Flag to set whether custom field is modifiable only by admin users.
-- `placeholder` (`string`, optional) — Represents custom field placeholder value.
-- `required` (`boolean`, optional) — Flag to set whether custom field is mandatory or not.
-- `status` (`ClockifyApi.CustomFieldStatus`, optional)
+- `onlyAdminCanEdit` (`boolean | null`, optional) — Flag to set whether custom field is modifiable only by admin users.
+- `placeholder` (`string | null`, optional) — Represents custom field placeholder value.
+- `required` (`boolean | null`, optional) — Flag to set whether custom field is mandatory or not.
+- `status` (`ClockifyApi.CustomFieldStatus | null`, optional)
 - `type` (`ClockifyApi.CustomFieldType`, required)
 - `workspaceDefaultValue` (`ClockifyApi.CustomFieldValue | null`, optional)
 
@@ -38,10 +38,10 @@ A request type with body fields also accepts them nested: the path and query fie
 - `workspaceId` (`string`, required)
 - `customFieldId` (`string`, required)
 - `allowedValues` (`string[]`, optional) — Represents a list of custom field allowed values.
-- `description` (`string`, optional) — Represents a custom field description.
+- `description` (`string | null`, optional) — Represents a custom field description.
 - `name` (`string`, required) — Represents a custom field name.
 - `onlyAdminCanEdit` (`boolean`, optional) — Flag to set whether custom field is modifiable only by admin users.
-- `placeholder` (`string`, optional) — Represents a custom field placeholder value.
+- `placeholder` (`string | null`, optional) — Represents a custom field placeholder value.
 - `required` (`boolean`, optional) — Flag to set whether custom field is mandatory or not.
 - `status` (`ClockifyApi.CustomFieldStatus`, optional)
 - `type` (`ClockifyApi.CustomFieldType`, required)

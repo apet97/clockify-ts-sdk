@@ -6,7 +6,9 @@ import { z } from "zod";
 
 import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize, zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { dispatchedWrite, defineGuardedTool, defineTool, entityId, replacingWrite, successResult, writeReceipt } from "../result.js";
+import { dispatchedWrite, defineGuardedTool, defineTool, entityId, replacingWrite, successResult, type SuccessOptions, writeReceipt } from "../result.js";
+
+import { keptFlags } from "./kept-flags.js";
 
 const CUSTOM_FIELD_TYPES = [
     "TXT",
@@ -17,6 +19,23 @@ const CUSTOM_FIELD_TYPES = [
     "LINK",
 ] as const;
 const CUSTOM_FIELD_STATUSES = ["INACTIVE", "VISIBLE", "INVISIBLE"] as const;
+
+/**
+ * A create ignores required (directory-custom-fields.json row 11), and an update keeps it only for a VISIBLE field
+ * (directory-custom-field-required.json rows 10 and 11). Clockify answers 201 and 200 all the same.
+ */
+function requiredNotKept(sent: { required?: boolean | undefined }, field: { id?: string | undefined }): Pick<SuccessOptions, "warnings" | "next"> {
+    const warnings = keptFlags(sent, field, { required: "Only an update of a field with the status VISIBLE sets it." });
+    if (warnings.length === 0) return {};
+    return {
+        warnings,
+        next: [{
+            tool: "clockify_custom_fields_update",
+            args: { customFieldId: entityId(field), required: sent.required, status: "VISIBLE" },
+            reason: "Show the field on time entries and set required.",
+        }],
+    };
+}
 
 export function registerCustomFieldsTools(server: McpServer, ctx: Context): void {
     defineTool(
@@ -81,7 +100,7 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
                 {
                     workspaceId: ctx.workspaceId,
                 },
-                writeReceipt("created", "custom_field", { id: entityId(created), name: args.name }),
+                writeReceipt("created", "custom_field", { id: entityId(created), name: args.name }, requiredNotKept(args, created)),
             );
         },
     );
@@ -135,7 +154,7 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
                     workspaceId: ctx.workspaceId,
                     customFieldId: args.customFieldId,
                 },
-                writeReceipt("updated", "custom_field", args.customFieldId),
+                writeReceipt("updated", "custom_field", args.customFieldId, requiredNotKept(args, updated)),
             );
         },
     );

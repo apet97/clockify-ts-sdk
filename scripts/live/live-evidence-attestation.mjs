@@ -22,14 +22,7 @@ export const GOVERNED_SAFETY_DEMOTIONS = Object.freeze({
     "DELETE /workspaces/{workspaceId}/users/{userId}/roles": "cleanup_not_readback_verifiable",
 });
 
-export function isDirectInvocation(argv1, moduleFilename) {
-    if (typeof argv1 !== "string" || typeof moduleFilename !== "string") return false;
-    try {
-        return fs.realpathSync(argv1) === fs.realpathSync(moduleFilename);
-    } catch {
-        return false;
-    }
-}
+export { isDirectInvocation } from "../lib/direct-invocation.mjs";
 const SECRET_LIKE_KEYS = new Set([
     "apikey",
     "authorization",

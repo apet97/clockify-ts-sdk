@@ -95,6 +95,15 @@ async function readPublication(
     return "unknown";
 }
 
+/**
+ * An update returns the fields that it leaves out to their defaults. The others are carried from the read, but no answer of Clockify has this
+ * flag (omissions-scheduling-owner.json rows 17 to 19).
+ */
+const NON_WORKING_DAYS_RESET = {
+    code: "value_not_carried",
+    message: "An update without includeNonWorkingDays can reset it to false, and Clockify does not show its value. Pass true when the assignment covers non-working days.",
+};
+
 export function registerSchedulingTools(server: McpServer, ctx: Context): void {
     const listProjects = async (): Promise<
         Array<{ id: string; name: string; archived?: boolean }>
@@ -125,12 +134,12 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 start: z
                     .string()
                     .describe(
-                        "Range start, ISO-8601 datetime (yyyy-MM-ddThh:mm:ssZ). Required — the endpoint 400s (code 3001) without it.",
+                        "As yyyy-MM-ddThh:mm:ssZ.",
                     ),
                 end: z
                     .string()
                     .describe(
-                        "Range end, ISO-8601 datetime (yyyy-MM-ddThh:mm:ssZ). Required — the endpoint 400s without it.",
+                        "As yyyy-MM-ddThh:mm:ssZ.",
                     ),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zPageSize,
@@ -168,17 +177,17 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                     .string()
                     .optional()
                     .describe(
-                        "One project's totals. Uses the GET .../projects/totals/{projectId} endpoint (also requires start/end).",
+                        "One project's totals.",
                     ),
                 start: z
                     .string()
                     .describe(
-                        "Range start, ISO-8601 datetime (yyyy-MM-ddThh:mm:ssZ). Required for both the single-project GET and the all-projects search.",
+                        "As yyyy-MM-ddThh:mm:ssZ.",
                     ),
                 end: z
                     .string()
                     .describe(
-                        "Range end, ISO-8601 datetime (yyyy-MM-ddThh:mm:ssZ). Required for both the single-project GET and the all-projects search.",
+                        "As yyyy-MM-ddThh:mm:ssZ.",
                     ),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zPageSize,
@@ -224,7 +233,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
             inputSchema: {
                 userId: z.string().min(1),
                 projectId: z.string().min(1),
-                start: z.string().min(1),
+                start: z.string().min(1).describe("start and end need a time and zone."),
                 end: z.string().min(1),
                 hoursPerDay: zNumberLike(z.number()),
                 taskId: z.string().optional(),
@@ -357,6 +366,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 taskId: z.string().optional(),
                 note: z.string().optional(),
                 billable: z.boolean().optional(),
+                includeNonWorkingDays: z.boolean().optional().describe("Left out, it can be reset to false."),
                 seriesUpdateOption: z
                     .enum(["THIS_ONE", "THIS_AND_FOLLOWING", "ALL"])
                     .optional()
@@ -420,6 +430,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                     taskId: args.taskId === "" ? undefined : args.taskId,
                     note: args.note,
                     billable: args.billable,
+                    includeNonWorkingDays: args.includeNonWorkingDays,
                     seriesUpdateOption: args.seriesUpdateOption,
                 };
                 const body: ClockifyRequestBody<ClockifyApi.UpdateRecurringSchedulingRequest> = recurringAssignmentUpdate.body(current, patch);
@@ -430,6 +441,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                     target,
                     patch,
                     baseline: replacedFields(recurringAssignmentUpdate.body, current, patch),
+                    warnings: args.includeNonWorkingDays === undefined ? [NON_WORKING_DAYS_RESET] : [],
                     request: {
                         workspaceId: ctx.workspaceId,
                         assignmentId: args.assignmentId,
@@ -452,7 +464,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                         workspaceId: preview.request.workspaceId,
                         assignmentId: preview.id,
                     },
-                    writeReceipt("updated", "scheduling_assignment", preview.id),
+                    writeReceipt("updated", "scheduling_assignment", preview.id, { warnings: preview.warnings }),
                 );
             },
         },

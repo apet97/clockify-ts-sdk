@@ -1,3 +1,6 @@
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { buildClient } from "../src/client.js";
@@ -54,7 +57,6 @@ const task = {
     id: recordId, name: "Task", projectId, assigneeId: null, assigneeIds: [], billable: false, budgetEstimate: 0, estimate: "PT0S", status: "ACTIVE", userGroupIds: [],
 };
 const report = { id: recordId, name: "Q3", type: "SUMMARY", isPublic: true, fixedDate: false, visibleToUsers: [], visibleToUserGroups: [] };
-const filter = JSON.stringify({ dateRangeStart: "2026-07-01T00:00:00Z", dateRangeEnd: "2026-09-30T23:59:59Z", exportType: "JSON_V1" });
 
 interface Case { argv: string[]; path: string; list?: (row: Json) => unknown; record: Json; edit: Json }
 
@@ -67,7 +69,7 @@ const cases: Array<[string, Case]> = [
     ["tasks delete", { argv: ["tasks", "delete", projectId, recordId], path: `/projects/${projectId}/tasks/${recordId}`, record: task, edit: { estimate: "PT8H" } }],
     ["tags update", { argv: ["tags", "update", recordId, "--name", "Renamed"], path: `/tags/${recordId}`, record: { id: recordId, name: "Tag", archived: false }, edit: { archived: true } }],
     ["shared-reports update", {
-        argv: ["shared-reports", "update", recordId, "--name", "Renamed", "--type", "SUMMARY", "--filter", filter], path: "/shared-reports",
+        argv: ["shared-reports", "update", recordId, "--name", "Renamed"], path: "/shared-reports",
         list: (row) => ({ reports: [row] }), record: report, edit: { isPublic: false },
     }],
 ];
@@ -186,6 +188,22 @@ describe("a general call that does not name the record that it changes, when a r
         expect(sent).toHaveLength(1);
         expect(reply).toMatchObject({ code: "rate_limited_retry_after", status: 429, stage: "dispatched_rejected", replaySafe: true, retryable: false });
         expect(reply?.recovery).toBe(`Nothing was applied. The ${record} can be another one now, so read it again before you repeat this write.`);
+    });
+
+    it("knows the refusal when garbage is collected while the answer arrives", async () => {
+        setFlagsFromString("--expose-gc");
+        const gc = runInNewContext("gc") as () => void;
+        const parts = ['{"code":429,"message":"Too many', ' requests!"}'].map((part) => new TextEncoder().encode(part));
+        const answer = new Response(new ReadableStream({
+            async pull(stream) {
+                // Node before 22.21, and 23.0 to 24.6, cancels the body of an answer when a clone of it is collected.
+                for (let turn = 0; turn < 10; turn += 1) { gc(); await new Promise((resolve) => setTimeout(resolve, 5)); }
+                stream.enqueue(parts.shift()!);
+                if (parts.length === 0) stream.close();
+            },
+        }, { highWaterMark: 0 }), { status: 429, headers: { "Content-Type": "application/json" } });
+        const { reply } = await run(["api", "POST", entries, ...body({ start })], {}, { answers: [answer] });
+        expect(reply).toMatchObject({ status: 429, stage: "dispatched_rejected", replaySafe: true });
     });
 
     it("says the same beside the headers of the answer", async () => {

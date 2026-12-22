@@ -63,6 +63,10 @@ A receipt has `resolved`, `sent` (the mutation and its input), `returned` and `w
 
 A duration is a positive whole number of elapsed seconds, or text such as `1h 30m` or `PT1H30M`. A duration alone ends now. For an instant, give `start` with a UTC offset or `Z`. For a local `date`, give `time` as HH:mm or HH:mm:ss, or omit it for the start of the day. The time zone is the input, else the workspace context, else the bound user's setting if the directory shows it. Set the context to the team's IANA zone to override the user's preference. An unknown zone, a nonexistent hour and an ambiguous local time are rejected; for a repeated hour, give an instant.
 
+**Each `ws.work.log` call writes a new entry.** For a script that can run twice, read the entries of the day first, as [`bulk-import.ts`](../wrapper/examples/bulk-import.ts) does, or use a [plan](./plan.md) with a stable key and a durable journal.
+
+A field that a method does not know is refused with a `TypeError` before any request, because the entry would be saved without it. For `projectId` in `ws.work.log` the text says `Use project: { id }.` An unknown field inside a reference, such as `clientId` in `project`, is refused before the write.
+
 Pass the authenticated user's ID through `withContext` or on a timer call.
 
 - `ws.work.start({ project, description })` refuses to replace a running timer.

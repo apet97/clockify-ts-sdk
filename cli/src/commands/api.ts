@@ -7,7 +7,7 @@ import { resolveFlags } from "../flags.js";
 import { AlreadyReportedError, printData } from "../output.js";
 import { generalWrite, writeFailure } from "../write-outcome.js";
 
-import { collect, parseIntArg, parseJson, parsePair, printScan, readTextInput, resolveBaseContext, rootProgram, type QueryPair } from "./helpers.js";
+import { collect, LEFT_OUT_HELP, parseIntArg, parseJson, parsePair, printScan, readTextInput, resolveBaseContext, rootProgram, type QueryPair } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -44,7 +44,8 @@ export const registerApiCommand: Registrar = (program, services) => {
                 "  $ clk115 api GET /workspaces/{workspaceId}/projects --all --page-size 100\n" +
                 "\nPaths resolve against the regular API base (https://api.clockify.me/api/v1).\n" +
                 "Reports-host endpoints need --base-url https://reports.api.clockify.me/v1,\n" +
-                "or use the curated `clk115 reports` and `clk115 audit-log` commands.\n",
+                "or use the curated `clk115 reports` and `clk115 audit-log` commands.\n" +
+                LEFT_OUT_HELP,
         )
         .argument("<method>", "HTTP method: GET, POST, PUT, PATCH, or DELETE.")
         .argument("<path>", "API path, e.g. /workspaces/{workspaceId}/tags.")

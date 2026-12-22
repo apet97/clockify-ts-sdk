@@ -11,7 +11,6 @@
 // A row holds the role that the caller has in the workspace, not the name of its key. The run stops before the first recorded
 // request when a caller holds another role than `callers` (directory-callers.mjs) states.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { setTimeout as wait } from "node:timers/promises";
 import { parseArgs } from "node:util";
 
@@ -20,9 +19,9 @@ import { DEVELOPER_WORKSPACE as ws, checkTarget, evidenceText } from "./develope
 import { callers, checkCallers, labelOf } from "./directory-callers.mjs";
 import { sections } from "./directory-sections.mjs";
 import { redactor } from "./invoice-units-probe.mjs";
+import { LOCK } from "./whole-reply-helpers.mjs";
 
 const api = "https://developer.clockify.me/api/v1/workspaces/" + ws;
-const settingsLock = homedir() + "/clockify-platform/mission/runs/R12/settings.lock";
 const { operations } = JSON.parse(readFileSync(new URL("../../spec/surface/operation-parity.json", import.meta.url), "utf8"));
 const routes = operations.map(({ method, path, operationId }) => ({ method, path, operationId, parts: path.split("/"),
     literals: path.split("/").filter(part => !part.startsWith("{")).length })).sort((a, b) => b.literals - a.literals);
@@ -48,7 +47,7 @@ async function main() {
         const search = new URLSearchParams(query);
         const url = api + tail + (search.size ? "?" + search : "");
         checkTarget(url);
-        while (method !== "GET" && existsSync(settingsLock)) await wait(2000);
+        while (method !== "GET" && existsSync(LOCK)) await wait(2000);
         for (;;) {
             await wait(500);
             const response = await fetch(url, { method, redirect: "error", headers: { "X-Api-Key": keys[role],

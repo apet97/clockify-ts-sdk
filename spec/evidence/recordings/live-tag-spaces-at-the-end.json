@@ -1,0 +1,250 @@
+{
+ "description": "A tab and a no-break space at the end of a tag name, two spaces in a row, and the same create again; one text with all of it for a client, a project, a task and an entry. Recorded by scripts/live/whole-reply-probe.mjs with one API key for each role; the roster of the same run confirmed the roles. Replies are whole. IDs, people and foreign text are replaced, and a list leaves out the records that the run did not make (dropped, foreignFields). Every record was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-22T15:07:52.537Z",
+ "producer": "scripts/live/whole-reply-probe.mjs tag-spaces-at-the-end",
+ "context": {
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "redacted",
+   "taskLabel": "redacted",
+   "customLabels": {
+    "projectGroupingLabel": "redacted",
+    "projectLabel": "redacted",
+    "taskLabel": "redacted"
+   },
+   "workingDays": [
+    "WEDNESDAY",
+    "THURSDAY",
+    "MONDAY",
+    "FRIDAY",
+    "TUESDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  },
+  "callers": {
+   "owner": "000000000000000000000002",
+   "admin": "000000000000000000000003",
+   "team_manager": "000000000000000000000004",
+   "member": "000000000000000000000005"
+  },
+  "timeZones": {
+   "owner": "Europe/Belgrade",
+   "admin": "Etc/UTC",
+   "team_manager": "Etc/UTC",
+   "member": "Etc/UTC"
+  },
+  "idBuckets": {
+   "000000000000000000000006": 2,
+   "000000000000000000000003": 4,
+   "000000000000000000000007": 4,
+   "000000000000000000000008": 15,
+   "000000000000000000000005": 0,
+   "000000000000000000000004": 0,
+   "000000000000000000000009": 0,
+   "000000000000000000000010": 6,
+   "000000000000000000000002": 8,
+   "000000000000000000000011": 2
+  },
+  "rates": {
+   "workspace": {
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "owner": {
+    "hourlyRate": {
+     "amount": 1200,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "admin": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "team_manager": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "member": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   }
+  }
+ },
+ "rows": [
+  {"case":"managers.of-owner","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1,"receivedMs":171},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000002/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-admin","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":191,"receivedMs":360},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000003/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-team_manager","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":361,"receivedMs":529},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000004/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-member","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":529,"receivedMs":696},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000005/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-1","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":697,"receivedMs":866},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000006/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-2","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":866,"receivedMs":1040},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000007/managers","query":{"page-size":"200"}},"response":[{"id":"000000000000000000000004","email":"person-05@example.invalid","name":"Person 05","memberships":[],"profilePicture":"https://example.invalid/image.png","activeWorkspace":"000000000000000000000001","defaultWorkspace":"000000000000000000000001","settings":{"weekStart":"MONDAY","timeZone":"Etc/UTC","timeFormat":"HOUR24","dateFormat":"DD/MM/YYYY","sendNewsletter":false,"weeklyUpdates":false,"longRunning":false,"scheduledReports":false,"approval":false,"pto":false,"alerts":false,"reminders":false,"timeTrackingManual":false,"summaryReportSettings":{"group":"Project","subgroup":"Time Entry"},"isCompactViewOn":false,"dashboardSelection":"ME","dashboardViewType":"PROJECT","dashboardPinToTop":false,"projectListCollapse":50,"collapseAllProjectLists":false,"groupSimilarEntriesDisabled":false,"myStartOfDay":"09:00","projectPickerTaskFilter":false,"lang":"EN","multiFactorEnabled":false,"theme":"DEFAULT","scheduling":false,"onboarding":false,"invoiceReminders":false,"showOnlyWorkingDays":false},"status":"ACTIVE","customFields":[]}],"foreignFields":8},
+  {"case":"managers.of-person-3","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1041,"receivedMs":1214},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000008/managers","query":{"page-size":"200"}},"response":[{"id":"000000000000000000000004","email":"person-05@example.invalid","name":"Person 05","memberships":[],"profilePicture":"https://example.invalid/image.png","activeWorkspace":"000000000000000000000001","defaultWorkspace":"000000000000000000000001","settings":{"weekStart":"MONDAY","timeZone":"Etc/UTC","timeFormat":"HOUR24","dateFormat":"DD/MM/YYYY","sendNewsletter":false,"weeklyUpdates":false,"longRunning":false,"scheduledReports":false,"approval":false,"pto":false,"alerts":false,"reminders":false,"timeTrackingManual":false,"summaryReportSettings":{"group":"Project","subgroup":"Time Entry"},"isCompactViewOn":false,"dashboardSelection":"ME","dashboardViewType":"PROJECT","dashboardPinToTop":false,"projectListCollapse":50,"collapseAllProjectLists":false,"groupSimilarEntriesDisabled":false,"myStartOfDay":"09:00","projectPickerTaskFilter":false,"lang":"EN","multiFactorEnabled":false,"theme":"DEFAULT","scheduling":false,"onboarding":false,"invoiceReminders":false,"showOnlyWorkingDays":false},"status":"ACTIVE","customFields":[]}],"foreignFields":8},
+  {"case":"managers.of-person-4","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1215,"receivedMs":1382},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000009/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-5","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1382,"receivedMs":1551},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000010/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-6","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1552,"receivedMs":1719},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000011/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"tab-at-the-end.create","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":201,"observed":{"sentMs":1727,"receivedMs":1930},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxyu8py1-a\t"}},"response":{"id":"000000000000000000000012","name":"zz-live-mxyu8py1-a","workspaceId":"000000000000000000000001","archived":false}},
+  {"case":"tab-at-the-end.again","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":400,"observed":{"sentMs":1931,"receivedMs":2105},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxyu8py1-a\t"}},"response":{"message":"Tag with name 'zz-live-mxyu8py1-a' already exists","code":501}},
+  {"case":"no-break-space-at-the-end.create","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":201,"observed":{"sentMs":2105,"receivedMs":2288},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxyu8py1-b "}},"response":{"id":"000000000000000000000013","name":"zz-live-mxyu8py1-b","workspaceId":"000000000000000000000001","archived":false}},
+  {"case":"no-break-space-at-the-end.again","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":400,"observed":{"sentMs":2291,"receivedMs":2475},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxyu8py1-b "}},"response":{"message":"Tag with name 'zz-live-mxyu8py1-b' already exists","code":501}},
+  {"case":"two-spaces.create","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":201,"observed":{"sentMs":2475,"receivedMs":2659},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxyu8py1-c  d"}},"response":{"id":"000000000000000000000014","name":"zz-live-mxyu8py1-c d","workspaceId":"000000000000000000000001","archived":false}},
+  {"case":"two-spaces.again","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":400,"observed":{"sentMs":2660,"receivedMs":2830},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxyu8py1-c  d"}},"response":{"message":"Tag with name 'zz-live-mxyu8py1-c d' already exists","code":501}},
+  {"case":"tab-and-no-break-space.create","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":201,"observed":{"sentMs":2830,"receivedMs":3014},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxyu8py1-e\t f"}},"response":{"id":"000000000000000000000015","name":"zz-live-mxyu8py1-e  f","workspaceId":"000000000000000000000001","archived":false}},
+  {"case":"tab-and-no-break-space.again","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":400,"observed":{"sentMs":3021,"receivedMs":3191},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxyu8py1-e\t f"}},"response":{"message":"Tag with name 'zz-live-mxyu8py1-e  f' already exists","code":501}},
+  {"case":"tab-inside.create","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":201,"observed":{"sentMs":3192,"receivedMs":3377},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxyu8py1-g\th"}},"response":{"id":"000000000000000000000016","name":"zz-live-mxyu8py1-g h","workspaceId":"000000000000000000000001","archived":false}},
+  {"case":"tab-inside.again","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":400,"observed":{"sentMs":3377,"receivedMs":3551},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxyu8py1-g\th"}},"response":{"message":"Tag with name 'zz-live-mxyu8py1-g h' already exists","code":501}},
+  {"case":"two-tabs.create","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":201,"observed":{"sentMs":3552,"receivedMs":3847},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxyu8py1-i\t\tj"}},"response":{"id":"000000000000000000000017","name":"zz-live-mxyu8py1-i j","workspaceId":"000000000000000000000001","archived":false}},
+  {"case":"two-tabs.again","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":400,"observed":{"sentMs":3848,"receivedMs":4043},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxyu8py1-i\t\tj"}},"response":{"message":"Tag with name 'zz-live-mxyu8py1-i j' already exists","code":501}},
+  {"case":"tab-and-space.create","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":201,"observed":{"sentMs":4043,"receivedMs":4252},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxyu8py1-k\t l"}},"response":{"id":"000000000000000000000018","name":"zz-live-mxyu8py1-k l","workspaceId":"000000000000000000000001","archived":false}},
+  {"case":"tab-and-space.again","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":400,"observed":{"sentMs":4253,"receivedMs":4446},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxyu8py1-k\t l"}},"response":{"message":"Tag with name 'zz-live-mxyu8py1-k l' already exists","code":501}},
+  {"case":"space-and-no-break-space.create","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":201,"observed":{"sentMs":4446,"receivedMs":4646},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxyu8py1-m  n"}},"response":{"id":"000000000000000000000019","name":"zz-live-mxyu8py1-m  n","workspaceId":"000000000000000000000001","archived":false}},
+  {"case":"space-and-no-break-space.again","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":400,"observed":{"sentMs":4646,"receivedMs":4816},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxyu8py1-m  n"}},"response":{"message":"Tag with name 'zz-live-mxyu8py1-m  n' already exists","code":501}},
+  {"case":"two-no-break-spaces.create","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":201,"observed":{"sentMs":4817,"receivedMs":5084},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxyu8py1-o  p"}},"response":{"id":"000000000000000000000020","name":"zz-live-mxyu8py1-o  p","workspaceId":"000000000000000000000001","archived":false}},
+  {"case":"two-no-break-spaces.again","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":400,"observed":{"sentMs":5084,"receivedMs":5291},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxyu8py1-o  p"}},"response":{"message":"Tag with name 'zz-live-mxyu8py1-o  p' already exists","code":501}},
+  {"case":"carriage-return-and-line-break.create","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":201,"observed":{"sentMs":5291,"receivedMs":5514},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxyu8py1-q\r\nr"}},"response":{"id":"000000000000000000000021","name":"zz-live-mxyu8py1-q r","workspaceId":"000000000000000000000001","archived":false}},
+  {"case":"carriage-return-and-line-break.again","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":400,"observed":{"sentMs":5517,"receivedMs":5740},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxyu8py1-q\r\nr"}},"response":{"message":"Tag with name 'zz-live-mxyu8py1-q r' already exists","code":501}},
+  {"case":"narrow-em-and-ideographic-space.create","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":201,"observed":{"sentMs":5741,"receivedMs":5971},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxyu8py1-s t u　v"}},"response":{"id":"000000000000000000000022","name":"zz-live-mxyu8py1-s t u v","workspaceId":"000000000000000000000001","archived":false}},
+  {"case":"narrow-em-and-ideographic-space.again","role":"owner","operationId":"postWorkspacesWorkspaceIdTags","method":"POST","path":"/workspaces/{workspaceId}/tags","status":400,"observed":{"sentMs":5972,"receivedMs":6186},"request":{"path":"/workspaces/000000000000000000000001/tags","body":{"name":"zz-live-mxyu8py1-s t u　v"}},"response":{"message":"Tag with name 'zz-live-mxyu8py1-s t u v' already exists","code":501}},
+  {"case":"two-spaces.search.as-sent","role":"owner","operationId":"getWorkspacesWorkspaceIdTags","method":"GET","path":"/workspaces/{workspaceId}/tags","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":6187,"receivedMs":6390},"request":{"path":"/workspaces/000000000000000000000001/tags","query":{"name":"zz-live-mxyu8py1-c  d","strict-name-search":"true"}},"response":[]},
+  {"case":"two-spaces.search.as-stored","role":"owner","operationId":"getWorkspacesWorkspaceIdTags","method":"GET","path":"/workspaces/{workspaceId}/tags","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":6393,"receivedMs":6597},"request":{"path":"/workspaces/000000000000000000000001/tags","query":{"name":"zz-live-mxyu8py1-c d","strict-name-search":"true"}},"response":[{"id":"000000000000000000000014","name":"zz-live-mxyu8py1-c d","workspaceId":"000000000000000000000001","archived":false}]},
+  {"case":"project","role":"owner","operationId":"createProject","method":"POST","path":"/workspaces/{workspaceId}/projects","status":201,"observed":{"sentMs":6597,"receivedMs":6824},"request":{"path":"/workspaces/000000000000000000000001/projects","body":{"name":"zz-live-mxyu8py1-project","isPublic":true,"billable":true}},"response":{"id":"000000000000000000000023","name":"zz-live-mxyu8py1-project","hourlyRate":{"amount":0,"currency":"USD"},"clientId":"","workspaceId":"000000000000000000000001","billable":true,"memberships":[{"userId":"000000000000000000000002","hourlyRate":null,"costRate":null,"targetId":"000000000000000000000023","membershipType":"PROJECT","membershipStatus":"ACTIVE"}],"color":"#8D6E63","estimate":{"estimate":"PT0S","type":"AUTO"},"archived":false,"duration":"PT0S","clientName":"","note":"","costRate":null,"timeEstimate":{"estimate":"PT0S","type":"AUTO","resetOption":null,"active":false,"includeNonBillable":true},"budgetEstimate":null,"estimateReset":null,"template":false,"public":true}},
+  {"case":"all.client","role":"owner","operationId":"postWorkspacesWorkspaceIdClients","method":"POST","path":"/workspaces/{workspaceId}/clients","status":201,"observed":{"sentMs":6824,"receivedMs":7040},"request":{"path":"/workspaces/000000000000000000000001/clients","body":{"name":"zz-live-mxyu8py1-client\tb c  d\t"}},"response":{"id":"000000000000000000000024","name":"zz-live-mxyu8py1-client b c d","email":null,"ccEmails":null,"workspaceId":"000000000000000000000001","archived":false,"address":null,"note":null,"currencyId":"000000000000000000000025","currencyCode":"USD"}},
+  {"case":"all.project","role":"owner","operationId":"createProject","method":"POST","path":"/workspaces/{workspaceId}/projects","status":201,"observed":{"sentMs":7041,"receivedMs":7246},"request":{"path":"/workspaces/000000000000000000000001/projects","body":{"name":"zz-live-mxyu8py1-project\tb c  d\t","isPublic":true,"billable":true}},"response":{"id":"000000000000000000000026","name":"zz-live-mxyu8py1-project b c d","hourlyRate":{"amount":0,"currency":"USD"},"clientId":"","workspaceId":"000000000000000000000001","billable":true,"memberships":[{"userId":"000000000000000000000002","hourlyRate":null,"costRate":null,"targetId":"000000000000000000000026","membershipType":"PROJECT","membershipStatus":"ACTIVE"}],"color":"#689F38","estimate":{"estimate":"PT0S","type":"AUTO"},"archived":false,"duration":"PT0S","clientName":"","note":"","costRate":null,"timeEstimate":{"estimate":"PT0S","type":"AUTO","resetOption":null,"active":false,"includeNonBillable":true},"budgetEstimate":null,"estimateReset":null,"template":false,"public":true}},
+  {"case":"all.task","role":"owner","operationId":"addTaskOnProject","method":"POST","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":201,"observed":{"sentMs":7246,"receivedMs":7460},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000023/tasks","body":{"name":"zz-live-mxyu8py1-task\tb c  d\t"}},"response":{"id":"000000000000000000000027","name":"zz-live-mxyu8py1-task b c d","projectId":"000000000000000000000023","assigneeIds":[],"assigneeId":null,"userGroupIds":[],"estimate":"PT0S","status":"ACTIVE","budgetEstimate":0,"duration":"PT0S","billable":true,"hourlyRate":null,"costRate":null}},
+  {"case":"all.entry","role":"owner","operationId":"postWorkspacesWorkspaceIdTimeEntries","method":"POST","path":"/workspaces/{workspaceId}/time-entries","status":201,"observed":{"sentMs":7461,"receivedMs":7735},"request":{"path":"/workspaces/000000000000000000000001/time-entries","body":{"start":"2026-12-21T08:00:00Z","end":"2026-12-21T09:00:00Z","projectId":"000000000000000000000023","description":"zz-live-mxyu8py1-entry\tb c  d\ne\t"}},"response":{"id":"000000000000000000000028","description":"zz-live-mxyu8py1-entry\tb c  d\ne\t","tagIds":null,"userId":"000000000000000000000002","billable":false,"taskId":null,"projectId":"000000000000000000000023","timeInterval":{"start":"2026-12-21T08:00:00Z","end":"2026-12-21T09:00:00Z","duration":"PT1H","zonedStart":"2026-12-21T09:00:00","zonedEnd":"2026-12-21T10:00:00","timeZone":"Europe/Belgrade"},"workspaceId":"000000000000000000000001","isLocked":false,"customFieldValues":[],"type":"REGULAR","kioskId":null,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},"foreignFields":7}
+ ]
+}

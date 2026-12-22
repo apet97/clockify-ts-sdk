@@ -630,6 +630,47 @@ test("project and member rates read back stale while authoritative rates are cur
     assert.equal((await read()).memberships[0].hourlyRate.amount, 3000);
 });
 
+test("a new rate of a project, a member or a task reaches the entries that exist, with an add-on in the twin as without one", async () => {
+    const options = { now: "2026-12-16T20:00:00Z", rateLimit: false, decisions: "model", plan: "ENTERPRISE", settings: { taskRateEnabled: true, isCostRateActive: true } };
+    const scopes = ["PROJECT_WRITE", "TASK_WRITE", "TIME_ENTRY_READ", "TIME_ENTRY_WRITE"];
+    /** The rates of two entries, from 10:00 and 15:00, after a new rate from 12:00 on and after one without a date, which counts from the start of the day. */
+    async function rates(local, headers, level, field) {
+        const send = async (method, path, body) => {
+            const reply = await local.fetch("/workspaces/" + local.workspaceId + path, { method, headers, ...(body && { body: JSON.stringify(body) }) });
+            assert.ok(reply.ok, method + " " + path + ": " + reply.status);
+            return reply.json();
+        };
+        const projectId = local.fixtures.projects.public.id, project = "/projects/" + projectId, { id: taskId } = await send("POST", project + "/tasks", { name: "zz-step" }), entries = [];
+        for (const hour of [10, 15]) entries.push(await send("POST", "/time-entries", { projectId, taskId, billable: true, start: "2026-12-16T" + hour + ":00:00Z", end: "2026-12-16T" + hour + ":30:00Z" }));
+        const path = project + { project: "", member: "/users/" + local.userId, task: "/tasks/" + taskId }[level], kind = field === "costRate" ? "/cost-rate" : "/hourly-rate", shown = [];
+        for (const rate of [{ amount: 7000, since: "2026-12-16T12:00:00Z" }, { amount: 9000 }]) {
+            await (level === "project" ? send("PUT", path, { isPublic: true, billable: true, [field]: rate }) : send("PUT", path + kind, rate));
+            for (const { id } of entries) shown.push((await send("GET", "/time-entries/" + id))[field]?.amount);
+        }
+        return shown;
+    }
+    for (const level of ["project", "member", "task"]) for (const field of ["hourlyRate", "costRate"]) {
+        const alone = await rates(createClockifyEmulator(options), {}, level, field);
+        // live-rates-on-entries.json rows 115 and 49. No recording has a task rate without a date.
+        assert.deepEqual(alone, level === "task" ? [0, 7000, undefined, undefined] : [0, 7000, 9000, 9000], level + " " + field);
+        for (const token of [false, true]) {
+            const local = emulateAddon({ ...options, manifest: { key, scopes } });
+            assert.deepEqual(await rates(local, token ? auth(local.authToken) : {}, level, field), alone, level + " " + field + (token ? " with the token of the add-on" : " with an API key"));
+            await local.close();
+        }
+    }
+});
+
+test("a rate stays current on the entries after the fault that shows stale rates", async () => {
+    const local = createClockifyEmulator({ now: "2026-12-16T20:00:00Z", faults: [{ kind: "stale-rates", remaining: 1 }] }), projectId = local.fixtures.projects.public.id;
+    const send = async (path, init) => (await local.fetch(root(local) + path, init)).json();
+    const { id } = await send("/time-entries", write({ projectId, billable: true, start: "2026-12-16T10:00:00Z", end: "2026-12-16T10:30:00Z" }));
+    for (const amount of [9000, 2400]) {
+        await send("/projects/" + projectId, write({ isPublic: true, billable: true, hourlyRate: { amount } }, "PUT"));
+        assert.equal((await send("/time-entries/" + id)).hourlyRate.amount, amount);
+    }
+});
+
 test("a member cannot see or consume the owner's previous hourly rate", async () => {
     const local = createClockifyEmulator({ faults: [{ kind: "stale-rates", remaining: 1 }] });
     const member = local.asUser(local.fixtures.otherUserId, { settings: local.settings });
@@ -1056,13 +1097,15 @@ test("a time-entry delivery has the recorded top-level fields and the entry's pr
     assert.deepEqual([tagged.project.id, tagged.task, tagged.tagIds, tagged.tags.map(row => row.id)], [projects.public.id, null, undefined, [tag.id]]);
 });
 
-test("rate events use empty currency fields without a workspace default", async () => {
-    const { local, commit } = subscribed(["COST_RATE_UPDATED"], ["PROJECT_WRITE"]);
-    const path = "/projects/" + local.fixtures.projects.public.id + "/users/" + local.userId + "/cost-rate";
-    for (const currencies of [[{ id: "other", code: "EUR", isDefault: false }], undefined]) {
-        local.workspace.currencies = currencies;
-        const [changed] = await commit(path, write({ amount: 2400 }, "PUT"), "COST_RATE_UPDATED");
-        assert.deepEqual(changed.currency, { id: "", code: "" });
+test("a rate needs the default currency of the workspace, with an add-on in the twin as without one", async () => {
+    // No recording has a workspace without one.
+    for (const local of [createClockifyEmulator({ decisions: "model" }), emulateAddon({ manifest: { key, scopes: ["PROJECT_WRITE"] } })]) {
+        const path = root(local) + "/projects/" + local.fixtures.projects.public.id + "/users/" + local.userId + "/cost-rate";
+        for (const currencies of [[{ id: "other", code: "EUR", isDefault: false }], undefined]) {
+            local.workspace.currencies = currencies;
+            const reply = await local.fetch(path, write({ amount: 2400 }, "PUT"));
+            assert.deepEqual([reply.status, (await reply.json()).reason], [501, "The workspace has no default currency."]);
+        }
     }
 });
 
@@ -1200,7 +1243,7 @@ test("app-only changes and time-off writes deliver decodable payloads in the rec
         return response.status === 204 ? null : response.json();
     };
     try {
-        const entry = await rest("/time-entries", write({ ...minute, start: "2026-12-16T09:00:00Z", end: "2026-12-16T10:00:00Z" }));
+        await rest("/time-entries", write({ ...minute, start: "2026-12-16T09:00:00Z", end: "2026-12-16T10:00:00Z" }));
         const { record: approval } = await local.act("approvals.submit");
         await local.act("approvals.updateStatus", { approvalRequestId: approval.id, state: "APPROVED" });
         const policy = await rest("/time-off/policies", write({ name: "Leave", timeUnit: "DAYS", allowNegativeBalance: true, approve: { requiresApproval: true }, everyoneIncludingNew: true }));
@@ -1224,6 +1267,8 @@ test("app-only changes and time-off writes deliver decodable payloads in the rec
         await local.act("workspaces.changeUserEmail", { userId: invited.id, email: "renamed@example.com" });
         await local.act("workspaces.removeMember", { userId: invited.id });
         await local.act("workspaces.addLimitedUsers", { names: ["Kiosk"] });
+        // No recording deletes an entry of the approved week.
+        const entry = await rest("/time-entries", write({ ...minute, start: "2026-12-02T09:00:00Z", end: "2026-12-02T10:00:00Z" }));
         const { record: halves } = await local.act("timeEntries.split", { timeEntryId: entry.id });
         assert.deepEqual(halves.map(row => row.timeInterval.duration), ["PT30M", "PT30M"]);
         await rest("/time-entries/" + entry.id, { method: "DELETE" });

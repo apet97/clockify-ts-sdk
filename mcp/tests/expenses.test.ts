@@ -760,17 +760,17 @@ describe("expense get + category create/archive reach the wire", () => {
 });
 
 describe("expense amount unit statement", () => {
-    it("states the MAJOR-unit convention on every expense amount surface", async () => {
+    it("states the MAJOR-unit convention and the units of a priced category on every expense amount surface", async () => {
         const client = await connect(expensesContext({}));
         const { tools } = await client.listTools();
         for (const name of ["clockify_expenses_create", "clockify_expenses_update", "clockify_record_expense"]) {
             const tool = tools.find((t) => t.name === name);
             expect(tool, name).toBeDefined();
-            expect(tool?.description ?? "", `${name} description`).toMatch(/major/i);
+            expect(tool?.description ?? "", `${name} description`).toMatch(/major units, or in units of a priced category/i);
             const amount = (
                 tool?.inputSchema as { properties?: Record<string, { description?: string }> }
             ).properties?.amount;
-            expect(amount?.description ?? "", `${name} amount field`).toMatch(/major/i);
+            expect(amount?.description ?? "", `${name} amount field`).toMatch(/major.*unit price, amount is the number of units/i);
         }
     });
 });

@@ -47,8 +47,8 @@ Do not paste secrets, customer data, raw live probe captures or private tokens.
 
 ## Generated paths
 
-- [ ] For a change to `spec/corrected/**`, the commit message says what the live API did, and `local-spec-provenance.json`
-      is refreshed.
+- [ ] For a change to `spec/corrected/**`, the commit message says what the live API did, and `appliedFixCategories` in
+      `local-spec-provenance.json` has a line for it.
 - [ ] No hand edit in `output/ts-sdk/**` or `wrapper/src/**`.
 - [ ] No raw probe file from `spec/evidence/probes/*.{json,hdr}` is committed.
 

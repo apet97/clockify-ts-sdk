@@ -3,10 +3,11 @@
 // then the role of the caller, then the records that the request names, then the change. Each rule below follows that order.
 import { joinedKinds, listedAccounts, peopleColumns } from "./emulator-admission.mjs";
 import { isTime } from "./emulator-assignments.mjs";
-import { administers, holdsRole, managesProject, sharesSchedule } from "./emulator-controls.mjs";
+import { administers, holdsRole, managesProject, mayManage, planners, sharesSchedule } from "./emulator-controls.mjs";
+import { seesProject } from "./emulator-entities.mjs";
 import { EMPTY_BODY_REFUSALS } from "./emulator-write-refusals.mjs";
 import { membershipState, newRate, PERSON_RATE, setMembershipStatus, WORKSPACE_RATE, workspaceMember, workspaceMembers } from "./emulator-people-rules.mjs";
-import { costRatesOff, find, nameTaken, outside, plain, stamp, text, unseen } from "./emulator-values.mjs";
+import { costRatesOff, find, malformedId, nameTaken, outside, plain, stamp, text, unseen } from "./emulator-values.mjs";
 import { listedHookTypes } from "./emulator-webhooks.mjs";
 
 const recordings = "spec/evidence/recordings/";
@@ -158,6 +159,12 @@ function statusChange({ body, params, seed, role, workspace }) {
 
 const amount = message => ({ body }) => !plain(body) ? unrecorded : body.amount == null ? invalid(message) : undefined;
 const member = ({ params, seed }) => find(seed.users, params.userId) ? undefined : noUser;
+/** The person of an assignment: the refusal names a wrong length of the ID (live-other-types.json rows 460 and 473). */
+function assignee({ body, seed }) {
+    if (body.userId === "") return unseen("No recording has an assignment for an empty userId.", "body.userId");
+    const malformed = malformedId(body.userId, "body.userId");
+    return malformed && !find(seed.users, body.userId) ? malformed.message ? invalid(malformed.message) : malformed : member({ params: body, seed });
+}
 /** Each recorded rate of a member is one of an active member, so a stated other status gets no answer. */
 function ratedMember(input) {
     const { workspace, params, seed } = input, context = { workspace, state: seed }, status = membershipState(params.userId, context);
@@ -175,9 +182,11 @@ function webhookFields({ body, query }) {
     if (typeof body.name === "string" && (body.name.trim().length < 2 || body.name.length > 30)) return invalid("length must be between 2 and 30");
     // The elevation cassettes withhold the receiver URL and the trigger source together, so a request without both is not
     // a recorded refusal. Each one alone is.
-    if (body.url == null && body.triggerSource != null) return invalid("must not be blank");
-    if (body.url != null && !URL.canParse(body.url)) return invalid("must be a valid URL");
-    if (body.triggerSource == null && body.url != null) return invalid("must not be null");
+    // An empty or a blank URL counts as none (live-empty-texts.json rows 168 to 171).
+    const url = typeof body.url === "string" && !body.url.trim() ? null : body.url;
+    if (url == null && body.triggerSource != null) return invalid("must not be blank");
+    if (url != null && !URL.canParse(url)) return invalid("must be a valid URL");
+    if (body.triggerSource == null && url != null) return invalid("must not be null");
     if (!events.has(body.webhookEvent)) return invalid(fromSet("webhookEvent", events));
     if (!triggers.includes(body.triggerSourceType)) return invalid(fromSet("triggerSourceType", triggers));
     return undefined;
@@ -242,6 +251,53 @@ const assignmentForms = recordedForms({
     notifyUsers: orNull([flag, "true or false"]),
 });
 /**
+ * The rows of a member and of a team manager who plan, for each operation (`planners`). `closed` is refused with ADMINS_AND_PROJECT_MANAGERS
+ * (live-settings-who-plans.json). The other rows have ANYONE (live-settings-everyone-plans.json): `own` is accepted and `refused` is not, both about the
+ * caller's own work, and `other` is refused about another person's.
+ */
+const plans = {
+    "scheduling.list": { closed: [26, 68], own: [26, 65] },
+    "scheduling.createRecurring": { closed: [27, 69], own: [27, 66], other: [41, 80], unknownProject: [30, 69], unseenProject: [32, 71] },
+    "scheduling.updateRecurring": { closed: [35, 77], own: [34, 73], other: [49, 88] },
+    "scheduling.changeRecurringPeriod": { closed: [37, 79], own: [35, 74], other: [51, 90] },
+    "scheduling.deleteRecurring": { closed: [43, 85], own: [40, 79], other: [55, 94] },
+    "scheduling.copy": { closed: [39, 81], refused: [38, 77], other: [53, 92] },
+    // The team manager's request gets 200 and publishes nothing of its own: emulator-assignments.mjs.
+    "scheduling.publish": { closed: [61, 103], own: [undefined, 96], refused: [57] },
+};
+const everyonePlans = "live-settings-everyone-plans.json#/rows/";
+const refusedPlan = (rows, role, file = everyonePlans) => ({ ...denied, source: recordings + file + rows[planners.indexOf(role)] });
+
+/**
+ * Whether somebody below administrator may plan, while the setting says that more people than the administrators do. Undefined admits the request, and null is a
+ * read that keeps its answer. Not recorded: a project manager, a person of the caller's own team, and the own work in a private project of which the caller is a member.
+ */
+function plansBelowAdmin({ action, params, body, role, settings, seed, userId }) {
+    const { whoCanCreateAssignments: who } = settings.schedulingSettings, plan = plans[action];
+    if (!plan) return unrecorded;
+    if (!planners.includes(role)) return unseen("While more people than the administrators may plan, this request is recorded for a member and a team manager only.", "role");
+    if (sharesSchedule(role, settings)) {
+        return unseen("No recording has this request while everyone sees all assignments and more people than the administrators may plan.", "settings.schedulingSettings");
+    }
+    if (who === "ADMINS_AND_PROJECT_MANAGERS") return refusedPlan(plan.closed, role, "live-settings-who-plans.json#/rows/");
+    if (who !== "ANYONE") return unseen("schedulingSettings.whoCanCreateAssignments is recorded as ADMINS, ADMINS_AND_PROJECT_MANAGERS and ANYONE.", "settings.schedulingSettings");
+    const creates = action === "scheduling.createRecurring", copies = action === "scheduling.copy", row = find(seed.assignments, params.assignmentId);
+    if (params.assignmentId !== undefined && !row) return unseen("No recording has this request of this role for an assignment that does not exist.", "path.assignmentId");
+    const others = [row?.userId, creates || copies ? body.userId : undefined].filter(id => id !== undefined && id !== userId);
+    if (others.some(id => mayManage(userId, id, seed))) {
+        return unseen("No recording shows a team manager who plans the work of a person in the own team. Say in the seed whom the TEAM_MANAGER role covers, as entities.", "seed.users");
+    }
+    if (others.length) return refusedPlan(plan.other, role);
+    if (plan.refused?.[planners.indexOf(role)] !== undefined) return refusedPlan(plan.refused, role);
+    if (action === "scheduling.list" || action === "scheduling.publish") return undefined;
+    const project = find(seed.projects, creates ? body.projectId : row.projectId);
+    if (project?.public === true) return undefined;
+    if (creates && !project) return refusedPlan(plan.unknownProject, role);
+    return creates && !seesProject(project, seed, userId) ? refusedPlan(plan.unseenProject, role) :
+        unseen("No recording shows this request for the own work in a private project " + (creates ? "of which the caller is a member." : "."), "seed.projects");
+}
+
+/**
  * The scheduling module: off, it refuses every role. While everyone sees all assignments, a member and a team manager read two lists more:
  * `shared` names the recorded row of each. The other reads (`shared: true`) keep their answer, and no recording shows a project manager or a
  * write of these roles (live-settings-all-assignments.json rows 16 to 27).
@@ -251,7 +307,7 @@ function scheduled(allowed, shared) {
         const { schedulingEnabled, schedulingSettings } = input.settings;
         if (schedulingEnabled === false) return denied;
         if (administers(input.role)) return allowed(input);
-        if ((schedulingSettings?.whoCanCreateAssignments ?? "ADMINS") !== "ADMINS") return unrecorded;
+        if ((schedulingSettings?.whoCanCreateAssignments ?? "ADMINS") !== "ADMINS") return plansBelowAdmin(input);
         if (!sharesSchedule(input.role, input.settings)) return allowed(input);
         return !shared || holdsRole(input.role, "project_manager") ? unrecorded : shared === true ? allowed(input) : undefined;
     };
@@ -290,7 +346,8 @@ const rules = {
         state: ({ query }) => query.type === undefined || listedHookTypes.includes(query.type) ? undefined : unrecorded },
     "webhooks.listForAddon": { http: 200, source: "reads-uncalled-admin.json#/rows/8" },
     "webhooks.get": { http: 200, source: "reads-r13-admin.json#/rows/19", state: webhook },
-    "webhooks.create": { http: 201, source: "reads-writes-admin.json#/rows/24", fields: webhookFields, state: input =>
+    // Clockify refuses null as a name that exists. Each webhook that a user made there had a name (admin-domain-webhooks.json rows 6 and 12).
+    "webhooks.create": { http: 201, source: "reads-writes-admin.json#/rows/24", fields: webhookFields, state: input => input.body.name === null ? invalid("Webhook already exists") :
         nameTaken(input.seed.webhooks, input.body.name) ? invalid(`Webhook with name '${input.body.name}' already exists`) : triggerSource(input) },
     "webhooks.update": { http: 200, source: "reads-writes-admin.json#/rows/26", fields: webhookFields, state: input => first(webhook(input), triggerSource(input)) },
     "webhooks.delete": { http: 200, source: "lag-people-admin.json#/rows/330", state: webhook },
@@ -325,7 +382,7 @@ const rules = {
         // A missing or wrong start gets another text than such an end (live-edges-of-a-period.json rows 57 to 69, live-plan-forms.json rows 110 to 119).
         period(input.body, "body", unnamedStart, ([name]) => unnamedStart(name)),
         hoursPerDay(input), clock(input), assignmentForms(input)),
-        state: ({ body, seed }) => first(find(seed.projects, body.projectId) ? undefined : noProject, member({ params: body, seed }),
+        state: ({ body, seed }) => first(find(seed.projects, body.projectId) ? undefined : noProject, assignee({ body, seed }),
             noTask(body) || find(seed.tasks, body.taskId)?.projectId === body.projectId ? undefined : invalid("Task doesn't belong to Project"),
             reversed(body)) }),
     "scheduling.updateRecurring": schedule("reads-effect-e3-admin.json#/rows/111", { fields: input => first(
@@ -340,7 +397,7 @@ const rules = {
         state: ({ params, body, seed }) => {
             const row = find(seed.assignments, params.assignmentId);
             if (!row) return refusal(404, `SCHEDULE_ASSIGNMENT with ID '${params.assignmentId}' not found`);
-            return first(member({ params: body, seed }), row.hoursPerDay > 0 ? undefined : wrongHours);
+            return first(assignee({ body, seed }), row.hoursPerDay > 0 ? undefined : wrongHours);
         } }),
     "scheduling.publish": schedule("clears-r13-effect.json#/rows/25", { fields: input => first(bodyPeriod(input.body),
         choice(input.body?.viewType, "viewType", ["PROJECTS", "TEAM", "ALL"], "body"), assignmentForms(input)),
@@ -369,7 +426,8 @@ export function administrationDecision({ action, params }, { query = {}, body },
     }
     // With the setting on, the recorded refusal of these roles is not the answer: it was recorded with the setting off.
     const shared = typeof rule.shared === "string" && sharesSchedule(ctx.role, ctx.settings);
-    return { http: rule.http, source: (shared ? rule.shared : rule.source).replace(/^(?!spec)/, recordings), shared };
+    const own = ctx.settings.schedulingSettings?.whoCanCreateAssignments === "ANYONE" ? plans[action]?.own?.[planners.indexOf(ctx.role)] : undefined;
+    return { http: rule.http, source: (own !== undefined ? everyonePlans + own : shared ? rule.shared : rule.source).replace(/^(?!spec)/, recordings), shared };
 }
 
 const workspaceMembership = (user, workspaceId) => ({ userId: user.id, hourlyRate: null, costRate: null, targetId: workspaceId,

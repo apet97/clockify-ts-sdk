@@ -8,8 +8,12 @@ import type { Context } from "../client.js";
 import { checkedWrite, dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, replacedFields, replacingWrite, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 import { isForbidden } from "../workspace-diagnostics.js";
 
+import { keptFlags } from "./kept-flags.js";
 import { pageMeta, pageWithMeta } from "./paging.js";
 import { tasksOfProject } from "./workflows/resolve.js";
+
+/** omit-defaults.json rows 12 and 17: Clockify answers 201 and 200 and keeps the billable of the project. */
+const TASK_FLAGS = { billable: "A task follows its project while the workspace setting taskBillableEnabled is off." };
 
 export function registerTasksTools(server: McpServer, ctx: Context): void {
     defineTool(
@@ -174,7 +178,7 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
                 "clockify_tasks_update",
                 updated,
                 { workspaceId: ctx.workspaceId, projectId, taskId },
-                writeReceipt("updated", "task", taskId),
+                writeReceipt("updated", "task", taskId, { warnings: keptFlags(patch, updated, TASK_FLAGS) }),
             );
         },
     );
@@ -274,7 +278,7 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: (args) =>
-                ratePreview(args, { workspaceId: ctx.workspaceId, projectId: args.projectId, taskId: args.taskId }),
+                ratePreview(ctx, args, { workspaceId: ctx.workspaceId, projectId: args.projectId, taskId: args.taskId }),
             execute: async (preview) => {
                 const updated =
                     preview.rateKind === "COST"

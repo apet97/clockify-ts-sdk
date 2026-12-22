@@ -8,10 +8,10 @@
 // Usage: CLOCKIFY_DEV_API_KEY=… node scripts/live/input-limits-probe.mjs --workspace <id> --out <file>
 // The key is read from the environment only and never written.
 import { existsSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { parseArgs } from "node:util";
 import { redactor } from "./invoice-units-probe.mjs";
 import { refusal } from "./unknowns-probe.mjs";
+import { LOCK } from "./whole-reply-helpers.mjs";
 
 const BASE = "https://developer.clockify.me/api/v1";
 const DEVELOPER_WORKSPACE = "69bda6b317a0c5babe34b4ff";
@@ -33,8 +33,6 @@ export function stored(data, fields) {
     return out;
 }
 
-const SETTINGS_LOCK = homedir() + "/clockify-platform/mission/runs/R12/settings.lock";
-
 // Clockify returns some setting sets (approval roles, working days) in a varying order; sort plain string lists.
 const canonical = (value) => Array.isArray(value)
     ? (value.every((v) => typeof v === "string") ? [...value].sort() : value.map(canonical))
@@ -47,7 +45,7 @@ export function settingsSnapshot(info) {
 }
 
 async function waitForSettingsLock() {
-    for (let waited = 0; existsSync(SETTINGS_LOCK); waited += 5) {
+    for (let waited = 0; existsSync(LOCK); waited += 5) {
         if (waited > 1800) throw new Error("The settings lock stayed for 30 minutes");
         await new Promise((r) => setTimeout(r, 5000));
     }
@@ -75,7 +73,7 @@ export async function openRun({ key = process.env.CLOCKIFY_DEV_API_KEY, out, rol
     const delay = 60;
     async function call(name, operationId, method, template, path, body, input, fields = [], query) {
         if (method !== "GET" && ws !== DEVELOPER_WORKSPACE) throw new Error("Refusing a write outside the developer workspace");
-        if (method !== "GET" && existsSync(SETTINGS_LOCK)) await waitForSettingsLock();
+        if (method !== "GET" && existsSync(LOCK)) await waitForSettingsLock();
         const form = body instanceof FormData;
         const qs = query ? "?" + new URLSearchParams(query) : "";
         for (let wait = 1000; ; wait = Math.min(wait * 2, 10_000)) {

@@ -311,7 +311,7 @@ const restrictions = {
     "required-field": ["A required project is missing.", "Supply a project."],
     "required-tag": ["A required tag is missing.", "Supply a tag."],
     "bulk-required-tag": ["Clockify required a tag on the bulk entry update.",
-        "The bulk request has no tagIds field. Check timeEntries.update for the individual entry and supply its tag IDs."],
+        "Supply tagIds for each entry, or use timeEntries.update with tagIds. A bulk update without tagIds also clears the tags that an entry has."],
     "required-task": ["A required task is missing.", "Supply a task."],
     "task-without-project": ["Clockify refused this task without its project under the observed settings.",
         "Include the project that owns this task."],

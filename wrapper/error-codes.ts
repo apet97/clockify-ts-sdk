@@ -110,7 +110,7 @@ export const CLOCKIFY_ERROR_CODES = [
             "mcp"
         ],
         "meaning": "Clockify rate-limited the caller.",
-        "recovery": "Wait out Retry-After or X-RateLimit-Reset if sent, else back off, then repeat a read. A write that Clockify's own rate limit refused (Too many requests!) was not applied and can be sent again. Read any other write back first.",
+        "recovery": "Wait out Retry-After or X-RateLimit-Reset if sent, else back off, then repeat a read. A write that Clockify's own rate limit refused (Too many requests!) was not applied and can be sent again, but before you repeat a timer start, a timer stop or an invoice line delete, read the record first. After any other 429, read the write back first.",
         "reachable": true
     },
     {
@@ -127,8 +127,8 @@ export const CLOCKIFY_ERROR_CODES = [
             "cli",
             "mcp"
         ],
-        "meaning": "Clockify returned a server-side or temporary upstream failure.",
-        "recovery": "Retry idempotent reads/writes with backoff; preserve request IDs for support/debugging.",
+        "meaning": "Clockify returned a server-side or temporary upstream failure. A write can have applied.",
+        "recovery": "Repeat a read with backoff. Read a write back first. Keep the request ID for support.",
         "reachable": true
     },
     {
@@ -140,8 +140,8 @@ export const CLOCKIFY_ERROR_CODES = [
             "cli",
             "mcp"
         ],
-        "meaning": "The process could not reach Clockify before receiving an HTTP response.",
-        "recovery": "Check network, proxy, DNS, TLS, base URL, and retry with backoff.",
+        "meaning": "No usable HTTP answer came. A write can have applied.",
+        "recovery": "Check network, proxy, DNS, TLS and base URL, then repeat a read with backoff. Read a write back first.",
         "reachable": true
     },
     {
@@ -167,7 +167,7 @@ export const CLOCKIFY_ERROR_CODES = [
             "mcp"
         ],
         "meaning": "Clockify returned 429 with a Retry-After or X-RateLimit-Reset header naming when the caller may resume.",
-        "recovery": "Wait the Retry-After seconds or until the X-RateLimit-Reset epoch, then repeat a read once. A write that Clockify's own rate limit refused (Too many requests!) was not applied and can be sent again. Read any other write back first.",
+        "recovery": "Wait the Retry-After seconds or until the X-RateLimit-Reset epoch, then repeat a read once. A write that Clockify's own rate limit refused (Too many requests!) was not applied and can be sent again, but before you repeat a timer start, a timer stop or an invoice line delete, read the record first. After any other 429, read the write back first.",
         "reachable": true
     },
     {
@@ -243,7 +243,7 @@ export const CLOCKIFY_ERROR_CODES = [
             "cli",
             "mcp"
         ],
-        "meaning": "The time entry falls inside an approved timesheet period: Clockify answers HTTP 403 \"Can't edit approved time entry.\" (code 4005) to its edit or delete, for every role, the workspace owner included. A GET of the entry still shows isLocked false, so only the refusal tells.",
+        "meaning": "The time entry falls inside an approved timesheet period: Clockify answers HTTP 403 \"Can't edit approved time entry.\" (code 4005). Measured are a member's edit and delete of an own entry and the workspace owner's edit of it; expect the same for every other edit or delete, such as the owner's delete, which was not measured. A GET of the entry still shows isLocked false, so only the refusal tells.",
         "recovery": "Withdraw the approval of that period first, then edit or delete the entry. Whoever approves the timesheet can withdraw it: the workspace owner, an admin, or the manager role that holds \"Approve timesheets\"; ask one of them if that is not you. A new entry can still be added to the period. Retrying the same write does not help.",
         "reachable": true
     },
@@ -282,7 +282,7 @@ export const CLOCKIFY_ERROR_CODES = [
             "mcp"
         ],
         "meaning": "Unknown local/runtime failure that does not fit a more specific code yet.",
-        "recovery": "Preserve the message and request ID if available, then classify the failure into a stable code before broadening behavior.",
+        "recovery": "Read the message. If it does not help, report it with the request ID.",
         "reachable": true
     },
     {
