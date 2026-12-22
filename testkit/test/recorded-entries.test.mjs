@@ -24,6 +24,10 @@ test("null and an empty text in a field of an entry, a project or a task count a
     for (const name of ["live-empty-texts", "live-null-fields", "live-settings-no-project"]) assert.deepEqual(await differences(name, mine, whole), [], name);
 });
 
+test("a hydrated entry without a project shows its person to an administrator, and to the member who made it none", async () => {
+    assert.deepEqual(await differences("live-settings-no-project", (row) => /^(?:submitted|second-week)\..*(?:hydrated|list)$/.test(row.case), whole), []);
+});
+
 test("where no recording has the null, the reply says that it is inferred, and a bulk edit without an end and with another fault is unknown", async () => {
     const e = createClockifyEmulator({ decisions: "model", seed: { tasks: [{ id: "a".repeat(24), projectId: "b".repeat(24), name: "one", status: "ACTIVE", estimate: "PT1H" },
         { id: "c".repeat(24), projectId: "b".repeat(24), name: "two", status: "ACTIVE" }], projects: [{ id: "b".repeat(24), name: "work", public: true, archived: false }] } });

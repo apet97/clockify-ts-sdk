@@ -600,6 +600,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     const hydrate = reply => {
         const full = hydratedEntry(reply, ctx);
         markFields(headers, full?.user);
+        // Below administrator only a member's entry without a project is recorded (live-settings-no-project.json rows 33 and 35).
+        if (!reply.projectId && !administers(ctx.role) && ctx.role !== "member") headers["X-Clockify-Emulator-Evidence"] = "inferred";
         return full;
     };
     if (verb === "get") {
