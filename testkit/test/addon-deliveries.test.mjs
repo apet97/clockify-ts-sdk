@@ -144,13 +144,6 @@ function workspace(events, settings, { at, option = "fixture-text", now }) {
 const noRate = { reason: "The recorded workspace refuses a task rate, and the twin has no setting for that.", twin: ["answered 200, recorded 403"],
     mend({ local }) { local.state.tasks = local.state.tasks.map(row => ({ ...row, hourlyRate: null, costRate: null })); } };
 const EXCEPTIONS = {
-    "timeEntries.startTimer (a bulk edit of two entries)": { reason: "The twin edits one entry in one request, not two.", twin: ["answered 501, recorded 200"],
-        mend({ local }, [, , , edits]) {
-            local.state.entries = local.state.entries.map(row => {
-                const { id: _id, start: _start, end: _end, ...changes } = edits.find(({ id }) => id === row.id) ?? {};
-                return { ...row, ...changes };
-            });
-        } },
     "tasks.updateBillableRate": noRate,
     "tasks.updateCostRate": noRate,
     "projects.update (a rename with entries)": { reason: "This follows from the task rates that the twin took: they count as a change of the task.",

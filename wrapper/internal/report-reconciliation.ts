@@ -166,6 +166,15 @@ async function compute(entries: AsyncIterable<ClockifyApi.TimeEntry>, warnings: 
     };
 }
 
+/** `data.earned-time`: a report with one of these measures gives 0 billable seconds whatever the time is. */
+const NO_BILLABLE_TIME: readonly unknown[] = ["COST", "PROFIT", "HIDE_AMOUNT"];
+
+/** The totals without a 0 that proves nothing. */
+export function provenTotals({ billableSeconds, ...totals }: ReportTimeTotals, amountShown: unknown): ReportTimeTotals {
+    const proven = billableSeconds !== undefined && (billableSeconds > 0 || !NO_BILLABLE_TIME.includes(amountShown));
+    return proven ? { ...totals, billableSeconds } : totals;
+}
+
 type Report = ReportResult<{ amountShown?: string; rounding?: boolean }, unknown>;
 
 function selectedMeasure({ request, amounts }: Report): Measure | undefined {
@@ -260,7 +269,8 @@ export async function compareReport(
     unrounded: () => Promise<Report>, earned?: () => Promise<Report>,
 ): Promise<ReportReconciliation> {
     const warnings = new Set<ReportWarning>();
-    const { totals: reported, amounts, request } = report;
+    const { amounts, request } = report;
+    let reported = provenTotals(report.totals, request.amountShown);
     const hidden = report.amountsHidden || request.amountShown === "HIDE_AMOUNT";
     const measure = hidden ? undefined : selectedMeasure(report);
     const { computed, selected, uniformRate } = await compute(entries, warnings, measure);
@@ -310,6 +320,13 @@ export async function compareReport(
     const control = request.rounding && discrepancies.length ? await unrounded() : undefined;
     const earnedBillableSeconds = earned && money !== "unknown" && !warnings.has("missing-report-amount")
         ? await earnedComparison(report, computed, earned) : undefined;
+    if (earnedBillableSeconds !== undefined) {
+        // The comparison explains the 0 that Clockify sent, so the result shows it.
+        reported = report.totals;
+        time = "different";
+        warnings.delete("missing-report-time");
+        discrepancies.unshift({ field: "billableSeconds", reported: 0, computed: earnedBillableSeconds, delta: 0 - earnedBillableSeconds });
+    }
     const differences = discrepancies.map((difference): ReportDifference => {
         const { field, currency } = difference;
         if (field === "billableSeconds" && earnedBillableSeconds !== undefined) {

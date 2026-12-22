@@ -81,18 +81,26 @@ describe("streaming detailed report pages", () => {
             { timeentries: rows("a"), totals }, { timeentries: rows("b"), totals },
             { timeentries: rows("c"), totals: total(1) }, { timeentries: [], totals: [] },
         );
-        expect(await consume(reportPages(src.read))).toBe(3);
-        expect(src.calls).toEqual([[1, 50], [2, 50], [3, 50], [4, 50]]);
+        expect(await consume(reportPages(src.read, { pageSize: 1 }))).toBe(3);
+        expect(src.calls).toEqual([[1, 1], [2, 1], [3, 1], [4, 1]]);
     });
 
-    it("probes after short pages without a usable count and omits the empty end probe", async () => {
+    it("probes after full pages without a usable count and omits the empty end probe", async () => {
         const src = source(
             { timeentries: rows("a"), totals: total(-1) },
             { timeentries: rows("b"), totals: total(1.5) },
             { timeEntries: rows("c") }, { timeEntries: [] },
         );
-        expect(await consume(reportPages(src.read))).toBe(3);
+        expect(await consume(reportPages(src.read, { pageSize: 1 }))).toBe(3);
         expect(await consume(reportPages(source({ totals: total(0), timeentries: [] }).read))).toBe(0);
+    });
+
+    it("rejects rows after a short page unless entriesCount accounts for them", async () => {
+        const totals = [{ currency: "USD", entriesCount: 3 }, { currency: "EUR", entriesCount: 1 }];
+        const lost = source({ timeentries: rows("a"), totals }, { timeentries: rows("b", "c"), totals });
+        await expect(consume(reportPages(lost.read, { pageSize: 2 }))).rejects.toThrow("page 1 is short");
+        const counted = source({ timeentries: rows("a"), totals: total(3) }, { timeentries: rows("b", "c"), totals: total(3) });
+        expect(await consume(reportPages(counted.read, { pageSize: 2 }))).toBe(2);
     });
 
     it("honours early return and does not prefetch the next page", async () => {
@@ -165,13 +173,13 @@ describe("streaming detailed report pages", () => {
             { timeentries: [{ description: "second" }] },
             { timeentries: [] },
         );
-        expect(await consume(reportPages(src.read))).toBe(2);
+        expect(await consume(reportPages(src.read, { pageSize: 1 }))).toBe(2);
     });
 
     it.each([["a", "b", "a"], ["a", "b", "c", "d", "e", "c", "d"]])(
         "detects cycles including those beginning after the first page %#", async (...ids) => {
             const src = source(...ids.map((id) => ({ timeEntries: rows(id) })));
-            await expect(consume(reportPages(src.read))).rejects.toThrow(/cycling/);
+            await expect(consume(reportPages(src.read, { pageSize: 1 }))).rejects.toThrow(/cycling/);
         },
     );
 

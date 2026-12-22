@@ -1,0 +1,265 @@
+{
+ "description": "What a read of the tasks of a missing project answers, eight times for each kind of ID. Recorded by scripts/live/whole-reply-probe.mjs with one API key for each role; the roster of the same run confirmed the roles. Replies are whole. IDs, people and foreign text are replaced, and a list leaves out the records that the run did not make (dropped, foreignFields). Every record was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-22T07:52:24.272Z",
+ "producer": "scripts/live/whole-reply-probe.mjs absent-projects",
+ "context": {
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "redacted",
+   "taskLabel": "redacted",
+   "customLabels": {
+    "projectGroupingLabel": "redacted",
+    "projectLabel": "redacted",
+    "taskLabel": "redacted"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "WEDNESDAY",
+    "MONDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  },
+  "callers": {
+   "owner": "000000000000000000000003",
+   "admin": "000000000000000000000005",
+   "team_manager": "000000000000000000000006",
+   "member": "000000000000000000000007"
+  },
+  "timeZones": {
+   "owner": "Europe/Belgrade",
+   "admin": "Etc/UTC",
+   "team_manager": "Etc/UTC",
+   "member": "Etc/UTC"
+  },
+  "rates": {
+   "workspace": {
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "owner": {
+    "hourlyRate": {
+     "amount": 1200,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "admin": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "team_manager": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "member": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   }
+  }
+ },
+ "rows": [
+  {"case":"gone.create","role":"owner","operationId":"createProject","method":"POST","path":"/workspaces/{workspaceId}/projects","status":201,"observed":{"sentMs":2,"receivedMs":245},"request":{"path":"/workspaces/000000000000000000000001/projects","body":{"name":"zz-live-mxyeop8w-gone","isPublic":true}},"response":{"id":"000000000000000000000002","name":"zz-live-mxyeop8w-gone","hourlyRate":{"amount":0,"currency":"USD"},"clientId":"","workspaceId":"000000000000000000000001","billable":true,"memberships":[{"userId":"000000000000000000000003","hourlyRate":null,"costRate":null,"targetId":"000000000000000000000002","membershipType":"PROJECT","membershipStatus":"ACTIVE"}],"color":"#5C6BC0","estimate":{"estimate":"PT0S","type":"AUTO"},"archived":false,"duration":"PT0S","clientName":"","note":"","costRate":null,"timeEstimate":{"estimate":"PT0S","type":"AUTO","resetOption":null,"active":false,"includeNonBillable":true},"budgetEstimate":null,"estimateReset":null,"template":false,"public":true}},
+  {"case":"gone.delete","role":"owner","operationId":"deleteProject","method":"DELETE","path":"/workspaces/{workspaceId}/projects/{projectId}","status":200,"observed":{"sentMs":461,"receivedMs":658},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000002"},"response":{"id":"000000000000000000000002","name":"zz-live-mxyeop8w-gone","hourlyRate":{"amount":0,"currency":"USD"},"clientId":"","workspaceId":"000000000000000000000001","billable":false,"memberships":[{"userId":"000000000000000000000003","hourlyRate":null,"costRate":null,"targetId":"000000000000000000000002","membershipType":"PROJECT","membershipStatus":"ACTIVE"}],"color":"#5C6BC0","estimate":{"estimate":"PT0S","type":"AUTO"},"archived":true,"duration":"PT0S","clientName":"","note":"","costRate":null,"timeEstimate":{"estimate":"PT0S","type":"AUTO","resetOption":null,"active":false,"includeNonBillable":true},"budgetEstimate":null,"estimateReset":null,"template":false,"public":false}},
+  {"case":"tasks.never","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":404,"observed":{"sentMs":659,"receivedMs":829},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks"},"response":{"message":"PROJECT with ID '000000000000000000000004' not found","code":501},"round":1},
+  {"case":"task.never","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":829,"receivedMs":999},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks/000000000000000000000004"},"response":{"message":"Task doesn't belong to Project","code":501},"round":1},
+  {"case":"tasks.gone","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":400,"observed":{"sentMs":999,"receivedMs":1169},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":1},
+  {"case":"task.gone","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":1169,"receivedMs":1340},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks/000000000000000000000004"},"response":{"message":"Task doesn't belong to Project","code":501},"round":1},
+  {"case":"tasks.word","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":404,"observed":{"sentMs":1340,"receivedMs":1511},"request":{"path":"/workspaces/000000000000000000000001/projects/zz/tasks"},"response":{"message":"PROJECT with ID 'zz' not found","code":501},"round":1},
+  {"case":"task.word","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":1511,"receivedMs":1681},"request":{"path":"/workspaces/000000000000000000000001/projects/zz/tasks/000000000000000000000004"},"response":{"message":"Task doesn't belong to Project","code":501},"round":1},
+  {"case":"tasks.no-hexadecimal","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":400,"observed":{"sentMs":1681,"receivedMs":1853},"request":{"path":"/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/tasks"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":1},
+  {"case":"task.no-hexadecimal","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":1853,"receivedMs":2022},"request":{"path":"/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/tasks/000000000000000000000004"},"response":{"message":"Task doesn't belong to Project","code":501},"round":1},
+  {"case":"tasks.never","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":404,"observed":{"sentMs":2022,"receivedMs":2192},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks"},"response":{"message":"PROJECT with ID '000000000000000000000004' not found","code":501},"round":2},
+  {"case":"task.never","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":2192,"receivedMs":2361},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks/000000000000000000000004"},"response":{"message":"Task doesn't belong to Project","code":501},"round":2},
+  {"case":"tasks.gone","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":404,"observed":{"sentMs":2361,"receivedMs":2531},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks"},"response":{"message":"PROJECT with ID '000000000000000000000002' not found","code":501},"round":2},
+  {"case":"task.gone","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":2531,"receivedMs":2703},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks/000000000000000000000004"},"response":{"message":"Task doesn't belong to Project","code":501},"round":2},
+  {"case":"tasks.word","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":404,"observed":{"sentMs":2703,"receivedMs":2874},"request":{"path":"/workspaces/000000000000000000000001/projects/zz/tasks"},"response":{"message":"PROJECT with ID 'zz' not found","code":501},"round":2},
+  {"case":"task.word","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":2875,"receivedMs":3049},"request":{"path":"/workspaces/000000000000000000000001/projects/zz/tasks/000000000000000000000004"},"response":{"message":"Task doesn't belong to Project","code":501},"round":2},
+  {"case":"tasks.no-hexadecimal","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":404,"observed":{"sentMs":3050,"receivedMs":3220},"request":{"path":"/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/tasks"},"response":{"message":"PROJECT with ID 'zzzzzzzzzzzzzzzzzzzzzzzz' not found","code":501},"round":2},
+  {"case":"task.no-hexadecimal","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":3221,"receivedMs":3389},"request":{"path":"/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/tasks/000000000000000000000004"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":2},
+  {"case":"tasks.never","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":400,"observed":{"sentMs":3390,"receivedMs":3561},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":3},
+  {"case":"task.never","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":3561,"receivedMs":3729},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks/000000000000000000000004"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":3},
+  {"case":"tasks.gone","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":400,"observed":{"sentMs":3729,"receivedMs":3899},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":3},
+  {"case":"task.gone","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":3900,"receivedMs":4070},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks/000000000000000000000004"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":3},
+  {"case":"tasks.word","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":400,"observed":{"sentMs":4070,"receivedMs":4243},"request":{"path":"/workspaces/000000000000000000000001/projects/zz/tasks"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":3},
+  {"case":"task.word","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":4243,"receivedMs":4415},"request":{"path":"/workspaces/000000000000000000000001/projects/zz/tasks/000000000000000000000004"},"response":{"message":"Task doesn't belong to Project","code":501},"round":3},
+  {"case":"tasks.no-hexadecimal","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":400,"observed":{"sentMs":4415,"receivedMs":4666},"request":{"path":"/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/tasks"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":3},
+  {"case":"task.no-hexadecimal","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":4667,"receivedMs":5294},"request":{"path":"/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/tasks/000000000000000000000004"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":3},
+  {"case":"tasks.never","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":404,"observed":{"sentMs":5294,"receivedMs":5465},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks"},"response":{"message":"PROJECT with ID '000000000000000000000004' not found","code":501},"round":4},
+  {"case":"task.never","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":5465,"receivedMs":5641},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks/000000000000000000000004"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":4},
+  {"case":"tasks.gone","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":404,"observed":{"sentMs":5641,"receivedMs":5809},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks"},"response":{"message":"PROJECT with ID '000000000000000000000002' not found","code":501},"round":4},
+  {"case":"task.gone","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":5810,"receivedMs":5980},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks/000000000000000000000004"},"response":{"message":"Task doesn't belong to Project","code":501},"round":4},
+  {"case":"tasks.word","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":404,"observed":{"sentMs":5981,"receivedMs":6152},"request":{"path":"/workspaces/000000000000000000000001/projects/zz/tasks"},"response":{"message":"PROJECT with ID 'zz' not found","code":501},"round":4},
+  {"case":"task.word","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":6153,"receivedMs":6322},"request":{"path":"/workspaces/000000000000000000000001/projects/zz/tasks/000000000000000000000004"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":4},
+  {"case":"tasks.no-hexadecimal","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":404,"observed":{"sentMs":6323,"receivedMs":6496},"request":{"path":"/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/tasks"},"response":{"message":"PROJECT with ID 'zzzzzzzzzzzzzzzzzzzzzzzz' not found","code":501},"round":4},
+  {"case":"task.no-hexadecimal","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":6496,"receivedMs":6814},"request":{"path":"/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/tasks/000000000000000000000004"},"response":{"message":"Task doesn't belong to Project","code":501},"round":4},
+  {"case":"tasks.never","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":400,"observed":{"sentMs":6814,"receivedMs":6989},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":5},
+  {"case":"task.never","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":6990,"receivedMs":7168},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks/000000000000000000000004"},"response":{"message":"Task doesn't belong to Project","code":501},"round":5},
+  {"case":"tasks.gone","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":400,"observed":{"sentMs":7168,"receivedMs":7346},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":5},
+  {"case":"task.gone","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":7347,"receivedMs":7527},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks/000000000000000000000004"},"response":{"message":"Task doesn't belong to Project","code":501},"round":5},
+  {"case":"tasks.word","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":404,"observed":{"sentMs":7527,"receivedMs":7698},"request":{"path":"/workspaces/000000000000000000000001/projects/zz/tasks"},"response":{"message":"PROJECT with ID 'zz' not found","code":501},"round":5},
+  {"case":"task.word","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":7699,"receivedMs":7870},"request":{"path":"/workspaces/000000000000000000000001/projects/zz/tasks/000000000000000000000004"},"response":{"message":"Task doesn't belong to Project","code":501},"round":5},
+  {"case":"tasks.no-hexadecimal","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":400,"observed":{"sentMs":7870,"receivedMs":8042},"request":{"path":"/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/tasks"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":5},
+  {"case":"task.no-hexadecimal","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":8042,"receivedMs":8217},"request":{"path":"/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/tasks/000000000000000000000004"},"response":{"message":"Task doesn't belong to Project","code":501},"round":5},
+  {"case":"tasks.never","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":404,"observed":{"sentMs":8218,"receivedMs":8395},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks"},"response":{"message":"PROJECT with ID '000000000000000000000004' not found","code":501},"round":6},
+  {"case":"task.never","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":8395,"receivedMs":8567},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks/000000000000000000000004"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":6},
+  {"case":"tasks.gone","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":404,"observed":{"sentMs":8568,"receivedMs":8743},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks"},"response":{"message":"PROJECT with ID '000000000000000000000002' not found","code":501},"round":6},
+  {"case":"task.gone","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":8744,"receivedMs":8914},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks/000000000000000000000004"},"response":{"message":"Task doesn't belong to Project","code":501},"round":6},
+  {"case":"tasks.word","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":400,"observed":{"sentMs":8916,"receivedMs":9090},"request":{"path":"/workspaces/000000000000000000000001/projects/zz/tasks"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":6},
+  {"case":"task.word","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":9090,"receivedMs":9260},"request":{"path":"/workspaces/000000000000000000000001/projects/zz/tasks/000000000000000000000004"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":6},
+  {"case":"tasks.no-hexadecimal","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":404,"observed":{"sentMs":9260,"receivedMs":9433},"request":{"path":"/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/tasks"},"response":{"message":"PROJECT with ID 'zzzzzzzzzzzzzzzzzzzzzzzz' not found","code":501},"round":6},
+  {"case":"task.no-hexadecimal","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":9434,"receivedMs":9607},"request":{"path":"/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/tasks/000000000000000000000004"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":6},
+  {"case":"tasks.never","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":400,"observed":{"sentMs":9607,"receivedMs":9786},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":7},
+  {"case":"task.never","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":9787,"receivedMs":9966},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks/000000000000000000000004"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":7},
+  {"case":"tasks.gone","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":400,"observed":{"sentMs":9966,"receivedMs":10144},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":7},
+  {"case":"task.gone","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":10144,"receivedMs":10314},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks/000000000000000000000004"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":7},
+  {"case":"tasks.word","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":404,"observed":{"sentMs":10315,"receivedMs":10488},"request":{"path":"/workspaces/000000000000000000000001/projects/zz/tasks"},"response":{"message":"PROJECT with ID 'zz' not found","code":501},"round":7},
+  {"case":"task.word","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":10488,"receivedMs":10660},"request":{"path":"/workspaces/000000000000000000000001/projects/zz/tasks/000000000000000000000004"},"response":{"message":"Task doesn't belong to Project","code":501},"round":7},
+  {"case":"tasks.no-hexadecimal","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":404,"observed":{"sentMs":10660,"receivedMs":10830},"request":{"path":"/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/tasks"},"response":{"message":"PROJECT with ID 'zzzzzzzzzzzzzzzzzzzzzzzz' not found","code":501},"round":7},
+  {"case":"task.no-hexadecimal","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":10831,"receivedMs":11010},"request":{"path":"/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/tasks/000000000000000000000004"},"response":{"message":"Task doesn't belong to Project","code":501},"round":7},
+  {"case":"tasks.never","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":404,"observed":{"sentMs":11010,"receivedMs":11186},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks"},"response":{"message":"PROJECT with ID '000000000000000000000004' not found","code":501},"round":8},
+  {"case":"task.never","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":11186,"receivedMs":11358},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks/000000000000000000000004"},"response":{"message":"Task doesn't belong to Project","code":501},"round":8},
+  {"case":"tasks.gone","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":400,"observed":{"sentMs":11358,"receivedMs":11532},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":8},
+  {"case":"task.gone","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":11532,"receivedMs":11703},"request":{"path":"/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks/000000000000000000000004"},"response":{"message":"Task doesn't belong to Project","code":501},"round":8},
+  {"case":"tasks.word","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":400,"observed":{"sentMs":11703,"receivedMs":11950},"request":{"path":"/workspaces/000000000000000000000001/projects/zz/tasks"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":8},
+  {"case":"task.word","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":11951,"receivedMs":12120},"request":{"path":"/workspaces/000000000000000000000001/projects/zz/tasks/000000000000000000000004"},"response":{"message":"Project doesn't belong to Workspace","code":501},"round":8},
+  {"case":"tasks.no-hexadecimal","role":"owner","operationId":"findTasksOnProject","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks","status":404,"observed":{"sentMs":12120,"receivedMs":12289},"request":{"path":"/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/tasks"},"response":{"message":"PROJECT with ID 'zzzzzzzzzzzzzzzzzzzzzzzz' not found","code":501},"round":8},
+  {"case":"task.no-hexadecimal","role":"owner","operationId":"getTaskById","method":"GET","path":"/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}","status":400,"observed":{"sentMs":12289,"receivedMs":12460},"request":{"path":"/workspaces/000000000000000000000001/projects/zzzzzzzzzzzzzzzzzzzzzzzz/tasks/000000000000000000000004"},"response":{"message":"Task doesn't belong to Project","code":501},"round":8}
+ ]
+}

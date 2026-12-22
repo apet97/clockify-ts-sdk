@@ -17,10 +17,12 @@ function everyPage<Item>(
     list: (page: number, options: ClockifyRequestOptions) => PromiseLike<readonly Item[]>,
     { maxPages = MAX_PAGES, ...options }: LookupOptions,
     truncated: (maxPages: number) => string,
+    onPartialPage: (info: { page: number }) => void,
 ): AsyncGenerator<Item, void, void> {
     return iterAll(({ page }: { page: number }) => list(page, options), {}, {
         pageSize: PAGE_SIZE,
         maxPages,
+        onPartialPage,
         onTruncated() {
             throw new Error(truncated(maxPages));
         },
@@ -32,8 +34,11 @@ async function findById<Item extends { id?: string }>(
     list: (page: number, options: ClockifyRequestOptions) => PromiseLike<readonly Item[]>,
     options: LookupOptions = {},
 ): Promise<Item | undefined> {
-    const items = everyPage(list, options, (pages) => `Lookup of ${id} stopped after ${pages} pages; the result is unknown.`);
+    let partial: number | undefined;
+    const items = everyPage(list, options, (pages) => `Lookup of ${id} stopped after ${pages} pages; the result is unknown.`,
+        ({ page }) => { partial ??= page; });
     for await (const item of items) if (item.id === id) return item;
+    if (partial !== undefined) throw new Error(`Lookup of ${id} read an incomplete page ${partial}; the result is unknown.`);
     return undefined;
 }
 
@@ -152,6 +157,7 @@ export async function listGroupMembers(
             ),
         options,
         (pages) => `Group ${userGroupId} has more members than ${pages} pages hold.`,
+        ({ page }) => { throw new Error(`Page ${page} of the members of group ${userGroupId} is incomplete.`); },
     );
     for await (const member of pages) members.push(member);
     return members;

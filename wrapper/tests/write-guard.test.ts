@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createClockifyClient, type ClockifyClient } from "../create-client.js";
@@ -122,6 +124,27 @@ describe("the write guard under a lock date", () => {
         await lockless.call("timeEntries.create", entry("2026-12-19T09:00:00Z"));
         expect(lockless.warnings).toEqual([expect.stringMatching(/could not be read/)]);
         expect(lockless.writes).toEqual([ENTRIES]);
+    });
+
+    it("sends a timer stop, a duplicate and the bulk writes, because it does not know whether their entries are locked", async () => {
+        const { call, writes, warnings } = workspace({ settings: locked });
+        await call("timeEntries.updateForUser", { path: { userId }, body: { end: "2026-12-21T10:00:00Z" } });
+        await call("timeEntries.duplicate", { path: { userId, timeEntryId } });
+        await call("timeEntries.startTimer", { path: { userId }, body: [{ id: timeEntryId, start: "2026-12-21T09:00:00Z", end: "2026-12-21T10:00:00Z" }] });
+        await call("timeEntries.deleteMany", { path: { userId }, query: { "time-entry-ids": [timeEntryId] } });
+        expect(writes.map((write) => write.split(" ")[0])).toEqual(["PATCH", "POST", "PUT", "DELETE"]);
+        expect(warnings).toEqual([]);
+    });
+
+    it("cites the refusal of a locked entry, not an accepted one", async () => {
+        const { call } = workspace({ settings: locked });
+        const refusal = await call("timeEntries.create", entry("2026-12-19T09:00:00Z")).catch((error: unknown) => error);
+        expect(refusal).toMatchObject({ role: "member", denial: { status: 403, code: 1003 } });
+        const { source, denial } = refusal as RoleDeniedError;
+        expect(denial!.source).toBe(source);
+        const [file = "", row = ""] = source!.split("#/rows/");
+        const cited = JSON.parse(readFileSync(new URL("../../" + file, import.meta.url), "utf8")).rows[Number(row)];
+        expect([cited.role, cited.status, cited.response.code]).toEqual(["member", 403, 1003]);
     });
 
     it("never refuses an exempt role", async () => {

@@ -1,5 +1,6 @@
 // Answer a request the strict admission cannot place, from the observed
 // outcomes in the behaviour model and facts read from local state.
+import { isApproved } from "./emulator-approval-records.mjs";
 import { OUTCOMES } from "./emulator-behavior.generated.mjs";
 import { administers, creationRefused, managesProject } from "./emulator-controls.mjs";
 import { seesProject } from "./emulator-entities.mjs";
@@ -47,8 +48,12 @@ export function settledDecision(route, request, local, settings) {
         memberRosterDecision(route, local) ?? taskDecision(route, local) ?? templateDecision(route, request, local);
 }
 
-/** An administrator makes a template of a private project too: 200, as recorded (repeats-misc.json row 47). */
-function templateDecision({ action }, { body }, { state, role }) {
+/**
+ * An administrator makes a template of a private project too: 200, as recorded (repeats-misc.json row 47). Every role reads its own template
+ * (live-templates.json rows 38, 44, 50 and 56).
+ */
+function templateDecision({ action, params }, { body }, { state, role, userId }) {
+    if (action === "templateDeprecated.getTemplate" && find(state.templates, params.templateId)?.userId === userId) return { status: 200, code: null };
     if (action !== "templateDeprecated.createMany" || !administers(role)) return;
     const projects = templateProjects(body, state.projects);
     if (projects?.length && body.every(item => item.name) && projects.every(project => project.archived === false) &&
@@ -123,7 +128,7 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
         if (subject) facts.subject = subject;
         const source = entry ?? (body && !Array.isArray(body) ? body : undefined);
         if (entry) {
-            facts.approved = entry.approved === true || entry.approvalStatus === "APPROVED";
+            facts.approved = isApproved(entry, state);
             facts.locked = entry.isLocked === true;
             if (entry.timeInterval?.end === null) facts.running = true;
         } else if (action.endsWith("create") || action === "timeEntries.createForUser") {

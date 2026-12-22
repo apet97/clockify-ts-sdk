@@ -63,3 +63,104 @@ test("the reply to a role grant has the recorded shape", () => {
     for (const grant of grants) for (const key of Object.keys(grant.role)) assert.ok(role.properties[key], "role." + key);
     assert.equal(role.properties.source.nullable, true);
 });
+
+// Each rule below is a sentence of the description and an answer in the recordings.
+test("the descriptions tell the rules that Clockify's refusals name", () => {
+    const operation = id => Object.values(doc.paths).flatMap(item => Object.values(item)).find(op => op?.operationId === id);
+    const refused = (path, text) => rows().filter(row => row.status === 400 && (row.path ?? row.request?.path ?? "").endsWith(path) &&
+        row.response?.message?.includes(text)).length;
+    const weekly = "Please select date range of exactly 7 days for weekly report";
+    const days = "dateRangeStart must be at the beginning of a day, and dateRangeEnd must be at the end of a day";
+    const size = "Maximum page size is 201";
+    assert.ok(refused("/reports/weekly", weekly) > 0);
+    assert.ok(operation("generateWeeklyReport").description.includes(weekly));
+    // The tool of this report is at its size budget, so the fields tell its rules, not the operation.
+    assert.ok(refused("/reports/attendance", days) > 0);
+    assert.match(schemas.AttendanceReportRequest.properties.dateRangeStart.description, /^First millisecond of a day/);
+    assert.match(schemas.AttendanceReportRequest.properties.dateRangeEnd.description, /^Last millisecond of a day/);
+    assert.ok(refused("/reports/attendance", size) > 0);
+    assert.ok(schemas.AttendanceFilter.properties.pageSize.description.includes("At most 201"));
+});
+
+test("the time unit of a policy: every accepted create sends it, and a create without it is refused with its values", () => {
+    const creates = rows().filter(row => row.method === "POST" && row.request?.body && /\/time-off\/policies$/.test(row.path));
+    const accepted = creates.filter(row => row.status === 201);
+    assert.ok(accepted.length > 10);
+    assert.deepEqual([...new Set(accepted.map(row => row.request.body.timeUnit))].sort(), ["DAYS", "HOURS"]);
+    const refusal = "You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]";
+    const refused = creates.filter(row => row.response?.message === refusal);
+    assert.ok(refused.length > 10);
+    for (const { status, response, request } of refused) assert.deepEqual([status, response.code, "timeUnit" in request.body], [400, 501, false]);
+    // One of them is a create that Clockify accepts when it names the unit (live-policies.json rows 59 and 0).
+    const fields = ({ request: { body } }) => Object.keys(body).filter(key => key !== "timeUnit").sort().join();
+    assert.ok(refused.some(row => accepted.some(other => fields(other) === fields(row))));
+    const { description } = schemas.CreateTimeOffPolicyRequest.properties.timeUnit;
+    assert.ok(description.includes("refuses a create without it") && description.includes(refusal));
+});
+
+test("an update keeps the time unit of a policy, whatever it sends", () => {
+    // live-policy-writes.json rows 10 to 31: no unit, null, the same unit, the other one, and a value that is no unit.
+    const sent = new Set();
+    for (const { run } of recordings().runs([...derivationPools, "measured"])) {
+        const units = new Map();
+        for (const { method, path, status, request, response } of run.rows) {
+            if (!/\/time-off\/policies(?:\/\{policyId\})?$/.test(path ?? "") || status >= 300 || !response?.timeUnit) continue;
+            if (method === "POST") units.set(response.id, response.timeUnit);
+            else if (units.has(response.id)) {
+                const unit = units.get(response.id);
+                assert.equal(response.timeUnit, unit);
+                if (method === "PUT") sent.add(unit + " " + request.body.timeUnit);
+            }
+        }
+    }
+    for (const unit of ["DAYS", "HOURS"]) for (const value of [undefined, null, "DAYS", "HOURS", "ZZ"]) assert.ok(sent.has(unit + " " + value), unit + " " + value);
+    assert.ok(schemas.CreateTimeOffPolicyRequest.properties.timeUnit.description.endsWith("An update does not change it."));
+});
+
+// Fields that a recording shows as null and that the document may still declare as never null, each with its reason. A new one is a wrong
+// type: say `nullable: true` in the document, then `node scripts/spec/refinements.mjs --from <document>` moves it into the model. A schema
+// that a request shares gets a second schema for the answer, as SharedReportStoredFilter.
+const neverNull = new Map([]);
+
+/** Each field that a recorded answer shows as null and `document` declares as never null, with the first operation that shows it. */
+function hiddenNulls(document) {
+    const { schemas, responses } = document.components, named = pointer => pointer.split("/").pop();
+    const own = schema => schema?.$ref ? own(schemas[named(schema.$ref)]) : schema;
+    const parts = schema => [own(schema), ...["allOf", "oneOf", "anyOf"].flatMap(key => own(schema)?.[key] ?? []).map(own)];
+    // A schema without a type takes every value.
+    const nullable = schema => parts(schema).some(part => !part || part.nullable) || schema.nullable ||
+        !["type", "enum", "properties", "allOf", "oneOf", "anyOf"].some(key => Object.hasOwn(own(schema), key));
+    const found = new Map();
+    let compared = 0;
+    const compare = (value, schema, name, operation) => {
+        if (value === null) return nullable(schema) || found.has(name) || found.set(name, operation);
+        if (typeof value !== "object") return;
+        for (const part of parts(schema)) {
+            if (Array.isArray(value)) for (const item of part.items ? value : []) compare(item, part.items, part.items.$ref ? named(part.items.$ref) : name + "[]", operation);
+            else for (const [key, child] of Object.entries(part.properties ?? {})) {
+                if (value[key] !== undefined) compare(value[key], child, value[key] && child.$ref ? named(child.$ref) : name + "." + key, operation);
+            }
+        }
+    };
+    const answers = new Map(Object.values(document.paths).flatMap(Object.values).filter(operation => operation?.operationId)
+        .map(operation => [operation.operationId, operation.responses]));
+    for (const { operationId, status, response } of rows()) {
+        const declared = status < 300 && response ? answers.get(operationId) : undefined, reply = declared?.[status] ?? declared?.[200] ?? declared?.[201];
+        const schema = (reply?.$ref ? responses[named(reply.$ref)] : reply)?.content?.["application/json"]?.schema;
+        if (schema) compared++, compare(response, schema, schema.$ref ? named(schema.$ref) : operationId, operationId);
+    }
+    return { found, compared };
+}
+
+test("a field that a recording shows as null is declared so", () => {
+    const { found, compared } = hiddenNulls(doc);
+    assert.ok(compared > 10_000, "the check reads the recorded answers: " + compared);
+    assert.deepEqual([...found].filter(([field]) => !neverNull.has(field)), []);
+    assert.deepEqual([...neverNull.keys()].filter(field => !found.has(field)), [], "a reason without a field");
+});
+
+test("a type that loses its null is found", () => {
+    const old = structuredClone(doc);
+    for (const [name, field] of [["TimeEntryDto", "taskName"], ["SharedReportStoredFilter", "weeklyFilter"]]) delete old.components.schemas[name].properties[field].nullable;
+    assert.deepEqual([...hiddenNulls(old).found.keys()].sort(), ["SharedReportStoredFilter.weeklyFilter", "TimeEntryDto.taskName"]);
+});

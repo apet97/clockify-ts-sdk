@@ -68,11 +68,12 @@ test("a request that Clockify refused gets the recorded status, code and message
         const text = recorded.response.message ?? "Page size must be a positive value";
         assert.deepEqual([status, reply.code, reply.message], [recorded.status, recorded.response.code, text], file + "#rows/" + n);
     }
-    // effects-w-e1.json#rows/30 (administrator) and 68 (team manager) keep the path without its IDs.
+    // effects-w-e1.json#rows/30 (administrator) and 68 (team manager) keep the path without its query. A request without the parameter has
+    // another text (live-timers.json row 30).
     for (const [n, role] of [[30, "admin"], [68, "team_manager"]]) {
         const recorded = load("recordings/effects-w-e1").rows[n];
         const e = twin({ role });
-        const { status, reply } = await e.send("DELETE", `/workspaces/${id(1)}/user/${id(9001)}/time-entries`);
+        const { status, reply } = await e.send("DELETE", `/workspaces/${id(1)}/user/${id(9001)}/time-entries?time-entry-ids=`);
         assert.deepEqual([status, reply.message], [recorded.status, recorded.response.message], role);
     }
 });
@@ -157,6 +158,7 @@ test("a request whose answer no recording shows gets 501 and changes nothing", a
     const withFields = { state: { customFields: fields, entries: [entry(9100, own, { customFieldValues: [{ customFieldId: id(6), timeEntryId: e1, value: "x", name: "zz-6", type: "TXT" }] })] } };
     const running = { state: { entries: [entry(9100, own, { timeInterval: { ...past, end: null } })] } };
     const complete = { start, end, billable: false }, held = { state: { entries: [entry(9100, own)] } };
+    const other = id(9002), mixed = { state: { entries: [entry(9100, own), entry(9101, other)] } };
     const locked = { role: "member", settings: { lockTimeEntries: "2024-01-01T00:00:00Z" } };
     const approved = { state: { ...held.state, approvals: [{ id: id(1), status: { state: "APPROVED" }, owner: { userId: own }, dateRange: { start: "2023-11-06T00:00:00Z", end: "2023-11-12T23:59:59Z" } }] } };
     const cases = {
@@ -168,12 +170,15 @@ test("a request whose answer no recording shows gets 501 and changes nothing", a
         "timer over one that starts later": [{ state: { entries: [entry(9100, own, { timeInterval: { start: "2027-01-01T00:00:00Z", end: null } })] } }, "POST", all, { start }],
         "timer over another where durations show whole minutes": [{ ...running, settings: { durationFormat: "COMPACT" } }, "POST", all, { start }],
         "a plan that was not measured": [{ plan: "PRO" }, "POST", all, { start, end, billable: true }],
-        "member's flag without a task": [{ role: "member", settings: { onlyAdminsCanChangeBillableStatus: true }, state: { projects: [project(2, { billable: true })] }, decisions: "model" }, "POST", all, { start, end, projectId: id(2) }],
+        "member's timer where only administrators change the flag": [{ role: "member", settings: { onlyAdminsCanChangeBillableStatus: true }, state: { projects: [project(2, { billable: true })] }, decisions: "model" }, "POST", all, { start, projectId: id(2) }],
         "tags as an object": [held, "POST", all, { ...complete, tagIds: {} }], "tags as an object in an update": [held, "PUT", one, { ...complete, tagIds: {} }],
         "tags as text in a bulk edit": [held, "PUT", bulk, [{ id: e1, ...complete, tagIds: "x" }]], "tags as an object in a bulk edit": [held, "PUT", bulk, [{ id: e1, ...complete, tagIds: {} }]],
         "a field value of null": [held, "POST", all, { ...complete, customFields: [null] }],
         "no start in an update": [held, "PUT", one, { ...complete, start: null }], "no start in a bulk edit": [held, "PUT", bulk, [{ id: e1, ...complete, start: null }]],
-        "no list of entries": [{}, "POST", all + "/batch", { other: 1 }],
+        "no list of entries": [{}, "POST", all + "/batch", { timeEntryIds: 1 }],
+        "bulk edit without an ID and a start": [held, "PUT", bulk, [{ end }]],
+        "bulk edit of the entries of two people as their manager": [{ role: "team_manager", settings: { canManagerEditUsersTime: true }, ...mixed }, "PUT", bulk, [{ id: e1, ...complete }, { id: id(9101), ...complete }]],
+        "bulk delete of the entries of two people as their manager": [{ role: "team_manager", settings: { canManagerEditUsersTime: true }, ...mixed }, "DELETE", bulk + `?time-entry-ids=${e1}&time-entry-ids=${id(9101)}`],
         "copy in a locked period without a project": [{ ...locked, settings: { ...locked.settings, forceProjects: true }, ...held }, "POST", bulk + `/${e1}/duplicate`],
         "approved entry with an unknown project": [approved, "PUT", one, { ...complete, projectId: id(77) }],
         ...Object.fromEntries(["page-size=x", "page-size=-1", "page=-3"].map(query => [query, [{ decisions: "model" }, "GET", bulk + "?in-progress=true&" + query]])),

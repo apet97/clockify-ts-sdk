@@ -22,7 +22,7 @@ const POLICY = "apply the policy to";
 const TOOLS = [
     { name: "clockify_holidays_create", verb: HOLIDAY, args: { name: "Holiday", ...period } },
     { name: "clockify_holidays_update", verb: HOLIDAY, args: { holidayId: "hol-1" } },
-    { name: "clockify_time_off_policies_create", verb: POLICY, args: { name: "PTO" } },
+    { name: "clockify_time_off_policies_create", verb: POLICY, args: { name: "PTO", timeUnit: "DAYS" } },
     { name: "clockify_time_off_policies_update", verb: POLICY, args: { policyId: "pol-1", hasExpiration: false } },
 ];
 

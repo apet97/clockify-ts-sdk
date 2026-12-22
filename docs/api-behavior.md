@@ -160,7 +160,9 @@ Five operations are `unverified`. Their answers left the scope requirement open.
 - A `FREE` workspace refused with other answers (recorded 2026-12-22, `spec/evidence/plan-free-20261222.json`). Each group
   of operations has its own status, code and sentence: 400 with code 400 and
   `This feature (BILLABLE_HOURS) is not available on your current plan. …` for a new billable project, 400 with code 402
-  for shared reports, 400 with code 501 for a CSV export, 403 with code 501 and `Access Denied` for
+  for shared reports, 400 with code 501 for a CSV export and for a detailed or summary report over 40 days
+  (`Your workspace's subscription plan doesn't support the selected date range.`; that the limit is 31 days is documented,
+  not measured), 403 with code 501 and `Access Denied` for
   invoices, expenses, time off, holidays, scheduling and custom fields, 403 for project settings and rates. The 403
   answers speak of a permission, not of the plan, so read the workspace's `features` to tell the two apart.
   The [plan table](../spec/model/plans.md#recorded-on-the-free-plan) has every recorded refusal.
@@ -196,7 +198,9 @@ Five operations are `unverified`. Their answers left the scope requirement open.
   [more](../spec/evidence/recordings/input-limits-more.json)); refusals are 400 with code 501 and the message is exact.
   Names: tag and client 100 (`Tag name cannot be longer than 100.`), project 2 to 250, task 1 to 1000, custom field 2
   to 250, expense category 250, time-off policy 2 to 100, holiday 2 to 100 on create but 2 to 50 on update (`length
-  must be between 2 and 50`). Names are trimmed; a blank one is `... is required`; `<` or `>` in a tag name is refused.
+  must be between 2 and 50`). Names are trimmed; a blank one is `... is required`. A name with `<`, other characters and then
+  `>`, such as `a<b>`, is refused with 400 in every one of these records and in a user group, on create and update. `a<b`,
+  `a>b` and `a<>b` are stored (`live-renamed-tags.json`).
   A duplicate (padded or archived too) of a tag, client, project, task, custom field, category or policy is refused,
   another case is accepted, and invoice numbers may repeat. Text: client note and address 3000, project note 16384,
   entry description 3000 (kept untrimmed), expense notes 3000, payment note 1000. Numbers: rates and budgets at least
@@ -323,16 +327,17 @@ waits, readbacks and selective rate corrections. `lag.confirmProjectMemberRates`
   [recorded walk](../spec/evidence/cassettes/elevation/developer-reports-a-20261219171554010.json) of the time entries,
   page 2 of `page-size=2` held two rows and `Last-Page: true`. In the recordings that keep the
   rows, every list page with `Last-Page: false` is full.
-- Unknown: No recording shows a short page before the last one, so nothing says whether such a page lost rows. `iterAll`
-  follows the header: it reads the next page and reports nothing. To notice such a page, walk with `iterPages` and check
-  for `hasNextPage` with fewer `items` than `pageSize`. Do not report that list as complete.
+- Unknown: No recording shows a short page before the last one, so nothing says whether such a page lost rows. `iterAll`,
+  `iterPages` and `paginatedList` follow the header, read the next page and call `onPartialPage`. Throw there when you
+  need the whole list. `collect()` sets `partial`. Do not report that list as complete.
 - Page numbers start at 1. For the entity changes and a webhook's delivery log the official document gives 0 as the default,
   but page 0 answers the same as page 1 (`live-entity-changes.json` rows 19 to 30, `live-webhooks.json` rows 47, 48, 58 and
   59): a walk that starts at 0 reads the first page twice. The page size has other names too: `limit` for the entity changes,
   `size` for the delivery log, `pageSize` for shared reports. `clk115 api --all` allows for all of it, and
   `undeliveredWebhookEvents` refuses a `pageSize` above 200.
-- The holidays and the custom fields come as one list, whatever `page-size` says, without `Last-Page`
-  (holidays: `reads-holidays-paging.json`).
+- The holidays and the custom fields, also those of a project, come as one list, whatever `page` and `page-size` say, without
+  `Last-Page` (holidays: `reads-holidays-paging.json`; a project: `live-list-pages.json` rows 15 to 19). Every page holds all
+  of them, so a loop that waits for an empty page never ends.
 - Without `archived`, a list returns archived and active rows. Only `archived=false` leaves the archived ones out.
 - Some lists come in an envelope: time-off requests `{count, requests}`, webhooks `{workspaceWebhookCount, webhooks}`,
   expenses `{expenses: {expenses, count}}`. The three entity-change lists are plain arrays.
@@ -474,6 +479,11 @@ PUT accepts, and applies only your change. A record without a field that the liv
   Clockify returned a two-minute interval for 65- and 66-second requests.
 - `timeEntries.updateForUser` with an `end` stops the running timer. `findRunningEntry` and `stopRunningEntry` look only
   at one user, because the workspace-wide list answers 403 to members where only admins see all time entries.
+- With a lock date (`lockTimeEntries`), the start of an entry decides. A member or a team manager gets 403 with code 1003, "Can't edit
+  locked time entry.", for a write that touches an own entry before the date or that starts one there: create, update, copy, stop and
+  delete. A bulk update or deletion with one such entry changes none of its entries. An entry after the date passes. Owner and admin may
+  do all of this, and an entry that they move out of the locked time is no longer locked
+  ([lock date](../spec/evidence/recordings/live-settings-lock.json)).
 - `timeViewMode=AGGREGATED_TIME_VIEW` and the type BREAK need their workspace settings, otherwise 400 with code 501.
 - A required description applies to API updates: updating an entry that has none answers 400 with code 501 and
   "Description is required field". Entries saved before the requirement keep their empty description.
@@ -521,10 +531,12 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 - A weekly report takes seven days. Clockify took an end from 23:59:00 of the seventh day to 00:00:01 of the eighth, and refused
   six days, seven and a half, and more ([recording](../spec/evidence/recordings/live-report-ranges.json) of 2026-12-22). Its bounds need
-  `HH:MM:SS`, and a `Z` only in upper case.
+  `HH:MM:SS`, and a `Z` only in upper case. The end belongs to the range: an entry at midnight of the eighth day counts in the totals
+  and in its group, and only `totalsByDay` has an eighth day for it.
 - The detailed, summary, expense and attendance reports have no longest range: 130 years answered 200 in the same recording.
 - An attendance report needs `attendanceFilter`; an empty object is enough. It needs whole weeks when the overtime period
-  is weekly.
+  is weekly (400 with code 501 otherwise). It then counts overtime above the capacity of the week, not of the day
+  ([overtime by the week](../spec/evidence/recordings/live-settings-overtime.json)).
 - A detailed report names its rows `timeEntries` or `timeentries`. `detailedEntries` reads both.
 - A summary report takes one to three groups.
 - Detailed reports and exports can run for minutes, so the SDK sets no timeout unless you do.
@@ -532,11 +544,22 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - The attendance report takes a range from the first millisecond of a day to the last of a day, such as
   `2026-02-02T00:00:00.000Z` to `2026-02-05T23:59:59.999Z`. Any other range answers 400.
 - Attendance takes approved time off and holidays from the `capacity` of the day and shows them as `timeOff`: a whole day off
-  and a holiday take all of it, half a day takes half, hours take their length, and work on such a day is overtime. A pending
+  and a holiday take all of it, half a day takes half, hours take their length, and work on such a day is overtime. The time off
+  of a day adds up, so `capacity` can be negative. A whole day off stands on the date of the person who is off. Hours off stand
+  on the day that their start has in the time zone of the person who asks, not in the `timeZone` of the report. A pending
   request changes nothing. The entry that Clockify writes for a day off (`TIME_OFF`, `HOLIDAY`) is no work in attendance, but
   the detailed, summary and weekly reports count it like any entry
-  ([days off](../spec/evidence/recordings/live-attendance-days.json), [entries](../spec/evidence/recordings/live-time-off-entries.json)).
-- `GET` of a shared report returns the rendered report.
+  ([days off](../spec/evidence/recordings/live-attendance-days.json), [more days off](../spec/evidence/recordings/live-attendance-more.json),
+  [entries](../spec/evidence/recordings/live-time-off-entries.json)).
+- `isLocked` in a detailed report and in an expense report says whether the record starts before the lock date of the workspace,
+  for every role ([lock date](../spec/evidence/recordings/live-settings-lock.json)).
+- The expense report shows a member and a team manager the expenses of everybody, also while only administrators see all time entries
+  ([entries of others](../spec/evidence/recordings/live-settings-entries.json)).
+- `GET /shared-reports/{id}` returns the rendered report with its author's rights. A public report opens for everybody in the
+  workspace. A private one opens for its author and the people in `visibleToUsers`, and for nobody else: the owner of the
+  workspace gets 403 too. `dateRangeStart` and `dateRangeEnd` in the query show another range, unless the report has
+  `fixedDate` (400, "Can't edit range when dates are locked."); `page`, `pageSize`, `sortColumn` and `sortOrder` work for a
+  detailed report ([shared reports](../spec/evidence/recordings/live-shared-reports.json)).
 
 ## Money
 
@@ -584,6 +607,9 @@ PUT accepts, and applies only your change. A record without a field that the liv
   multiplies the unit price instead: the amount is right, but 3 × 50.00 prints as 0.03 × 5,000.00.
 - An item whose type does not exist answers 404 "Invoice item type with name X not found".
 - Recording a payment answers with the invoice, not the payment.
+- No write to a time entry changes the invoice that holds it. `timeEntries.markInvoiced` with `invoiced: false` does not
+  take the entry off its invoice either, but the next import bills it again: the same entry stood on two lines, and the
+  amount had doubled (`live-invoice-entry-writes.json` rows 15 to 47, the import in rows 30 to 34).
 - Clockify accepts the invoice settings `GET` body in a `PUT` (`spec/evidence/recordings/repeats-finance.json#/rows/74`).
   It holds `labels.totalAmount`, `defaults.tax`, `defaults.tax2`, `defaults.defaultImportExpenseItemTypeId` and
   `defaults.defaultImportTimeItemTypeId`, which the `PUT` schema does not have. The recordings show it only without a
@@ -594,6 +620,11 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 - Create and update are multipart. The receipt file is optional in both.
 - `expenseChangeFields` derives `changeFields` from the fields you pass.
+- `expenseCategories.archive` with `archived: false` or an empty body restores an archived category, and archiving it
+  twice answers 200 both times (`live-expense-writes.json` rows 25 to 33).
+- With a lock date, a read and the list say `locked: true` for an expense before it, for every role. Only the answer to a create says
+  false. A member or a team manager gets 403 with code 1006 there: "Can't edit locked expense." for a create and a deletion, "Can't set
+  expense to locked date." for an update ([lock date](../spec/evidence/recordings/live-settings-lock.json)).
 
 ## Time off
 
@@ -621,10 +652,19 @@ PUT accepts, and applies only your change. A record without a field that the liv
   403 instead (`live-time-off-more.json` rows 64 to 75). An ID that names no request answers 403, also for the owner.
 - A request is set to APPROVED or REJECTED through its policy; the field is `status`. An approved request can still be
   rejected, a rejected one cannot be approved (rows 95 to 114). The reply keeps the note of a rejection only.
+- When the policy has `automaticTimeEntryCreation`, Clockify writes a time entry of type `TIME_OFF` for each working day of
+  an approved request (`live-automatic-days.json` rows 13 to 54). It has the name of the policy as its description and starts
+  at 09:00 in the person's time zone, for as long as the person works on a day. Half a day and a request in hours give an
+  entry of these hours. It is there at once, also beside another entry at the same time. A day whose entry would start later
+  than now has none yet. A rejection of the approved request deletes the entries (`live-time-off-entries.json` rows 95 to 99).
 - A balance assignment adds. Create adds to what is there, update applies a difference, delete needs a note, and create
   answers 201 with an empty body. `balances.update` adds too: with a balance of 3, `value: 7` read back 10
   (`effects-m-gap2b.json` row 12), and the same request sent twice changed the balance twice (`repeats-timeoff.json`
-  rows 8 to 11).
+  rows 8 to 11). A negative `value` lowers the balance, but never below 0, also when the policy allows a negative balance:
+  5 and `value: -2` read back 3, and 3 and `value: -10` read back 0. At 0 the person's assignment is gone
+  (`live-balance-changes.json` rows 14 to 22). A negative `balanceChange` of an assignment lowers it too: 8.5 became 7.5
+  (`live-balances.json` rows 133 to 135). A new assignment takes only an amount above 0: 0 and -1 are refused with 400
+  "Balance has to be a positive value" (rows 112 and 113).
 - Measured on 2026-12-10: a grant of 1 updated with `balanceChange: 2` read 3 (204, then the user's balance was 3).
   Update and delete of a grant are for owners and admins: a member, a project manager and a team manager were each
   answered 403 "Access Denied" (code 501) on both.
@@ -635,6 +675,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 - The people are read flat and written as `{contains, ids, status: "ALL"}`.
 - An update takes a name of at most 50 characters. A create took 53.
+- A new holiday that ends before it starts is refused with 400. An update with the same two dates is stored, and the list
+  shows it so (`live-holidays.json` rows 27, 91 and 100). Check the order of the dates before you send an update.
 - `GET /holidays/in-period` reads `start` and `end` as calendar days in the time zone of the caller, not in that of the
   person in `assigned-to` (`live-holiday-days.json`). An owner in Belgrade gets the holiday of 6 October for a period
   until 2027-10-05T23:59:59Z, which is 6 October there; a member in UTC does not. Every role may name every person.
@@ -642,12 +684,18 @@ PUT accepts, and applies only your change. A record without a field that the liv
   28 February in another year (`live-holidays.json` rows 64, 70 and 71). The list of holidays keeps the stored date, and
   the reply to a create shows the date in the current year.
 - The list of holidays comes whole, whatever the page, the latest date first. A yearly holiday counts with its next date.
+- A holiday with `automaticTimeEntryCreation` gives each of its people an entry of type `HOLIDAY` at once when it is today,
+  and none when it is another day. Deleting the holiday keeps the entries (`live-time-off-entries.json` rows 3 to 43).
 
 ## Approvals
 
 - `approvals.submitWithType` carries the request type in the path position that the API names `approvalRequestId`.
   `typedApprovalRequest` builds that request.
 - The list takes PENDING, APPROVED and WITHDRAWN_APPROVAL, so rejected requests and withdrawn submissions cannot be listed.
+  Without `status` it has the pending requests. The request itself is one level down in each item, in `approvalRequest`,
+  beside its `entries` and `expenses`.
+- Without `types` the list leaves out every request of the type EXPENSE, also when nothing else is pending
+  (`live-approval-details.json` rows 23 and 85). `types=TIMESHEET,EXPENSE,TIMESHEET_AND_EXPENSE` gives all requests.
 - `WITHDRAWN_APPROVAL` is not only for an approved request. Sent for a PENDING one it answers 200 as well
   (`addon-tokens-approvals.json` row 16), and the request then stays in the list of withdrawn approvals for good: no
   operation deletes it, and the state cannot change again (400 with code 4006, row 31). To take a pending request back, send
@@ -660,20 +708,31 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - Send the first day of the period at 00:00 UTC, such as `2026-03-04T00:00:00Z`. Midnight in the person's time zone can be
   the day before in UTC. `approvalPeriod(day, { timeZone, weekStart }, period)` from `@apet97/clockify115-sdk/dates` gives
   this `periodStart` and the two instants between which the request covers the entries. For SEMI_MONTHLY and MONTHLY it
-  takes the days 1 to 15, 16 to the last, and the whole month, which is inferred: no recording has these periods.
+  takes the days 1 to 15, 16 to the last, and the whole month. That is inferred: no recording has these periods, and
+  Clockify's settings page contradicts it for one day. It says that the semi-monthly period repeats "on the 1st and 15th
+  day of every month", which speaks for a second period from the 15th. So compare a semi-monthly request with your
+  workspace before you rely on the period of the 15th.
 - Read a person's week start from `GET /user` or `GET /workspaces/{workspaceId}/member-profile/{userId}`. The two lists of
   people, `GET /workspaces/{workspaceId}/users` and `POST /workspaces/{workspaceId}/users/info`, showed MONDAY for a person
   whose week starts on WEDNESDAY, to every role and with every credential (`live-addon-week-starts.json` rows 0 to 44).
   Owners, admins and an installation token with the scope USER_READ can read a profile. A team manager and a member get
   403 for every profile, their own included (`live-member-profiles.json` rows 11 to 20). A profile can say null: for those
   two people `GET /user` said MONDAY (rows 2 and 3, and `live-addon-week-starts.json` rows 19 and 29).
-- Adding entries or expenses to a submitted period needs `type`, `TIMESHEET` or `EXPENSE`, in the body. Without it
-  every role is answered 400 with code 501 and "type is null but nullable is false". The submission itself needs no
-  `type`. In an unrecorded live run on 2026-12-18, a resubmit with `type: "TIMESHEET"` answered 200 and added the
-  entry to the same request only while that request was PENDING. For APPROVED, REJECTED and WITHDRAWN_APPROVAL
-  periods both routes answered 400 with code 501 and
-  `Cannot resubmit entries for user <userId>, workspace <workspaceId>, period <start> - <end>`, 7 of 7 times. After a
-  rejection, a new submission answered 201 with a new request ID.
+- A request holds the records that the week had when it was submitted. An entry or an expense that is made later is not in it
+  until the week is sent again: with a resubmission, or with a second `approvals.submit`, which answers 201 with the same
+  request (`live-moved-records.json` rows 38 to 48). A second `approvals.submitWithType` for the same type answers 400 with
+  code 501 and "Period already submitted.", also when the week has a new entry (`live-running-in-request.json` row 15).
+- A request holds no running timer. A week with nothing but a timer can be submitted, and the request is then empty (rows 12
+  and 13 there). The stopped entry joins with a resubmission (rows 18 to 21).
+- A resubmission needs `type`, `TIMESHEET` or `EXPENSE`, in the body. Without it every role is answered 400 with code 501
+  and "type is null but nullable is false". The submission itself needs no `type`.
+- A resubmission works only while the request is PENDING. After a rejection, a withdrawn submission or a withdrawn approval it
+  answers 400 with code 501 and `Cannot resubmit entries for user <userId>, workspace <workspaceId>, period <start> - <end>`
+  (`live-approval-requests.json` rows 127 to 130). An APPROVED period got the same answer in an unrecorded live run on
+  2026-12-18. After a rejection, submit again: that makes a new request with a new ID.
+- When the last record of a pending request is deleted, Clockify withdraws the request by itself. It is gone from the list, and
+  a withdrawal answers 400 with code 4006 (`live-moved-records.json` rows 13 to 34, `live-pending-changes.json` rows 42 to
+  44).
 - An entry in an APPROVED period cannot be edited or deleted, by the owner either: measured on 2026-12-10, the member's
   PUT and DELETE and the owner's PUT were answered 403 with code 4005 and "Can't edit approved time entry.".
   `classifyClockifyError` says `entry_approved`. Withdraw the approval first (state `WITHDRAWN_APPROVAL`, by
@@ -683,7 +742,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
   or withdrawn. Handle the 403 instead of checking these fields first. In an unrecorded live run on 2026-12-18, plain
   GETs read the same after a rejection and after a withdrawn submission, and a hydrated GET left the three keys out.
   The response of an accepted PUT did carry them: `PENDING` with level 1 while the period was submitted, and
-  `detailedApprovalStatus` `REJECTED` or `WITHDRAWN_APPROVAL` with level 1 after those changes.
+  `detailedApprovalStatus` `REJECTED` or `WITHDRAWN_APPROVAL` with level 1 after those changes. `PENDING` and `REJECTED` are
+  recorded too (`live-pending-changes.json` rows 20 and 32).
 - A member can still add a new entry to an approved period (201, measured), and that entry has no approval status.
   An approval that is withdrawn does not go back to PENDING.
 

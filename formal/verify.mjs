@@ -13,7 +13,8 @@ const HELP = `Formal verification runner (TLA+ / TLC).
   node formal/verify.mjs --mutants    broken variants and defence-in-depth controls
   node formal/verify.mjs --deep       larger SDK and SQL bounds
   node formal/verify.mjs --all        default, mutants and deep
-  node formal/verify.mjs --only ID    one run, of any suite
+  node formal/verify.mjs --only ID    one run, of any suite, on every core
+  node formal/verify.mjs --except ID  the current-code suite without one run
   node formal/verify.mjs --list       run IDs
   node formal/verify.mjs --coverage   covered sources, functions and model actions
   node formal/verify.mjs --anchors    code anchors, coverage names and the generated runtime only, without TLC
@@ -1146,7 +1147,7 @@ const ANCHORS = [
         ".find(value => value !== undefined && value !== page);",
         "const hasNextPage = !(lastPageHeader ?? count !== pageSize);",
         "const skipped = received !== undefined || (hasNextPage && !count);",
-        "if (partial || count > pageSize || skipped) options.onPartialPage?.({ page, count });",
+        "if (partial || count > pageSize || skipped || (hasNextPage && count < pageSize)) options.onPartialPage?.({ page, count });",
         "if (skipped) throw new IncompletePagesError({",
         "kind: \"skipped-page\", page,",
         "...typeof received === \"number\" && { requested: page, received },",
@@ -1552,13 +1553,18 @@ if (flag("--anchors")) {
 }
 const onlyIndex = args.indexOf("--only");
 const only = onlyIndex === -1 ? undefined : args[onlyIndex + 1];
+const exceptIndex = args.indexOf("--except");
 const ALL_RUNS = [...DEFAULT_RUNS, ...MUTANT_RUNS, ...DEEP_RUNS];
 if (flag("--list")) {
     for (const r of ALL_RUNS) console.log(`${r.id.padEnd(30)} ${r.cfg ?? `${r.base} + ${JSON.stringify(r.set)}`}`);
     process.exit(0);
 }
 let runs;
-if (only !== undefined) {
+if (exceptIndex !== -1) {
+    const except = args[exceptIndex + 1];
+    runs = DEFAULT_RUNS.filter((r) => r.id !== except);
+    if (runs.length !== DEFAULT_RUNS.length - 1) die(1, `--except needs the id of one run of the current-code suite, not ${JSON.stringify(except)}`);
+} else if (only !== undefined) {
     runs = ALL_RUNS.filter((r) => r.id === only);
     if (runs.length === 0) die(1, `unknown run id ${JSON.stringify(only)} (see --list)`);
 } else {
@@ -1717,7 +1723,7 @@ console.log(`TLC: ${jar} (${JAR_VERSION})   reviewed sources: ${PINNED_FILES.len
 const t0 = Date.now();
 const CORES = Math.max(2, cpus().length);
 const HEAVY = new Set(["api-key-confirm", "sdk-full", "sdk-deep", "confirm-deep", "confirm-race", "confirm-clients"]);
-const want = (run) => Math.min(CORES, HEAVY.has(run.id) ? Math.max(2, Math.floor(CORES / 2)) : 2);
+const want = (run) => runs.length === 1 ? CORES : Math.min(CORES, HEAVY.has(run.id) ? Math.max(2, Math.floor(CORES / 2)) : 2);
 const results = [];
 const queue = [...runs].sort((x, y) => want(y) - want(x));
 let free = CORES;

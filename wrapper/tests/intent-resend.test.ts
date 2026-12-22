@@ -73,7 +73,7 @@ describe("intents resend a write after Clockify's own 429", () => {
         await ws.work.start({ start, project: fixtures.projects.public.name });
         await expect(ws.work.stop({ end })).rejects.toMatchObject({ name: "IntentRefusedError" });
         expect(writes()).toEqual(["POST"]);
-        expect(mock.state.entries.at(-1)!.timeInterval.end).toBeNull();
+        expect(mock.state.entries.at(-1)).toMatchObject({ timeInterval: { end: null } });
     });
 
     it.each(["projects", "tags", "clients"] as const)("%s.ensure", async (resource) => {

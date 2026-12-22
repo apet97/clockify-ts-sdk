@@ -1,4 +1,5 @@
 import { isDeepStrictEqual as equal } from "node:util";
+import { sharesSchedule } from "./emulator-controls.mjs";
 import { instant, outside, plain, text, unaccepted } from "./emulator-values.mjs";
 
 const period = { start: "2099-06-15T00:00:00Z", end: "2099-06-17T00:00:00Z" };
@@ -73,7 +74,7 @@ export function assignmentFacts(verb, params, query, body, ctx, projectFacts) {
 
 const only = (value, keys) => plain(value) && Object.keys(value).every(key => keys.includes(key));
 const details = ["start", "end", "hoursPerDay", "startTime", "note", "includeNonWorkingDays", "billable", "taskId"];
-const fields = { createRecurring: ["userId", "projectId", "recurringAssignment", ...details], updateRecurring: ["seriesUpdateOption", ...details],
+const fields = { createRecurring: ["userId", "projectId", "recurringAssignment", "published", ...details], updateRecurring: ["seriesUpdateOption", ...details],
     copy: ["userId", "seriesUpdateOption"] };
 const week = 7 * 86_400_000;
 const stamp = time => new Date(time).toISOString().replace(".000Z", "Z");
@@ -119,41 +120,74 @@ function recurrence(body = {}) {
 }
 
 const overlaps = (row, { start, end }) => Date.parse(row.period.end) >= Date.parse(start) && Date.parse(row.period.start) <= Date.parse(end);
-const active = (user, workspaceId) => (user?.memberships?.find(row => row.membershipType === "WORKSPACE" && row.targetId === workspaceId)?.membershipStatus ??
-    user?.status) === "ACTIVE";
+const active = (user, workspaceId) => (user.memberships?.find(row => row.membershipType === "WORKSPACE" && row.targetId === workspaceId)?.membershipStatus ??
+    user.status) === "ACTIVE";
+
+/** The names that hold a text. Clockify ignores the letter case and keeps a space at an end. An empty text is in every name. */
+export const contains = (name, part) => (name ?? "").toLowerCase().includes(part.toLowerCase());
+/** The order of names in the lists of the schedule. */
+export const alphabetical = new Intl.Collator("en", { sensitivity: "base" }).compare;
 
 /**
- * The assignments that a publication reaches. live-scheduling-publish.json shows the period alone (row 55), the people of a userFilter
- * (row 6) or everyone else (row 15), everyone for a filter without a person (rows 23 and 31), and a search for the name of a project (row 39).
+ * The people that the filters of a publication and of the totals of people reach, as a test of a user ID, or undefined for a form without a
+ * recording (live-assignment-filters.json rows 85 to 174, live-plan-lists.json rows 53 to 138). A person counts who is in the userFilter or
+ * in a group of the userGroupFilter. A filter that names nobody who is there reaches everyone: an empty list, an unknown ID, a group without
+ * members. So do CONTAINS_ONLY, and DOES_NOT_CONTAIN for groups. The status of a filter has no effect on an active person.
  */
-function publication(body, { assignments, projects, users }, workspaceId) {
-    const known = ["start", "end", "notifyUsers", "viewType", "userFilter", "search"];
-    if (!only(body, known)) return unaccepted("body", body, known);
-    const inPeriod = assignments.filter(row => overlaps(row, body)), { userFilter: people, search } = body;
-    if (people !== undefined && search !== undefined) return outside("A publication is recorded with a userFilter or with a search, not with both.", "body.search");
-    if (people !== undefined) {
-        if (!plain(people) || !Array.isArray(people.ids) || !["CONTAINS", "DOES_NOT_CONTAIN"].includes(people.contains) || !["ALL", "ACTIVE"].includes(people.status)) {
-            return outside("The userFilter of a publication is recorded only with a list ids, contains CONTAINS or DOES_NOT_CONTAIN and status ALL or ACTIVE.", "body.userFilter");
+export function reachedPeople({ userFilter, userGroupFilter }, { users, groups }, workspaceId) {
+    const everyone = () => true, tests = [];
+    for (const [at, filter, keys, choices] of [["body.userFilter", userFilter, ["ids", "contains", "status", "sourceType"], ["CONTAINS", "DOES_NOT_CONTAIN", "CONTAINS_ONLY"]],
+        ["body.userGroupFilter", userGroupFilter, ["ids", "contains", "status"], ["CONTAINS", "DOES_NOT_CONTAIN"]]]) {
+        if (filter === undefined) continue;
+        if (!only(filter, keys)) return unaccepted(at, filter, keys);
+        if (!Array.isArray(filter.ids) || !choices.includes(filter.contains) || ![undefined, "ALL", "ACTIVE", "INACTIVE"].includes(filter.status)) {
+            return outside("This filter is recorded only with a list ids, contains " + choices.join(", ") + " and status ALL, ACTIVE or INACTIVE.", at);
         }
-        if (people.status === "ACTIVE" && !inPeriod.every(row => active(users.find(user => user.id === row.userId), workspaceId))) {
-            return outside("The status ACTIVE of a userFilter is recorded only when everyone with an assignment in the period is active.", "body.userFilter.status");
+        const named = filter === userFilter ? users.filter(({ id }) => filter.ids.includes(id)).map(({ id }) => id) :
+            groups.filter(({ id }) => filter.ids.includes(id)).flatMap(({ userIds = [] }) => userIds);
+        if (![undefined, "ALL"].includes(filter.status) && named.some(id => !active(users.find(user => user.id === id) ?? {}, workspaceId))) {
+            return outside("The status of a filter is recorded only for active people.", at + ".status");
         }
-        return people.ids.length ? inPeriod.filter(row => people.ids.includes(row.userId) === (people.contains === "CONTAINS")) : inPeriod;
+        if (!named.length && userFilter && userGroupFilter) return outside("Two filters are recorded together only when both name somebody who is there.", at + ".ids");
+        const chosen = filter.contains === "CONTAINS" || (filter === userFilter && filter.contains === "DOES_NOT_CONTAIN");
+        tests.push(named.length && chosen ? id => named.includes(id) === (filter.contains === "CONTAINS") : everyone);
     }
-    if (search === undefined) return inPeriod;
-    const named = projects.filter(project => project.name.includes(search));
-    if (named.length !== 1 || named[0].name !== search) return outside("The search of a publication is recorded only with the whole name of one project.", "body.search");
-    return inPeriod.filter(row => row.projectId === named[0].id);
+    return tests.length ? id => tests.some(test => test(id)) : everyone;
+}
+
+/** The assignments that a publication reaches: those in the period, of the people of its filters, whose project or person has the text of `search` in its name. */
+function publication(body, state, workspaceId) {
+    const known = ["start", "end", "notifyUsers", "viewType", "userFilter", "userGroupFilter", "search"], { search = "" } = body;
+    if (!only(body, known)) return unaccepted("body", body, known);
+    if (typeof search !== "string") return outside("The search of a publication is recorded only as text.", "body.search");
+    const reached = reachedPeople(body, state, workspaceId);
+    return reached && state.assignments.filter(row => {
+        const { projectName, userName } = listed(row, state);
+        return overlaps(row, body) && reached(row.userId) && (contains(projectName, search) || contains(userName, search));
+    });
+}
+
+/**
+ * The list of assignments (live-plan-lists.json rows 22 to 44). `name` finds a part of the name of a project or of a person. The list stands by
+ * the name of the person if the request names no column. Equal rows stand by their start, also when the order is descending, and those with
+ * one start as they were made. In a long list Clockify gives equal rows in an order that changes with the page size.
+ * A role that reads the list because everyone sees all assignments gets no draft (live-settings-all-assignments.json rows 16 and 22).
+ */
+function assignmentList({ start, end, name = "", "sort-column": column = "USER", "sort-order": order }, state, shared) {
+    const rows = state.assignments.filter(row => overlaps(row, { start, end }) && !(shared && row.published === false)).toSorted((a, b) => Date.parse(a.period.start) - Date.parse(b.period.start))
+        .map(row => listed(row, state)).filter(({ projectName, userName }) => contains(projectName, name) || contains(userName, name));
+    const key = { USER: "userName", PROJECT: "projectName", ID: "id" }[column], turn = order === "DESCENDING" ? -1 : 1;
+    return rows.sort((a, b) => turn * alphabetical(a[key], b[key]));
 }
 
 /**
  * Prepare an assignment read or write from state. emulator-administration.mjs decides the status of each request: a request that
  * reaches this function names records of the seed, and its caller may see and change them.
  */
-export function assignment({ verb, params, query, body, page }, { state, workspaceId, nextId }) {
+export function assignment({ verb, params, query, body, page }, { state, workspaceId, nextId, role, workspace }) {
     const rows = state.assignments;
     if (fields[verb] && !only(body, fields[verb])) return unaccepted("body", body, fields[verb]);
-    if (verb === "list") return page(rows.filter(row => overlaps(row, query)).map(row => listed(row, state)));
+    if (verb === "list") return page(assignmentList(query, state, sharesSchedule(role, workspace.workspaceSettings)));
     if (verb === "publish") {
         const drafts = publication(body, state, workspaceId);
         return drafts && (() => {
@@ -167,7 +201,7 @@ export function assignment({ verb, params, query, body, page }, { state, workspa
         recurring.until = later(row.period.start, (recurring.weeks - 1) * week);
         const series = seriesOf(rows, row).filter(item => Date.parse(item.period.start) >= Date.parse(row.period.start));
         return Array.from({ length: recurring.weeks }, (_, index) => {
-            const item = series[index] ?? { ...structuredClone(row), id: nextId() };
+            const item = series[index] ?? { ...structuredClone(row), id: nextId(), published: false };
             if (!series[index]) rows.push(item);
             return withWeekends(Object.assign(item, { period: span(row.period, index * week), recurring: { ...recurring } }));
         });
@@ -201,15 +235,12 @@ export function assignment({ verb, params, query, body, page }, { state, workspa
     // flag of the project (omissions-scheduling-owner.json rows 22 and 23). Only the reply shows hours that
     // the request left out as null; the assignment then holds 0. One row leaves its series, and a row with those after it becomes a new one.
     if (verb === "updateRecurring") {
-        if (option === "THIS_AND_FOLLOWING" && others.length > 1) {
-            return outside("No recording updates THIS_AND_FOLLOWING from a later row than the second of a series.", "body.seriesUpdateOption");
-        }
         const project = state.projects.find(row => row.id === target.projectId);
         if (body.billable === undefined && !project) return outside("The seed holds no project for this assignment, and the billable flag comes from it.", table);
         return () => {
             const { start } = target.period, move = row => span(body, Date.parse(row.period.start) - Date.parse(start));
             const recurring = chosen.length === 1 && option !== "ALL" ? null : target.recurring && { ...target.recurring,
-                until: move(chosen.at(-1)).start, ...(others.length && { seriesId: nextId() }) };
+                until: move(chosen.at(-1)).start, seriesId: nextId() };
             leave();
             const updated = chosen.map(row => withWeekends(Object.assign(row, {
                 period: move(row), hoursPerDay: body.hoursPerDay ?? 0,
@@ -218,15 +249,24 @@ export function assignment({ verb, params, query, body, page }, { state, workspa
             return updated.map(row => ({ ...row, hoursPerDay: body.hoursPerDay ?? null }));
         };
     }
-    if (verb === "copy") return () => {
-        const row = { ...structuredClone(target), id: nextId(), userId: body.userId, published: false, recurring: null };
-        rows.push(row);
-        return [row];
-    };
+    // The copies of several rows are drafts and a series of their own, which counts them (live-assignment-filters.json rows 207 to 214).
+    if (verb === "copy") {
+        if (chosen.length === 1 && target.recurring && option !== "THIS_ONE" && option !== undefined) {
+            return outside("No recording copies the last row of a series with " + option + ".", "body.seriesUpdateOption");
+        }
+        return () => {
+            const from = chosen.toSorted((a, b) => Date.parse(a.period.start) - Date.parse(b.period.start)), several = from.length > 1;
+            const recurring = several ? { ...target.recurring, weeks: from.length, occurrences: from.length, until: from.at(-1).period.start, seriesId: nextId() } : null;
+            const made = from.map(row => ({ ...structuredClone(row), id: nextId(), userId: body.userId, published: false, recurring: recurring && { ...recurring } }));
+            rows.push(...made);
+            return made;
+        };
+    }
     // live-series-update.json: Clockify builds the series again from its first assignment, whichever one the path names (rows 17 to 36). The
     // first one keeps its ID and its days, also when the body has a start and an end (rows 11, 14 and 32), and the others are new.
     if (verb === "changeRecurringPeriod") {
-        const { start, end, ...rule } = body, recurring = recurrence(rule);
+        // A series of 0 weeks has its first one (live-plan-lists.json row 152).
+        const { start, end, ...rule } = body, recurring = recurrence({ ...rule, ...(rule.repeat === true && rule.weeks === 0 && { weeks: 1 }) });
         if (recurring === undefined) return undefined;
         const undated = Object.entries({ start, end }).find(([, value]) => value !== undefined && !instant(value));
         if (undated) return outside("The " + undated[0] + " of this request is recorded only as an instant.", "body." + undated[0]);

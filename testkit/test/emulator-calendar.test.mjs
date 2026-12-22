@@ -98,13 +98,12 @@ test("a holiday rename longer than 50 characters is refused as measured and chan
     assert.deepEqual(await send(200, "PUT", path, { ...holiday, name }), { ...saved, name });
 });
 
-test("a group that does not exist and a yearly holiday of another year never become observed writes", async () => {
+test("a group with a malformed ID never becomes an observed write", async () => {
     const { local, send, policy, holiday } = await setup();
     const initial = structuredClone(local.state.policies);
     for (const [path, body] of [[policies, policy], [holidays, holiday]]) {
         await send(501, "POST", path, { ...body, userGroups: { ...policy.userGroups, ids: ["none"] } });
     }
-    await send(501, "POST", holidays, { ...holiday, occursAnnually: true });
     assert.deepEqual(local.state.holidays, []);
     assert.deepEqual(local.state.policies, initial);
 });

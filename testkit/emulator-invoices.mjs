@@ -1,5 +1,5 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
-import { absent, cents, dated, decimal, denied, first, firstPage, heldByInvoice, invalidChoice, invoicing, moment, pageRefusal, refusal, required, stamp, whole } from "./emulator-money.mjs";
+import { absent, cents, dated, decimal, denied, first, heldByInvoice, invalidChoice, moment, pageRefusal, refusal, required, stamp, takeEntry, whole } from "./emulator-money.mjs";
 import { find, outside, unaccepted } from "./emulator-values.mjs";
 import { zonedWallClock } from "./entry-shapes.mjs";
 import { entriesInListWindow, reportRounder } from "./report-rows.mjs";
@@ -225,18 +225,22 @@ function recount(row, added = []) {
     row.items = row.items.map(line => ({ ...line, amount: line.amount ?? lineAmount(line) })).sort((a, b) => a.order - b.order);
     Object.assign(row, totals(row, row.items.map(line => line.amount)));
     const imported = (lines, ids) => lines.some(line => line[ids]?.length > 0);
-    row.containsImportedTimes = imported(row.items, "timeEntryIds");
-    // The delete of an imported expense turns this off, and its line stays. Only another import turns it on again.
-    row.containsImportedExpenses = imported(added, "expenseIds") || (row.containsImportedExpenses !== false && imported(row.items, "expenseIds"));
+    // A line keeps the IDs of records that are gone or not on the invoice any more. Only another import turns the flag on again.
+    for (const [flag, ids] of [["containsImportedTimes", "timeEntryIds"], ["containsImportedExpenses", "expenseIds"]]) {
+        row[flag] = imported(added, ids) || (row[flag] !== false && imported(row.items, ids));
+    }
 }
 
-/** Adds lines. A deleted line leaves a gap in the order, and the next write closes it. */
+/** Adds lines and numbers all lines anew. */
 function append(row, lines) {
     row.items = [...row.items ?? [], ...lines].map((item, index) => ({ ...item, order: index + 1 }));
     recount(row, lines);
 }
 const item = (description, quantity, unitPrice, itemType, applyTaxes, rest = {}) => ({ order: 0, description, quantity, unitPrice, amount: cents(quantity * unitPrice / 100),
     itemType, importType: "NOT_IMPORTED", timeEntryIds: [], expenseIds: [], applyTaxes, ...rest });
+
+/** A line that does not hold its records any more. */
+const loose = line => ({ ...line, importType: "NOT_IMPORTED", timeEntryIds: [], expenseIds: [] });
 
 /** A payment decides the status anew. Without payments the invoice has the status from before the first one. */
 function settle(row, before, payments) {
@@ -286,6 +290,7 @@ function updateRefusal(body) {
 }
 
 function itemRefusal(body) {
+    // Of a line without any field Clockify names the description or the type (write-errors-invoices.json row 10, live-invoice-parts.json row 102).
     return first(
         () => absent(body.description) ? refusal("Description is required.") : undefined,
         required(body.itemType, "Item type is required and cannot be empty."),
@@ -448,6 +453,9 @@ export function invoiceRefusal(action, params, { query = {}, body = {} }, ctx) {
             return absent(body.companyId) || body.companyId === settingsOf(ctx).defaults.companyId ? undefined : refusal("Company doesn't belong to Workspace");
         case "invoices.updateStatus":
             // Only an invoice with nothing to pay becomes paid without a payment.
+            if (body.invoiceStatus.toUpperCase() === "VOID" && row.items?.some(line => line.expenseIds?.length)) {
+                return outside("No recording shows an imported expense after its invoice became void.", stored);
+            }
             return ["PAID", "PARTIALLY_PAID"].includes(body.invoiceStatus.toUpperCase()) && !(body.invoiceStatus.toUpperCase() === "PAID" && !row.amount) ?
                 refusal("Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.") : undefined;
         case "invoiceItems.create":
@@ -487,7 +495,7 @@ function list({ query, page }, ctx) {
     const { state, now } = ctx, wanted = named(query.statuses), column = query["sort-column"]?.toUpperCase();
     const rows = sorted(state.invoices.filter(row => !wanted.length || wanted.includes(shownStatus(row, now()))), state, column,
         column === "BALANCE" ? "ASCENDING" : query["sort-order"]?.toUpperCase(), (a, b) => (a.amount ?? 0) - (b.amount ?? 0));
-    return listed(rows, page(rows, false, firstPage(query)), ctx, false);
+    return listed(rows, page(rows), ctx, false);
 }
 
 const bounds = { exactAmount: (row, value) => row.amount === value, greaterThanAmount: (row, value) => row.amount > value, lessThanAmount: (row, value) => row.amount < value,
@@ -512,7 +520,7 @@ function filter({ body, page }, ctx) {
             Object.entries(bounds).every(([key, holds]) => absent(body[key]) || holds(row, body[key]));
     });
     const ordered = sorted(rows, state, sortColumn ?? undefined, sortOrder ?? undefined);
-    return listed(ordered, page(ordered, false, firstPage(body)), ctx, true);
+    return listed(ordered, page(ordered, false, body), ctx, true);
 }
 
 /** One line for each group of records with the same text and price, in the order of the text and then of the price. */
@@ -535,7 +543,7 @@ function importable(body, current, { state, userId }) {
     if (!Array.isArray(ids) || !clientStates.includes(status)) return unclear("projectFilter", "a list of IDs with a status");
     const free = row => {
         const project = find(state.projects, row.projectId);
-        return row.billable === true && !invoicing(row, state)?.invoiceId && project?.clientId === current.clientId &&
+        return row.billable === true && !heldByInvoice(state, row.id) && project?.clientId === current.clientId &&
             // An empty list of IDs filters nothing.
             (!ids.length || ids.includes(project.id) === (mode === "CONTAINS")) && (status === "ALL" || (project.archived === true) === (status === "ARCHIVED"));
     };
@@ -544,9 +552,7 @@ function importable(body, current, { state, userId }) {
     const expenses = entriesInListWindow(body.importExpenses ? state.expenses.filter(free).map(row => ({ row, timeInterval: { start: row.date } })) : [], window, zone);
     const refused = entries.refused ?? expenses.refused;
     if (refused) return outside(...refused);
-    if (entries.rows.some(row => row.invoiced || heldByInvoice(state, row.id))) {
-        return outside("No recording imports time that is marked as invoiced, or that was taken off an invoice by `invoiced: false`.", "seed.entries");
-    }
+    if (entries.rows.some(row => row.invoiced)) return outside("No recording imports time that is marked as invoiced.", "seed.entries");
     if (entries.rows.some(row => !Number.isFinite(row.hourlyRate?.amount))) {
         return outside("The import needs the hourly rate of each time entry, and the twin does not know one of them.", "seed.entries");
     }
@@ -673,7 +679,7 @@ export function invoice({ table, verb, params, query, body, page }, ctx) {
     if (table === "invoicePayments" && verb === "list") {
         const payments = paymentsOf(current).map((payment, order) => ({ payment, order }))
             .sort((a, b) => moment(b.payment.date) - moment(a.payment.date) || b.order - a.order);
-        return page(payments.map(({ payment }) => payment), false, firstPage(query));
+        return page(payments.map(({ payment }) => payment));
     }
     if (table === "invoices" && verb === "get") return view(current, ctx);
     // The export is the invoice as a PDF document. Its bytes are not recorded; this stands in for them.
@@ -692,7 +698,7 @@ export function invoice({ table, verb, params, query, body, page }, ctx) {
             const { [ledger]: _payments, ...copy } = structuredClone(current);
             // A copy is unsent and unpaid, and its imported lines no longer hold their entries.
             Object.assign(copy, { id: nextId(), number, userId, status: "UNSENT", paid: null });
-            append(copy, (copy.items ?? []).splice(0).map(line => ({ ...line, importType: "NOT_IMPORTED", timeEntryIds: [], expenseIds: [] })));
+            append(copy, (copy.items ?? []).splice(0).map(loose));
             rows.push(copy);
             return view(copy, ctx);
         });
@@ -713,6 +719,8 @@ export function invoice({ table, verb, params, query, body, page }, ctx) {
         delete current[ledger];
         current.status = wanted === "OVERDUE" ? "SENT" : wanted;
         current.paid = wanted === "PAID" ? 0 : null;
+        // A void invoice keeps its lines and lets go of its time (live-invoice-parts.json row 122).
+        if (wanted === "VOID") Object.assign(current, { items: (current.items ?? []).map(loose), containsImportedTimes: false });
     });
     if (table === "invoices") return change(() => {
         // An update replaces the whole header: a field that the body leaves out goes back to its default, except the tax type.
@@ -724,14 +732,19 @@ export function invoice({ table, verb, params, query, body, page }, ctx) {
             visibleZeroFields: [...new Set(body.visibleZeroFields)] });
         append(current, []);
     });
-    if (verb === "delete") return change(() => {
+    if (verb === "delete") return () => {
         current.items = (current.items ?? []).filter(line => line.order !== Number(params.order));
         recount(current);
-    });
+        // Only this answer shows the gap of the deleted line. Later ones count the lines from 1 again (live-invoice-parts.json rows 114 to 117).
+        const answer = view(current, ctx);
+        append(current, []);
+        return answer;
+    };
     if (verb === "create") return change(() => append(current, [item(body.description, whole(body.quantity), whole(body.unitPrice), body.itemType, body.applyTaxes)]));
     const lines = importedLines(body, current, ctx);
     return lines && (() => {
         append(current, lines);
+        lines.flatMap(line => line.timeEntryIds).forEach(entry => takeEntry(current, entry));
         // The answer to an import names no client.
         return { ...view(current, ctx), clientName: null };
     });

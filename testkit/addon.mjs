@@ -1,16 +1,22 @@
 import { createHash, generateKeyPairSync, randomBytes, randomUUID, sign } from "node:crypto";
+import { approvalPeriod } from "@apet97/clockify115-sdk/dates";
 import { WEBHOOK_PAYLOAD_EVIDENCE } from "@apet97/clockify115-sdk/webhook-codecs";
 import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
 import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
+import { keepSubmissions } from "./emulator-approval-records.mjs";
+import { approvalPerson, weekly } from "./emulator-approvals.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
-import { workspaceMember } from "./emulator-people-rules.mjs";
+import { levelAmount, rateLevels, workspaceMember } from "./emulator-people-rules.mjs";
+import { explained } from "./emulator-values.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
 import { amountOf, clientDocument, money, projectDocument, taskDocument } from "./emulator-changes.mjs";
 import { assertNever, isoDuration, personSettings, projectDuration, zonedInterval, zonedWallClock } from "./entry-shapes.mjs";
-import { wallClockInstant } from "./report-rows.mjs";
 
-const permissions = new Map(scopeMap.operations.map(({ operation, addonScope }) => [operation, addonScope]));
+const permissions = new Map(scopeMap.operations.map(({ operation, addonScope, service }) => [operation, { ...addonScope, service }]));
+/** The reads that were recorded with a user token and without the scope (addon-installation-token.json, `scopes`). */
+const scopedReads = ["projects.list", "clients.list", "tags.list", "users.list", "timeEntries.listInProgress", "customFields.listForWorkspace", "holidays.list",
+    "invoices.list", "expenses.list"];
 const regions = new Map([["eu", "euc1"], ["us", "use2"], ["uk", "euw2"], ["au", "apse2"]]);
 const globalApi = "https://api.clockify.me";
 const globalReports = "https://reports.api.clockify.me";
@@ -159,8 +165,12 @@ const denied = answer(403, 501, "Access Denied");
 const invalidToken = answer(401, 4017, "Token is not valid");
 const exchangePath = /^\/(api\/)?addon\/user\/([^/]+)\/token$/;
 
-function signer(context, seconds, ttlOf) {
-    const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: rsaBits });
+const newKeyPair = () => generateKeyPairSync("rsa", { modulusLength: rsaBits });
+/** Making an RSA pair is most of the cost of an emulator, so the emulators of a process share one, made for the first of them. */
+let sharedKeyPair;
+
+function signer(context, seconds, ttlOf, ownKeyPair) {
+    const { privateKey, publicKey } = ownKeyPair ? newKeyPair() : sharedKeyPair ??= newKeyPair();
     const credentials = new Map();
     /** `bearer` says who a request with this token acts as; the claims hold no exact role. */
     function jwt(kind, claims, bearer) {
@@ -199,9 +209,12 @@ function scopeRefusal(operation, scopes, addonId) {
     switch (rule.status) {
         case "unreachable": return "API is not accessible.";
         case "documented":
-        case "recorded":
-            if (!scopes.has(rule.scope)) return `Addon with id ${addonId} does not have permission ${rule.scope}.`;
-            return;
+        case "recorded": {
+            if (scopes.has(rule.scope)) return;
+            const sentence = `Addon with id ${addonId} does not have permission ${rule.scope}.`;
+            // The regular service sends the sentence in quotation marks, and the reports service without them (addon-scopes.json).
+            return rule.service === "reports" ? sentence : JSON.stringify(sentence);
+        }
         case "unverified": return;
         default: return assertNever(rule.status);
     }
@@ -370,17 +383,9 @@ function ratePayload(local, { userId }, project, key, change) {
     };
 }
 
-/**
- * The rate of an entry: its own, else the member's on the project, the project's, the member's in the workspace. Recorded
- * are the member's rate on the project before the one in the workspace, and that a project rate of 0 does not count. No
- * delivery shows where another project rate or the rate of a task stands: notifications() reports a task rate.
- */
-function entryRate(local, row, project, key) {
-    if (key === "hourlyRate" && !row.billable) return 0;
-    const member = rows => rows?.find(item => item.userId === row.userId);
-    return amountOf(row[key]) ?? ([member(project?.memberships), project, ...workspaceMember(row.userId, local)]
-        .map(level => amountOf(level?.[key])).find(Boolean) ?? 0);
-}
+/** The rate of an entry: its own, else the one that a new entry would take. No delivery shows where the rate of a task stands: notifications() reports it. */
+const entryRate = (local, row, project, key) => key === "hourlyRate" && !row.billable ? 0 :
+    amountOf(row[key]) ?? levelAmount(rateLevels(row.userId, project, local), key);
 
 /**
  * One value for each time-entry field of the workspace: the entry's, else the default of the field, else null. A split
@@ -390,10 +395,12 @@ function entryRate(local, row, project, key) {
 function fieldValues({ state, workspaceId }, event, row) {
     const fields = state.customFields.filter(({ entityType, status }) => entityType === "TIMEENTRY" &&
         (event === "TIME_ENTRY_RESTORED" ? status === "VISIBLE" : status !== "INACTIVE"));
+    // The delivery of a deletion shows the defaults, as it shows no rates (webhook-log/entries.json step 40).
+    const held = event === "TIME_ENTRY_DELETED" ? [] : row.customFieldValues ?? [];
     return fields.map(field => {
         const { id, name, type, status, workspaceDefaultValue = null } = field;
         return { customFieldId: id, timeEntryId: row.id,
-            value: row.customFieldValues?.find(item => item.customFieldId === id)?.value ?? workspaceDefaultValue, name,
+            value: held.find(item => item.customFieldId === id)?.value ?? workspaceDefaultValue, name,
             ...(event === "TIME_ENTRY_SPLIT" && { sourceType: "WORKSPACE", type, customFieldDto: {
                 id, workspaceId, name, description: field.description ?? null, type, placeholder: field.placeholder ?? null,
                 allowedValues: field.allowedValues ?? [], workspaceDefaultValue, onlyAdminCanEdit: field.onlyAdminCanEdit ?? false,
@@ -540,7 +547,11 @@ function raised(local, { action, params }, reply, body, before) {
                 return runs(was) && !runs(row) ? "TIMER_STOPPED" : "TIME_ENTRY_UPDATED";
             };
             const replaced = before.entries.filter(row => runs(row) && !byId(one, row.id)).map(row => byId(local.state.entries, row.id));
-            return [...replaced.filter(row => row && !runs(row)), ...one].map(row => [name(row), row]);
+            // An update delivers only the field values that it sends, and the defaults for the others, although the entry keeps them
+            // (webhook-log/entries.json steps 18, 19 and 21, live-entry-replacements.json rows 73 and 74).
+            const edits = action === "timeEntries.startTimer" ? body : action === "timeEntries.update" ? [{ ...body, id: params.timeEntryId }] : [];
+            const sent = row => edits.some(({ id }) => id === row.id) ? { ...row, customFieldValues: byId(edits, row.id).customFields ?? [] } : row;
+            return [...replaced.filter(row => row && !runs(row)), ...one].map(row => [name(row), sent(row)]);
         }
         // A reply to a delete can leave out fields; the delivery has the entry as it was.
         case "timeEntries.deleteMany": return one.map(row => [event, byId(before.entries, row.id)]);
@@ -697,7 +708,7 @@ export function emulateAddon(options) {
     const epoch = local.now();
     const seconds = () => Math.floor((Date.now() + local.now() - epoch) / 1000);
     const ttlOf = kind => tokenTtlSeconds ?? (kind === "installation" ? installationTtlSeconds : viewerTtlSeconds);
-    const tokens = signer(() => ({ ...ids, iss: issuer, sub: key, type: "addon" }), seconds, ttlOf);
+    const tokens = signer(() => ({ ...ids, iss: issuer, sub: key, type: "addon" }), seconds, ttlOf, options.ownKeyPair);
     // The installation token names the add-on's own user, not the person who installed it (measured).
     const addonUserId = randomBytes(idBytes).toString("hex");
     // A request with it acts as the workspace owner all the same (measured, addon-user-tokens.json). The owner had also
@@ -712,25 +723,41 @@ export function emulateAddon(options) {
         return { authToken: installationToken(), paths, hooks };
     }
     let installation = issueInstallation();
+    // A new host is an add-on that was installed before.
     let status = "ACTIVE";
+
+    /**
+     * The answer to a token while the add-on is not active. Clockify activates the installation token when the add-on has answered
+     * INSTALLED, and ends it before it sends STATUS_CHANGED to INACTIVE or DELETED (addon-installation-token.json, `lifecycle`).
+     */
+    function closed(kind) {
+        const why = installation.handling ? "while the add-on handles INSTALLED" : installation.failed ? "after the add-on answered INSTALLED with an error" :
+            status === "INACTIVE" ? "while the add-on is inactive" : status === "DELETED" ? "after the add-on was removed" : undefined;
+        if (!why) return undefined;
+        return kind === "installation" && !installation.failed ? invalidToken : { parameter: "header.X-Addon-Token",
+            reason: `No recording shows the answer to ${kind === "installation" ? "the installation token" : "a user token"} ${why}.` };
+    }
 
     function refusal(token, action, { query }) {
         if (token === null) return;
         const credential = tokens.read(token);
         if (!credential) return invalidToken;
-        const { kind, bearer } = credential;
+        const { kind, bearer } = credential, inactive = closed(kind);
+        if (inactive) return inactive;
         if (bearer.addonUser && action !== "users.getCurrentUser") {
             return { reason: "Only the current user was read with a user token of the add-on's own user." };
         }
         const message = scopeRefusal(action, scopes, ids.addonId);
-        if (message && kind === "viewer") {
-            if (permissions.get(action).status !== "unreachable") {
-                return { reason: "The manifest lacks the scope " + permissions.get(action).scope +
-                    ". Clockify refuses the installation token for that, and no recording shows its answer to a user token.",
-                parameter: "header.X-Addon-Token" };
+        if (message && kind === "viewer" && permissions.get(action).status !== "unreachable") {
+            // Recorded: the owner and a member get the answer of the installation token, but the member meets the refusal of the role first on invoices.
+            if (!["owner", "member"].includes(bearer.role) || !scopedReads.includes(action)) {
+                return { reason: "The manifest lacks the scope " + permissions.get(action).scope + ". No recording shows the answer of this operation to the user token of the role " +
+                    bearer.role + " for that.", parameter: "header.X-Addon-Token" };
             }
+            if (bearer.role === "member" && action === "invoices.list") return denied;
+        } else if (message && kind === "viewer") {
             if (action !== "webhooks.list" || !triedWebhooks(bearer.role)) {
-                return { reason: "Clockify closes this operation to add-ons. No recording shows its answer to the user token of a " +
+                return { reason: "Clockify closes this operation to add-ons. No recording shows its answer to the user token of the role " +
                     bearer.role + ".", parameter: "role" };
             }
             // Recorded: a person without the right is refused before the add-on.
@@ -759,8 +786,10 @@ export function emulateAddon(options) {
         }
         if (token === null && apiKey === null) return answer(401, 1000, "Multiple or none auth tokens present");
         if (token === null) return denied;
-        const caller = tokens.read(token)?.bearer;
+        const credential = tokens.read(token), caller = credential?.bearer;
         if (!caller) return invalidToken;
+        const inactive = closed(credential.kind);
+        if (inactive) return inactive;
         if (caller.addonUser || !(elevated(caller.role) || plain(caller.role))) {
             return { reason: "No recording shows this exchange with the user token of " + (caller.addonUser ? "the add-on's own user." : "a " + caller.role + ".") };
         }
@@ -801,16 +830,6 @@ export function emulateAddon(options) {
         }
     }
 
-    function nextStatus(current, type, payload) {
-        switch (type) {
-            case "SETTINGS_UPDATED": return current;
-            case "STATUS_CHANGED": return current === "DELETED" ? current : payload.status;
-            case "INSTALLED": return tokens.read(payload.authToken)?.kind === "installation" ? "ACTIVE" : current;
-            case "DELETED": return "DELETED";
-            default: return assertNever(type);
-        }
-    }
-
     async function sendLifecycle(type, data = {}) {
         if (type === "INSTALLED" && (status === "DELETED" || !tokens.read(installation.authToken))) {
             // Measured 2026-12-20: a reinstall after uninstall gets a new addonId (the only per-install ID in the
@@ -821,16 +840,31 @@ export function emulateAddon(options) {
         const target = installation;
         const payload = lifecycleMessage(type, data);
         const path = lifecycle.get(type) ?? "/lifecycle/" + type.toLowerCase().replaceAll("_", "-");
-        const signature = tokens.jwt("signature");
-        const result = await receiverApi.post(path, JSON.stringify({ ...ids, ...payload }), {
-            traceparent: traceparent(signature), "user-agent": lifecycleAgent, "x-addon-lifecycle-token": signature,
-        });
-        if (result.ok && target === installation) {
-            const next = nextStatus(status, type, payload);
-            if (next !== status) status = next;
-            if (type === "DELETED") tokens.revoke();
+        const signature = tokens.jwt("signature"), message = JSON.stringify({ ...ids, ...payload });
+        const send = () => receiverApi.post(path, message, { traceparent: traceparent(signature), "user-agent": lifecycleAgent, "x-addon-lifecycle-token": signature });
+        switch (type) {
+            case "SETTINGS_UPDATED": return send();
+            case "STATUS_CHANGED":
+                if (status !== "DELETED") status = payload.status;
+                return send();
+            case "DELETED":
+                status = "DELETED";
+                tokens.revoke();
+                return send();
+            case "INSTALLED": {
+                Object.assign(target, { handling: true, failed: false });
+                let result;
+                try {
+                    result = await send();
+                    return result;
+                } finally {
+                    Object.assign(target, { handling: false, failed: !result?.ok });
+                    // The add-on can be removed before it answers.
+                    if (result?.ok && target === installation && tokens.read(target.authToken)) status = "ACTIVE";
+                }
+            }
+            default: return assertNever(type);
         }
-        return result;
     }
 
     // The owner's component token on developer.clockify.me carried no timezone claim (measured 2026-12-20), so the
@@ -908,6 +942,7 @@ export function emulateAddon(options) {
         const member = id => known(state.users.find(user => user.id === id), "user");
         const caller = member(userId);
         const newId = () => randomBytes(idBytes).toString("hex");
+        keepSubmissions(state);
         const one = (value, allowed, what) => {
             if (!allowed.includes(value)) throw new TypeError(`Supply ${what}: ${allowed.join(" or ")}.`);
             return value;
@@ -915,16 +950,13 @@ export function emulateAddon(options) {
         let row;
         switch (change) {
             case "approvals.submit": {
-                const owner = member(input.userId ?? userId);
-                const { timeZone = "UTC", weekStart = "MONDAY" } = owner.settings ?? {};
-                if (weekStart !== "MONDAY") throw new TypeError("Approval requests are recorded only for a week that starts on a Monday.");
-                // The week of the owner's own time zone (reads-role-admin-nulls.json row 7: Sunday 22:00 UTC, two hours east of UTC).
-                const monday = new Date(zonedWallClock(new Date(input.start ?? local.now()).toISOString(), timeZone).slice(0, 10));
-                monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
-                const from = days => wallClockInstant(new Date(monday.getTime() + days * 86_400_000).toISOString(), timeZone);
+                const owner = member(input.userId ?? userId), [person, unknown] = explained(() => weekly(local.workspace) && approvalPerson(owner.id, state));
+                if (!person) throw new TypeError(unknown.reason);
+                // The person's own week that holds this moment (reads-role-admin-nulls.json row 7: Sunday 22:00 UTC, two hours east of UTC).
+                const { start, end } = approvalPeriod(zonedWallClock(new Date(input.start ?? local.now()).toISOString(), person.timeZone).slice(0, 10), person);
                 const seconds = time => new Date(time).toISOString().replace(".000Z", "Z");
-                row = { id: newId(), workspaceId, dateRange: { start: seconds(from(0)), end: seconds(from(7) - 1000) },
-                    owner: { userId: owner.id, userName: owner.name ?? "", timeZone, startOfWeek: weekStart },
+                row = { id: newId(), workspaceId, dateRange: { start: seconds(start), end: seconds(Date.parse(end) - 1000) },
+                    owner: { userId: owner.id, userName: owner.name ?? "", timeZone: person.timeZone, startOfWeek: person.weekStart },
                     status: { state: "PENDING", updatedBy: userId, updatedByUserName: caller.name ?? "", updatedAt: at, note: "", currentApprovalLevel: 1 } };
                 state.approvals.push(row);
                 break;
@@ -1013,6 +1045,7 @@ export function emulateAddon(options) {
             }
             default: return assertNever(change);
         }
+        keepSubmissions(state);
         const record = structuredClone(row);
         if (change === "workspaces.changeUserEmail") delete row.oldEmail;
         await commit({ action: change, params: input }, record, input);

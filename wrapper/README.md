@@ -292,9 +292,10 @@ for the response headers. After `fetch()` resolves, the caller's abort signal
 still cancels the body read (`response.text()`, `response.json()`, the stream).
 
 By default, only `GET`, `HEAD` and `OPTIONS` retry, for status `408`, `429`,
-`500`, `502`, `503` or `504`. The transport never sends a write again after an
-answer, a 429 included (AM-4). Only `runWrite` resends a write, and only after
-Clockify's own rate-limit refusal. See [Retries](#retries).
+`500`, `502`, `503` or `504`. The transport never sends a raw write again,
+whatever the answer or the retry options (AM-4). To send one again after
+Clockify's own rate-limit refusal, and after no other answer, wrap the call in
+`runWrite`. See [Retries](#retries).
 
 - The SDK validates retry and timeout controls before dispatch.
 - A retryable body must be cloneable. The SDK builds one final `Request` template,
@@ -390,8 +391,9 @@ on the time-entry, project, client and tag lists.
 Every walk has a 5,000-request safety limit (`MAX_WALK_PAGES`).
 If another page is needed, the walk throws `IncompletePagesError`. A `maxPages` of 5,000 or less
 permits truncation and calls `onTruncated` when more pages remain.
-A page with `Last-Page: false` and fewer rows than `pageSize` does not stop the walk, and `iterAll` does not
-report it. No recording shows such a page. With `iterPages`, `hasNextPage && items.length < pageSize` finds it.
+A page with `Last-Page: false` and fewer rows than `pageSize` does not stop the walk, but rows may be missing.
+The walk calls `onPartialPage` for it, and `paginatedList(...).collect()` sets `partial: true`. Throw in
+`onPartialPage` before you delete the records that a list does not show. No recording shows such a page.
 
 `iterPages` checks reported positions and remembers at most 5,000 page fingerprints.
 Inspect `reason.kind` for `skipped-page`, `repeated-page` or `page-limit`. A repeat
@@ -762,19 +764,24 @@ By default the SDK retries GET, HEAD and OPTIONS up to **2 times** on 408, 429,
 500, 502, 503 or 504. It uses `Retry-After` or `X-RateLimit-Reset` when present.
 Otherwise the delay starts at 1 s and doubles up to 60 s with ±20% jitter.
 
-The transports never send a write again after an answer, a 429 included (AM-4).
-A timeout, a lost connection, a 5xx or a 429 ends the write there. Adding a status
-to `retryableStatusCodes` does not change that. `runWrite` is the one exception:
-it resends a write that Clockify refused for its own rate limit (see
-[After a write is answered 429](#after-a-write-is-answered-429)). `retryMutationMethods`, and `PUT` or `DELETE` in
-`retryPolicy.retryableMethods`, allow a repeat only for an operation whose
-behaviour-model evidence shows that a repeat is harmless for the caller's token
-type: an observed `safe` repeatSafe claim, measured by sending the write twice in
-the developer workspace. Operations measured `unsafe` (a time entry, expense or
-invoice create, `invoiceItems.delete`, `balanceAssignment.updateBalanceAssignment`)
-are never repeated. If a repeated attempt fails, `classifyWriteOutcome` reads
-the call as `possibly-committed`. A raw
-`client.fetch` write is never repeated by the transport.
+By default the transports never send a write again (AM-4). A timeout, a lost
+connection, a 5xx or a 429 ends the write there. Adding a status to
+`retryableStatusCodes` does not change that. A write is sent again in two cases:
+
+- Clockify refused it for its own rate limit, and the caller is `runWrite`,
+  `resendRefusedWrite` or a helper that uses them (see
+  [After a write is answered 429](#after-a-write-is-answered-429)).
+- You opted in with `retryMutationMethods`, or with `PUT` or `DELETE` in
+  `retryPolicy.retryableMethods`, and the behaviour model has evidence that a
+  repeat is harmless for the caller's token type: an observed `safe` repeatSafe
+  claim, measured by sending the write twice in the developer workspace. Such a
+  write is retried like a read, also after a 429 or a 5xx.
+
+Operations measured `unsafe` (a time entry, expense or invoice create,
+`invoiceItems.delete`, `balanceAssignment.updateBalanceAssignment`) are never
+repeated by the transports. If a repeated attempt fails, `classifyWriteOutcome`
+reads the call as `possibly-committed`. A raw `client.fetch` write is never
+repeated by the transport.
 
 A connection that drops while the SDK reads a 2xx body is also a transport
 failure. A `GET`, `HEAD` or `OPTIONS` is then sent again, as after a failure

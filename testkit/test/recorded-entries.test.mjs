@@ -1,0 +1,133 @@
+// The twin against sessions with time entries that scripts/live/whole-reply-probe.mjs recorded with one API key for each role.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { differences, recordedSession, same } from "./recorded-session.mjs";
+
+test("a request about several entries, or about a deleted one, is refused as Clockify refuses it, for each role", async () => {
+    // The two cases that are left out: who manages whom, and the refusal of the web server, for which 500 IDs make the address too long.
+    assert.deepEqual(await differences("live-timers", (row) => !/^managers\.|^delete-many\.500-ids$/.test(row.case)), []);
+    assert.deepEqual(await differences("live-entry-replacements"), []);
+});
+
+test("an ID that is no 24 hexadecimal digits is refused by its length or its first wrong letter, and a capital letter is none", async () => {
+    const malformed = /\.(?:letters-y|words|capital-letter|23-digits|25-digits|letter-at-the-end|a-number)$/;
+    assert.deepEqual(await differences("live-small-refusals", (row) => malformed.test(row.case)), []);
+});
+
+test("a lock date refuses every write below administrator that touches an entry before it, and nothing after it", async () => {
+    // A bulk update answers in either order (live-timers.json rows 128 and 135).
+    const locks = (body) => JSON.stringify([body].flat().filter((item) => item?.timeInterval).map(({ id, isLocked }) => [id, isLocked]).sort());
+    const reads = (row) => row.method === "GET" || row.case === "batch";
+    const right = (row, reply) => same(row, reply) && (row.status >= 300 || reads(row) || locks(reply.body) === locks(row.response));
+    // The expenses and the reports have their own tests.
+    assert.deepEqual(await differences("live-settings-lock", (row) => !/^(managers|expense|category|report|request)/.test(row.case), right), []);
+});
+
+test("a lock date locks each expense before it, and refuses every write below administrator that touches one", async () => {
+    const shown = (body) => JSON.stringify([body?.expenses?.expenses ?? body].flat().filter((item) => item?.date).map(({ date, locked }) => [date, locked]));
+    const right = (row, reply) => same(row, reply) && (row.status >= 300 || shown(reply.body) === shown(row.response));
+    assert.deepEqual(await differences("live-settings-lock", (row) => row.case.startsWith("expense."), right), []);
+});
+
+test("a person's entries start at page 1 for page 0, page -1 and no page, and an unknown person is refused for each role", async () => {
+    const names = (rows) => rows.map((entry) => entry.description.split("-").at(-1));
+    const right = (row, reply) => same(row, reply) && (row.status !== 200 || assert.deepEqual(names(reply.body), names(row.response), row.case) === undefined);
+    assert.deepEqual(await differences("live-project-details", (row) => /^entr(?:y|ies|ies-of-nobody)\./.test(row.case), right), []);
+});
+
+test("administrators change and delete an entry that Clockify made for a day off or a holiday, and a member edits its own only in bulk", async () => {
+    const { rows, twin, send } = recordedSession("live-time-off-entries");
+    try {
+        for (const row of rows.slice(0, 3)) await send(row);
+        const local = Object.fromEntries([["projectId", twin.state.projects, 0], ["taskId", twin.state.tasks, 2]]
+            .map(([key, table, row]) => [key, table.find(({ name }) => name === rows[row].response.name).id]));
+        // Each entry as the plain list shows it to the owner, and the first and the last request about it.
+        const { hourlyRate, costRate } = rows[88].response[0];
+        for (const [made, first, last] of [[7, 23, 40], [46, 46, 70], [75, 78, 83], [88, 89, 92]]) {
+            twin.state.entries.push({ ...structuredClone(rows[made].response[0]), ...local, hourlyRate, costRate });
+            for (let index = first; index <= last; index++) {
+                // The hydrated list shows more of its person than the twin keeps. The reports have their own tests.
+                if (/hydrated|report/.test(rows[index].case)) continue;
+                const { status, body } = await send(rows[index]);
+                assert.deepEqual([status, body], [rows[index].status, rows[index].response], `row ${index} ${rows[index].role} ${rows[index].case}`);
+            }
+        }
+    } finally {
+        await twin.close();
+    }
+});
+
+test("an update keeps the custom field values that it does not send, in its reply and in the next read, for the owner and a member", async () => {
+    const values = (entry) => entry.customFieldValues?.map(({ customFieldId, value }) => [customFieldId, value]);
+    const right = (row, reply) => same(row, reply) && JSON.stringify(values(reply.body)) === JSON.stringify(values(row.response));
+    assert.deepEqual(await differences("live-entry-replacements", (row) => /^update\.without-(?:customFields|four)/.test(row.case), right), []);
+});
+
+test("the reply to a bulk delete has every field of the entries, in either order", async () => {
+    // Clockify gives both orders for the same request: rows 137 and 151 have the same two people and the same times.
+    const byStart = (rows) => rows.toSorted((a, b) => a.timeInterval.start < b.timeInterval.start ? -1 : 1);
+    const whole = (row, reply) => same(row, reply) && (row.status !== 200 || assert.deepEqual(byStart(reply.body), byStart(row.response), row.role + " " + row.case) === undefined);
+    assert.deepEqual(await differences("live-timers", (row) => /^several\..*\.delete$/.test(row.case), whole), []);
+});
+
+test("below administrator a list with the entries of two people is refused in either order, and an empty bulk edit is answered for everyone", async () => {
+    // Rows 35 to 37 and 62 to 64 have malformed IDs in the path.
+    const right = (row, reply) => same(row, reply) && (row.status !== 200 || reply.body?.description === row.response.description);
+    assert.deepEqual(await differences("live-mixed-entries", (row) => !/^no-id\./.test(row.case), right), []);
+});
+
+test("an entry for a day off or a holiday is copied, read, marked, deleted in a list and made by a request as recorded, for each role", async () => {
+    const { rows, twin, send } = recordedSession("live-day-off-writes");
+    try {
+        await send(rows[10]);
+        // The entries as the plain list shows them to the owner, and the requests about them. Clockify itself made them from rows 12, 27 and 55.
+        for (const [listed, first, last] of [[13, 14, 26], [28, 29, 54], [56, 57, 69]]) {
+            twin.state.entries.push(...structuredClone(rows[listed].response));
+            for (let index = first; index <= last; index++) {
+                const reply = await send(rows[index]), { status, response } = rows[index], name = `row ${index} ${rows[index].role} ${rows[index].case}`;
+                if (status >= 400) assert.ok(same(rows[index], reply), name + " " + JSON.stringify(reply));
+                else assert.deepEqual([reply.status, reply.body], [status, response], name);
+            }
+        }
+        // A copy by a team manager and an entry of these types from one are not recorded.
+        const [, own] = rows[28].response, manager = twin.asUser(own.userId, { settings: twin.settings }), base = `/workspaces/${twin.workspaceId}`;
+        const { id: _id, ...entry } = structuredClone(own);
+        twin.state.entries.push({ ...entry, id: "f".repeat(24) });
+        for (const [path, body, parameter] of [[`/user/${own.userId}/time-entries/${"f".repeat(24)}/duplicate`, undefined, "seed.entries"],
+            ["/time-entries", { start: "2018-12-19T00:00:00Z", end: "2018-12-19T00:30:00Z", projectId: twin.state.projects[0].id, type: "TIME_OFF" }, "body.type"]]) {
+            const reply = await manager.fetch(base + path, { method: "POST", ...(body && { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }) });
+            assert.deepEqual([reply.status, (await reply.json()).parameter], [501, parameter], path);
+        }
+    } finally {
+        await twin.close();
+    }
+});
+
+test("when only admins see all time entries, a member's request for the list of another person is refused before its query is read", async () => {
+    // Rows 149 to 181: only a page that is no number is refused before the role. One entry on a public project stays visible (rows 25 to 35).
+    const entries = (row) => !row.settings && /\/time-entries(?:\/|$)/.test(row.request.path);
+    assert.deepEqual(await differences("live-settings-entries", entries), []);
+});
+
+test("an entry that starts before the lock date is shown as locked, to every role", async () => {
+    // The reads and lists of live-settings-lock.json before the first write under the lock.
+    const reads = (row) => /^(?:read|list|batch)\b/.test(row.case) && !/after-moves/.test(row.case);
+    const locks = (reply) => [reply].flat().map(({ id, isLocked }) => [id, isLocked]).toSorted();
+    const right = (row, reply) => same(row, reply) && JSON.stringify(locks(reply.body)) === JSON.stringify(locks(row.response));
+    assert.deepEqual(await differences("live-settings-lock", reads, right), []);
+});
+
+test("where only administrators change the billable flag, a member's entry has the flag of its project, and a manager sets it", async () => {
+    // Creates, updates and reads of time entries in live-settings-billable.json. The expenses of the recording are not judged here.
+    const entries = (row) => !row.settings && /\/time-entries(?:\/|$)/.test(row.request.path);
+    const flags = (reply) => [reply].flat().map(({ billable }) => billable);
+    const right = (row, reply) => same(row, reply) && (row.status >= 400 || JSON.stringify(flags(reply.body)) === JSON.stringify(flags(row.response)));
+    assert.deepEqual(await differences("live-settings-billable", entries, right), []);
+});
+
+test("an entry on a private project needs a member of it, by itself or through a group, and the form of the request decides the refusal", async () => {
+    for (const session of ["live-project-details", "live-outside-projects"]) {
+        assert.deepEqual(await differences(session, (row) => /(?:^|\.)entry(?:\.|$)/.test(row.case)), [], session);
+    }
+});

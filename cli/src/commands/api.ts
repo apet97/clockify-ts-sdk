@@ -101,6 +101,7 @@ export const registerApiCommand: Registrar = (program, services) => {
                 const gap = {
                     complete: undefined,
                     repeated: "The endpoint ignores pagination (repeated page); returning the preceding pages.",
+                    partial: "A page before the last one held fewer rows than asked for; rows may be missing. Run the command again.",
                     truncated: `--all stopped at the --max-pages limit (${options.maxPages}); the results are incomplete. Re-run with a larger --max-pages.`,
                 }[stop];
                 printScan(() => { printData(items, output); }, gap, options.requireComplete, output);
@@ -266,12 +267,13 @@ async function fetchAllPages(
     headers: Record<string, string>,
     pageSize: number,
     maxPages: number,
-): Promise<{ items: unknown[]; stop: "complete" | "repeated" | "truncated" }> {
+): Promise<{ items: unknown[]; stop: "complete" | "repeated" | "truncated" | "partial" }> {
     const items: unknown[] = [];
     const { first, sizeName } = await pagingOf(path);
     const callerQuery = query.filter(([key]) => key !== "page" && key !== sizeName);
     let state: ApiPageWalkState = { kind: "walking", page: first };
     let previousPage: string | undefined;
+    let short = false;
     while (state.kind === "walking") {
         const page: number = state.page;
         const paged = queryParams([
@@ -300,10 +302,12 @@ async function fetchAllPages(
         }
         previousPage = fingerprint;
         items.push(...data);
+        const full = Math.min(pageSize, LARGEST_PAGE);
+        short ||= lastPage === false && data.length < full;
         if (
             data.length === 0 ||
             lastPage === true ||
-            (lastPage === undefined && data.length < Math.min(pageSize, LARGEST_PAGE))
+            (lastPage === undefined && data.length < full)
         ) {
             state = { kind: "complete" };
         } else if (page - first + 1 >= maxPages) {
@@ -312,7 +316,7 @@ async function fetchAllPages(
             state = { kind: "walking", page: page + 1 };
         }
     }
-    return { items, stop: state.kind };
+    return { items, stop: state.kind === "complete" && short ? "partial" : state.kind };
 }
 
 function parseLastPageHeader(value: string | null): boolean | undefined {

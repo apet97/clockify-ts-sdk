@@ -62,7 +62,7 @@ export function addressOf(method, path, query) {
     return url;
 }
 
-const known = /^(?:|zz-.*|\d+-(?:name|zz-.*|Person \d\d)|[A-Z][A-Z0-9_]*|[0-9a-f]{24}|\d{4}-\d\d-\d\d(?:T[\d:.]+(?:Z|[+-]\d\d:\d\d)?)?|-?PT?[\d.]+[\dHMSD.]*|#[0-9A-Fa-f]{3,6}|true|false|Person \d\d|person-\d\d@example\.invalid|https:\/\/example\.invalid\/.*)$/s;
+const known = /^(?:|zz-.*|\d+-(?:name|zz-.*|Person \d\d)|[A-Z][A-Z0-9_]*|[0-9a-f]{24}|\d{4}-\d\d-\d\d(?:T[\d:.]+(?:Z|[+-]\d\d:\d\d)?)?|-?PT?[\d.]+[\dHMSD.]*|#[0-9A-Fa-f]{3,6}|true|false|\d\d\/\d\d\/\d{4} - \d\d\/\d\d\/\d{4}|Person \d\d|person-\d\d@example\.invalid|https:\/\/example\.invalid\/.*)$/s;
 // Text of Clockify itself, and settings that change how the twin answers.
 const keptKeys = new Set(["message", "formatterRoleName", "timeZone", "userTimeZone", "changedAtTimeZone", "lockTimeZone", "timeFormat", "dateFormat", "lang", "currency", "code", "round", "minutes", "group", "subgroup", "myStartOfDay", "approvalDate", "approvalTime", "approvalSubmissionDate", "approvalSubmissionTime"]);
 
@@ -160,7 +160,10 @@ export function sender(keys, { spacing = spacingMs, clock = Date.now, ownChange 
     return async function send(role, method, path, { query, body, holdsLock = false, token } = {}) {
         const url = addressOf(method, path, query), route = routeOf(method, path);
         checkChange(route, path, body);
-        while (method !== "GET" && !holdsLock && !ownChange && existsSync(LOCK)) await wait(1_000);
+        for (let said = false; method !== "GET" && !holdsLock && !ownChange && existsSync(LOCK); said = true) {
+            if (!said) console.error("waiting: somebody changes a setting (" + LOCK + ")");
+            await wait(1_000);
+        }
         for (;;) {
             const start = Math.max(next, clock());
             next = start + spacing;
@@ -184,7 +187,8 @@ export function sender(keys, { spacing = spacingMs, clock = Date.now, ownChange 
 /** The records that carry the prefix, as removals. It asks the lists of every kind. */
 async function leftovers(send) {
     const get = async (tail, query, body, role = "owner") => {
-        const { status, data } = await send(role, body ? "POST" : "GET", "/workspaces/" + ws + tail, { query, body });
+        // A search changes nothing, so it does not wait for the settings lock.
+        const { status, data } = await send(role, body ? "POST" : "GET", "/workspaces/" + ws + tail, { query, body, holdsLock: true });
         if (!ok(status)) throw new Error("the list " + tail + " answered " + status);
         return data;
     };
@@ -304,7 +308,7 @@ function session({ send, users, zones, stamp, journal, roster, existing = false,
             redact(ws);
             const text = (value) => typeof value === "string" ? value.replaceAll(workspaceName, "zz-workspace") : Array.isArray(value) ? value.map(text) :
                 value && typeof value === "object" ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, text(item)])) : value;
-            const [all, unrouted] = [rows, others].map((list) => list.map((row) => redact({ ...row, response: lowerNames.drop(clean(mask(text(lowerNames.hold(row.response))), sent)) })));
+            const [all, unrouted] = [rows, others].map((list) => list.map((row) => redact({ ...row, request: mask(row.request), response: lowerNames.drop(clean(mask(text(lowerNames.hold(row.response))), sent)) })));
             return { redact, recordedAt: new Date(started).toISOString(), rows: all, unrouted };
         },
         made,

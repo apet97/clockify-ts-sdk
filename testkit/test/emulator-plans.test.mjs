@@ -27,7 +27,8 @@ function replay(e, { method, path, request }) {
     return { response: e.fetch(url.pathname + url.search, { method, body: form || body }), projectId: project.id };
 }
 
-for (const row of recorded.rows) {
+// The search of the audit log has its own test below: its recording does not show what Clockify refused.
+for (const row of recorded.rows.filter((row) => row.case !== "auditLogReport.search")) {
     const name = row.case + (row.when ? " " + JSON.stringify(row.when) : "");
     test(`${recorded.context.plan} ${row.outcome === "answered" ? "does not refuse" : "answers the recorded " + row.status + " to"} ${name}`, async () => {
         const e = createClockifyEmulator({ plan: recorded.context.plan, rateLimit: false });
@@ -173,8 +174,8 @@ test("a two-month detailed report meets the plan gate on FREE and not on a paid 
         amountShown: "HIDE_AMOUNT", detailedFilter: { page: 1, pageSize: 50 } };
     const free = createClockifyEmulator({ plan: "FREE", rateLimit: false });
     const response = await send(free, "/reports/detailed", "POST", report);
-    assert.equal(response.status, 501);
-    assert.match((await response.json()).message, /no extended-report-range feature \(it needs BASIC\)/);
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), recorded.rows.find((row) => row.case === "reports.detailed" && row.when?.over31Days).response);
     const month = { ...report, dateRangeStart: "2026-11-01T00:00:00Z" };
     assert.equal((await send(free, "/reports/detailed", "POST", { ...month, dateRangeEnd: "2026-11-30T23:59:59.999Z" })).status, 200);
     assert.equal((await send(createClockifyEmulator({ plan: "BASIC", rateLimit: false }), "/reports/detailed", "POST", report)).status, 200);
@@ -217,6 +218,12 @@ test("a search of the audit log on TRIAL is refused for each role as recorded, a
         assert.equal(status, 501);
         assert.match(text, /no recording shows how Clockify refuses this operation/);
     }
+    // On FREE, a search with an empty `authors` got 400, and the report holds no text. That may be about the body.
+    const row = recorded.rows.find((each) => each.case === "auditLogReport.search");
+    assert.deepEqual([row.status, row.response, row.outcome, row.request.body.authors], [400, {}, "other", {}]);
+    const response = await replay(createClockifyEmulator({ plan: "FREE", rateLimit: false }), row).response;
+    assert.equal(response.status, 501);
+    assert.match(await response.text(), /no recording shows how Clockify refuses this operation/);
 });
 
 test("the workspace carries the plan's Feature flags and a plan switch changes them", () => {

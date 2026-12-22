@@ -284,6 +284,8 @@ export interface UndeliveredWebhookEventsOptions {
     status?: UndeliveredStatus;
     pageSize?: number;
     maxPages?: number;
+    /** Called for a partial page, or a page with fewer events than `pageSize` that is not the last. Events may be missing. */
+    onPartialPage?: (info: { page: number; count: number }) => void;
     signal?: AbortSignal;
 }
 
@@ -309,12 +311,13 @@ export async function* undeliveredWebhookEvents(
     const webhook = await client.webhooks.get({ workspaceId, webhookId }, request);
     const seen = new Set<string>();
     for (let page = paging.deliveryStart; page < paging.deliveryStart + maxPages; page += 1) {
-        const { data: rows, lastPageHeader } = await readPage(
+        const { data: rows, lastPageHeader, partial } = await readPage(
             client.webhooks.getWebhookEventStatusesWithLatestLog(
                 { workspaceId, webhookId, page, size: pageSize, statuses: status },
                 request,
             ),
         );
+        if (partial || (lastPageHeader === false && rows.length < pageSize)) options.onPartialPage?.({ page, count: rows.length });
         for (const row of rows) {
             if (row.id !== undefined && seen.has(row.id)) continue;
             if (row.id !== undefined) seen.add(row.id);

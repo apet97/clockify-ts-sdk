@@ -32,7 +32,7 @@ export const errorsMatchSdkLocked = /* @__PURE__ */ deepFreeze({"id":"sdk.locked
 export const errorsMatchSdkEnableRates = /* @__PURE__ */ deepFreeze({"id":"sdk.enable-rates","input":"detail","statuses":[403],"pattern":"enable rates in your workspace settings","flags":"i","sample":"Enable rates in your workspace settings.","claim":"text.rates","source":7});
 
 /** Item `sdk.feature` of policy `errors.match`. */
-export const errorsMatchSdkFeature = /* @__PURE__ */ deepFreeze({"id":"sdk.feature","input":"detail","statuses":[400],"pattern":"original time view is disabled|break feature is not enabled|not supported on current plan","flags":"i","sample":"Break feature is not enabled","claim":"text.feature","source":8});
+export const errorsMatchSdkFeature = /* @__PURE__ */ deepFreeze({"id":"sdk.feature","input":"detail","statuses":[400],"pattern":"original time view is disabled|break feature is not enabled|not supported on current plan|is not available on your current plan|to access [^\\n]* upgrade to [a-z]+ plan|don't have a permission for attendance reports|don't have permission to update time entry billability","flags":"i","sample":"Break feature is not enabled","claim":"text.feature","source":8});
 
 /** Item `sdk.missing` of policy `errors.match`. */
 export const errorsMatchSdkMissing = /* @__PURE__ */ deepFreeze({"id":"sdk.missing","input":"detail","statuses":[400],"pattern":"does(?:n'?t| not) (?:belong to|exist)","flags":"i","sample":"Client doesn't belong to Workspace","claim":"text.absent","source":9});
@@ -196,7 +196,7 @@ export const addon = /* @__PURE__ */ deepFreeze({
     "fractionalHint": false,
     /** Retry a failed report for the same week only below this attempt count. The check is independent of paging and destination sends. Unit: attempts. Policy `addon.weeklyBuildAttempts`. */
     "weeklyBuildAttempts": 24,
-    /** Recheck up to this many distinct decided approval requests for one owner after an entry event. Each recheck can read several API pages. Unit: requests. Policy `addon.entryRechecks`. */
+    /** Read again at most this many approval requests of one owner after an entry event, the newest first: those with a decision, and those without one whose period holds the entry. One walk over the pending requests looks all of them up. Unit: requests. Policy `addon.entryRechecks`. */
     "entryRechecks": 10,
     /** Release the inbound delivery lease on a handler response of 429 or at least 500. Redelivery does not establish that an outbound write was refused. Unit: enabled. Policy `addon.releaseOnRetry`. */
     "releaseOnRetry": true,

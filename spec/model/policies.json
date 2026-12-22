@@ -273,7 +273,7 @@
           "statuses": [
             400
           ],
-          "pattern": "original time view is disabled|break feature is not enabled|not supported on current plan",
+          "pattern": "original time view is disabled|break feature is not enabled|not supported on current plan|is not available on your current plan|to access [^\\n]* upgrade to [a-z]+ plan|don't have a permission for attendance reports|don't have permission to update time entry billability",
           "flags": "i",
           "sample": "Break feature is not enabled",
           "claim": "text.feature",
@@ -668,7 +668,7 @@
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "hash": "61cbf4ef9b1e4f28df5f7c9fb052270b7fbd51f38e80298c406c113c648e7415"
+          "hash": "9548968d517624daab75171df07f9c980b601502f4f6480abb638a9571f573a9"
         }
       ],
       "value": "reads-only",
@@ -1840,7 +1840,7 @@
         {
           "repo": "C",
           "file": "wrapper/internal/report-entries.ts",
-          "hash": "45f657d2701e1799708b1c388ca1c7eca7098fa90a95677213481fe75b85a5ed"
+          "hash": "8cd45fedbbc431489163d0f308229f80a6c250989404892345c9d8dc74419266"
         },
         {
           "repo": "C",
@@ -4127,7 +4127,7 @@
         {
           "repo": "C",
           "file": "mcp/src/tools/workflows/resolve.ts",
-          "hash": "c5ff11f09724f75670a00b0feff043695aac3bbcdd5104f6b4144ff3995688d6"
+          "hash": "dbfcb2578fc8b977c61578a552780c94dc2e81152e27411aa22901d29eed965f"
         }
       ]
     },
@@ -4318,7 +4318,7 @@
       "respondsTo": [
         "rest.visibility"
       ],
-      "reason": "Recheck up to this many distinct decided approval requests for one owner after an entry event. Each recheck can read several API pages.",
+      "reason": "Read again at most this many approval requests of one owner after an entry event, the newest first: those with a decision, and those without one whose period holds the entry. One walk over the pending requests looks all of them up.",
       "source": [
         {
           "repo": "A",

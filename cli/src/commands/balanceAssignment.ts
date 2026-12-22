@@ -7,6 +7,7 @@ import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
 import {
+    parseFloatArg,
     parseSignedFloatArg,
     printDeleted,
     printWrote,
@@ -71,7 +72,7 @@ export function registerBalanceAssignmentCommands(timeoff: Command, services: Se
         )
         .requiredOption("--policy <id>", "Time-off policy ID.")
         .requiredOption("--user <ids>", "Comma-separated user IDs.")
-        .requiredOption("--balance <amount>", "Balance to add (may be negative).", parseSignedFloatArg)
+        .requiredOption("--balance <amount>", "Balance to add, more than 0. To lower a balance, use update --change.", parseFloatArg)
         .option("--note <text>", "Note explaining the balance change.")
         .option("--start <date>", "Balance window start (YYYY-MM-DD).")
         .option("--end <date>", "Balance window end (YYYY-MM-DD).")

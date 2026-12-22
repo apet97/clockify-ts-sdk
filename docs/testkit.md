@@ -217,7 +217,7 @@ A list holds the expenses of one user, the caller without `user-id`, with the ne
 
 Receipts can be PNG or PDF files. Clockify checks the declared type and the content, and refuses plain text with code 4015. A download answers the same bytes as `application/octet-stream`. The recordings are [money-expenses.json](../spec/evidence/recordings/money-expenses.json), [money-expense-lists.json](../spec/evidence/recordings/money-expense-lists.json) and [money-roles.json](../spec/evidence/recordings/money-roles.json).
 
-These requests return the local unknown result: a write while `lockTimeEntries` or `automaticLock` is set, a write to an expense that is locked or submitted, a delete of an expense or a time entry that an invoice holds, a receipt of another type, and a write for a user without an active role.
+These requests return the local unknown result: a write while `lockTimeEntries` or `automaticLock` is set, a write to an expense that is locked or submitted, a receipt of another type, and a write for a user without an active role.
 
 ### Invoices
 
@@ -254,6 +254,7 @@ The recordings show some behavior that an add-on must expect:
 - **Copies.** A copy takes the next number after the newest invoice of the workspace, not after the invoice that it copies. Two invoices can have the same number.
 - **Lists.** Both lists order by the number of the invoice, as text and in any letter case. That is also the order of the column `ID`.
 - **Import.** The bounds are wall-clock times in the caller's time zone. The `Z` is ignored and the upper bound is exclusive. An empty `ids` list filters nothing.
+- **Imported records.** A later change or deletion of an imported time entry or expense changes no line and no amount of the invoice. `timeEntries.markInvoiced` with `invoiced: false` takes an entry off its invoice, but the line stays, so a second import adds the same time again. An invoice that becomes `VOID` lets go of its time entries.
 - **Taxes.** The answer keeps the percentages, but every tax amount is 0.
 - **Settings.** The settings of the workspace give a new invoice its subject, note, taxes and company. A settings PUT with only `labels` puts the defaults and the export fields back to their first values. A PUT accepts the body of a settings read, which names the total label `totalAmount`. To change that label, send it as `totalAmountDue`.
 
@@ -265,6 +266,7 @@ Seeded invoices can leave fields out. The payments of a seeded invoice that has 
 - a value of another JSON type than the recordings have, for example `"false"` for a flag
 - a percentage such as 8.2, whose hundredths have no exact binary value
 - a copy when the newest invoice has no number, or a number that ends in more than three digits
+- `invoiced: false` for one of several time entries of an invoice, and the status `VOID` for an invoice with an imported expense
 - an import that groups or rounds in a way that no recording shows, that mixes currencies, or that takes an expense whose category has another unit price now
 
 The recordings are the `money-*.json` files in [the recordings folder](../spec/evidence/recordings), and the [replay test](../testkit/test/money-recordings.test.mjs) compares every answer with them.
