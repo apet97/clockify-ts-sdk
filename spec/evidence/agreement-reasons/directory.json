@@ -29,32 +29,6 @@
   },
   {
     "match": {
-      "action": "customFields.createForWorkspace",
-      "metrics": [
-        "http",
-        "support",
-        "transport",
-        "fields"
-      ],
-      "observed": 201,
-      "predicted": 500,
-      "transport": 500,
-      "fields": [
-        "workspaceId",
-        "type",
-        "entityType",
-        "name",
-        "status",
-        "required",
-        "onlyAdminCanEdit",
-        "description"
-      ]
-    },
-    "reason": "The probe sent allowedValues (scripts/live/elevation-entry-field.mjs), but the recorder left that field out of the saved request. Without it Clockify refuses a dropdown with 500, and so does the twin.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-entry-field-setup-20261213072027368.json#rows/14"
-  },
-  {
-    "match": {
       "action": "customFields.listForProject",
       "metrics": [
         "fields"
@@ -80,33 +54,6 @@
     },
     "reason": "In 65 of these 67 rows the list is the first request that shows the field: the workspace had it before the recording began, so the replay does not hold it (for example capabilities-entry-field-measure-20261213070151779.json row 1). In the other two, this row and capabilities-validation-sweep-holdout-b-fields-20261214112900750.json row 195, the request before deleted the field and answered 204, and the list still shows it. The recordings cannot say how long the list reads the earlier state.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005442032.json#rows/375"
-  },
-  {
-    "match": {
-      "action": "customFields.updateForWorkspace",
-      "metrics": [
-        "http",
-        "support",
-        "transport",
-        "fields"
-      ],
-      "observed": 200,
-      "predicted": 400,
-      "transport": 400,
-      "fields": [
-        "workspaceId",
-        "type",
-        "entityType",
-        "name",
-        "status",
-        "required",
-        "onlyAdminCanEdit",
-        "description",
-        "id"
-      ]
-    },
-    "reason": "The probe sent allowedValues (scripts/live/elevation-entry-field.mjs), but the recorder left that field out of the saved request. Without it Clockify refuses a dropdown with 400, and so does the twin.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-entry-field-optional-20261213072257564.json#rows/6"
   },
   {
     "match": {
