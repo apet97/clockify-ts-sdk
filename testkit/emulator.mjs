@@ -182,6 +182,9 @@ function projectRefusal(verb, input, { projects, users, groups }, id, elevated) 
         if (!projectWrites.includes(verb)) return undefined;
         if (!projects.some(row => row.id === id)) return elevated ? refused("Project doesn't belong to Workspace") :
             Object.assign(verb === "updateTemplate" ? denied() : foreignProject(id) ?? denied(), { [measuredFirst]: true });
+        // input-limits.json, project.time-fraction.
+        if (elevated && verb === "updateEstimate" && /\.\d+[HM]/.test(input?.timeEstimate?.estimate)) return json(400, { code: 3002,
+            message: "JSON parse error: Cannot construct instance of `TimeEstimateRequest`, problem: Text cannot be parsed to a Duration" }, {}, "observed");
         // write-errors-admin.json rows 40, 41 and 45.
         const members = verb === "setMembers" ? input?.userIds : verb === "updateMemberships" ? input?.memberships?.map?.(row => row?.userId) : undefined;
         const unknown = elevated && Array.isArray(members) && members.find(member => ![...users, ...groups ?? []].some(row => row.id === member));

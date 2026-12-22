@@ -303,6 +303,8 @@ test("project and task requests are refused as recorded", async () => {
         // input-limits-member.json and its files for the other roles.
         ["project.name-251", "member", "POST", "/projects", { name: "x".repeat(251), isPublic: true }, 400, "Project name has to be between 2 and 250 characters long"],
         ["project.budget-negative", "team_manager", "PATCH", open + "/estimate", { budgetEstimate: { estimate: -1, type: "MANUAL", active: true } }, 400, "Amount has to be a positive value."],
+        ["project.time-fraction", "owner", "PATCH", open + "/estimate", { timeEstimate: { estimate: "PT1.5H", type: "MANUAL", active: true, resetOption: null } }, 400,
+            "JSON parse error: Cannot construct instance of `TimeEstimateRequest`, problem: Text cannot be parsed to a Duration"],
         ["task.rate-negative", "member", "PUT", open + "/tasks/" + id(65) + "/hourly-rate", { amount: -1 }, 400, "Amount has to be a positive value."],
         ["project.template-flag", "member", "PATCH", open + "/template", { isTemplate: "yes" }, 400,
             'JSON parse error: Cannot deserialize value of type `boolean` from String "yes": only "true"/"True"/"TRUE" or "false"/"False"/"FALSE" recognized'],
