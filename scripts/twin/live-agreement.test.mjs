@@ -179,9 +179,11 @@ test("a record that the twin could not make is missing in the lists after it too
     assert.deepEqual([360, 374, 380].map(ruleOf), ["record that the recording did not make", "record from before the recording", "record from before the recording"]);
 });
 
-test("the replay seeds a task and an entry as Clockify shows them, sends the receipt that an answer shows, and gives a member its own project", async () => {
+test("the replay seeds a task, an entry and a client as Clockify shows them, sends the receipt that an answer shows, and finds the caller", async () => {
     // A task shows no workspace (row 23), and an entry names itself in its custom fields (rows 31 and 48). The reports from row 125 on list three receipts.
-    const places = { "reads-role-admin-nulls.json": [23, 31, 48], "report-surface-attendance-expenses-shared.json": [122, 123, 124, 125], "probe-project-lists.json": [47, 48] };
+    // A client from the recording has the currency of the twin, so its entries have rates. A new webhook and a new shared report name their caller.
+    const places = { "reads-role-admin-nulls.json": [23, 31, 48], "report-surface-attendance-expenses-shared.json": [122, 123, 124, 125], "probe-project-lists.json": [47, 48],
+        "reads-nulls.json": [24], "reads-effect-e3-admin.json": [45, 89] };
     const { rows } = await replayRecordings(Object.keys(places));
     assert.deepEqual(rows.filter(({ recording, index }) => places[recording].includes(index)).map(({ recording, index }) => recording + " " + index), []);
 });

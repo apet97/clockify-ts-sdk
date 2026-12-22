@@ -243,6 +243,9 @@ function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
             return keep(addPerson(twin, local, rest), "member");
         }
         if (!table || !record || !Array.isArray(twin.state[table])) return;
+        // A client names its currency by ID and by code, and the twin has its own ID for that code.
+        const currency = record.currencyId && twin.workspace.currencies?.find(({ code }) => code === record.currencyCode);
+        if (currency) known.set(record.currencyId, currency.id);
         const seed = fresh("5eed"); // A record can name itself, such as an entry in its custom fields. Clockify shows no workspace of a task.
         const local = { ...translate(structuredClone(record), new Map([...known, [id, seed]])), id: seed, ...(table !== "tasks" && { workspaceId }) };
         const own = ownRecord(table, local, twin, known);
@@ -306,9 +309,10 @@ const zonesOf = ({ rows, context = {} }) => context.timeZones ?? Object.fromEntr
 
 /**
  * The people whose keys sent the rows, by role. The head of a recording names them, or namedCallers. For the other older recordings the accepted rows show
- * them: a caller reads its own profile, creates an entry without a user, has that entry in the list of its entries, or is the one member of its new project. The probes of repeated requests, of input limits and of left-out fields put
- * nobody but the caller into a request that Clockify accepts, except for the person who gets a role or joins a group. A project manager is the person who
- * gets that role. A role for which this finds several people stays without a name.
+ * them: a caller reads its own profile, creates an entry without a user, has that entry in the list of its entries, is the one member of its new project, or
+ * is the person in its new webhook or shared report. The probes of repeated requests, of input limits and of left-out fields put nobody but the caller into a
+ * request that Clockify accepts, except for the person who gets a role or joins a group. A project manager is the person who gets that role. A role for which
+ * this finds several people stays without a name.
  */
 function callersOf(file, { producer, rows, context = {} }) {
     const named = context.callers ?? namedCallers[file.split("/").at(-1)];
@@ -321,7 +325,7 @@ function callersOf(file, { producer, rows, context = {} }) {
         if (shown) return [[makers.get(shown.id), person]];
         if (row.method === "POST" && /\/projects$/.test(path) && row.response?.memberships?.length === 1 && !body?.memberships) return [[role, row.response.memberships[0].userId]];
         if (row.method === "GET" && /\/user$/.test(path)) return [[role, row.response?.id]];
-        if (ownEntry(row)) return [[role, row.response?.userId]];
+        if (ownEntry(row) || row.method === "POST" && /\/(?:webhooks|shared-reports)$/.test(path)) return [[role, row.response?.userId]];
         if (!alone || role !== ofRole) return [];
         const [, id, part] = /(?<!\/user-groups\/[0-9a-f]{24})\/users?\/([0-9a-f]{24})(?:\/(roles)$)?/.exec(path) ?? [, /\/expenses$/.test(path) ? body?.userId ?? query?.["user-id"] : undefined];
         return part && !(role === "project_manager" && body?.role === "PROJECT_MANAGER") ? [] : [[role, id]];
