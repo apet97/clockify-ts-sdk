@@ -118,7 +118,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Fixed
 
-- The examples `bulk-archive.ts` and `archive-then-delete-adapter.ts` keep a project public and billable when they archive it. They sent `archived` without the rest, and Clockify then makes the project private and non-billable.
+- The examples `bulk-archive.ts`, `archive-then-delete-adapter.ts` and `create-project.ts` keep a project public and billable when they archive it. They sent `archived` without the rest, and Clockify then makes the project private and non-billable.
 - The raw updates say what they do with a field that the request leaves out. An editor shows it for each method of the client that has a builder on `/updates`: `timeEntries.update` without `end` turns a finished entry into a running timer, and `tasks.update` without `assigneeIds` removes the assignees. It names the builder that keeps them, and each other method shows its summary. The operation catalog has the same texts. The warning for a timer without a required field names `timeEntryUpdate`, which keeps the other fields, and no longer `timeEntries.update`.
 - `searchOperations` finds the right call for plain requests. "start a timer" gave `timeEntries.startTimer` first, which starts no timer but replaces entries in bulk. Now `timeEntries.create` comes first. "remove a tag" gave `users.removeRole`, and "request time off" the change of a request's status. A deletion comes first only when the request asks for one: "change a tag" gave `tags.delete`. The summary of `timeEntries.startTimer` is "Bulk replace time entries, no timer". It was "Bulk edit time entries".
 - `projectEstimateBody` sends an `estimateReset` that the patch gives. Before, it left it out without a message.
