@@ -168,6 +168,29 @@ test("the ID of an entry that Clockify made by itself is the one that the twin m
     assert.deepEqual(found, [[["HOLIDAY"], ["HOLIDAY"]], [["TIME_OFF"], ["TIME_OFF"]]]);
 });
 
+/** Replays a recording and gives the number of the rows with such a case, and those of them that the twin answers in another way. */
+async function unlike(name, pattern) {
+    const file = "spec/evidence/recordings/" + name + ".json", found = [];
+    let rows = 0;
+    await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ index, role, matched, unbound, twin }, row) => {
+        if (!pattern.test(row.case)) return;
+        rows++;
+        if (!matched || unbound) found.push([index, role, row.case, twin.status, twin.message].join(" "));
+    });
+    return [rows, ...found];
+}
+
+test("a bulk delete names the entry that a list showed before, and an entry that went with its day off stays gone", async () => {
+    assert.deepEqual(await unlike("live-day-off-writes", /^(?:day-off|own)\.bulk-delete/), [6]);
+    assert.deepEqual(await unlike("live-time-off-entries", /^fourth\./), [7]);
+});
+
+test("a project that the recorder archived without a row can be deleted, and the ID of nobody is that of no member", async () => {
+    // The list of the tasks of such a project gets one of two refusals at random (live-absent-projects.json).
+    assert.deepEqual(await unlike("live-project-writes", /^(?:gone\.delete|project\.gone)$/), [5]);
+    assert.deepEqual(await unlike("live-project-details", /^entries-of-nobody\./), [8]);
+});
+
 test("a replayed attendance report has neither the twin's own time entries nor a managed person who has left the workspace", async () => {
     const counted = (body) => body.totals?.[0]?.entriesCount ?? body.totals, totals = async (name, rows) => {
         const file = "spec/evidence/recordings/" + name + ".json", found = [];
