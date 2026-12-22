@@ -3,7 +3,7 @@
 import { claimsOf } from "./addon-token-probe.mjs";
 import { checkUrl, installation } from "./addon-user-token-probe.mjs";
 import { DEVELOPER_WORKSPACE } from "./developer-recording.mjs";
-import { HOURS, PAGE, UNKNOWN, iso, noNotices, span } from "./whole-reply-helpers.mjs";
+import { HOURS, PAGE, UNKNOWN, iso, noNotices, nowPlus, span } from "./whole-reply-helpers.mjs";
 
 const DAY = 86_400, KEY = "API key", INSTALLATION = "installation token", USER = "user token";
 /** Who asks, and with which credential. The installation token acts as the owner. */
@@ -149,7 +149,30 @@ async function outsideProjects({ call, make, claim, name, users }) {
     }
 }
 
+/** Only the installation token, which stays in the memory of this process. */
+async function installedAddon() {
+    const { authToken } = await installation(), claims = claimsOf(authToken);
+    if (claims.workspaceId !== DEVELOPER_WORKSPACE) throw new Error("the installation token is not for the developer workspace");
+    return { user: claims.user, secrets: [authToken], tokenOf: () => authToken };
+}
+
+/** The add-on starts a timer of its own user, whom the list of people does not hold. */
+async function ownTimer({ call, make, claim, quiet, name, roster }) {
+    const { user } = claimsOf((await installation()).authToken), entries = "/user/" + user + "/time-entries";
+    if (!/^[0-9a-f]{24}$/.test(user) || roster.some(({ id }) => id === user)) throw new Error("the token acts as a person of the workspace");
+    const credential = INSTALLATION, running = { "in-progress": "true" };
+    const { status, data: before } = await quiet("owner", "GET", entries, { credential, query: running });
+    if (status !== 200 || before.length) throw new Error("the timers of the add-on's own user: status " + status + ", " + before?.length + " running");
+    // The workspace asks for a project in each entry.
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true });
+    const { data } = await call("owner", "timer.start", "POST", entries, { credential, body: { start: nowPlus(0), projectId: project.id, description: name("timer") } });
+    if (!data?.id) return;
+    claim("entry", data.id, name("timer")); // so the script removes it
+    throw new Error("Clockify started the timer: the topic has no steps for it");
+}
+
 export const topics = {
+    "addon-own-timer": { addon: installedAddon, run: ownTimer, description: "A timer of the add-on's own user, whom the list of people does not hold: started with the installation token of the add-on. Clockify refuses the start, so the run has no timer to stop. The project is made with an API key." },
     "addon-approvals": { addon, run: approvals, description: "Approval requests of a member, asked and decided with the installation token of an add-on, with a user token of each role and with the API key of each role. " +
         "The change to APPROVED is left out: an approved request that is withdrawn stays in the list of withdrawn approvals for good, so a run could not remove it. An API key's change to APPROVED is recorded elsewhere. " +
         "The state WITHDRAWN_APPROVAL is left out for the same reason since the first run, in which the owner's API key set it on a pending request and Clockify answered 200." },
