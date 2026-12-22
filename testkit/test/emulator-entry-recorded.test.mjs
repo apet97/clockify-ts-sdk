@@ -33,7 +33,6 @@ function twin({ role = "owner", me = id(9001), settings, plan = "ENTERPRISE", en
 }
 const target = ({ request: { path, query } }) => path + (query && Object.keys(query).length ? "?" + new URLSearchParams(Object.entries(query)
     .flatMap(([key, values]) => [values].flat().map(value => [key, value]))) : "");
-const said = value => value?.replace(/^unknown: .*/, "");
 
 test("a request that Clockify refused gets the recorded status, code and message", async () => {
     const timer = { ...past, end: null, duration: null };
@@ -65,7 +64,9 @@ test("a request that Clockify refused gets the recorded status, code and message
         const state = options.state?.entries ? { ...options.state, entries: options.state.entries.map(row => ({ ...row, userId: me ?? row.userId })) } : options.state;
         const e = twin({ role, settings: recorded.setting, ...options, ...(me && { me }), state });
         const { status, reply } = await e.send(recorded.method, target(recorded), recorded.request.body);
-        assert.deepEqual([status, reply.code, said(reply.message)], [recorded.status, recorded.response.code, recorded.response.message ?? ""], file + "#rows/" + n);
+        // The walk kept no text. live-other-entries.json row 54 has it for the same request.
+        const text = recorded.response.message ?? "Page size must be a positive value";
+        assert.deepEqual([status, reply.code, reply.message], [recorded.status, recorded.response.code, text], file + "#rows/" + n);
     }
     // effects-w-e1.json#rows/30 (administrator) and 68 (team manager) keep the path without its IDs.
     for (const [n, role] of [[30, "admin"], [68, "team_manager"]]) {
@@ -76,10 +77,10 @@ test("a request that Clockify refused gets the recorded status, code and message
     }
 });
 
-test("a write under a workspace setting answers as in the recorded session", async () => {
+test("a write of an entry answers as in the recorded session", async () => {
     const edits = "sweep-manager-edit-20261214023458281", fixed = "sweep-locks-fixed-20261215210326909", stopwatch = "sweep-targets-timer-mode-20261214070656640";
     const automatic = "sweep-locks-automatic-20261215210538862", compact = "sweep-compact-duration-core-20261214073807902";
-    const spot = "spot-check-sweep-checks-";
+    const spot = "spot-check-sweep-checks-", reference = "sweep-reference-entries-20261214003318425", zone = "America/Los_Angeles";
     // The caller's ID, the owner of the entry that the request names, and what the recording hides or states elsewhere.
     const cases = [
         // canManagerEditUsersTime: a team manager writes for the people that it manages
@@ -99,8 +100,10 @@ test("a write under a workspace setting answers as in the recorded session", asy
         // a stop without the forced description, the billable flag of a member's entry, a timer without its required field
         ["sweep-force-description-20261213214911121", 298, { me: 2, timer: "2026-12-13" }],
         [spot + "20261216010821390", 16, { me: 9 }], [spot + "20261216081730910", 45, { me: 2 }],
+        // The owner's time zone is not that of the member. The bulk edit keeps the zone of the entry, and the copy takes the owner's.
+        [reference, 222, { me: 2, zone }], [reference, 225, { me: 2, zone }],
     ];
-    for (const [file, n, { me, owner, timer, entities }] of cases) {
+    for (const [file, n, { me, owner, timer, entities, zone: timeZone }] of cases) {
         const session = load("cassettes/elevation/capabilities-" + file), recorded = session.rows[n];
         // Every record that an earlier reply of the session shows, in its last form.
         const tables = { projects: new Map(), tasks: new Map(), tags: new Map(), "custom-fields": new Map(), "time-entries": new Map() };
@@ -114,7 +117,7 @@ test("a write under a workspace setting answers as in the recorded session", asy
         const named = /time-entries\/(0{20}\d{4})/.exec(recorded.request.path)?.[1] ?? [recorded.request.body].flat()[0]?.id;
         const held = [...entries.values()].filter(row => timer ? row.timeInterval?.end === null && row.userId === id(me) : row.id === named)
             .map(row => ({ ...row, ...(owner && { userId: id(owner) }), description: row.description === "Example" ? "" : row.description }));
-        const e = twin({ role: recorded.role, me: id(me), plan: recorded.plan, entities, settings: { forceProjects: false, ...session.settings[recorded.settings] },
+        const e = twin({ role: recorded.role, me: id(me), plan: recorded.plan, entities, timeZone, settings: { forceProjects: false, ...session.settings[recorded.settings] },
             state: { ...Object.fromEntries(Object.entries(rest).map(([kind, rows]) => [kind, [...rows.values()]])), customFields: [...customFields.values()], entries: held } });
         const other = /\/user\/(0{20}\d{4})/.exec(recorded.request.path)?.[1] ?? (owner && id(owner));
         for (const user of [other, ...(entities ?? []).map(item => item.id)]) {
@@ -129,7 +132,20 @@ test("a write under a workspace setting answers as in the recorded session", asy
             const got = [reply].flat()[at];
             assert.deepEqual([got.isLocked, got.billable, got.timeInterval.end, got.timeInterval.duration],
                 [want.isLocked, want.billable, want.timeInterval.end, want.timeInterval.duration], name);
+            if (timeZone) assert.equal(got.timeInterval.timeZone, want.timeInterval.timeZone, name);
         }
+    }
+});
+
+test("an entry holds its tags in the order of their IDs, not in the order of the request", async () => {
+    for (const [n, me] of [[32, 10], [1389, 2]]) {
+        const { method, role, request, response } = load(walk).rows[n], tagIds = request.body.tagIds;
+        const held = method === "PUT" ? [{ ...response, tagIds: [] }] : [];
+        const e = twin({ role, me: id(me), state: { entries: held, tags: tagIds.map(tag => ({ id: tag, name: "zz-" + tag, archived: false })),
+            projects: [{ ...project(24), id: response.projectId ?? id(24) }] } });
+        const { reply } = await e.send(method, request.path, request.body);
+        assert.deepEqual(reply.tagIds, response.tagIds, walk + "#rows/" + n + " " + reply.message);
+        assert.deepEqual(reply.tagIds, tagIds.toReversed());
     }
 });
 
@@ -160,7 +176,7 @@ test("a request whose answer no recording shows gets 501 and changes nothing", a
         "no list of entries": [{}, "POST", all + "/batch", { other: 1 }],
         "copy in a locked period without a project": [{ ...locked, settings: { ...locked.settings, forceProjects: true }, ...held }, "POST", bulk + `/${e1}/duplicate`],
         "approved entry with an unknown project": [approved, "PUT", one, { ...complete, projectId: id(77) }],
-        ...Object.fromEntries(["page-size=x", "page-size=-1", "page=-3", "page=x"].map(query => [query, [{ decisions: "model" }, "GET", bulk + "?in-progress=true&" + query]])),
+        ...Object.fromEntries(["page-size=x", "page-size=-1", "page=-3"].map(query => [query, [{ decisions: "model" }, "GET", bulk + "?in-progress=true&" + query]])),
     };
     for (const [name, [options, method, path, body]] of Object.entries(cases)) {
         const e = twin(options), before = structuredClone(e.state.entries);

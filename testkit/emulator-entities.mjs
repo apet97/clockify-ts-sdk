@@ -118,19 +118,30 @@ const conversion = (key, type, value) => refused(`Method parameter '${key}': Fai
     `to required type '${type}'; ${type === "java.lang.Integer" ? `For input string: "${value}"` : `Invalid boolean value [${value}]`}`, 3000);
 const choices = { "sort-column": ["ID", "NAME"], "sort-order": ["ASCENDING", "DESCENDING"] };
 
+/** The refusal of a page or a page size that is no number of Java. */
+export function numberRefusal(query) {
+    const key = ["page", "page-size"].find(name => first(query[name]) !== undefined &&
+        (!/^[+-]?\d+$/.test(first(query[name])) || Math.abs(Number(first(query[name]))) > maxInteger));
+    return key && conversion(key, "java.lang.Integer", first(query[key]));
+}
+
+/** The refusal of a page size that no list has. */
+export function sizeRefusal(query) {
+    const size = Number(first(query["page-size"]) ?? 1);
+    if (size < 1) return refused("Page size must be a positive value");
+    if (size > maxPageSize) return refused("Page size cannot be larger than 5,000.");
+}
+
 /** The list parameters are checked in this order: first the form of each one, then the page size, then the sort. */
 function listRefusal({ table, flags }, query, seed) {
-    for (const key of ["page", "page-size"]) {
-        const value = first(query[key]);
-        if (value !== undefined && (!/^[+-]?\d+$/.test(value) || Math.abs(Number(value)) > maxInteger)) return conversion(key, "java.lang.Integer", value);
-    }
+    const unread = numberRefusal(query);
+    if (unread) return unread;
     for (const [key, type] of Object.entries(flags)) {
         const value = first(query[key]);
         if (value !== undefined && truth(value) === undefined) return conversion(key, type, value);
     }
-    const size = Number(first(query["page-size"]) ?? 1);
-    if (size < 1) return refused("Page size must be a positive value");
-    if (size > maxPageSize) return refused("Page size cannot be larger than 5,000.");
+    const badSize = sizeRefusal(query);
+    if (badSize) return badSize;
     for (const [key, values] of Object.entries(choices)) {
         const value = first(query[key]);
         if (value === undefined || values.includes(value.toUpperCase())) continue;

@@ -785,6 +785,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         estimate: { estimate: "PT0S", type: "AUTO" },
         timeEstimate: { estimate: "PT0S", type: "AUTO", resetOption: null, active: false, includeNonBillable: true },
         budgetEstimate: null,
+        estimateReset: null,
         template: false,
         memberships: members.map((id) => membership(FX.projects[kind].id, id)),
         ...extra,

@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
-import { entryReply, isoDuration, projectDuration } from "./entry-shapes.mjs";
+import { entryReply, isoDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
 import {
     accountStates, defaultAccounts, listInstant, measuredEntryBillable, measuredProjectBillable,
     measuredDefaultVisibility, measuredProjectVisibility, membershipStates,
@@ -15,8 +15,8 @@ import { report } from "./emulator-reports.mjs";
 import { hydratedEntry } from "./emulator-entry-list.mjs";
 import { sharedReport } from "./emulator-shared-reports.mjs";
 import { entriesInListWindow } from "./report-rows.mjs";
-import { projectControl, projectRateView } from "./emulator-project-controls.mjs";
-import { copiedProject, durationForm, hydratedProject, hydrationUnseen, isDuration, projectEstimate, projectRows, taskPlan, taskRows, taskTotal, visibleProjects } from "./emulator-projects.mjs";
+import { projectControl, projectReply } from "./emulator-project-controls.mjs";
+import { copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, projectEstimate, projectRows, taskPlan, taskRows, taskTotal, visibleProjects } from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
 import { assignment } from "./emulator-assignments.mjs";
 import { unrecordedValue } from "./emulator-entry-rules.mjs";
@@ -34,8 +34,8 @@ import { outside, refused, unaccepted } from "./emulator-values.mjs";
 const maxPageSize = 200;
 const defaultPageSize = 50;
 const timerSchemaDefault = 10;
-// Lists whose pages 0 and -1 are their first page, as page 1 is.
-const firstPageAlso = new Set(["projects.list", "tasks.list"]);
+// The numbers that ask for the first page of a list, beside 1 (live-other-entries.json rows 48 to 50 for the entries).
+const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "timeEntries.listForUser": ["0"] };
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
 const find = (rows, id) => rows.find((row) => row.id === id);
@@ -51,7 +51,6 @@ const nameHeld = () => outside("The twin writes a name only when no other seeded
 const noCurrency = () => outside("The workspace has no default currency.");
 const unbuilt = () => outside("The twin holds no response or state change for this operation.");
 const stateOnly = () => outside("The twin answers this operation from state only when decisions is \"model\".");
-const ratesUnseen = () => outside("The twin cannot show the rates of a seeded project to this role.", "seed.projects");
 const statusUnset = () => outside("A member's project and task replies need onlyAdminsSeeProjectStatus as true or false.",
     "settings.onlyAdminsSeeProjectStatus");
 const badInstants = () => outside("The twin lists time entries only when each seeded entry holds its start and end as UTC instants.", "seed.entries");
@@ -150,8 +149,7 @@ function projectFromTemplate(body, ctx, present) {
             "and a memberships list, and no user groups, active time estimate or task rates.", "body.templateProjectId");
     }
     if (state.projects.some(row => row.name === body.name && (row.clientId || "") === (body.clientId || ""))) return nameHeld();
-    const copy = copiedProject(template, body, ctx);
-    return copy && (() => present(copy()));
+    return copiedProject(template, body, ctx, present);
 }
 
 function namedRecord({ table, verb, params, body, query, page, source, modeled }, ctx) {
@@ -164,14 +162,14 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     const hidden = role === "member" && statusSetting === true;
     const missingStatus = role === "member" && typeof statusSetting !== "boolean";
     const present = (row) => {
-        const visible = projects ? projectRateView(row, ctx) : row;
+        const visible = projects ? projectReply(row, ctx) : row;
         return visible && hidden ? { ...visible, duration: null } : visible;
     };
     if (verb === "list") {
         let rows = tasks ? taskRows(params.projectId, ctx, query) : view.read(table);
         if (projects) {
             rows = visibleProjects(rows, ctx).map(withDuration);
-            if (rows.some(row => !present(row))) return ratesUnseen();
+            if (!rows.every(present)) return;
         }
         if (missingStatus && rows.length) return statusUnset();
         if (hidden && tasks && rows.length) {
@@ -182,26 +180,28 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         if (projects && rows) rows = projectRows(rows, query, ctx);
         if (!rows) return;
         let shown = page(rows);
+        if (projects) shown = shown?.map(present);
         if (projects && shown && query.hydrated === "true") {
             shown = shown.map(row => hydratedProject(row, ctx));
             if (hydrationUnseen(shown, ctx)) return;
         }
-        return projects ? shown?.map(present) : shown;
+        return shown;
     }
     if (missingStatus) return statusUnset();
     if (verb === "get") {
         const row = find(view.read(table), id);
-        const shown = row && withDuration(row);
+        const shown = row && present(withDuration(row));
+        if (row && !shown) return;
         const hydrated = projects && row && query?.hydrated === "true";
         const full = hydrated ? hydratedProject(shown, ctx, query["custom-field-entity-type"] ?? "TIMEENTRY") : shown;
         if (hydrated && hydrationUnseen([full], ctx)) return;
         // The limits 0 and 5 were sent for a project with one expense and with none: both changed nothing.
         if (hydrated && full.expenses.length > Math.max(1, Number(query["expense-limit"] ?? Infinity))) return outside(
             "expense-limit is recorded only for a project with no more expenses than the limit. Record it for a project with more.", "query.expense-limit");
-        return row ? present(full) ?? ratesUnseen() : ctx.notVisible;
+        return full ?? ctx.notVisible;
     }
     const current = !tasks || params.taskId ? find(state[table], id) : undefined;
-    if (projects && current && !present(current)) return ratesUnseen();
+    if (projects && current && !present(current)) return;
     if (verb === "delete" && current) {
         // Recorded deletes of an archived project succeed and take its tasks and assignments with it.
         const cascade = projects && current.archived === true;
@@ -314,15 +314,14 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
             record.public = visibility;
             const currency = ctx.workspace.currencies?.find(row => row.isDefault)?.code;
             const amount = value => ({ amount: Math.trunc(value?.amount ?? 0), currency });
-            // A new project carries unset member rates. An admin's project shows a zero rate in the default
-            // currency; recordings of other creators show a null rate, which is stored as seen.
+            // A new project carries unset member rates and a zero rate in the default currency, also where its creator reads
+            // null (capabilities-sweep-baseline-20261213213822215.json rows 634 and 635).
             if (!current) {
                 // The members of the body come before the creator, and its tasks are ACTIVE (probe-project-writes.json rows 22 to 24).
                 record.memberships = [...new Set([...body.memberships?.map(row => row.userId) ?? [], userId])]
                     .map(member => ({ userId: member, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null }));
                 if (body.estimate) Object.assign(record, projectEstimate(body.estimate));
-                if (!administers(role) && !modeled) record.hourlyRate = null;
-                else if (currency) record.hourlyRate = amount(body.hourlyRate);
+                if (currency) record.hourlyRate = amount(body.hourlyRate);
                 record.costRate = body.costRate && currency ? amount(body.costRate) : null;
             } else {
                 if (!currency && (body.hourlyRate || body.costRate)) return noCurrency();
@@ -343,20 +342,17 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
             if (typeof body.color === "string") record.color = body.color;
             if (body.note !== undefined) record.note = body.note ?? "";
             record.clientId ??= "";
+            if (!present(record)) return;
         }
     }
     return () => {
         record.id ??= nextId();
-        if (projects) record.duration = projectDuration(record.id, state.entries);
+        if (projects) Object.assign(record, { color: projectColor(record), duration: projectDuration(record.id, state.entries) });
         view.write(table, record.id, record);
         if (projects) for (const task of body.tasks ?? []) {
             namedRecord({ table: "tasks", verb: "create", params: { projectId: record.id }, body: task, query: {}, modeled }, ctx)();
         }
-        const reply = present(tasks ? taskTotal(record, ctx) : record);
-        if (verb !== "create") return reply;
-        // Measured (reads-nulls.json): a new project answers its unset estimates as null.
-        return projects && reply ? { timeEstimate: { estimate: "PT0S", type: "AUTO", resetOption: null, active: false, includeNonBillable: true },
-            budgetEstimate: null, estimateReset: null, ...reply } : reply;
+        return present(tasks ? taskTotal(record, ctx) : record);
     };
 }
 
@@ -370,19 +366,22 @@ function rateWrite(action, params, body, ctx) {
     const key = /Cost/.test(action) ? "costRate" : "hourlyRate";
     const total = row => ({ ...row, duration: projectDuration(row.id, view.totals("projects")) });
     const memberships = Array.isArray(project.memberships) ? project.memberships : [];
-    const store = changes => () => {
-        const updated = { ...project, ...changes };
-        view.write("projects", project.id, updated);
-        // A member who leaves the project loses its tasks (probe-project-writes.json row 20, after updateMemberships).
-        const left = changes.memberships ? memberships.map(row => row.userId).filter(id => !changes.memberships.some(row => row.userId === id)) : [];
-        const stay = ids => ids?.filter(id => !left.includes(id));
-        for (const task of left.length ? state.tasks.filter(row => row.projectId === project.id) : []) {
-            view.write("tasks", task.id, { ...task, assigneeIds: stay(task.assigneeIds) ?? [], userGroupIds: stay(task.userGroupIds) ?? [] });
-        }
-        return projectRateView(total(updated), ctx) ?? total(updated);
+    const store = changes => {
+        const updated = { ...project, ...changes }, reply = projectReply(total(updated), ctx);
+        return reply && (() => {
+            view.write("projects", project.id, updated);
+            // A member who leaves the project loses its tasks (probe-project-writes.json row 20, after updateMemberships).
+            const left = changes.memberships ? memberships.map(row => row.userId).filter(id => !changes.memberships.some(row => row.userId === id)) : [];
+            const stay = ids => ids?.filter(id => !left.includes(id));
+            for (const task of left.length ? state.tasks.filter(row => row.projectId === project.id) : []) {
+                view.write("tasks", task.id, { ...task, assigneeIds: stay(task.assigneeIds) ?? [], userGroupIds: stay(task.userGroupIds) ?? [] });
+            }
+            return reply;
+        });
     };
     if (action === "projects.updateEstimate") {
-        return store({ ...(body.timeEstimate && { timeEstimate: body.timeEstimate }), ...(body.budgetEstimate && { budgetEstimate: body.budgetEstimate }) });
+        const estimates = estimatesAfter(project, body);
+        return estimates && store(estimates);
     }
     if (action === "projects.updateTemplate") {
         if (!only(body, ["isTemplate"]) || !["undefined", "boolean", "string"].includes(typeof body.isTemplate)) return wants("isTemplate", "true or false, or absent");
@@ -418,11 +417,7 @@ function rateWrite(action, params, body, ctx) {
         };
     }
     if (!memberships.some(row => row.userId === params.userId)) return outside("The seeded project has no member with this user ID.", "path.userId");
-    return () => {
-        const updated = { ...project, memberships: memberships.map(row => row.userId === params.userId ? { ...row, [key]: rate } : row) };
-        view.write("projects", project.id, updated);
-        return total(updated);
-    };
+    return store({ memberships: memberships.map(row => row.userId === params.userId ? { ...row, [key]: rate } : row) });
 }
 
 const rateSet = rate => rate != null && rate.amount !== 0;
@@ -500,13 +495,16 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     const settings = ctx.workspace.workspaceSettings;
     const locked = start => entity.locked === true || Date.parse(start) < Date.parse(settings.lockTimeEntries);
     const visible = view.read("entries");
+    // A new entry and a copy have the caller's zone, not that of the person they are for.
+    const callerZone = find(state.users, userId)?.settings?.timeZone;
     const masked = !administers(ctx.role) && settings.onlyAdminsSeeBillableRates === true;
     // Clockify keeps an entry written without a description as an empty one: a create and an update echo null, and
     // recorded reads, copies and bulk deletes show a string.
     const read = row => row?.description === null ? { ...row, description: "" } : row;
     const shown = row => entryReply(read(masked && row ? { ...row, hourlyRate: null, costRate: null } : row));
-    // Recorded for an entry of an invoice: an update, and `invoiced: false` (live-invoiced.json rows 96, 98 and 100).
-    const recorded = verb === "update" || (verb === "markInvoiced" && body.invoiced === false);
+    // Recorded for an entry of an invoice: an update and `invoiced: false` (live-invoiced.json rows 96, 98 and 100), and a
+    // deletion, which leaves the invoice as it is (live-invoiced-records.json rows 30 and 31).
+    const recorded = ["update", "delete"].includes(verb) || (verb === "markInvoiced" && body.invoiced === false);
     if (!recorded && changedEntries("timeEntries." + verb, params, { body, query }).some(key => heldByInvoice(state, key))) {
         return outside("No recording shows this write for a time entry that an invoice line holds.", "seed.invoices");
     }
@@ -521,6 +519,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return page(timers)?.map(shown);
     }
     if (verb === "listForUser") {
+        if (!find(state.users, params.userId)) return outside("The list of an unknown person's entries is recorded only for a member.", "path.userId");
         const hydrate = replies => {
             const full = query.hydrated === "true" ? replies?.map(reply => hydratedEntry(reply, ctx)) : replies;
             return full?.every(Boolean) ? full : undefined;
@@ -557,7 +556,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         rows = matching(rows, "description", filters.description, "entries");
         if (!rows) return;
         // The caller's zone reads the bounds, whoever is listed.
-        const listed = entriesInListWindow(rows, filters, find(state.users, userId)?.settings?.timeZone);
+        const listed = entriesInListWindow(rows, filters, callerZone);
         if (listed.refused) return outside(...listed.refused);
         rows = listed.rows;
         // Of two entries with the same start the later created one comes first, also after an update (probe-entry-list.json).
@@ -604,7 +603,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         if (!current) return absent("entries");
         if (current.invoiced) return outside("No recording copies a time entry that is marked as invoiced.", "seed.entries");
         return () => {
-            const copy = { ...structuredClone(current), id: nextId() };
+            const { start, end, duration } = current.timeInterval;
+            const copy = { ...structuredClone(current), id: nextId(), timeInterval: { start, end, duration, ...(callerZone && { timeZone: callerZone }) } };
             copy.customFieldValues = copy.customFieldValues?.map(value => value.timeEntryId ? { ...value, timeEntryId: copy.id } : value);
             view.write("entries", copy.id, copy, ctx.role);
             return entryReply(read(copy));
@@ -651,8 +651,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return outside("Where only administrators change the billable flag, a member's entry on a billable project is recorded only with an end and a billable task.",
             "settings.onlyAdminsCanChangeBillableStatus");
     }
-    // Recorded entry writes carry the caller's own zone, not the target user's.
-    const timeZone = find(state.users, userId)?.settings?.timeZone;
+    // An update keeps the zone of the entry, also when its caller has another one.
+    const timeZone = current ? current.timeInterval.timeZone : callerZone;
     const record = {
         userId: current?.userId ?? params.userId ?? userId, workspaceId,
         description: body.description ?? null,
@@ -660,7 +660,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         billable: measuredEntryBillable(source) ?? body.billable ?? current?.billable ?? inherits,
         type: body.type ?? current?.type ?? "REGULAR",
         projectId: body.projectId ?? null, taskId: body.taskId ?? null,
-        tagIds: body.tagIds ?? (verb === "update" && administers(ctx.role) ? [] : null),
+        // In the order of the IDs, whatever the request's (developer-walk-001-20261221210901542.json rows 32 and 1389).
+        tagIds: body.tagIds?.toSorted() ?? (verb === "update" && administers(ctx.role) ? [] : null),
         timeInterval: { start, end, duration: end ? isoDuration(start, end) : null, ...(timeZone && { timeZone }) },
         isLocked: end !== null && locked(start),
         ...(verb === "update" && current?.invoiced && { invoiced: true }),
@@ -695,7 +696,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     // A measured list keeps its own default and largest page size.
     const measured = PAGING.operations[action];
     function page(rows, zeroBased = false, at = query, limit = measured?.maxPageSize ?? maxPageSize) {
-        const offset = !zeroBased && ["0", "-1"].includes(at.page) && firstPageAlso.has(action) ? 0 : Number(at.page ?? (zeroBased ? 0 : 1)) - (zeroBased ? 0 : 1);
+        const offset = !zeroBased && firstPageAlso[action]?.includes(at.page) ? 0 : Number(at.page ?? (zeroBased ? 0 : 1)) - (zeroBased ? 0 : 1);
         const size = Math.min(limit, Number(at["page-size"] ?? at.pageSize ?? at.size ?? measured?.defaultSize ?? defaultPageSize));
         // Without a row, every page is empty, whatever its number and its size mean (admin-domain-reads.json row 79 has size 0).
         if (Number.isSafeInteger(offset) && Number.isSafeInteger(size) && !rows.length) {

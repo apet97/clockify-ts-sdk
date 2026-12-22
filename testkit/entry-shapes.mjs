@@ -12,6 +12,14 @@ export function activeMembership(targetId, userId, membershipType) {
     return { userId, hourlyRate: null, costRate: null, targetId, membershipType, membershipStatus: "ACTIVE" };
 }
 
+const newColors = ["#039BE5", "#E91E63", "#009688", "#FF5722", "#8D6E63", "#5C6BC0", "#AB47BC", "#1976D2", "#689F38"];
+
+/** One of the colors for an ID, always the same one. */
+export const pickColor = (id, colors) => colors[[...String(id)].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 0) % colors.length];
+
+/** The color of a project. Clockify gave each of 101 projects that were recorded without a color one of these nine, by no rule that shows. */
+export const projectColor = ({ id, color }) => color ?? pickColor(id, newColors);
+
 export function isoDuration(startIso, endIso) {
     const seconds = Math.max(0, Math.round((Date.parse(endIso) - Date.parse(startIso)) / 1000));
     return formatDuration(seconds);

@@ -128,9 +128,6 @@ export const sealed = (entry, { state, role, settings }) => isApproved(entry, st
     (settings.lockTimeEntries == null ? settings.automaticLock != null :
         !(Date.parse(entry.start ?? entry.timeInterval?.start) >= Date.parse(settings.lockTimeEntries))));
 
-/** A recorded refusal without a recorded text. */
-const untold = what => "unknown: Clockify's refusal text is not recorded. " + what;
-
 /** Clockify's recorded refusal of a time-entry request, or undefined. */
 export function entryRefusal({ action, params }, { body, query }, ctx) {
     const { state, userId, role, settings, ownUser } = ctx;
@@ -148,9 +145,8 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
             // reads-role-<role>-paging.json, with each of the five role keys, at 5000 and 5001.
             return Number(query?.["page-size"]) > 1000 ? refusal("must be less than or equal to 1000") : undefined;
         case "listForUser":
-            // Rows 790, 1019, 1432, 1956 and 2319 of the walk: the callers' own lists. No project manager sent it.
-            return query?.["page-size"] === "0" && target === userId && !holdsRole(role, "project_manager") ?
-                { ...refusal(untold("page-size must be 1 or more.")), source: "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#/rows/790" } : undefined;
+            return role === "member" && !find(state.users, target) ?
+                { ...refusal("User doesn't belong to Workspace"), source: "spec/evidence/recordings/live-other-entries.json#/rows/57" } : undefined;
         case "get": return entry ? undefined : missingEntry;
         case "getMultipleTimeEntries":
         case "markInvoiced": {

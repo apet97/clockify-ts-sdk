@@ -1,6 +1,7 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
 import { seesProject } from "./emulator-entities.mjs";
-import { formatDuration, projectDuration } from "./entry-shapes.mjs";
+import { noTimeEstimate } from "./emulator-project-controls.mjs";
+import { formatDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
 import { find, outside } from "./emulator-values.mjs";
 
 const text = (a, b) => a < b ? -1 : a > b ? 1 : 0;
@@ -123,9 +124,9 @@ export function projectRows(rows, query, ctx) {
 
 /**
  * A new project from a template (probe-project-records.json, rows 23 to 30): it has the template's budget, tasks, all of them
- * ACTIVE, and field values, and only the client and color of the request.
+ * ACTIVE, and field values, and only the client and color of the request. `present` makes the reply to the caller.
  */
-export function copiedProject(template, body, ctx) {
+export function copiedProject(template, body, ctx, present) {
     const { state, workspace, workspaceId, userId, nextId, view } = ctx;
     const isPublic = body.isPublic ?? (workspace.workspaceSettings.isProjectPublicByDefault === template.public ? template.public : undefined);
     if (isPublic === undefined) return outside("No recording copies a template without isPublic when the workspace makes projects " +
@@ -135,11 +136,12 @@ export function copiedProject(template, body, ctx) {
     const blank = { hourlyRate: null, costRate: null };
     const memberships = template.memberships.map(({ userId: member, membershipStatus }) => ({ userId: member, membershipStatus, ...blank }));
     if (!memberships.some(row => row.userId === userId)) memberships.push({ userId, membershipStatus: "ACTIVE", ...blank });
-    return () => {
-        const project = { name: body.name, workspaceId, archived: false, public: isPublic, memberships,
-            hourlyRate: { amount: 0, currency }, costRate: null, template: false, billable: template.billable, clientId: body.clientId ?? "",
-            ...(body.color && { color: body.color }), ...(template.budgetEstimate && { budgetEstimate: template.budgetEstimate }),
-            id: nextId(), duration: "PT0S" };
+    const project = { name: body.name, workspaceId, archived: false, public: isPublic, memberships,
+        hourlyRate: { amount: 0, currency }, costRate: null, template: false, billable: template.billable, clientId: body.clientId ?? "",
+        ...(template.budgetEstimate && { budgetEstimate: template.budgetEstimate }), duration: "PT0S" };
+    return present(project) && (() => {
+        project.id = nextId();
+        project.color = projectColor({ ...body, id: project.id });
         view.write("projects", project.id, project);
         for (const { id, ...task } of state.tasks.filter(row => row.projectId === template.id)) {
             const copy = { ...task, ...blank, id: nextId(), projectId: project.id, status: "ACTIVE" };
@@ -149,8 +151,8 @@ export function copiedProject(template, body, ctx) {
             const own = field.projectDefaultValues?.find(item => item.projectId === template.id);
             if (own) field.projectDefaultValues = [...field.projectDefaultValues, { ...own, projectId: project.id }];
         }
-        return project;
-    };
+        return present(project);
+    });
 }
 
 export const durationForm = "a duration such as PT1H30M";
@@ -187,5 +189,30 @@ export const taskPlan = (body, current) => ({
 /** The time estimate of a project that was created with one: stored, but not active (probe-project-writes.json row 21). */
 export const projectEstimate = ({ estimate }) => {
     const stored = { estimate: formatDuration(seconds(estimate)), type: "MANUAL" };
-    return { estimate: stored, timeEstimate: { ...stored, resetOption: null, active: false, includeNonBillable: true } };
+    return { estimate: stored, timeEstimate: { ...noTimeEstimate, ...stored } };
 };
+
+/**
+ * The two estimates of a project after a write (clears-owner.json rows 54 to 81, reads-effect-e3-admin.json rows 108 to 110).
+ * The active one takes the values of the request, an amount without its fraction (input-limits.json row 53). The other one turns
+ * inactive with the values it has, and loses its reset unless the active one comes with a reset. An inactive budget in the
+ * request makes none on a project without a budget.
+ */
+export function estimatesAfter(project, body) {
+    const held = { timeEstimate: { ...noTimeEstimate, ...project.estimate, ...project.timeEstimate }, budgetEstimate: project.budgetEstimate ?? null };
+    const [on, second] = Object.keys(held).filter(key => body[key]?.active);
+    if (second) return outside("No recorded request has two active estimates.", "body." + second);
+    const { estimate, type, resetOption = null, includeNonBillable = held.timeEstimate.includeNonBillable, includeExpenses = false } = body[on] ?? {};
+    if (on && (type !== "MANUAL" || estimate == null)) return outside("An active estimate is recorded only with an amount and the type MANUAL.", "body." + on);
+    const next = on === "timeEstimate" ? { [on]: { estimate: formatDuration(seconds(estimate)), type, resetOption, active: true, includeNonBillable } } :
+        on ? { [on]: { estimate: Math.trunc(estimate), type, resetOption, active: true, includeExpenses } } : {};
+    for (const [key, old] of Object.entries(held).filter(([name, row]) => name !== on && row)) {
+        const { active, ...given } = body[key] ?? {}, stays = Boolean(resetOption && body[key]);
+        if (Object.entries(given).some(([name, value]) => (value ?? null) !== (old[name] ?? null)) ||
+            (old.resetOption && !stays && (resetOption || given.resetOption))) {
+            return outside("No recording shows whether an inactive estimate takes other values or keeps its reset.", "body." + key);
+        }
+        next[key] = { ...old, active: false, resetOption: stays ? old.resetOption ?? null : null };
+    }
+    return next;
+}
