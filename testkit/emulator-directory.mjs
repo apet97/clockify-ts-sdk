@@ -5,7 +5,7 @@ import { alphabetical, contains, reachedPeople } from "./emulator-assignments.mj
 import { changes } from "./emulator-changes.mjs";
 import { administers, holdsRole, managesProject, managesWork, sharesSchedule } from "./emulator-controls.mjs";
 import { workingTime, workweek } from "./emulator-member-profiles.mjs";
-import { workspaceMembers } from "./emulator-people-rules.mjs";
+import { membershipState, workspaceMembers } from "./emulator-people-rules.mjs";
 import { find, instant, outside, refused, text, unaccepted } from "./emulator-values.mjs";
 import { personSettings } from "./entry-shapes.mjs";
 
@@ -35,13 +35,12 @@ export const listedWorkspace = (workspace, state) => ({ ...workspace,
  * The roles of a person as a list shows them (live-roles.json, rows 8 to 15). An administrator's role names the workspace.
  * No recording lists a project manager with its projects: that form follows the one of a team manager, and the reply has the label "inferred".
  */
-export function rolesView({ roles }, { state, workspaceId }) {
+export function rolesView({ roles }, ctx) {
+    const { state, workspaceId } = ctx;
     return roles.map(({ role, entities = [] }) => role === "TEAM_MANAGER" || role === "PROJECT_MANAGER" ?
         { formatterRoleName: role === "TEAM_MANAGER" ? "Team manager" : "Project manager", role,
-            entities: entities.map(({ id, name = "", source = null }) => {
-                const person = role === "TEAM_MANAGER" ? find(state.users, id) : undefined;
-                return { id, name, membershipStatus: person ? membershipStatus(person, workspaceId) : "", source };
-            }) } :
+            entities: entities.map(({ id, name = "", source = null }) => ({ id, name,
+                membershipStatus: role === "TEAM_MANAGER" && find(state.users, id) ? membershipState(id, ctx) : "", source })) } :
         { formatterRoleName: "Admin", role: role === "OWNER" ? "WORKSPACE_OWN" : role,
             entities: [{ id: workspaceId, name: "", membershipStatus: "", source: null }] });
 }
@@ -52,9 +51,6 @@ function days(start, end) {
     for (let at = from; at <= to && rows.length < 366; at += day) rows.push(new Date(at).toISOString().slice(0, 10));
     return rows;
 }
-
-const membershipStatus = (user, workspaceId) =>
-    user.memberships?.find(row => row.membershipType === "WORKSPACE" && row.targetId === workspaceId)?.membershipStatus ?? user.status;
 
 /** Each date of the assignments inside a period with its hours, in order. A day that an assignment leaves out counts no hours. */
 function assignedHours(assignments, { start, end }) {
@@ -90,7 +86,7 @@ function totalsTime(userId, { state, workspace }) {
  * earliest fails as it does there.
  */
 function capacity(user, hours, ctx) {
-    const { workspaceId, state } = ctx, userStatus = membershipStatus(user, workspaceId), time = totalsTime(user.id, ctx);
+    const { workspaceId, state } = ctx, userStatus = membershipState(user.id, ctx), time = totalsTime(user.id, ctx);
     return typeof time === "string" ? undefined : { userId: user.id, workspaceId, userName: user.name ?? "", userImage: user.profilePicture ?? "", userStatus,
         capacityPerDay: hours.length || find(state.memberProfiles, user.id)?.workCapacity ? time.seconds : null, workingDays: userStatus === "ACTIVE" ? time.days : null,
         totalHoursPerDay: [...hours.slice(1), ...hours.slice(0, 1)].map(({ date, total }) => ({ date: date + "T00:00:00Z", totalHours: total })) };
@@ -138,10 +134,12 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
         case "entityChangesExperimental.listUpdated": return changes("updated", query, ctx);
         case "entityChangesExperimental.listDeleted": return changes("deleted", query, ctx);
         case "users.findUserTeamManagers": {
-            const rows = state.users.filter(user => user.id !== params.userId && user.status === "ACTIVE" &&
-                user.roles?.some(binding => binding?.role === "TEAM_MANAGER" &&
-                    (!Array.isArray(binding.entities) || binding.entities.some(item => item?.id === params.userId))));
-            return page(rows)?.map(user => personView(user, workspaceId));
+            const managers = state.users.filter(user => user.id !== params.userId && user.roles?.some(binding => binding?.role === "TEAM_MANAGER" &&
+                (!Array.isArray(binding.entities) || binding.entities.some(item => item?.id === params.userId))));
+            if (managers.some(user => user.status !== "ACTIVE" || membershipState(user.id, ctx) !== "ACTIVE")) {
+                return outside("No recording lists the team managers of a person when one of them is not active in the workspace.", "seed.users");
+            }
+            return page(managers)?.map(user => personView(user, workspaceId));
         }
         case "scheduling.getUserCapacity": {
             const user = find(state.users, params.userId);
@@ -166,7 +164,7 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             if (!only(body, known)) return unaccepted("body", body, known);
             if (!instant(body.start) || !instant(body.end)) return period(body, "body");
             if (typeof search !== "string") return outside("The search of this list is recorded only as text.", "body.search");
-            const reached = reachedPeople(body, state, workspaceId);
+            const reached = reachedPeople(body, ctx);
             if (!reached) return undefined;
             // A project manager who manages a project reads the schedule of others, and gets no own row without an assigned day
             // (capabilities-access-20261213044300889.json rows 71 and 74, with a roster that names no project). One who manages no
