@@ -77,6 +77,9 @@ test("the reply to a write of members, a rate or an estimate counts no entries, 
     const counted = (row, reply) => same(row, reply) && row.response.duration === reply.body.duration;
     assert.deepEqual(await differences("live-change-order", (row) => steps.test(row.case) && /^\/workspaces\/\w+\/projects\/\w+(?:\/|$)/.test(row.request.path) &&
         typeof row.response?.duration === "string", counted), []);
+    // Rows 63 to 65 are updates of a project with an hour and 20 minutes, rows 66 to 75 the other writes to it.
+    const written = /^(?:project\.(?:update|estimate|members|memberships)|member\.(?:hourly|cost)-rate)\./;
+    assert.deepEqual(await differences("live-null-fields", (row) => written.test(row.case) && row.status === 200 && typeof row.response.duration === "string", counted), []);
 });
 
 test("an entry has the rate of its task, and the setting that hides the amounts decides what a member and a team manager see of them", async () => {
