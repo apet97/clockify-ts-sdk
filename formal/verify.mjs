@@ -123,6 +123,8 @@ const MUTANT_RUNS = [
     m("mut-batch-apply-twice", BATCH, BATCH_CFG, { ResendUnknown: "TRUE" }, "AppliedAtMostOnce", "the same, seen as a duplicate write"),
     m("mut-batch-resend-refused", BATCH, BATCH_CFG, { ResendRefused: "TRUE" }, "ReadsResentOnlyAfter429", "send a row again after any 4xx"),
     m("mut-batch-resend-current", BATCH, BATCH_CFG, { ResendCurrent: "TRUE" }, "CurrentSentOnce", "send a write that does not name its record again after Clockify's own refusal"),
+    m("mut-batch-line-overtakes", BATCH, BATCH_CFG, { LineOvertakes: "TRUE" }, "LinesInOrder", "send the delete of an invoice line before the earlier one of that invoice has its result"),
+    m("mut-batch-line-after-lost", BATCH, BATCH_CFG, { LineAfterLost: "TRUE" }, "LinesInOrder", "send the delete of an invoice line after an earlier one of that invoice that was not applied"),
     m("mut-batch-unbounded-waits", BATCH, BATCH_CFG, { UnboundedWaits: "TRUE" }, "ReadsResentOnlyAfter429", "wait for a rate limit without a limit"),
     m("mut-batch-unknown-goes-on", BATCH, BATCH_CFG, { KeepGoingOnUnknown: "TRUE" }, "StopIsFinal", "--on-error continue passes over an unknown outcome"),
     m("mut-batch-limit-goes-on", BATCH, BATCH_CFG, { KeepGoingOnLimit: "TRUE" }, "StopIsFinal", "--on-error continue passes over a rate limit that outlasted the waits"),
@@ -1341,12 +1343,20 @@ const ANCHORS = [
         "const rows = await parseRows(",
         "const client = await services.buildClient(config, this);",
     ]),
-    a("cli/src/commands/batch.ts", "taking a row, the stop check and the call share a synchronous section (Take)", [
+    a("cli/src/commands/batch.ts", "taking a row, the stop check and the call share a synchronous section (Take, Start)", [
+        "const send = (row: Row) =>\n" +
+            '                stop.signal.aborted ? { ...described(row), outcome: "skipped" as Outcome } : attempt(sdk, client, row, control);',
         "while (next < rows.length) {\n" +
             "                    const row = rows[next++]!;\n" +
-            "                    const result = stop.signal.aborted\n" +
-            '                        ? { ...described(row), outcome: "skipped" as Outcome }\n' +
-            "                        : await attempt(sdk, client, row, control);",
+            '                    const result = await (row.operation.name === "invoiceItems.delete" ? deleteLine(row) : send(row));',
+    ]),
+    a("cli/src/commands/batch.ts", "the delete of an invoice line waits for the earlier one of that invoice, and is rejected without a send when that was not applied (Dequeue)", [
+        "const LINES_CHANGED = {\n" +
+            '    outcome: "rejected" as Outcome,',
+        "const earlier = lineDeletes.get(invoiceId);",
+        "const before = (await earlier)?.outcome;\n" +
+            '                    return before === "rejected" || before === "unknown" ? { ...described(row), ...LINES_CHANGED } : send(row);',
+        "lineDeletes.set(invoiceId, result);",
     ]),
     a("cli/src/commands/batch.ts", "Answer and Wake: only a read waits out a 429. A write is resent only after Clockify's own refusal, ended by the stop signal, and refused every time is rejected and stops the batch; one that does not name the record that it changes is sent once, and its refusal stops no other row; a write answered with another 429 or any other error reply is unknown and stops the batch (AM-4)", [
         "const RATE_LIMIT_WAITS = policy.retry.batchWaits;",
@@ -1517,7 +1527,7 @@ const COVERAGE = [
     ["mcp/src/tool-authorization.ts", "authorizeToolRequest, configureToolAuthorization", CONFIRM, "Load, RefusedAtOnce"],
     ["mcp/src/server.ts", "buildServer", CONFIRM, "Load, RefusedAtOnce"],
     ["wrapper/errors.ts", "promoteApiError, classifyWriteOutcome", BATCH, "Answer, OutcomeIsTruthful, WriteSentOnce"],
-    ["cli/src/commands/batch.ts", "parseRows, attempt, registerBatchCommand", BATCH, "Take, Answer, ReadsResentOnlyAfter429, WriteSentOnce, UnknownStopsBatch, OutcomeIsTruthful, Wake, Interrupt, GiveUp, LoseOutput, Write, Finish"],
+    ["cli/src/commands/batch.ts", "parseRows, attempt, registerBatchCommand", BATCH, "Take, Start, Dequeue, LinesInOrder, Answer, ReadsResentOnlyAfter429, WriteSentOnce, UnknownStopsBatch, OutcomeIsTruthful, Wake, Interrupt, GiveUp, LoseOutput, Write, Finish"],
     [GENERATED, "repeatClass, runAttempts, executeRequest, failedToConnect, failureMayHaveApplied, answerMayHaveApplied", AMBIG, "Limit, CanRepeat, Spend, ReadBudgetBounded, RepeatHarmless, Clears, Verdict, HarmlessRepeatsBounded"],
     ["wrapper/composed-fetch.ts", "runWithRetries", AMBIG, "Limit, CanRepeat, Spend, RepeatHarmless"],
     ["wrapper/errors.ts", "classifyWriteOutcome, hadAmbiguousAttempt, isClockifyRateLimitRefusal", AMBIG, "Attempt, Verdict, DecideWrite"],

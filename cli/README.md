@@ -378,7 +378,7 @@ Each row gets one result line with `index`, `id`, `operation`, `outcome` and `da
 | Outcome | Meaning |
 |---|---|
 | `ok` | Clockify answered with success. |
-| `rejected` | Nothing changed. The write was never sent (for example, the connection was refused), or Clockify refused each send for its rate limit. |
+| `rejected` | Nothing changed. The write was never sent (for example, the connection was refused, or an earlier delete of a line of the same invoice was not applied), or Clockify refused each send for its rate limit. |
 | `unknown` | The write can have applied. Read the record back before you send the row again. |
 | `failed` | A read failed. |
 | `skipped` | The row was not sent. |
@@ -391,8 +391,10 @@ Each row gets one result line with `index`, `id`, `operation`, `outcome` and `da
   timer, is `rejected` at the first refusal, and with `--on-error continue` the other rows go on.
 - A write answered with another 429, or with another 4xx, is `unknown`. It is never sent again and the batch stops.
 - A longer rate limit or an uncertain write stops the batch, also with `--on-error continue`.
-- Use `--on-error continue` only for rows that do not depend on each other. Deletes of lines of one invoice do: each
-  delete renumbers the lines after it. Delete the last line first, or keep the default `stop`.
+- Use `--on-error continue` only for rows that do not depend on each other. Deletes of lines of one invoice do, because
+  each delete renumbers the lines after it. So `batch` sends them one by one, also with a higher `--concurrency`. After
+  one that is `rejected` or `unknown`, the later ones for that invoice are `rejected` without a request. Read the invoice
+  and send them again with the numbers that the lines have now.
 - One interrupt (Ctrl-C, SIGTERM or a closed terminal) lets the requests in flight finish. A second one gives them up,
   and a write that was given up is `unknown`.
 - When the output cannot be written, the batch stops and every result goes to stderr. The same happens when nobody reads
