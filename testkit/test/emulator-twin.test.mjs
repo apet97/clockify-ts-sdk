@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { createClockifyEmulator } from "../emulator.mjs";
@@ -229,6 +230,26 @@ test("a refused report of the developer workspace does not refuse every report o
         dateRangeStart: "2026-11-29T00:00:00.000Z", dateRangeEnd: "2026-12-05T23:59:59.999Z", weeklyFilter: { group: "USER", subgroup: "TIME" } });
     assert.equal(response.status, 200, await response.clone().text());
     assert.deepEqual(OUTCOMES["reports.weekly"].filter(([, plan]) => plan === "ENTERPRISE"), []);
+});
+
+test("model decisions refuse a weekly report of another length than a week, as recorded", async () => {
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-report-ranges.json", import.meta.url), "utf8"));
+    const row = (name) => rows.find((r) => r.case === name).response, weekly = rows.filter((r) => r.path.endsWith("/reports/weekly"));
+    assert.deepEqual(weekly.map((r) => r.status), [200, 200, 400, 400, 200, 400, 400]);
+    // The answer to the entry create names no rate. The reports show 12 dollars for its hour.
+    const seed = { projects: [row("project")], entries: [{ ...row("entry"), hourlyRate: { amount: 1200, currency: "USD" }, costRate: null }] };
+    for (const decisions of ["model", "recorded"]) {
+        const e = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false, decisions, seed });
+        for (const { case: name, request, status, response } of weekly) {
+            const answer = await call(e, "/reports/weekly", "POST", request.body), body = await answer.json();
+            assert.equal(answer.status, status, decisions + " " + name + " " + JSON.stringify(body));
+            if (status === 400) assert.deepEqual([body.code, body.message], [response.code, response.message], name);
+            else assert.deepEqual(body.totalsByDay, response.totalsByDay, name);
+        }
+        // No recording shows a report of one day. It is shorter than the six days that Clockify refuses.
+        const day = await call(e, "/reports/weekly", "POST", { ...weekly[0].request.body, dateRangeEnd: "2018-06-11T23:59:59.999Z" });
+        assert.deepEqual([day.status, (await day.json()).code], [400, 501], decisions);
+    }
 });
 
 test("a two-currency report prices each currency separately and adds the scalar total without conversion", async () => {
