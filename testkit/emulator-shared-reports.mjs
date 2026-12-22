@@ -100,14 +100,14 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
     if (verb === "update" && (body.name == null || body.name === "")) {
         return refuse(400, "updateSharedReportV1.arg0.name: Name " + (body.name === "" ? "must contains more than 2 characters" : "can't be empty."));
     }
-    if (verb === "view" && query.exportType !== undefined && !exportTypes.includes(query.exportType)) {
+    if (verb === "view" && query.exportType && !exportTypes.includes(query.exportType)) {
         return refuse(400, "generateSharedReportV1.arg5: You entered invalid value for field : 'exportType'. Value must be from the following set: [" + exportTypes.join(", ") + "]");
     }
     if (!target) return missing;
     if (verb === "view") {
         if (strayQuery(query, ["exportType", "page", "pageSize", ...bounds, ...order])) return null;
-        // Without exportType the reply is JSON too (live row 58).
-        if (!["JSON", undefined].includes(query.exportType)) return unknown("Opening a shared report is recorded only as JSON.", "query.exportType");
+        // Without exportType the reply is JSON too (live row 58), and JSON_V1 gives the same one (live-small-gaps.json row 26). openReport has the one of an empty exportType.
+        if (!["JSON", "JSON_V1", "", undefined].includes(query.exportType)) return unknown("Opening a shared report is recorded only as JSON.", "query.exportType");
         // A public report opens for everybody (reads-uncalled-*.json), a private one for its author and those whom it names, and for no one else, the
         // owner of the workspace included (live rows 27 to 45).
         if (target.isPublic !== true && !own && !names(target, userId, seed.groups)) {
@@ -284,12 +284,14 @@ function openReport(row, { query, page, headers }, ctx) {
     if (!author) return refused("Opening a shared report needs its author in the seeded roster.", "seed.users");
     const role = author.roles?.some((item) => ["WORKSPACE_OWN", "WORKSPACE_ADMIN"].includes(item?.role)) || (row.userId === ctx.userId && administers(ctx.role)) ? "admin" : undefined;
     if (!role) return refused("Recorded links open reports of an administrator.", "seed.users");
-    const result = report({ kind: kinds[row.type], query: {}, body, page, headers }, { ...ctx, userId: row.userId, role });
+    const older = query.exportType === "";
+    if (older && row.type !== "SUMMARY") return refused("With an empty exportType a link is recorded for a SUMMARY report.", "query.exportType");
+    const result = report({ kind: kinds[row.type], query: {}, body, page, headers, older }, { ...ctx, userId: row.userId, role });
     if (typeof result === "string") return result;
     const { workspaceId } = ctx, { id, userId, type } = row, parts = Object.entries(openedParts).filter(([part]) => body[part]).map(([part, extra]) => [part, { ...body[part], ...extra }]);
     return { ...result, ...(row.type === "DETAILED" && { customFields: fields.filter(({ status }) => status !== "INACTIVE").map(definitionOf) }),
         filters: { id, workspaceId, userId, ...envelope(row), type, exportVisibleCustomFieldIds: inSetOrder(fields.map((field) => field.id)), exportVisibleUserCustomFieldIds: [], exportVisibleElements: visibleElements[type].split(", "),
-            filter: readBack({ ...body, ...Object.fromEntries(parts), ...opened, timeFormat, dateFormat }), activeBillableHours: copy.activeBillableHours, onlyAdminsCanChangeBillableStatus: false, notes: null, originalLang: "EN",
+            filter: readBack({ ...body, ...Object.fromEntries(parts), ...opened, timeFormat, dateFormat, ...(older && { exportType: "JSON" }) }), activeBillableHours: copy.activeBillableHours, onlyAdminsCanChangeBillableStatus: false, notes: null, originalLang: "EN",
             subscriptionPlan: ctx.workspace.featureSubscriptionType, workspace: copy,
             timezone: author.settings?.timeZone ?? "UTC", dateFormat, timeFormat, weekStart: weekStartOf(userId, ctx.state), isAdminOrOwner: true } };
 }

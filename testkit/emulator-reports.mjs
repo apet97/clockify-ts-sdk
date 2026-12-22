@@ -238,7 +238,29 @@ function groupLevel(rows, kinds, request, ctx, parents, counts, depth = 0) {
     return result;
 }
 
-function summaryReport(body, headers, ctx) {
+/**
+ * The older form of a summary, which a link gives for an empty exportType: the days with time as a chart, the latest first, the project as a donut chart, and
+ * its estimate. Both recorded links have one project without an estimate, and show what was earned (live-empty-filters.json row 217, live-small-gaps.json row 25).
+ */
+function olderForm({ totals, groupTotals, groupOne }, rows, request, kinds, headers, { workspaceId }) {
+    const project = groupOne.length === 1 && rows[0].project;
+    if (kinds.join() !== "PROJECT" || !project || [project.timeEstimate, project.budgetEstimate].some((estimate) => estimate?.active) || request.measures.join() !== "EARNED") {
+        return refused("With an empty exportType a link is recorded for a summary by project that has one project without an estimate, and shows what was earned.", "query.exportType");
+    }
+    const days = [...Map.groupBy(rows, (row) => localDate(row.start, request.timeZone))].sort(([a], [b]) => order(b, a));
+    const chart = days.map(([date, items]) => {
+        const { totalTime, totalBillableTime, totalAmount, totalAmountByCurrency } = reportTotals(items, request);
+        return { _id: date, currencySet: totalAmountByCurrency.map(({ currency }) => currency), totalTime, totalBillableTime, entriesCount: 0,
+            earned: totalAmount, earnedByCurrency: totalAmountByCurrency, totalAmount, totalAmountByCurrency, workspaceId };
+    });
+    // The recorded days have an amount each, and the later one has more time. The recorded entries have the same date in UTC.
+    if (chart.some(({ totalAmount, totalTime }, index) => !totalAmount || totalTime >= chart[index - 1]?.totalTime) ||
+        rows.some((row) => localDate(row.start, "UTC") !== localDate(row.start, request.timeZone))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
+    return { totals, chart, donutChart: groupOne.map(({ duration, _id, name, color, clientName }) => ({ duration, _id, name, color, clientName })), groupTotals,
+        groupOne: groupOne.map((group) => ({ ...group, estimate: { amount: 0, type: "NONE" } })) };
+}
+
+function summaryReport(body, headers, ctx, older) {
     const request = readRequest(body, ctx);
     if (typeof request === "string") return request;
     const { groups, sortColumn = "GROUP", summaryChartType, ...extra } = body.summaryFilter;
@@ -248,12 +270,15 @@ function summaryReport(body, headers, ctx) {
     }
     const rows = reportRows(body, request, ctx, request.hidden ? [] : ratesShown(request));
     if (typeof rows === "string") return rows;
-    if (!rows.length) return { totals: [], donutChart: [], groupTotals: {}, groupOne: [] };
+    if (!rows.length) {
+        return older ? refused("No recording opens an empty report with an empty exportType.", "query.exportType") : { totals: [], donutChart: [], groupTotals: {}, groupOne: [] };
+    }
     if (rows.some(({ start, end }) => withinSecond(start, end))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
     const counts = [], groupOne = groupLevel(rows, groups, { ...request, sortColumn, headers }, ctx, {}, counts);
     if (typeof groupOne === "string") return groupOne;
     const names = ["groupOneTotalCount", "groupTwoTotalCount", "groupThreeTotalCount"];
-    return { totals: [reportTotals(rows, request)], donutChart: [], groupTotals: Object.fromEntries(counts.map((count, index) => [names[index], count])), groupOne };
+    const result = { totals: [reportTotals(rows, request)], donutChart: [], groupTotals: Object.fromEntries(counts.map((count, index) => [names[index], count])), groupOne };
+    return older ? olderForm(result, rows, request, groups, headers, ctx) : result;
 }
 
 // Weekly report.
@@ -565,14 +590,14 @@ function attendanceReport(body, page, headers, ctx) {
         entities: page(rows, false, window, Infinity).map(({ user, date, ...row }) => ({ ...row, date: instantOf(date), name: user.name, userId: user.id, userName: user.name })) };
 }
 
-export function report({ kind, query, body, page, headers }, ctx) {
+export function report({ kind, query, body, page, headers, older }, ctx) {
     if (Object.keys(query).length) return refused("Recorded reports send no query parameters.", "query." + Object.keys(query)[0]);
     if (!plain(body)) return refused("A report needs a body.", "body");
     const late = kind === "expenses" ? undefined : overdue(ctx.state, ctx.now());
     if (late) return refused(...late);
     switch (kind) {
         case "detailed": return detailedReport(body, page, headers, ctx);
-        case "summary": return summaryReport(body, headers, ctx);
+        case "summary": return summaryReport(body, headers, ctx, older);
         case "weekly": return weeklyReport(body, headers, ctx);
         case "attendance": return attendanceReport(body, page, headers, ctx);
         default: return expenseReport(body, page, ctx);

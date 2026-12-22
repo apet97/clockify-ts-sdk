@@ -614,6 +614,28 @@ test("a shared report takes a name of two characters, and its update refuses an 
     for (const reply of [update("A"), share(caller, "", { ...saved, name: "A" })]) assert.equal((await reply).status, 501);
 });
 
+test("a link with an empty exportType has a chart of its days, and gets a 501 for what no link in that form shows", async () => {
+    // live-small-gaps.json rows 24 to 26 stand in recorded-reports.test.mjs.
+    const lasting = (id, day, hours, changes) => entry({ id: hex(id), timeInterval: { start: day + "T08:00:00Z", end: day + "T" + (10 + hours) + ":00:00Z", duration: "PT" + (2 + hours) + "H", timeZone: "UTC" }, ...changes });
+    const open = async (entries, { type = "SUMMARY", filter = filters.summary, ...seed } = {}) => {
+        const caller = twin({ entries, settings: recordedCopy, ...seed }), { body: { id } } = await share(caller, "", { name: "Link", type, isPublic: true, filter: { ...week, ...filter } });
+        const [plain, response] = [await caller.fetch("/shared-reports/" + id), await caller.fetch("/shared-reports/" + id + "?exportType=")], mark = "X-Clockify-Emulator-Evidence";
+        assert.deepEqual([plain.status, plain.headers.get(mark)], [200, null]);
+        return { status: response.status, body: await response.json(), mark: response.headers.get(mark) };
+    };
+    const days = ({ status, body, mark }) => [status, mark, body.chart?.map(({ _id, totalTime }) => _id + " " + totalTime)];
+    assert.deepEqual(days(await open([lasting(16, "2026-12-01", 0), lasting(17, "2026-12-02", 1)])), [200, null, ["2026-12-02 10800", "2026-12-01 7200"]]);
+    // Both recorded charts would also fit an order by time.
+    assert.deepEqual(days(await open([lasting(16, "2026-12-01", 1), lasting(17, "2026-12-02", 0)])), [200, "inferred", ["2026-12-02 7200", "2026-12-01 10800"]]);
+    const one = [lasting(16, "2026-12-01", 0)], billing = { id: project, name: "Billing", public: true, clientId: null };
+    for (const [entries, options] of [[[...one, lasting(17, "2026-12-01", 1, { projectId: hex(4) })], { projects: [billing, { ...billing, id: hex(4), name: "Other" }] }], [[lasting(16, "2026-12-01", 0, { projectId: null })]],
+        [one, { projects: [{ ...billing, timeEstimate: { estimate: "PT5H", type: "MANUAL", active: true, resetOption: null, includeNonBillable: true } }] }], [one, { filter: { ...filters.summary, amountShown: "HIDE_AMOUNT" } }],
+        [one, { filter: { summaryFilter: { groups: ["USER"] } } }], [one, { type: "DETAILED", filter: filters.detailed }], [[]]]) {
+        const { status, body } = await open(entries, options);
+        assert.deepEqual([status, body.parameter], [501, "query.exportType"], JSON.stringify(options) + body.message);
+    }
+});
+
 test("a shared report that no recording covers is not saved, listed or opened", async () => {
     const saved = { name: "Saved", type: "SUMMARY", isPublic: false, filter: { ...week, ...filters.summary } }, kept = { id: hex(48), name: "Kept", type: "SUMMARY", isPublic: true, filter: { ...saved.filter, ...week } };
     const missing = async (reply, reason) => {
