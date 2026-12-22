@@ -2,7 +2,7 @@ import { administers, rosterAssignment } from "./emulator-controls.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { noTimeEstimate } from "./emulator-project-controls.mjs";
 import { formatDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
-import { find, malformedId, nameTaken, outside, text as filled } from "./emulator-values.mjs";
+import { find, malformedId, nameTaken, notInSet, outside, text as filled, unseen } from "./emulator-values.mjs";
 
 const text = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 const seconds = duration => {
@@ -242,27 +242,42 @@ export const projectEstimate = ({ estimate }) => {
     return { estimate: stored, timeEstimate: { ...noTimeEstimate, ...stored } };
 };
 
+const estimateWords = { type: ["AUTO", "MANUAL"], resetOption: ["WEEKLY", "MONTHLY", "YEARLY"] };
+
 /**
- * The two estimates of a project after a write (clears-owner.json rows 54 to 81, reads-effect-e3-admin.json rows 108 to 110).
- * The active one takes the values of the request, an amount without its fraction (input-limits.json row 53). The other one turns
- * inactive with the values it has, and loses its reset unless the active one comes with a reset. An inactive budget in the
- * request makes none on a project without a budget.
+ * Why Clockify refuses the estimates of an administrator's request, `{ message }`, `{ why }` when no recording shows it, or undefined
+ * (live-project-writes.json rows 25 and 35, live-project-details.json rows 17 and 25).
+ */
+export function estimateRefusal({ timeEstimate, budgetEstimate }) {
+    const faults = Object.entries(estimateWords).filter(([field, words]) =>
+        [timeEstimate, budgetEstimate].some(row => row?.[field] != null && !words.includes(row[field]))).map(([field, words]) => notInSet(field, words, "can't"));
+    if (timeEstimate?.active && budgetEstimate?.active) faults.push("Only one type of estimate can be active at a time.");
+    if (faults.length > 1) return unseen("No recording shows which of the two faults of these estimates Clockify names.", "body");
+    return faults.length ? { message: faults[0] } : undefined;
+}
+
+/**
+ * The two estimates of a project after a write (live-project-writes.json rows 15 to 33, live-project-details.json rows 11 to 28,
+ * clears-owner.json rows 54 to 81). The active one takes the values of the request, an amount without its fraction (input-limits.json
+ * row 53). The other one turns inactive and keeps its values, whatever the request says about them, and its reset too. Without an
+ * active one both lose their reset. An inactive budget in the request makes none on a project without a budget.
  */
 export function estimatesAfter(project, body) {
     const held = { timeEstimate: { ...noTimeEstimate, ...project.estimate, ...project.timeEstimate }, budgetEstimate: project.budgetEstimate ?? null };
-    const [on, second] = Object.keys(held).filter(key => body[key]?.active);
-    if (second) return outside("No recorded request has two active estimates.", "body." + second);
-    const { estimate, type, resetOption = null, includeNonBillable = held.timeEstimate.includeNonBillable, includeExpenses = false } = body[on] ?? {};
-    if (on && (type !== "MANUAL" || estimate == null)) return outside("An active estimate is recorded only with an amount and the type MANUAL.", "body." + on);
-    const next = on === "timeEstimate" ? { [on]: { estimate: formatDuration(seconds(estimate)), type, resetOption, active: true, includeNonBillable } } :
-        on ? { [on]: { estimate: Math.trunc(estimate), type, resetOption, active: true, includeExpenses } } : {};
-    for (const [key, old] of Object.entries(held).filter(([name, row]) => name !== on && row)) {
-        const { active, ...given } = body[key] ?? {}, stays = Boolean(resetOption && body[key]);
-        if (Object.entries(given).some(([name, value]) => (value ?? null) !== (old[name] ?? null)) ||
-            (old.resetOption && !stays && (resetOption || given.resetOption))) {
-            return outside("No recording shows whether an inactive estimate takes other values or keeps its reset.", "body." + key);
+    const on = Object.keys(held).find(key => body[key]?.active), next = {};
+    if (on) {
+        const { estimate, type, resetOption = null, includeNonBillable = held.timeEstimate.includeNonBillable, includeExpenses = false } = body[on];
+        if (type === "AUTO" ? Object.keys(body[on]).some(key => !["active", "type"].includes(key)) : type !== "MANUAL" || estimate == null) {
+            return outside("An active estimate is recorded only with the type MANUAL and an amount, or with the type AUTO alone.", "body." + on);
         }
-        next[key] = { ...old, active: false, resetOption: stays ? old.resetOption ?? null : null };
+        next[on] = on === "timeEstimate" ? { estimate: formatDuration(seconds(estimate)), type, resetOption, active: true, includeNonBillable } :
+            { estimate: Math.trunc(estimate ?? 0), type, resetOption, active: true, includeExpenses };
+    }
+    for (const [key, old] of Object.entries(held).filter(([name, row]) => name !== on && row)) {
+        if (on && old.resetOption && !body[key]) {
+            return outside("No recording shows whether an estimate that the request leaves out keeps its reset beside an active one.", "body." + key);
+        }
+        next[key] = { ...old, active: false, resetOption: on ? old.resetOption ?? null : null };
     }
     return next;
 }

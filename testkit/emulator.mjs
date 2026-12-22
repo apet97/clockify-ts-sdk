@@ -18,10 +18,10 @@ import { modelDecision, settledDecision, stateFacts } from "./emulator-outcomes.
 import { answersPeople, peopleAnswer, timeOffIsOff } from "./emulator-people.mjs";
 import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
-import { assigneeRefusal, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
+import { assigneeRefusal, estimateRefusal, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
 import { administers, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
-import { explained, find, malformedId, nameTaken } from "./emulator-values.mjs";
+import { explained, find, malformedId, nameTaken, notInSet, unseen } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
@@ -169,8 +169,6 @@ const malformed = (id, parameter, text) => {
 };
 // A role that may not write in every project is refused one that it names wrongly: 403 for an ID that names none, 400 for one that is no ID.
 const foreignProject = id => malformed(id, "path.projectId") ?? denied();
-const notInSet = (field, values, empty) => `You entered invalid value for field: [${field}]. This field ${empty} be empty and can be null. ` +
-    `Make sure that every value representing: [${field}] must be from the following set: ${values.join(", ")}.`;
 const taskStates = ["ACTIVE", "DONE", "ALL"], projectColumns = ["ID", "NAME", "CLIENT_NAME", "DURATION", "BUDGET", "PROGRESS"];
 const named = value => typeof value === "string" && value !== "";
 // Templates are refused alike for every role (spec/evidence/recordings/write-errors-*.json rows 76 to 81, repeats-*-misc.json,
@@ -209,6 +207,10 @@ function projectRefusal(verb, input, seed, id, elevated) {
         // input-limits.json, project.time-fraction.
         if (elevated && verb === "updateEstimate" && /\.\d+[HM]/.test(input?.timeEstimate?.estimate)) return json(400, { code: 3002,
             message: "JSON parse error: Cannot construct instance of `TimeEstimateRequest`, problem: Text cannot be parsed to a Duration" }, {}, "observed");
+        const estimate = verb === "updateEstimate" && input ? estimateRefusal(input) : undefined;
+        if (estimate && elevated) return estimate.why ? estimate : refused(estimate.message);
+        // An amount below zero is refused before the role. No recording shows whether these faults are too.
+        if (estimate) return Object.assign(unseen("The refusal of these estimates is recorded only for administrators.", "body"), { [measuredFirst]: true });
         // write-errors-admin.json rows 40, 41 and 45.
         const set = verb === "setMembers";
         const members = set ? input?.userIds : verb === "updateMemberships" ? input?.memberships?.map?.(row => row?.userId) : undefined;
