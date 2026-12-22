@@ -211,9 +211,10 @@ function visible(project, state, userId) {
     return project.public === false && Array.isArray(project.memberships) && !project.userGroups?.length ? false : undefined;
 }
 
-/** Whether a team manager may manage the user: the role in the seed covers the user, or does not say whom it covers. */
-const mayManage = (userId, target, { users, groups }) =>
-    (find(users, userId)?.roles ?? []).some(binding => binding.role === "TEAM_MANAGER" && (!binding.entities || coversPerson(binding.entities, target, groups) !== false));
+/** Whether a team manager may manage the user: the scope or the role in the seed says so, or neither says whom the manager covers. */
+const mayManage = (userId, target, { users, groups }, scope) => scope?.managedUser === true ||
+    (find(users, userId)?.roles ?? []).some(binding => binding.role === "TEAM_MANAGER" &&
+        (binding.entities ? coversPerson(binding.entities, target, groups) !== false : scope?.managedUser !== false || scope.userId !== target));
 
 /**
  * The refusal of an expense request. Undefined admits it, unless the check gave a reason through `outside`. Every role reads
@@ -224,8 +225,9 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
     const own = id => administers(role) || id === userId;
     const inactive = id => find(state.users, id) && !rosterAssignment(state.users, id, workspaceId);
     const noRole = () => outside("The user of the expense has no active role in the twin.", "seed.users");
-    // Only the recorded decisions say what a team manager may do for a user that they manage.
-    const refused = (holder, answer) => !holdsRole(role, "team_manager") || (scope?.managedUser === undefined && !mayManage(userId, holder, state)) ? answer :
+    // A team manager reads the expense of a user whom they do not manage and is refused the rest, with canManagerEditUsersTime on and off: rows 27 to 38 of
+    // live-manager-expenses.json and live-settings-manager-expenses.json. For a managed user only the recorded decisions say what is allowed.
+    const refused = (holder, answer) => !holdsRole(role, "team_manager") || !mayManage(userId, holder, state, scope) ? answer :
         outside("What a team manager may do for another user is known only for the recorded requests. Say in the seed whom the TEAM_MANAGER role covers, as entities.",
             "scope.managedUser");
     const unmeasured = () => role === "project_manager" &&
@@ -262,8 +264,9 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
     const holder = (current ?? body).userId;
     if (!own(holder)) {
         if (recorded === 200) return;
-        // While managers may not edit the time of others, a team manager writes no expense of another user, whether they manage the user or not
-        // (capabilities-sweep-reference-managed-20261214020604807.json rows 153, 158 and 161, and rows 74, 79 and 82 of the unmanaged one).
+        // For a managed user the setting counts. While it is off, each write is refused as for any other user
+        // (capabilities-sweep-reference-managed-20261214020604807.json rows 153, 158 and 161). While it is on, the manager deletes the expense and gets another
+        // refusal for a new and a changed one (capabilities-sweep-manager-edit-82-20261216043026323.json rows 2193, 2198 and 2201, without a project).
         return settings.canManagerEditUsersTime === false ? denied : refused(holder, denied);
     }
     if (inactive(holder)) return noRole();

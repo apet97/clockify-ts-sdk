@@ -180,8 +180,30 @@ test("a team manager's assignment applies only to the saved user and must agree 
     assert.deepEqual(local.state.expenses, full ? [unassigned] : [assigned, unassigned]);
 });
 
+// The recorded lists leave out the older expenses of the workspace and count them, and they have no totals. Expenses of one day have no fixed order (row 30).
+const withoutOrder = (reply, { case: name }) => comparable(name.includes("list") ? reply.expenses.expenses.toSorted((a, b) => a.id.localeCompare(b.id)) : reply);
+for (const [name, setting] of [["live-manager-expenses", "off"], ["live-settings-manager-expenses", "on"]]) {
+    test("a team manager only reads the expense of a person whom they do not manage, with canManagerEditUsersTime " + setting, () => sameAnswers(name, withoutOrder));
+}
+
+test("a scope that says that the team manager does not manage the person gives the refusals of the roster", async () => {
+    const person = "5".repeat(24), boss = "6".repeat(24), projectId = "8".repeat(24);
+    for (const canManagerEditUsersTime of [true, false]) for (const entities of [[], undefined]) {
+        const local = createClockifyEmulator({ rateLimit: false, seed: { projects: [{ id: projectId, name: "Bridge", public: true, clientId: "", archived: false }], users: [
+            { id: person, status: "ACTIVE", name: "Traveler", roles: [] }, { id: boss, status: "ACTIVE", name: "Manager", roles: [{ role: "TEAM_MANAGER", ...(entities && { entities }) }] }] } });
+        const fields = { ...input(local, person), projectId }, item = await (await send(local, route(local), fields)).json(), path = route(local) + "/" + item.id;
+        const actor = local.asUser(boss, { settings: { ...local.settings, canManagerEditUsersTime }, scope: { userId: person, managedUser: false } });
+        const list = await actor.fetch(route(local) + "?page-size=200&user-id=" + person), said = "setting " + canManagerEditUsersTime + ", entities " + JSON.stringify(entities);
+        assert.deepEqual([list.status, (await list.json()).code], [403, 403], said);
+        for (const reply of [await send(actor, route(local), fields), await edit(actor, path, { ...fields, notes: "Later" }), await actor.fetch(path, { method: "DELETE" })]) {
+            assert.deepEqual([reply.status, (await reply.json()).code], [403, 501], said);
+        }
+        assert.equal((await actor.fetch(path)).status, 200, said);
+    }
+});
+
 test("a team manager whose seed role does not say whom it covers gets no answer about another user's expense", async () => {
-    // A team manager of the user can delete the expense (capabilities-sweep-manager-edit-20261214023458281.json#rows/1232); another one gets 403 (money-roles.json).
+    // A manager of the user deletes the expense (capabilities-sweep-manager-edit-82-20261216043026323.json row 2201); another one gets 403 (live-settings-manager-expenses.json row 38).
     const manager = entities => ({ id: "6".repeat(24), status: "ACTIVE", name: "Manager", roles: [{ role: "TEAM_MANAGER", ...(entities && { entities }) }] });
     for (const [entities, status] of [[undefined, 501], [[], 403]]) {
         const local = createClockifyEmulator({ seed: { users: [manager(entities)] }, rateLimit: false });
@@ -205,7 +227,8 @@ test("a disabled workspace preserves existing expenses and never fabricates list
         await local.fetch(base + "?page-size=5")]) {
         assert.equal(response.status, full ? 403 : 501);
     }
-    // With the module off every list read is refused before its filters (spec/evidence/recordings/settings-variation.json).
+    // With the module off every role is refused the list (capabilities-sweep-expenses-off-20261213220216570.json rows 1089, 1111, 1133 and 1155), and each
+    // request about one expense (capabilities-sweep-targets-expenses-20261213221233896.json rows 67 to 111).
     assert.equal((await local.fetch(base + "?page-size=5&project-id=other")).status, 403);
     assert.equal((await local.fetch(base + "?page-size=200&user-id=" + local.userId)).status, 403);
     assert.deepEqual(local.state.expenses, [item]);
