@@ -307,6 +307,21 @@ test("the rows after a list of managers know whom the team manager manages, and 
     assert.deepEqual([...shown.values()], [[0, 1], [0, 1]]);
 });
 
+test("the rows after a policy know the order of its people, and those after the holidays of a person know the order of the IDs", async () => {
+    const differing = async (file, operations, valuesOf) => {
+        const rows = [];
+        await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ index, operationId }, { request, response, status }, { body }) => {
+            if (operations.includes(operationId) && status === 200 && JSON.stringify(valuesOf(body, request)) !== JSON.stringify(valuesOf(response, request))) rows.push(index);
+        });
+        return rows;
+    };
+    // Rows 73 to 88 sort by values that several people share.
+    assert.deepEqual(await differing("spec/evidence/recordings/live-balances.json", ["getBalancesForPolicy"], ({ balances }) => balances.map(({ balance, used }) => [balance, used])), []);
+    // Row 32 is the first list of a person.
+    assert.deepEqual(await differing("spec/evidence/recordings/live-holidays.json", ["getWorkspaceHolidays", "getWorkspaceHolidaysInPeriod"],
+        (list, { query }) => query?.["assigned-to"] ? list.map(({ name, datePeriod }) => [name, datePeriod]) : []), [32]);
+});
+
 test("a payment is known to the rows after the list that shows it", async () => {
     const file = "spec/evidence/recordings/live-invoice-parts.json", shown = new Map();
     await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ unbound }, { case: name, role }, { status }) => shown.set(role + " " + name, [status, unbound]));
