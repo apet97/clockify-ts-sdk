@@ -1,6 +1,7 @@
 // The report replies of the twin, computed from its state. The rules and shapes come from the complete replies in
 // spec/evidence/recordings/report-surface-*.json (row.case names the request) unless a comment names another file.
 import { administers, holdsRole } from "./emulator-controls.mjs";
+import { workingTime } from "./emulator-member-profiles.mjs";
 import { weekdays } from "./emulator-report-rules.mjs";
 import {
     idFilter, localDate, localTime, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval,
@@ -314,18 +315,12 @@ function expenseReport(body, page, ctx) {
 
 // Attendance report: one row for each person and day, and a day belongs to the time zone of the caller.
 
-/** Seconds of an ISO duration such as PT8H or PT7H30M. */
-function isoSeconds(value) {
-    const parts = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(value ?? "");
-    return parts ? Number(parts[1] ?? 0) * 3600 + Number(parts[2] ?? 0) * 60 + Number(parts[3] ?? 0) : undefined;
-}
-
 /** What the person's member profile says about the working week, else the workspace's settings, else Clockify's default of eight hours from Monday to Friday. */
 function scheduleOf(user, { state, workspace }) {
-    const own = state.memberProfiles.find((row) => row.id === user.id), { workCapacity, workingDays } = workspace.workspaceSettings;
-    const seconds = isoSeconds(own?.workCapacity ?? workCapacity ?? "PT8H"), days = own?.workingDays ?? workingDays ?? weekdays.slice(0, 5);
-    if (seconds === undefined || !Array.isArray(days)) return refused("A work schedule needs workCapacity such as PT8H and a list of workingDays.", "seed.memberProfiles");
-    return (date) => days.includes(weekdays[(new Date(date).getUTCDay() + 6) % 7]) ? seconds : 0;
+    const { workCapacity, workingDays } = workspace.workspaceSettings;
+    const time = workingTime(user.id, state, { workCapacity: workCapacity ?? "PT8H", workingDays });
+    if (typeof time === "string") return time;
+    return (date) => time.days.includes(weekdays[(new Date(date).getUTCDay() + 6) % 7]) ? time.seconds : 0;
 }
 
 /** Administrators see every active person, a team manager himself and the people he manages, and others themselves. */

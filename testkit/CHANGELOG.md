@@ -96,6 +96,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- The two totals of `scheduling` (`users/{userId}/totals` and `user-filter/totals`) show the working time of the member's profile. They showed 8 hours, Monday to Friday, for each person. A person without an own capacity has 7 hours there, as recorded, also in a workspace with 8 hours. In a workspace with another working time the twin answers 501 for such a person, because no recording shows that case.
 - A time entry or an expense that a line of an invoice holds is not changed, deleted or marked as invoiced: the twin answers 501, because no recording shows Clockify's answer. It deleted the record, and the invoice kept the ID.
 - The task list of a private project refuses a caller who is no member of it with 403 before it checks the page size, as recorded. The twin answered 400 for a page size of 0 with recorded decisions, and for one above 5,000 in both modes.
 - When `whoCanCreateTasks` is not `EVERYONE`, a project manager creates no task in a project that it does not manage: 403, code 501, as recorded, also with a name that is taken. In a project that it manages the twin answers 501, because no recording shows that case. The twin answered 201 when the settings came from the project manager's own workspace read.
