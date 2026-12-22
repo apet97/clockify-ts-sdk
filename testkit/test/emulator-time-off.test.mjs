@@ -75,6 +75,10 @@ function session(file, { addon = false } = {}) {
     return { local, state: local.state, rows, users, senders, same, send };
 }
 const made = (rows, operationId) => rows.filter(row => row.operationId === operationId && row.status < 300).map(({ response }) => response);
+/** Clockify gives the people of a new policy an order of its own, so each create asks for them in that order. */
+const inRecordedOrder = rows => {
+    for (const { request, response } of rows.filter(row => row.operationId === "createTimeOffPolicy" && row.status < 300)) request.body.users.ids = response.userIds;
+};
 const between = (first, last) => Array.from({ length: last - first + 1 }, (_, index) => first + index);
 
 /** The recorded time-off policies, and the requests that the recording had made before the row. */
@@ -246,8 +250,7 @@ test("a policy is created, updated, archived and deleted with Clockify's replies
 
 test("a policy keeps its unit, and a list has the active policies by name, then the archived ones", async () => {
     const run = session("live-policy-writes"), { state, rows, same, send, local } = run, path = "/time-off/policies";
-    // Clockify gives the people of a new policy an order of its own.
-    for (const { request, response } of [rows[10], rows[21]]) request.body.users.ids = response.userIds;
+    inRecordedOrder(rows);
     state.policies.length = 0;
     // Row 32 lists the second policy first. Rows 33 to 36 are creates with a wrong unit.
     await same(...between(10, 36));
@@ -394,19 +397,21 @@ test("a balance is granted, changed and removed with Clockify's replies and refu
 });
 
 test("a value below 0 lowers a balance to 0 at the least, and no list shows an assignment of 0", async () => {
-    const run = session("live-balance-changes"), { state, rows, send, same } = run;
-    // Clockify gives the people of a new policy an order of its own.
-    for (const { request, response } of rows.filter(row => row.operationId === "createTimeOffPolicy")) request.body.users.ids = response.userIds;
+    const run = session("live-balance-changes"), { state, rows, same } = run;
+    inRecordedOrder(rows);
     // Three policies: one lets a balance go below 0, one does not, and one has a limit.
     await same(...between(10, 129));
-    const { path, body: { userIds } } = rows[124].request, policy = path.slice(path.indexOf("/time-off")), policyId = policy.split("/").at(-1);
-    const change = async value => (await send({ role: "owner", method: "PATCH", request: { path, body: { userIds, value } } })).status;
+    const { path, body: { userIds } } = rows[124].request, policyId = path.split("/").at(-1);
     const own = "/time-off/balance/assignment/" + state.balanceAssignments.find(row => row.policyId === policyId).id + "/user/" + userIds[0] + "/policy/" + policyId;
     await unanswered(run, [["path.balanceAssignmentId", "owner", "PUT", own, { balanceChange: 1 }], ["path.balanceAssignmentId", "owner", "DELETE", own, { note: "zz" }]]);
-    // A request uses 3 of 5 days.
-    state.timeOffRequests.push({ id: "9".repeat(24), policyId, userId: userIds[0], balanceDiff: 3, status: { statusType: "PENDING" } });
-    assert.deepEqual([await change(5), await change(-2)], [204, 204]);
-    await unanswered(run, [["body.value", "owner", "PATCH", policy, { userIds, value: -1 }]]);
+});
+
+test("a value may take time that a request uses: the balance is 0 then, and the request stays", async () => {
+    const { state, rows, same } = session("live-used-balances");
+    inRecordedOrder(rows);
+    state.policies.length = 0;
+    // Six policies in days: with and without a negative balance, and a pending or an approved request for one day.
+    await same(...between(10, 108));
 });
 
 test("a balance assignment shows what the requests of its user leave of it", async () => {

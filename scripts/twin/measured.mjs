@@ -336,6 +336,16 @@ export async function replaySession(file, run, messages, accept) {
                 known.set(customField.id, fresh("5eed"));
                 twin.state.customFields.push({ ...customField, id: known.get(customField.id), workspaceId });
             }
+            // Clockify gives the people of a policy an order of its own, and the balances of the policy follow it. The holidays of a person stand by
+            // ID, and IDs of one second do not follow the order of creation. The rows after the first reply that shows such an order know it.
+            const policy = twin.state.policies.find(({ id }) => id === known.get(row.response?.id)), people = row.response?.userIds?.map?.(id => known.get(id));
+            if (policy?.userIds && people?.length === policy.userIds.length && policy.userIds.every(id => people.includes(id))) policy.userIds = people;
+            if (row.request?.query?.["assigned-to"] && status === 200 && Array.isArray(row.response) && /\/holidays/.test(row.path)) {
+                const order = new Set([undefined, ...row.response.map(({ id }) => known.get(id))]);
+                let last;
+                const after = Map.groupBy(twin.state.holidays, ({ id }) => last = order.has(id) ? id : last);
+                twin.state.holidays = [...order].flatMap(id => after.get(id) ?? []);
+            }
             // Only now, after the row ran, does its answer become something later rows may be seeded from.
             if (row.status < 300) for (const record of shownRecords(row.response)) seen.set(record.id, record);
             // An entry that a caller creates without naming a user belongs to the caller.
