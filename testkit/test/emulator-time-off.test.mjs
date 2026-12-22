@@ -358,6 +358,26 @@ test("an update clears each field of a policy that it leaves out, and keeps the 
     assert.deepEqual([status, parameter], [501, "body.automaticTimeEntryCreation"]);
 });
 
+test("a new policy takes its people from a filter without a status when all of them are active", async () => {
+    const [{ request: { path, body }, status, response }] = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/reads-effect-e3-admin.json", import.meta.url), "utf8")).rows;
+    const { workspaceId } = response, local = createClockifyEmulator({ workspaceId }), { state } = local, admin = local.asRole("admin"), byId = list => list.toSorted();
+    state.users.push(...body.users.ids.map(id => ({ ...state.users[0], id, roles: [], memberships: [{ userId: id, targetId: workspaceId, membershipType: "WORKSPACE", membershipStatus: "ACTIVE" }] })));
+    const create = async more => {
+        const reply = await admin.fetch(path, { method: "POST", body: JSON.stringify({ ...body, ...more }) });
+        return [reply.status, await reply.json()];
+    };
+    // The recorder replaced the name and the IDs, and the order comes from the real IDs.
+    const [made, policy] = await create();
+    assert.deepEqual([made, { ...policy, userIds: byId(policy.userIds) }], [status, { ...response, id: policy.id, userIds: byId(response.userIds) }]);
+    // No recording leaves the status out for a policy for everyone, for a group, or for a person who is not active.
+    const unknown = async more => { const [refused, { parameter }] = await create({ name: "Other", ...more }); return [refused, parameter]; };
+    state.groups.push({ id: "9".repeat(24), workspaceId, name: "Group", userIds: [] });
+    assert.deepEqual(await unknown({ everyoneIncludingNew: true }), [501, "body.users.status"]);
+    assert.deepEqual(await unknown({ userGroups: { contains: "CONTAINS", ids: ["9".repeat(24)] } }), [501, "body.userGroups.status"]);
+    state.users.at(-1).memberships[0].membershipStatus = "INACTIVE";
+    assert.deepEqual(await unknown(), [501, "body.users.status"]);
+});
+
 test("the lists of policies, holidays and balances sort names without regard to capital letters, and equal names by their age", async () => {
     for (const options of [{}, { addon: true }]) {
         const { same, earlier } = withAnswers(options);

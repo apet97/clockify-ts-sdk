@@ -76,13 +76,16 @@ function writePolicy(create, { params, body }, ctx) {
         return outside("No recording sends null for the automatic time entries of a policy that has them. An update without the field keeps them.", "body.automaticTimeEntryCreation");
     }
     // Row 52: an update leaves an unknown user out, and the policy may then hold nobody. A new policy is refused (live-leave-answers.json rows 66 and 67).
-    const userIds = assigned(body.users, state.users, "users", { drop: true }), userGroupIds = assigned(body.userGroups, state.groups, "userGroups");
+    // A new policy that is not for everyone takes active people from a filter without a status (reads-effect-e3-admin.json row 0).
+    const { ids: named, status } = plain(body.users) ? body.users : {}, everyone = flag(body.everyoneIncludingNew);
+    const statusless = create && !everyone && status === undefined && Array.isArray(named) && activePeople(named, ctx, "body.users.status")?.length === named.length;
+    const userIds = assigned(body.users, state.users, "users", { drop: true, statusless }), userGroupIds = assigned(body.userGroups, state.groups, "userGroups");
     if (!userIds || !userGroupIds) return;
     const unknown = create ? (body.users?.ids ?? []).filter(id => !find(state.users, id)) : [];
-    if (unknown.length > 1 || (unknown.length && (body.users.status !== "ALL" || flag(body.everyoneIncludingNew)))) {
+    if (unknown.length > 1 || (unknown.length && (body.users.status !== "ALL" || everyone))) {
         return outside("A new policy with an unknown user is recorded only for one such user, with the status ALL and not for everyone.", "body.users.ids");
     }
-    const everyone = flag(body.everyoneIncludingNew), nobody = !everyone && !body.users?.ids.length && !userGroupIds.length;
+    const nobody = !everyone && !body.users?.ids.length && !userGroupIds.length;
     return unless([
         body.archived === true && refusal(400, 400, "Updating policy status is not allowed"),
         nameTaken(state.policies, body.name, current) && refusal(400, 501, `Policy with name ${body.name} already exists.`),
