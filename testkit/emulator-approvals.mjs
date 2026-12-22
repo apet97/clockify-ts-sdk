@@ -9,7 +9,7 @@ import { find, outside, text } from "./emulator-values.mjs";
 const week = 7 * 86_400_000;
 const seconds = time => new Date(time).toISOString().replace(/\.\d+Z$/, "Z");
 const within = (time, start, end) => Date.parse(time) >= start && Date.parse(time) < end;
-const live = "live-approval-requests.json#/rows/", tokens = "addon-tokens-approvals.json#/rows/", matrix = "spec/evidence/role-access-matrix.json#/rows/";
+const live = "live-approval-requests.json#/rows/", details = "live-approval-details.json#/rows/", tokens = "addon-tokens-approvals.json#/rows/", matrix = "spec/evidence/role-access-matrix.json#/rows/";
 
 /** The approval week of a `periodStart`, or a reason why no recording shows it. */
 function range(periodStart, target, { state }) {
@@ -89,6 +89,24 @@ function readable({ period, periodStart }) {
     return true;
 }
 
+const closed = ["REJECTED", "WITHDRAWN_SUBMISSION", "WITHDRAWN_APPROVAL"];
+
+/** The submission of a week that has pending requests for the same records. */
+function submittedAgain(action, type, open, period, { userId }) {
+    const [row, second] = open, withType = action === "approvals.submitWithType", time = open.find(item => typeOf(item) === "TIMESHEET");
+    if (open.every(item => sameWeek(item, period) && item.status?.state === "PENDING" && item.status.updatedBy === userId)) {
+        if (!second && typeOf(row) === type) return withType ? refusal(400, 501, "Period already submitted.", live + 90) : success(201, repeated[action], row);
+        // The time or the expenses of a week that was submitted for both: its request stays as it is.
+        if (!second && withType && typeOf(row) === everything) return success(201, details + (type === "TIMESHEET" ? 60 : 61), row);
+        // Everything, after one request for the time and one for the expenses: the first one changes its type, and the second one stays.
+        if (action === "approvals.submit" && type === everything && open.length === 2 && time && open.some(item => typeOf(item) === "EXPENSE")) {
+            return success(201, details + 36, () => Object.assign(time, { type }));
+        }
+    }
+    return outside("A second submission is recorded only from the person who made the pending request: with the same type, with one type after a request for " +
+        "everything, or for everything after a request for the time and one for the expenses.", "seed.approvals");
+}
+
 function submit(action, { params, body }, ctx) {
     const { state, userId, workspace } = ctx, typed = action.endsWith("WithType"), forUser = params.userId !== undefined, target = params.userId ?? userId;
     // The path of approvals.submitWithType names its type approvalRequestId.
@@ -112,18 +130,14 @@ function submit(action, { params, body }, ctx) {
     if (!period) return;
     const { entries, expenses } = work(state, target, period.start, period.end);
     if (!entries && !expenses) return refusal(400, 501, "No time or expenses in this period.", live + (44 + submitting.indexOf(action)));
-    if (!entries || (type === "EXPENSE" && !expenses)) {
-        return outside("A week is recorded only with time, and with expenses when it is submitted for its expenses.", "seed.expenses");
+    if (type === "EXPENSE" ? !expenses : !entries) {
+        return outside("A week is recorded with expenses when it is submitted for its expenses, and with time when it is submitted for its time or for everything.",
+            type === "EXPENSE" ? "seed.expenses" : "seed.entries");
     }
-    // A withdrawn request does not count: the week gets a new one (live-submissions.json row 59, live-approval-again.json row 5).
-    const [row, ...more] = requests(state, target, period).filter(item => !item.status?.state?.startsWith("WITHDRAWN") && overlap(typeOf(item), type));
-    if (row) {
-        if (more.length || !sameWeek(row, period) || typeOf(row) !== type || row.status?.state !== "PENDING" || row.status.updatedBy !== userId) {
-            return outside("A second submission is recorded only while the request of the same type is pending, and from the person who made it.", "seed.approvals");
-        }
-        return action === "approvals.submitWithType" ? refusal(400, 501, "Period already submitted.", live + 90) : success(201, repeated[action], row);
-    }
-    return success(201, submitted[action][type], () => {
+    // A request that was withdrawn or rejected does not count: the week gets a new one (live-submissions.json row 59, live-approval-again.json row 5,
+    // live-approval-details.json rows 74, 79 and 84).
+    const open = requests(state, target, period).filter(({ status, ...item }) => !closed.includes(status?.state) && overlap(typeOf(item), type));
+    return open.length ? submittedAgain(action, type, open, period, ctx) : success(201, submitted[action][type], () => {
         const made = record(target, type, period, ctx);
         state.approvals.push(made);
         submissions.set(made, { at: made.status.updatedAt, ids: recordsIn(state, target, period) });
@@ -179,7 +193,7 @@ const changes = {
 };
 // The recorded changes that Clockify refuses because of the state of the request.
 const refusedChanges = {
-    WITHDRAWN_SUBMISSION: { WITHDRAWN_SUBMISSION: live + 119, REJECTED: live + 120 }, REJECTED: { REJECTED: live + 123 },
+    WITHDRAWN_SUBMISSION: { WITHDRAWN_SUBMISSION: live + 119, REJECTED: live + 120 }, REJECTED: { REJECTED: live + 123, WITHDRAWN_SUBMISSION: details + 72 },
     WITHDRAWN_APPROVAL: { WITHDRAWN_APPROVAL: tokens + 31, REJECTED: tokens + 144 },
 };
 

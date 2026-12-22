@@ -108,6 +108,15 @@ test("a week is submitted again after its request was withdrawn, also after an a
     assert.equal(twin.state.approvals.length, 2);
 });
 
+test("a second type joins or repeats the request of its week, and a rejected week is submitted again", async () => {
+    // Row 36 submits a week without a type while it has one request for its time and one for its expenses. Rows 59 to 67 go the other way round,
+    // and rows 70 to 88 submit a week after each rejection.
+    const rows = [36, ...between(50, 55), ...between(59, 67), ...between(70, 88)];
+    await replay("live-approval-details", [...between(5, 18), 22, 57, 58, 68, 69, ...rows].sort((a, b) => a - b), rows);
+    // live-approval-types.json row 15: the week has an expense and no time.
+    await replay("live-approval-types", [10, 11, 14, 15], [15]);
+});
+
 test("a resubmission finds only a pending request of its type, and gets Clockify's refusals", async () => {
     // Rows 128 to 130 follow two rejections and a withdrawal. Rows 146 and 147 name the caller, and not the person who made the request.
     await replay("live-approval-requests", [...between(0, 8), ...between(10, 12), 72, ...between(74, 88), 92, 93, ...between(97, 100), 118, 121, 122, ...between(128, 130), ...between(132, 155)],
@@ -243,17 +252,16 @@ test("the twin answers 501 for a submission that no recording shows", async () =
         assert.deepEqual(await send("", body), [501, parameter], JSON.stringify(body));
     }
     state.expenses.splice(0, Infinity, expense(twin.userId));
-    assert.deepEqual([await send("/EXPENSE"), await send("")], [[501, "seed.expenses"], [501, "seed.expenses"]]);
+    assert.deepEqual([await send("/TIMESHEET"), await send("")], [[501, "seed.entries"], [501, "seed.entries"]]);
     state.entries.splice(0, Infinity, entry(twin.userId));
-    assert.deepEqual([await send("/EXPENSE"), await send("/TIMESHEET")], [["EXPENSE", "PENDING"], ["TIMESHEET", "PENDING"]]);
-    // A request for everything beside two for one kind each, and the other way round, are not recorded.
-    assert.deepEqual(await send(""), [501, "seed.approvals"]);
+    state.expenses.splice(0);
+    assert.deepEqual(await send("/EXPENSE"), [501, "seed.expenses"]);
+    state.expenses.splice(0, Infinity, expense(twin.userId));
+    // A request for everything is recorded beside one for the time and one for the expenses, and not beside one of them.
+    assert.deepEqual([await send("/TIMESHEET"), await send("")], [["TIMESHEET", "PENDING"], [501, "seed.approvals"]]);
+    state.approvals[0].status = { ...state.approvals[0].status, state: "APPROVED" };
+    assert.deepEqual(await send("/TIMESHEET"), [501, "seed.approvals"]);
     state.approvals.splice(0);
-    assert.deepEqual([await send(""), await send("/TIMESHEET")], [["TIMESHEET_AND_EXPENSE", "PENDING"], [501, "seed.approvals"]]);
-    for (const refused of ["REJECTED", "APPROVED"]) {
-        state.approvals[0].status = { ...state.approvals[0].status, state: refused };
-        assert.deepEqual(await send(""), [501, "seed.approvals"], refused);
-    }
     // The recorded repetitions came from the person who had made the request.
     state.entries.splice(0, Infinity, entry(other));
     state.approvals.splice(0);
