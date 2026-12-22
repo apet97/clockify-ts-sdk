@@ -48,7 +48,12 @@ async function replay(e, name, { ids: known = {}, skip = [], before = {}, compar
             if (data?.id) ids.set(row.response.id, data.id);
             continue;
         }
-        if (row.status >= 400) assert.deepEqual({ code: data.code, message: data.message }, mapped(row.response), at);
+        if (row.status >= 400) {
+            // A refusal of a request without both dates names one of them, and not always the same one (live-missing-fields.json).
+            const undated = body && !Date.parse(body.start) && !Date.parse(body.end);
+            const steady = ({ code, message }) => ({ code, message: undated ? message.replace(/\[(start|end)\]/g, "[date]") : message });
+            assert.deepEqual(steady(data), steady(mapped(row.response)), at);
+        }
         else {
             if (row.lastPage !== undefined && compare === same) assert.equal(reply.headers.get("Last-Page"), String(row.lastPage), at);
             compare(data, row.response, ids, at);
@@ -641,6 +646,18 @@ test("a publish takes the drafts that its filters name, and the project totals t
     for (const [index, id] of [member.userId, e.userId].entries()) e.state.users.find(user => user.id === id).name = list[index].userName;
     await replay(e, "live-scheduling-publish", { ids: { "000000000000000000000003": e.userId, "000000000000000000000005": member.userId } });
     assert.deepEqual(e.state.assignments, []);
+});
+
+test("the totals of a schedule refuse a period without a date, with a text that is no date, or with the end before the start", async () => {
+    const e = createClockifyEmulator(quiet), rows = recording("live-capacity"), { callers } = evidence("spec/evidence/recordings/live-capacity.json").context;
+    const ids = Object.fromEntries(Object.entries(callers).map(([role, id]) => [id, role === "owner" ? e.userId : e.asRole(role).userId]));
+    ids[rows[11].response.id] = e.fixtures.projects.public.id;
+    // Rows 53 to 72: four totals with the start missing, the end missing, the end before the start, and "zz" for both.
+    await replay(e, "live-capacity", { ids, skip: rows.filter((_, index) => index < 53 || index > 72).map(row => row.case) });
+    assert.equal(e.requests.length, 20);
+    // A lower role is refused for its role first.
+    const { path, query } = rows[66].request, member = e.asRole("member");
+    assert.equal((await send(member, root(e) + path.slice(path.indexOf("/scheduling")) + "?" + new URLSearchParams(query))).status, 403);
 });
 
 test("an assignment without a start or an end is refused, and the assignments of a deleted project are gone", async () => {
