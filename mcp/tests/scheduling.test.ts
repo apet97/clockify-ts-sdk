@@ -47,6 +47,8 @@ function schedulingContext(captured: Record<string, unknown>): Context {
                     return undefined;
                 },
             },
+            users: { list: async () => [{ id: "u-1" }] },
+            userGroups: { list: async () => [{ id: "g-1", userIds: ["u-1"] }] },
         } as never,
     };
 }
@@ -108,6 +110,29 @@ describe("scheduling completion tools", () => {
         );
         expect(tool?.annotations?.readOnlyHint).toBe(false);
         expect(tool?.description).toMatch(/everybody's, unless a filter finds someone/);
+    });
+
+    it("clockify_scheduling_publish reads every page of the people, and sends nothing when a page cannot be read", async () => {
+        const args = { start: "2026-06-01T00:00:00Z", end: "2026-06-07T00:00:00Z", extra: { userFilter: { ids: ["u-200"] } } };
+        const everyone = Array.from({ length: 201 }, (_, index) => ({ id: `u-${index}` }));
+        let readable = true;
+        const captured: Record<string, unknown> = {}, context = schedulingContext(captured);
+        (context.client as unknown as { users: unknown }).users = {
+            list: async ({ page }: { page: number }) => {
+                if (page > 1 && !readable) throw new Error("page 2 failed");
+                return everyone.slice((page - 1) * 200, page * 200);
+            },
+        };
+        const client = await connect(context), publish = (more: object) => client.callTool({ name: "clockify_scheduling_publish", arguments: { ...args, ...more } });
+        const { confirm_token } = envelope(await publish({ dry_run: true })).data as { confirm_token: string };
+
+        readable = false;
+        for (const more of [{ dry_run: true }, { confirm_token }]) expect((await publish(more)).isError).toBe(true);
+        expect(captured.publish).toBeUndefined();
+
+        readable = true;
+        expect((await callGuarded(client, { name: "clockify_scheduling_publish", arguments: args })).isError).toBeFalsy();
+        expect(captured.publish).toMatchObject({ userFilter: { ids: ["u-200"] } });
     });
 
     it.each([

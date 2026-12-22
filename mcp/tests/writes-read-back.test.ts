@@ -388,3 +388,93 @@ describe("demo data without a date", () => {
         expect(await entries()).toEqual([]);
     });
 });
+
+describe("a publication of scheduled assignments", () => {
+    const period = { start: "2027-02-01T00:00:00Z", end: "2027-02-02T00:00:00Z" };
+    const unknown = "f".repeat(24);
+    /** The one form of a filter whose reach is recorded. */
+    const only = (...ids: string[]) => ({ ids, contains: "CONTAINS", status: "ALL" });
+
+    /** The twin has two people, one group with both, one without members, and a draft of each person. */
+    async function drafts() {
+        const world = await session(), { twin, client, workspaceId } = world;
+        const [first, second] = twin.state.users.map(({ id }: { id: string }) => id) as [string, string];
+        const projectId = String(twin.state.projects[0].id), group = String(twin.state.groups[0].id);
+        const empty = String((await client.userGroups.create({ workspaceId, name: "Nobody" })).id);
+        for (const userId of [first, second]) await client.scheduling.createRecurring({ workspaceId, userId, projectId, hoursPerDay: 1, ...period });
+        world.sent.length = 0;
+        const published = () => (twin.state.assignments as { userId: string; published: boolean }[]).filter((row) => row.published).map(({ userId }) => userId).sort();
+        const publish = (more: Json) => world.call("clockify_scheduling_publish", { ...period, ...more });
+        return { ...world, first, second, group, empty, published, publish };
+    }
+
+    // Clockify publishes everybody's drafts when its filters find nobody (live-plan-lists.json rows 69 to 82, live-plan-forms.json rows 104 to 109).
+    it.each<[string, (ids: { first: string; group: string; empty: string }) => Json, string]>([
+        ["an unknown person", () => ({ extra: { userFilter: only(unknown) } }), unknown],
+        ["an unknown person beside a known one", ({ first }) => ({ extra: { userFilter: only(first, unknown) } }), unknown],
+        ["an unknown person with a search", () => ({ search: "Mock", extra: { userFilter: only(unknown) } }), unknown],
+        ["no person", () => ({ extra: { userFilter: only() } }), "userFilter names nobody"],
+        ["no person beside a group", ({ group }) => ({ extra: { userFilter: {}, userGroupFilter: only(group) } }), "userFilter names nobody"],
+        ["an unknown group", () => ({ extra: { userGroupFilter: only(unknown) } }), unknown],
+        ["an unknown group beside a known person", ({ first }) => ({ extra: { userFilter: only(first), userGroupFilter: only(unknown) } }), unknown],
+        ["an unknown group beside a known one", ({ group }) => ({ extra: { userGroupFilter: only(group, unknown) } }), unknown],
+        ["a group without members", ({ empty }) => ({ extra: { userGroupFilter: only(empty) } }), "has no active member"],
+    ])("sends nothing for %s", async (_case, args, reason) => {
+        const world = await drafts();
+        const preview = await world.publish({ ...args(world), dry_run: true });
+        // Without the check there is a token, and the publication reaches everybody.
+        if (!preview.isError) await world.publish({ ...args(world), confirm_token: preview.data.confirm_token });
+
+        expect([world.published(), world.sent]).toEqual([[], []]);
+        expect(preview.isError).toBe(true);
+        expect(preview.text).toContain(reason);
+        expect(preview.text).toContain("Clockify would publish the drafts of everybody");
+    });
+
+    it("reaches the named person, the members of the named group, or everybody, as the preview says", async () => {
+        const person = await drafts();
+        const one = await person.publish({ extra: { userFilter: only(person.second) }, dry_run: true });
+        expect(one.data.preview).toMatchObject({ reach: { people: [person.second], drafts: expect.stringContaining("Those of the 1 named") } });
+        await person.write("clockify_scheduling_publish", { ...period, extra: { userFilter: only(person.second) } });
+        expect(person.published()).toEqual([person.second]);
+
+        const members = await drafts();
+        await members.write("clockify_scheduling_publish", { ...period, extra: { userGroupFilter: only(members.group) } });
+        expect(members.published()).toEqual([members.first, members.second].sort());
+
+        const all = await drafts();
+        const preview = await all.publish({ notifyUsers: true, dry_run: true });
+        expect(preview.data.preview).toMatchObject({ reach: { drafts: "The drafts of EVERYBODY in this period are published. notifyUsers tells them." } });
+        await all.write("clockify_scheduling_publish", period);
+        expect(all.published()).toEqual([all.first, all.second].sort());
+    });
+
+    it.each([
+        ["search", { search: "Mock" }, {}],
+        ["a filter without contains", {}, { contains: undefined }],
+        ["contains", {}, { contains: "DOES_NOT_CONTAIN" }],
+        ["status", {}, { status: "INACTIVE" }],
+        ["statuses", {}, { statuses: ["PENDING"] }],
+    ])("does not promise whom %s leaves over", async (_name, args, filter) => {
+        const { publish, first } = await drafts();
+        const { data } = await publish({ ...args, extra: { userFilter: { ...only(first), ...filter } }, dry_run: true });
+        expect(data.preview).toMatchObject({ reach: { drafts: expect.stringMatching(/^Not known.*EVERYBODY/) } });
+    });
+
+    it("sends nothing when a group loses its members, or a person leaves, after the preview", async () => {
+        const world = await drafts();
+        const { twin, group, second, publish } = world;
+        const byGroup = { extra: { userGroupFilter: only(group) } }, byPerson = { extra: { userFilter: only(second) } };
+        const [first, other] = [await publish({ ...byGroup, dry_run: true }), await publish({ ...byPerson, dry_run: true })];
+        const members = twin.state.groups[0].userIds as string[];
+
+        twin.state.groups[0].userIds = members.slice(0, 1);
+        const changed = await publish({ ...byGroup, confirm_token: first.data.confirm_token });
+        expect([changed.isError, changed.text]).toEqual([true, expect.stringContaining("changed after the preview")]);
+
+        twin.state.users.splice(1, 1);
+        const gone = await publish({ ...byPerson, confirm_token: other.data.confirm_token });
+        expect([gone.isError, gone.text]).toEqual([true, expect.stringContaining(second)]);
+        expect([world.published(), world.sent]).toEqual([[], []]);
+    });
+});

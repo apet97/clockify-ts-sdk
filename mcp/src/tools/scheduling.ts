@@ -22,6 +22,7 @@ import {
     unchangedSincePreview,
     writeReceipt,
 } from "../result.js";
+import { GuidedError } from "../workspace-diagnostics.js";
 
 import { collectPagedList } from "./paging.js";
 import { clarifyResult } from "./resolve-clarify.js";
@@ -68,6 +69,62 @@ const schedulingCapacityExtraSchema = z
         userGroupFilter: schedulingUserGroupFilterSchema.optional(),
     })
     .strict();
+
+type PublicationReach = { drafts: string; people?: string[] };
+
+/**
+ * Whose drafts a publication reaches. Clockify publishes everybody's when its filters find nobody: an unknown or an empty group
+ * (live-plan-lists.json rows 69 to 82), or an unknown person with an unknown group (live-plan-forms.json rows 104 to 109). So each person
+ * and group in a filter must be there. Beside a known person, an unknown group changes nothing (rows 98 to 103): refusing it is caution.
+ */
+async function publicationReach(
+    ctx: Context, request: ClockifyApi.PublishAssignmentsRequest & { workspaceId: string },
+): Promise<PublicationReach> {
+    const { workspaceId, userFilter, userGroupFilter, search, notifyUsers } = request;
+    const told = notifyUsers === true ? " notifyUsers tells them." : "";
+    if (!userFilter && !userGroupFilter) {
+        return search
+            ? { drafts: `Those that the search finds. If it finds none, Clockify may publish the drafts of EVERYBODY in this period.${told}` }
+            : { drafts: `The drafts of EVERYBODY in this period are published.${told}` };
+    }
+    const problems: string[] = [];
+    for (const [name, filter] of Object.entries({ userFilter, userGroupFilter })) {
+        if (filter && !filter.ids?.length) problems.push(`${name} names nobody`);
+    }
+    const users = await collectPagedList(
+        (page) => ctx.client.users.list({ workspaceId, page, "page-size": 200, status: "ACTIVE", "include-roles": false }), { pageSize: 200 },
+    );
+    const active = new Set(users.map(({ id }) => id));
+    const people = new Set<string>();
+    for (const id of userFilter?.ids ?? []) {
+        if (active.has(id)) people.add(id);
+        else problems.push(`no active person has the ID ${id}`);
+    }
+    if (userGroupFilter?.ids?.length) {
+        const groups = await collectPagedList((page) => ctx.client.userGroups.list({ workspaceId, page, "page-size": 200 }), { pageSize: 200 });
+        for (const id of userGroupFilter.ids) {
+            const group = groups.find((item) => item.id === id), members = (group?.userIds ?? []).filter((member) => active.has(member));
+            if (!group) problems.push(`no group has the ID ${id}`);
+            else if (members.length === 0) problems.push(`the group ${id} has no active member`);
+            for (const member of members) people.add(member);
+        }
+    }
+    if (problems.length > 0) {
+        throw new GuidedError("invalid_request",
+            `Nothing was published: ${problems.join("; ")}. When its filters find nobody, Clockify would publish the drafts of everybody.`, {
+                hint: "Look the people and groups up again and name only those that are there.", retryable: false,
+            });
+    }
+    // Only IDs with these two values are recorded to reach exactly the named people. No row shows what happens when a search leaves nobody.
+    const narrowed = search !== undefined || [userFilter, userGroupFilter].some((filter) => filter &&
+        (filter.contains !== "CONTAINS" || filter.status !== "ALL" || "statuses" in filter || "sourceType" in filter));
+    return {
+        drafts: narrowed
+            ? `Not known: only IDs with contains CONTAINS and status ALL, without a search, are recorded. If the filters leave nobody, Clockify may publish the drafts of EVERYBODY in this period.${told}`
+            : `Those of the ${people.size} named people and group members in this period.${told}`,
+        people: [...people].sort(),
+    };
+}
 
 async function readPublication(
     ctx: Context,
@@ -597,25 +654,28 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
             },
         },
         {
-            preview: (args) => {
+            preview: async (args) => {
                 const { extra, ...fields } = args;
                 const request = defined({
                     ...extra,
                     ...fields,
                     workspaceId: ctx.workspaceId,
                 }) satisfies ClockifyApi.PublishSchedulingRequest;
-                return { action: "publish", entity: "scheduling_assignment", request };
+                return { action: "publish", entity: "scheduling_assignment", request, reach: await publicationReach(ctx, request) };
             },
-            execute: async (preview) => {
-                await dispatchedWrite(() => ctx.client.scheduling.publish(preview.request));
+            execute: async ({ request, reach }) => {
+                await checkedWrite(
+                    () => unchangedSincePreview("reach of the publication from", `${request.start} to ${request.end}`, reach, () => publicationReach(ctx, request)),
+                    () => ctx.client.scheduling.publish(request),
+                );
                 return successResult(
                     "clockify_scheduling_publish",
                     {
                         published: true,
-                        start: preview.request.start,
-                        end: preview.request.end,
+                        start: request.start,
+                        end: request.end,
                     },
-                    { workspaceId: preview.request.workspaceId },
+                    { workspaceId: request.workspaceId },
                     { entity: "scheduling_assignment" },
                 );
             },
