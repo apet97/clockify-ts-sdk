@@ -207,8 +207,8 @@ test("a search of the audit log on TRIAL is refused for each role as recorded, a
         const row = JSON.parse(readFileSync(new URL(name + ".json", elevation), "utf8")).rows[at];
         assert.deepEqual([row.role, row.plan, row.status, row.response], [role, "TRIAL", 401, null]);
         const { page, "page-size": size, ...body } = row.request.body;
-        const search = async plan => {
-            const e = createClockifyEmulator({ plan, rateLimit: false }), caller = e.asRole(role);
+        const search = async (plan, decisions = "recorded") => {
+            const e = createClockifyEmulator({ plan, decisions, rateLimit: false }), caller = e.asRole(role);
             const response = await caller.fetch("/workspaces/" + e.workspaceId + "/audit-log", { method: "POST",
                 body: JSON.stringify({ page: page ?? 1, "page-size": size ?? 50, ...body, authors: { contains: "CONTAINS", authorIds: [caller.userId] } }) });
             return [response.status, await response.text(), ...label(response)];
@@ -217,6 +217,13 @@ test("a search of the audit log on TRIAL is refused for each role as recorded, a
         const [status, text] = await search("PRO");
         assert.equal(status, 501);
         assert.match(text, /no recording shows how Clockify refuses this operation/);
+        // ENTERPRISE has the audit log. Its only recorded searches went to addresses without this operation (scripts/live/repeat-batches.mjs, 405), so the
+        // model may not hand on the refusal of a plan that lacks the feature.
+        for (const [decisions, reason] of [["recorded", /No recording shows the HTTP status of Clockify's answer/], ["model", /holds no recorded case of this operation/]]) {
+            const [status, text] = await search("ENTERPRISE", decisions);
+            assert.equal(status, 501, role + " " + decisions);
+            assert.match(text, reason);
+        }
     }
     // On FREE, a search with an empty `authors` got 400, and the report holds no text. That may be about the body.
     const row = recorded.rows.find((each) => each.case === "auditLogReport.search");
