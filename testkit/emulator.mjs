@@ -323,7 +323,11 @@ class CommittedTimeout extends DOMException {
 const fullUpdates = new Set(["projects.update", "timeEntries.update"]);
 // Every query parameter of these reads is measured or refused with a 501.
 const strictQueries = new Set(["projects.get", "projects.list", "tasks.list"]);
-// A role that may not read the list is refused first (developer walk, rows 1585 and 2085; probe-project-lists.json rows 26, 32, 35 and 61).
+// A caller who is no member of a private project cannot see it. Its task list is refused before the query is checked (developer walk, rows
+// 1585, 2085 and 2211). A user group on the project leaves the membership open.
+const closedProject = (project, role, userId) => project?.public === false && !administers(role) && !project.userGroups?.length &&
+    !project.memberships?.some(row => row.userId === userId);
+// probe-project-lists.json rows 26, 32, 35 and 61.
 function listQueryRefusal(action, query) {
     if (!["projects.list", "tasks.list"].includes(action)) return undefined;
     const column = action === "projects.list" ? query?.["sort-column"] : undefined;
@@ -925,8 +929,11 @@ export function createClockifyEmulator(options = {}, addon) {
         // Above the measured largest page-size, the list's recorded refusal, verbatim.
         const paging = PAGING.operations[route.action];
         const size = Number(request.query?.[paging?.sizeParam ?? "page-size"] ?? request.body?.[paging?.sizeParam]);
+        const tooLarge = paging?.aboveMax === "refused" && paging.refusal && Number.isFinite(size) && size > paging.maxPageSize;
+        if (status !== "restricted" && (refusedQuery || tooLarge) && route.action === "tasks.list" &&
+            closedProject(seed.projects.find(row => row.id === route.params.projectId), owner ? "owner" : role, userId)) return rule(denied());
         if (status !== "restricted" && refusedQuery) return rule(refusedQuery);
-        if (status !== "restricted" && paging?.aboveMax === "refused" && paging.refusal && Number.isFinite(size) && size > paging.maxPageSize) {
+        if (status !== "restricted" && tooLarge) {
             const { status: refused, code: refusedCode, message } = paging.refusal;
             const reply = json(refused, { code: refusedCode, message }, {}, "observed");
             return finish(reply, cited(reply));

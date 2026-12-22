@@ -336,6 +336,18 @@ test("project and task requests are refused as recorded", async () => {
     assert.equal((await send(local, "DELETE", open + "/tasks/" + id(66))).status, 200);
 });
 
+test("a caller who cannot see a project is refused its task list before the page size is checked", async () => {
+    // Rows 1585, 2085 and 2211 refuse the role, rows 1122 and 1905 the page size of an administrator. reads-role-<role>-paging.json: each role reads
+    // the refused size on a project that it can see (row 100 of the member's, project manager's and team manager's file).
+    for (const decisions of ["recorded", "model"]) {
+        const local = twin({ decisions, seed: { projects: [project(24, "open"), project(25, "closed", { public: false })] } });
+        for (const role of ["owner", "admin", "team_manager", "project_manager", "member"]) for (const size of [0, 5001]) {
+            const list = async (number) => (await send(local, "GET", "/projects/" + id(number) + "/tasks?page-size=" + size, undefined, local.asRole(role))).status;
+            assert.deepEqual([await list(24), await list(25)], [400, ["owner", "admin"].includes(role) ? 400 : 403], [decisions, role, size].join(" "));
+        }
+    }
+});
+
 test("a role that the workspace leaves out creates no project", async () => {
     // capabilities-creation-20261213063218389.json rows 37 to 39 (ADMINS, no grant), ...063328538.json rows 42 to 47 (ADMINS, grant),
     // ...063057786.json rows 40 to 45 (project managers, no grant), ...062936918.json rows 45 to 53 (project managers, grant).
