@@ -36702,6 +36702,11 @@
    "was": "5688ad5ecb173e7a"
   },
   {
+   "op": "add",
+   "path": "/paths/~1workspaces~1{workspaceId}~1users/get/description",
+   "value": "`settings.weekStart` is MONDAY here also for a person whose week starts on another day. `GET /user` and `GET /workspaces/{workspaceId}/member-profile/{userId}` give the person's own week start."
+  },
+  {
    "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1users/get/security/1/AddonKeyAuth",
    "was": "4f53cda18c2baa0c"
@@ -37056,6 +37061,7 @@
    "keys": [
     "tags",
     "summary",
+    "description",
     "operationId",
     "security",
     "parameters",
@@ -37302,6 +37308,11 @@
    "was": "141a3b323940e92f"
   },
   {
+   "op": "add",
+   "path": "/paths/~1workspaces~1{workspaceId}~1users~1info/post/description",
+   "value": "`settings.weekStart` is MONDAY here also for a person whose week starts on another day. `GET /user` and `GET /workspaces/{workspaceId}/member-profile/{userId}` give the person's own week start."
+  },
+  {
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1users~1info/post/security",
    "was": "403d658d60474602",
@@ -37494,6 +37505,7 @@
    "keys": [
     "tags",
     "summary",
+    "description",
     "operationId",
     "security",
     "parameters",
@@ -47907,6 +47919,12 @@
    "op": "remove",
    "path": "/components/schemas/CreateApprovalRequestNoType/properties/periodStart/default",
    "was": "12ae32cb1ec02d01"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/CreateApprovalRequestNoType/properties/periodStart/description",
+   "was": "f8b83d070644a580",
+   "value": "First day of the period at 00:00 UTC, in yyyy-MM-ddThh:mm:ssZ format. Clockify reads only its UTC date. A week begins on the person's own week start, and a later day of a week can name the next week."
   },
   {
    "op": "order",
@@ -61009,7 +61027,7 @@
       "$ref": "#/components/schemas/ApprovalPeriod"
      },
      "periodStart": {
-      "description": "Approval period start date in yyyy-MM-ddThh:mm:ssZ format.",
+      "description": "First day of the period at 00:00 UTC, in yyyy-MM-ddThh:mm:ssZ format. Clockify reads only its UTC date. A week begins on the person's own week start, and a later day of a week can name the next week.",
       "example": "2020-01-01T00:00:00.000Z",
       "minLength": 1,
       "type": "string"
@@ -62222,7 +62240,7 @@
       "$ref": "#/components/schemas/ApprovalPeriod"
      },
      "periodStart": {
-      "description": "Approval period start date in yyyy-MM-ddThh:mm:ssZ format.",
+      "description": "First day of the period at 00:00 UTC, in yyyy-MM-ddThh:mm:ssZ format. Clockify reads only its UTC date. A week begins on the person's own week start, and a later day of a week can name the next week.",
       "example": "2020-01-01T00:00:00.000Z",
       "minLength": 1,
       "type": "string"

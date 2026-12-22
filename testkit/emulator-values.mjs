@@ -3,6 +3,8 @@ export const text = value => typeof value === "string" && value.trim() !== "";
 export const instant = value => typeof value === "string" && Number.isFinite(Date.parse(value));
 export const plain = value => value !== null && typeof value === "object" && !Array.isArray(value);
 export const find = (rows, id) => rows?.find(row => row.id === id);
+/** An entry that Clockify makes itself, for a day off or a holiday. */
+export const automatic = entry => ["TIME_OFF", "HOLIDAY"].includes(entry?.type);
 /** Whether another record has the name. Clockify compares the whole name in the same letter case (input-limits.json). */
 export const nameTaken = (rows, name, current) =>
     typeof name === "string" && Boolean(rows?.some(row => row.id !== current?.id && row.name === name));
@@ -27,15 +29,16 @@ export function outside(reason, parameter, closest) {
 /** The same for a rule that returns its answer: the reason of the 501, and the parameter that decides. */
 export const unseen = (reason, parameter) => ({ why: { reason, parameter } });
 
-const sentMalformed = "z".repeat(24);
 /**
- * What Clockify answers to an ID that is not 24 hexadecimal digits, or undefined for one that is. The recordings hold one
- * such ID, 24 times z (write-errors-*.json), and Clockify's text quotes it. So that ID gets `{ message }`, and every other
- * one `{ why }`. A request that was never recorded with a malformed ID passes null as the `message`.
+ * What Clockify answers to an ID that is not 24 hexadecimal digits, or undefined for one that is, in small or capital letters.
+ * It names the wrong length first, then the first letter that is no digit (live-small-refusals.json rows 29, 37, 45, 53, 61, 69
+ * and 77). `message` is the text of a request that has its own. A request that was never recorded with such an ID passes null.
  */
-export const malformedId = (id, parameter, message = "invalid hexadecimal character: [z]") => /^[0-9a-f]{24}$/.test(id) ? undefined :
-    message !== null && id === sentMalformed ? { message } :
-        unseen("No recording of this request has an ID that is not 24 hexadecimal digits" + (message === null ? "." : ", except 24 times z."), parameter);
+export function malformedId(id, parameter, message) {
+    if (/^[0-9a-f]{24}$/i.test(id)) return undefined;
+    if (message === null || typeof id !== "string") return unseen("No recording of this request has an ID that is not 24 hexadecimal digits.", parameter);
+    return { message: message ?? (id.length === 24 ? `invalid hexadecimal character: [${/[^0-9a-f]/i.exec(id)[0]}]` : "state should be: hexString has 24 characters") };
+}
 
 /**
  * The reason for a query or body that is no object, or that holds a key outside `keys`. It names that key, and gives the

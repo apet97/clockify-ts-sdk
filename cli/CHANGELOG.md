@@ -20,6 +20,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Changed
 
+- The help of `approvals submit-with-type` and `approvals submit-for-user-with-type` says which instant `--period-start` takes: the first day of the period at 00:00 UTC. A week begins on the person's own week start.
 - The error text of a refused call is Clockify's sentence alone, such as `Can't edit locked time entry.`, without the error class and the status line before it. JSON output keeps the status in `status`. `api --all` still names the page that failed: `HTTP 403 on page 2: …`.
 - The README and the skills that `clk115 skill install` copies are shorter. The facts are the same. `clk115 skill install --force` replaces an installed copy.
 - A command that writes reads the workspace facts of the write guard (the plan, the settings and the caller's role) once before its first write and keeps them for 60 seconds. `batch` therefore sends a few GET requests before its first row. The interrupt test counts the rows that were written, not every request.

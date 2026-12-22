@@ -756,13 +756,16 @@ test("the upload bound includes multipart headers and delimiters", async () => {
 test("the exact tier preserves the legacy lean and full tool listings byte for byte", async () => {
     const { stdio, rpc, initialize, legacy } = await import("./benchmark-transport.mjs");
     const snapshots = {
-        lean: "a4de947841a20937ff72a86974ac2a8f0fe5723b5e360c82d303d7b21b623b92",
+        // 2026-12-22: periodStart of the approval tools names the instant to send, and the days of the review tools say that
+        // a week starts on the account's own week start. Nothing else differs.
+        lean: "e689a2bea73330bb69b336e8071a454c55bc83e7af950777555a06e5c07472b6",
         // b62b9509d: clockify_reports_attendance.pageSize maximum 1000 became the measured 201.
         // 2026-12-21: clockify_entries_list describes start and end as instants and says a windowed page can hold
         // fewer rows than pageSize. Nothing else differs.
         // 2026-12-22: page and limit of clockify_entity_changes_list are integers with minimum 1, not strings, and its
         // text says that page starts at 1. Nothing else differs.
-        full: "f06550eaa28e8c05c8c1deb1f1c78863ecdf78b3448e4af6fc232c42cc4753d0",
+        // 2026-12-22: the same six texts as in lean, and nothing else.
+        full: "d93f93b3a33bb21af873980213a82fa9e09f7d6b22db808288f9b754845b94b5",
     };
     for (const [selector, digest] of Object.entries(snapshots)) {
         const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));

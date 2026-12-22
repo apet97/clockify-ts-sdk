@@ -31,6 +31,7 @@ Every list reads its `start` and `end` as the wall-clock time of each bound's UT
 - **Delete a parent.** Refuse a delete that leaves a broken reference. Permission alone gives no rule for deleting children.
 - **Billable status.** Tasks inherit the verified project flag. Project creation can depend on the workspace default even when permission does not. Replacement has its own recorded rule.
 - **Mark entries invoiced.** Later reads of the entry omit the mark, and the reports show it. So the state holds the mark, and only a report reads it. An import writes no mark: the line of the invoice names its entries, and the reports look there. After `invoiced: false` the line still names the entry, because no recording reads the invoice at that point. So the twin keeps the entry apart, and answers 501 when it would be imported again.
+- **A malformed ID.** A person's ID was recorded in seven wrong forms, and the text depends on the form alone. Other requests that quote such an ID were recorded with 24 times `z` only. They got the same text for it, so the twin uses one rule for all of them.
 - **Omit tags or a custom field.** On PUT the owner saw an empty tag array, other roles saw null. A missing custom value produced a field reference without a value. A webhook needs an array for tags and an explicit value for each custom field.
 
 ### Read one entry

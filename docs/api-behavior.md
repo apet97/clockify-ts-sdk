@@ -519,7 +519,10 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 ## Reports
 
-- A weekly report takes exactly seven days, as an inclusive or an exclusive interval. Its bounds need `HH:MM:SS`, and a `Z` only in upper case.
+- A weekly report takes seven days. Clockify took an end from 23:59:00 of the seventh day to 00:00:01 of the eighth, and refused
+  six days, seven and a half, and more ([recording](../spec/evidence/recordings/live-report-ranges.json) of 2026-12-22). Its bounds need
+  `HH:MM:SS`, and a `Z` only in upper case.
+- The detailed, summary, expense and attendance reports have no longest range: 130 years answered 200 in the same recording.
 - An attendance report needs `attendanceFilter`; an empty object is enough. It needs whole weeks when the overtime period
   is weekly.
 - A detailed report names its rows `timeEntries` or `timeentries`. `detailedEntries` reads both.
@@ -528,6 +531,11 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - The audit log takes at most 31 days and needs both `actions` and `authors`.
 - The attendance report takes a range from the first millisecond of a day to the last of a day, such as
   `2026-02-02T00:00:00.000Z` to `2026-02-05T23:59:59.999Z`. Any other range answers 400.
+- Attendance takes approved time off and holidays from the `capacity` of the day and shows them as `timeOff`: a whole day off
+  and a holiday take all of it, half a day takes half, hours take their length, and work on such a day is overtime. A pending
+  request changes nothing. The entry that Clockify writes for a day off (`TIME_OFF`, `HOLIDAY`) is no work in attendance, but
+  the detailed, summary and weekly reports count it like any entry
+  ([days off](../spec/evidence/recordings/live-attendance-days.json), [entries](../spec/evidence/recordings/live-time-off-entries.json)).
 - `GET` of a shared report returns the rendered report.
 
 ## Money
@@ -644,7 +652,21 @@ PUT accepts, and applies only your change. A record without a field that the liv
   (`addon-tokens-approvals.json` row 16), and the request then stays in the list of withdrawn approvals for good: no
   operation deletes it, and the state cannot change again (400 with code 4006, row 31). To take a pending request back, send
   `WITHDRAWN_SUBMISSION`.
-- A submission has the period WEEKLY, SEMI_MONTHLY or MONTHLY.
+- A submission has the period WEEKLY, SEMI_MONTHLY or MONTHLY. A week begins on the person's own `weekStart` and runs from
+  midnight to midnight in the person's time zone. The workspace's week start does not count. Clockify takes the date of
+  `periodStart` in UTC, goes back to the Sunday on or before it, and takes the seven days from the next `weekStart` on.
+  All 60 recorded weeks fit (`live-approval-weeks.json`, `live-approval-week-edges.json`). So for a week from WEDNESDAY,
+  a Sunday, a Monday and a Tuesday name the week that begins after them.
+- Send the first day of the period at 00:00 UTC, such as `2026-03-04T00:00:00Z`. Midnight in the person's time zone can be
+  the day before in UTC. `approvalPeriod(day, { timeZone, weekStart }, period)` from `@apet97/clockify115-sdk/dates` gives
+  this `periodStart` and the two instants between which the request covers the entries. For SEMI_MONTHLY and MONTHLY it
+  takes the days 1 to 15, 16 to the last, and the whole month, which is inferred: no recording has these periods.
+- Read a person's week start from `GET /user` or `GET /workspaces/{workspaceId}/member-profile/{userId}`. The two lists of
+  people, `GET /workspaces/{workspaceId}/users` and `POST /workspaces/{workspaceId}/users/info`, showed MONDAY for a person
+  whose week starts on WEDNESDAY, to every role and with every credential (`live-addon-week-starts.json` rows 0 to 44).
+  Owners, admins and an installation token with the scope USER_READ can read a profile. A team manager and a member get
+  403 for every profile, their own included (`live-member-profiles.json` rows 11 to 20). A profile can say null: for those
+  two people `GET /user` said MONDAY (rows 2 and 3, and `live-addon-week-starts.json` rows 19 and 29).
 - Adding entries or expenses to a submitted period needs `type`, `TIMESHEET` or `EXPENSE`, in the body. Without it
   every role is answered 400 with code 501 and "type is null but nullable is false". The submission itself needs no
   `type`. In an unrecorded live run on 2026-12-18, a resubmit with `type: "TIMESHEET"` answered 200 and added the

@@ -110,9 +110,6 @@ These requests also return the local unknown result:
   manager or a member.
 - The task list of a private project for a team manager, project manager or member who joined it. A member who did
   not join the `hidden` fixture project gets the recorded 403.
-- A detailed report whose `projects` filter has a `status` key. The
-  [report rules](../testkit/README.md#detailed-reports) take `status` only in the `users` filter. The message names
-  the `status` key.
 - A request with a user token whose person has lost the role that the token was signed for, the exchange included, and
   every request with a user token after the roster gives the emulator's own user another role. Also every request but
   `GET /user` with the user token of the add-on's own user.
@@ -351,13 +348,9 @@ All four roles received those results. Under `DEFAULT`, both starts succeeded. T
 
 ### One-minute time reports
 
-With the settings sweep in the bundled evidence, the [report example in the tests](../testkit/test/emulator-reports.test.mjs) exercises summary, detailed and weekly POSTs through `local.fetch`. Each response requires a matching recorded permission and a verified report shape. Earlier models can predict some permissions without returning a report body.
+The settings sweep in the bundled evidence holds reports over single one-minute entries, for each role and report setting. The emulator [computes the same replies](../testkit/README.md#detailed-reports) from its records, so a test needs no special fixture: seed an entry with `hourlyRate` and `costRate`, and ask for the report.
 
-Seed one unlocked, non-billable `REGULAR` entry from 10:00 to 10:01 UTC on December 1, 2026. Include `duration: "PT1M"`, its recorded entry time zone (`America/Los_Angeles` or `Europe/Belgrade`), an exact unique description, and explicit project, task and tag IDs or nulls. Supply active users and their roles. Project filters require a public active project. For the tagged project case include the active task and the tag.
-
-Request JSON, UTC and `rounding: false`. Use the full UTC day for summary and detailed reports. Group summary by project and user for a project entry, or project and task for a projectless entry. Detailed requests use page 1 and page size 5. Weekly reports group by user and time over November 29 through December 5. Each request selects a single user and the entry description.
-
-`HIDE_AMOUNT` preserves masked fields. In a weekly report, a caller with hidden rates sees a null currency on the populated day and no group amount. `EARNED`, `COST` and `PROFIT` require permission and **both** entry rates explicitly set to zero USD. For these three measures, the weekly total and child day retain the minute while the top-level and parent daily durations are zero. This control does no financial calculation. Missing rate controls, nonzero rates and multiple matching entries receive the local unknown response unless the request fits a [computed detailed](../testkit/README.md#detailed-reports) or [summary report](../testkit/README.md#summary-reports).
+In a weekly report with `HIDE_AMOUNT`, a caller who may not see rates gets a null currency on the day with time and no amount in the groups. With `EARNED`, `COST` or `PROFIT` and rates of zero, the total and the child's day keep the minute, while the days of the totals and of the parent group show zero.
 
 ### Empty groups and private reports
 

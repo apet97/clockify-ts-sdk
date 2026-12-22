@@ -144,6 +144,8 @@ function write(verb, { params, body }, ctx) {
     if (annually && create && !startDate.startsWith(year)) {
         return outside("No recording shows the reply that creates a yearly holiday outside the current year.", "body.occursAnnually");
     }
+    // An update may end before it starts (live-holidays.json row 91). That holiday is not a yearly one.
+    if (annually && endDate < startDate) return outside("No recording gives a yearly holiday an end before its start.", "body.datePeriod");
     // effects-w-e1.json row 342: the reply shows a yearly holiday in the current year, the list keeps its dates.
     const shown = annually ? { startDate: year + startDate.slice(4),
         endDate: Number(year) + Number(endDate.slice(0, 4)) - Number(startDate.slice(0, 4)) + endDate.slice(4) } : { startDate, endDate };
