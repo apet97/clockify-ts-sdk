@@ -39,7 +39,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 ### Fixed
 
 - The help of `clk115 log` says that a plain number is minutes: `clk115 log 8 "note"` books 8 minutes, and `8h` is 8 hours.
-- `clk115 operations list delete an invoice line` answers `invoiceItems.delete` first, no longer `invoices.delete`, and other requests to delete a part the same way. The SDK changelog lists them.
+- `clk115 operations list delete an invoice line` answers `invoiceItems.delete` first, no longer `invoices.delete`, and tested requests for other parts the same way. The SDK changelog names them.
 - `invoices create` leaves out `status` and `amount` when Clockify's answer has none, which is so in every recording. It printed `"status": ""` and `"amount": 0`. Run `invoices list` to see them.
 - The help of `reports summary`, `detailed` and `weekly` gives the units: durations in seconds, money in minor units.
 - `tasks create --billable`, `tasks update --billable` and `--no-billable` warn when Clockify keeps another value. While the workspace setting `taskBillableEnabled` is off, a task follows its project, and Clockify answers 200 all the same. The warning is in `warnings` of the JSON answer and on stderr with every other output.
