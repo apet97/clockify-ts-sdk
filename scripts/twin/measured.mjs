@@ -130,6 +130,10 @@ function requestFor(row, known) {
     return { target: path + (query.size ? "?" + query : ""), init, unbound };
 }
 
+// The whole-reply probes send one ID that no workspace has, and name each such case after it: never, update.never, never.read,
+// add.never-user (UNKNOWN in scripts/live/whole-reply-helpers.mjs). Every other ID of the row was shown or accepted before.
+const namedNever = /(?:^|[.-])never(?:-(?:user|group|policy|field|project|template))?(?:\.|$)/;
+
 /**
  * Bind the IDs of a row that no earlier create bound, from what earlier rows showed (seen, and `caller` for the user
  * who sends the row) or the probe named as missing (absent). Returns how each was bound.
@@ -157,6 +161,13 @@ function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
         keep(local.id, "seeded");
     };
     if (!route) return [...how];
+    const leave = id => {
+        absent.add(id);
+        known.set(id, fresh("ab5e"));
+        origin.set(id, "absent");
+        how.add("absent");
+    };
+    const never = id => namedNever.test(row.case) && !seen.has(id) && caller.recorded !== id;
     // A probe's missing ID is in the path unless it names a body field (refField) instead.
     const missing = row.entity?.missingId === true && row.entity.refField === undefined;
     const label = missing ? row.entity.field : undefined;
@@ -166,18 +177,14 @@ function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
     const sole = missing && open.length === 1 && !Object.values(route.params).some(id => absent.has(id));
     for (const [param, id] of open) {
         const named = label !== undefined ? label === param : sole;
-        if (absent.has(id) || named) {
-            absent.add(id);
-            known.set(id, fresh("ab5e"));
-            origin.set(id, "absent");
-            how.add("absent");
-            continue;
-        }
-        bind(paramTables[param], id);
+        if (absent.has(id) || named || never(id)) leave(id);
+        else bind(paramTables[param], id);
     }
     // A probe that names a missing record in the body keeps that ID unknown.
     if (row.entity?.refField === undefined) {
-        for (const [table, id] of references([row.request?.query, row.request?.body])) if (!known.has(id)) bind(table, id);
+        for (const [table, id] of references([row.request?.query, row.request?.body])) {
+            if (!known.has(id)) never(id) ? leave(id) : bind(table, id);
+        }
     }
     return [...how];
 }
