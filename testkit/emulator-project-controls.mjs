@@ -24,12 +24,20 @@ function one(rows, id) {
 export const noTimeEstimate = { estimate: "PT0S", type: "AUTO", resetOption: null, active: false, includeNonBillable: true };
 const noRates = { hourlyRate: null, costRate: null };
 
+/** The tasks of a project that give its estimate from tasks an amount: those with a time for `timeEstimate`, and those with a budget for `budgetEstimate`. */
+export const estimatedTasks = ({ tasks = [] }, projectId, key) =>
+    tasks.filter(task => task.projectId === projectId && (key === "budgetEstimate" ? task.budgetEstimate : (task.estimate ?? "PT0S") !== "PT0S"));
+/** Whether the estimate comes from the tasks. Clockify adds them up again on each read (live-estimate-types.json rows 11 to 18). */
+export const fromTasks = estimate => estimate?.active === true && estimate.type === "AUTO";
+
 /**
  * A project with every field of the recorded replies (live-task-rates.json, rows 13 to 32), as an administrator reads it. What the
  * stored project leaves out reads as Clockify's value for a project without it.
  */
 export function projectFields(row, { state, workspace }) {
-    const timeEstimate = { ...noTimeEstimate, ...row.estimate, ...row.timeEstimate }, { estimate, type } = timeEstimate;
+    const timeEstimate = { ...noTimeEstimate, ...row.estimate, ...row.timeEstimate }, [task] = fromTasks(timeEstimate) ? estimatedTasks(state, row.id, "timeEstimate") : [];
+    if (task) timeEstimate.estimate = task.estimate;
+    const { estimate, type } = timeEstimate;
     const currency = workspace?.currencies?.find(item => item.isDefault)?.code;
     return { ...noRates, ...(currency && { hourlyRate: { amount: 0, currency } }), clientId: "", ...row, color: projectColor(row),
         estimate: { estimate, type }, clientName: find(state.clients, row.clientId)?.name ?? row.clientName ?? "", note: row.note ?? "", timeEstimate,
@@ -47,10 +55,9 @@ export function projectFields(row, { state, workspace }) {
  */
 export function projectReply(row, ctx) {
     const full = projectFields(row, ctx), { memberships, budgetEstimate } = full;
-    // An active estimate of the type AUTO comes from the tasks. It is recorded with a task that has none (live-project-writes.json rows 19 to 24).
-    const summed = estimate => estimate?.active && estimate.type === "AUTO", tasks = ctx.state.tasks?.filter(task => task.projectId === row.id) ?? [];
-    if (tasks.some(task => (summed(full.timeEstimate) && (task.estimate ?? "PT0S") !== "PT0S") || (summed(budgetEstimate) && task.budgetEstimate))) {
-        return outside("A project whose estimate comes from its tasks is recorded only with tasks that have no estimate.", "seed.tasks");
+    const parts = key => fromTasks(full[key]) ? estimatedTasks(ctx.state, row.id, key) : [], times = parts("timeEstimate");
+    if (times.length > 1 || times[0]?.status === "DONE" || parts("budgetEstimate").length) {
+        return outside("A project whose estimate comes from its tasks is recorded only with one open task that has a time estimate, or with none that has an estimate.", "seed.tasks");
     }
     const hides = ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates;
     if (administers(ctx.role) || hides === false) return full;

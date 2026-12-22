@@ -478,7 +478,7 @@ function rateWrite(action, params, body, ctx) {
         });
     };
     if (action === "projects.updateEstimate") {
-        const estimates = estimatesAfter(project, body);
+        const estimates = estimatesAfter(project, body, state);
         return estimates && store(estimates);
     }
     if (action === "projects.updateTemplate") {

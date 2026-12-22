@@ -28,6 +28,10 @@ test("an estimate write stores the active estimate, and the other one keeps its 
     }
 });
 
+test("an estimate keeps its amount only when it is active and MANUAL, and without a type it comes from the tasks", async () => {
+    assert.deepEqual(await differences("live-estimate-types", (row) => /\/projects/.test(row.request.path), right), []);
+});
+
 test("the rate of a member on a project is written and refused as recorded, for each role", async () => {
     assert.deepEqual(await differences("live-project-writes", (row) => /^(?:rates|hourly-rate|cost-rate|read\.after-rates)/.test(row.case), right), []);
 });

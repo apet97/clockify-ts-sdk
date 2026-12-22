@@ -466,6 +466,8 @@ the PUT accepts, and applies only your change. It refuses a record without a fie
   `projectMembershipsBody(project, body)` keeps every current member and each stored rate; pass `{ replace: true }`
   to send the list as the whole member set. `projectEstimateBody(project, patch)` keeps the estimates that the patch
   does not name.
+- A project's estimate keeps its amount only with `active: true` and `type: "MANUAL"`. With `AUTO` or without a type,
+  Clockify answers 200, drops the amount and takes the estimate from the tasks (`live-estimate-types.json`).
 - The update builders cover time entries, tags, clients, tasks, projects, custom fields, expense categories,
   expenses, time-off policies, holidays, invoices, webhooks, recurring assignments (`recurringAssignmentUpdate`),
   shared reports (`sharedReportUpdate`) and a custom field's default on a project (`projectCustomFieldUpdate`). Each
