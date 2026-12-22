@@ -1,15 +1,17 @@
 import { createHash, generateKeyPairSync, randomBytes, randomUUID, sign } from "node:crypto";
+import { approvalPeriod } from "@apet97/clockify115-sdk/dates";
 import { WEBHOOK_PAYLOAD_EVIDENCE } from "@apet97/clockify115-sdk/webhook-codecs";
 import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
 import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
 import { keepSubmissions } from "./emulator-approval-records.mjs";
+import { approvalPerson } from "./emulator-approvals.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
 import { workspaceMember } from "./emulator-people-rules.mjs";
+import { explained } from "./emulator-values.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
 import { amountOf, clientDocument, money, projectDocument, taskDocument } from "./emulator-changes.mjs";
 import { assertNever, isoDuration, personSettings, projectDuration, zonedInterval, zonedWallClock } from "./entry-shapes.mjs";
-import { wallClockInstant } from "./report-rows.mjs";
 
 const permissions = new Map(scopeMap.operations.map(({ operation, addonScope }) => [operation, addonScope]));
 const regions = new Map([["eu", "euc1"], ["us", "use2"], ["uk", "euw2"], ["au", "apse2"]]);
@@ -923,19 +925,15 @@ export function emulateAddon(options) {
         let row;
         switch (change) {
             case "approvals.submit": {
-                const owner = member(input.userId ?? userId);
-                const { timeZone = "UTC", weekStart = "MONDAY" } = owner.settings ?? {};
-                if (weekStart !== "MONDAY") throw new TypeError("Approval requests are recorded only for a week that starts on a Monday.");
-                // The week of the owner's own time zone (reads-role-admin-nulls.json row 7: Sunday 22:00 UTC, two hours east of UTC).
-                const monday = new Date(zonedWallClock(new Date(input.start ?? local.now()).toISOString(), timeZone).slice(0, 10));
-                monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
-                const from = days => wallClockInstant(new Date(monday.getTime() + days * 86_400_000).toISOString(), timeZone);
+                const owner = member(input.userId ?? userId), [person, unknown] = explained(() => approvalPerson(owner.id, state));
+                if (!person) throw new TypeError(unknown.reason);
+                // The person's own week that holds this moment (reads-role-admin-nulls.json row 7: Sunday 22:00 UTC, two hours east of UTC).
+                const { start, end } = approvalPeriod(zonedWallClock(new Date(input.start ?? local.now()).toISOString(), person.timeZone).slice(0, 10), person);
                 const seconds = time => new Date(time).toISOString().replace(".000Z", "Z");
-                row = { id: newId(), workspaceId, dateRange: { start: seconds(from(0)), end: seconds(from(7) - 1000) },
-                    owner: { userId: owner.id, userName: owner.name ?? "", timeZone, startOfWeek: weekStart },
+                row = { id: newId(), workspaceId, dateRange: { start: seconds(start), end: seconds(Date.parse(end) - 1000) },
+                    owner: { userId: owner.id, userName: owner.name ?? "", timeZone: person.timeZone, startOfWeek: person.weekStart },
                     status: { state: "PENDING", updatedBy: userId, updatedByUserName: caller.name ?? "", updatedAt: at, note: "", currentApprovalLevel: 1 } };
                 state.approvals.push(row);
-                keepSubmissions(state);
                 break;
             }
             case "approvals.updateStatus":
@@ -1022,6 +1020,7 @@ export function emulateAddon(options) {
             }
             default: return assertNever(change);
         }
+        keepSubmissions(state);
         const record = structuredClone(row);
         if (change === "workspaces.changeUserEmail") delete row.oldEmail;
         await commit({ action: change, params: input }, record, input);

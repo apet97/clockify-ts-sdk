@@ -713,7 +713,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         ...(verb === "update" && current?.invoiced && { invoiced: true }),
     };
     Object.assign(record, entryRates(record, ctx));
-    const approval = verb === "update" && !fromTimer ? approvalFields(current, state) : {};
+    const approval = verb === "update" && !fromTimer ? approvalFields({ ...current, timeInterval: record.timeInterval }, state) : {};
     if (!approval) return;
     return () => {
         for (const row of stopped) view.write("entries", row.id, row);
