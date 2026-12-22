@@ -8,7 +8,7 @@ import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from 
 import { bodyRefusal, ownerStatedRefusal, planAnswer, planFeatures, refuseUnavailableSettings } from "./emulator-plans.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
 import { modelDecision, privateEntryFallback, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
-import { answersPeople, peopleAnswer } from "./emulator-people.mjs";
+import { answersPeople, peopleAnswer, timeOffIsOff } from "./emulator-people.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
 import { rosterAssignment } from "./emulator-controls.mjs";
@@ -598,7 +598,7 @@ export function createClockifyEmulator(options = {}, addon) {
         // that shows Clockify answering this operation with the same status and body code. The prediction's own source
         // belongs to another answer. Past the request budget the answer is the quota refusal, as everywhere.
         const cited = reply => ({ source: measuredRefusal(route.action, reply.status, bodyCodes.get(reply)) });
-        const rule = reply => budget.allow() ? finish(reply, cited(reply)) : finish(quota());
+        const rule = (reply, source) => budget.allow() ? finish(reply, source ? { source } : cited(reply)) : finish(quota());
         const token = incoming.get("X-Addon-Token");
         const caller = token === null ? "user" : "addon";
         if (route && (environment.tokenExpired || faults.expired(route.action, caller))) {
@@ -669,6 +669,14 @@ export function createClockifyEmulator(options = {}, addon) {
             return finish(refuse("No recording shows a time-entry value for a custom field the workspace does not have.",
                 "body.customFields"), prediction);
         }
+        const askPeople = () => explained(() =>
+            peopleAnswer(route.action, { ...request, params: route.params }, { ...local, now: clock.now(), shown: prediction.http }));
+        // With the time-off module off, Clockify refuses before it looks for a record.
+        if (timeOffIsOff(route.action, settings) && !prediction.requiredPlan && !(prediction.http >= 400)) {
+            const [off, why] = askPeople();
+            if (off) return rule(json(off.status, off.body, {}, "observed"), off.source);
+            if (prediction.status !== "restricted") return finish(unknown(route.action, why), prediction);
+        }
         // Only an owner's refusal was measured; a recorded refusal of the request still comes first.
         const owner = role === "owner" || addon?.installation(token);
         const refusedMissing = !prediction.requiredPlan && !deletedAssignment(state, route.params.balanceAssignmentId) &&
@@ -688,8 +696,7 @@ export function createClockifyEmulator(options = {}, addon) {
             emptyBodyRefusal(route, request.body, seed, role);
         if (refusedEmpty) return rule(refusedEmpty);
         // Time off, holidays and approval requests: every check and every state change is measured, or the twin has no answer.
-        const [answer, noAnswer] = !answersPeople(route.action) || prediction.requiredPlan ? [] : explained(() =>
-            peopleAnswer(route.action, { ...request, params: route.params }, { ...local, now: clock.now(), shown: prediction.http }));
+        const [answer, noAnswer] = !answersPeople(route.action) || prediction.requiredPlan ? [] : askPeople();
         if (answer?.status >= 400) return rule(json(answer.status, answer.body, {}, "observed"));
         if (answer) prediction = { status: "supported", http: answer.status, source: answer.source, entity: prediction.entity };
         const planField = PLAN_FIELDS.find(rule => rule.action === route.action && rule.plan === identity.plan &&

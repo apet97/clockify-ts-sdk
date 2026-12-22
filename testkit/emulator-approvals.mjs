@@ -2,7 +2,7 @@
 // Measured per role in spec/evidence/recordings/effects-w-e1.json, effects-w-e2.json, effects-r13-effect.json,
 // repeats-approvals.json, repeats-approvals3.json and reads-effect-e1-*.json. Clockify checks the body first, then the role.
 import { administers } from "./emulator-controls.mjs";
-import { actsFor, denied, manages, objectId, onlyQuery, refusal, success } from "./emulator-people-rules.mjs";
+import { actsFor, denied, inCalendar, manages, objectId, onlyQuery, refusal, success } from "./emulator-people-rules.mjs";
 import { find, outside, text } from "./emulator-values.mjs";
 import { isoDuration, zonedWallClock } from "./entry-shapes.mjs";
 
@@ -22,7 +22,7 @@ function range(body, target, { workspace, state }) {
         return outside("An approval week is recorded with its dates only for a user in UTC whose week starts on Monday.", "seed.users");
     }
     const start = Date.parse(body.periodStart);
-    if (!/^\d{4}-\d\d-\d\dT00:00:00(?:\.0+)?Z$/.test(body.periodStart) || !Number.isFinite(start)) {
+    if (!/^\d{4}-\d\d-\d\dT00:00:00(?:\.0+)?Z$/.test(body.periodStart) || !inCalendar(body.periodStart)) {
         return outside("An approval period is recorded only with a start at midnight UTC.", "body.periodStart");
     }
     return { start, end: start + week, monday: new Date(start).getUTCDay() === 1 };
@@ -55,12 +55,16 @@ const submitted = {
     "approvals.submitForUser": "reads-effect-e2-admin.json#/rows/76", "approvals.submitForUserWithType": "reads-effect-e1-admin.json#/rows/120",
 };
 
+// The operation that made each request.
+const submittedBy = new WeakMap();
+
 function submit(action, { params, body }, ctx) {
     const { state, userId } = ctx;
     const typed = action.endsWith("WithType");
     const target = params.userId ?? userId;
     if (!text(body.periodStart)) return refusal(400, 501, "The periodStart parameter is required.");
-    const type = typed ? params.type : body.type ?? "TIMESHEET_AND_EXPENSE";
+    // The path of approvals.submitWithType names its type approvalRequestId.
+    const type = typed ? params.type ?? params.approvalRequestId : body.type ?? "TIMESHEET_AND_EXPENSE";
     if (!types.includes(type)) {
         // An unknown type in the path refuses every role, also an administrator.
         if (action === "approvals.submitForUserWithType" && ["TIME", "EXPENSES"].includes(type)) return denied;
@@ -87,7 +91,10 @@ function submit(action, { params, body }, ctx) {
         if (found.length > 1 || !sameWeek(row, period) || row.status?.state !== "PENDING") {
             return outside("A second submission is recorded only while the first request of the same week is pending.", "seed.approvals");
         }
-        // repeats-approvals.json rows 8, 12, 16, 20: only the submission with a type refuses the second time.
+        // repeats-approvals.json rows 8, 12, 16, 20: only the submission with a type refuses the second time. Each row repeats its own request.
+        if (row.type !== type || submittedBy.get(row) !== action) {
+            return outside("A second submission is recorded only as a repeat of the first one, by the same operation and with the same type.", "seed.approvals");
+        }
         return action === "approvals.submitWithType" ? refusal(400, 501, "Period already submitted.") :
             success(201, action === "approvals.submit" ? "repeats-approvals.json#/rows/8" : action === "approvals.submitForUser" ?
                 "repeats-approvals.json#/rows/12" : "repeats-approvals.json#/rows/20", row);
@@ -95,6 +102,7 @@ function submit(action, { params, body }, ctx) {
     return success(201, submitted[action], () => {
         const row = record(target, type, period, ctx);
         state.approvals.push(row);
+        submittedBy.set(row, action);
         return row;
     });
 }
@@ -117,7 +125,7 @@ function resubmit(action, { params, body }, ctx) {
     if (row?.status?.state === "PENDING") {
         return success(200, params.userId === undefined ? "effects-r13-effect.json#/rows/106" : "reads-effect-e2-admin.json#/rows/77", row);
     }
-    if (row && !["WITHDRAWN_SUBMISSION", "REJECTED"].includes(row.status?.state)) {
+    if (row && row.status?.state !== "WITHDRAWN_SUBMISSION") {
         return outside("A resubmission is not recorded for a request in this state.", "seed.approvals");
     }
     return refusal(400, 501, `Cannot resubmit entries for user ${target}, workspace ${ctx.workspaceId}, period ` +

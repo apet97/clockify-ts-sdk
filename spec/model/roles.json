@@ -31904,6 +31904,24 @@
     {
      "status": 200,
      "gate": "passed",
+     "case": "holidays-list",
+     "source": "spec/evidence/recordings/reads-holidays-paging.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "case": "holidays-list",
+     "source": "spec/evidence/recordings/reads-holidays-paging.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "case": "holidays-list",
+     "source": "spec/evidence/recordings/reads-holidays-paging.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "nulls.getWorkspaceHolidays",
      "source": "spec/evidence/recordings/reads-role-owner-nulls.json#/rows/12"

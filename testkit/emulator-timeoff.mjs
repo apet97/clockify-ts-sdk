@@ -3,13 +3,18 @@
 // effects-r13-effect.json, repeats-timeoff.json, repeats-*-r13.json and reads-*.json. Clockify checks the body first, then the role,
 // then the record. A request that no recording decides gets no answer and a reason.
 import { administers, holdsRole } from "./emulator-controls.mjs";
-import { actsFor, assigned, day, denied, limitOrRole, manages, nameTaken, objectId, onlyQuery, paged, refusal,
-    success } from "./emulator-people-rules.mjs";
-import { find, instant, outside, plain, text } from "./emulator-values.mjs";
+import { actsFor, assigned, day, denied, inCalendar, limitOrRole, manages, nameTaken, noSuchDay, objectId, onlyQuery, paged, refusal,
+    success, withoutText } from "./emulator-people-rules.mjs";
+import { find, instant, outside, plain, text, unaccepted } from "./emulator-values.mjs";
 
 const units = ["DAYS", "HOURS"];
 const noPolicy = id => refusal(404, 501, `Policy with id: ${id}, not found`);
 const unknownPolicy = () => outside("No recording names a policy with an unknown ID in this request.", "path.policyId");
+// The owner's requests with an ID that names no record: spec/evidence/cassettes/elevation/developer-timeoff-a-20261219171413209.json rows 14
+// (a balance) and 18 (a request).
+const unseenRequest = () => outside("The twin holds no time-off request with this ID. Clockify answered the owner with 403 for an ID without a request " +
+    "(developer-timeoff-a-20261219171413209.json rows 23 and 24), and the twin cannot tell such an ID from a request that its seed leaves out.", "path.requestId");
+const onlyOwner = where => outside("An unknown ID in this request is recorded only for the owner.", where);
 const flag = value => value === true;
 
 // The groups of a policy hold users too.
@@ -140,6 +145,7 @@ function balanceRow(policy, userId, { state, workspaceId }) {
 
 const HOUR = 3_600_000;
 const weekend = time => [0, 6].includes(new Date(time).getUTCDay());
+const workweek = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"];
 
 /** The period, the length and the refusal that a request body gives, in the order in which Clockify checks it. */
 function requested(body, policy) {
@@ -148,6 +154,7 @@ function requested(body, policy) {
     const other = Object.keys(body.timeOffPeriod).find(key => key !== "period" && !(key === "isHalfDay" && body.timeOffPeriod[key] === false));
     if (other) return outside("No recording requests time off with " + other + ".", "body.timeOffPeriod." + other);
     const { start, end, days } = asked;
+    if (noSuchDay(start, "body.timeOffPeriod.period.start") || noSuchDay(end, "body.timeOffPeriod.period.end")) return;
     if (policy.timeUnit === "HOURS") {
         if (days !== undefined || !instant(start) || !instant(end) || day(start) || day(end)) {
             return outside("A request in hours is recorded only with a start and an end time, and without days.", "body.timeOffPeriod.period");
@@ -166,6 +173,8 @@ function requested(body, policy) {
     return { period: { start: start + "T00:00:00Z", end: start + "T23:59:59Z" }, balanceDiff: 1, nonWorking: weekend(start), endless: end === undefined };
 }
 
+const touches = (a, b) => Boolean(a) && Date.parse(a.start) <= Date.parse(b.end) && Date.parse(b.start) <= Date.parse(a.end);
+
 function submit({ params, body }, ctx) {
     const { state, userId, role, workspaceId, nextId, now } = ctx;
     const target = params.userId ?? userId, forUser = params.userId !== undefined;
@@ -177,12 +186,19 @@ function submit({ params, body }, ctx) {
     }
     if (self && role !== "member") return outside("This role is recorded only with a request for another user.", "path.userId");
     const policy = find(state.policies, params.policyId), user = find(state.users, target);
-    if (!policy) return unknownPolicy();
+    if (!policy) {
+        if (forUser) return unknownPolicy();
+        return role === "owner" ? denied : onlyOwner("path.policyId");
+    }
     if (!user) return outside("No recording requests time off for a user that the workspace does not have.", "path.userId");
     if (policy.archived) return outside("No recording requests time off from an archived policy.", "seed.policies");
     const asked = requested(body, policy);
     if (!asked) return;
     if (asked.refused) return asked.refused;
+    const { workingDays = workweek } = find(state.memberProfiles, target) ?? {};
+    if (workingDays.length !== workweek.length || !workweek.every(name => workingDays.includes(name))) {
+        return outside("Time off is recorded only for a user who works from Monday to Friday.", "seed.memberProfiles");
+    }
     const inactive = user.status === "INACTIVE";
     if (asked.nonWorking && inactive) return outside("No recording shows which of two refusals comes first: the inactive user or the weekend.", "path.userId");
     if (inactive) return refusal(400, 400, "Can't request time off for inactive user.");
@@ -191,7 +207,14 @@ function submit({ params, body }, ctx) {
     if (self) return outside("A member's request for itself is recorded on this operation only as refused. Use the request without a user.", "path.userId");
     if (!members(policy, state).includes(target)) return outside("No recording requests time off for a user outside the policy.", "seed.policies");
     if (typeof body.note !== "string") return outside("No recording shows the reply to an accepted request without a note.", "body.note");
+    // repeats-member-r13.json rows 32 and 34: a policy in hours takes the same request a second time.
+    const overlaps = state.timeOffRequests.some(row => row.userId === target && ["PENDING", "APPROVED"].includes(row.status?.statusType) &&
+        (policy.timeUnit !== "HOURS" || row.policyId !== policy.id) && touches(row.timeOffPeriod?.period, asked.period));
+    if (overlaps) return outside("A second request for the same time is recorded only with the same policy in hours.", "seed.timeOffRequests");
     const { total, used } = balanceOf(policy, target, state), balance = total - used - asked.balanceDiff;
+    if (balance < 0 && !policy.allowNegativeBalance) {
+        return outside("No recording requests more time off than the balance, from a policy that does not allow a negative balance.", "seed.policies");
+    }
     if (policy.allowNegativeBalance && plain(policy.negativeBalance) && balance < -policy.negativeBalance.amount) {
         return outside("No recording requests more time off than the negative balance of the policy allows.", "seed.policies");
     }
@@ -216,21 +239,21 @@ const changedReply = record => Object.fromEntries(Object.entries(record).filter(
 
 // repeats-member-r13.json row 38: a second withdrawal of the same request is refused for each role.
 const withdrawn = new WeakMap();
-// An approved request: status and code are in capabilities-sweep-time-off-20261215205531714.json rows 39 and 41. The message comes from a
-// live run of 2026-12-18 (docs/api-behavior.md, Time off).
+// An approved request: capabilities-sweep-time-off-20261215205531714.json rows 39 and 41 keep the status and the code. docs/api-behavior.md
+// (Time off) has the message of an unrecorded run.
 
 function withdraw({ params }, ctx) {
     const { state, role, userId } = ctx;
-    if (!objectId(params.requestId)) return refusal(400, 501, "state should be: hexString has 24 characters");
+    if (!objectId(params.requestId)) return withoutText(400, 501);
     const record = state.timeOffRequests.find(row => row.id === params.requestId && row.policyId === params.policyId);
     if (!record) {
-        return withdrawn.get(state)?.has(params.requestId) ? denied :
-            outside("The twin holds no time-off request with this ID, and no request with this ID was withdrawn in it.", "path.requestId");
+        if (withdrawn.get(state)?.has(params.requestId)) return denied;
+        return unseenRequest();
     }
     if (record.userId !== userId && !administers(role)) {
         return role === "team_manager" ? outside("No recording withdraws the request of another user as a team manager.", "role") : denied;
     }
-    if (record.status?.statusType === "APPROVED") return refusal(400, 400, "Approved time off requests cannot be withdrawn");
+    if (record.status?.statusType === "APPROVED") return withoutText(400, 400);
     if (record.status?.statusType !== "PENDING") return outside("No recording withdraws a rejected request.", "seed.timeOffRequests");
     return success(200, "reads-r13-admin.json#/rows/31", () => {
         withdrawn.set(state, (withdrawn.get(state) ?? new Set()).add(record.id));
@@ -248,7 +271,7 @@ function changeStatus({ params, body }, ctx) {
     }
     if (role === "member" || role === "project_manager") return denied;
     const record = state.timeOffRequests.find(row => row.id === params.requestId && row.policyId === params.policyId);
-    if (!record) return outside("No recording changes the status of a request with an unknown ID.", "path.requestId");
+    if (!record) return unseenRequest();
     if (!administers(role)) {
         const managed = manages(ctx, record.userId), approver = find(state.policies, record.policyId)?.approve?.teamManagers === true;
         if (managed === undefined) return;
@@ -266,8 +289,11 @@ function changeStatus({ params, body }, ctx) {
 const rejected = "spec/evidence/cassettes/elevation/capabilities-sweep-time-off-20261215205856671.json#/rows/42";
 
 const deleted = new WeakMap();
-/** Whether the caller deleted this balance assignment: Clockify answers a second deletion like the first. */
-export const deletedAssignment = (state, id) => deleted.get(state)?.has(id) === true;
+/** The balance assignment that the caller deleted: Clockify answers a second deletion like the first. */
+export const deletedAssignment = (state, id) => deleted.get(state)?.get(id);
+/** Whether the user and the policy of the path are those of the balance assignment. */
+const ownPath = (row, params) => (row.userId === params.userId && row.policyId === params.policyId) ||
+    outside("A balance assignment is recorded only with its own user and policy in the path.", row.userId === params.userId ? "path.policyId" : "path.userId");
 
 /** Adds to the balance that the policy gives the user. A user has one assignment for a policy. */
 function addBalance(policyId, userId, amount, { state, workspaceId, nextId }) {
@@ -276,8 +302,8 @@ function addBalance(policyId, userId, amount, { state, workspaceId, nextId }) {
     else state.balanceAssignments.push({ id: nextId(), workspaceId, policyId, userId, balance: amount, accrued: amount, dateRange: null });
 }
 
-const amount = (value, name) => value === undefined ? 0 : typeof value === "number" && Number.isFinite(value) ? value :
-    outside("A balance is recorded only as a number.", "body." + name);
+const amount = (value, name) => value === undefined ? 0 : typeof value === "number" && Number.isFinite(value) && value >= 0 ? value :
+    outside("A balance is recorded only as a number from 0.", "body." + name);
 
 /** The users of a balance write, when the policy holds them all and they are active. */
 function balanceUsers(ids, policy, state) {
@@ -292,7 +318,7 @@ function updateBalances({ params, body }, ctx) {
     const refused = limitOrRole("balances.update", body, administers(role));
     if (refused) return refused === "unknown" ? undefined : refused;
     const policy = find(state.policies, params.policyId), value = amount(body.value, "value");
-    if (!policy) return unknownPolicy();
+    if (!policy) return role === "owner" ? withoutText(404, 501) : onlyOwner("path.policyId");
     if (value === undefined || !balanceUsers(body.userIds, policy, state)) return;
     return success(204, "omissions-balances-admin.json#/rows/7", () => {
         for (const id of body.userIds) addBalance(policy.id, id, value, ctx);
@@ -356,12 +382,13 @@ const assignments = {
         const refused = limitOrRole("balanceAssignment.updateBalanceAssignment", body, administers(ctx.role));
         if (refused) return refused === "unknown" ? undefined : refused;
         if (plain(body.dateRange)) {
+            if (noSuchDay(body.dateRange.start, "body.dateRange.start") || noSuchDay(body.dateRange.end, "body.dateRange.end")) return;
             return day(body.dateRange.start) && day(body.dateRange.end) ? refusal(400, 501, "Unable to update balance. Date range must be null.") :
                 refusal(400, 501, "Please make sure that 'start' is in the following format: YYYY-MM-DD%n Example: 2025-12-03");
         }
         const row = find(ctx.state.balanceAssignments, params.balanceAssignmentId), change = amount(body.balanceChange, "balanceChange");
         if (!row) return outside("No recording updates a balance assignment with this unknown ID.", "path.balanceAssignmentId");
-        if (change === undefined) return;
+        if (change === undefined || !ownPath(row, params)) return;
         return success(204, "omissions-balances-admin.json#/rows/16", () => {
             row.balance = row.accrued = Number(row.balance) + change;
             return null;
@@ -371,11 +398,12 @@ const assignments = {
         if (bodiless) return refusal(400, 3002, "Required request body is missing.");
         if (!plain(body)) return outside("A deletion is recorded only with an object as its body.", "body");
         if (!administers(role)) return denied;
-        const id = params.balanceAssignmentId, row = find(state.balanceAssignments, id);
-        if (deletedAssignment(state, id)) return success(200, "repeats-timeoff.json#/rows/23", null);
+        const id = params.balanceAssignmentId, row = find(state.balanceAssignments, id), gone = deletedAssignment(state, id);
+        if ((row ?? gone) && !ownPath(row ?? gone, params)) return;
+        if (gone) return success(200, "repeats-timeoff.json#/rows/23", null);
         return row ? success(200, "repeats-timeoff.json#/rows/21", () => {
             state.balanceAssignments.splice(state.balanceAssignments.indexOf(row), 1);
-            deleted.set(state, (deleted.get(state) ?? new Set()).add(id));
+            deleted.set(state, (deleted.get(state) ?? new Map()).set(id, row));
             return null;
         }) : outside("No recording deletes a balance assignment with this unknown ID.", "path.balanceAssignmentId");
     },
@@ -397,19 +425,36 @@ export function timeOff(action, request, ctx) {
     }
 }
 
+const recordedStatuses = ["ALL", "APPROVED", "PENDING"], filters = ["start", "end", "statuses", "users", "page", "pageSize"];
+const several = (value, valid) => value === undefined || (Array.isArray(value) && value.length > 0 && value.every(valid));
+
+/** Whether the recorded lists have these filters. Otherwise it gives the reason. */
+function recordedFilters(body) {
+    if (Object.keys(body).some(key => !filters.includes(key))) return unaccepted("body", body, filters);
+    if (!several(body.statuses, value => recordedStatuses.includes(value))) {
+        return outside("The list is recorded only with these statuses.", "body.statuses", recordedStatuses);
+    }
+    if (!several(body.users, text)) return outside("The list is recorded only with user IDs in users.", "body.users");
+    const bounds = ["start", "end"].filter(key => !(instant(body[key]) && inCalendar(body[key])));
+    if (bounds.length && (body.start !== undefined || body.end !== undefined)) {
+        return outside("The list is recorded only with a time in both start and end, or in neither.", "body." + bounds[0]);
+    }
+    return true;
+}
+
 /** The list of requests that the caller sees. */
 export function timeOffRequests({ query, body = {} }, ctx) {
     const { state, role, userId } = ctx;
+    if (!recordedFilters(body)) return;
     // Without statuses the list holds the pending requests only (reads-effect-e2-admin.json row 131: an approved request of the period is
     // not there; reads-r13-admin.json row 28), and the newest request comes first.
-    const statuses = Array.isArray(body.statuses) ? body.statuses : [];
-    const { start, end } = body, wanted = Array.isArray(body.users) ? body.users.filter(text) : [];
+    const { start, end, statuses = ["PENDING"], users: wanted = [] } = body;
     const rows = [];
     for (const row of state.timeOffRequests.toReversed()) {
         const { statusType } = row.status ?? {}, asked = row.timeOffPeriod?.period;
-        if (!(statuses.length ? statuses.includes("ALL") || statuses.includes(statusType) : statusType === "PENDING")) continue;
+        if (!statuses.includes("ALL") && !statuses.includes(statusType)) continue;
         if (wanted.length && !wanted.includes(row.userId)) continue;
-        if (instant(end) && asked && Date.parse(asked.start) > Date.parse(end) || instant(start) && asked && Date.parse(asked.end) < Date.parse(start)) continue;
+        if (start !== undefined && asked && (Date.parse(asked.start) > Date.parse(end) || Date.parse(asked.end) < Date.parse(start))) continue;
         if (row.userId !== userId && !administers(role)) {
             // reads-r13-team-manager.json row 2: the pending requests of users whom the caller does not manage are not there.
             const managed = holdsRole(role, "team_manager") && manages(ctx, row.userId);

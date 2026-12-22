@@ -7,12 +7,24 @@ const recordings = "spec/evidence/recordings/";
 
 /** Clockify's refusal: the HTTP status, and the body code and message (or no body). */
 export const refusal = (status, code, message) => ({ status, body: code === undefined ? null : { code, message } });
+/** A refusal whose recording keeps the status and the body code, and not the message. */
+export const withoutText = (status, code) => refusal(status, code, "unknown: Clockify's refusal text is not recorded.");
 export const denied = refusal(403, 501, "Access Denied");
 /** A success, the recording row that shows it, and its body or the state change that returns the body. */
 export const success = (status, row, body) => ({ status, source: row.startsWith("spec/") ? row : recordings + row, body });
 
 export const objectId = value => /^[0-9a-f]{24}$/.test(value ?? "");
-export const day = value => typeof value === "string" && /^\d{4}-\d\d-\d\d$/.test(value) && Number.isFinite(Date.parse(value));
+const dated = /^\d{4}-\d\d-\d\d/;
+/** Whether the value starts with a date that the calendar has. Date.parse alone takes February 30 as March 2. */
+export const inCalendar = value => typeof value === "string" && dated.test(value) && Number.isFinite(Date.parse(value.slice(0, 10))) &&
+    new Date(value.slice(0, 10)).toISOString().startsWith(value.slice(0, 10));
+export const day = value => inCalendar(value) && value.length === 10;
+/** Gives the reason for a date such as February 30: no recording shows the refusal. */
+export const noSuchDay = (value, where) => {
+    if (typeof value !== "string" || !dated.test(value) || inCalendar(value)) return false;
+    outside("No recording sends a date that the calendar does not have.", where);
+    return true;
+};
 
 /** The query parameters that the answer reads. Another one has no recording here. */
 export function onlyQuery(query, ...keys) {
@@ -29,20 +41,16 @@ export function paged(rows, query = {}) {
         return outside("The page and the page size are recorded only as whole numbers.", "query.page");
     }
     if (size > 200) return refusal(400, 501, "Page size cannot be larger than 200");
-    if (size < 1) return refusal(400, 501, "must be greater than or equal to 1");
+    if (size < 1) return withoutText(400, 501);
     if (page < 0) return outside("No recording asks for a page below 0.", "query.page");
     // Page 0 gives the same rows as page 1.
     return { rows: rows.slice(Math.max(page - 1, 0) * size, Math.max(page, 1) * size) };
 }
 
-/**
- * Whether the calling team manager manages the user. Undefined when the roster does not say whom the caller manages and no recorded
- * decision (`shown`, its HTTP status) covers this request.
- */
-export function manages({ state, userId, shown }, target) {
+/** Whether the calling team manager manages the user. Undefined when the roster does not say whom the caller manages. */
+export function manages({ state, userId }, target) {
     const binding = find(state.users, userId)?.roles?.find(item => item?.role === "TEAM_MANAGER");
     if (!Array.isArray(binding?.entities)) {
-        if (shown === 200) return true;
         return outside("The seeded role of this team manager does not list the users that the manager manages (roles[].entities).", "seed.users");
     }
     return binding.entities.some(item => item?.id === target);
