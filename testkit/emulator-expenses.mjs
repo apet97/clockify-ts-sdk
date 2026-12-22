@@ -189,9 +189,9 @@ function visible(project, userId) {
     return project.public === false && Array.isArray(project.memberships) && !project.userGroups?.length ? false : undefined;
 }
 
-/** A team manager whose seeded role names the user. Only the recorded decisions say what that allows. */
-const manages = (role, userId, target, users) => holdsRole(role, "team_manager") &&
-    Boolean(find(users, userId)?.roles?.some(binding => binding.role === "TEAM_MANAGER" && binding.entities?.some(entity => entity.id === target)));
+/** Whether a team manager may manage the user: the role in the seed names the user, or does not say whom it covers. */
+const mayManage = (userId, target, users) =>
+    (find(users, userId)?.roles ?? []).some(binding => binding.role === "TEAM_MANAGER" && (!binding.entities || binding.entities.some(entity => entity.id === target)));
 
 /**
  * The refusal of an expense request. Undefined admits it, unless the check gave a reason through `outside`. Every role reads
@@ -214,7 +214,15 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
     if (settings.expensesEnabled === false) return denied;
     if (verb !== "create" && !current) return verb === "get" ? refusal("Expense doesn't belong to Workspace") : missing(params.expenseId);
     if (verb === "get") return;
-    if (verb === "downloadReceipt") return own(current.userId) && current.fileId === params.fileId ? undefined : forbidden;
+    // Only the recorded decisions say what a team manager may do for a user that they manage.
+    const refused = (holder, answer) => !holdsRole(role, "team_manager") || (scope?.managedUser === undefined && !mayManage(userId, holder, state.users)) ? answer :
+        outside("What a team manager may do for another user is known only for the recorded requests. Say in the seed whom the TEAM_MANAGER role covers, as entities.",
+            "scope.managedUser");
+    if (verb === "downloadReceipt") {
+        // The recorded decision for a manager does not say whom the manager covers.
+        if (own(current.userId) || (recorded === 200 && scope?.managedUser)) return current.fileId === params.fileId ? undefined : forbidden;
+        return refused(current.userId, forbidden);
+    }
     if (settings.lockTimeEntries != null || settings.automaticLock != null) {
         return outside(unlocked, settings.lockTimeEntries != null ? "settings.lockTimeEntries" : "settings.automaticLock");
     }
@@ -223,9 +231,7 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
     }
     const holder = (current ?? body).userId;
     if (!own(holder)) {
-        if (recorded === 200) return;
-        return holdsRole(role, "team_manager") && (scope?.managedUser !== undefined || manages(role, userId, holder, state.users)) ?
-            outside("What a team manager may do for a user that they manage is known only for the recorded writes.", "scope.managedUser") : denied;
+        return recorded === 200 ? undefined : refused(holder, denied);
     }
     if (inactive(holder)) return noRole();
     if (!write) return;

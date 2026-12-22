@@ -9,7 +9,7 @@ import { moneyAnswers } from "../emulator-finance.mjs";
 import { createClockifyEmulator } from "../emulator.mjs";
 
 const read = file => JSON.parse(readFileSync(new URL("../../" + file, import.meta.url), "utf8"));
-const topics = ["invoices", "items", "payments", "statuses", "states", "status-writes", "owners", "lists", "list-sorts", "imports", "import-ranges", "expenses", "expense-lists", "settings", "roles"];
+const topics = ["invoices", "items", "payments", "statuses", "states", "status-writes", "owners", "lists", "list-sorts", "list-orders", "imports", "import-ranges", "expenses", "expense-lists", "settings", "roles"];
 
 // The twin says that it does not know the answer to these requests, and why the recording does not settle it.
 const abstains = {
@@ -17,7 +17,7 @@ const abstains = {
     payments: { "pay.missing": "Clockify answers 500 to a payment without an amount, and stores one." },
     "list-sorts": { "info.page-size-0": "The filter shows no rows for a page size of 0, and still counts them." },
 };
-const bindings = { admin: [{ role: "WORKSPACE_ADMIN" }], team_manager: [{ role: "TEAM_MANAGER" }],
+const bindings = { admin: [{ role: "WORKSPACE_ADMIN" }], team_manager: [{ role: "TEAM_MANAGER", entities: [] }],
     project_manager: [{ role: "PROJECT_MANAGER" }], member: [] };
 
 // In the order of the recording, where the owner's name comes before the admin's.
@@ -123,13 +123,11 @@ async function replay(topic, decisions) {
     const recording = read("spec/evidence/recordings/money-" + topic + ".json");
     const { local, actors } = twin(recording, decisions), { workspaceId } = local, ids = new Map(), differences = [], silent = new Set();
     for (const [index, row] of recording.rows.entries()) {
-        const { action } = matchRoute({ method: row.method, path: row.request.path }), at = topic + "#rows/" + index + " " + row.case;
+        const { action } = matchRoute({ method: row.method, path: row.request.path }), at = topic + "#/rows/" + index + " " + row.case;
         if (!moneyAnswers[action]) {
             place(local.state, action, row);
             continue;
         }
-        // Without a sort column this one filter answer is in no order that the other rows explain.
-        if (row.case === "info.due-dates") row.response.invoices.sort((a, b) => a.id < b.id ? -1 : 1);
         // The records of the run are not on this page of the live list.
         if (row.others && row.lastPage === false) continue;
         // The payment without an amount, which Clockify stored with its error.
@@ -165,7 +163,7 @@ for (const topic of topics) {
 
 test("each success cites a recording row of its operation with its status", () => {
     for (const [action, [status, source]] of Object.entries(moneyAnswers)) {
-        const [file, index] = source.split("#rows/"), row = read("spec/evidence/recordings/" + file).rows[index];
+        const [file, index] = source.split("#/rows/"), row = read("spec/evidence/recordings/" + file).rows[index];
         assert.equal(matchRoute({ method: row.method, path: row.request.path }).action, action);
         assert.equal(row.status, status, action);
     }

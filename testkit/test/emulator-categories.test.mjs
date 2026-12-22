@@ -34,6 +34,21 @@ test("expense categories keep their wrapper and move between the active and arch
     assert.deepEqual(await (await local.fetch(selected)).json(), { count: 0, categories: [] });
 });
 
+test("with expenses off no caller reads or changes a category", async () => {
+    // Recorded in capabilities-sweep-targets-expenses-20261213221233896.json (rows 64 to 78) and -20261214020659164.json (rows 1149 and 1234).
+    const id = "4".repeat(24), category = { id, name: "Hotels", archived: true };
+    const local = createClockifyEmulator({ seed: { expenseCategories: [category] }, rateLimit: false });
+    const path = route(local), item = path + "/" + id;
+    local.settings.expensesEnabled = false;
+    for (const [target, method, body] of [[path, "GET"], [path, "POST", { name: "Meals" }], [item, "PUT", { name: "Meals" }],
+        [item + "/status", "PATCH", { archived: false }], [item, "DELETE"]]) {
+        const response = await write(local, target, method, body);
+        assert.equal(response.status, 403, method);
+        assert.equal((await response.json()).code, 501, method);
+    }
+    assert.deepEqual(local.state.expenseCategories.at(-1), category);
+});
+
 test("a category request outside the recordings is not answered, and an exhausted budget cannot archive", async () => {
     const id = "4".repeat(24), category = { id, name: "Hotels", archived: false };
     const local = createClockifyEmulator({ seed: { expenseCategories: [category] }, rateLimit: { limit: 1, windowMs: 5000 } });

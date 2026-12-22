@@ -54,9 +54,10 @@ export const categoryView = (row, workspaceId) => ({ id: row.id, name: row.name,
     priceInCents: row.priceInCents ?? 0, unit: row.unit ?? "", workspaceId: row.workspaceId ?? workspaceId, archived: row.archived ?? false });
 
 /** The refusal of a category request. Undefined admits it, unless the check gave a reason through `outside`. The name is checked before the role. */
-export function categoryRefusal(verb, { categoryId }, { query = {}, body = {} }, { state, role }) {
+export function categoryRefusal(verb, { categoryId }, { query = {}, body = {} }, { state, role, settings }) {
+    const disabled = settings.expensesEnabled === false;
     if (verb === "list") {
-        return [undefined, "true", "false"].includes(query.archived) ? undefined :
+        return [undefined, "true", "false"].includes(query.archived) ? disabled ? denied : undefined :
             refusal("Method parameter 'archived': Failed to convert value of type 'java.lang.String' to required type 'java.lang.Boolean'; Invalid boolean value [" +
                 query.archived + "]", 400, 3000);
     }
@@ -64,7 +65,7 @@ export function categoryRefusal(verb, { categoryId }, { query = {}, body = {} },
     if (write && !name(body.name)) return refusal("Category name is required");
     if (write && body.name.trim().length > maxNameLength) return refusal("Category name cannot be longer than 250.");
     if (verb === "archive" && typeof body.archived === "string" && !["true", "false"].includes(body.archived)) return unreadableFlag(body.archived);
-    if (!administers(role)) return denied;
+    if (disabled || !administers(role)) return denied;
     const current = find(state.expenseCategories, categoryId);
     if (verb !== "create" && !current) return missing;
     if (verb === "delete" && current.archived !== true) return refusal("Category must be archived to be deleted.");

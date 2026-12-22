@@ -133,6 +133,10 @@ test("a seed invoice may leave fields out, and what the twin cannot know about i
     assert.equal((await send(stranger, 501, "GET", path)).parameter, "seed.clients");
     assert.equal((await send(stranger, 501, "GET", url(stranger))).parameter, "seed.clients");
     await send(stranger, 200, "DELETE", path);
+    // The list has the order of the numbers, a read names the creator, and a sent invoice can be overdue.
+    assert.match((await send(twin({ number: undefined }), 501, "GET", url(plain))).reason, /no number/);
+    assert.match((await send(twin({ userId: undefined }), 501, "GET", path)).reason, /no userId/);
+    assert.match((await send(twin({ status: "SENT", dueDate: undefined }), 501, "GET", path)).reason, /no dueDate/);
 });
 
 test("quota checks precede draft writes and abstentions leave the budget untouched", async () => {

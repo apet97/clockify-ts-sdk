@@ -672,7 +672,12 @@ export function createClockifyEmulator(options = {}, addon) {
         const money = prediction.requiredPlan ? undefined :
             moneyDecision(route, request, { ...local, role: owner ? "owner" : role, settings, recorded: prediction.http, installation: Boolean(addon?.installation(token)) });
         if (money && (prediction.http === null || prediction.http < 400 || money.refusal?.status === prediction.http)) {
-            if (money.refusal) return rule(json(money.refusal.status, { code: money.refusal.code, message: money.refusal.message }, {}, "observed"));
+            if (money.refusal) {
+                const { status, code, message } = money.refusal, reply = json(status, { code, message }, {}, "observed");
+                if (status !== prediction.http && cited(reply).source) return rule(reply);
+                if (status === prediction.http) return finish(budget.allow() ? reply : quota(), prediction);
+                return finish(refuse("No recording shows Clockify refusing this operation with HTTP " + status + " and code " + code + "."), prediction);
+            }
             if (money.why) return finish(unknown(route.action, money.why), prediction);
             prediction = { ...prediction, status: "supported", http: money.status, source: prediction.http === null ? money.source : prediction.source };
         }

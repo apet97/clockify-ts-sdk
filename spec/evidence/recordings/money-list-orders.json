@@ -1,0 +1,1274 @@
+{
+  "description": "The order of the two invoice lists without a sort column and by ID, for invoices whose numbers are not in the order of their creation.",
+  "environment": "developer",
+  "recordedAt": "2026-12-22T02:34:42.926Z",
+  "producer": "scripts/live/money-probe.mjs list-orders",
+  "context": {
+    "role": "owner",
+    "plan": "ENTERPRISE",
+    "tokenType": "apiKey",
+    "settings": {
+      "expensesEnabled": true,
+      "invoicingEnabled": true,
+      "lockTimeEntries": null,
+      "automaticLock": null,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeeBillableRates": true,
+      "timeRoundingInReports": false,
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "decimalFormat": false,
+      "forceProjects": true
+    },
+    "currencies": [
+      {
+        "code": "USD",
+        "isDefault": true
+      }
+    ],
+    "users": {
+      "owner": "000000000000000000000002",
+      "admin": "000000000000000000000003",
+      "team_manager": "000000000000000000000004",
+      "project_manager": "000000000000000000000005",
+      "member": "000000000000000000000006"
+    },
+    "calendars": {
+      "owner": {
+        "weekStart": "WEDNESDAY",
+        "timeZone": "Europe/Belgrade",
+        "dateFormat": "DD/MM/YYYY"
+      },
+      "admin": {
+        "weekStart": "MONDAY",
+        "timeZone": "Etc/UTC",
+        "dateFormat": "DD/MM/YYYY"
+      },
+      "team_manager": {
+        "weekStart": "MONDAY",
+        "timeZone": "Etc/UTC",
+        "dateFormat": "DD/MM/YYYY"
+      },
+      "project_manager": {
+        "weekStart": "MONDAY",
+        "timeZone": "Etc/UTC",
+        "dateFormat": "DD/MM/YYYY"
+      },
+      "member": {
+        "weekStart": "MONDAY",
+        "timeZone": "Etc/UTC",
+        "dateFormat": "DD/MM/YYYY"
+      }
+    }
+  },
+  "rows": [
+    {
+      "case": "fixture.client",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "query": {},
+        "body": {
+          "name": "zz-money-list-orders-mxy3bpov-client1"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000007",
+        "name": "zz-money-list-orders-mxy3bpov-client1",
+        "email": null,
+        "ccEmails": null,
+        "workspaceId": "000000000000000000000001",
+        "archived": false,
+        "address": null,
+        "note": null,
+        "currencyId": "000000000000000000000008",
+        "currencyCode": "USD"
+      }
+    },
+    {
+      "case": "fixture.invoice",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices",
+        "query": {},
+        "body": {
+          "currency": "USD",
+          "number": "zz-money-list-orders-mxy3bpov-c",
+          "issuedDate": "2031-03-01T00:00:00Z",
+          "dueDate": "2031-03-31T00:00:00Z",
+          "clientId": "000000000000000000000007"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000009",
+        "clientId": "000000000000000000000007",
+        "currency": "USD",
+        "issuedDate": "2031-03-01T00:00:00Z",
+        "dueDate": "2031-03-31T00:00:00Z",
+        "number": "zz-money-list-orders-mxy3bpov-c",
+        "billFrom": "(the workspace name)"
+      }
+    },
+    {
+      "case": "fixture.invoice",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices",
+        "query": {},
+        "body": {
+          "currency": "USD",
+          "number": "zz-money-list-orders-mxy3bpov-10",
+          "issuedDate": "2031-03-01T00:00:00Z",
+          "dueDate": "2031-03-31T00:00:00Z",
+          "clientId": "000000000000000000000007"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000010",
+        "clientId": "000000000000000000000007",
+        "currency": "USD",
+        "issuedDate": "2031-03-01T00:00:00Z",
+        "dueDate": "2031-03-31T00:00:00Z",
+        "number": "zz-money-list-orders-mxy3bpov-10",
+        "billFrom": "(the workspace name)"
+      }
+    },
+    {
+      "case": "fixture.invoice",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices",
+        "query": {},
+        "body": {
+          "currency": "USD",
+          "number": "zz-money-list-orders-mxy3bpov-a",
+          "issuedDate": "2031-03-01T00:00:00Z",
+          "dueDate": "2031-03-31T00:00:00Z",
+          "clientId": "000000000000000000000007"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000011",
+        "clientId": "000000000000000000000007",
+        "currency": "USD",
+        "issuedDate": "2031-03-01T00:00:00Z",
+        "dueDate": "2031-03-31T00:00:00Z",
+        "number": "zz-money-list-orders-mxy3bpov-a",
+        "billFrom": "(the workspace name)"
+      }
+    },
+    {
+      "case": "fixture.invoice",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices",
+        "query": {},
+        "body": {
+          "currency": "USD",
+          "number": "zz-money-list-orders-mxy3bpov-B",
+          "issuedDate": "2031-03-01T00:00:00Z",
+          "dueDate": "2031-03-31T00:00:00Z",
+          "clientId": "000000000000000000000007"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000012",
+        "clientId": "000000000000000000000007",
+        "currency": "USD",
+        "issuedDate": "2031-03-01T00:00:00Z",
+        "dueDate": "2031-03-31T00:00:00Z",
+        "number": "zz-money-list-orders-mxy3bpov-B",
+        "billFrom": "(the workspace name)"
+      }
+    },
+    {
+      "case": "fixture.invoice",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices",
+        "query": {},
+        "body": {
+          "currency": "USD",
+          "number": "zz-money-list-orders-mxy3bpov-9",
+          "issuedDate": "2031-03-01T00:00:00Z",
+          "dueDate": "2031-03-31T00:00:00Z",
+          "clientId": "000000000000000000000007"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000013",
+        "clientId": "000000000000000000000007",
+        "currency": "USD",
+        "issuedDate": "2031-03-01T00:00:00Z",
+        "dueDate": "2031-03-31T00:00:00Z",
+        "number": "zz-money-list-orders-mxy3bpov-9",
+        "billFrom": "(the workspace name)"
+      }
+    },
+    {
+      "case": "fixture.invoice",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices",
+        "query": {},
+        "body": {
+          "currency": "USD",
+          "number": "zz-money-list-orders-mxy3bpov-a",
+          "issuedDate": "2031-03-01T00:00:00Z",
+          "dueDate": "2031-03-31T00:00:00Z",
+          "clientId": "000000000000000000000007"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000014",
+        "clientId": "000000000000000000000007",
+        "currency": "USD",
+        "issuedDate": "2031-03-01T00:00:00Z",
+        "dueDate": "2031-03-31T00:00:00Z",
+        "number": "zz-money-list-orders-mxy3bpov-a",
+        "billFrom": "(the workspace name)"
+      }
+    },
+    {
+      "case": "list.default",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices",
+        "query": {
+          "page-size": 200
+        }
+      },
+      "status": 200,
+      "response": {
+        "total": 20,
+        "invoices": [
+          {
+            "id": "000000000000000000000010",
+            "number": "zz-money-list-orders-mxy3bpov-10",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          },
+          {
+            "id": "000000000000000000000013",
+            "number": "zz-money-list-orders-mxy3bpov-9",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          },
+          {
+            "id": "000000000000000000000011",
+            "number": "zz-money-list-orders-mxy3bpov-a",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          },
+          {
+            "id": "000000000000000000000014",
+            "number": "zz-money-list-orders-mxy3bpov-a",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          },
+          {
+            "id": "000000000000000000000012",
+            "number": "zz-money-list-orders-mxy3bpov-B",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          },
+          {
+            "id": "000000000000000000000009",
+            "number": "zz-money-list-orders-mxy3bpov-c",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          }
+        ]
+      },
+      "others": 14,
+      "lastPage": true
+    },
+    {
+      "case": "info.default",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/info",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/info",
+        "query": {},
+        "body": {
+          "page": 1,
+          "pageSize": 50,
+          "clients": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000007"
+            ],
+            "status": "ACTIVE"
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "total": 6,
+        "invoices": [
+          {
+            "id": "000000000000000000000010",
+            "number": "zz-money-list-orders-mxy3bpov-10",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          },
+          {
+            "id": "000000000000000000000013",
+            "number": "zz-money-list-orders-mxy3bpov-9",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          },
+          {
+            "id": "000000000000000000000011",
+            "number": "zz-money-list-orders-mxy3bpov-a",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          },
+          {
+            "id": "000000000000000000000014",
+            "number": "zz-money-list-orders-mxy3bpov-a",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          },
+          {
+            "id": "000000000000000000000012",
+            "number": "zz-money-list-orders-mxy3bpov-B",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          },
+          {
+            "id": "000000000000000000000009",
+            "number": "zz-money-list-orders-mxy3bpov-c",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          }
+        ]
+      },
+      "lastPage": true
+    },
+    {
+      "case": "list.order-only",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices",
+        "query": {
+          "page-size": 200,
+          "sort-order": "DESCENDING"
+        }
+      },
+      "status": 200,
+      "response": {
+        "total": 20,
+        "invoices": [
+          {
+            "id": "000000000000000000000009",
+            "number": "zz-money-list-orders-mxy3bpov-c",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          },
+          {
+            "id": "000000000000000000000012",
+            "number": "zz-money-list-orders-mxy3bpov-B",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          },
+          {
+            "id": "000000000000000000000011",
+            "number": "zz-money-list-orders-mxy3bpov-a",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          },
+          {
+            "id": "000000000000000000000014",
+            "number": "zz-money-list-orders-mxy3bpov-a",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          },
+          {
+            "id": "000000000000000000000013",
+            "number": "zz-money-list-orders-mxy3bpov-9",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          },
+          {
+            "id": "000000000000000000000010",
+            "number": "zz-money-list-orders-mxy3bpov-10",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          }
+        ]
+      },
+      "others": 14,
+      "lastPage": true
+    },
+    {
+      "case": "info.order-only",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/info",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/info",
+        "query": {},
+        "body": {
+          "page": 1,
+          "pageSize": 50,
+          "clients": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000007"
+            ],
+            "status": "ACTIVE"
+          },
+          "sortOrder": "DESCENDING"
+        }
+      },
+      "status": 200,
+      "response": {
+        "total": 6,
+        "invoices": [
+          {
+            "id": "000000000000000000000009",
+            "number": "zz-money-list-orders-mxy3bpov-c",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          },
+          {
+            "id": "000000000000000000000012",
+            "number": "zz-money-list-orders-mxy3bpov-B",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          },
+          {
+            "id": "000000000000000000000011",
+            "number": "zz-money-list-orders-mxy3bpov-a",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          },
+          {
+            "id": "000000000000000000000014",
+            "number": "zz-money-list-orders-mxy3bpov-a",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          },
+          {
+            "id": "000000000000000000000013",
+            "number": "zz-money-list-orders-mxy3bpov-9",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          },
+          {
+            "id": "000000000000000000000010",
+            "number": "zz-money-list-orders-mxy3bpov-10",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          }
+        ]
+      },
+      "lastPage": true
+    },
+    {
+      "case": "list.ID.ASCENDING",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices",
+        "query": {
+          "page-size": 200,
+          "sort-column": "ID",
+          "sort-order": "ASCENDING"
+        }
+      },
+      "status": 200,
+      "response": {
+        "total": 20,
+        "invoices": [
+          {
+            "id": "000000000000000000000010",
+            "number": "zz-money-list-orders-mxy3bpov-10",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          },
+          {
+            "id": "000000000000000000000013",
+            "number": "zz-money-list-orders-mxy3bpov-9",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          },
+          {
+            "id": "000000000000000000000011",
+            "number": "zz-money-list-orders-mxy3bpov-a",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          },
+          {
+            "id": "000000000000000000000014",
+            "number": "zz-money-list-orders-mxy3bpov-a",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          },
+          {
+            "id": "000000000000000000000012",
+            "number": "zz-money-list-orders-mxy3bpov-B",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          },
+          {
+            "id": "000000000000000000000009",
+            "number": "zz-money-list-orders-mxy3bpov-c",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          }
+        ]
+      },
+      "others": 14,
+      "lastPage": true
+    },
+    {
+      "case": "info.ID.ASCENDING",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/info",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/info",
+        "query": {},
+        "body": {
+          "page": 1,
+          "pageSize": 50,
+          "clients": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000007"
+            ],
+            "status": "ACTIVE"
+          },
+          "sortColumn": "ID",
+          "sortOrder": "ASCENDING"
+        }
+      },
+      "status": 200,
+      "response": {
+        "total": 6,
+        "invoices": [
+          {
+            "id": "000000000000000000000010",
+            "number": "zz-money-list-orders-mxy3bpov-10",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          },
+          {
+            "id": "000000000000000000000013",
+            "number": "zz-money-list-orders-mxy3bpov-9",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          },
+          {
+            "id": "000000000000000000000011",
+            "number": "zz-money-list-orders-mxy3bpov-a",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          },
+          {
+            "id": "000000000000000000000014",
+            "number": "zz-money-list-orders-mxy3bpov-a",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          },
+          {
+            "id": "000000000000000000000012",
+            "number": "zz-money-list-orders-mxy3bpov-B",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          },
+          {
+            "id": "000000000000000000000009",
+            "number": "zz-money-list-orders-mxy3bpov-c",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          }
+        ]
+      },
+      "lastPage": true
+    },
+    {
+      "case": "list.ID.DESCENDING",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices",
+        "query": {
+          "page-size": 200,
+          "sort-column": "ID",
+          "sort-order": "DESCENDING"
+        }
+      },
+      "status": 200,
+      "response": {
+        "total": 20,
+        "invoices": [
+          {
+            "id": "000000000000000000000009",
+            "number": "zz-money-list-orders-mxy3bpov-c",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          },
+          {
+            "id": "000000000000000000000012",
+            "number": "zz-money-list-orders-mxy3bpov-B",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          },
+          {
+            "id": "000000000000000000000011",
+            "number": "zz-money-list-orders-mxy3bpov-a",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          },
+          {
+            "id": "000000000000000000000014",
+            "number": "zz-money-list-orders-mxy3bpov-a",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          },
+          {
+            "id": "000000000000000000000013",
+            "number": "zz-money-list-orders-mxy3bpov-9",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          },
+          {
+            "id": "000000000000000000000010",
+            "number": "zz-money-list-orders-mxy3bpov-10",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD"
+          }
+        ]
+      },
+      "others": 14,
+      "lastPage": true
+    },
+    {
+      "case": "info.ID.DESCENDING",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/info",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/info",
+        "query": {},
+        "body": {
+          "page": 1,
+          "pageSize": 50,
+          "clients": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000007"
+            ],
+            "status": "ACTIVE"
+          },
+          "sortColumn": "ID",
+          "sortOrder": "DESCENDING"
+        }
+      },
+      "status": 200,
+      "response": {
+        "total": 6,
+        "invoices": [
+          {
+            "id": "000000000000000000000009",
+            "number": "zz-money-list-orders-mxy3bpov-c",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          },
+          {
+            "id": "000000000000000000000012",
+            "number": "zz-money-list-orders-mxy3bpov-B",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          },
+          {
+            "id": "000000000000000000000011",
+            "number": "zz-money-list-orders-mxy3bpov-a",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          },
+          {
+            "id": "000000000000000000000014",
+            "number": "zz-money-list-orders-mxy3bpov-a",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          },
+          {
+            "id": "000000000000000000000013",
+            "number": "zz-money-list-orders-mxy3bpov-9",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          },
+          {
+            "id": "000000000000000000000010",
+            "number": "zz-money-list-orders-mxy3bpov-10",
+            "status": "UNSENT",
+            "issuedDate": "2031-03-01T00:00:00Z",
+            "dueDate": "2031-03-31T00:00:00Z",
+            "daysOverdue": 0,
+            "clientId": "000000000000000000000007",
+            "clientName": "zz-money-list-orders-mxy3bpov-client1",
+            "amount": 0,
+            "paid": null,
+            "balance": 0,
+            "currency": "USD",
+            "visibleZeroFields": [],
+            "billFrom": "(the workspace name)"
+          }
+        ]
+      },
+      "lastPage": true
+    },
+    {
+      "case": "cleanup.invoice",
+      "role": "owner",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000014",
+        "query": {}
+      },
+      "status": 200,
+      "response": null
+    },
+    {
+      "case": "cleanup.invoice",
+      "role": "owner",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000013",
+        "query": {}
+      },
+      "status": 200,
+      "response": null
+    },
+    {
+      "case": "cleanup.invoice",
+      "role": "owner",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000012",
+        "query": {}
+      },
+      "status": 200,
+      "response": null
+    },
+    {
+      "case": "cleanup.invoice",
+      "role": "owner",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+        "query": {}
+      },
+      "status": 200,
+      "response": null
+    },
+    {
+      "case": "cleanup.invoice",
+      "role": "owner",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000010",
+        "query": {}
+      },
+      "status": 200,
+      "response": null
+    },
+    {
+      "case": "cleanup.invoice",
+      "role": "owner",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+        "query": {}
+      },
+      "status": 200,
+      "response": null
+    },
+    {
+      "case": "cleanup.client-archive",
+      "role": "owner",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000007",
+        "query": {},
+        "body": {
+          "name": "zz-money-list-orders-mxy3bpov-client1",
+          "archived": true
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000007",
+        "name": "zz-money-list-orders-mxy3bpov-client1",
+        "email": null,
+        "ccEmails": null,
+        "workspaceId": "000000000000000000000001",
+        "archived": true,
+        "address": null,
+        "note": null,
+        "currencyId": "000000000000000000000008"
+      }
+    },
+    {
+      "case": "cleanup.client",
+      "role": "owner",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000007",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000007",
+        "name": "zz-money-list-orders-mxy3bpov-client1",
+        "email": null,
+        "ccEmails": null,
+        "workspaceId": "000000000000000000000001",
+        "archived": true,
+        "address": null,
+        "note": null,
+        "currencyId": "000000000000000000000008"
+      }
+    }
+  ]
+}

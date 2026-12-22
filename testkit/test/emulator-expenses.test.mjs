@@ -177,6 +177,19 @@ test("a team manager's assignment applies only to the saved user and must agree 
     assert.deepEqual(local.state.expenses, full ? [unassigned] : [assigned, unassigned]);
 });
 
+test("a team manager whose seed role does not say whom it covers gets no answer about another user's expense", async () => {
+    // A team manager of the user can delete the expense (capabilities-sweep-manager-edit-20261214023458281.json#rows/1232); another one gets 403 (money-roles.json).
+    const manager = entities => ({ id: "6".repeat(24), status: "ACTIVE", name: "Manager", roles: [{ role: "TEAM_MANAGER", ...(entities && { entities }) }] });
+    for (const [entities, status] of [[undefined, 501], [[], 403]]) {
+        const local = createClockifyEmulator({ seed: { users: [manager(entities)] }, rateLimit: false });
+        const item = await create(local, input(local)), path = route(local) + "/" + item.id;
+        local.state.expenses[0].fileId = "a".repeat(24);
+        const actor = local.asUser(manager().id, { settings: local.settings });
+        assert.equal((await actor.fetch(path + "/files/" + "a".repeat(24))).status, status);
+        assert.equal((await actor.fetch(path, { method: "DELETE" })).status, status);
+    }
+});
+
 test("a disabled workspace preserves existing expenses and never fabricates list contents", async () => {
     const local = createClockifyEmulator({ rateLimit: false });
     const fields = input(local);

@@ -414,6 +414,18 @@ async function listSorts(ctx) {
 }
 listSorts.description = "The sort orders and the refusals of the two invoice lists with one owner key, and when a sent invoice turns overdue (recordedAt gives the time of the run).";
 
+async function listOrders(ctx) {
+    const { get, send } = ctx, make = maker(ctx), client = await make.client();
+    // The order of the creation is not the order of the numbers, and the numbers order differently as text, as values and by case.
+    for (const suffix of ["-c", "-10", "-a", "-B", "-9", "-a"]) await make.invoice({ clientId: client.id, number: ctx.tag + suffix });
+    const clients = { contains: "CONTAINS", ids: [client.id], status: "ACTIVE" };
+    for (const [name, column, order] of [["default"], ["order-only", undefined, "DESCENDING"], ["ID.ASCENDING", "ID", "ASCENDING"], ["ID.DESCENDING", "ID", "DESCENDING"]]) {
+        await get("list." + name, "/invoices", { "page-size": 200, ...(column && { "sort-column": column }), ...(order && { "sort-order": order }) });
+        await send("info." + name, "POST", "/invoices/info", { page: 1, pageSize: 50, clients, ...(column && { sortColumn: column }), ...(order && { sortOrder: order }) });
+    }
+}
+listOrders.description = "The order of the two invoice lists without a sort column and by ID, for invoices whose numbers are not in the order of their creation.";
+
 async function imports(ctx) {
     const { send, get, users } = ctx, make = maker(ctx);
     const client = await make.client(), stranger = await make.client();
@@ -732,4 +744,4 @@ async function roles(ctx) {
 }
 roles.description = "What an administrator, a team manager, a project manager and a member may do with their own and the owner's expenses, and with an invoice.";
 
-export const topics = { invoices, items, payments, statuses, states, "status-writes": statusWrites, owners, lists, "list-sorts": listSorts, imports, "import-ranges": importRanges, expenses, "expense-lists": expenseLists, settings, roles };
+export const topics = { invoices, items, payments, statuses, states, "status-writes": statusWrites, owners, lists, "list-sorts": listSorts, "list-orders": listOrders, imports, "import-ranges": importRanges, expenses, "expense-lists": expenseLists, settings, roles };

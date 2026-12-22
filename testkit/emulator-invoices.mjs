@@ -351,19 +351,29 @@ export function invoiceRefusal(action, params, { query = {}, body = {} }, ctx) {
     const invalid = bodyChecks[action]?.({ query, body }, params);
     if (invalid) return invalid;
     if (settings.invoicingEnabled === false || !administers(role)) return denied;
-    const nameless = rows => rows.some(row => !find(state.clients, row.clientId) && !row.clientName);
-    const noClient = () => outside("The twin does not hold the client of a seed invoice, and the answer needs its name.", "seed.clients");
+    // What an answer shows of a seed invoice that the twin cannot make up.
+    const incomplete = (rows, keys) => {
+        if (rows.some(row => !find(state.clients, row.clientId) && !row.clientName)) {
+            return outside("The twin does not hold the client of a seed invoice, and the answer needs its name.", "seed.clients");
+        }
+        const missing = keys.find(key => rows.some(row => absent(row[key]))) ??
+            (rows.some(row => ["SENT", "PARTIALLY_PAID"].includes(row.status) && absent(row.dueDate)) ? "dueDate" : undefined);
+        return missing && outside("A seed invoice has no " + missing + ", and the answer needs it.", stored);
+    };
     if (action === "invoices.create") {
         if (body.timeViewMode !== undefined) return outside("No recording creates an invoice with timeViewMode.", "body.timeViewMode");
         return find(state.clients, body.clientId) ? undefined : unknownClient(body.clientId);
     }
     if (params.invoiceId === undefined) {
         if (!absent(body.companies)) return outside("No recording filters on companies.", "body.companies");
-        return ["invoices.list", "invoices.filter"].includes(action) && nameless(state.invoices) ? noClient() : undefined;
+        return ["invoices.list", "invoices.filter"].includes(action) ? incomplete(state.invoices, ["number"]) : undefined;
     }
     const row = find(state.invoices, params.invoiceId);
     if (!row) return action === "invoices.update" ? refusal("INVOICE with ID '" + params.invoiceId + "' not found", 404) : missing;
-    if (!/^invoices\.(delete|export|update|updateStatus)$|^invoicePayments\.list$/.test(action) && nameless([row])) return noClient();
+    if (!/^invoices\.(delete|export|update|updateStatus)$|^invoicePayments\.list$/.test(action)) {
+        const gap = incomplete([row], ["userId"]);
+        if (gap) return gap;
+    }
     const { status = "UNSENT" } = row;
     switch (action) {
         case "invoices.update":
@@ -393,15 +403,16 @@ export function invoiceRefusal(action, params, { query = {}, body = {} }, ctx) {
     }
 }
 
-const sortKeys = { CLIENT: (row, state) => find(state.clients, row.clientId)?.name ?? "", DUE_ON: row => moment(row.dueDate), ISSUE_DATE: row => moment(row.issuedDate),
+// The column ID orders by the number of the invoice, as text and in any letter case (money-list-orders.json).
+const byText = new Intl.Collator("en", { sensitivity: "base" }).compare;
+const sortKeys = { ID: row => row.number, CLIENT: (row, state) => find(state.clients, row.clientId)?.name ?? "", DUE_ON: row => moment(row.dueDate), ISSUE_DATE: row => moment(row.issuedDate),
     AMOUNT: row => row.amount ?? 0, BALANCE: balance };
 const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 
-/** The rows in the wanted order. Without a column they stay in the order of their creation, which is also the order of the IDs. */
+/** The rows in the wanted order, by default of their numbers. Equal rows stay in the order of their creation, in both sort orders. */
 function sorted(rows, state, column = "ID", order = "ASCENDING", tie = () => 0) {
     const direction = order === "ASCENDING" ? 1 : -1, key = sortKeys[column];
-    if (!key) return direction === 1 ? rows : rows.toReversed();
-    return rows.toSorted((a, b) => (compare(key(a, state), key(b, state)) || tie(a, b)) * direction);
+    return rows.toSorted((a, b) => ((column === "ID" ? byText : compare)(key(a, state), key(b, state)) || tie(a, b)) * direction);
 }
 
 /** A page past the last row counts no invoices. */
@@ -419,7 +430,7 @@ function list({ query, page }, ctx) {
 const bounds = { exactAmount: (row, value) => row.amount === value, greaterThanAmount: (row, value) => row.amount > value, lessThanAmount: (row, value) => row.amount < value,
     exactBalance: (row, value) => balance(row) === value, greaterThanBalance: (row, value) => balance(row) > value, lessThanBalance: (row, value) => balance(row) < value };
 
-/** POST /invoices/info. Equal rows stay in the order of their creation, in both sort orders. */
+/** POST /invoices/info. */
 function filter({ body, page }, ctx) {
     const { state, clock } = ctx, { clients, statuses: wanted, issueDate, invoiceNumber, strictSearch, sortColumn, sortOrder } = body;
     if (body.pageSize === 0) return outside("The filter with a page size of 0 is recorded without its paging.", "body.pageSize");

@@ -240,6 +240,7 @@ The recordings show some behavior that an add-on must expect:
 - **Update.** A PUT replaces the header. A field that the body leaves out, such as `subject` or `companyId`, is removed.
 - **Status.** A payment moves the invoice to `PARTIALLY_PAID` or `PAID`. A status change removes every payment. A line that is added later does not change the status, so a `PAID` invoice can have a balance. A `SENT` invoice is `OVERDUE` from the UTC day after its due date. A `VOID` invoice takes no update, payment or import.
 - **Copies.** A copy takes the next number after the newest invoice of the workspace, not after the invoice that it copies. Two invoices can have the same number.
+- **Lists.** Both lists order by the number of the invoice, as text and in any letter case. That is also the order of the column `ID`.
 - **Import.** The bounds are wall-clock times in the caller's time zone. The `Z` is ignored and the upper bound is exclusive. An empty `ids` list filters nothing.
 - **Taxes.** The answer keeps the percentages, but every tax amount is 0.
 - **Settings.** The settings of the workspace give a new invoice its subject, note, taxes and company. A settings PUT with only `labels` puts the defaults and the export fields back to their first values.
