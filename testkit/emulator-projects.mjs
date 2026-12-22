@@ -216,7 +216,9 @@ export function managerAnswer(action, { visibility, archived, projectMember, tas
             "settings.onlyAdminsCreateProject");
     }
     if (shown.refusal === hiddenRates || /^tasks\..*Rate$/.test(action)) {
-        if (settings?.onlyAdminsSeeBillableRates === false) return outside("No recording shows " + who + " and writes a rate while onlyAdminsSeeBillableRates is false.", "settings.onlyAdminsSeeBillableRates");
+        if (settings?.onlyAdminsSeeBillableRates === false) return outside("No recording names the settings under which " + who + " may write a rate. " +
+            "The walk of the roles had it allowed under Roles & permissions (role-access-matrix.json rows 1192 to 1196), and this workspace has onlyAdminsSeeBillableRates false.",
+            "settings.onlyAdminsSeeBillableRates");
     }
     const state = archived === inArchive.has(row), needed = shown.taskStatus ?? "ACTIVE", status = table !== "tasks" || /^(?:list|create)$/.test(verb) || taskStatus === needed;
     if (!free && verb !== "get" && !(state && status)) {
