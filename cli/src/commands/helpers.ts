@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { policy } from "@apet97/clockify115-sdk/behavior";
-import { parseWeeklyDateTime } from "@apet97/clockify115-sdk/dates";
+import { localPeriod, parseWeeklyDateTime } from "@apet97/clockify115-sdk/dates";
 import { entityId } from "@apet97/clockify115-sdk/operation-receipt";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { InvalidArgumentError, type Command } from "commander";
@@ -178,6 +178,36 @@ export function promoteDateBoundary(value: string, flag: string, edge: "start" |
         return edge === "start" ? `${value}T00:00:00Z` : `${value}T23:59:59Z`;
     }
     return validValue;
+}
+
+/**
+ * The instants of a window whose calendar dates are whole days in the caller's Clockify time zone. An RFC3339 bound stays
+ * as it is, and a window without a date costs no request. Check both bounds with `requireDateOrRfc3339` first.
+ */
+export async function accountWindow<Window extends { readonly start?: string; readonly end?: string }>(
+    window: Window,
+    client: ClockifyClient,
+    output: OutputOptions,
+): Promise<Window> {
+    const isDate = (bound: string | undefined): bound is string => bound !== undefined && BARE_DATE_PATTERN.test(bound);
+    let timeZone = "UTC";
+    if (isDate(window.start) || isDate(window.end)) {
+        try {
+            const { settings } = await client.users.getCurrentUser();
+            const stated = settings?.timeZone ?? "";
+            localPeriod("2026-01-01", { timeZone: stated });
+            timeZone = stated;
+        } catch {
+            printWarning("Your Clockify time zone could not be read. The dates are days in UTC.", output);
+        }
+    }
+    const second = (instant: number) => new Date(instant).toISOString().replace(".000Z", "Z");
+    const { start, end } = window;
+    return {
+        ...window,
+        ...(isDate(start) && { start: second(Date.parse(localPeriod(start, { timeZone }).start)) }),
+        ...(isDate(end) && { end: second(Date.parse(localPeriod(end, { timeZone }).end) - 1000) }),
+    };
 }
 
 interface BaseContext {

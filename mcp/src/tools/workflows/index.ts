@@ -20,7 +20,7 @@ import {
     scheduleWork,
     setupWebhook,
 } from "./business.js";
-import { demoCleanup, demoDayBounds, demoSeed, executeDemoCleanup } from "./demo.js";
+import { demoCleanup, demoDayBounds, demoSeed, executeDemoCleanup, lastDemoDay } from "./demo.js";
 import { createWorkPackage, defaultRecovery } from "./resolve.js";
 import { reviewInputSchema, reviewPeriod } from "./review.js";
 import { runWorkflow } from "./run.js";
@@ -441,7 +441,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            const date = args.date ?? new Date().toISOString().slice(0, 10);
+            const date = args.date ?? lastDemoDay();
             return runWorkflow(
                 "clockify_demo_seed",
                 args,

@@ -126,7 +126,7 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
             const target = { workspaceId: ctx.workspaceId, customFieldId: args.customFieldId };
             const read = async () => {
                 const field = await findCustomField(ctx.client, target);
-                if (field === undefined) throw new TypeError("Cannot update custom field: current field was not found.");
+                if (field === undefined) throw new TypeError("Cannot update custom field: current field was not found. Clockify lists no hidden field of users.");
                 return field;
             };
             const current = await read();

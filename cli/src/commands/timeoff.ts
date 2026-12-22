@@ -8,11 +8,11 @@ import { dispatchedWrite } from "../write-outcome.js";
 
 import { registerBalanceAssignmentCommands } from "./balanceAssignment.js";
 import {
+    accountWindow,
     clampPageSize,
     MAX_PAGE_SIZE,
     parseIntArg,
     printWrote,
-    promoteDateBoundary,
     requireDateOrRfc3339,
     requireRfc3339Timestamp,
     resolveContext,
@@ -48,16 +48,16 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
         )
         .option("--page <n>", "Page number.", parseIntArg, 1)
         .option("--limit <n>", `Items per page (default ${DEFAULT_TIME_OFF_LIMIT}, max ${MAX_PAGE_SIZE}).`, parseIntArg, DEFAULT_TIME_OFF_LIMIT)
-        .option("--start <date>", "Window start (YYYY-MM-DD or RFC3339).")
-        .option("--end <date>", "Window end (YYYY-MM-DD or RFC3339).")
+        .option("--start <date>", "Window start: a calendar date (YYYY-MM-DD) in your Clockify time zone, or an RFC3339 instant.")
+        .option("--end <date>", "Window end: a calendar date (YYYY-MM-DD) in your Clockify time zone, inclusive, or an RFC3339 instant.")
         .option(
             "--status <statuses>",
             "Comma-separated statuses (PENDING, APPROVED, REJECTED, ALL).",
         )
         .option("--user <ids>", "Comma-separated user IDs to scope the search.")
         .action(async function (this: Command, opts) {
-            const start = opts.start ? promoteDateBoundary(opts.start, "start", "start") : undefined;
-            const end = opts.end ? promoteDateBoundary(opts.end, "end", "end") : undefined;
+            const start = opts.start ? requireDateOrRfc3339(opts.start, "start") : undefined;
+            const end = opts.end ? requireDateOrRfc3339(opts.end, "end") : undefined;
             const statuses = opts.status
                 ? splitList(opts.status).map((s) => s.toUpperCase())
                 : undefined;
@@ -68,12 +68,11 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
             }
             const { client, workspaceId, output } = await resolveContext(this, services);
             const req: TimeOffListRequest = {
+                ...(await accountWindow({ ...(start && { start }), ...(end && { end }) }, client, output)),
                 workspaceId,
                 page: opts.page,
                 pageSize: clampPageSize(opts.limit),
             };
-            if (start !== undefined) req.start = start;
-            if (end !== undefined) req.end = end;
             if (statuses !== undefined) req.statuses = statuses as ClockifyApi.RequestStatusType[];
             if (opts.user) req.users = splitList(opts.user);
             const response = await client.timeOff.list(req);

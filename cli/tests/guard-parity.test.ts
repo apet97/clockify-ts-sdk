@@ -56,6 +56,7 @@ describe("CLI-4 — timeoff list date boundaries", () => {
     function makeClient() {
         const lists: Record<string, unknown>[] = [];
         const client = {
+            users: { getCurrentUser: async () => ({ settings: { timeZone: "UTC" } }) },
             timeOff: {
                 list: async (req: Record<string, unknown>) => {
                     lists.push(req);
@@ -66,7 +67,7 @@ describe("CLI-4 — timeoff list date boundaries", () => {
         return { client, lists };
     }
 
-    it("promotes bare dates through promoteDateBoundary like entries does", async () => {
+    it("sends bare dates as whole days", async () => {
         const { client, lists } = makeClient();
         await makeProgram(registerTimeOffCommand, client).parseAsync([
             "node", "clk115", "--json", "timeoff", "list", "--start", "2026-06-01", "--end", "2026-06-30",

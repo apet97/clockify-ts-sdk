@@ -95,7 +95,8 @@ describe.each(LISTS)("%s", (_name, find, key, envelope) => {
     it("answers undefined only after the last page", async () => {
         const { client, sent } = clientFor((request) => envelope(pageOf(request) === 1 ? page(0, 200) : page(200, 3)));
         await expect(run(client, "missing")).resolves.toBeUndefined();
-        expect(sent.map(pageOf)).toEqual([1, 2]);
+        // The fields of users are in a list of their own.
+        expect(sent.map(pageOf)).toEqual(key === "customFieldId" ? [1, 2, 1, 2] : [1, 2]);
     });
 
     it("answers undefined when a list without pages holds exactly one page", async () => {
@@ -119,6 +120,16 @@ describe.each(LISTS)("%s", (_name, find, key, envelope) => {
         );
         expect(sent).toHaveLength(2);
     });
+});
+
+it("finds a custom field of users, which the list without entity-type leaves out", async () => {
+    // directory-custom-field-use.json rows 7 and 19.
+    const { client, sent } = clientFor(({ query }) => [query["entity-type"] === "USER" ? { id: "size", entityType: "USER" } : { id: "note", entityType: "TIMEENTRY" }]);
+    const find = (customFieldId: string) => findCustomField(client, { workspaceId: "w", customFieldId });
+    await expect(find("size")).resolves.toEqual({ id: "size", entityType: "USER" });
+    expect(sent.splice(0).map(({ query }) => query["entity-type"])).toEqual([undefined, "USER"]);
+    await expect(find("note")).resolves.toEqual({ id: "note", entityType: "TIMEENTRY" });
+    expect(sent).toHaveLength(1);
 });
 
 it("finds an assignment that the pages without a sort leave out", async () => {
