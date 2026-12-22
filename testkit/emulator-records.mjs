@@ -27,19 +27,19 @@ import { expenseCategory } from "./emulator-categories.mjs";
 import { invoice } from "./emulator-invoices.mjs";
 import { expense } from "./emulator-expenses.mjs";
 import { fieldResult } from "./emulator-fields.mjs";
-import { readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
+import { balanceRows, readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
 import { approvalList } from "./emulator-approval-list.mjs";
 import { directory, personView, rolesView } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
-import { outside, refused, unaccepted } from "./emulator-values.mjs";
+import { automatic, outside, refused, unaccepted } from "./emulator-values.mjs";
 
 const maxPageSize = 200;
 const defaultPageSize = 50;
 const timerSchemaDefault = 10;
-// The numbers that ask for the first page of a list, beside 1 (live-other-entries.json rows 48 to 50 for the entries, live-approval-requests.json
+// The numbers that ask for the first page of a list, beside 1 (live-project-details.json rows 80 to 86 for the entries, live-approval-requests.json
 // row 25 and live-approval-details.json row 32 for the approval requests). The page -1 of a list of policies does not come this far.
-const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "timeOffPolicies.list": ["0"], "timeEntries.listForUser": ["0"],
+const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "timeOffPolicies.list": ["0"], "timeEntries.listForUser": ["0", "-1"],
     "approvals.list": ["0", "-1"] };
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
@@ -544,8 +544,10 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return outside("No recording shows this write for a time entry that an invoice line holds.", "seed.invoices");
     }
     if (!recordedChange(changesOf(verb, params, { body, query }, state), state)) return;
+    // Clockify calls its own entry for a day off or a holiday locked, except in the plain list (live-time-off-entries.json rows 47, 48 and 53).
+    const closed = reply => automatic(reply) ? { ...reply, isLocked: true } : reply;
     if (verb === "get") {
-        const reply = shown(find(visible, id));
+        const reply = closed(shown(find(visible, id)));
         return reply && query.hydrated === "true" ? hydratedEntry(reply, ctx) : reply ?? notVisible;
     }
     if (verb === "listInProgress") {
@@ -558,14 +560,10 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return page(timers)?.map(shown);
     }
     if (verb === "listForUser") {
-        // The roster lacks the add-on's own user, whose list is empty (addon-user-tokens.json, a row of `installation`).
-        if (!find(state.users, params.userId) && !ctx.ownUser?.(params.userId)) {
-            return outside("The list of an unknown person's entries is recorded only for a member.", "path.userId");
-        }
         const late = overdue(state, ctx.now());
         if (late) return outside(...late);
         const hydrate = replies => {
-            const full = query.hydrated === "true" ? replies?.map(reply => hydratedEntry(reply, ctx)) : replies;
+            const full = query.hydrated === "true" ? replies?.map(reply => hydratedEntry(closed(reply), ctx)) : replies;
             return full?.every(Boolean) ? full : undefined;
         };
         // get-week-before replaces the page number and every other filter except in-progress=true (probe-entry-list-bounds.json).
@@ -717,7 +715,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return outside("No recording shows whether this update keeps the custom field values that it does not send.", "body.customFields");
     }
     const held = unsent ? undefined : current?.customFieldValues;
-    const approval = verb === "update" && !fromTimer ? approvalFields(current, state) : {};
+    const approval = verb === "update" && !fromTimer ? approvalFields({ ...current, timeInterval: record.timeInterval }, state) : {};
     if (!approval) return;
     return () => {
         for (const row of stopped) view.write("entries", row.id, row);
@@ -725,7 +723,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         record.customFieldValues = fieldValues(record.id, record.projectId, body.customFields, held, state);
         const own = ctx.role === "owner" && verb === "create" && record.userId === ctx.userId;
         view.write("entries", record.id, record, ctx.role, own ? "create" : undefined);
-        return { ...entryReply(record), ...approval };
+        return { ...closed(entryReply(record)), ...approval };
     };
 }
 
@@ -781,6 +779,11 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         // Page 0 is the first page, and the count is the count of all pages.
         const rows = timeOffRequests(request, ctx), shown = rows && page(rows, false, { ...body, page: Math.max(1, body.page ?? 1) });
         return shown && { count: rows.length, requests: shown };
+    }
+    if (action === "balances.listForPolicy" || action === "balances.getForUser") {
+        // The same, but a page after the last one has the count 0 (live-balances.json rows 57 to 60).
+        const rows = balanceRows(action, { params, query }, ctx), shown = rows && page(rows, false, { ...query, page: Math.max(1, Number(query.page ?? 1)) });
+        return shown && { count: shown.length && rows.length, balances: shown };
     }
     if (action === "approvals.list") return approvalList(request, page, ctx);
     const stated = fromState();

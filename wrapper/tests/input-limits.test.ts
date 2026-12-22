@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
@@ -9,17 +9,18 @@ import { callOperation, operationInputProblems, operations } from "../operations
 interface Row {
     case: string;
     operationId: string;
+    method: string;
+    path?: string;
+    route?: string;
     status: number;
     request: { body?: unknown };
     response: { code?: number; message?: string } | null;
     entity?: { input?: string };
 }
-const read = (file: string) =>
-    (JSON.parse(readFileSync(new URL(`../../spec/evidence/recordings/${file}`, import.meta.url), "utf8")) as { rows: Row[] }).rows;
+const json = (file: string): unknown => JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), "utf8"));
+const read = (file: string) => (json(`spec/evidence/recordings/${file}`) as { rows: Row[] }).rows;
 const rows = [...read("input-limits.json"), ...read("input-limits-more.json")].filter((row) => typeof row.entity?.input === "string");
-const parity = JSON.parse(readFileSync(new URL("../../spec/surface/operation-parity.json", import.meta.url), "utf8")) as {
-    operations: { operationId: string; sdk: string }[];
-};
+const parity = json("spec/surface/operation-parity.json") as { operations: { operationId: string; method: string; path: string; sdk: string }[] };
 const sdkName = new Map(parity.operations.map((op) => [op.operationId, op.sdk.slice("client.".length)]));
 
 // Refusals that need the workspace's records or come from Clockify's parser on a value outside the SDK's types.
@@ -40,6 +41,54 @@ function sameField(row: Row, ours: string): string | undefined {
     return theirs.replaceAll(`[${named}]`, `[${other}]`) === ours ? ours : theirs;
 }
 
+// Every recorded write of an operation with limits, in all recordings, by SDK operation name.
+const routes = new Map(parity.operations.map((op) => [`${op.method} ${op.path}`, op.sdk.slice("client.".length)]));
+const writes = new Map<string, { row: Row; label: string }[]>();
+for (const file of readdirSync(new URL("../../spec/evidence/recordings/", import.meta.url)).filter((name) => name.endsWith(".json"))) {
+    for (const [i, row] of (read(file) ?? []).entries()) {
+        const name = routes.get(`${row?.method} ${(row?.route ?? row?.path ?? "").split("?")[0]}`);
+        if (name && INPUT_LIMIT_OPERATIONS.includes(name)) writes.set(name, [...(writes.get(name) ?? []), { row, label: `${file} row ${i} (${name})` }]);
+    }
+}
+/** The request as it was sent, without the texts that the recorder replaced. */
+const sent = ({ request }: Row): unknown =>
+    JSON.parse(JSON.stringify(request && "body" in request ? request.body : request ?? null), (_key, value: unknown) => (value === "redacted" ? undefined : value));
+
+interface Schema { $ref?: string; properties?: Record<string, Schema>; items?: Schema; format?: string; pattern?: string; minLength?: number; maxLength?: number; minimum?: number }
+const official = json("spec/official/clockify.official.2026-12-18.openapi.json") as {
+    paths: Record<string, Record<string, { requestBody?: { content: Record<string, { schema: Schema }> } }>>;
+    components: { schemas: Record<string, Schema> };
+};
+const template = (path: string) => path.replace(/^\/v1/, "").replace(/\{\w+\}/g, "{}");
+/** Whether Clockify's document refuses the value at this place (`body.name`) in the request of this very operation. */
+function documented(name: string, at: string, body: unknown): boolean {
+    const { method, path } = parity.operations.find((op) => op.sdk === `client.${name}`)!;
+    const operation = Object.entries(official.paths).find(([key]) => template(key) === template(path))?.[1][method.toLowerCase()];
+    const resolve = (schema?: Schema): Schema => (schema?.$ref ? resolve(official.components.schemas[schema.$ref.split("/").at(-1)!]) : schema ?? {});
+    let schema = resolve(Object.values(operation?.requestBody?.content ?? {})[0]?.schema), value = body;
+    for (const key of at.replace(/\[(\d+)\]/g, ".$1").split(".").slice(1)) {
+        schema = resolve(/^\d+$/.test(key) ? schema.items : schema.properties?.[key]);
+        value = (value as Record<string, unknown>)[key];
+    }
+    if (typeof value === "number") return value < (schema.minimum ?? -Infinity) || (schema.format === "int32" && Math.abs(value) >= 2 ** 31);
+    return typeof value === "string" && (["email", "date-time"].includes(schema.format ?? "") || value.length > (schema.maxLength ?? Infinity) ||
+        value.length < (schema.minLength ?? 0) || (schema.pattern !== undefined && !new RegExp(schema.pattern).test(value)));
+}
+
+const day = "2024-01-01", noon = `${day}T12:00:00Z`;
+/** A value past each kind of limit, one in each body. */
+const outside: Record<string, unknown>[] = [
+    ...["name", "note", "notes", "address", "description", "number", "currency"].flatMap((key) => [{ [key]: "" }, { [key]: "x".repeat(20_000) }]),
+    { name: "x" }, { name: "a<b>" }, { email: "no address" }, { ccEmails: Array(5).fill("a@example.com") }, { color: "red" }, { userIds: [] }, { timeEntryIds: [] },
+    ...["start", "end", "date", "issuedDate", "dueDate"].map((key) => ({ [key]: day })),
+    { start: noon, end: `${day}T11:00:00Z` }, { start: noon, end: "2024-03-01T12:00:00Z" }, { issuedDate: noon, dueDate: `${day}T11:00:00Z` },
+    { datePeriod: { startDate: "2024-01-02", endDate: day } },
+    ...[-1, 0, 2 ** 31].flatMap((amount) => [{ amount }, { hourlyRate: { amount } }, { costRate: { amount } }, { negativeBalance: { amount } },
+        { memberships: [{ hourlyRate: { amount } }] }, { memberships: [{ costRate: { amount } }] }]),
+    { estimate: "-PT1H" }, { timeEstimate: { estimate: "-PT1H" } }, { budgetEstimate: -1 }, { budgetEstimate: { estimate: -1 } },
+    ...["taxPercent", "tax2Percent", "value", "balance", "balanceChange"].flatMap((key) => [{ [key]: 20_000 }, { [key]: -20_000 }]),
+];
+
 describe("measured input limits", () => {
     it("names only operations the SDK has", () => {
         const names = new Set(operations().keys());
@@ -58,6 +107,24 @@ describe("measured input limits", () => {
             else if (!unmodeled.has(row.entity!.input!) && INPUT_LIMIT_OPERATIONS.includes(name))
                 expect.fail(`${label}: Clockify refused it with ${row.response?.message}, the SDK does not`);
         }
+    });
+
+    it("refuses nothing that Clockify accepted in any recording", () => {
+        const accepted = [...writes].flatMap(([name, all]) => all.filter(({ row }) => row.status < 400).map((write) => ({ name, ...write })));
+        expect(accepted.length).toBeGreaterThan(1000);
+        expect(accepted.flatMap(({ name, row, label }) => inputLimitProblems(name, sent(row)).map((problem) => `${label}: ${problem}`))).toEqual([]);
+    });
+
+    it("takes no limit from another route: each one is recorded for its own, or Clockify's document states it there", () => {
+        const shape = (message?: string) => message?.replace(/\d[\d.:TZ-]*/g, "#");
+        const refused = INPUT_LIMIT_OPERATIONS.flatMap((name) => outside.map((value) => {
+            const body = name === "timeEntries.startTimer" ? [value] : value;
+            return { name, body, refusal: inputLimitRefusal(name, body) };
+        })).filter(({ refusal }) => refusal);
+        expect(refused.length).toBeGreaterThan(100);
+        const unproven = refused.filter(({ name, body, refusal }) => !documented(name, refusal!.at, body) &&
+            !writes.get(name)?.some(({ row }) => row.status === refusal!.status && shape(row.response?.message) === shape(refusal!.message)));
+        expect(unproven.map(({ name, refusal }) => `${name} ${refusal!.at}: ${refusal!.message}`)).toEqual([]);
     });
 
     it("trims names before measuring them and reports where the value is", () => {
@@ -80,6 +147,13 @@ describe("measured input limits", () => {
         expect(inputLimitRefusal("clients.update", { name: "a", email: "billing@example.com" })).toBeUndefined();
         expect(inputLimitProblems("clients.update", { name: "a", ccEmails: ["a@x.io", "b@x.io", "c@x.io", "d@x.io"] }))
             .toEqual(["body.ccEmails: Number of additional emails must be less than 3 (Clockify 400, code 501)"]);
+    });
+
+    it("names an empty name as Clockify does on that route", () => {
+        for (const [name, file, index] of [["timeOffPolicies.update", "live-policies.json", 47], ["holidays.create", "live-holidays.json", 17]] as const) {
+            const row = read(file)[index]!;
+            expect(inputLimitRefusal(name, row.request.body), name).toEqual({ status: row.status, ...row.response, at: "body.name" });
+        }
     });
 
     it("stops the request before it is sent", () => {

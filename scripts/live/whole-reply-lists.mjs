@@ -289,9 +289,208 @@ async function missingFields({ call, name, users }) {
     }
 }
 
+/** The order of people, projects and assignments in the lists of the schedule. The plans are made in another order than the names, the IDs and the dates give. */
+async function planOrder({ call, make, name, users, roster }) {
+    noNotices(roster);
+    const recurring = "/scheduling/assignments/recurring", first = Date.parse("2093-03-03T00:00:00Z"), projects = {}; // a Tuesday
+    for (const text of ["second", "first"]) projects[text] = await make("project", "owner", "project." + text, { name: name(text), isPublic: true });
+    const plans = [["owner", "second", 2], ["owner", "first", 1], ["admin", "second", 1], ["member", "second", 3], ["member", "first", 1], ["member", "second", 1], ["member", "first", 1]];
+    for (const [person, project, week] of plans) {
+        const start = iso(first + week * WEEK);
+        await make("assignment", "owner", `plan.${person}.${project}.week-${week}`, { start, end: start, hoursPerDay: 1, userId: users[person], projectId: projects[project].id }, { tail: recurring });
+    }
+    const period = { start: iso(first), end: iso(first + 5 * WEEK) }, sized = { page: 1, pageSize: 200 };
+    await call("owner", "assignments", "GET", "/scheduling/assignments/all", { query: { ...PAGE, ...period }, all: true });
+    await call("owner", "people", "POST", "/scheduling/assignments/user-filter/totals", { body: { ...period, ...sized }, all: true });
+    await call("owner", "people.filter", "POST", "/scheduling/assignments/user-filter/totals", { body: { ...period, ...sized, userFilter: people([users.owner, users.member, users.admin]) }, all: true });
+    await call("owner", "projects.post", "POST", "/scheduling/assignments/projects/totals", { body: { ...period, ...sized }, all: true });
+    await call("owner", "projects.get", "GET", "/scheduling/assignments/projects/totals", { query: { ...PAGE, ...period }, all: true });
+}
+
+/** The sorts and the name in the list of assignments, the search and the group in the totals of people, and a publication for a group, for somebody who is not there, or for both. */
+async function planLists({ call, make, claim, name, users, roster }) {
+    noNotices(roster);
+    const recurring = "/scheduling/assignments/recurring", first = Date.parse("2091-03-06T00:00:00Z"), at = (week) => iso(first + week * WEEK); // a Tuesday
+    const client = await make("client", "owner", "client", { name: name("client") }), projects = {};
+    for (const [text, more] of [["second", {}], ["first", { clientId: client.id }]]) projects[text] = await make("project", "owner", "project." + text, { name: name(text), isPublic: true, ...more });
+    const group = await make("group", "owner", "group", { name: name("group") }), empty = await make("group", "owner", "empty-group", { name: name("empty-group") });
+    await call("owner", "group.add", "POST", "/user-groups/" + group.id + "/users", { body: { userId: users.member } });
+    const plan = (label, person, project, week, more) => make("assignment", "owner", label, { start: at(week), end: at(week), hoursPerDay: 1, userId: users[person], projectId: projects[project].id, ...more }, { tail: recurring });
+    // One plan in a second, so that the order of the IDs is the order of the plans.
+    for (const [person, project, week] of [["owner", "second", 2], ["owner", "first", 1], ["admin", "second", 1], ["member", "second", 3], ["member", "first", 1], ["member", "second", 1]]) {
+        await plan(`plan.${person}.${project}.week-${week}`, person, project, week, { note: name("note-" + week) });
+        await pause(1_100);
+    }
+    const period = { start: at(0), end: at(5) }, orders = ["ASCENDING", "DESCENDING"];
+    const nameOf = (role) => roster.find(({ id }) => id === users[role]).name, person = nameOf("member");
+    // A letter that only the member's name has: it shows a part of a name, and the recording holds no name.
+    const texts = [nameOf("owner"), nameOf("admin"), ...Object.values(projects).map((project) => project.name)].join(" ").toLowerCase();
+    const letter = [..."abcdefghijklmnopqrstuvwxyz"].find((one) => person.toLowerCase().includes(one) && !texts.includes(one));
+    if (!letter) throw new Error("no letter tells the name of the member from the other names");
+    const list = (label, query) => call("owner", "list." + label, "GET", "/scheduling/assignments/all", { query: { ...period, ...query }, all: true });
+    await list("default", {});
+    for (const column of ["PROJECT", "USER", "ID"]) for (const order of orders) await list(`sort.${column}.${order}`, { ...PAGE, "sort-column": column, "sort-order": order });
+    for (const order of [...orders, "ZZ"]) await list("sort-order." + order, { ...PAGE, "sort-order": order });
+    await list("sort-column.ZZ", { ...PAGE, "sort-column": "ZZ" });
+    const names = { project: projects.first.name, part: name("fir"), "upper-case": projects.first.name.toUpperCase(), "space-around": " " + projects.first.name + " ", nothing: name("gamma"),
+        empty: "", client: client.name, note: name("note-2"), person, "person-lower-case": person.toLowerCase(), "person-part": letter, "person-part-upper-case": letter.toUpperCase() };
+    for (const [label, text] of Object.entries(names)) await list("name." + label, { ...PAGE, name: text });
+
+    const totals = (label, body) => call("owner", "people." + label, "POST", "/scheduling/assignments/user-filter/totals", { body: { ...period, page: 1, pageSize: 50, ...body }, all: true });
+    for (const label of ["person", "person-lower-case", "person-part", "project", "nothing", "empty"]) await totals("search." + label, { search: names[label] });
+    await call("owner", "projects.post.search.person", "POST", "/scheduling/assignments/projects/totals", { body: { ...period, search: person, page: 1, pageSize: 50 }, all: true });
+    await call("owner", "projects.get.search.person", "GET", "/scheduling/assignments/projects/totals", { query: { ...period, ...PAGE, search: person }, all: true });
+    const not = { contains: "DOES_NOT_CONTAIN" }, filters = {
+        group: { userGroupFilter: people([group.id]) }, "not-group": { userGroupFilter: people([group.id], not) }, "group-as-user-filter": { userFilter: people([group.id], { sourceType: "USER_GROUP" }) },
+        "empty-group": { userGroupFilter: people([empty.id]) }, "unknown-group": { userGroupFilter: people([UNKNOWN]) },
+        "group-and-other-person": { userGroupFilter: people([group.id]), userFilter: people([users.owner]) },
+        "group-and-its-person": { userGroupFilter: people([group.id]), userFilter: people([users.member, users.owner]) },
+        "not-group-and-person": { userGroupFilter: people([group.id], not), userFilter: people([users.owner]) }, "group-and-not-person": { userGroupFilter: people([group.id]), userFilter: people([users.owner], not) },
+        "known-and-unknown": { userFilter: people([users.member, UNKNOWN]) }, "not-unknown": { userFilter: people([UNKNOWN], not) },
+        nobody: { userFilter: people([]) }, "not-nobody": { userFilter: people([], not) },
+        active: { userFilter: people([users.member], { status: "ACTIVE" }) }, inactive: { userFilter: people([users.member], { status: "INACTIVE" }) }, "no-status": { userFilter: people([users.member], { status: undefined }) },
+    };
+    for (const [label, filter] of Object.entries(filters)) await totals(label, filter);
+    filters["search-person"] = { search: person };
+    filters["search-person-team"] = { search: person, viewType: "TEAM" };
+    let week = 10;
+    for (const label of ["empty-group", "unknown-group", "group-and-other-person", "group-and-its-person", "not-group-and-person", "group-and-not-person", "known-and-unknown", "not-unknown", "search-person", "search-person-team"]) {
+        const made = [];
+        week += 1;
+        for (const role of ["member", "owner", "admin"]) made.push(await plan(`${label}.draft.${role}`, role, "first", week));
+        await call("owner", label + ".publish", "PUT", "/scheduling/assignments/publish", { body: { start: at(week), end: at(week), notifyUsers: false, ...filters[label] } });
+        // The reply of a deletion shows whether the assignment is published.
+        for (const { id } of made) await call("owner", label + ".delete", "DELETE", recurring + "/" + id, { query: { seriesUpdateOption: "THIS_ONE" } });
+    }
+
+    // What is refused. The hours of a day, a period that ends before it starts, an option that does not exist, and a person or a task that is not there.
+    const draft = await plan("refused.draft", "member", "first", 30), change = (label, body) => call("owner", "refused.update." + label, "PATCH", recurring + "/" + draft.id, { body: { start: at(30), end: at(30), hoursPerDay: 1, ...body } });
+    for (const [label, hoursPerDay] of Object.entries({ zero: 0, negative: -1, "too-many": 25, tiny: 0.005, null: null })) await change("hours-" + label, { hoursPerDay });
+    await change("end-before-start", { start: at(31) });
+    await change("option-unknown", { seriesUpdateOption: "ZZ" });
+    await change("task-unknown", { taskId: UNKNOWN });
+    // A request that Clockify accepts after all makes an assignment, which the run removes.
+    const refused = async (label, method, tail, options) => {
+        const { status, data } = await call("owner", "refused." + label, method, tail, options);
+        if (status < 300) for (const { id } of [data].flat()) claim("assignment", id);
+    };
+    await refused("create.hours-tiny", "POST", recurring, { body: { userId: users.member, projectId: projects.first.id, start: at(30), end: at(30), hoursPerDay: 0.005 } });
+    await call("owner", "refused.publish.end-before-start", "PUT", "/scheduling/assignments/publish", { body: { start: at(31), end: at(30), notifyUsers: false } });
+    const copy = (label, body) => refused("copy." + label, "POST", "/scheduling/assignments/" + draft.id + "/copy", { body });
+    await copy("person-unknown", { userId: UNKNOWN, seriesUpdateOption: "THIS_ONE" });
+    await copy("option-unknown", { userId: users.owner, seriesUpdateOption: "ZZ" });
+    await call("owner", "refused.series.weeks-zero", "PUT", "/scheduling/assignments/series/" + draft.id, { body: { repeat: true, weeks: 0 } });
+    await call("owner", "refused.delete.option-unknown", "DELETE", recurring + "/" + draft.id, { query: { seriesUpdateOption: "ZZ" } });
+    await list("after-the-refusals", { start: at(29), end: at(32) });
+}
+
+/** The days in the totals of one project and of one person: for plans that end at midnight or a second before it, for one and for two people, and for a period that is shorter than the plan. */
+async function scheduleDays({ call, make, name, users, roster }) {
+    noNotices(roster);
+    const recurring = "/scheduling/assignments/recurring", first = Date.parse("2087-03-04T00:00:00Z"), day = 24 * HOURS * 1000; // a Tuesday
+    const at = (days) => iso(first + days * day), late = (days) => iso(first + (days + 1) * day - 1000);
+    // [person, start, end] of each plan, three days long.
+    const cases = { midnight: [["member", at(0), at(2)]], "before-midnight": [["member", at(0), late(2)]], "two-people": [["member", at(0), at(2)], ["owner", at(0), at(2)]], published: [["member", at(0), at(2)]], "published-and-draft": [["member", at(0), at(2)], ["owner", at(1), at(2)]] };
+    const projects = {};
+    for (const [text, plans] of Object.entries(cases)) {
+        projects[text] = await make("project", "owner", "project." + text, { name: name(text), isPublic: true });
+        for (const [index, [role, start, end]] of plans.entries()) {
+            await make("assignment", "owner", `${text}.plan-${index + 1}`, { start, end, hoursPerDay: 1, userId: users[role], projectId: projects[text].id }, { tail: recurring });
+        }
+    }
+    await call("owner", "published.publish", "PUT", "/scheduling/assignments/publish", { body: { start: at(0), end: at(2), notifyUsers: false, search: projects.published.name } });
+    await call("owner", "published-and-draft.publish", "PUT", "/scheduling/assignments/publish", { body: { start: at(0), end: at(2), notifyUsers: false, search: projects["published-and-draft"].name, userFilter: people([users.member]) } });
+    const periods = { "to-midnight": { start: at(0), end: at(6) }, "to-before-midnight": { start: at(0), end: late(6) }, "one-day": { start: at(1), end: late(1) }, "from-the-day-before": { start: at(-1), end: at(6) } };
+    for (const [label, query] of Object.entries(periods)) {
+        for (const [text, { id }] of Object.entries(projects)) await call("owner", `project.${text}.${label}`, "GET", "/scheduling/assignments/projects/totals/" + id, { query, all: true });
+        await call("owner", "projects." + label, "GET", "/scheduling/assignments/projects/totals", { query: { ...query, ...PAGE }, all: true });
+        for (const role of ["owner", "member"]) await call("owner", `person.${role}.${label}`, "GET", "/scheduling/assignments/users/" + users[role] + "/totals", { query, all: true });
+        await call("member", "own." + label, "GET", "/scheduling/assignments/users/" + users.member + "/totals", { query, all: true });
+        await call("member", "own-list." + label, "POST", "/scheduling/assignments/user-filter/totals", { body: { ...query, page: 1, pageSize: 50 }, all: true });
+    }
+}
+
+/** One record of each type in one list of changes, a running entry that is changed and stopped, and the projects and tasks of a client that is archived with them. */
+async function changeTypes({ call, make, quiet, name, users }) {
+    const list = (label, kind, types, from) => call("owner", kind + "." + label, "GET", "/entities/" + kind,
+        { query: [...types.map((type) => ["type", type]), ["start", from], ["end", nowPlus(60_000)], ["limit", 200]] });
+    const types = ["TAGS", "USER_GROUPS", "TIME_ENTRY", "HOLIDAYS", "CLIENTS", "CUSTOM_FIELDS", "PROJECTS", "TASKS"];
+    const people = (ids) => ({ ids, contains: "CONTAINS", status: "ALL" });
+    const start = nowPlus(0);
+    await pause(1_100);
+    const client = await make("client", "owner", "create.client", { name: name("client") });
+    const project = await make("project", "owner", "create.project", { name: name("project"), isPublic: true, clientId: client.id }), path = "/projects/" + project.id;
+    const task = await make("task", "owner", "create.task", { name: name("task") }, { tail: path + "/tasks" });
+    const tag = await make("tag", "owner", "create.tag", { name: name("tag") });
+    const field = await make("field", "owner", "create.field", { name: name("field"), type: "TXT", entityType: "TIMEENTRY", status: "VISIBLE" });
+    const day = { datePeriod: { startDate: "2018-07-11", endDate: "2018-07-11" }, occursAnnually: false, everyoneIncludingNew: false, users: people([users.owner]) };
+    const holiday = await make("holiday", "owner", "create.holiday", { name: name("holiday"), ...day });
+    const hour = { ...span("2018-07-09T08:00:00Z", HOURS), projectId: project.id, description: name("entry") };
+    const entry = await make("entry", "owner", "create.entry", hour);
+    const group = await make("group", "owner", "create.group", { name: name("group") });
+    await list("types", "created", types, start);
+    await list("types-reversed", "created", types.toReversed(), start);
+
+    const { data: open } = await quiet("owner", "GET", "/time-entries/status/in-progress", { query: PAGE });
+    if (!open.some(({ userId }) => userId === users.member)) {
+        const begin = nowPlus(-600_000), mine = "/user/" + users.member + "/time-entries";
+        const running = await make("entry", "member", "create.running", { start: begin, projectId: project.id, description: name("running") });
+        await pause(1_100);
+        const between = nowPlus(0);
+        await pause(1_100);
+        await call("member", "update.running", "PUT", "/time-entries/" + running.id, { body: { start: begin, projectId: project.id, description: name("running-b") } });
+        await list("running", "updated", ["TIME_ENTRY"], between);
+        await pause(1_100);
+        const stopped = nowPlus(0);
+        await pause(1_100);
+        await call("member", "stop.running", "PATCH", mine, { body: { end: nowPlus(0) } });
+        await list("stopped", "updated", ["TIME_ENTRY"], stopped);
+        await list("stopped", "created", ["TIME_ENTRY"], start);
+        await list("stopped.since-the-stop", "created", ["TIME_ENTRY"], stopped);
+    }
+
+    await pause(1_100);
+    const changed = nowPlus(0);
+    await pause(1_100);
+    const writes = [["/tags/" + tag.id, { name: name("tag-b") }], ["/user-groups/" + group.id, { name: name("group-b") }], ["/time-entries/" + entry.id, { ...hour, description: name("entry-b") }],
+        ["/holidays/" + holiday.id, { name: name("holiday-b"), ...day }], ["/clients/" + client.id, { name: name("client-b") }],
+        ["/custom-fields/" + field.id, { name: name("field-b"), type: "TXT", status: "VISIBLE" }], [path, { name: name("project-b"), clientId: client.id }], [path + "/tasks/" + task.id, { name: name("task-b") }]];
+    for (const [tail, body] of writes) await call("owner", "update." + tail.split("/").at(-2), "PUT", tail, { body });
+    await list("types", "updated", types, changed);
+    await pause(1_100);
+    const archived = nowPlus(0);
+    await pause(1_100);
+    await call("owner", "archive.client", "PUT", "/clients/" + client.id, { query: { "archive-projects": true, "mark-tasks-as-done": true }, body: { name: name("client-b"), archived: true } });
+    for (const type of ["CLIENTS", "PROJECTS", "TASKS"]) await list(type + ".after-archive", "updated", [type], archived);
+    const short = (rows) => rows.map(({ id, name, status }) => ({ id, name, status }));
+    for (const order of ["ASCENDING", "DESCENDING"]) {
+        await call("owner", "people.order-alone." + order, "GET", "/users", { query: { ...PAGE, "sort-order": order }, all: true, keep: short });
+        await call("owner", "people.order-alone.filter." + order, "POST", "/users/info", { body: { sortOrder: order, page: 1, pageSize: 200 }, all: true, keep: short });
+    }
+}
+
+/** What a read of the tasks of a missing project answers. Each request is sent eight times, because one ID got two different answers before. */
+async function absentProjects({ call, make, quiet, name }) {
+    const gone = await make("project", "owner", "gone.create", { name: name("gone"), isPublic: true });
+    await quiet("owner", "PUT", "/projects/" + gone.id, { body: { archived: true } });
+    await call("owner", "gone.delete", "DELETE", "/projects/" + gone.id);
+    const ids = { never: UNKNOWN, gone: gone.id, word: "zz", "no-hexadecimal": "z".repeat(24) };
+    for (let round = 1; round <= 8; round++) {
+        for (const [label, id] of Object.entries(ids)) {
+            await call("owner", "tasks." + label, "GET", "/projects/" + id + "/tasks", { more: { round } });
+            await call("owner", "task." + label, "GET", "/projects/" + id + "/tasks/" + UNKNOWN, { more: { round } });
+        }
+    }
+}
+
 export const topics = {
     "people-filters": { description: "The two lists of people: the memberships of projects and groups in their order, a name in small and in capital letters, the sorts and the states of an account. A list with memberships has the four people of the run only.", run: peopleFilters },
     "change-order": { description: "The lists of created, updated and deleted records with several records and with two types, and the changes elsewhere that count as an update of a record.", run: changeOrder },
     "assignment-filters": { description: "The filters of a publication and of the totals by project, and the update, the deletion and the copy of a part of a series of scheduling assignments.", run: assignmentFilters },
+    "plan-order": { description: "The order of the people, the projects and the assignments in the lists of the schedule.", run: planOrder },
+    "plan-lists": { description: "The sorts and the name in the list of assignments, the search and the groups in the totals of people, and the publication for a group and for somebody who is not there.", run: planLists },
+    "schedule-days": { description: "The days in the totals of one project and of one person, for a period that holds the plans and for a shorter one.", run: scheduleDays },
+    "change-types": { description: "The lists of changes with a record of each type, with an entry that ran at first, and with the projects and tasks of a client that is archived with them. The two lists of people with an order and no column.", run: changeTypes },
+    "absent-projects": { description: "What a read of the tasks of a missing project answers, eight times for each kind of ID.", run: absentProjects },
     "missing-fields": { description: "The field that a refusal names when a scheduling request lacks several.", run: missingFields },
 };
