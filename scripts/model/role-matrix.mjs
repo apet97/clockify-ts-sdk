@@ -582,11 +582,12 @@ export function renderDocs(t) {
 
 // Compact data for the twin and the SDK: strings live once in tables, rows are small integers.
 // A row is [operation, role, state, decision, denial (-1 none), source file, source row, fields (-1 none)]. The source is the
-// request that Clockify refused with this denial, or an accepted request where there is none.
+// request that Clockify refused with this denial, or an accepted request where there is none. `acceptedOf` gives the accepted request of a
+// row with a denial. Its file and its row stand at the end.
 const DECISIONS=["allow","deny","varies"];
 // The state in which the SDK refuses: also the setting that explains the refusal, when the recorded state does not name it.
 const guarded=r=>({...r.when,...r.proof?.settings});
-export function compact(t,decisionOf=r=>r.decision,whenOf=guarded) {
+export function compact(t,{decisionOf=r=>r.decision,whenOf=guarded,acceptedOf=()=>undefined}={}) {
     const tables={operations:[],actions:[],states:[],denials:[],files:[],fields:[]},index=new Map();
     const at=(name,value)=>{const k=name+JSON.stringify(value);if(!index.has(k)){index.set(k,tables[name].length);tables[name].push(value);}return index.get(k);};
     const rows=[];
@@ -598,9 +599,10 @@ export function compact(t,decisionOf=r=>r.decision,whenOf=guarded) {
         // The refusal of a lock comes first: the SDK's write guard looks for it.
         const denied=r.answers.find(a=>a.refused==="locked")??r.answers.find(a=>a.gate==="denied"),passed=r.answers.find(a=>a.gate==="passed");
         const cite=(denied??passed).source.split("#/rows/");
-        const fields=r.answers.find(a=>a.fields)?.fields;
+        const fields=r.answers.find(a=>a.fields)?.fields,accepted=denied&&acceptedOf(r)?.source.split("#/rows/");
         rows.push([op,ROLES.indexOf(r.role),at("states",whenOf(r)),DECISIONS.indexOf(decision),
-            denied?at("denials",[denied.status,denied.code??null,denied.message??null]):-1,at("files",cite[0]),Number(cite[1]),fields?at("fields",fields):-1]);
+            denied?at("denials",[denied.status,denied.code??null,denied.message??null]):-1,at("files",cite[0]),Number(cite[1]),fields?at("fields",fields):-1,
+            ...(accepted?[at("files",accepted[0]),Number(accepted[1])]:[])]);
     }
     return {...tables,rows};
 }
@@ -625,7 +627,7 @@ export function roleOperationId(operation${ts?": string":""})${ts?": string":""}
  * state agrees with the given settings are candidates and the most specific state wins. Returns
  * {decision: "allow" | "deny" | "varies", denial?, fields?, source} (everyState when no state matched but
  * every recorded state agrees) or {decision: "unknown"} when
- * no measured request reached the role gate. Run the plan check first.
+ * no measured request reached the role gate. Run the plan check first.${ts?"":"\n * `source` names a request that Clockify accepted, and is missing where none was recorded. `denial.source` names a refused one."}
  */
 export function measuredRoleAnswer(operationId${ts?": string":""}, role${ts?": string":""}, settings${ts?": Readonly<Record<string, unknown>>":""} = {})${ts?": MeasuredRoleAnswer":""} {
     const op = ROLE_DATA.operations.indexOf(operationId);
@@ -648,27 +650,28 @@ export function measuredRoleAnswer(operationId${ts?": string":""}, role${ts?": s
     }
     const decisions = new Set(hits.map((row) => DECISIONS[row[3]]${ts?"!":""}));
     const decision = decisions.size === 1 ? [...decisions][0]${ts?"!":""} : "varies";
-    const row = hits.find((r) => DECISIONS[r[3]] === (decision === "varies" ? "deny" : decision)) ?? hits[0]${ts?"!":""};
+    const row = ${ts?`hits.find((r) => DECISIONS[r[3]] === (decision === "varies" ? "deny" : decision)) ?? hits[0]!`:"hits.find((r) => r[4] < 0 || r.length > 8)"};
     const denied = hits.find((r) => r[4] >= 0);
     const fieldsRow = hits.find((r) => r[7] >= 0);
-    const source = \`\${ROLE_DATA.files[row[5]]${ts?"!":""}}#/rows/\${row[6]}\`;
+    const source = ${ts?"`${ROLE_DATA.files[row[5]]!}#/rows/${row[6]}`":"row && `${ROLE_DATA.files[row[8] ?? row[5]]}#/rows/${row[9] ?? row[6]}`"};
     const denial = decision !== "allow" && denied ? (() => {
         const [status, code, message] = ROLE_DATA.denials[denied[4]]${ts?"!":""};
         return { status, ...(code === null ? {} : { code }), ...(message === null ? {} : { message }), source: \`\${ROLE_DATA.files[denied[5]]${ts?"!":""}}#/rows/\${denied[6]}\` };
     })() : undefined;
-    return { decision, operationId, role, source, ...(everyState ? { everyState } : {}), ...(denial ? { denial } : {}),
+    return { decision, operationId, role, ${ts?"source":"...(source ? { source } : {})"}, ...(everyState ? { everyState } : {}), ...(denial ? { denial } : {}),
         ...(decision === "allow" && fieldsRow ? { fields: ROLE_DATA.fields[fieldsRow[7]]${ts?"!":""} } : {}) };
 }
 `;
 
 // The twin answers a request in a recorded state, after its rule model, which knows whose record the request is about and has its rules
 // from the sweeps. So the twin keeps each recorded refusal. The SDK's guard must not take every one of them for a rule.
-const recorded=({answers})=>decide(answers.filter(a=>!a.source.startsWith(SWEEPS)).map(a=>["target","switch","unproven"].includes(a.refused)?{...a,refused:undefined}:a));
+const unswept=({answers})=>answers.filter(a=>!a.source.startsWith(SWEEPS));
+const recorded=r=>decide(unswept(r).map(a=>["target","switch","unproven"].includes(a.refused)?{...a,refused:undefined}:a));
 
 export function renderTwin(t) {
     return `// Generated by scripts/model/role-matrix.mjs from spec/model/roles.json. Do not edit by hand.
 export const ROLE_MATRIX_ROLES = ${JSON.stringify(ROLES)};
-const ROLE_DATA = ${JSON.stringify(compact(t,recorded,r=>r.when))};
+const ROLE_DATA = ${JSON.stringify(compact(t,{decisionOf:recorded,whenOf:r=>r.when,acceptedOf:r=>unswept(r).find(a=>a.gate==="passed")}))};
 ${LOOKUP(false)}`;
 }
 
