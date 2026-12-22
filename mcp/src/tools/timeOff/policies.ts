@@ -67,7 +67,7 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
         {
             title: "Create a time-off policy",
             description:
-                "Create a new time-off policy with optional approval and balance settings.",
+                "Create a time-off policy with optional approval and balance settings. Needs userIds or userGroupIds.",
             inputSchema: {
                 name: z.string().min(1),
                 timeUnit: z.enum(["DAYS", "HOURS"]),
@@ -78,10 +78,10 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                     .describe("Whether time-off requests under this policy need approval."),
                 userIds: zStringList(z.array(z.string()))
                     .optional()
-                    .describe("Apply to these users (sent as a CONTAINS filter)."),
+                    .describe("Apply to these users."),
                 userGroupIds: zStringList(z.array(z.string()))
                     .optional()
-                    .describe("Apply to these user groups (sent as a CONTAINS filter)."),
+                    .describe("Apply to these user groups."),
             },
         },
         {

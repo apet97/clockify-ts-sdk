@@ -32,6 +32,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_time_off_policies_create` says that it needs `userIds` or `userGroupIds`. Clockify refuses a policy for nobody.
 - `clockify_custom_fields_update` and its exact tool find a custom field of users. Before, they answered that the field was not found.
 - `clockify_demo_seed` without a date no longer makes an entry in the future. The entry is 09:00 to 09:15 UTC, and before 09:15 UTC it now goes on the day before.
 - `clockify_scheduling_assignments_create` and `clockify_schedule_work` say that `start` and `end` need a time and a zone. Clockify refuses a plain date.

@@ -222,6 +222,12 @@ describe("clockify_time_off_policies_create — flat body + scope", () => {
         expect((create.userGroups as { status: string }).status).toBe("ACTIVE");
     });
 
+    // Clockify answers 400 "At least one user or user group must be assigned" (live-null-fields.json row 363).
+    it("says that it needs users or user groups", async () => {
+        const { tools } = await (await connect(policiesContext({}))).listTools();
+        expect(tools.find(({ name }) => name === "clockify_time_off_policies_create")!.description).toContain("Needs userIds or userGroupIds.");
+    });
+
     it("asks for the time unit, which Clockify requires", async () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(policiesContext(captured));
