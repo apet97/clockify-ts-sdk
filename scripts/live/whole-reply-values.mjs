@@ -334,6 +334,50 @@ async function assignmentsOrder({ call, make, claim, name, users, roster }) {
     for (const size of ["2", "3"]) for (const page of ["1", "2", "3", "4"]) await list("list.pages-of-" + size + ".by-id.page-" + page, { page, "page-size": size, "sort-column": "ID" });
 }
 
+/**
+ * Do the pages of a list hold each record exactly once? Seven records of each kind have the same rank where Clockify allows it, such as the same start or the
+ * same date. Each list is read as a whole and in pages of two. `idRanks` gives the place of each record in the order of the real IDs.
+ */
+async function pageSizes({ call, make, quiet, name, users, roster }) {
+    noNotices(roster);
+    const day = "2015-12-14", start = day + "T08:00:00Z", seven = [0, 1, 2, 3, 4, 5, 6], letter = (index) => "gcaebdf"[index];
+    await emptyRange(quiet, "2015-12-13", 4, [users.owner]);
+    const client = await make("client", "owner", "client", { name: name("client") });
+    const shape = { isPublic: true, billable: true, clientId: client.id }, projects = [], tasks = [], tags = [], clients = [], entries = [], expenses = [], invoices = [], payments = [];
+    for (const index of seven) projects.push((await make("project", "owner", "project", { ...shape, name: name("project-" + letter(index)) })).id);
+    const [first] = projects, category = await make("category", "owner", "category", { name: name("category") }), at = "/projects/" + first;
+    for (const index of seven) {
+        tasks.push((await make("task", "owner", "task", { name: name("task-" + letter(index)) }, { tail: at + "/tasks" })).id);
+        tags.push((await make("tag", "owner", "tag", { name: name("tag-" + letter(index)) })).id);
+        clients.push((await make("client", "owner", "client", { name: name("client-" + letter(index)) })).id);
+        entries.push((await make("entry", "owner", "entry", { ...span(start, 600), projectId: first, description: name("entry-" + letter(index)), billable: true })).id);
+        expenses.push((await make("expense", "owner", "expense", { amount: 10, date: day + "T00:00:00Z", notes: name("expense-" + letter(index)), userId: users.owner, categoryId: category.id, projectId: first, billable: true })).id);
+        invoices.push((await make("invoice", "owner", "invoice", { number: name("invoice-" + letter(index)), clientId: client.id, currency: "USD", issuedDate: start, dueDate: start })).id);
+    }
+    const bill = "/invoices/" + invoices[0];
+    await call("owner", "item", "POST", bill + "/items", { body: { description: name("item"), itemType: "Service", quantity: 100, unitPrice: 100_000, applyTaxes: "NONE" } });
+    for (const index of seven) await call("owner", "payment", "POST", bill + "/payments", { body: { amount: 100, paymentDate: start, note: name("payment-" + letter(index)) } });
+    payments.push(...(await quiet("owner", "GET", bill + "/payments", { query: PAGE })).data.map(({ id }) => id));
+
+    const report = { dateRangeStart: "2015-12-13T00:00:00.000Z", dateRangeEnd: "2015-12-16T23:59:59.999Z", timeZone: "UTC", exportType: "JSON", users: oneOf(users.owner), projects: oneOf(first) };
+    const lists = {
+        entries: [entries, "GET", "/user/" + users.owner + "/time-entries", { project: first }, (list) => list], tasks: [tasks, "GET", at + "/tasks", {}, (list) => list],
+        projects: [projects, "GET", "/projects", { name: name("project-") }, (list) => list], "projects-by-client": [projects, "GET", "/projects", { name: name("project-"), "sort-column": "CLIENT_NAME" }, (list) => list],
+        tags: [tags, "GET", "/tags", { name: name("tag-") }, (list) => list], clients: [clients, "GET", "/clients", { name: name("client-") }, (list) => list],
+        expenses: [expenses, "GET", "/expenses", { "user-id": users.owner }, ({ expenses: { expenses: list } }) => list], payments: [payments, "GET", bill + "/payments", {}, (list) => list],
+        "invoices-of-the-client": [invoices, "POST", "/invoices/info", { clients: oneOf(client.id) }, ({ invoices: list }) => list],
+        "report-detailed": [entries, "POST", "/reports/detailed", { ...report, detailedFilter: {} }, ({ timeentries }) => timeentries], "report-expenses": [expenses, "POST", "/reports/expenses/detailed", report, ({ expenses: list }) => list],
+    };
+    for (const [list, [ids, method, tail, rest, of]] of Object.entries(lists)) {
+        const order = [...ids].sort();
+        for (const [label, page, size] of [["whole", 1, 50], ["page-1", 1, 2], ["page-2", 2, 2], ["page-3", 3, 2], ["page-4", 4, 2], ["page-5", 5, 2]]) {
+            const paged = method === "GET" ? { query: { ...rest, page: String(page), "page-size": String(size) } } : { body: rest.detailedFilter ? { ...rest, detailedFilter: { page, pageSize: size } } : { ...rest, page, pageSize: size } };
+            const { data, status, row } = await call("owner", list + "." + label, method, tail, { ...paged, ...(tail.startsWith("/reports/") && { all: true }) });
+            if (status === 200) row.idRanks = of(data).map(({ id, _id }) => order.indexOf(id ?? _id));
+        }
+    }
+}
+
 /** One moment, 08:00 UTC of a day, as the usual tools write it: `toISOString()`, `formatISO` and `format` of date-fns, an offset from `Intl`, and only a day. */
 const TOOL_FORMS = {
     milliseconds: "T08:00:00.000Z", offset: "T10:00:00+02:00", "offset-milliseconds": "T10:00:00.000+02:00", "offset-no-colon": "T10:00:00+0200", "no-zone": "T08:00:00", "no-seconds": "T08:00Z", day: "",
@@ -392,12 +436,17 @@ async function moreTimeForms(run) {
     await make("expense", "owner", "listed.expense", spent("listed", listed + "T00:00:00Z"));
     const period = { dateRangeStart: "2015-10-11T00:00:00.000Z", dateRangeEnd: "2015-10-13T23:59:59.999Z", users: oneOf(users.owner), projects: oneOf(project.id), exportType: "JSON" };
     const reports = {
-        detailed: { detailedFilter: { page: 1, pageSize: 50 } }, summary: { summaryFilter: { groups: ["TIMEENTRY"] } }, weekly: { weeklyFilter: { group: "PROJECT", subgroup: "TIME" } }, attendance: { attendanceFilter: { page: 1, pageSize: 50 } }, "expenses/detailed": { page: 1, pageSize: 50 },
+        detailed: { detailedFilter: { page: 1, pageSize: 50 } }, summary: { summaryFilter: { groups: ["PROJECT", "TIMEENTRY"] } }, "expenses/detailed": { page: 1, pageSize: 50 },
     };
     for (const [report, filter] of Object.entries(reports)) for (const bound of ["dateRangeStart", "dateRangeEnd"]) for (const [form, value] of eachForm(listed)) {
         await call("owner", "report." + report.split("/")[0] + "." + bound + "." + form, "POST", "/reports/" + report, { body: { ...period, ...filter, [bound]: value }, all: true });
     }
-    const shared = (label, filter) => ({ name: name(label), type: "SUMMARY", isPublic: false, filter: { ...period, summaryFilter: { groups: ["TIMEENTRY"] }, ...filter } });
+    // These two take only whole days, and the weekly report exactly seven of them.
+    for (const [report, filter] of Object.entries({ weekly: { weeklyFilter: { group: "PROJECT", subgroup: "TIME" } }, attendance: { attendanceFilter: { page: 1, pageSize: 50 } } })) for (const [form, value] of eachForm(listed)) {
+        const midnight = value.replace("T08", "T00").replace("T10", "T02");
+        await call("owner", "report." + report + ".dateRangeStart." + form, "POST", "/reports/" + report, { body: { ...period, ...filter, timeZone: "UTC", dateRangeStart: midnight, dateRangeEnd: "2015-10-18T23:59:59.999Z" }, all: true });
+    }
+    const shared = (label, filter) => ({ name: name(label), type: "SUMMARY", isPublic: false, filter: { ...period, summaryFilter: { groups: ["PROJECT", "TIMEENTRY"] }, ...filter } });
     for (const bound of ["dateRangeStart", "dateRangeEnd"]) for (const [form, value] of eachForm(listed)) await create("sharedReport", "link.create." + bound + "." + form, "/shared-reports", shared("link-" + form, { [bound]: value }));
     const link = await create("sharedReport", "link", "/shared-reports", shared("link"));
     for (const [form, value] of eachForm(listed)) await call("owner", "link.update.dateRangeStart." + form, "PUT", "/shared-reports/" + link.id, { body: shared("link", { dateRangeStart: value }) });
@@ -456,6 +505,8 @@ async function moreTimeForms(run) {
 }
 
 export const topics = {
+    "page-sizes": { description: "Do the pages of a list hold each record exactly once? Seven time entries, tasks, projects, tags, clients, expenses, invoices and payments, of equal rank where Clockify allows it, in eleven lists: the whole list and pages of two. Two of the lists are reports.",
+        run: pageSizes },
     "more-time-forms": { description: "The forms of a date and time that tools write, such as toISOString(), date-fns and an offset from Intl, in the operations whose recordings have only some of them: time entries, their list, five reports, the link of a report, expenses, invoices, payments, imports, the moment of a rate, time off, holidays, assignments, the list of approval requests, the lists of changes, and the deliveries of a webhook.",
         run: moreTimeForms },
     "assignments-order": { description: "The order of the list of assignments of two people in two projects: with one that began before the period, one that is made later, and one that is updated, then the documented sorts, pages of three, two and seven, each read twice, and pages in the order of the ID.",
