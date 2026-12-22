@@ -9,7 +9,7 @@ const root = new URL("../../", import.meta.url);
 const read = path => readFileSync(new URL(path, root));
 const scopeFile = "spec/evidence/recordings/addon-scopes.json";
 const partialScopeFile = "spec/evidence/recordings/addon-scopes-partial.json";
-const tokenFile = "spec/evidence/recordings/addon-token.json";
+const tokenFiles = ["addon-token", "addon-user-tokens", "addon-user-tokens-expenses"].map(name => `spec/evidence/recordings/${name}.json`);
 // Measured developer-workspace rows decide model claims (invoice units, outcomes, clears, paging, nulls, repeats, settings, write errors, input limits, reports); the twin does not replay them.
 const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evidence/recordings/input-limits-more.json",
     "spec/evidence/recordings/clears-admin.json", "spec/evidence/recordings/clears-approvals.json",
@@ -85,7 +85,7 @@ export function baselineSources() {
     const paths = baselinePaths();
     const actual = paths.map(file => [file, hash(read(file))]);
     checkInputs(Object.entries(pinned), actual);
-    const synthetic = paths.filter(path => ![scopeFile, partialScopeFile, tokenFile, matrix, "spec/evidence/live-probe-ledger.json", ...measuredFiles, ...windowFiles].includes(path)
+    const synthetic = paths.filter(path => ![scopeFile, partialScopeFile, ...tokenFiles, matrix, "spec/evidence/live-probe-ledger.json", ...measuredFiles, ...windowFiles].includes(path)
         && !Object.hasOwn(deliveries, path));
     const scopes = [];
     const { answers } = JSON.parse(read(scopeFile));

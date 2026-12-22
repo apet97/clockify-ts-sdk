@@ -113,9 +113,15 @@ These requests also return the local unknown result:
   the `status` key.
 - A successful expense list. [Its body](#expenses) is unmodeled for every caller. A user token of a team manager or a
   member gets the recorded 403 when it names no `user-id`.
-- A request with a user token whose person has lost the role that the token was signed for, and every request but
+- A request with a user token whose person has lost the role that the token was signed for, the exchange included, and
+  every request with a user token after the roster gives the emulator's own user another role. Also every request but
   `GET /user` with the user token of the add-on's own user.
-- `webhooks.list` and the other operations that Clockify closes to add-ons, for a person whose refusal was not recorded.
+- The exchange with an add-on token and an API key together, or for an ID of 24 characters that is not lower-case
+  hexadecimal.
+- A request with a user token when the manifest lacks the scope of the operation. The message names the scope. The
+  installation token gets the recorded 401.
+- An operation that Clockify closes to add-ons, with a user token. Only `webhooks.list` was recorded, for an owner, an
+  admin and a member.
 
 ### Filter local lists
 

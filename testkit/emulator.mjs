@@ -509,7 +509,7 @@ export function createClockifyEmulator(options = {}, addon) {
     const hooks = webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         onWebhook: options.onWebhook, webhookRetryMs: options.webhookRetryMs });
     // An add-on emulator delivers the webhooks of the changes it makes outside the REST API.
-    addon?.connect?.(hooks.committed);
+    addon?.connect?.(hooks.committed, holder);
     const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings, environment, journal,
         addonInstalled: Boolean(addon) };
     const scope = { kiosk: false, ...options.scope };
@@ -570,14 +570,24 @@ export function createClockifyEmulator(options = {}, addon) {
 
     /**
      * The actor of a request with an add-on token: the person that a user token names, the workspace owner for the
-     * installation token. Undefined when that person no longer holds the role that the token was signed with.
+     * installation token. A reason instead, when the roster no longer lets that person act in the role of the token.
      */
     function tokenActor({ user, role }) {
+        if (user === undefined && role !== identity.role && !usable(role) && ownerNamed()) {
+            return { reason: "The installation token acts as the workspace owner, and the owner in the roster cannot act. " +
+                "Give the seeded owner a name and the status ACTIVE.", parameter: "seed.users" };
+        }
         const id = user ?? holder(role);
-        if (id === userId && role === identity.role) return primary;
         const current = assignment(id);
-        if (!current?.named || current.role !== role) return undefined;
-        return bind(id, { settings, scope, ...(recordedSettings && { recordedSettings }) }, "token " + id);
+        if (current?.role !== role || (id !== userId && !current.named)) {
+            return { reason: "The person that this token acts as no longer holds the role that it was signed with. " +
+                "No recording shows what such a token may still do.", parameter: "role" };
+        }
+        if (id === userId) {
+            return valid(primary, current) ? { actor: primary } : { reason: "The roster gives the emulator's own user another role than " +
+                identity.role + ". Create the emulator with that role.", parameter: "role" };
+        }
+        return { actor: bind(id, { settings, scope, ...(recordedSettings && { recordedSettings }) }, "token " + id) };
     }
 
     /** Adds one reply to the request log. A refusal keeps its operation, parameter, reason and closest answer there. */
@@ -607,8 +617,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const route = matchRoute(request);
         const token = incoming.get("X-Addon-Token");
         const bearer = token === null ? undefined : addon?.bearer(token);
-        const named = bearer ? tokenActor(bearer) : bound;
-        const actor = named ?? bound;
+        const { actor = bound, reason: unable, parameter: cause } = bearer ? tokenActor(bearer) : {};
         const { identity, entryReceipts } = actor;
         // All tokens of one add-on share one request budget.
         const budget = token === null ? actor.budget : primary.budget;
@@ -627,13 +636,10 @@ export function createClockifyEmulator(options = {}, addon) {
         if ((route || exchange) && (environment.tokenExpired || (route && faults.expired(route.action, caller)))) {
             return finish(json(401, expiredTokenBody(credential), { [faultMarker]: "expired-token" }, "synthetic"));
         }
-        if (!named) {
-            return finish(refuse("The person that this token names no longer holds the role that it was signed with. " +
-                "No recording shows what such a token may still do.", "role"));
-        }
+        if (unable) return finish(refuse(unable, cause));
         if (exchange) {
-            const { status, body, text, reason } = exchange;
-            const reply = reason ? refuse(reason, "path.userId") : text === undefined ? json(status, body, {}, "observed") :
+            const { status, body, text, reason, parameter = "path.userId" } = exchange;
+            const reply = reason ? refuse(reason, parameter) : text === undefined ? json(status, body, {}, "observed") :
                 new Response(text, { status, headers: { "Content-Type": "text/plain;charset=UTF-8", [marker]: "observed" } });
             return logged(reply, { method, path, role, userId, action: "addon.exchangeToken" });
         }
@@ -706,6 +712,8 @@ export function createClockifyEmulator(options = {}, addon) {
         const owner = role === "owner" || addon?.installation(token);
         const refusedMissing = !prediction.requiredPlan && missingIdRefusal(route, seed, owner ? "owner" : role);
         if (refusedMissing) return rule(refusedMissing);
+        const refusedInstallation = !prediction.requiredPlan && addon?.installationRefusal(token, route, request.body);
+        if (refusedInstallation) return rule(json(refusedInstallation.status, refusedInstallation.body, {}, "observed"));
         const measuredWrite = writeRefusal(route, request.body, seed, owner ? "owner" : role);
         // A recorded refusal with the same status answers with the measured body instead of a summary; a check Clockify
         // makes before the role answers first.
@@ -902,13 +910,16 @@ export function createClockifyEmulator(options = {}, addon) {
         return dispatch(request.method, new URL(request.url), bytes.length > maxBodyBytes ? null : bytes, request.headers, actor, request.signal);
     }
 
+    const usable = wanted => state.users.find(user => user.id !== userId && assignment(user.id)?.role === wanted && assignment(user.id).named);
+    const ownerNamed = () => state.users.some(user => user.roles?.some(binding => ["OWNER", "WORKSPACE_OWN"].includes(binding?.role)));
+
     /** The ID of a roster member that holds one role, adding one when the roster has none. */
     function holder(wanted) {
         if (wanted === identity.role) return userId;
-        const found = state.users.find(user => user.id !== userId && assignment(user.id)?.role === wanted && assignment(user.id).named);
+        const found = usable(wanted);
         if (found) return found.id;
         const roles = roleBindings(wanted);
-        if (wanted === "owner" && state.users.some(user => user.roles?.some(binding => ["OWNER", "WORKSPACE_OWN"].includes(binding?.role)))) {
+        if (wanted === "owner" && ownerNamed()) {
             throw new TypeError("The roster already has an owner. Create the emulator with role owner.");
         }
         const id = nextId();

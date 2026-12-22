@@ -81,7 +81,8 @@ API key and directly after it with that person's user token.
 - `expenses.list` without `user-id` answers a user token in another way than an API key. An API key lists the caller's
   own expenses. A user token lists everybody's to an owner or an admin, and a team manager and a member get 403
   `Access Denied`. With `user-id` both credentials give the same list, also to a member who asks for their own.
-- `webhooks.list` answers an owner's and an admin's user token with 401 `API is not accessible.`
+- `webhooks.list` answers an owner's and an admin's user token with 401 `API is not accessible.`, and a member's with
+  403 `Access Denied`.
 - To log time for a person from a job, name the person: `timeEntries.createForUser` with the installation token
   answered 201 for a member. To stop a timer that the installation token started, use the owner's user ID. The add-on's
   own user ID answers 404.
@@ -96,12 +97,14 @@ plain text.
 | The installation token, or the user token of an owner or an admin | 200. An admin also gets the owner's token. |
 | The user token of a team manager or a member, or an API key | 403, code 501, `Access Denied` |
 | An ID that no user of the workspace has | 400, code 501, `User doesn't belong to Workspace` |
-| A malformed ID | 400, code 501, `state should be: hexString has 24 characters` |
+| An ID of another length than 24 characters | 400, code 501, `state should be: hexString has 24 characters` |
 | A token that Clockify did not sign | 401, code 4017 |
 | No credential | 401, code 1000 |
 
-Not measured: whether the exchange needs a scope, what a user token still allows after its person's role changes or the
-person leaves, a user token without the scope of an operation, and the user token of a project manager.
+Not measured: whether the exchange needs a scope, the exchange with two credentials, the exchange for an ID of 24
+characters that is not lower-case hexadecimal, what a user token still allows after its person's role changes or the
+person leaves, a user token without the scope of an operation, a user token on the operations other than `webhooks.list`
+that Clockify closes to add-ons, and the user token of a project manager.
 
 ### Scope refusals
 
