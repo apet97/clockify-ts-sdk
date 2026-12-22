@@ -1,5 +1,5 @@
 // What a report says about the approval of a time entry or an expense. Their own records do not show it: the approval request that holds them
-// decides. Recorded in spec/evidence/recordings/live-approval-columns.json, live-submissions.json (rows 9 to 83, with expenses),
+// decides. Recorded in spec/evidence/recordings/live-approval-columns.json, live-submissions.json (rows 9 to 79, with expenses),
 // live-approved-records.json (rows 0 to 7), live-approval-details.json (rows 44, 49 and 56, with an entry made after the submission) and
 // live-resubmitted-expenses.json (rows 15 to 29, with an entry and an expense made after the submission).
 import { approvalRequest, inApprovedWeek, submittedAt } from "./emulator-approval-records.mjs";

@@ -57,13 +57,17 @@ export const notInSet = (field, values, empty) => `You entered invalid value for
 
 /**
  * What Clockify answers to an ID that is not 24 hexadecimal digits, or undefined for one that is, in small or capital letters.
- * It names the wrong length first, then the first letter that is no digit (live-small-refusals.json rows 29, 37, 45, 53, 61, 69
- * and 77). `message` is the text of a request that has its own. A request that was never recorded with such an ID passes null.
+ * It names the wrong length first, then the letter that is no digit (live-small-refusals.json rows 29, 37, 45, 53, 61, 69 and 77). No
+ * recorded ID has two such letters. `message` is the text of a request that has its own. A request that was never recorded with such an ID
+ * passes null.
  */
 export function malformedId(id, parameter, message) {
     if (/^[0-9a-f]{24}$/i.test(id)) return undefined;
     if (message === null || typeof id !== "string") return unseen("No recording of this request has an ID that is not 24 hexadecimal digits.", parameter);
-    return { message: message ?? (id.length === 24 ? `invalid hexadecimal character: [${/[^0-9a-f]/i.exec(id)[0]}]` : "state should be: hexString has 24 characters") };
+    if (message !== undefined || id.length !== 24) return { message: message ?? "state should be: hexString has 24 characters" };
+    const [letter, another] = new Set(id.match(/[^0-9a-f]/gi));
+    return another === undefined ? { message: `invalid hexadecimal character: [${letter}]` } :
+        unseen("No recording shows which character Clockify names for an ID with two kinds of characters that are not hexadecimal.", parameter);
 }
 
 /**

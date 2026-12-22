@@ -19,10 +19,10 @@ const switches = ["archived", "withoutDescription", "withoutNote", "rounding"], 
 /**
  * The first field of a request that no recording covers, as a reason, or undefined. Clockify ignores a field that it
  * does not know, and weekStart, zoomLevel and the filter of another report changed no recorded reply. `written` holds the formats that a
- * recording of this report shows.
+ * recording of this report shows, and userCustomFields where its filter is recorded.
  */
 export function unrecordedField(body, written = {}) {
-    const field = [...unmeasured, ...formats.filter((key) => !written[key]?.includes(body[key]))].find((key) => body[key] != null);
+    const field = [...unmeasured.filter((key) => !written[key]), ...formats.filter((key) => !written[key]?.includes(body[key]))].find((key) => body[key] != null);
     if (field) return refused("No recording covers the report field " + field + ".", "body." + field);
     const mistyped = switches.find((key) => body[key] != null && typeof body[key] !== "boolean") ?? phrases.find((key) => body[key] != null && typeof body[key] !== "string");
     if (mistyped) return refused("Recorded reports send " + mistyped + (phrases.includes(mistyped) ? " as text." : " as true or false."), "body." + mistyped);
@@ -106,6 +106,24 @@ function fieldFilter(filters) {
     return tests[0];
 }
 
+/**
+ * A filter by a field of people. It is recorded for one visible TXT field with a default, which then counts as the value of everybody
+ * (live-user-field-values.json rows 27 to 30).
+ */
+function personFilter(filters, { state }) {
+    if (filters == null) return () => true;
+    const [filter] = Array.isArray(filters) && filters.length === 1 ? filters : [], keys = plain(filter) ? Object.keys(filter).toSorted().join() : "";
+    const field = state.customFields.find(({ id }) => id === filter?.id), asked = { "id,type,value": text(filter?.value), "id,isEmpty,type": typeof filter?.isEmpty === "boolean" }[keys];
+    if (!asked || filter.type !== "TXT" || field?.type !== "TXT" || field.entityType !== "USER" || field.status !== "VISIBLE" || !text(field.workspaceDefaultValue)) {
+        return refused("A filter by a field of people is recorded for one visible TXT field with a default, as its id, type TXT, and value or isEmpty.", "body.userCustomFields");
+    }
+    if (state.memberProfiles.some(({ customFieldId }) => customFieldId === field.id)) {
+        return refused("No recording shows a filter by a field in which a person has a value of his own.", "seed.memberProfiles");
+    }
+    const selected = filter.value === undefined ? !filter.isEmpty : filter.value === field.workspaceDefaultValue;
+    return () => selected;
+}
+
 // With only admins seeing all entries, a member sees its own entries and, when everyone may see public projects'
 // entries, entries on public projects. A project manager also sees what its entry permission grants (all entries,
 // or public projects' entries, as its scope states) and entries on projects it manages. A team manager sees them
@@ -187,14 +205,14 @@ export const ratesShown = ({ measures }) => [...new Set(measures.flatMap((measur
 export function reportRows(body, request, ctx, rates = request.hidden ? [] : bothRates) {
     const { view, state, workspace, workspaceId } = ctx, { from, to, round, codes } = request;
     const [clientIds, projectIds, taskIds] = ["clients", "projects", "tasks"].map((name) => idFilter(name, body[name]));
-    const people = peopleFilter(body, ctx), tagged = tagFilter(body.tags), fields = fieldFilter(body.customFields), billable = billableFilter(body.billable);
-    const invalid = [clientIds, projectIds, taskIds, people, tagged, fields, billable].find((test) => typeof test === "string");
+    const people = peopleFilter(body, ctx), tagged = tagFilter(body.tags), fields = fieldFilter(body.customFields), personal = personFilter(body.userCustomFields, ctx), billable = billableFilter(body.billable);
+    const invalid = [clientIds, projectIds, taskIds, people, tagged, fields, personal, billable].find((test) => typeof test === "string");
     if (invalid) return invalid;
     const index = (table) => new Map(view.read(table).map((record) => [record.id, record]));
     const [projects, clients, tasks, tags] = ["projects", "clients", "tasks", "tags"].map(index);
     const phrase = body.description?.toLowerCase();
     const passes = (row) => people(row.entry.userId) && projectIds(row.entry.projectId ?? null) && clientIds(row.project?.clientId || null) &&
-        taskIds(row.entry.taskId ?? null) && tagged(row) && fields(row) &&
+        taskIds(row.entry.taskId ?? null) && tagged(row) && fields(row) && personal(row) &&
         billable(row.entry) &&
         (body.archived == null || Boolean(row.project?.archived) === body.archived) &&
         (!phrase || (row.entry.description ?? "").toLowerCase().includes(phrase)) &&

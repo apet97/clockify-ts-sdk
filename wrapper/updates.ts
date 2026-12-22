@@ -83,9 +83,16 @@ interface Field {
     readonly optional?: boolean;
     readonly kept?: boolean;
     readonly unlessEmpty?: boolean;
+    /**
+     * Whether a patch may send null here. It may where the recorded reply to a null shows the field without a value: a plan can
+     * then see in the record that the change is done.
+     */
+    readonly takesNull?: boolean;
 }
 type Fields = Readonly<Record<string, Field>>;
-type FieldsOf<Body> = { readonly [Key in keyof Body]-?: Field };
+type NullRule = { readonly takesNull: boolean };
+/** One rule for each field of the body. Where the body can hold null, the rule must say whether a patch may send it. */
+type FieldsOf<Body> = { readonly [Key in keyof Body]-?: null extends Body[Key] ? Field & NullRule : Field };
 
 const isText = (value: unknown): boolean => typeof value === "string";
 const isName = (value: unknown): boolean => typeof value === "string" && value.trim() !== "";
@@ -107,6 +114,8 @@ const oneOf =
 const nested = <Body extends object>(fields: FieldsOf<Body>): Fields => fields;
 const kept = (field: Field): Field => ({ ...field, kept: true });
 const optional = (field: Field): Field => ({ ...field, optional: true });
+const orNull = (field: Field): Field & NullRule => ({ ...field, takesNull: true });
+const neverNull = (field: Field): Field & NullRule => ({ ...field, takesNull: false });
 
 const name: Field = { is: isName, required: true };
 const text: Field = { is: isText };
@@ -173,6 +182,7 @@ const blank = (fields: Fields): Json => Object.fromEntries(Object.keys(fields).m
 function patched(entity: string, fields: Fields, key: string, current: unknown, value: unknown, prefix = ""): unknown {
     const label = prefix + key;
     const field = fieldOf(entity, fields, key, label);
+    if (value === null && field.takesNull) return null;
     const accepted = (given: unknown, takes?: (value: unknown) => boolean): unknown => {
         if (takes && !takes(given)) throw new TypeError(`The ${entity} update's ${label} is invalid.`);
         return given;
@@ -207,6 +217,13 @@ function previousValue(entity: string, current: unknown, key: string, field: Fie
     }
 }
 
+/**
+ * null asks for no value. The record has none when it shows null, "" where Clockify writes that for no value (a project without a
+ * client), or false for a part that an update then leaves out (a holiday without automatic time entries).
+ */
+const holdsNothing = (field: Field, held: unknown, carried: unknown): boolean =>
+    held === null || (held === "" && field.unlessEmpty === true) || (held === false && carried === undefined);
+
 function changedFields(entity: string, fields: Fields, current: unknown, patch: object, prefix = ""): string[] {
     return definedEntries(patch)
         .filter(([key, value]) => {
@@ -216,7 +233,9 @@ function changedFields(entity: string, fields: Fields, current: unknown, patch: 
                 return changedFields(entity, field.fields, part, value, `${prefix}${key}.`).length > 0;
             }
             const next = patched(entity, fields, key, current, value, prefix);
-            return canonical(previousValue(entity, current, key, field, prefix)) !== canonical(next);
+            const previous = previousValue(entity, current, key, field, prefix);
+            if (next === null && holdsNothing(field, valueAt(current, field.from ?? key), previous)) return false;
+            return canonical(previous) !== canonical(next);
         })
         .map(([key]) => key);
 }
@@ -284,7 +303,16 @@ interface InWorkspace {
 export type ClientUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateClientsRequest>;
 export const clientUpdate = entityUpdate<InWorkspace & { clientId: string }, ClientUpdateBody, ClockifyApi.Client>(
     "client",
-    { name, address: text, email: text, note: text, ccEmails: texts, archived: requiredFlag, currencyId: textIfAny },
+    {
+        name,
+        address: orNull(text),
+        email: text,
+        note: text,
+        ccEmails: texts,
+        archived: requiredFlag,
+        // The reply to null names a currency (reads-effect-e1-admin.json row 8). No recording shows whether the client had it before.
+        currencyId: neverNull(textIfAny),
+    },
     {
         read: (client, ref, options) => client.clients.get(ref, options),
         write: (client, ref, body, options) => client.clients.update({ ...ref, body }, options),
@@ -317,7 +345,8 @@ export const taskUpdate = entityUpdate<
 export type TagUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateTagsRequest>;
 export const tagUpdate = entityUpdate<InWorkspace & { tagId: string }, TagUpdateBody, ClockifyApi.Tag>(
     "tag",
-    { name, archived: requiredFlag },
+    // null means false here and takes a tag out of the archive (live-tag-null.json rows 13 to 16). A patch says false for that.
+    { name, archived: neverNull(requiredFlag) },
     {
         read: (client, ref, options) => client.tags.get(ref, options),
         write: (client, ref, body, options) => client.tags.update({ ...ref, body }, options),
@@ -336,11 +365,11 @@ export const projectUpdate = entityUpdate<
         isPublic: { from: "public", is: isBoolean, required: true },
         archived: requiredFlag,
         name: kept(name),
-        clientId: textIfAny,
+        clientId: orNull(textIfAny),
         color: textIfAny,
         note: optional(text),
-        hourlyRate: kept(rate),
-        costRate: kept(rate),
+        hourlyRate: orNull(kept(rate)),
+        costRate: orNull(kept(rate)),
     },
     {
         read: (client, ref, options) => client.projects.get(ref, options),
@@ -463,6 +492,7 @@ export const customFieldUpdate = entityUpdate<
                 value === null || isText(value) || isBoolean(value) || isNumber(value) || isTexts(value) || isRecord(value),
             nullable: true,
             optional: true,
+            takesNull: true,
         },
     },
     {
@@ -486,7 +516,7 @@ export const projectCustomFieldUpdate = entityUpdate<
 >(
     "project custom field",
     {
-        defaultValue: { from: "value", is: isJson, optional: true },
+        defaultValue: orNull({ from: "value", is: isJson, optional: true }),
         status: kept({ is: oneOf("INACTIVE", "VISIBLE", "INVISIBLE") }),
     },
     {
@@ -537,7 +567,7 @@ const automaticEntries: Field = {
     fields: nested<ClockifyApi.AutomaticTimeEntryCreationRequest>({
         enabled: flag,
         defaultEntities: {
-            fields: nested<ClockifyApi.PoliciesDefaultEntitiesRequest>({ projectId: text, taskId: text }),
+            fields: nested<ClockifyApi.PoliciesDefaultEntitiesRequest>({ projectId: orNull(text), taskId: orNull(text) }),
         },
     }),
     to: (carried) => {
@@ -614,7 +644,7 @@ export const timeOffPolicyUpdate = entityUpdate<
     },
 );
 
-const HOLIDAY_ENTITIES = nested<ClockifyApi.PoliciesDefaultEntitiesRequest>({ projectId: text, taskId: text });
+const HOLIDAY_ENTITIES = nested<ClockifyApi.PoliciesDefaultEntitiesRequest>({ projectId: orNull(text), taskId: orNull(text) });
 
 export type HolidayUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateHolidaysRequest>;
 export type HolidayPatch = NestedPatch<HolidayUpdateBody, "datePeriod">;
@@ -648,6 +678,7 @@ export const holidayUpdate = entityUpdate<
                 (value.enabled === undefined || isBoolean(value.enabled)) &&
                 isRecord(value.defaultEntities),
             optional: true,
+            takesNull: true,
         },
     },
     {
@@ -839,7 +870,8 @@ export const recurringAssignmentUpdate = entityUpdate<
     {
         start: { from: "period.start", is: isName, required: true },
         end: { from: "period.end", is: isName, required: true },
-        hoursPerDay: { is: isNumber, required: true },
+        // Clockify stores an assignment without hours when a request sends null (live-plan-lists.json row 144).
+        hoursPerDay: { is: (hours) => hours === null || isNumber(hours), required: true, nullable: true, takesNull: true },
         billable: requiredFlag,
         note: optional(text),
         taskId: optionalId,
@@ -946,7 +978,8 @@ export type ProjectMembershipsBody = ClockifyRequestBody<ClockifyApi.UpdateMembe
  * (spec/evidence/recordings/clears-owner.json, clears-memberships-set.json): the PATCH replaces the member set, so a
  * member left out of the list loses the project, and a membership sent without hourlyRate or costRate has that project
  * rate cleared. Each listed member's stored rates are carried, and every current member the list leaves out is kept
- * with its rates. Pass `{ replace: true }` to send the list as the whole member set (stored rates are still carried).
+ * with its rates. A rate of null takes the stored one away (live-rates-after-updates.json row 74). Pass `{ replace: true }`
+ * to send the list as the whole member set (stored rates are still carried).
  * Not measured: memberships a project holds through a user group (membershipType other than PROJECT). They are not
  * carried, because the body's memberships list names users and groups go in userGroups.
  */
@@ -962,8 +995,8 @@ export function projectMembershipsBody(
     };
     const carried = (userId: string, given: Partial<ClockifyApi.UserIdWithRatesRequest> = {}): ClockifyApi.UserIdWithRatesRequest => {
         const stored = held.find((membership) => membership.userId === userId);
-        const hourlyRate = given.hourlyRate ?? rateOf(stored, "hourlyRate");
-        const costRate = given.costRate ?? rateOf(stored, "costRate");
+        const hourlyRate = given.hourlyRate === undefined ? rateOf(stored, "hourlyRate") : given.hourlyRate;
+        const costRate = given.costRate === undefined ? rateOf(stored, "costRate") : given.costRate;
         return { ...given, userId, ...(hourlyRate && { hourlyRate }), ...(costRate && { costRate }) };
     };
     const listed = new Set(body.memberships.map((membership) => membership.userId));

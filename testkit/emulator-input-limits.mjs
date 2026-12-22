@@ -1,4 +1,5 @@
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
+import { unseen } from "./emulator-values.mjs";
 
 // Clockify stored these names trimmed (input-limits.json: projects, tasks, expense categories).
 const trimmed = new Set(["projects.create", "projects.update",
@@ -21,8 +22,10 @@ export function limitForEveryRole(action, body) {
     }
     // clears-owner.json rows 95 and 98, clears-roles-<role>.json rows 11 and 12.
     if (/^projects\.updateUser(Hourly|Cost)Rate$/.test(action) && body && body.amount == null) return { status: 400, code: 501, message: "Amount is required" };
-    // A stop reads its end as an update does (entries.stop-date-only in the same files).
-    if (action === "timeEntries.updateForUser") return inputLimitRefusal("timeEntries.update", { end: body?.end });
-    return !action.startsWith("timeEntries.") ? inputLimitRefusal(action, body) :
-        inputLimitRefusal(action, without(body, "end")) ?? inputLimitRefusal(action, without(body, "start"));
+    if (action.startsWith("timeEntries.")) return inputLimitRefusal(action, without(body, "end")) ?? inputLimitRefusal(action, without(body, "start"));
+    // A new invoice with an empty or a blank currency is refused with either of two texts (live-empty-names.json rows 129 to 134).
+    if (action === "invoices.update" && typeof body?.currency === "string" && !body.currency.trim()) {
+        return unseen("No recording updates an invoice to an empty or a blank currency.", "body.currency");
+    }
+    return inputLimitRefusal(action, body);
 }

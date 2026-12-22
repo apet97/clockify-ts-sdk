@@ -7,7 +7,9 @@ import { behavior } from "../behavior.js";
 import { createClockifyClient } from "../create-client.js";
 import {
     callOperation,
+    currentRecord,
     findOperation,
+    matchOperation,
     operationInputProblems,
     OperationInputError,
     operations,
@@ -118,6 +120,43 @@ describe("the operation catalog", () => {
         const helpers = Object.keys(updates).filter((name) => name.endsWith("Update") && !patchHelpers.has(name));
         const named = all.flatMap(({ replacedBy }) => (replacedBy === undefined ? [] : [replacedBy]));
         expect(named.sort()).toEqual(helpers.sort());
+    });
+
+    it("marks exactly the writes that do not name the record that they change", () => {
+        expect(all.flatMap(({ name, actsOnCurrent }) => (actsOnCurrent === undefined ? [] : [[name, actsOnCurrent]])).sort()).toEqual([
+            ["invoiceItems.delete", { record: "invoice line" }],
+            ["timeEntries.create", { record: "running timer", unlessBodyHas: "end" }],
+            ["timeEntries.createForUser", { record: "running timer", unlessBodyHas: "end" }],
+            ["timeEntries.updateForUser", { record: "running timer" }],
+        ]);
+    });
+
+    it.each([
+        ["a start", "timeEntries.create", { body: { start: "2026-12-01T12:00:00Z" } }, "running timer"],
+        ["a start with an empty end", "timeEntries.create", { body: { start: "2026-12-01T12:00:00Z", end: null } }, "running timer"],
+        ["a start with a blank end", "timeEntries.create", { body: { start: "2026-12-01T12:00:00Z", end: "" } }, "running timer"],
+        ["a start whose body is not known", "timeEntries.create", undefined, "running timer"],
+        ["a start whose body is null", "timeEntries.create", { body: null }, "running timer"],
+        ["an entry with an end", "timeEntries.create", { body: { start: "2026-12-01T12:00:00Z", end: "2026-12-01T13:00:00Z" } }, undefined],
+        ["a stop, which has an end", "timeEntries.updateForUser", { body: { end: "2026-12-01T13:00:00Z" } }, "running timer"],
+        ["the delete of an invoice line", "invoiceItems.delete", {}, "invoice line"],
+        ["the update of a named entry", "timeEntries.update", { body: { start: "2026-12-01T12:00:00Z" } }, undefined],
+    ])("says which record %s changes without naming it", (_name, operation, input, record) => {
+        expect(currentRecord(findOperation(operation)!, input)).toBe(record);
+    });
+
+    it("finds each operation by its method and path", () => {
+        for (const operation of all) {
+            const input = inputFor(operation, false);
+            const found = matchOperation(operation.method, expectedPath(operation, input));
+            expect(found?.operation.name, operation.name).toBe(operation.name);
+            for (const [name, value] of Object.entries(found!.path)) {
+                expect(value, operation.name).toBe(String(name === "workspaceId" ? input.workspaceId : input.path?.[name]));
+            }
+        }
+        expect(matchOperation("post", "/workspaces/w/time-entries/")?.operation.name).toBe("timeEntries.create");
+        expect(matchOperation("PATCH", "/workspaces/w/tags")).toBeUndefined();
+        expect(matchOperation("GET", "/workspaces/w/tags?page=2")).toBeUndefined();
     });
 
     it("gives each operation the add-on scope of the scope table", () => {
@@ -255,7 +294,7 @@ describe("operationInputProblems", () => {
             problems("webhooks.searchLogs", { workspaceId: "w", path: { webhookId: "h" }, body: { sortByNewest } });
         expect(logs(null)).toEqual([]);
         expect(logs(true)).toEqual([]);
-        expect(logs("yes")).toEqual(["body.sortByNewest has none of the accepted forms"]);
+        expect(logs("yes")).toEqual(["body.sortByNewest must be boolean"]);
         const field = { workspaceId: "w", path: { userId: "u", customFieldId: "f" } };
         expect(problems("users.updateUserCustomFieldValue", { ...field, body: { value: null } })).toEqual([]);
         expect(problems("tags.create", { workspaceId: "w", body: { name: null } })).toEqual(["body.name must be string"]);
@@ -328,6 +367,36 @@ describe("operationInputProblems", () => {
         for (const { status, request, response } of rows.slice(59, 61)) {
             expect([status, response.message]).toEqual([400, expect.stringContaining("'timeUnit'")]);
             expect(problems("timeOffPolicies.create", { workspaceId: "w", body: request.body } as OperationInput)).toEqual(["body.timeUnit is missing"]);
+        }
+    });
+
+    it("says what is wrong with the value of a field that can also be null", () => {
+        const holiday = (automaticTimeEntryCreation: unknown) => problems("holidays.create", { workspaceId: "w",
+            body: { name: "Day", datePeriod: { startDate: "2026-01-01", endDate: "2026-01-01" }, automaticTimeEntryCreation } } as OperationInput);
+        expect(holiday({ enabled: true })).toEqual(["body.automaticTimeEntryCreation.defaultEntities is missing"]);
+        expect(holiday(null)).toEqual([]);
+        expect(problems("projects.update", { workspaceId: "w", path: { projectId: "p" }, body: { clientId: 7 } })).toEqual(["body.clientId must be string"]);
+    });
+
+    it("takes null where Clockify accepted a recorded request with null", () => {
+        // Recorded requests with a null that the official document does not allow. scripts/spec/sdk-document.test.mjs has all fields. Two rows are
+        // not here, because the SDK refuses another part of them: a budget with a fraction of a cent, and a client whose email the recorder hid.
+        const accepted: Record<string, number[]> = {
+            "live-holiday-parts": [2, 5, 7, 10], "live-time-off-entries": [22], "live-project-details": [13],
+            "probe-project-lists": [64, 65, 66], "report-surface-detailed": [90], "live-empty-report-filters": [64, 65], "directory-clients": [90],
+            "live-project-writes": [175], "live-plan-lists": [144], "live-tag-null": [11, 15],
+            "live-rates-after-updates": [74],
+        };
+        type Row = { operationId: string; status: number; request: { body: object } };
+        const hasNull = (value: unknown): boolean => value === null || (typeof value === "object" && Object.values(value).some(hasNull));
+        for (const [name, indexes] of Object.entries(accepted)) {
+            const { rows } = JSON.parse(readFileSync(new URL(`../../spec/evidence/recordings/${name}.json`, import.meta.url), "utf8")) as { rows: Row[] };
+            for (const index of indexes) {
+                const { operationId, status, request: { body } } = rows[index]!, operation = all.find((item) => item.operationId === operationId)!;
+                const path = Object.fromEntries((operation.input.properties?.path?.required ?? []).map((key) => [key, "x"]));
+                expect([Math.floor(status / 100), hasNull(body)], `${name} ${index}`).toEqual([2, true]);
+                expect(operationInputProblems(operation, { workspaceId: "w", path, body } as OperationInput), `${name} ${index}`).toEqual([]);
+            }
         }
     });
 

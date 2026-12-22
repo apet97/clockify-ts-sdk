@@ -4,6 +4,7 @@ import { createClockifyClient } from "../create-client.js";
 import { RepeatedPageError } from "../iter.js";
 import {
     expenseCategoriesOf,
+    findAssignment,
     findCustomField,
     findExpenseCategory,
     findHoliday,
@@ -118,6 +119,16 @@ describe.each(LISTS)("%s", (_name, find, key, envelope) => {
         );
         expect(sent).toHaveLength(2);
     });
+});
+
+it("finds an assignment that the pages without a sort leave out", async () => {
+    // As in live-assignments-order.json rows 39 to 42 and 66 to 69: without a sort one assignment comes on two pages and another on none.
+    const rows = page(0, 250);
+    const { client, sent } = clientFor(({ query }) => rows.slice((Number(query.page) - 1) * 200, Number(query.page) * 200)
+        .map((row) => (query["sort-column"] !== "ID" && row.id === "id-230" ? { id: "id-30" } : row)));
+    const window = { start: "2026-01-01T00:00:00Z", end: "2026-02-01T00:00:00Z" };
+    await expect(findAssignment(client, { workspaceId: "w", assignmentId: "id-230", ...window })).resolves.toEqual({ id: "id-230" });
+    expect(sent.map(({ query }) => query)).toMatchObject([{ page: "1", ...window }, { page: "2", ...window }]);
 });
 
 it("asks the time-off search for requests of every status", async () => {
