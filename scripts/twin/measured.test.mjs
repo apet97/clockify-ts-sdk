@@ -168,6 +168,21 @@ test("the ID of an entry that Clockify made by itself is the one that the twin m
     assert.deepEqual(found, [[["HOLIDAY"], ["HOLIDAY"]], [["TIME_OFF"], ["TIME_OFF"]]]);
 });
 
+test("a replayed attendance report has neither the twin's own time entries nor a managed person who has left the workspace", async () => {
+    const counted = (body) => body.totals?.[0]?.entriesCount ?? body.totals, totals = async (name, rows) => {
+        const file = "spec/evidence/recordings/" + name + ".json", found = [];
+        await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ index }, row, { status, body }) => {
+            if (rows.includes(index)) found.push([index, [status, counted(body)], [row.status, counted(row.response)]]);
+        });
+        return found;
+    };
+    for (const [name, rows] of [["live-automatic-days", [55, 56, 57, 58, 59]], ["live-manager-attendance", [16, 17, 18]]]) {
+        const found = await totals(name, rows);
+        assert.equal(found.length, rows.length, name);
+        for (const [index, twin, recorded] of found) assert.deepEqual(twin, recorded, name + " " + index);
+    }
+});
+
 test("the head of a recording names its callers with their time zones and rates", async () => {
     const ws = "000000000000000000000001", owner = "000000000000000000000002", member = "000000000000000000000003";
     const create = { case: "create", role: "member", method: "POST", path: "/workspaces/{workspaceId}/time-entries", status: 201, response: {},
