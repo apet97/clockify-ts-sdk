@@ -92,6 +92,8 @@ const category: readonly Rule[] = [
     { kind: "length", at: "name", max: 250, trim: true, message: "Category name cannot be longer than 250." },
 ];
 const policy: readonly Rule[] = [
+    // For a new policy too: spec/evidence/role-rows/settings-one.json rows 69, 77 and 86. For an update: live-policies.json row 47.
+    { kind: "length", at: "name", min: 1, message: "Name is required" },
     name(2, 100, "Policy name must be between 2 and 100 characters long"),
     { kind: "match", at: "color", pattern: COLOR, message: "Color not valid" },
     { kind: "number", at: "negativeBalance.amount", min: 0, message: "Amount can't be less than 0" },
@@ -166,7 +168,7 @@ const RULES: Readonly<Record<string, readonly Rule[]>> = {
     ],
     "holidays.update": holiday(2, 50, "length must be between 2 and 50"),
     "timeOffPolicies.create": policy,
-    "timeOffPolicies.update": [{ kind: "length", at: "name", min: 1, message: "Name is required" }, ...policy],
+    "timeOffPolicies.update": policy,
     "balances.update": [users, balance("value")],
     "balanceAssignment.createBalanceAssignment": [
         users,

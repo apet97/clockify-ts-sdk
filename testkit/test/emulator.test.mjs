@@ -410,7 +410,7 @@ test("an empty or blank text that has a length range is refused only as recorded
         ["PUT", await make("/custom-fields", { ...field, name: "zz-field" }), field, "name"],
         ["POST", "/holidays", holiday, "name", "must not be blank", "live-holidays", 17],
         ["PUT", await make("/holidays", { ...holiday, name: "zz-day" }), holiday, "name"],
-        ["POST", "/time-off/policies", policy, "name"],
+        ["POST", "/time-off/policies", policy, "name", "Name is required", "../role-rows/settings-one", 69],
         ["PUT", await make("/time-off/policies", { ...policy, name: "zz-leave" }), policy, "name", "Name is required", "live-policies", 47],
         ["POST", "/invoices", invoice, "number", texts[0], "input-limits-repeats", 3],
         ["POST", "/invoices", { ...invoice, number: "zz-1" }, "currency"],
