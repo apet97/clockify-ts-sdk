@@ -70,6 +70,12 @@ describe("checkRole", () => {
             // No recording has another value, and none shows a refusal without this setting.
             for (const sent of [planners("ADMINS_AND_PROJECT_MANAGERS"), planners("EVERYONE"), answer(dev), answer()]) expect(sent.ok, name).toBe(true);
         }
+        // A project manager's answer depends on the project. It is the same for every value, and names the recorded refusal.
+        for (const name of ["scheduling.publish", "scheduling.createRecurring"]) {
+            const manager = (value?: string) => checkRole(name, "project_manager", { ...dev, schedulingSettings: { ...(value && { whoCanCreateAssignments: value }) } });
+            expect(manager("ADMINS"), name).toMatchObject({ ok: true, decision: "varies", denial: { status: 403 } });
+            for (const value of ["ADMINS_AND_PROJECT_MANAGERS", "EVERYONE", undefined]) expect(manager(value), name).toEqual(manager("ADMINS"));
+        }
         // The setting does not make a refusal more specific than the accepted request of the other role.
         const admins = { ...dev, schedulingSettings: { whoCanCreateAssignments: "ADMINS" } };
         expect(checkRole("scheduling.publish", "owner+team_manager", admins).ok).toBe(true);

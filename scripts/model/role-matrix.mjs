@@ -590,10 +590,10 @@ export function renderDocs(t) {
 const DECISIONS=["allow","deny","varies"];
 // The setting that says who may create assignments. Every recording that shows it has ADMINS, so a refusal below administrator of one of these
 // operations settles nothing for another value. There, and without the setting, the SDK sends the request. The setting limits such a state and
-// makes it no more specific, so a person with two roles gets the same answer as before.
+// does not make it more specific, so it cannot outweigh the accepted request of a person's other role.
 const PLANNERS="schedulingSettings.whoCanCreateAssignments";
 export const PLANNING=["createRecurring","editRecurring","deleteRRecurringAssignment","editRecurringPeriod","copyAssignment","publishAssignments"];
-const plannersRefuse=r=>PLANNING.includes(r.operation)&&!ADMINS.includes(r.role)&&r.decision!=="allow";
+const plannersRefuse=r=>PLANNING.includes(r.operation)&&!ADMINS.includes(r.role)&&r.decision==="deny";
 // The state in which the SDK refuses: also the setting that explains the refusal, when the recorded state does not name it.
 const guarded=r=>({...r.when,...r.proof?.settings,...(plannersRefuse(r)&&{[PLANNERS]:"ADMINS"})});
 export function compact(t,{decisionOf=r=>r.decision,whenOf=guarded,acceptedOf=()=>undefined}={}) {
