@@ -292,20 +292,25 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
     // While only administrators change the billable flag, a team manager still does and a member does not (live-settings-billable.json rows 45 and 63).
     if (settings.onlyAdminsCanChangeBillableStatus !== true) return;
     if (named.includes("BILLABLE")) return unmeasured() || role !== "member" ? undefined : forbidden;
-    if (verb === "create" && role === "member" && (body.billable === true) !== (find(state.projects, body.projectId)?.billable === true)) {
-        return outside("While only administrators change the billable flag, no recording shows what Clockify stores for a member who sends another flag than the project has.", "body.billable");
+    const flag = find(state.projects, moves ? body.projectId : current.projectId)?.billable === true;
+    if (verb === "create") {
+        // A member's new expense gets the flag of the project. For a project manager no recording shows which flag counts.
+        if ((body.billable === true) !== flag) unmeasured();
+        return;
+    }
+    if (role === "member" && (current.billable === true) !== flag) {
+        return outside("While only administrators change the billable flag, a member's change is recorded only for an expense that has the flag of its project. " +
+            "No recording shows whether another flag stays.", named.includes("PROJECT") ? "body.projectId" : table);
     }
 }
 
 /**
- * An expense as its reader sees it. While only administrators change the billable flag, a member does not see it, and every other role does. This is
- * recorded for a create and a read (live-settings-billable.json rows 44 and 46). A list and an update pass their headers, which then say "inferred".
+ * While only administrators change the billable flag, a member's new expense has the flag of its project, whatever the member sends, and no reply
+ * about an expense shows the flag to the member. The expense report does (live-settings-billable-expense.json rows 13 to 26). A team manager and
+ * the administrators set the flag and see it (live-settings-billable.json rows 62 to 100).
  */
-const seenBy = ({ role, workspace }, headers = {}) => {
-    if (role !== "member" || workspace.workspaceSettings?.onlyAdminsCanChangeBillableStatus !== true) return row => row;
-    headers["X-Clockify-Emulator-Evidence"] = "inferred";
-    return ({ billable: _hidden, ...row }) => row;
-};
+const flagFromProject = ({ role, workspace }) => role === "member" && workspace.workspaceSettings?.onlyAdminsCanChangeBillableStatus === true;
+const seenBy = ctx => flagFromProject(ctx) ? ({ billable: _hidden, ...row }) => row : row => row;
 
 /** An amount is a count of units for a category with a unit price, and money otherwise. The total is in cents. */
 function priced({ categoryId, amount }, state) {
@@ -329,7 +334,7 @@ const dayText = time => new Date(time).toISOString().slice(0, 10);
  * The list of one user's expenses, the newest date first. The totals cover each week of the caller's calendar that the page touches.
  * Without a user, an API key lists the caller's expenses and an add-on token lists everybody's (addon-user-tokens-expenses.json).
  */
-function listed({ query, page, headers }, ctx) {
+function listed({ query, page }, ctx) {
     const { state, userId, addonToken } = ctx;
     const wanted = query["user-id"] ?? (addonToken ? undefined : userId);
     const rows = state.expenses.map((row, order) => ({ row, order, time: Date.parse(row.date) }))
@@ -347,7 +352,7 @@ function listed({ query, page, headers }, ctx) {
         return [...totals].sort(([a], [b]) => a - b);
     };
     return {
-        expenses: { expenses: shown.map(({ row }) => expenseRow(row, ctx)).map(seenBy(ctx, headers)), count: rows.length },
+        expenses: { expenses: shown.map(({ row }) => expenseRow(row, ctx)).map(seenBy(ctx)), count: rows.length },
         weeklyTotals: sums(weekOf).map(([time, total]) => ({ date: dayText(time), total })),
         dailyTotals: sums(dayOf).map(([time, total]) => ({ date: dayText(time), total, dateAsInstant: stamp(time) })),
     };
@@ -373,7 +378,7 @@ export function expenseRow({ projectId, taskId, categoryId, ...row }, { state, w
         locked: lockedOn(row.date, workspace.workspaceSettings) ?? row.locked ?? false };
 }
 
-export function expense({ verb, params, query, body, page, headers }, ctx) {
+export function expense({ verb, params, query, body, page }, ctx) {
     const { state, workspaceId, nextId } = ctx;
     // Clockify stores no file for an empty one, and a change of FILE without a file removes the receipt (live-expense-receipts.json rows 50 and 58).
     const keep = file => {
@@ -382,15 +387,16 @@ export function expense({ verb, params, query, body, page, headers }, ctx) {
         (state.receipts ??= new Map()).set(fileId, file);
         return fileId;
     };
-    if (verb === "list") return listed({ query, page, headers }, ctx);
+    if (verb === "list") return listed({ query, page }, ctx);
     if (verb === "create") return () => {
         const item = { id: nextId(), workspaceId, userId: body.userId, ...taken.DATE(body), projectId: body.projectId || null, ...taken.TASK(body), categoryId: body.categoryId,
-            ...taken.NOTES(body), ...priced(body, state), ...taken.BILLABLE(body), fileId: keep(body.file), locked: false };
+            ...taken.NOTES(body), ...priced(body, state),
+            billable: (flagFromProject(ctx) ? find(state.projects, body.projectId) : body)?.billable === true, fileId: keep(body.file), locked: false };
         state.expenses.push(item);
         return seenBy(ctx)(item);
     };
     const index = state.expenses.findIndex(item => item.id === params.expenseId), current = state.expenses[index];
-    const shown = (item, inferred) => seenBy(ctx, inferred)({ ...item, locked: lockedOn(item.date, ctx.workspace.workspaceSettings) ?? item.locked });
+    const shown = item => seenBy(ctx)({ ...item, locked: lockedOn(item.date, ctx.workspace.workspaceSettings) ?? item.locked });
     switch (verb) {
         case "get": return shown(current);
         case "downloadReceipt": {
@@ -402,7 +408,7 @@ export function expense({ verb, params, query, body, page, headers }, ctx) {
             const named = listOf(body.changeFields);
             const next = Object.assign({ ...current }, ...named.map(field => taken[field](body, state)));
             if (named.includes("FILE")) next.fileId = keep(body.file);
-            return shown(state.expenses[index] = next, headers);
+            return shown(state.expenses[index] = next);
         };
         case "delete": return () => {
             const invoice = heldByInvoice(state, current.id);
