@@ -500,6 +500,31 @@ test("time off is answered only for a user who works from Monday to Friday", asy
     await check("reads-r13-member#2", "member", "POST", requests, inDays("2027-06-18"), null);
 });
 
+test("an ID that is no ID gets one refusal in every request: for its length, else for its first letter that is no digit", async () => {
+    const { users, send, requests } = await people(), text = { zz: "state should be: hexString has 24 characters", ["y".repeat(24)]: "invalid hexadecimal character: [y]" };
+    const group = (await send("owner", "POST", "/user-groups", { name: "Crew" })).reply.id;
+    // The row of each request has the ID zz; live-small-refusals.json rows 29 and 37 have both IDs in one request.
+    for (const [row, method, path, body] of [
+        ["live-time-off#141", "DELETE", id => requests + "/" + id],
+        ["live-time-off#114", "PATCH", id => requests + "/" + id, () => ({ status: "APPROVED" })],
+        ["live-member-profiles#21", "GET", id => "/member-profile/" + id],
+        ["directory-user-groups#17", "POST", () => "/user-groups/" + group + "/users", userId => ({ userId })],
+    ]) {
+        assert.equal(recorded(row).response.message, text.zz, row);
+        for (const [id, message] of Object.entries(text)) {
+            const { status, reply } = await send("owner", method, path(id), body?.(id));
+            assert.deepEqual([status, reply.code, reply.message], [400, 501, message], [method, path(id)].join(" "));
+        }
+        // No recorded ID has two letters that are no digits.
+        const unclear = "not-an-id-of-24-letters!", unknown = await send("owner", method, path(unclear), body?.(unclear));
+        assert.deepEqual([unknown.status, unknown.reply.parameter], [501, body?.(unclear).userId ? "body.userId" : path("").includes("member-profile") ? "path.userId" : "path.requestId"], row);
+        // The same letters in capitals are an ID, which names nobody here.
+        const { reply } = await send("owner", method, path(users.member.replace(/^0/, "A")), body?.(users.member.replace(/^0/, "A")));
+        assert.ok(!/hexString|hexadecimal/.test(reply.message), reply.message);
+    }
+    assert.deepEqual([29, 37].map(index => recorded("live-small-refusals#" + index).response.message), Object.values(text).toReversed());
+});
+
 test("where the workspace works on other days, what counts the days without work is a 501 until the person has an own week", async () => {
     // Every recorded workspace works from Monday to Friday, and so does every person of a recorded day off or assignment.
     const local = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false, now: "2026-12-07T12:00:00Z" });

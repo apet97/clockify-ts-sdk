@@ -21,6 +21,8 @@ export const denied = refusal(403, 501, "Access Denied");
 export const success = (status, row, body) => ({ status, source: recorded(row), body });
 
 export const objectId = value => /^[0-9a-f]{24}$/.test(value ?? "");
+/** The answer to an ID that is no ID, from what malformedId says about it: Clockify's refusal, or undefined with the reason. */
+export const refusedId = ({ message, why }) => message ? refusal(400, 501, message) : outside(why.reason, why.parameter);
 const dated = /^\d{4}-\d\d-\d\d/;
 /** Whether the value starts with a date that the calendar has. Date.parse alone takes February 30 as March 2. */
 export const inCalendar = value => typeof value === "string" && dated.test(value) && Number.isFinite(Date.parse(value.slice(0, 10))) &&

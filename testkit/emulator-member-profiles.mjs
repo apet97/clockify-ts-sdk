@@ -1,7 +1,7 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
-import { denied, membershipState, objectId, onlyQuery, refusal, success } from "./emulator-people-rules.mjs";
-import { explained, find, outside, refused, unaccepted } from "./emulator-values.mjs";
+import { denied, membershipState, objectId, onlyQuery, refusal, refusedId, success } from "./emulator-people-rules.mjs";
+import { explained, find, malformedId, outside, refused, unaccepted } from "./emulator-values.mjs";
 
 const get = "memberProfiles.get";
 const patch = "memberProfiles.update";
@@ -203,8 +203,8 @@ export function profileAnswer(action, { params, query, body }, ctx) {
     const user = find(state.users, params.userId);
     if (!user && action === get && onlyQuery(query)) {
         // live-member-profiles.json rows 5, 10 and 21.
-        if (objectId(params.userId)) return refusal(400, 501, "User doesn't belong to Workspace");
-        return params.userId.length === 24 ? undefined : refusal(400, 501, "state should be: hexString has 24 characters");
+        const malformed = malformedId(params.userId, "path.userId");
+        return malformed ? refusedId(malformed) : refusal(400, 501, "User doesn't belong to Workspace");
     }
     // write-errors-people.json rows 55 and 56. Whether this check comes before the checks of the body is not recorded.
     if (!user && action === patch && objectId(params.userId) && !Object.keys(body).length) {
