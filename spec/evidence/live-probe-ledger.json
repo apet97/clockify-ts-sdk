@@ -10990,7 +10990,7 @@
     },
     {
       "cassette": "spec/evidence/recordings/live-shared-reports.json",
-      "sha256": "7043b7daaa8c26154403943ccba1160b8660061125cf280d8915fc6bac68a911",
+      "sha256": "255e69d8d194ee0b5218481cc0d207df38af3c1d3dc900eb79a16c95c687bec3",
       "feature": "outcomes",
       "pool": "measured",
       "calls": 100
@@ -11284,10 +11284,10 @@
     },
     {
       "cassette": "spec/evidence/recordings/live-settings-overtime.json",
-      "sha256": "880a8cfe11cafcbc9fc801a18e5401c9a669624cc1c62928e28c7a607188b445",
+      "sha256": "278ab508a6ddec6dc019123c7ceebb379dd60f97fb08c160fec1332bc2dcce21",
       "feature": "outcomes",
       "pool": "measured",
-      "calls": 25
+      "calls": 52
     },
     {
       "cassette": "spec/evidence/recordings/live-submission-forms.json",
@@ -11302,6 +11302,104 @@
       "feature": "outcomes",
       "pool": "measured",
       "calls": 109
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-attendance-groups.json",
+      "sha256": "a444c17518f48a2842eb61edce6a071da68bc6edc19650acfc27276b35c1c7e9",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 23
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-automatic-now.json",
+      "sha256": "00ad3e98d0847e83aedb0bd439cbc0bcebeda505174483c4fc027cbb1744806b",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 23
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-group-shared-report.json",
+      "sha256": "c1b58ab33fd5234f177fd55ddfd75f723c8bef6ac11a51f23d0a5ad2e4484c1c",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 38
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-inactive-field-link.json",
+      "sha256": "57c39f744d146d2fbc4d62b6608775e882f6467aec5004d3e4d9db78aa7a1343",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 30
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-pending-records.json",
+      "sha256": "6f1de3adb0f39db28fa1caa4a3e1c7c355db647222d786f0c5db5a8172f6d2e9",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 145
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-person-submission-forms.json",
+      "sha256": "b509b4688d9e0f26472f65aad21f9f9448b081629544d3cee56ff87acfebf7bc",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 70
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-rare-days.json",
+      "sha256": "9d78650e640e8048b248464d21f551c47753114ede779c9f590f31d94738d082",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 21
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-read-lag-of-roles.json",
+      "sha256": "c3dc2ad891985ce1c0ec8b1913314359d95e17534fae1ae033512e4f1278ad1d",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 107
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-settings-billable-expense.json",
+      "sha256": "92c14451f7e7b60c04a28d150210ae65265acee31d25476e4b1df9d63ccc0226",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 30
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-settings-overtime-groups.json",
+      "sha256": "3e4917c3d56707c005171a64405c849dbf06baf8dfc81527f16e9b3444003ab8",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 23
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-submission-edges.json",
+      "sha256": "93be9b6c54991ac699fcf945f9a9806e4589113b9007802689f7ee8a24c4d860",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 44
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-time-off-cases.json",
+      "sha256": "4132b1324b6509dc336ac17f34cc843714c9338459224172d87a313711e12e3a",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 68
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-two-wrong-values.json",
+      "sha256": "cc24fe5bf9e01555073e678b1ef22c09d333d5ceeaf9aaa89c4030a44ba26377",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 76
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-type-in-body.json",
+      "sha256": "d979fe41bfc81aea117ce627617ad0fe083abf89b058566489e89aeebe460c59",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 54
     }
   ]
 }
