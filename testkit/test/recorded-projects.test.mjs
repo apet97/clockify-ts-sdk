@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { createClockifyEmulator } from "../emulator.mjs";
 import { comparable, differences, same } from "./recorded-session.mjs";
 
 // The order of the members that one request adds is none of its own: live-people-filters row 3 and live-change-order row 57 differ.
@@ -43,4 +44,38 @@ test("an entry has the rate of its task, and the setting that hides the amounts 
     for (const session of ["live-settings-rates", "live-settings-task-rates"]) {
         assert.deepEqual(await differences(session, (row) => !row.settings && amounts.test(row.case), shown), [], session);
     }
+});
+
+test("a team manager and a member rename a task, but do not take its assignees away by an update without them", async () => {
+    // The assignee is the member, and he is refused like the team manager. An owner and an admin do both, and the refused task keeps its assignee.
+    const steps = /^(?:task\.assign|task\.update|tasks\.list)$/, seen = [];
+    const answers = await differences("live-project-writes", (row) => steps.test(row.case), (row, reply) => {
+        seen.push([row.role, row.case, reply.status].join(" "));
+        return right(row, reply);
+    });
+    assert.deepEqual(answers, []);
+    for (const step of ["owner task.assign 200", "team_manager task.update 403", "member task.update 403", "owner tasks.list 200"]) assert.ok(seen.includes(step), step);
+
+    // The same without recorded requests, in both modes. Without assignees the update stands in the capability sweeps.
+    const project = { id: "c".repeat(24), name: "zz project", public: true, billable: true }, task = { id: "d".repeat(24), projectId: project.id, name: "zz task", status: "ACTIVE", billable: true };
+    const send = async (role, decisions, own, body = { name: "zz new" }, options = {}) => {
+        const twin = createClockifyEmulator({ role, plan: "ENTERPRISE", rateLimit: false, ...(decisions && { decisions }), ...options, seed: { projects: [project], tasks: [{ ...task, ...own }] } });
+        const reply = await twin.fetch(`/workspaces/${twin.workspaceId}/projects/${project.id}/tasks/${task.id}`, { method: "PUT", body: JSON.stringify(body) });
+        const { assigneeIds, name } = twin.state.tasks.find((item) => item.id === task.id), { code, message, parameter } = await reply.json();
+        return { status: reply.status, code, message, parameter, name, assigneeIds };
+    };
+    const one = { assigneeIds: ["e".repeat(24)] };
+    for (const decisions of [undefined, "model"]) for (const role of ["team_manager", "member"]) {
+        assert.deepEqual(await send(role, decisions, one), { status: 403, code: 403, message: "You don't have permission to perform this action.", parameter: undefined, name: "zz task", ...one });
+        const renamed = await send(role, decisions, {});
+        assert.deepEqual([renamed.status, renamed.name], [200, "zz new"], role);
+        // Not recorded: a task with user groups, one that is done, and an update that names the assignees.
+        for (const [own, body, parameter] of [[{ userGroupIds: ["f".repeat(24)] }, undefined, "seed.tasks"], [{ ...one, status: "DONE" }, undefined, "seed.tasks"],
+            [one, { name: "zz new", ...one }, "body.assigneeIds"]]) {
+            const { status, parameter: names, name } = await send(role, decisions, own, body);
+            assert.deepEqual([status, name], [501, "zz task"], JSON.stringify([role, decisions, own, body]));
+            if (decisions) assert.equal(names, parameter, JSON.stringify([role, own, body]));
+        }
+    }
+    for (const role of ["owner", "admin"]) assert.deepEqual((await send(role, "model", one)).assigneeIds, [], role);
 });

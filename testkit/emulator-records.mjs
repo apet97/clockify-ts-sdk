@@ -17,7 +17,7 @@ import { hydratedEntry } from "./emulator-entry-list.mjs";
 import { sharedReport } from "./emulator-shared-reports.mjs";
 import { entriesInListWindow } from "./report-rows.mjs";
 import { projectControl, projectReply } from "./emulator-project-controls.mjs";
-import { copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, projectEstimate, projectNameTaken, projectRows, taskNameTaken, taskPlan, taskReply, taskRows, visibleProjects } from "./emulator-projects.mjs";
+import { copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, keepsAssignees, projectEstimate, projectNameTaken, projectRows, taskNameTaken, taskPlan, taskReply, taskRows, visibleProjects } from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
 import { datedTaskRate, entryRates, workspaceMembers } from "./emulator-people-rules.mjs";
 import { alphabetical, assignment } from "./emulator-assignments.mjs";
@@ -274,6 +274,7 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     }
     const current = !tasks || params.taskId ? find(state[table], id) : undefined;
     if (current && !present(current)) return;
+    if (tasks && verb === "update" && keepsAssignees(params, body, { role, userId, settings: ctx.workspace.workspaceSettings, seed: state }) !== false) return;
     if (verb === "delete" && current) {
         // Recorded deletes of an archived project succeed and take its tasks and assignments with it.
         const cascade = projects && current.archived === true;

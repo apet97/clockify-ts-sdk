@@ -8,7 +8,7 @@ import { compactSettingsKeys, completeManualControl, completeManualPost, entrySe
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
 import { storedInput } from "./emulator-input-limits.mjs";
 import { projectControlFacts } from "./emulator-project-controls.mjs";
-import { recordConflict } from "./emulator-projects.mjs";
+import { keepsAssignees, recordConflict } from "./emulator-projects.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
@@ -1058,6 +1058,10 @@ export function predictClockifyRequest(request, options) {
             }
         }
         return unknown("No matching owner control for this field, operation and workspace.", action);
+    }
+    if (action === "tasks.update" && plain(request.body) && explained(() => keepsAssignees(params, request.body, { role, userId, settings, seed }))[0]) {
+        const reason = "You don't have permission to perform this action.";
+        return { action, status: "restricted", evidence: "observed", source: measuredRefusal(action, 403, 403), http: 403, code: 403, reason, text: reason };
     }
     const [entity, why] = explained(() => requestFacts(route, request, { role, userId, workspaceId, settings, recordedSettings, seed, scope,
         now: options.now, decisions: options.decisions }));
