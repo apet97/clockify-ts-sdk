@@ -924,7 +924,9 @@ test("what no recording shows of planning below administrator is unanswered, wit
     assert.deepEqual(await asked(change("member", concealed)), [501, "seed.projects"]);
     e.state.projects.find(({ id }) => id === hidden.id).memberships = [{ userId: member, membershipType: "PROJECT", membershipStatus: "ACTIVE", targetId: hidden.id }];
     assert.deepEqual(await asked(create("member", { userId: member, projectId: hidden.id })), [501, "seed.projects"]);
-    assert.deepEqual(await asked(copy("member", "1".repeat(24))), [501, "path.assignmentId"]);
+    const gone = "1".repeat(24), at = schedule(e) + "recurring/" + gone;
+    for (const reply of [copy("member", gone), change("member", { id: gone }), send(e.asRole("member"), at, "DELETE"),
+        send(e.asRole("team_manager"), schedule(e) + "series/" + gone, "PUT", { repeat: true, weeks: 2 })]) assert.deepEqual(await asked(reply), [501, "path.assignmentId"]);
     for (const value of ["ANYONE", "ADMINS_AND_PROJECT_MANAGERS"]) {
         planWith(e, value);
         assert.deepEqual(await asked(create("project_manager", { userId: leader })), [501, "role"]);

@@ -272,14 +272,14 @@ function plansBelowAdmin({ action, params, body, role, settings, seed, userId })
     if (who === "ADMINS_AND_PROJECT_MANAGERS") return refusedPlan(plan.closed, role, "live-settings-who-plans.json#/rows/");
     if (who !== "ANYONE") return unseen("schedulingSettings.whoCanCreateAssignments is recorded as ADMINS, ADMINS_AND_PROJECT_MANAGERS and ANYONE.", "settings.schedulingSettings");
     const creates = action === "scheduling.createRecurring", copies = action === "scheduling.copy", row = find(seed.assignments, params.assignmentId);
-    if (copies && !row) return unseen("No recording shows this role copy an assignment that does not exist.", "path.assignmentId");
+    if (params.assignmentId !== undefined && !row) return unseen("No recording has this request of this role for an assignment that does not exist.", "path.assignmentId");
     const others = [row?.userId, creates || copies ? body.userId : undefined].filter(id => id !== undefined && id !== userId);
     if (others.some(id => mayManage(userId, id, seed))) {
         return unseen("No recording shows a team manager who plans the work of a person in the own team. Say in the seed whom the TEAM_MANAGER role covers, as entities.", "seed.users");
     }
     if (others.length) return refusedPlan(plan.other, role);
     if (plan.refused?.[planners.indexOf(role)] !== undefined) return refusedPlan(plan.refused, role);
-    if (!creates && !row) return undefined;
+    if (action === "scheduling.list" || action === "scheduling.publish") return undefined;
     const project = find(seed.projects, creates ? body.projectId : row.projectId);
     if (project?.public === true) return undefined;
     if (creates && !project) return refusedPlan(plan.unknownProject, role);
