@@ -93,7 +93,7 @@ test("private report control transcripts preserve the actor, recipient lists and
 test("an unmeasured report type or filter cannot create a report or modify somebody else's", async () => {
     const owner = createClockifyEmulator();
     for (const change of [
-        { type: "PROJECT" }, { name: "ab" }, { color: "red" }, { visibleToUsers: owner.userId },
+        { type: "PROJECT" }, { name: "a" }, { color: "red" }, { visibleToUsers: owner.userId },
         { filter: { ...summary.filter, projects: { ids: ["one"], contains: "CONTAINS" } } },
         { filter: { ...summary.filter, summaryFilter: { groups: ["USER"], sortColumn: "DURATION" } } },
     ]) {
@@ -116,8 +116,8 @@ test("what no recording says about a shared report is a 501, also when the model
         exportType: "JSON", summaryFilter: { groups: ["PROJECT"] } } };
     for (const decisions of ["recorded", "model"]) {
         const e = createClockifyEmulator({ decisions }), path = "/shared-reports", group = await json(e, "POST", "/user-groups", { name: "Readers" }, 201);
-        // Clockify refuses an empty name with "Name must contain more than 2 characters", and no recording sends a name of two.
-        for (const body of [{ ...saved, name: "ab" }, { ...saved, colour: "red" }]) assert.equal((await json(e, "POST", path, body, 501)).code, "emulator_unknown", decisions);
+        // Clockify refuses an empty name with "Name must contain more than 2 characters" and saves one of two, and no recording sends a name of one.
+        for (const body of [{ ...saved, name: "a" }, { ...saved, colour: "red" }]) assert.equal((await json(e, "POST", path, body, 501)).code, "emulator_unknown", decisions);
         const { id } = await json(e, "POST", path, { ...saved, visibleToUsers: [e.userId], visibleToUserGroups: [group.id] });
         await json(e, "DELETE", path + "/" + id + "?force=true", undefined, 501);
         await json(e, "GET", path + "?colour=red", undefined, 501);

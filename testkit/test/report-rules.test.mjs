@@ -489,6 +489,23 @@ test("a report, a saved report and an opened link each take their own forms of a
     }
 });
 
+test("a shared report takes a name of two characters, and its update refuses an empty name and no name in different words", async () => {
+    // live-empty-texts.json rows 175 to 180, live-null-fields.json row 276.
+    const caller = twin(), saved = { name: "  ", type: "SUMMARY", isPublic: false, filter: { ...week, ...filters.summary } };
+    const first = await share(caller, "", saved), { body: { id } } = await share(caller, "", { ...saved, name: "Second" });
+    assert.deepEqual([first.status, first.body.name], [200, "  "]);
+    const missing = "updateSharedReportV1.arg0.name: Name can't be empty.", update = (name) => share(caller, "/" + id, { ...saved, name });
+    for (const [name, code, message] of [["", 400, "updateSharedReportV1.arg0.name: Name must contains more than 2 characters"], [null, 400, missing], [undefined, 400, missing],
+        ["  ", 501, "Report with name    already exists."]]) {
+        const { status, body } = await update(name);
+        assert.deepEqual([status, body], [400, { code, message }], JSON.stringify(name));
+    }
+    const { status, body } = await share(caller, "", { ...saved, name: "Third", type: null });
+    assert.equal(status, 400);
+    assert.match(body.message, /^saveSharedReportV1\.arg0\.type: You entered invalid value for field : 'type'/);
+    for (const reply of [update("A"), share(caller, "", { ...saved, name: "A" })]) assert.equal((await reply).status, 501);
+});
+
 test("a shared report that no recording covers is not saved, listed or opened", async () => {
     const saved = { name: "Saved", type: "SUMMARY", isPublic: false, filter: { ...week, ...filters.summary } }, kept = { id: hex(48), name: "Kept", type: "SUMMARY", isPublic: true, filter: { ...saved.filter, ...week } };
     const missing = async (reply, reason) => {

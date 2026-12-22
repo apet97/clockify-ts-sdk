@@ -16,6 +16,8 @@ const reportTypes = "DETAILED, WEEKLY, SUMMARY, SCHEDULED, EXPENSE_DETAILED, EXP
     "INVOICE_TIME, PROJECT, TEAM_FULL, TEAM_LIMITED, TEAM_GROUPS, INVOICES, KIOSK_PIN_LIST, KIOSK_ASSIGNEES, USER_DATA_EXPORT";
 const typeRefusal = "saveSharedReportV1.arg0.type: You entered invalid value for field : 'type'. Value must be from the following set: [" + reportTypes + "]";
 const refuse = (code, message, http = 400) => ({ http, code, message });
+/** Clockify saves a name of two characters, also two spaces (live-empty-texts.json row 177), although its refusal of an empty one asks for more than two. */
+const sized = (name) => typeof name === "string" && name.length >= 2, unsized = "Recorded names are texts of two or more characters.";
 const forbidden = refuse(403, "You don't have a permission for that action", 403), missing = refuse(404, "NOT FOUND", 404);
 const failed = refuse(500, "Error occurred while generating report", 500);
 const audiences = ["visibleToUsers", "visibleToUserGroups"];
@@ -75,14 +77,14 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
         const { filter, name, type } = body;
         if (filter == null) return refuse(400, 'Cannot invoke "com.clockify.adapter.http.requests.v1.ReportFilterV1.getExportType()" because "this.filter" is null');
         if (name === "") return refuse(400, "saveSharedReportV1.arg0.name: Name must contain more than 2 characters");
-        if (type === undefined || (text(type) && !reportTypes.split(", ").includes(type))) return refuse(400, typeRefusal);
+        if (type == null || (text(type) && !reportTypes.split(", ").includes(type))) return refuse(400, typeRefusal);
         // live row 24, which has the two sentences in the other order in its first recording
         if (plain(filter) && bounds.every((key) => filter[key] == null)) {
             return refuse(400, bounds.toReversed().map((key) => "saveSharedReportV1.arg0.filter." + key + ": Field " + key + " is required").join(", "));
         }
         if (type === "ATTENDANCE" && administers(role)) return failed;
         if (!Object.hasOwn(kinds, type) || !plain(filter)) return unknown("Shared reports are recorded for " + Object.keys(kinds).join(", ") + ".", "body.type");
-        if (name != null && (!text(name) || name.length < 3)) return unknown("Recorded names have three or more characters.", "body.name");
+        if (name != null && !sized(name)) return unknown(unsized, "body.name");
         // write-errors-config.json rows 45 to 49 give the refusals above to every role, before the check of the amounts that a filter asks for.
         const refusal = reportRefusal(kinds[type], filter, { role, settings });
         if (refusal === null) return null;
@@ -95,7 +97,9 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
         const problem = writeProblem(body, true);
         return problem && unknown(...problem);
     }
-    if (verb === "update" && (body.name === undefined || body.name === "")) return refuse(400, "updateSharedReportV1.arg0.name: Name can't be empty.");
+    if (verb === "update" && (body.name == null || body.name === "")) {
+        return refuse(400, "updateSharedReportV1.arg0.name: Name " + (body.name === "" ? "must contains more than 2 characters" : "can't be empty."));
+    }
     if (verb === "view" && query.exportType !== undefined && !exportTypes.includes(query.exportType)) {
         return refuse(400, "generateSharedReportV1.arg5: You entered invalid value for field : 'exportType'. Value must be from the following set: [" + exportTypes.join(", ") + "]");
     }
@@ -126,7 +130,7 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
     if (!text(target.userId)) return unknown("The seeded shared report needs the user who made it.", "seed.sharedReports");
     if (!own && (verb === "delete" || !administers(role))) return forbidden;
     if (verb === "delete") return undefined;
-    if (!text(body.name) || body.name.length < 3) return unknown("Recorded names have three or more characters.", "body.name");
+    if (!sized(body.name)) return unknown(unsized, "body.name");
     if (nameTaken(seed.sharedReports, body.name, target)) return refuse(501, "Report with name " + body.name + " already exists.");
     const problem = writeProblem(body, false);
     return problem && unknown(...problem);
