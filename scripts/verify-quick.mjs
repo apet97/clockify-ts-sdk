@@ -47,6 +47,9 @@ const UNITS = [
     vitestUnit("mcp", ["tsconfig.json", "tsconfig.app.json"]),
     {
         name: "testkit",
+        // Its tests take half a minute together, and nearly all of them reach a rule of the twin through emulator.mjs. So a
+        // changed source of the package runs each test that reaches it, also through a widely imported file.
+        deep: true,
         owns: f => f.startsWith("testkit/"),
         isTest: f => /^testkit\/test\/.*\.test\.mjs$/.test(f),
         run: tests => nodeTest("testkit", tests),
@@ -60,19 +63,38 @@ const UNITS = [
         typecheck: [],
     },
 ];
-// Cheap checks selected by path. Each runs at most once.
+const exists = f => existsSync(join(ROOT, f));
+const PACKAGE = /^(wrapper|cli|mcp|testkit)\//;
+const EVIDENCE = /^spec\/evidence\/(recordings|samples|role-rows)\//;
+const AGREEMENT = "spec/evidence/live-agreement.json";
+const PINS = "formal/reviewed-source.pins";
+const pinned = new Set(readFileSync(join(ROOT, PINS), "utf8").match(/(?<=^\w+ )[^#\s]+/gm));
+// Cheap checks selected by path. Each runs at most once. `args` can be a function of the changed files that select the check.
 const CHECKS = [
+    { when: f => /^spec\/evidence\/(recordings|samples|cassettes|fixtures|live-probe-ledger\.json)/.test(f) || f === "scripts/twin/baseline-inputs.json",
+        label: "registered recordings", cmd: "node", args: ["scripts/model/register.mjs", "--check"] },
+    { when: f => EVIDENCE.test(f) || f === "scripts/model/measured-refusals.mjs" || f === "testkit/emulator-measured-refusals.generated.mjs",
+        label: "measured refusals", cmd: "node", args: ["scripts/model/measured-refusals.mjs"] },
+    // The recordings that changed, or all of them when the accepted counts changed.
+    { when: f => f === AGREEMENT || f.startsWith("spec/evidence/recordings/") && exists(f), label: "live agreement", cmd: "node",
+        args: files => ["scripts/twin/live-agreement.mjs", "--check", ...(files.includes(AGREEMENT) ? [] : files.map(f => posix.basename(f)))] },
     { when: f => /^(spec\/(model|corrected)|scripts\/(model|spec|generate)\/)/.test(f) || f === "docs/api-behavior.md" || f.startsWith("wrapper/generated/"),
         label: "model:check", cmd: "npm", args: ["run", "--silent", "model:check"] },
-    { when: f => f.startsWith("spec/evidence/role-") || f === "docs/roles-and-permissions.md" || f === "testkit/emulator-roles.generated.mjs" ||
+    { when: f => EVIDENCE.test(f) || f.startsWith("spec/evidence/role-") || f === "scripts/model/role-matrix.mjs" || f === "docs/roles-and-permissions.md" || f === "testkit/emulator-roles.generated.mjs" ||
         f === "wrapper/internal/role-matrix.generated.ts" || f === "wrapper/role-guard.ts",
         label: "role matrix", cmd: "node", args: ["scripts/model/role-matrix.mjs"] },
     { when: f => /^(spec\/(model|corrected)|scripts\/(model|spec|generate)\/)/.test(f) || f.startsWith("wrapper/generated/") || f === "docs/api-behavior.md",
         label: "model:drift", cmd: "npm", args: ["run", "--silent", "model:drift"] },
     { when: f => f.startsWith("spec/corrected/") || f === "scripts/generate-sdk-from-openapi.mjs" || f.startsWith("wrapper/src/"),
         label: "sdk-codegen-drift", cmd: "node", args: ["scripts/generate-sdk-from-openapi.mjs", "--check"] },
+    { when: f => /^spec\/(corrected|official)\//.test(f), label: "openapi lint", cmd: "node", args: ["scripts/lint-openapi-contract.mjs"] },
+    { when: f => f.startsWith("mcp/src/"), label: "MCP tool schemas and manifest", cmd: "node", args: ["scripts/check-mcp-schema-parity.mjs"] },
+    { when: f => pinned.has(f) || f === PINS, label: "formal pins", cmd: "node", args: ["formal/verify.mjs", "--pins"] },
+    { when: f => PACKAGE.test(f), label: "changelog", cmd: "node", args: ["scripts/check-changelog-entry.mjs"] },
     { when: f => /\.md$/.test(f) && !f.startsWith("spec/evidence/"),
         label: "doc links", cmd: "node", args: ["scripts/check-doc-links.mjs"] },
+    { when: f => /\.md$/.test(f) && !f.startsWith("spec/evidence/"),
+        label: "doc counts", cmd: "node", args: ["scripts/check-docs-counts.mjs"] },
     { when: f => /\.md$/.test(f) || f.startsWith("scripts/generate-llms") || f === "llms.txt",
         label: "llms drift", cmd: "node", args: ["scripts/generate-llms.mjs", "--check"] },
     { when: f => /(^|\/)README\.md$/.test(f) || f.startsWith("scripts/update-readme-tables"),
@@ -132,19 +154,29 @@ function importers() {
 // Breadth-first over importers. A file imported by more than BARREL files
 // (an index or a shared harness) would make nearly every test an importer,
 // so the walk does not continue through it unless it changed itself or
-// --deep is given; the tests beyond it are counted and left to verify:full.
+// --deep is given or its package says `deep`; the tests beyond it are counted
+// and left to verify:full.
 // A test that names a changed file by its repository path, or by its file
 // name from the same folder (it spawns or reads it), is selected too, as is a `<name>.test.*` or `<name>.<kind>.test.*` in the same top-level
-// folder as a changed `<name>.*`.
+// folder as a changed `<name>.*`. A file that is no source counts only as a
+// whole path in quotes: many tests mention a README.md.
 const BARREL = 25;
-function affectedTests(changed, rev, deep) {
+function importersOf(changed, rev, deep) {
     const start = new Set(changed), near = new Set(changed), far = new Set(), queue = [...changed];
     while (queue.length) {
         const f = queue.shift(), by = rev.get(f) ?? new Set();
         const into = deep || start.has(f) || by.size <= BARREL ? near : far;
         for (const g of by) if (!near.has(g) && !far.has(g)) { into.add(g); if (into === near) queue.push(g); }
     }
+    return { near, far };
+}
+function affectedTests(changed, rev, deep) {
+    const { near, far } = importersOf(changed, rev, deep);
+    for (const unit of UNITS.filter(u => u.deep)) {
+        for (const g of importersOf(changed.filter(f => unit.owns(f)), rev, true).near) if (unit.isTest(g)) near.add(g);
+    }
     const tracked = git("ls-files", "--cached", "--others", "--exclude-standard");
+    const tests = new Map(tracked.filter(t => /\.test\.(m|c)?(j|t)s$/.test(t) && !IGNORE.test(t) && exists(t)).map(t => [t, readFileSync(join(ROOT, t), "utf8")]));
     for (const f of changed) {
         const stem = posix.basename(f).replace(/\.(m|c)?(j|t)sx?$/, ""), top = f.split("/")[0];
         for (const t of tracked) {
@@ -152,14 +184,13 @@ function affectedTests(changed, rev, deep) {
             if (t.split("/")[0] === top && base.startsWith(stem + ".") && /\.test\.(m|c)?(j|t)s$/.test(base)) near.add(t);
         }
         const name = posix.basename(f);
-        if (/^index\./.test(name) || !SOURCE.test(name)) continue;
-        for (const t of tracked) {
-            if (!/\.test\.(m|c)?(j|t)s$/.test(t) || near.has(t) || IGNORE.test(t)) continue;
-            const text = readFileSync(join(ROOT, t), "utf8");
-            if (text.includes(f) || posix.dirname(t) === posix.dirname(f) && text.includes(name)) near.add(t);
+        if (/^index\./.test(name)) continue;
+        const quoted = new RegExp("(?:[\"'`]|\\.\\./)" + f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[\"'`]");
+        for (const [t, text] of tests) {
+            if (SOURCE.test(name) ? text.includes(f) || posix.dirname(t) === posix.dirname(f) && text.includes(name) : quoted.test(text)) near.add(t);
         }
     }
-    const live = set => [...set].filter(f => existsSync(join(ROOT, f)));
+    const live = set => [...set].filter(exists);
     return { near: live(near), far: live(far).filter(f => !near.has(f)) };
 }
 
@@ -178,7 +209,10 @@ function plan(changed, deep) {
         if (unit && /\.(m|c)?tsx?$|\.mjs$/.test(f)) touched.add(unit);
     }
     for (const unit of touched) for (const t of unit.typecheck) steps.push({ ...t, kind: "type-check" });
-    for (const check of CHECKS) if (changed.some(check.when)) steps.push({ label: check.label, cwd: ".", cmd: check.cmd, args: check.args, kind: "check" });
+    for (const { when, label, cmd, args } of CHECKS) {
+        const own = changed.filter(when);
+        if (own.length) steps.push({ label, cwd: ".", cmd, args: typeof args === "function" ? args(own) : args, kind: "check" });
+    }
     return steps;
 }
 
@@ -199,7 +233,7 @@ const changed = changedFiles(argv).filter(f => !IGNORE.test(f));
 if (!changed.length) { console.log("verify:quick: no changed files"); process.exit(0); }
 const steps = plan(changed, argv.includes("--deep"));
 console.log(`verify:quick: ${changed.length} changed file(s): ${changed.slice(0, 8).join(", ")}${changed.length > 8 ? ", …" : ""}`);
-for (const s of steps) console.log(`  - ${s.label}${s.kind === "test" ? ": " + s.args.filter(a => /test/.test(a) && !a.startsWith("-")).slice(0, 6).join(" ") : ""}`);
+for (const s of steps) console.log(`  - ${s.label}${s.kind === "test" ? ": " + s.args.filter(a => /test/.test(a) && !a.startsWith("-")).slice(0, 6).join(" ") : s.kind === "check" ? ": " + [s.cmd, ...s.args].join(" ") : ""}`);
 if (!steps.length) console.log("  (nothing selected: no test imports these files and no check covers them)");
 if (argv.includes("--dry-run")) process.exit(0);
 mkdirSync(CACHE, { recursive: true });

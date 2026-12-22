@@ -6,6 +6,8 @@ export const { isLockCutoff, invalidSettings, mirroredSettings } = load("../../w
 const restriction = Object.freeze([false, true]);
 const grant = Object.freeze([true, false]);
 const creators = Object.freeze(["EVERYONE", "ADMINS_AND_PROJECT_MANAGERS", "ADMINS"]);
+// recordings/live-settings-everyone-plans.json rows 25 and 103: everybody is ANYONE here.
+const planners = Object.freeze(["ANYONE", "ADMINS_AND_PROJECT_MANAGERS", "ADMINS"]);
 const lock = Object.freeze({ kind: "nullable-present" });
 
 /** Values run from the most permissive to the strictest. */
@@ -48,7 +50,7 @@ export const SETTING_MONOTONICITY = Object.freeze({
     "entityCreationPermissions.whoCanCreateProjectsAndClients": creators,
     "entityCreationPermissions.whoCanCreateTasks": creators,
     "entityCreationPermissions.whoCanCreateTags": creators,
-    "schedulingSettings.whoCanCreateAssignments": creators,
+    "schedulingSettings.whoCanCreateAssignments": planners,
     timeTrackingMode: Object.freeze(["DEFAULT", "STOPWATCH_ONLY"]),
 
     lockTimeEntries: lock,

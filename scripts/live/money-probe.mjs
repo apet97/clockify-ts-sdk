@@ -9,7 +9,6 @@
 //
 // Usage: node scripts/live/money-probe.mjs <topic> --out <file>
 import { existsSync, mkdirSync, rmdirSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { setTimeout as wait } from "node:timers/promises";
 import { parseArgs } from "node:util";
 
@@ -19,9 +18,9 @@ import { DEVELOPER_WORKSPACE as ws, checkTarget, evidenceText } from "./develope
 import { redactor } from "./invoice-units-probe.mjs";
 import { verifyActorRole } from "./elevation.mjs";
 import { topics } from "./money-topics.mjs";
+import { LOCK } from "./whole-reply-helpers.mjs";
 
 const BASE = "https://developer.clockify.me/api/v1";
-const LOCK = homedir() + "/clockify-platform/mission/runs/R12/settings.lock";
 const own = /^zz-money-/;
 const personal = /billFrom|address|author|name|email|note|subject/i;
 const plain = [/^[0-9a-f]{24}$/i, /^\d{4}-\d\d-\d\d(T[\d:.]+Z| - \d{4}-\d\d-\d\d)?$/, /^[A-Z][A-Z0-9_]*$/, /^PT[0-9HMS.]+$/, /^#[0-9A-Fa-f]{6}$/];

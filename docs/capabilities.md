@@ -158,7 +158,7 @@ With member edits off, a member could save nonbillable time. A billable create r
 
 ## Force timer
 
-A timer starts with `timeEntries.create` and no end. `timeEntries.startTimer` is a **bulk replacement PUT** with no tag field. With tags required, all 16 tested replacements failed, and an individual update with a tag worked. A timer that started without a required tag could still fail to stop.
+A timer starts with `timeEntries.create` and no end. `timeEntries.startTimer` is a **bulk replacement PUT**, and it clears the tags of an entry that is sent without `tagIds`. With tags required, all 16 tested replacements had no tag and failed, and an individual update with a tag worked. A timer that started without a required tag could still fail to stop.
 
 Under `timeTrackingMode: "STOPWATCH_ONLY"`:
 

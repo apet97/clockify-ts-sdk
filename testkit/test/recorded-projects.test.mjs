@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 import { replaySession } from "../../scripts/twin/measured.mjs";
 import { createClockifyEmulator } from "../emulator.mjs";
-import { comparable, differences, same } from "./recorded-session.mjs";
+import { comparable, differences, same, sameReply } from "./recorded-session.mjs";
 
 // The order of the members that one request adds is none of its own: live-people-filters row 3 and live-change-order row 57 differ.
 // Only the workspace itself knows the ID of its currency.
@@ -26,6 +26,29 @@ test("an estimate write stores the active estimate, and the other one keeps its 
     for (const session of ["live-project-writes", "live-project-details"]) {
         assert.deepEqual(await differences(session, (row) => /^estimate\./.test(row.case), right), [], session);
     }
+});
+
+test("an estimate keeps its amount only when it is active and MANUAL, and without a type it comes from the tasks", async () => {
+    assert.deepEqual(await differences("live-estimate-types", (row) => /\/projects/.test(row.request.path), right), []);
+});
+
+test("a run of white space in the name of a tag, a client, a project or a task is stored as one space, a no-break space as one more, and none at an end", async () => {
+    const named = (row, reply) => same(row, reply) && (row.status >= 400 || JSON.stringify([reply.body].flat().map(({ name }) => name)) === JSON.stringify([row.response].flat().map(({ name }) => name)));
+    for (const session of ["live-tag-spaces", "live-tag-spaces-at-the-end"]) {
+        assert.deepEqual(await differences(session, (row) => /\/(?:tags|clients|projects|tasks)(?:\/|$)/.test(row.request.path), named), [], session);
+    }
+    // No recording renames a record so, or has a tab at the start or a figure space.
+    const twin = createClockifyEmulator({ decisions: "model" }), write = async (method, path, name) => {
+        const reply = await twin.fetch("/workspaces/" + twin.workspaceId + "/tags" + path, { method, body: JSON.stringify({ name }) });
+        return [reply.status, await reply.json(), reply.headers.get("X-Clockify-Emulator-Evidence")];
+    };
+    const [status, { id, name }, evidence] = await write("POST", "", "Field  work");
+    assert.deepEqual([status, name, evidence], [201, "Field work", null]);
+    for (const [method, path, sent, stored] of [["PUT", "/" + id, "Field \t trip", "Field trip"], ["POST", "", "\tOffice", "Office"], ["POST", "", "Home\u2007office", "Home\u2007office"]]) {
+        const [code, tag, mark] = await write(method, path, sent);
+        assert.deepEqual([code < 300, tag.name, mark], [true, stored, "inferred"], JSON.stringify(sent));
+    }
+    assert.deepEqual((await write("PUT", "/" + id, " Field trip ")).slice(1).map((item) => item?.name ?? item), ["Field trip", null]);
 });
 
 test("the rate of a member on a project is written and refused as recorded, for each role", async () => {
@@ -125,13 +148,24 @@ test("a team manager and a member rename a task, but do not take its assignees a
     for (const role of ["owner", "admin"]) assert.deepEqual((await send(role, "model", one)).assigneeIds, [], role);
 });
 
+test("an owner and an admin send a task back with empty lists and zeros, and finish it with its whole body, as recorded", async () => {
+    const seen = [];
+    assert.deepEqual(await differences("live-task-empty-lists", ({ request }) => /\/tasks\/[^/]+$/.test(request.path), (row, reply) => {
+        seen.push(row.role + " " + reply.status);
+        return sameReply(row, reply);
+    }), []);
+    assert.deepEqual([seen.length, ...new Set(seen)], [24, "owner 200", "admin 200"]);
+    // The finished task keeps its assignee, and the reply to its deletion is the whole task.
+    assert.deepEqual(await differences("live-task-delete-assigned", ({ request }) => /\/tasks(?:\/[^/]+)?$/.test(request.path), sameReply), []);
+});
+
 test("without model decisions too, a request about a task with assignees is answered where a recording of the role shows one, and cites it", async () => {
     const roles = ["owner", "admin", "project_manager", "team_manager", "member"], other = "e".repeat(24), group = "f".repeat(24);
     const project = { id: "c".repeat(24), name: "zz project", public: true, billable: true }, task = { id: "d".repeat(24), projectId: project.id, name: "zz task", status: "ACTIVE", billable: true };
     const tasks = "/projects/" + project.id + "/tasks", one = tasks + "/" + task.id, times = { start: "2026-12-21T10:00:00Z", end: "2026-12-21T11:00:00Z" };
     const entry = { id: "9".repeat(24), description: "zz entry", projectId: project.id, taskId: task.id, tagIds: [], billable: true, type: "REGULAR", timeInterval: { ...times, duration: "PT1H" } };
-    async function send(role, [method, tail, body], own) {
-        const twin = createClockifyEmulator({ role, plan: "ENTERPRISE", rateLimit: false, now: "2026-12-22T07:30:00Z",
+    async function send(role, [method, tail, body], own, decisions) {
+        const twin = createClockifyEmulator({ role, plan: "ENTERPRISE", rateLimit: false, now: "2026-12-22T07:30:00Z", ...(decisions && { decisions }),
             seed: { projects: [project], tasks: [{ ...task, ...own }], groups: [{ id: group, name: "zz group", userIds: [] }] } });
         twin.state.entries.push({ ...entry, workspaceId: twin.workspaceId, userId: twin.userId });
         const stored = twin.state.tasks.find((item) => item.id === task.id), me = (value) => JSON.parse(JSON.stringify(value).replaceAll('"me"', JSON.stringify(twin.userId)));
@@ -144,20 +178,28 @@ test("without model decisions too, a request about a task with assignees is answ
     const mine = { assigneeIds: ["me"] }, none = {}, name = "zz new", create = { ...times, description: "zz", projectId: project.id, taskId: task.id };
     for (const [request, own, statuses, assignees] of [
         [["GET", tasks], mine, [200, 200, 200, 200, 200], 1],
-        [["GET", one], mine, [200, 501, 200, 501, 501], 1],
+        [["GET", one], mine, [200, 200, 200, 501, 501], 1],
         // A team manager and a member may not take the assignees away, and the project manager of the recording manages the project.
         [["PUT", one, { name }], mine, [200, 200, 501, 403, 403], 0],
         [["PUT", one, { name, ...mine }], mine, [200, 200, 501, 501, 501], 1],
         [["PUT", one, { name, ...mine }], none, [200, 200, 200, 200, 200], 1],
         [["PUT", one, { name, estimate: "PT3H" }], none, [200, 200, 200, 200, 200], 0],
-        [["PUT", one, { name, assigneeIds: [] }], none, [501, 501, 501, 501, 501]],
+        // An empty list and a zero are recorded for an owner and an admin, the zeros for a task that has them already.
+        [["PUT", one, { name, assigneeIds: [] }], none, [200, 200, 501, 501, 501], 0],
+        [["PUT", one, { name, assigneeIds: [], userGroupIds: [] }], mine, [200, 200, 501, 501, 501], 0],
+        [["PUT", one, { name, estimate: "PT0S", budgetEstimate: 0 }], none, [200, 200, 501, 501, 501], 0],
+        [["PUT", one, { name, budgetEstimate: 0 }], { budgetEstimate: 900 }, [200, 501, 501, 501, 501], 0],
+        [["PUT", one, { name, budgetEstimate: 900 }], { budgetEstimate: 900 }, [200, 501, 501, 501, 501], 0],
+        [["PUT", one, { name, userGroupIds: [] }], { userGroupIds: [group] }, [501, 501, 501, 501, 501]],
+        [["POST", tasks, { name, assigneeIds: [], userGroupIds: [] }], none, [201, 501, 501, 501, 501], 0],
         [["PUT", one, { name, assigneeIds: [other] }], none, [400, 400, 501, 501, 501]],
         [["POST", tasks, { name, ...mine }], none, [201, 501, 501, 501, 501], 1],
         [["POST", tasks, { name, estimate: "PT90M", budgetEstimate: 700 }], none, [201, 501, 501, 501, 501], 0],
         [["POST", tasks, { name, userGroupIds: [group] }], none, [201, 501, 501, 501, 501], 0],
         [["GET", one], { userGroupIds: [group] }, [200, 501, 501, 501, 501], 0],
         [["PUT", one, { name }], { userGroupIds: [group] }, [200, 501, 501, 501, 501], 0],
-        [["DELETE", one], { ...mine, status: "DONE" }, [501, 501, 501, 501, 501]],
+        [["DELETE", one], { ...mine, status: "DONE" }, [200, 200, 501, 501, 501], 1],
+        [["DELETE", one], { userGroupIds: [group], status: "DONE" }, [501, 501, 501, 501, 501]],
         [["POST", "/time-entries", create], mine, [201, 501, 501, 501, 501]],
         [["POST", "/time-entries", create], { assigneeIds: [other] }, [501, 501, 501, 501, 501]],
     ]) for (const [index, role] of roles.entries()) {
@@ -173,6 +215,11 @@ test("without model decisions too, a request about a task with assignees is answ
         const part = Object.keys(request[2] ?? {}).find((key) => /^(?:assignee|userGroup|estimate)/.test(key));
         if (part) assert.ok(seen.request.body[part], what + " " + source);
         else if (request[0] === "GET") assert.ok([seen.response].flat().some((item) => item.assigneeIds.length || item.userGroupIds?.length), what + " " + source);
+    }
+    // A model decision also takes the empty lists that no recording of the role has.
+    for (const [role, body, own] of [...roles.map((role) => [role, { name, assigneeIds: [] }, none]), ["owner", { name, userGroupIds: [] }, { userGroupIds: [group] }]]) {
+        const { status, answer } = await send(role, ["PUT", one, body], own, "model");
+        assert.deepEqual([status, answer.assigneeIds, answer.userGroupIds], [200, [], []], role + " " + JSON.stringify(answer));
     }
     // A rule about the read of every entry answers the other roles.
     for (const [role, row] of [["owner", "reads-nulls.json#/rows/24"], ["project_manager", "reads-role-project-manager-nulls.json#/rows/29"]]) {
@@ -198,6 +245,11 @@ test("without model decisions too, an owner creates a project with an estimate, 
     assert.deepEqual(team.people, [["other", "ACTIVE"], ["caller", "ACTIVE"]]);
     const [{ name, status, assigneeIds, estimate }] = recorded[24].response;
     assert.deepEqual(plan.tasks, [{ name, status, assigneeIds, estimate }]);
+    // An empty list says what a missing one does.
+    for (const [field, row] of [["memberships", 61], ["tasks", 62]]) {
+        const { status, source, people, tasks } = await send("owner", { name: "zz " + field, isPublic: true, [field]: [] });
+        assert.deepEqual([status, source, people, tasks], [201, "spec/evidence/recordings/live-null-fields.json#/rows/" + row, [["caller", "ACTIVE"]], []]);
+    }
     for (const body of [estimated, manned, planned]) {
         for (const role of ["admin", "project_manager", "team_manager", "member"]) {
             const { status, answer } = await send(role, body);
@@ -259,7 +311,8 @@ test("each answer to a project manager about the project that it manages cites i
         const reply = await twin.fetch("/workspaces/" + workspaceId + path, { method, ...(body && { body: JSON.stringify(body) }) });
         const answer = await reply.json(), { source } = twin.requests.at(-1), state = structuredClone(twin.state);
         await twin.close();
-        return { status: reply.status, answer, source: source?.replace("spec/evidence/", ""), project: state.projects.find((item) => item.id === id), tasks: state.tasks.filter((item) => item.id === task) };
+        return { status: reply.status, answer, source: source?.replace("spec/evidence/", ""), project: state.projects.find((item) => item.id === id), tasks: state.tasks.filter((item) => item.id === task),
+            evidence: reply.headers.get("X-Clockify-Emulator-Evidence") };
     }
     const done = { status: "DONE" }, archived = { archived: true }, hiddenProject = { isPublic: false }, closed = { settings: { onlyAdminsCreateProject: true, ...permissions("EVERYONE", "ADMINS") } };
     const forAdmins = { settings: { onlyAdminsCreateTask: true, ...permissions("ADMINS") } }, forManagers = { settings: { onlyAdminsCreateTask: true, ...permissions("ADMINS_AND_PROJECT_MANAGERS") } };
@@ -287,6 +340,11 @@ test("each answer to a project manager about the project that it manages cites i
         assert.deepEqual([reply.status, reply.source], [status, source], what);
         if (status >= 400) assert.deepEqual(reply.answer, { code: 501, message: text }, what);
     }
+    // An update without isPublic makes a public project private. That is recorded for the owner and an administrator, and not for the project's manager.
+    for (const [state, request, isPublic, evidence] of [[{}, archive, false, "inferred"], [{}, ["PUT", project, { ...archived, isPublic: true }], true, null], [hiddenProject, archive, false, null]]) {
+        const reply = await send("model", state, request);
+        assert.deepEqual([reply.status, reply.project.public, reply.evidence], [200, isPublic, evidence], JSON.stringify([state, request]));
+    }
     const unshown = { member: false, ...hiddenProject };
     for (const [state, request, parameter, reason] of [
         [{}, ["PUT", project, { clientId: other }], "body.clientId", /sends clientId in the body/], [{}, ["PUT", project, { hourlyRate: rate }], "body.hourlyRate", /sends hourlyRate in the body/],
@@ -298,7 +356,7 @@ test("each answer to a project manager about the project that it manages cites i
         ...[["9".repeat(24)], [], undefined].map((userIds) => [{}, ["POST", add[1], { userIds, remove: false }], "body.userIds", /only with userIds/]),
         [{}, ["PATCH", rates[1], { memberships: [{ userId: other }] }], "body.memberships", /that it made itself/],
         [{}, ["PUT", memberRate[1].replace(boss, other), rate], "path.userId", /only for the rate of a member of the project/],
-        [open, taskRate, "settings.onlyAdminsSeeBillableRates", /onlyAdminsSeeBillableRates is false/], [open, memberRate, "settings.onlyAdminsSeeBillableRates", /onlyAdminsSeeBillableRates is false/],
+        [open, taskRate, "settings.onlyAdminsSeeBillableRates", /onlyAdminsSeeBillableRates false/], [open, memberRate, "settings.onlyAdminsSeeBillableRates", /onlyAdminsSeeBillableRates false/],
         [hiddenProject, taskRate, "seed.projects", /private project that it manages/], [hiddenProject, memberRate, "seed.projects", /private project that it manages/],
         ...[create, rename, remove].map((request) => [{ ...done, ...forAdmins }, request, "settings.entityCreationPermissions", /this public project while whoCanCreateTasks is not EVERYONE/]),
         ...[create, rename].map((request) => [{ ...hiddenProject, ...forManagers }, request, "settings.entityCreationPermissions", /this private project while whoCanCreateTasks is not EVERYONE/]),
@@ -422,11 +480,13 @@ test("a member and a team manager write the tasks of a private project that they
 
 test("without model decisions too, the settings that the workspace of the live recordings has for itself keep no request about projects, tasks and entries from its answer", async () => {
     const open = [], seen = new Set();
-    for (const name of ["live-outside-projects", "live-task-rates", "live-other-entries", "live-read-lag", "live-read-lag-of-roles", "live-settings-entry-reports", "probe-project-records"]) {
+    for (const name of ["live-outside-projects", "live-task-rates", "live-other-entries", "live-read-lag", "live-read-lag-of-roles", "live-settings-entries", "live-settings-entry-reports", "probe-project-records"]) {
         await replaySession(name + ".json", { ...session(name), decisions: "recorded" }, new Map(), ({ index, role, matched, recorded, twin }, { method, path }) => {
             const table = ["time-entries", "tasks", "projects"].find((name) => path.includes("/" + name));
             // The default mode knows a change of the members and of the template mark only for the project of the first recordings, and says so. So no project is a template here.
             if (!table || /\/(?:memberships|template|from-template)$/.test(path)) return;
+            // The lists of a team manager ask for a right that no reply of the recordings states.
+            if (/scope\.managerEntryVisibility/.test(twin.message)) return;
             if (matched) seen.add([method, table, role, recorded.status].join(" "));
             else open.push([name, index, role, method, path, recorded.status, twin.status, twin.message].join(" "));
         });

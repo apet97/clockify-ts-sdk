@@ -32,7 +32,8 @@ const only = (row, shown) => Object.fromEntries(Object.entries(row).map(([key, v
  * One entry with hydrated=true: its tags, task, project and user as records, and no approval fields. An administrator
  * sees each record in full. Another caller sees its own entries almost so, and in another user's entry only the names of
  * the project and the task. No recording shows such an entry to a project manager. The project's duration is always PT0S,
- * and the task has the time of all its entries. The person is the one of the lists of people. `reply` is the entry as the plain list shows it.
+ * and the task has the time of all its entries. The person is the one of the lists of people, and only an administrator sees it in an entry
+ * without a project (live-settings-no-project.json rows 27 to 35, for a member). `reply` is the entry as the plain list shows it.
  */
 export function hydratedEntry(reply, ctx) {
     const { state, role, userId } = ctx;
@@ -63,5 +64,5 @@ export function hydratedEntry(reply, ctx) {
     return { ...entry, tagIds, kiosk: null, project: shownProject,
         tags: tags.map(({ id, name, workspaceId = ctx.workspaceId, archived = false }) => ({ id, name, workspaceId, archived })),
         task: shownTask,
-        user: open ? personView(user, ctx.workspaceId, state) : null };
+        user: administers(role) || (open && project) ? personView(user, ctx.workspaceId, state) : null };
 }

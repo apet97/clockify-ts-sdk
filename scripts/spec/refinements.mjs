@@ -8,7 +8,9 @@
 // correction or capture that moves a refined place fails generation instead
 // of being silently overwritten. Where nothing is refined, the proposal
 // flows through unchanged.
+// To change a type of the SDK, edit a copy of the generated document (or that file itself) and write the refinements back from it:
 //   node scripts/spec/refinements.mjs --from <openapi.yaml|json>   rewrite the refinements so the generated SDK document equals the file
+// A written reason stays with its place. When the file no longer refines that place, nothing is written without --drop-reasons.
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -17,7 +19,7 @@ import { ROOT, parseSpec } from "../official-openapi-report.mjs";
 import { effects, loadProposal } from "./corrections.mjs";
 import { inventory } from "./decompose.mjs";
 import { wireForm } from "./wire-form.mjs";
-import { formatPointer, overlaps, parsePointer } from "./patch.mjs";
+import { formatPointer, get, has, overlaps, parsePointer, within } from "./patch.mjs";
 import { canonical, isText, object } from "./schema.mjs";
 import { buildSdkSpec, markConstants } from "./sdk-spec.mjs";
 import { isDirectInvocation } from "../live/live-evidence-attestation.mjs";
@@ -58,6 +60,35 @@ export function diffRefinements(from,to,path=[]) {
     }
     out.push({op:"replace",path:pointer,was:digest(from),value:to});
     return out;
+}
+
+// A key order and a value can be refined at one place.
+const placeOf=r=>(r.op==="order"?"order ":"")+r.path;
+
+// `refinements` with what a person wrote beside the operations of `old` (overrides, reason, evidence), found by place.
+// `dropped`: the old ones with such a text whose place is no longer refined. `changed`: the ones whose value is another one now.
+export function keepReasons(old,refinements) {
+    const kept=[...refinements],dropped=[],changed=[];
+    for (const r of old) {
+        const {op,path,was,value,keys,...written}=r;
+        if (!Object.keys(written).length) continue;
+        let i=kept.findIndex(n=>placeOf(n)===placeOf(r));
+        // The place can lie inside a value that an earlier operation adds whole. That one keeps the value it had there, and
+        // the operation with the reason follows it.
+        const around=i<0 && op==="replace"?kept.findIndex(n=>n.value!==undefined && within(path,n.path)):-1;
+        if (around>=0) {
+            const inside=path.slice(kept[around].path.length),before=old.find(o=>o.value!==undefined && o.path===kept[around].path)?.value;
+            if (has(before,inside) && has(kept[around].value,inside) && !isDeepStrictEqual(get(before,inside),get(kept[around].value,inside))) {
+                const now=get(kept[around].value,inside),own={op,path,was:digest(get(before,inside)),value:now};
+                kept[around]={...kept[around],value:applyRefinements(kept[around].value,[{op,path:inside,was:digest(now),value:get(before,inside)}])};
+                kept.splice(i=around+1,0,own);
+            }
+        }
+        if (i<0) { dropped.push(r); continue; }
+        if (op!==kept[i].op || !isDeepStrictEqual(value,kept[i].value)) changed.push(kept[i]);
+        kept[i]={...kept[i],...written};
+    }
+    return {refinements:kept,dropped,changed};
 }
 
 function sameOrder(a,b) {
@@ -268,22 +299,39 @@ export function sdkDocument(root=ROOT) {
     return markConstants(applyRefinements(base,readRefinements(root).refinements),input.names);
 }
 
-if (isDirectInvocation(process.argv[1], import.meta.filename)) {
-    const at=process.argv.indexOf("--from");
-    if (at<0 || !process.argv[at+1]) {
-        console.error("Usage: node scripts/spec/refinements.mjs --from <openapi.yaml|json>");
-        process.exit(2);
-    }
-    const file=resolve(process.argv[at+1]);
+// The refinements that turn the model into the document in `file`, with the reasons of the present ones.
+export function refinementsFrom(file,root=ROOT) {
     const target=parseSpec(readFileSync(file,"utf8"),file);
     // The constant marks come from sdk-names.json, not from the refinements.
     for (const schema of Object.values(target.components?.schemas ?? {})) if (object(schema)) delete schema["x-clockify-sdk-constant"];
-    const {problem,base}=sdkBase(ROOT);
+    const {problem,base}=sdkBase(root);
     if (problem) throw new Error(problem);
-    const current=readRefinements(ROOT);
-    const refinements=diffRefinements(base,target);
-    const result=applyRefinements(base,refinements);
+    const written=keepReasons(readRefinements(root).refinements,diffRefinements(base,target));
+    const result=applyRefinements(base,written.refinements);
     if (!isDeepStrictEqual(result,target) || !sameOrder(result,target)) throw new Error("The refinements do not reproduce "+file);
+    return written;
+}
+
+if (isDirectInvocation(process.argv[1], import.meta.filename)) {
+    const at=process.argv.indexOf("--from");
+    if (at<0 || !process.argv[at+1]) {
+        console.error("Usage: node scripts/spec/refinements.mjs --from <openapi.yaml|json> [--drop-reasons]");
+        process.exit(2);
+    }
+    const file=resolve(process.argv[at+1]),current=readRefinements(ROOT);
+    const {refinements,dropped,changed}=refinementsFrom(file);
+    for (const r of dropped) console.log("No longer refined, and its reason goes: "+r.op+" "+r.path+"\n  "+(r.overrides ?? []).join(", ")+": "+r.reason);
+    if (dropped.length && !process.argv.includes("--drop-reasons")) {
+        console.error("Nothing written. Put the value back into "+file+", or give --drop-reasons.");
+        process.exit(1);
+    }
+    for (const r of changed) console.log("Another value than its reason was written for, check the reason: "+r.path);
+    const text=list=>new Set(list.map(r=>JSON.stringify(r))),before=text(current.refinements),after=text(refinements);
+    for (const [word,list,other] of [["gone",current.refinements,after],["new",refinements,before]]) {
+        const own=list.filter(r=>!other.has(JSON.stringify(r)));
+        for (const r of own.slice(0,20)) console.log(word+": "+r.op+" "+r.path);
+        if (own.length>20) console.log(word+": "+(own.length-20)+" more");
+    }
     writeFileSync(resolve(ROOT,REFINEMENTS),JSON.stringify({...current,refinements},null,1)+"\n");
-    console.log("Wrote "+refinements.length+" refinements to "+REFINEMENTS);
+    console.log("Wrote "+refinements.length+" refinements to "+REFINEMENTS+". Next: npm run model:generate");
 }

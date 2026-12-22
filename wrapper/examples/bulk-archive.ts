@@ -1,4 +1,5 @@
 import { createClockifyClient, iterAll, mapBounded } from "@apet97/clockify115-sdk";
+import { projectUpdate } from "@apet97/clockify115-sdk/updates";
 
 const apiKeyEnv = process.env.CLOCKIFY_API_KEY;
 const workspaceIdEnv = process.env.CLOCKIFY_WORKSPACE_ID;
@@ -30,7 +31,8 @@ const { ok, failures } = await mapBounded(
     ids,
     async (projectId) => {
         if (apply) {
-            await client.projects.update({ workspaceId, projectId, archived: true }, { maxRetries: 1 });
+            // `client.projects.update` with `archived` alone would also make a public project private and a billable one non-billable.
+            await projectUpdate.apply(client, { workspaceId, projectId }, { archived: true }, { maxRetries: 1 });
         }
         return projectId;
     },

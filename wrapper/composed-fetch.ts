@@ -128,9 +128,11 @@ export function composedFetch(options: ComposedFetchOptions = {}): typeof fetch 
         };
 
         const base = { url, method, headers: initHeaders, requestId };
+        // The client marks each attempt that it sends and ends it through the signal of the request. Another signal in init would replace that one.
+        const timedByClient = init?.signal === undefined && transport.repeatBudget(input) !== undefined;
         if (!retryPolicy) {
             const caller = init?.signal === undefined ? request?.signal : init.signal;
-            return timedAttempt(method, caller, signal => dispatch(input, effectiveRedirect, { ...base, attempt: 0 }, hooks, async () => {
+            return timedAttempt(method, caller, timedByClient, signal => dispatch(input, effectiveRedirect, { ...base, attempt: 0 }, hooks, async () => {
                 const response = await baseFetch(input, { ...finalInit, signal });
                 return transport.keepAbortable(response, request, caller);
             }, signal));
@@ -140,7 +142,7 @@ export function composedFetch(options: ComposedFetchOptions = {}): typeof fetch 
             ...(request ? transport.preservedRequestInit(request) : {}),
             ...finalInit,
         });
-        return runWithRetries(baseFetch, input, template, retryPolicy, hooks, base);
+        return runWithRetries(baseFetch, input, template, retryPolicy, hooks, base, timedByClient);
     } satisfies typeof fetch;
 }
 
@@ -192,8 +194,10 @@ function mergeRetryPolicy(
     return policy;
 }
 
-async function timedAttempt<T>(method: string, caller: AbortSignal | null | undefined, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+/** The client times its own attempts, with `timeoutInSeconds`. A second timer would end an attempt that may take longer, so only a raw composed fetch has one. */
+async function timedAttempt<T>(method: string, caller: AbortSignal | null | undefined, timedByClient: boolean, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
     caller?.throwIfAborted();
+    if (timedByClient && caller) return await run(caller);
     const deadline = transport.isReadOnlyMethod(method) ? transport.READ_DEADLINE_MS : transport.WRITE_DEADLINE_MS;
     const controller = new AbortController();
     const timer = setTimeout(() => { controller.abort(new DOMException("Timeout", "TimeoutError")); }, deadline);
@@ -253,6 +257,7 @@ async function runWithRetries(
     policy: ReturnType<typeof mergeRetryPolicy>,
     hooks: ComposedFetchHooks | undefined,
     base: Omit<RequestContext, "attempt">,
+    timedByClient: boolean,
 ): Promise<Response> {
     // A client call carries its repeat class and the call's one budget. An unidentified request
     // is a read only for GET, HEAD and OPTIONS, and any other method is never repeated.
@@ -266,7 +271,7 @@ async function runWithRetries(
     if (repeatable && !budget.fixed) budget.limit = Math.max(budget.limit, policy.maxRetries);
     const readAhead = read && input instanceof Request && Reflect.get(input, transport.READS_WHOLE_BODY) === true;
 
-    return transport.runAttempts<Response>(template, budget, (attempt, mayRetry, nextRequest) => timedAttempt(template.method, template.signal, async signal => {
+    return transport.runAttempts<Response>(template, budget, (attempt, mayRetry, nextRequest) => timedAttempt(template.method, template.signal, timedByClient, async signal => {
         const canRetry = repeatable && mayRetry();
         const send = async (): Promise<Response> => {
             const sent = nextRequest(signal);

@@ -164,6 +164,9 @@ export function verifyMeasuredOutcome(corpus,op,c) {
 const lookup=(value,path)=>path.split(".").reduce((node,key)=>node!==null && typeof node==="object" && Object.hasOwn(node,key)?node[key]:undefined,value);
 const index=location=>Number(/#rows\/(\d+)$/.exec(location)[1]);
 const sentAs=field=>({public:"isPublic","timeInterval.end":"end"})[field]??field;
+// Clockify resets most fields that an update leaves out to one of these values. A field that had such a value before and
+// after the update does not show whether Clockify kept it.
+const fitsReset=value=>emptied(value) || value===false || value===0 || value==="";
 
 // A clears claim cites three rows of one measured recording: the record before (a read or the
 // answer of an earlier full update), the update that leaves the field out, and a read after it.
@@ -182,7 +185,7 @@ export function verifyMeasuredDefaultClears(corpus,op,c) {
     if(!equal(contextOf(update),c.context))fail("unverified context");
     const a=lookup(before.row.response,field),b=lookup(after.row.response,field);
     if(a===undefined || b===undefined)fail("the field was not read");
-    const holds=onOmit==="kept"?a!==null && equal(a,b):onOmit==="cleared"?a!==null && b===null:
+    const holds=onOmit==="kept"?!fitsReset(a) && equal(a,b):onOmit==="cleared"?a!==null && b===null:
         onOmit==="reset"?!equal(a,to) && equal(b,to):false;
     if(!holds)fail("disagrees with the cited rows");
     return scanned(c,rows);
@@ -368,7 +371,7 @@ export function verifyMeasuredRepeat(corpus,op,c) {
 // context.state.omitted names, and the same read again. value.field is the read path the write row names (readAs).
 // kept: the value read after equals the value read before; cleared: it reads null or is gone; reset: it reads
 // another scalar, value.to; refused: the update answered 4xx and the read did not change. Except for refused,
-// the value read before must be set, so the omission is not vacuous.
+// the value read before must be set, so the omission is not vacuous, and a kept value must not fit a reset.
 const readPath=path=>path.replace(/\[(\d+)\]/g,".$1").split(".");
 export function readValue(response,path) {
     const record=Array.isArray(response)?(response.length===1?response[0]:undefined):response;
@@ -387,7 +390,7 @@ export function clearsOutcome(before,write,after,field) {
     const b=readValue(before.row.response,field),a=readValue(after.row.response,field);
     if(write.row.status>=400 && write.row.status<500)return equal(a,b)?{field,onOmit:"refused"}:undefined;
     if(write.row.status<200 || write.row.status>=300 || b===undefined || b===null)return;
-    if(equal(a,b))return {field,onOmit:"kept"};
+    if(equal(a,b))return fitsReset(b)?undefined:{field,onOmit:"kept"};
     if(a===undefined || a===null)return {field,onOmit:"cleared"};
     if(["string","number","boolean"].includes(typeof a))return {field,onOmit:"reset",to:a};
 }
@@ -514,7 +517,7 @@ export function omissionOutcome(before,write,after) {
     if(write.row.status>=500 || [401,403].includes(write.row.status))return;
     if(write.row.status>=400)return equal(was,now)?{field,onOmit:"refused"}:undefined;
     if(write.row.status<200 || write.row.status>=300)return;
-    if(equal(was,now))return was===false || was===0 || was==="" || emptied(was)?undefined:{field,onOmit:"kept"};
+    if(equal(was,now))return fitsReset(was)?undefined:{field,onOmit:"kept"};
     if(emptied(now))return {field,onOmit:"cleared"};
     if(["string","number","boolean"].includes(typeof now))return {field,onOmit:"reset",to:now};
 }

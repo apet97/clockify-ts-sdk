@@ -38,19 +38,19 @@ Recovery: Fetch current state, reuse the existing object when appropriate, or re
 
 Clockify rate-limited the caller.
 
-Recovery: Wait out Retry-After or X-RateLimit-Reset if sent, else back off, then repeat a read. A write that Clockify's own rate limit refused (Too many requests!) was not applied and can be sent again. Read any other write back first.
+Recovery: Wait out Retry-After or X-RateLimit-Reset if sent, else back off, then repeat a read. A write that Clockify's own rate limit refused (Too many requests!) was not applied and can be sent again, but before you repeat a timer start, a timer stop or an invoice line delete, read the record first. After any other 429, read the write back first.
 
 ## `clockify_upstream_error`
 
-Clockify returned a server-side or temporary upstream failure.
+Clockify returned a server-side or temporary upstream failure. A write can have applied.
 
-Recovery: Retry idempotent reads/writes with backoff; preserve request IDs for support/debugging.
+Recovery: Repeat a read with backoff. Read a write back first. Keep the request ID for support.
 
 ## `connection_error`
 
-The process could not reach Clockify before receiving an HTTP response.
+No usable HTTP answer came. A write can have applied.
 
-Recovery: Check network, proxy, DNS, TLS, base URL, and retry with backoff.
+Recovery: Check network, proxy, DNS, TLS and base URL, then repeat a read with backoff. Read a write back first.
 
 ## `aborted`
 
@@ -62,7 +62,7 @@ Recovery: Do not retry automatically; surface cancellation to the caller.
 
 Clockify returned 429 with a Retry-After or X-RateLimit-Reset header naming when the caller may resume.
 
-Recovery: Wait the Retry-After seconds or until the X-RateLimit-Reset epoch, then repeat a read once. A write that Clockify's own rate limit refused (Too many requests!) was not applied and can be sent again. Read any other write back first.
+Recovery: Wait the Retry-After seconds or until the X-RateLimit-Reset epoch, then repeat a read once. A write that Clockify's own rate limit refused (Too many requests!) was not applied and can be sent again, but before you repeat a timer start, a timer stop or an invoice line delete, read the record first. After any other 429, read the write back first.
 
 ## `addon_token_restricted`
 
@@ -96,7 +96,7 @@ Recovery: Write to a date outside the locked period, or ask a workspace owner or
 
 ## `entry_approved`
 
-The time entry falls inside an approved timesheet period: Clockify answers HTTP 403 "Can't edit approved time entry." (code 4005) to its edit or delete, for every role, the workspace owner included. A GET of the entry still shows isLocked false, so only the refusal tells.
+The time entry falls inside an approved timesheet period: Clockify answers HTTP 403 "Can't edit approved time entry." (code 4005). Measured are a member's edit and delete of an own entry and the workspace owner's edit of it; expect the same for every other edit or delete, such as the owner's delete, which was not measured. A GET of the entry still shows isLocked false, so only the refusal tells.
 
 Recovery: Withdraw the approval of that period first, then edit or delete the entry. Whoever approves the timesheet can withdraw it: the workspace owner, an admin, or the manager role that holds "Approve timesheets"; ask one of them if that is not you. A new entry can still be added to the period. Retrying the same write does not help.
 
@@ -116,7 +116,7 @@ Recovery: List the entity type and look for an archived holder — the list retu
 
 Unknown local/runtime failure that does not fit a more specific code yet.
 
-Recovery: Preserve the message and request ID if available, then classify the failure into a stable code before broadening behavior.
+Recovery: Read the message. If it does not help, report it with the request ID.
 
 ## `setup_required`
 

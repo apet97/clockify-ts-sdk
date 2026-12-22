@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-// A checkout path with a space is percent-encoded in import.meta.url, so a `file://${argv[1]}` entry check never
+// import.meta.url has a space percent-encoded and every link resolved, so a comparison with the plain argv[1] never
 // matched and the script exited 0 having checked nothing.
 for (const [script, inputs, passed] of [
     ["check-container-hardening.mjs",
@@ -19,16 +19,19 @@ for (const [script, inputs, passed] of [
             "spec/corrected/clockify.corrected.openapi.yaml"],
         "pagination-coverage passed"],
 ]) {
-    test(`${script} checks from a checkout path with a space`, (t) => {
+    test(`${script} checks from a checkout path with a space, and behind a link`, (t) => {
         const parent = mkdtempSync(path.join(tmpdir(), "spaced checkout-"));
         t.after(() => rmSync(parent, { recursive: true, force: true }));
         const copy = path.join(parent, "clockify ts sdk");
-        for (const file of [`scripts/${script}`, ...inputs]) {
+        for (const file of [`scripts/${script}`, "scripts/lib/direct-invocation.mjs", ...inputs]) {
             mkdirSync(path.dirname(path.join(copy, file)), { recursive: true });
             cpSync(path.join(root, file), path.join(copy, file));
         }
         symlinkSync(path.join(root, "node_modules"), path.join(copy, "node_modules"), "junction");
-        const output = execFileSync(process.execPath, [path.join(copy, "scripts", script)], { encoding: "utf8" });
-        assert.match(output, new RegExp(passed));
+        symlinkSync(copy, path.join(parent, "link"), "junction");
+        for (const checkout of [copy, path.join(parent, "link")]) {
+            const output = execFileSync(process.execPath, [path.join(checkout, "scripts", script)], { encoding: "utf8" });
+            assert.match(output, new RegExp(passed));
+        }
     });
 }

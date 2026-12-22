@@ -5,7 +5,7 @@ Small helpers for common Clockify mistakes. Each snippet is a slice of a source 
 ## Ensure Or Reuse
 
 When you run a script again, `ensureTag`, `ensureProject` and `ensureClient`
-reuse an exact name and create no duplicate.
+reuse an active record with that name, in any letter case, and create no duplicate.
 
 ```ts sdk-include=sdk-helper-cookbook.ts
 const TAG_ID = "000000000000000000000101";

@@ -4,7 +4,6 @@ import { parseArgs } from "node:util";
 
 import { isParseArgsError, resolvesToModule } from "./direct-invocation.js";
 import {
-    DEFAULT_CLOCKIFY_TIMEOUT_SECONDS,
     DEFAULT_CONCURRENCY_PER_CALLER,
     DEFAULT_MAX_CONCURRENT_MCP_REQUESTS,
     DEFAULT_VERIFICATION_TTL_SECONDS,
@@ -246,7 +245,7 @@ export async function main(
                 hostAllowlist: config.hostAllowlist,
                 originAllowlist: config.originAllowlist,
                 maxConcurrentMcpRequests: config.maxConcurrentMcpRequests,
-                timeoutInSeconds: config.clockifyTimeoutSeconds,
+                ...(config.clockifyTimeoutSeconds === undefined ? {} : { timeoutInSeconds: config.clockifyTimeoutSeconds }),
                 ...config.apiKeyOptions,
                 defaultToolCategories: config.defaultToolCategories,
                 readOnly: config.readOnly,
@@ -394,7 +393,7 @@ export async function main(
             pool: databasePool,
             keyring,
             issuer: config.issuer,
-            clockifyTimeoutSeconds: config.clockifyTimeoutSeconds,
+            ...(config.clockifyTimeoutSeconds === undefined ? {} : { clockifyTimeoutSeconds: config.clockifyTimeoutSeconds }),
         });
         const handler = createClockifyMcpHttpHandler({
             mode: "oauth",
@@ -641,7 +640,7 @@ function commonConfig(env: NodeJS.ProcessEnv) {
         clockifyTimeoutSeconds: parseBoundedInteger(
             env.CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS,
             "CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS",
-            DEFAULT_CLOCKIFY_TIMEOUT_SECONDS,
+            undefined,
             1,
             MAX_CLOCKIFY_TIMEOUT_SECONDS,
         ),
@@ -699,13 +698,13 @@ function parseMigrationMode(value: string | undefined): "apply" | "verify" {
     return mode;
 }
 
-function parseBoundedInteger(
+function parseBoundedInteger<Fallback extends number | undefined>(
     value: string | undefined,
     name: string,
-    fallback: number,
+    fallback: Fallback,
     minimum: number,
     maximum: number,
-): number {
+): number | Fallback {
     if (!value?.trim()) return fallback;
     const parsed = Number(value);
     if (!Number.isSafeInteger(parsed) || parsed < minimum || parsed > maximum) {

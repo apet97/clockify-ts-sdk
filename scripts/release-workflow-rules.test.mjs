@@ -99,6 +99,18 @@ test("every gate of make contract-gates, and every later check of the Contracts 
     }
 });
 
+test("a CI job builds and starts the MCP container image on every push, with the commands of the operations guide", () => {
+    const guide = readFileSync(new URL("../docs/mcp-remote-operations.md", import.meta.url), "utf8");
+    const commands = /^```sh\n(export CLOCKIFY_MCP_HOST_ALLOWLIST=[^`]+docker compose [^`]+\/healthz\n[^`]+)```$/m.exec(guide)?.[1];
+    assert.ok(commands, "docs/mcp-remote-operations.md starts the service and asks /healthz");
+    const jobs = Object.values(load("ci.yml").jobs).filter((job) => job.if === undefined && job.needs === undefined);
+    const job = jobs.find(({ steps }) => steps.some((step) => step.run?.includes(commands)));
+    assert.ok(job, "ci.yml: a step runs these commands as the guide gives them");
+    // The step runs on one leg of the matrix. A condition that names no leg would skip it without a word.
+    const [, name, node] = /^matrix\.target\.package == '(\S+)' && matrix\.node == '(\S+)'$/.exec(job.steps.find((step) => step.run?.includes(commands)).if);
+    assert.ok(job.strategy.matrix.target.some((target) => target.package === name) && job.strategy.matrix.node.includes(node), `ci.yml: ${name} runs on Node ${node}`);
+});
+
 test("one CI job runs make formal-verify in parts that cover every model, on every push and pull request, with the TLC that formal/verify.mjs pins", () => {
     const workflow = load("ci.yml");
     assert.ok("push" in workflow.on && "pull_request" in workflow.on, "ci.yml runs on push and pull_request");

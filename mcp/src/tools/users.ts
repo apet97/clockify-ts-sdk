@@ -251,7 +251,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         {
-            preview: (args) => ratePreview(args, { workspaceId: ctx.workspaceId, userId: args.userId }),
+            preview: (args) => ratePreview(ctx, args, { workspaceId: ctx.workspaceId, userId: args.userId }),
             execute: async (preview) => {
                 const updated =
                     preview.rateKind === "COST"

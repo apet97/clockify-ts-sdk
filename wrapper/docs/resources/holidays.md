@@ -19,12 +19,12 @@ A request type with body fields also accepts them nested: the path and query fie
 
 - `workspaceId` (`string`, required)
 - `automaticTimeEntryCreation` (`ClockifyApi.AutomaticTimeEntryCreationRequest | null`, optional)
-- `color` (`string`, optional) — Color value in standard RGB hexadecimal format.
+- `color` (`string | null`, optional) — Color value in standard RGB hexadecimal format.
 - `datePeriod` (`ClockifyApi.DatePeriodRequest`, required)
-- `everyoneIncludingNew` (`boolean`, optional) — Indicates whether the holiday is shown to new users.
+- `everyoneIncludingNew` (`boolean | null`, optional) — Indicates whether the holiday is shown to new users.
 - `name` (`string`, required) — Provide the name of the holiday.
-- `occursAnnually` (`boolean`, optional) — Indicates whether the holiday occurs annually.
-- `userGroups` (`ClockifyApi.UserGroupIdsSchema`, optional)
+- `occursAnnually` (`boolean | null`, optional) — Indicates whether the holiday occurs annually.
+- `userGroups` (`ClockifyApi.UserGroupIdsSchema | null`, optional)
 - `users` (`ClockifyApi.UserIdsSchema`, optional)
 
 ## `update`

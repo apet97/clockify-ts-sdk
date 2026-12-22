@@ -118,8 +118,6 @@ it.each([true, false])("delete rejected=%s: demo cleanup GETs full task/client s
         body: {
             name: "DEMO-safe-task",
             status: "DONE",
-            assigneeIds: [],
-            userGroupIds: [],
             billable: false,
             budgetEstimate: 0,
             estimate: "",

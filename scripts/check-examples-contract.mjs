@@ -16,6 +16,8 @@ const FORBIDDEN = [
     /sk-[A-Za-z0-9_-]{20,}/,
     /xox[baprs]-[A-Za-z0-9-]{20,}/,
     /CLOCKIFY_API_KEY=[A-Za-z0-9_-]{16,}/,
+    // Clockify ignores this header, so an example with it does not show how to run twice without a second record.
+    /Idempotency-Key/i,
 ];
 function checkText(file, text) {
     for (const pattern of FORBIDDEN) if (pattern.test(text)) fail(`${file} matches ${pattern}`);
