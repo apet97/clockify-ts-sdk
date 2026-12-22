@@ -15,6 +15,12 @@ import { amountOf, clientDocument, money, projectDocument, taskDocument } from "
 import { assertNever, isoDuration, personSettings, projectDuration, zonedInterval, zonedWallClock } from "./entry-shapes.mjs";
 
 const permissions = new Map(scopeMap.operations.map(({ operation, addonScope, service }) => [operation, { ...addonScope, service }]));
+/**
+ * The reads that were recorded with a user token and without the scope (addon-installation-token.json, `scopes`). That recording is held out. The
+ * answers stay because an add-on that calls without a declared scope is a normal case, and its author needs to see the refusal offline.
+ */
+const scopedReads = ["projects.list", "clients.list", "tags.list", "users.list", "timeEntries.listInProgress", "customFields.listForWorkspace", "holidays.list",
+    "invoices.list", "expenses.list"];
 const regions = new Map([["eu", "euc1"], ["us", "use2"], ["uk", "euw2"], ["au", "apse2"]]);
 const globalApi = "https://api.clockify.me";
 const globalReports = "https://reports.api.clockify.me";
@@ -829,8 +835,12 @@ export function emulateAddon(options) {
         }
         const message = scopeRefusal(action, scopes, ids.addonId);
         if (message && kind === "viewer" && permissions.get(action).status !== "unreachable") {
-            return { reason: "The manifest lacks the scope " + permissions.get(action).scope + ". The twin has no rule for the answer to a user token then.",
-                parameter: "header.X-Addon-Token" };
+            // The owner and a member get the answer of the installation token, but the member meets the refusal of the role first on invoices.
+            if (!["owner", "member"].includes(bearer.role) || !scopedReads.includes(action)) {
+                return { reason: "The manifest lacks the scope " + permissions.get(action).scope + ". The twin has no rule for the answer of this operation to the user token of the role " +
+                    bearer.role + " then.", parameter: "header.X-Addon-Token" };
+            }
+            if (bearer.role === "member" && action === "invoices.list") return denied;
         } else if (message && kind === "viewer") {
             if (action !== "webhooks.list" || !(elevated(bearer.role) || plain(bearer.role))) {
                 return { reason: "Clockify closes this operation to add-ons. The twin has no rule for its answer to the user token of the role " +

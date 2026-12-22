@@ -324,17 +324,13 @@ test("a user token gets no guessed answer for a missing scope or for an operatio
     assert.equal((await none.call(none.local.authToken, root(none.local) + "/invoices")).status, 401);
 });
 
-test("a read without its scope gets the recorded answer for the installation token, and a user token gets no guessed one", async () => {
+test("a read without its scope gets the recorded answer for the installation token and for the user tokens of the owner and a member", async () => {
     const reads = life.scopes.filter(({ method, path }) => method === "GET" && path !== "/workspaces/{workspaceId}");
     const { local, page, call } = twin({ manifest: { key: "example.tokens", scopes: ["WORKSPACE_READ"], components: [{ path: "/page" }] } });
     const tokens = { installation: local.authToken, owner: await page({ role: "owner" }), member: await page({ role: "member" }) };
     assert.equal(reads.length, 27);
     for (const { token, path, status, code, message } of reads) {
         const reply = await call(tokens[token], path.replace("{workspaceId}", local.workspaceId));
-        if (token !== "installation") {
-            assert.deepEqual([reply.status, reply.data.parameter], [501, "header.X-Addon-Token"], token + " " + path);
-            continue;
-        }
         assert.deepEqual(reply, { status, data: { code, message: message.replace("<id>", local.addonId) } }, token + " " + path);
     }
     const other = await call(await page({ role: "admin" }), root(local) + "/tags");
