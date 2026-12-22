@@ -422,6 +422,10 @@ try {
 }
 ```
 
+`retryable` is about the code and not about your call. It is also true for a write that Clockify stored and whose answer was
+lost, so repeat only a read on it. For a write, use [`classifyWriteOutcome`](#classifying-write-outcomes), or
+`toOperationErrorReceipt(err, { write: true })`, where `retryable` is false if the write could have applied.
+
 `getStableErrorCode(err)` returns only the stable code. `getErrorCode(err)` returns the Clockify body code (`body.code`,
 then `body.error.code`, as a string, or `undefined`). `serverCode` holds the same. Body code `501` is the catch-all
 validation code. A duplicate name answers it too, so read the message.
