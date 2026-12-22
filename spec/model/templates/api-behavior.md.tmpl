@@ -12,8 +12,8 @@ Clockify can change its behaviour without notice.
 - [Add-on token access](#add-on-token-access) lists the required scopes and the operations that refused an
   installation token. `mapAddonTokenRestriction` tells an inaccessible operation from an invalid token. A separate
   report of an add-on that creates a webhook is unconfirmed.
-- Reports and the audit log have their own hosts. The SDK routes each operation. Only the global routing
-  profile was tested live, so acknowledge unconfirmed routing for a regional client. The
+- Reports and the audit log have their own hosts. The SDK routes each operation. The `global` and `developer`
+  routing profiles were tested live. The regional profiles and a workspace subdomain were not. The
   [permission lookup](./capabilities.md) uses the same role evidence for every region.
 - No endpoint answers with a redirect, and the SDK follows none.
 - The SDK refuses a base URL with `?` or `#`, because each appended path would end up behind that character.
