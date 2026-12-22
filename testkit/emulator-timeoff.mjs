@@ -69,7 +69,9 @@ function writePolicy(create, { params, body }, ctx) {
     const userIds = assigned(body.users, state.users, "users", { drop: true }), userGroupIds = assigned(body.userGroups, state.groups, "userGroups");
     if (!userIds || !userGroupIds) return;
     const unknown = create ? (body.users?.ids ?? []).filter(id => !find(state.users, id)) : [];
-    if (unknown.length > 1 || (unknown.length && flag(body.everyoneIncludingNew))) return outside("A new policy is recorded with one unknown user at the most, and then not for everyone.", "body.users.ids");
+    if (unknown.length > 1 || (unknown.length && (body.users.status !== "ALL" || flag(body.everyoneIncludingNew)))) {
+        return outside("A new policy with an unknown user is recorded only for one such user, with the status ALL and not for everyone.", "body.users.ids");
+    }
     const everyone = flag(body.everyoneIncludingNew), nobody = !everyone && !body.users?.ids.length && !userGroupIds.length;
     return unless([
         body.archived === true && refusal(400, 400, "Updating policy status is not allowed"),
