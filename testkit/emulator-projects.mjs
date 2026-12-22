@@ -124,9 +124,9 @@ export function projectRows(rows, query, ctx) {
 
 /**
  * A new project from a template (probe-project-records.json, rows 23 to 30): it has the template's budget, tasks, all of them
- * ACTIVE, and field values, and only the client and color of the request.
+ * ACTIVE, and field values, and only the client and color of the request. `present` makes the reply to the caller.
  */
-export function copiedProject(template, body, ctx) {
+export function copiedProject(template, body, ctx, present) {
     const { state, workspace, workspaceId, userId, nextId, view } = ctx;
     const isPublic = body.isPublic ?? (workspace.workspaceSettings.isProjectPublicByDefault === template.public ? template.public : undefined);
     if (isPublic === undefined) return outside("No recording copies a template without isPublic when the workspace makes projects " +
@@ -136,10 +136,11 @@ export function copiedProject(template, body, ctx) {
     const blank = { hourlyRate: null, costRate: null };
     const memberships = template.memberships.map(({ userId: member, membershipStatus }) => ({ userId: member, membershipStatus, ...blank }));
     if (!memberships.some(row => row.userId === userId)) memberships.push({ userId, membershipStatus: "ACTIVE", ...blank });
-    return () => {
-        const project = { name: body.name, workspaceId, archived: false, public: isPublic, memberships,
-            hourlyRate: { amount: 0, currency }, costRate: null, template: false, billable: template.billable, clientId: body.clientId ?? "",
-            ...(template.budgetEstimate && { budgetEstimate: template.budgetEstimate }), id: nextId(), duration: "PT0S" };
+    const project = { name: body.name, workspaceId, archived: false, public: isPublic, memberships,
+        hourlyRate: { amount: 0, currency }, costRate: null, template: false, billable: template.billable, clientId: body.clientId ?? "",
+        ...(template.budgetEstimate && { budgetEstimate: template.budgetEstimate }), duration: "PT0S" };
+    return present(project) && (() => {
+        project.id = nextId();
         project.color = projectColor({ ...body, id: project.id });
         view.write("projects", project.id, project);
         for (const { id, ...task } of state.tasks.filter(row => row.projectId === template.id)) {
@@ -150,8 +151,8 @@ export function copiedProject(template, body, ctx) {
             const own = field.projectDefaultValues?.find(item => item.projectId === template.id);
             if (own) field.projectDefaultValues = [...field.projectDefaultValues, { ...own, projectId: project.id }];
         }
-        return project;
-    };
+        return present(project);
+    });
 }
 
 export const durationForm = "a duration such as PT1H30M";

@@ -26,6 +26,7 @@ async function send(local, method, path, body, caller = local) {
     return { status: response.status, data: text ? JSON.parse(text) : null };
 }
 const pick = (row, keys) => Object.fromEntries(keys.map(key => [key, row[key]]));
+const usd = amount => ({ amount, currency: "USD" });
 
 test("every reply with a project has the fields that Clockify sends, also for a project that leaves them out", async () => {
     // The recorded replies: a read, a hydrated read and a hydrated list for each role, then the other requests as the owner.
@@ -57,7 +58,6 @@ test("every reply with a project has the fields that Clockify sends, also for a 
 });
 
 test("a project update stores its rates, sets an omitted billable and isPublic to false and keeps every other field it omits", async () => {
-    const usd = amount => ({ amount, currency: "USD" });
     // Each step is one update of one project, in the order of the walk, with the reply it recorded.
     const steps = [
         ["389", { hourlyRate: { amount: 375 }, isPublic: false }, { name: "one", hourlyRate: usd(375), costRate: usd(2139), billable: false, public: false }],
@@ -91,7 +91,6 @@ test("a project update that names an archived client is refused, and its hourly 
 });
 
 test("a new project takes the rates and client it names and the workspace defaults for the rest", async () => {
-    const usd = amount => ({ amount, currency: "USD" });
     const cases = [
         // spec/evidence/recordings/reads-nulls.json, project.create.set.
         ["set", { name: "ee", clientId: id(80), color: "#03A9F4", note: "text", billable: true, isPublic: false, hourlyRate: { amount: 5000 }, costRate: { amount: 2000 } },
@@ -464,7 +463,7 @@ test("an administrator changes the members and the template mark of any project"
     const { userId } = local, other = MOCK_ROLE_FIXTURES.otherUserId, path = "/projects/" + id(24);
     const row = (user, hourlyRate = null, costRate = null) => ({ userId: user, membershipStatus: "ACTIVE", hourlyRate, costRate,
         targetId: id(24), membershipType: "PROJECT" });
-    const usd = amount => ({ amount, currency: "USD" }), group = { contains: "CONTAINS", status: "ACTIVE", ids: [id(8)] };
+    const group = { contains: "CONTAINS", status: "ACTIVE", ids: [id(8)] };
     const cases = [
         // reads-writes-admin.json rows 14 and 13, probe-project-lists.json row 13.
         ["PATCH", "/memberships", { memberships: [{ userId, hourlyRate: { amount: 100 } }] }, "memberships", [row(userId, usd(100))]],
@@ -668,7 +667,7 @@ test("an expense limit changes nothing while a project has no more expenses than
 
 test("an administrator clears rates and renames to a taken name in another letter case", async () => {
     // probe-project-lists.json rows 64 to 71.
-    const usd = amount => ({ amount, currency: "USD" }), local = twin({ seed: { clients: [{ id: id(2), name: "client", archived: false }],
+    const local = twin({ seed: { clients: [{ id: id(2), name: "client", archived: false }],
         projects: [project(4, "list-b", { clientId: id(2), hourlyRate: usd(5), costRate: usd(6) }), project(6, "list-A"), project(7, "list-c")],
         tasks: [task(9, 4, "step-b"), task(10, 4, "step-A")] } });
     const cases = [[4, "", { name: "list-b", hourlyRate: null }, { hourlyRate: null, costRate: usd(6) }], [4, "", { name: "list-b", costRate: null }, { costRate: null }],
@@ -679,6 +678,51 @@ test("an administrator clears rates and renames to a taken name in another lette
         assert.deepEqual([status, pick(data, Object.keys(expected))], [200, expected], JSON.stringify(body));
     }
     assert.deepEqual(await send(local, "PUT", "/projects/" + id(6), { name: "list-b" }), { status: 400, data: { code: 501, message: "list-b project for client  already exists." } });
+});
+
+test("below admin the setting onlyAdminsSeeBillableRates decides about every amount of a project", async () => {
+    // The list of the owner first, then the same list for a team manager, a project manager and a member.
+    const read = file => JSON.parse(readFileSync(new URL("../../spec/evidence/cassettes/elevation/capabilities-sweep-" + file + ".json", import.meta.url), "utf8")).rows;
+    const amounts = ({ hourlyRate, costRate, memberships }) => ({ hourlyRate, costRate,
+        memberships: memberships.map(({ userId, hourlyRate, costRate }) => ({ userId, hourlyRate, costRate })) });
+    // Only the projects of the test: the twin's own fixtures have a private and an archived one.
+    const as = (role, onlyAdminsSeeBillableRates, projects) => {
+        const local = twin({ role, settings: { ...settings, onlyAdminsSeeBillableRates }, seed: { projects } });
+        local.state.projects.splice(0, Infinity, ...local.state.projects.filter(row => projects.some(item => item.id === row.id)));
+        return local;
+    };
+    for (const [file, hides, [owner, ...others]] of [["member-rates-on-20261214044552030", false, [28, 42, 56, 70]], ["baseline-20261213213822215", true, [23, 37, 51, 65]]]) {
+        const rows = read(file), projects = rows[owner].response;
+        assert.ok(projects.some(row => row.hourlyRate.amount) && projects.some(row => row.memberships.some(item => item.hourlyRate?.amount)));
+        for (const index of [owner, ...others]) {
+            const { status, data } = await send(as(rows[index].role, hides, projects), "GET", "/projects");
+            assert.equal(status, 200, JSON.stringify(data));
+            for (const row of rows[index].response) assert.deepEqual(amounts(data.find(item => item.id === row.id)), amounts(row), file + "#rows/" + index);
+        }
+    }
+    // No recording shows a budget, a cost rate or a private or archived project to these roles while the setting is off.
+    const budgetEstimate = { estimate: 100000, type: "MANUAL", active: true, resetOption: null, includeExpenses: true }, path = "/projects/" + id(4);
+    const unseen = [{ budgetEstimate }, { costRate: usd(900) }, { memberships: [{ userId: id(2), costRate: usd(900) }] },
+        { public: false, memberships: [{ userId: id(2) }] }, { public: false, hourlyRate: undefined, memberships: [{ userId: id(2) }] }, { archived: true }];
+    for (const extra of unseen) for (const query of [path, path + "?hydrated=true", "/projects"]) {
+        const projects = [project(4, "p", extra)], refused = await send(as("member", false, projects), "GET", query);
+        assert.deepEqual([refused.status, refused.data.parameter], [501, "settings.onlyAdminsSeeBillableRates"], JSON.stringify(extra));
+        assert.equal((await send(as("owner", false, projects), "GET", query)).status, 200);
+    }
+});
+
+test("the owner reads a zero rate of a project that a member made, and a write without a recorded reply changes nothing", async () => {
+    // capabilities-sweep-baseline-20261213213822215.json rows 634 and 635. Off, the reply to a private project is not recorded.
+    for (const [onlyAdminsSeeBillableRates, isPublic, expected] of [[true, true, 201], [false, false, 501]]) {
+        const local = createClockifyEmulator({ rateLimit: false }), before = local.state.projects.length;
+        const member = local.asRole("member", { settings: { ...local.settings, onlyAdminsSeeBillableRates } });
+        const { status, data } = await send(local, "POST", "/projects", { name: "made", isPublic }, member);
+        assert.equal(status, expected, JSON.stringify(data));
+        assert.equal(local.state.projects.length - before, status === 201 ? 1 : 0);
+        if (status !== 201) continue;
+        assert.equal(data.hourlyRate, null);
+        assert.deepEqual((await send(local, "GET", "/projects/" + data.id)).data.hourlyRate, usd(0));
+    }
 });
 
 test("an estimate write stores the active estimate and keeps the other one inactive", async () => {

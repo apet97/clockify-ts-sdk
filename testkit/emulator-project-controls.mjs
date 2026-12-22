@@ -12,7 +12,7 @@ const text = value => typeof value === "string" && Boolean(value.trim()) && valu
 const only = (record, keys) => record !== null && typeof record === "object" && !Array.isArray(record) &&
     Object.keys(record).every(key => keys.includes(key));
 const zeroRate = rate => only(rate, ["amount", "currency"]) && rate.amount === 0 && rate.currency === "USD";
-const table = "seed.projects";
+const table = "seed.projects", setting = "settings.onlyAdminsSeeBillableRates";
 const emptyList = field => outside("The request is recorded only with an empty " + field + " list.", "body." + field);
 function one(rows, id) {
     if (!Array.isArray(rows) || !text(id)) return;
@@ -20,51 +20,45 @@ function one(rows, id) {
     if (matches.length === 1) return matches[0];
 }
 
-/** Whether the caller may not read amounts of money, such as the budget of a project or of a task. */
-export const amountsHidden = ctx => !administers(ctx.role) && ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates !== false;
 /** The time estimate of a project that never got one. */
 export const noTimeEstimate = { estimate: "PT0S", type: "AUTO", resetOption: null, active: false, includeNonBillable: true };
+const noRates = { hourlyRate: null, costRate: null };
 
 /**
- * A project with every field of the recorded replies (live-task-rates.json, rows 13 to 32). What the stored project leaves out
- * reads as Clockify's value for a project without it. Only an administrator reads the amount of a budget
- * (reads-role-member-nulls.json, row 2).
+ * A project with every field of the recorded replies (live-task-rates.json, rows 13 to 32), as an administrator reads it. What the
+ * stored project leaves out reads as Clockify's value for a project without it.
  */
-export function projectFields(row, ctx) {
-    const { state, workspace } = ctx, hidden = amountsHidden(ctx), rates = { hourlyRate: null, costRate: null };
+export function projectFields(row, { state, workspace }) {
     const timeEstimate = { ...noTimeEstimate, ...row.estimate, ...row.timeEstimate }, { estimate, type } = timeEstimate;
     const currency = workspace?.currencies?.find(item => item.isDefault)?.code;
-    return { ...rates, ...(!hidden && currency && { hourlyRate: { amount: 0, currency } }), clientId: "", ...row, color: projectColor(row),
+    return { ...noRates, ...(currency && { hourlyRate: { amount: 0, currency } }), clientId: "", ...row, color: projectColor(row),
         estimate: { estimate, type }, clientName: find(state.clients, row.clientId)?.name ?? row.clientName ?? "", note: row.note ?? "", timeEstimate,
-        budgetEstimate: row.budgetEstimate ? { resetOption: null, includeExpenses: false, ...row.budgetEstimate, ...(hidden && { estimate: null }) } : null,
+        budgetEstimate: row.budgetEstimate ? { resetOption: null, includeExpenses: false, ...row.budgetEstimate } : null,
         estimateReset: row.estimateReset ?? null, memberships: (row.memberships ?? []).map(member =>
-            ({ ...rates, membershipStatus: "ACTIVE", ...member, targetId: row.id, membershipType: "PROJECT" })) };
+            ({ ...noRates, membershipStatus: "ACTIVE", ...member, targetId: row.id, membershipType: "PROJECT" })) };
 }
 
-/** A project as a reply shows it to the caller, or undefined where no recording shows its rates to this role. */
+/**
+ * A project as a reply shows it to the caller, or undefined where no recording shows its amounts to this role. The setting
+ * onlyAdminsSeeBillableRates decides for every role below admin. On, the rates and the amount of the budget are null
+ * (capabilities-sweep-baseline-20261213213822215.json rows 23, 37, 51 and 65, live-task-rates.json rows 20, 25 and 30,
+ * reads-role-member-nulls.json row 2). Off, each role reads the hourly rates of the administrator
+ * (capabilities-sweep-member-rates-on-20261214044552030.json rows 28, 42, 56 and 70).
+ */
 export function projectReply(row, ctx) {
-    const seen = projectRateView(row, ctx);
-    return seen && projectFields(seen, ctx);
-}
-
-function projectRateView(row, ctx) {
-    if (!row || administers(ctx.role)) return row;
-    // Under model decisions a non-admin who may not see billable rates sees no rates at all, as on the
-    // workspace's member list: the project's and every member's rates read null.
-    if (ctx.environment?.decisions === "model" && ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates === true) {
-        const blank = { hourlyRate: null, costRate: null };
-        return { ...row, ...("hourlyRate" in row && { hourlyRate: null }), ...("costRate" in row && { costRate: null }),
-            ...(Array.isArray(row.memberships) && { memberships: row.memberships.map(member => ({ ...member, ...blank })) }) };
+    const full = projectFields(row, ctx), { memberships, budgetEstimate } = full;
+    if (administers(ctx.role)) return full;
+    const hides = ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates, memberCosts = memberships.some(member => member.costRate);
+    if (hides === false) {
+        return row.public === true && row.archived === false && !full.costRate && !memberCosts && !budgetEstimate?.estimate ? full :
+            outside("With onlyAdminsSeeBillableRates off, a role below admin is recorded only with public, active projects without a cost rate and a budget.", setting);
     }
-    if (row.costRate != null || (row.memberships != null && (!Array.isArray(row.memberships) ||
-        row.memberships.some(member => member?.costRate != null || member?.hourlyRate != null)))) return;
-    if (row.hourlyRate == null) return row;
-    const hidden = ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates;
-    if (typeof hidden !== "boolean" || !zeroRate(row.hourlyRate)) return;
-    // Hidden rates are hidden on every project the caller sees. A shown zero rate is recorded on public, active ones only.
-    if (hidden) return { ...row, hourlyRate: null };
-    if (row.public !== true || row.archived !== false) return;
-    return row;
+    if (hides === undefined && (budgetEstimate || memberCosts || [row, ...memberships].some(item => item.hourlyRate || item.costRate))) {
+        return outside("The twin shows a project with rates or a budget to a role below admin only when onlyAdminsSeeBillableRates is true or false.", setting);
+    }
+    if (memberCosts && ctx.environment?.decisions !== "model") return outside("No recording shows this role a project with the cost rate of a member.", table);
+    return { ...full, ...noRates, budgetEstimate: budgetEstimate && { ...budgetEstimate, estimate: null },
+        memberships: memberships.map(member => ({ ...member, ...noRates })) };
 }
 
 function freshProject(seed, { workspaceId, projectId }) {
@@ -195,7 +189,7 @@ function prepare(action, params, request, ctx) {
         updated.memberships = action === set ? [owner, link] : [link];
     }
     let response = projectReply(updated, ctx);
-    if (!response) return outside("No recording shows the rates of this project in a reply to a caller who is not an administrator.", "role");
+    if (!response) return undefined;
     if (ctx.role === "member") {
         const hidden = ctx.workspace?.workspaceSettings?.onlyAdminsSeeProjectStatus;
         if (typeof hidden !== "boolean") {

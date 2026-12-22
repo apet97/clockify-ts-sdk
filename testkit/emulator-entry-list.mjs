@@ -47,8 +47,9 @@ export function hydratedEntry(reply, ctx) {
     }
     let shownProject = null;
     if (project) {
-        const full = { ...(open ? projectReply : projectFields)(project, ctx), duration: "PT0S" };
-        if (!full.id) return outside("The twin cannot show the rates of a seeded project to this role.", "seed.projects");
+        const seen = (open ? projectReply : projectFields)(project, ctx);
+        if (!seen) return undefined;
+        const full = { ...seen, duration: "PT0S" };
         shownProject = open ? full : only(full, ["id", "name", "clientId", "workspaceId", "color", "clientName"]);
     }
     const { roles, ...profile } = user;

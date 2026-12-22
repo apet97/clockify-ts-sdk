@@ -15,7 +15,7 @@ import { report } from "./emulator-reports.mjs";
 import { hydratedEntry } from "./emulator-entry-list.mjs";
 import { sharedReport } from "./emulator-shared-reports.mjs";
 import { entriesInListWindow } from "./report-rows.mjs";
-import { projectControl, projectFields, projectReply } from "./emulator-project-controls.mjs";
+import { projectControl, projectReply } from "./emulator-project-controls.mjs";
 import { copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, projectEstimate, projectRows, taskPlan, taskRows, taskTotal, visibleProjects } from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
 import { assignment } from "./emulator-assignments.mjs";
@@ -51,7 +51,6 @@ const nameHeld = () => outside("The twin writes a name only when no other seeded
 const noCurrency = () => outside("The workspace has no default currency.");
 const unbuilt = () => outside("The twin holds no response or state change for this operation.");
 const stateOnly = () => outside("The twin answers this operation from state only when decisions is \"model\".");
-const ratesUnseen = () => outside("The twin cannot show the rates of a seeded project to this role.", "seed.projects");
 const statusUnset = () => outside("A member's project and task replies need onlyAdminsSeeProjectStatus as true or false.",
     "settings.onlyAdminsSeeProjectStatus");
 const badInstants = () => outside("The twin lists time entries only when each seeded entry holds its start and end as UTC instants.", "seed.entries");
@@ -150,8 +149,7 @@ function projectFromTemplate(body, ctx, present) {
             "and a memberships list, and no user groups, active time estimate or task rates.", "body.templateProjectId");
     }
     if (state.projects.some(row => row.name === body.name && (row.clientId || "") === (body.clientId || ""))) return nameHeld();
-    const copy = copiedProject(template, body, ctx);
-    return copy && (() => present(copy()));
+    return copiedProject(template, body, ctx, present);
 }
 
 function namedRecord({ table, verb, params, body, query, page, source, modeled }, ctx) {
@@ -171,7 +169,7 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         let rows = tasks ? taskRows(params.projectId, ctx, query) : view.read(table);
         if (projects) {
             rows = visibleProjects(rows, ctx).map(withDuration);
-            if (rows.some(row => !present(row))) return ratesUnseen();
+            if (!rows.every(present)) return;
         }
         if (missingStatus && rows.length) return statusUnset();
         if (hidden && tasks && rows.length) {
@@ -193,7 +191,7 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     if (verb === "get") {
         const row = find(view.read(table), id);
         const shown = row && present(withDuration(row));
-        if (row && !shown) return ratesUnseen();
+        if (row && !shown) return;
         const hydrated = projects && row && query?.hydrated === "true";
         const full = hydrated ? hydratedProject(shown, ctx, query["custom-field-entity-type"] ?? "TIMEENTRY") : shown;
         if (hydrated && hydrationUnseen([full], ctx)) return;
@@ -203,7 +201,7 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         return full ?? ctx.notVisible;
     }
     const current = !tasks || params.taskId ? find(state[table], id) : undefined;
-    if (projects && current && !present(current)) return ratesUnseen();
+    if (projects && current && !present(current)) return;
     if (verb === "delete" && current) {
         // Recorded deletes of an archived project succeed and take its tasks and assignments with it.
         const cascade = projects && current.archived === true;
@@ -316,15 +314,14 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
             record.public = visibility;
             const currency = ctx.workspace.currencies?.find(row => row.isDefault)?.code;
             const amount = value => ({ amount: Math.trunc(value?.amount ?? 0), currency });
-            // A new project carries unset member rates. An admin's project shows a zero rate in the default
-            // currency; recordings of other creators show a null rate, which is stored as seen.
+            // A new project carries unset member rates and a zero rate in the default currency, also where its creator reads
+            // null (capabilities-sweep-baseline-20261213213822215.json rows 634 and 635).
             if (!current) {
                 // The members of the body come before the creator, and its tasks are ACTIVE (probe-project-writes.json rows 22 to 24).
                 record.memberships = [...new Set([...body.memberships?.map(row => row.userId) ?? [], userId])]
                     .map(member => ({ userId: member, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null }));
                 if (body.estimate) Object.assign(record, projectEstimate(body.estimate));
-                if (!administers(role) && !modeled) record.hourlyRate = null;
-                else if (currency) record.hourlyRate = amount(body.hourlyRate);
+                if (currency) record.hourlyRate = amount(body.hourlyRate);
                 record.costRate = body.costRate && currency ? amount(body.costRate) : null;
             } else {
                 if (!currency && (body.hourlyRate || body.costRate)) return noCurrency();
@@ -345,6 +342,7 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
             if (typeof body.color === "string") record.color = body.color;
             if (body.note !== undefined) record.note = body.note ?? "";
             record.clientId ??= "";
+            if (!present(record)) return;
         }
     }
     return () => {
@@ -368,16 +366,18 @@ function rateWrite(action, params, body, ctx) {
     const key = /Cost/.test(action) ? "costRate" : "hourlyRate";
     const total = row => ({ ...row, duration: projectDuration(row.id, view.totals("projects")) });
     const memberships = Array.isArray(project.memberships) ? project.memberships : [];
-    const store = changes => () => {
-        const updated = { ...project, ...changes };
-        view.write("projects", project.id, updated);
-        // A member who leaves the project loses its tasks (probe-project-writes.json row 20, after updateMemberships).
-        const left = changes.memberships ? memberships.map(row => row.userId).filter(id => !changes.memberships.some(row => row.userId === id)) : [];
-        const stay = ids => ids?.filter(id => !left.includes(id));
-        for (const task of left.length ? state.tasks.filter(row => row.projectId === project.id) : []) {
-            view.write("tasks", task.id, { ...task, assigneeIds: stay(task.assigneeIds) ?? [], userGroupIds: stay(task.userGroupIds) ?? [] });
-        }
-        return projectReply(total(updated), ctx) ?? projectFields(total(updated), ctx);
+    const store = changes => {
+        const updated = { ...project, ...changes }, reply = projectReply(total(updated), ctx);
+        return reply && (() => {
+            view.write("projects", project.id, updated);
+            // A member who leaves the project loses its tasks (probe-project-writes.json row 20, after updateMemberships).
+            const left = changes.memberships ? memberships.map(row => row.userId).filter(id => !changes.memberships.some(row => row.userId === id)) : [];
+            const stay = ids => ids?.filter(id => !left.includes(id));
+            for (const task of left.length ? state.tasks.filter(row => row.projectId === project.id) : []) {
+                view.write("tasks", task.id, { ...task, assigneeIds: stay(task.assigneeIds) ?? [], userGroupIds: stay(task.userGroupIds) ?? [] });
+            }
+            return reply;
+        });
     };
     if (action === "projects.updateEstimate") {
         const estimates = estimatesAfter(project, body);
@@ -417,11 +417,7 @@ function rateWrite(action, params, body, ctx) {
         };
     }
     if (!memberships.some(row => row.userId === params.userId)) return outside("The seeded project has no member with this user ID.", "path.userId");
-    return () => {
-        const updated = { ...project, memberships: memberships.map(row => row.userId === params.userId ? { ...row, [key]: rate } : row) };
-        view.write("projects", project.id, updated);
-        return total(updated);
-    };
+    return store({ memberships: memberships.map(row => row.userId === params.userId ? { ...row, [key]: rate } : row) });
 }
 
 const rateSet = rate => rate != null && rate.amount !== 0;

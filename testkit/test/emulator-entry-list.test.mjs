@@ -142,7 +142,9 @@ test("a hydrated entry that no recording covers is refused, and the refusal says
         role.entities = [{ id: local.userId }];
     }, false, { decisions: "model" }), [501, "seed.users"]);
     assert.deepEqual(await refusal("owner", local => { local.state.tags.splice(0); }), [501, "seed.tags"]);
-    assert.deepEqual(await refusal("member", local => { local.state.projects.find(row => row.id === "p").costRate = { amount: 100, currency: "USD" }; }, true), [501, "seed.projects"]);
+    assert.deepEqual(await refusal("member", (local, { userId }) => {
+        local.state.projects.find(row => row.id === "p").memberships = [{ userId, costRate: { amount: 100, currency: "USD" } }];
+    }, true), [501, "seed.projects"]);
 });
 
 test("a week whose instant has no reading names get-week-before", () => {
