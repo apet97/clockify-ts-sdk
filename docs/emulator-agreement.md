@@ -40,7 +40,7 @@ The table includes every unscored HTTP row. It identifies one gap per request. M
 | The emulator's answer is inferred, not recorded | 4 | [Row 3](../spec/evidence/cassettes/elevation/capabilities-access-20261213044148188.json) |
 | No earlier workspace read | 1 | [Row 1](../spec/evidence/cassettes/elevation/domain-payment-ids-20261213080907690.json) |
 
-Disagreements affected 848 HTTP predictions, 732 support outcomes, 1 numeric code, 934 in-memory fetches and 1,055 response projections. A row can differ in more than one comparison.
+Disagreements affected 848 HTTP predictions, 732 support outcomes, 1 numeric code, 934 in-memory fetches and 1,047 response projections. A row can differ in more than one comparison.
 
 Of the 848 HTTP differences, 463 had a proven retry: the same caller sent the identical request again in the same recording, received a 2xx reply, and no other write reached the object in between. These rows still count as differences above.
 
@@ -119,7 +119,6 @@ Each line groups requests that differed in the same way. The example links to th
 | `timeOff.changeTimeOffRequestStatus` | 1 | 200 | — | 403 | transport | [Row 164](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-project-creation-core8-hooks-20261216050751250.json) |
 | `timeEntries.duplicate` | 8 | 400 | — | 201 | transport | [Row 85](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-forcedescription-20261213234252937.json) |
 | `invoices.filter` | 2 | 200 | — | — | `Last-Page` | [Row 27](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261213235709808.json) |
-| `invoices.get` | 8 | 200 | — | — | `items` | [Row 39](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261213235709808.json) |
 | `invoices.filter` | 2 | 200 | — | — | `invoices`, `Last-Page` | [Row 100](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261213235709808.json) |
 | `scheduling.listOnProject` | 8 | 403 | — | 200 | transport | [Row 1729](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-scheduling-20261214052131329.json) |
 | `scheduling.createRecurring` | 1 | 403 | — | 201 | transport | [Row 2015](../spec/evidence/cassettes/elevation/capabilities-sweep-targets-scheduling-20261214053235720.json) |
@@ -162,12 +161,12 @@ Each line groups requests that differed in the same way. The example links to th
 | In-memory fetch | HTTP coverage | Exact HTTP | Response fields |
 |---|---:|---:|---:|
 | Historical role matrix | 0/1,211 (0.00%) | — | — |
-| Training pool | 111,193/115,325 (96.42%) | 110,648/111,193 (99.51%) | 41,772/41,977 (99.51%) |
+| Training pool | 111,193/115,325 (96.42%) | 110,648/111,193 (99.51%) | 41,780/41,977 (99.53%) |
 | Interrupted training runs | 27,554/28,064 (98.18%) | 27,427/27,554 (99.54%) | 10,730/10,780 (99.54%) |
 | Held-out recordings | 57,917/61,984 (93.44%) | 57,686/57,917 (99.60%) | 20,500/21,282 (96.33%) |
 | Timing experiments | 780/783 (99.62%) | 778/780 (99.74%) | 296/296 (100.00%) |
 | Other recordings | 1,916/2,068 (92.65%) | 1,887/1,916 (98.49%) | 583/601 (97.00%) |
-| **All rows** | 199,360/209,435 (95.19%) | 198,426/199,360 (99.53%) | 73,881/74,936 (98.59%) |
+| **All rows** | 199,360/209,435 (95.19%) | 198,426/199,360 (99.53%) | 73,889/74,936 (98.60%) |
 
 The response comparisons above include these report checks. Weekly reports come from the one-minute controls. Summary and detailed reports also include reports computed from local entries.
 
@@ -253,7 +252,7 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `invoices.duplicate` | 260 | 260/260 (100.00%) | 260/260 (100.00%) | 260/260 (100.00%) | 185/260 (71.15%) | 185/185 (100.00%) | — |
 | `invoices.export` | 259 | 259/259 (100.00%) | 259/259 (100.00%) | 259/259 (100.00%) | 185/259 (71.43%) | 185/185 (100.00%) | — |
 | `invoices.filter` | 611 | 601/611 (98.36%) | 601/601 (100.00%) | 601/601 (100.00%) | 591/611 (96.73%) | 591/591 (100.00%) | 300/304 (98.68%) |
-| `invoices.get` | 2,362 | 2,332/2,362 (98.73%) | 1,701/2,332 (72.94%) | 1,697/2,328 (72.90%) | 2,317/2,362 (98.09%) | 1,686/2,317 (72.77%) | 1,491/1,499 (99.47%) |
+| `invoices.get` | 2,362 | 2,332/2,362 (98.73%) | 1,701/2,332 (72.94%) | 1,697/2,328 (72.90%) | 2,317/2,362 (98.09%) | 1,686/2,317 (72.77%) | 1,499/1,499 (100.00%) |
 | `invoices.list` | 316 | 296/316 (93.67%) | 296/296 (100.00%) | 296/296 (100.00%) | 292/316 (92.41%) | 292/292 (100.00%) | — |
 | `invoices.update` | 260 | 260/260 (100.00%) | 260/260 (100.00%) | 260/260 (100.00%) | 255/260 (98.08%) | 255/255 (100.00%) | 74/74 (100.00%) |
 | `invoices.updateStatus` | 251 | 250/251 (99.60%) | 250/250 (100.00%) | 249/249 (100.00%) | 238/251 (94.82%) | 238/238 (100.00%) | — |
@@ -434,7 +433,7 @@ Each line of the disagreement table needs a reason why the recording cannot deci
 - In the [public task controls](../spec/evidence/cassettes/elevation/capabilities-entities-public-active-20261213050304140.json), rows 11, 13 and 15 create, list and read the same untimed task. The list shows `null` while the other two responses show `PT0S`. Replay preserves the known total across that list read. These controls do not establish how quickly a task total changes after logging time.
 - For [expense categories](./testkit.md#expense-categories), check the name, workspace and archive flag, plus existing IDs after a change. When a recording retains the list, compare the count, IDs and category fields. A count without the list cannot establish which categories were present.
 - For [expenses](./testkit.md#expenses), the recorder omits notes and file contents. The transport skips multipart creates and updates. The permission and HTTP comparisons still use the retained facts when possible. A successful create can establish a category and quantity for later requests. For a receipt, the recorder keeps only the name of the file, and the replay needs no more. Individual GETs compare retained IDs, date, billing flag, lock state and links. A missing field contributes no agreement.
-- For draft invoices, the recorder drops a list of items that is not empty. The replay counts the lines from the creation of the invoice and each item write after it. The lines of any other invoice stay unknown.
+- For draft invoices, many recorded replies leave out the list of items. The replay keeps the lines from the creation of the invoice and each item write after it. The lines of any other invoice stay unknown.
 - For [member profiles](./testkit.md#custom-field-workflows), only an earlier successful field write for the same user and definition can initialize a value. Compare retained field IDs, user IDs and values. Masked names are excluded.
 - Project membership and template edits use the [verified fresh-project shape](./testkit.md#empty-groups-and-private-reports). A masked client ID never establishes a missing client. Only a preceding client-free create in the same recording can supply that fact. A [membership PATCH](../spec/evidence/cassettes/elevation/capabilities-sweep-round-up-core-20261214084419020.json) returned 500 where the emulator expected 200. That counts as an HTTP and transport miss. A 500 cannot identify the role decision.
 - For [calendar controls](./testkit.md#empty-groups-and-private-reports), compare the retained group, enabled flags, dates, archive status, assignments and balance count where present. The policy request recorder omitted the color sent by the live probe. Those creates and updates can still have permission results but cannot be sent through the transport from the recording alone.

@@ -298,7 +298,7 @@
     },
     "fields": {
       "compared": 74936,
-      "matched": 73881
+      "matched": 73889
     }
   },
   "decisions": {
@@ -361,7 +361,7 @@
       },
       "fields": {
         "compared": 41977,
-        "matched": 41772
+        "matched": 41780
       }
     },
     "interrupted": {
@@ -2420,7 +2420,7 @@
       },
       "fields": {
         "compared": 1499,
-        "matched": 1491
+        "matched": 1499
       }
     },
     "webhooks.get": {
@@ -4726,7 +4726,7 @@
       },
       "fields": {
         "compared": 46989,
-        "matched": 46172
+        "matched": 46180
       }
     },
     "entity": {
@@ -4776,7 +4776,7 @@
       },
       "fields": {
         "compared": 54018,
-        "matched": 53157
+        "matched": 53165
       }
     },
     "member": {
@@ -7860,16 +7860,8 @@
       "spec/evidence/cassettes/elevation/capabilities-sweep-targeted-timesheet-core8-hooks-20261216064556818.json#rows/129",
       "spec/evidence/cassettes/elevation/capabilities-sweep-targeted-week-start-core8-hooks-20261216055931763.json#rows/129",
       "spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261213235709808.json#rows/27",
-      "spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261213235709808.json#rows/39",
-      "spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261213235709808.json#rows/57",
-      "spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261213235709808.json#rows/75",
-      "spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261213235709808.json#rows/93",
       "spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261213235709808.json#rows/100",
       "spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261214022016698.json#rows/32",
-      "spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261214022016698.json#rows/44",
-      "spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261214022016698.json#rows/62",
-      "spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261214022016698.json#rows/80",
-      "spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261214022016698.json#rows/98",
       "spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261214022016698.json#rows/105",
       "spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json#rows/2053",
       "spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json#rows/2057",
@@ -13359,18 +13351,6 @@
       "example": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261213235709808.json#rows/27"
     },
     {
-      "action": "invoices.get",
-      "metrics": [
-        "fields"
-      ],
-      "observed": 200,
-      "fields": [
-        "items"
-      ],
-      "count": 8,
-      "example": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261213235709808.json#rows/39"
-    },
-    {
       "action": "invoices.filter",
       "metrics": [
         "fields"
@@ -14293,8 +14273,8 @@
     ["spec/evidence/cassettes/elevation/capabilities-sweep-targets-forcetags-20261214055000131.json","training",476,476,476,476,472,472,53,53,475,475,185,185],
     ["spec/evidence/cassettes/elevation/capabilities-sweep-targets-forcetasks-20261213234654219.json","training",86,86,86,86,82,82,4,4,85,85,19,19],
     ["spec/evidence/cassettes/elevation/capabilities-sweep-targets-forcetasks-20261214055640914.json","training",464,464,464,464,456,456,65,65,463,463,171,171],
-    ["spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261213235709808.json","training",243,243,241,221,241,221,40,40,237,217,108,102],
-    ["spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261214022016698.json","training",2141,2141,2139,2119,2135,2115,426,426,2101,2081,855,849],
+    ["spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261213235709808.json","training",243,243,241,221,241,221,40,40,237,217,108,106],
+    ["spec/evidence/cassettes/elevation/capabilities-sweep-targets-invoicing-20261214022016698.json","training",2141,2141,2139,2119,2135,2115,426,426,2101,2081,855,853],
     ["spec/evidence/cassettes/elevation/capabilities-sweep-targets-scheduling-20261214052131329.json","interrupted",1998,1998,1998,1988,1993,1984,408,408,1957,1943,828,828],
     ["spec/evidence/cassettes/elevation/capabilities-sweep-targets-scheduling-20261214053235720.json","training",2101,2101,2101,2092,2097,2088,438,438,2060,2042,834,834],
     ["spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json","training",2101,2101,2101,2092,2099,2090,428,428,2060,2036,838,826],

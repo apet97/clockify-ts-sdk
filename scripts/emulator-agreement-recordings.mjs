@@ -183,8 +183,8 @@ function savedExpense(state, verb, params, body, item) {
 }
 
 /**
- * The item lines of an invoice, from its creation on. The recorder keeps `items` only when the list is empty, but a new
- * invoice has no line, and each later line comes from a recorded request. Any other change makes the lines unknown.
+ * The item lines of an invoice, from its creation on. Many recorded replies leave `items` out, but a new invoice has no
+ * line, and each later line comes from a recorded request. Any other change makes the lines unknown.
  */
 function rememberLines({ invoiceLines }, action, { path, request, response }) {
     const { invoiceId = response?.id, order } = routeParams(path, request.path);
@@ -193,9 +193,9 @@ function rememberLines({ invoiceLines }, action, { path, request, response }) {
     if (action === "invoices.create") invoiceLines.set(invoiceId, []);
     else if (Array.isArray(response?.items) && response.id === invoiceId) invoiceLines.set(invoiceId, response.items);
     else if (action === "invoiceItems.create" && lines && Number.isFinite(quantity) && Number.isFinite(unitPrice)) {
-        invoiceLines.set(invoiceId, [...lines, { quantity, unitPrice }]);
+        invoiceLines.set(invoiceId, [...lines, { order: lines.length + 1, quantity, unitPrice }]);
     } else if (action === "invoiceItems.delete" && lines?.[order - 1]) {
-        invoiceLines.set(invoiceId, lines.toSpliced(order - 1, 1));
+        invoiceLines.set(invoiceId, lines.toSpliced(order - 1, 1).map((line, index) => ({ ...line, order: index + 1 })));
     } else if (action.startsWith("invoiceItems.")) invoiceLines.delete(invoiceId);
 }
 

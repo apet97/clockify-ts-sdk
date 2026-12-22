@@ -1747,8 +1747,9 @@ test("item writes, time-off requests and receipts are known to the rows after th
     const write = (action, body, order) => call(action, { response: draft, request: {
         path: "/workspaces/" + workspaceId + "/invoices/" + project + "/items" + (order ? "/" + order : ""), query: {}, body } });
     const add = write("invoiceItems.create", line), drop = write("invoiceItems.delete", undefined, "1");
-    assert.deepEqual((await seeds("projects.list", invoice, add)).invoices, [{ ...draft, items: [line] }]);
-    assert.deepEqual((await seeds("projects.list", invoice, add, drop)).invoices, [{ ...draft, items: [] }]);
+    // The shape of a recorded line: capabilities-sweep-targets-invoicing-20261213235709808.json#rows/39.
+    assert.deepEqual((await seeds("projects.list", invoice, add)).invoices, [{ ...draft, items: [{ order: 1, ...line }] }]);
+    assert.deepEqual((await seeds("projects.list", invoice, add, add, drop)).invoices, [{ ...draft, items: [{ order: 1, ...line }] }]);
     // The lines of an invoice from before the recording, or after a write that the recording does not show, are unknown.
     for (const rows of [[add], [invoice, write("invoiceItems.create", {})], [invoice, drop]]) {
         assert.deepEqual((await seeds("projects.list", ...rows)).invoices, [draft]);

@@ -77,7 +77,6 @@
   {"action":"timeOff.changeTimeOffRequestStatus","metrics":["transport"],"observed":200,"transport":403},
   {"action":"timeEntries.duplicate","metrics":["transport"],"observed":400,"transport":201},
   {"action":"invoices.filter","metrics":["fields"],"observed":200,"fields":["Last-Page"]},
-  {"action":"invoices.get","metrics":["fields"],"observed":200,"fields":["items"]},
   {"action":"invoices.filter","metrics":["fields"],"observed":200,"fields":["invoices","Last-Page"]},
   {"action":"scheduling.listOnProject","metrics":["transport"],"observed":403,"transport":200},
   {"action":"scheduling.createRecurring","metrics":["transport"],"observed":403,"transport":201},
