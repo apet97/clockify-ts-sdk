@@ -5,7 +5,7 @@
 // open the team page (capabilities-sweep-member-team-off-*.json).
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
 import { administers, holdsRole } from "./emulator-controls.mjs";
-import { find, outside, plain, unseen } from "./emulator-values.mjs";
+import { find, nameTaken, outside, plain, unseen } from "./emulator-values.mjs";
 
 const flag = "java.lang.Boolean";
 // `successes` names the row of each operation's first recorded success in `recording`. The request log cites it. `filters` names the
@@ -56,10 +56,13 @@ function mayCreate({ creation }, { role, settings, scope }) {
     return role === "member" || settings.entityCreationPermissions?.[policy] === "ADMINS" ? false : undefined;
 }
 
-/** A caller who is no administrator sees a public project, and a private one that names it or one of its groups as an active member. */
+/**
+ * A caller who is no administrator sees a public project, and a private one that names it or one of its groups as an active member. A
+ * seeded membership without a status is active.
+ */
 export function seesProject(project, { groups = [] }, userId) {
     const own = new Set([userId, ...groups.filter(group => group.userIds?.includes(userId)).map(group => group.id)]);
-    return project.public === true || Boolean(project.memberships?.some(row => own.has(row.userId) && row.membershipStatus === "ACTIVE"));
+    return project.public === true || Boolean(project.memberships?.some(row => own.has(row.userId) && (row.membershipStatus ?? "ACTIVE") === "ACTIVE"));
 }
 
 /** Whether the caller holds a role on a private project without being a member of it. No recording shows what it sees of the project. */
@@ -115,19 +118,30 @@ const conversion = (key, type, value) => refused(`Method parameter '${key}': Fai
     `to required type '${type}'; ${type === "java.lang.Integer" ? `For input string: "${value}"` : `Invalid boolean value [${value}]`}`, 3000);
 const choices = { "sort-column": ["ID", "NAME"], "sort-order": ["ASCENDING", "DESCENDING"] };
 
+/** The refusal of a page or a page size that is no number of Java. */
+export function numberRefusal(query) {
+    const key = ["page", "page-size"].find(name => first(query[name]) !== undefined &&
+        (!/^[+-]?\d+$/.test(first(query[name])) || Math.abs(Number(first(query[name]))) > maxInteger));
+    return key && conversion(key, "java.lang.Integer", first(query[key]));
+}
+
+/** The refusal of a page size that no list has. */
+export function sizeRefusal(query) {
+    const size = Number(first(query["page-size"]) ?? 1);
+    if (size < 1) return refused("Page size must be a positive value");
+    if (size > maxPageSize) return refused("Page size cannot be larger than 5,000.");
+}
+
 /** The list parameters are checked in this order: first the form of each one, then the page size, then the sort. */
 function listRefusal({ table, flags }, query, seed) {
-    for (const key of ["page", "page-size"]) {
-        const value = first(query[key]);
-        if (value !== undefined && (!/^[+-]?\d+$/.test(value) || Math.abs(Number(value)) > maxInteger)) return conversion(key, "java.lang.Integer", value);
-    }
+    const unread = numberRefusal(query);
+    if (unread) return unread;
     for (const [key, type] of Object.entries(flags)) {
         const value = first(query[key]);
         if (value !== undefined && truth(value) === undefined) return conversion(key, type, value);
     }
-    const size = Number(first(query["page-size"]) ?? 1);
-    if (size < 1) return refused("Page size must be a positive value");
-    if (size > maxPageSize) return refused("Page size cannot be larger than 5,000.");
+    const badSize = sizeRefusal(query);
+    if (badSize) return badSize;
     for (const [key, values] of Object.entries(choices)) {
         const value = first(query[key]);
         if (value === undefined || values.includes(value.toUpperCase())) continue;
@@ -184,6 +198,9 @@ export function entityAnswer({ action, params }, { query, body }, ctx, recorded)
     if (writes) {
         const limit = inputLimitRefusal(action, body);
         if (limit) return refused(limit.message, limit.code, limit.status);
+        if (action === "tags.update" && /[<>]/.test(body.name)) {
+            return unseen('Clockify refuses "<" and ">" in the name of a new tag. No recording gives a tag such a name later.', "body.name");
+        }
         if (!body.name?.trim()) return refused(`${label} name is required`);
         if (table === "groups" && body.name.trim().length > 100) return refused("User group name cannot be longer than 100");
     }
@@ -203,7 +220,7 @@ export function entityAnswer({ action, params }, { query, body }, ctx, recorded)
     }
     const name = body.name.trim();
     // A group is refused its own name too.
-    if (seed[table].some(row => (row !== record || table === "groups") && row.name === name)) return refused(`${label} with name '${name}' already exists`);
+    if (nameTaken(seed[table], name, table === "groups" ? undefined : record)) return refused(`${label} with name '${name}' already exists`);
     return success;
 }
 

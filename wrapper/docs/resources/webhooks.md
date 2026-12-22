@@ -61,7 +61,7 @@ A request type with body fields also accepts them nested: the path and query fie
 
 - `workspaceId` (`string`, required)
 - `webhookId` (`string`, required)
-- `page` (`number`, optional)
+- `page` (`number`, optional) — 1-based page index. Default 1.
 - `size` (`number`, optional)
 - `from` (`string`, optional) — Represents date and time in yyyy-MM-ddThh:mm:ssZ format. If provided, results will include logs which occurred after this value.
 - `sortByNewest` (`boolean | null`, optional) — If set to true, logs will be sorted with most recent first.
@@ -74,7 +74,7 @@ A request type with body fields also accepts them nested: the path and query fie
 
 - `workspaceId` (`string`, required)
 - `webhookId` (`string`, required)
-- `page` (`number`, optional)
+- `page` (`number`, optional) — 1-based page index. Default 1.
 - `size` (`number`, optional)
 - `statuses` (`"SUCCEEDED" | "RETRYING" | "FAILED"`, optional) — Represents a filter for webhook event status.
 

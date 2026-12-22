@@ -1,17 +1,5 @@
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
 
-// Measured with the owner's API key (spec/evidence/recordings/input-limits.json, input-limits-more.json): Clockify
-// trims a new name and refuses one that an existing record of the same kind already holds, archived or not, compared
-// case-sensitively. A project name is taken only by a project of the same client (or of none), and the refusal names
-// that client (the admin key's rows, input-limits-admin.json, measured one under a client).
-const duplicates = {
-    "projects.create": { table: "projects", same: (row, body) => (row.clientId || "") === (body.clientId || ""),
-        message: (name, body, state) => `${name} project for client ${state.clients?.find(row => row.id === body.clientId)?.name ?? ""} already exists.`,
-        applies: (body, state) => !body.clientId || state.clients?.some(row => row.id === body.clientId) },
-    "tasks.create": { table: "tasks", same: (row, _body, params) => row.projectId === params.projectId,
-        message: name => `Task with name '${name}' already exists` },
-};
-
 // Clockify stored these names trimmed (input-limits.json: projects, tasks, expense categories).
 const trimmed = new Set(["projects.create", "projects.update",
     "tasks.create", "tasks.update", "expenseCategories.create", "expenseCategories.update"]);
@@ -35,14 +23,4 @@ export function limitForEveryRole(action, body) {
     if (action === "timeEntries.updateForUser") return inputLimitRefusal("timeEntries.update", { end: body?.end });
     return !action.startsWith("timeEntries.") ? inputLimitRefusal(action, body) :
         inputLimitRefusal(action, without(body, "end")) ?? inputLimitRefusal(action, without(body, "start"));
-}
-
-// Clockify's measured refusal of a name that another record holds, or undefined.
-export function takenNameRefusal(action, body, state, params = {}) {
-    const duplicate = duplicates[action];
-    if (!duplicate || !body || typeof body !== "object" || typeof body.name !== "string") return undefined;
-    if (duplicate.applies && !duplicate.applies(body, state)) return undefined;
-    const name = body.name.trim();
-    const taken = (state[duplicate.table] ?? []).some(row => row?.name?.trim() === name && (!duplicate.same || duplicate.same(row, body, params)));
-    return taken ? { status: 400, body: { code: 501, message: duplicate.message(name, body, state) } } : undefined;
 }

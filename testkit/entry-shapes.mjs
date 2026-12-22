@@ -12,6 +12,14 @@ export function activeMembership(targetId, userId, membershipType) {
     return { userId, hourlyRate: null, costRate: null, targetId, membershipType, membershipStatus: "ACTIVE" };
 }
 
+const newColors = ["#039BE5", "#E91E63", "#009688", "#FF5722", "#8D6E63", "#5C6BC0", "#AB47BC", "#1976D2", "#689F38"];
+
+/** One of the colors for an ID, always the same one. */
+export const pickColor = (id, colors) => colors[[...String(id)].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 0) % colors.length];
+
+/** The color of a project. Clockify gave each of 101 projects that were recorded without a color one of these nine, by no rule that shows. */
+export const projectColor = ({ id, color }) => color ?? pickColor(id, newColors);
+
 /** The settings of a person who changed none of them (live-roles.json, row 1), with the time zone of the workspace. */
 export const personSettings = timeZone => ({
     weekStart: "MONDAY", timeZone, timeFormat: "HOUR24", dateFormat: "DD/MM/YYYY", sendNewsletter: false, weeklyUpdates: false,

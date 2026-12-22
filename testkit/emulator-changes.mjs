@@ -3,7 +3,8 @@
 // Each rule and each document without another source is from live-entity-changes.json, which made, changed and deleted one
 // record of each type and read the three lists after every write.
 import { holidayDocument } from "./emulator-holidays.mjs";
-import { seconds } from "./emulator-projects.mjs";
+import { projectFields } from "./emulator-project-controls.mjs";
+import { seconds, wholeTask } from "./emulator-projects.mjs";
 import { find, outside } from "./emulator-values.mjs";
 import { projectDuration, zonedInterval } from "./entry-shapes.mjs";
 
@@ -21,19 +22,19 @@ export const amountOf = rate => typeof rate === "number" ? rate : rate?.amount ?
 /** A rate in a document has no currency. */
 export const money = rate => amountOf(rate) === null ? null : { amount: amountOf(rate) };
 
-export function projectDocument(row, { state, workspaceId }) {
-    const timeEstimate = { estimate: "PT0S", type: "AUTO", resetOption: null, active: false, includeNonBillable: true, ...row.timeEstimate };
+/** A project with all its amounts, whoever asks. */
+export function projectDocument(stored, local) {
+    const { state, workspaceId } = local, row = projectFields(stored, local);
+    const { clientId, color, estimate, clientName, timeEstimate, budgetEstimate, estimateReset, note } = row;
     // The time of a project whose estimate leaves out the entries that are not billable (live-change-order.json rows 64 and 66).
     const counted = timeEstimate.includeNonBillable === false ? state.entries.filter(entry => entry.billable) : state.entries;
     return {
-        id: row.id, workspaceId, name: row.name, clientId: row.clientId ?? "", costRate: money(row.costRate), hourlyRate: money(row.hourlyRate),
+        id: row.id, workspaceId, name: row.name, clientId, costRate: money(row.costRate), hourlyRate: money(row.hourlyRate),
         billable: row.billable ?? false, duration: projectDuration(row.id, counted),
-        memberships: (row.memberships ?? []).map(member => ({ userId: member.userId, hourlyRate: money(member.hourlyRate),
-            costRate: money(member.costRate), targetId: row.id, membershipType: "PROJECT", membershipStatus: member.membershipStatus ?? "ACTIVE",
+        memberships: row.memberships.map(({ userId, hourlyRate, costRate, targetId, membershipType, membershipStatus }) => ({ userId,
+            hourlyRate: money(hourlyRate), costRate: money(costRate), targetId, membershipType, membershipStatus,
             sourceType: "PRODUCTION", membershipTypeOrDefault: "PROJECT" })),
-        color: row.color ?? "#03A9F4", estimate: { estimate: timeEstimate.estimate, type: timeEstimate.type },
-        archived: row.archived ?? false, clientName: find(state.clients, row.clientId)?.name ?? "", timeEstimate,
-        estimateReset: row.estimateReset ?? null, budgetEstimate: row.budgetEstimate ?? null, note: row.note ?? "", public: row.public ?? false,
+        color, estimate, archived: row.archived ?? false, clientName, timeEstimate, estimateReset, budgetEstimate, note, public: row.public ?? false,
         template: row.template ?? false,
     };
 }
@@ -44,10 +45,10 @@ export function clientDocument(row, { workspace, workspaceId }) {
         note: row.note ?? null, currencyId, ccEmails: row.ccEmails ?? null };
 }
 
-export function taskDocument(row, { workspaceId }) {
-    return { id: row.id, name: row.name, projectId: row.projectId, assigneeIds: row.assigneeIds ?? [], userGroupIds: row.userGroupIds ?? [],
-        status: row.status ?? "ACTIVE", workspaceId, budgetEstimate: row.budgetEstimate ?? 0, billable: row.billable ?? true,
-        hourlyRate: money(row.hourlyRate), costRate: money(row.costRate) };
+export function taskDocument(stored, ctx) {
+    const { id, name, projectId, assigneeIds, userGroupIds, status, budgetEstimate, billable, hourlyRate, costRate } = wholeTask(stored, ctx);
+    return { id, name, projectId, assigneeIds, userGroupIds, status, workspaceId: ctx.workspaceId, budgetEstimate, billable,
+        hourlyRate: money(hourlyRate), costRate: money(costRate) };
 }
 
 /** The document of a record in these lists. Undefined, with a reason, for a form that no recording shows. */

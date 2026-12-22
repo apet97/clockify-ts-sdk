@@ -50,8 +50,9 @@ test("assigned tasks cannot borrow an unassigned request or nested project contr
     assert.equal(decision("/time-entries", linked).http, 201);
     const counts = () => [e.state.tasks.length, e.state.projects.length, e.state.entries.length];
     const before = counts();
-    // An unknown group is refused as recorded: probe-project-writes.json row 5.
-    for (const [assignment, status] of [[{ assigneeId: e.userId }, 501], [{ assigneeIds: [e.userId] }, 501], [{ userGroupIds: ["group"] }, 400]]) {
+    // An unknown group is refused as recorded: probe-project-writes.json row 5. No recording has a group ID that is no ID.
+    for (const [assignment, status] of [[{ assigneeId: e.userId }, 501], [{ assigneeIds: [e.userId] }, 501],
+        [{ userGroupIds: ["f".repeat(24)] }, 400], [{ userGroupIds: ["group"] }, 501]]) {
         const body = { ...create, ...assignment };
         assert.equal(decision(tasks, body).http, null);
         assert.equal((await submit(e, tasks, body)).status, status);
@@ -236,7 +237,8 @@ test("project visibility follows the recorded request variant and the caller's w
                 assert.equal(record.billable, row.response.billable);
                 assert.equal(record.archived, row.response.archived);
                 if (row.response.memberships?.length === 1) {
-                    assert.deepEqual(record.memberships, [{ userId: e.userId, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null }]);
+                    assert.deepEqual(record.memberships, [{ userId: e.userId, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null,
+                        targetId: record.id, membershipType: "PROJECT" }]);
                 }
                 assert.equal(e.state.projects.find((p) => p.id === record.id).public, record.public);
             }
@@ -318,7 +320,16 @@ test("an owner's API-key read of a missing or malformed ID answers the measured 
     const member = createClockifyEmulator({ role: "member" });
     assert.equal((await json(get(member, "/time-entries/64b7f0c0000000000000dead"), 400)).message, "Time entry doesn't belong to Workspace");
     assert.deepEqual(await json(get(member, "/projects/64b7f0c0000000000000dead"), 403), { code: 501, message: "Access Denied" });
-    assert.equal((await json(get(member, "/projects/64b7f0c0000000000000dead/tasks"), 501)).code, "emulator_unknown");
+    assert.deepEqual(await json(get(member, "/projects/64b7f0c0000000000000dead/tasks"), 403), { code: 501, message: "Access Denied" });
+    // Below administrator the form of the ID decides: rows 35 to 37 and 62 to 64.
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-mixed-entries.json", import.meta.url), "utf8"));
+    const malformed = rows.filter(row => row.case.startsWith("no-id."));
+    assert.equal(malformed.length, 6);
+    for (const { role, request, status, response } of malformed) {
+        assert.deepEqual(await json(e.asRole(role).fetch(request.path.replace(/^\/workspaces\/\w+/, "/workspaces/" + e.workspaceId)), status), response, role + request.path);
+    }
+    // For the task list Clockify changes between this answer and a 404, from one request to the next (live-absent-projects.json rows 6 and 22).
+    assert.deepEqual(await json(get(e, "/projects/not-an-id/tasks"), 400), { code: 501, message: "Project doesn't belong to Workspace" });
 });
 
 test("an owner's replace update without its needed field answers the measured 400 and changes nothing", async () => {
@@ -667,7 +678,7 @@ test("unmodeled detail options never consume the caller's allowance for plain re
     const e = createClockifyEmulator({ rateLimit: { limit: 2, windowMs: 1000 } });
     const entry = "/time-entries/" + e.fixtures.entries.own.id;
     const project = "/projects/" + e.fixtures.projects.public.id;
-    for (const query of [entry + "?hydrated=true", entry + "?consider-duration-format=true",
+    for (const query of [entry + "?hydrated=yes", entry + "?consider-duration-format=true",
         project + "?expense-limit=many"]) assert.equal((await get(e, query)).status, 501);
     assert.equal((await get(e, entry)).status, 200);
     assert.equal((await get(e, project)).status, 200);

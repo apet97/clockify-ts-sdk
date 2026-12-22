@@ -161,6 +161,33 @@ test("the head of a recording names its callers with their time zones and rates"
     assert.deepEqual((await replay({}))[0], ["member", []]);
 });
 
+test("the callers of a live recording have their recorded names and working time, except in the recording that shows them", async () => {
+    const ws = "000000000000000000000001", owner = "000000000000000000000002", member = "000000000000000000000003";
+    const row = { case: "profile", role: "owner", method: "GET", path: "/workspaces/{workspaceId}/member-profile/{userId}", status: 200, response: {},
+        request: { path: `/workspaces/${ws}/member-profile/${member}` } };
+    const profile = async (name, environment) => {
+        let found;
+        await replaySession("spec/evidence/recordings/" + name + ".json", { environment, context: { plan: "ENTERPRISE", callers: { owner, member } }, rows: [row] }, new Map(),
+            (score, recorded, { body }) => { found = [body.name, body.workCapacity]; });
+        return found;
+    };
+    assert.deepEqual(await profile("live-example", "developer"), ["Person 01", "PT7H"]);
+    for (const [name, environment] of [["live-member-profiles", "developer"], ["live-example", "test"]]) assert.equal((await profile(name, environment))[1], null, name);
+});
+
+test("the team manager of a live recording manages none of the callers that the head names", async () => {
+    const owner = "000000000000000000000002", lead = "000000000000000000000004", ask = {};
+    const row = { case: "list", role: "team_manager", method: "POST", path: "/workspaces/{workspaceId}/time-off/requests", status: 401,
+        response: { message: "Unauthorized", code: 401 }, request: { path: "/workspaces/000000000000000000000001/time-off/requests",
+            body: { page: 1, pageSize: 200, statuses: ["ALL"], users: [owner], start: "2027-06-01T00:00:00Z", end: "2027-07-31T23:59:59Z" } } };
+    for (const environment of ["developer", "test"]) {
+        await replaySession("live-managed.json", { environment, context: { plan: "ENTERPRISE", callers: { owner, team_manager: lead } }, rows: [row] },
+            new Map(), (score, recorded, { status }) => { ask[environment] = status; });
+    }
+    // The team manager of the test workspace manages somebody, and no recording says whom.
+    assert.deepEqual(ask, { developer: 401, test: 501 });
+});
+
 test("an answer about records that the workspace had before the recording is not scored", async () => {
     const row = { case: "list", role: "owner", method: "GET", path: "/workspaces/{workspaceId}/tags", status: 200, response: [], request: { path: "/workspaces/000000000000000000000001/tags" } };
     const scores = [];
@@ -185,6 +212,14 @@ test("each record of an answer that lists several new ones is known to the rows 
         ({ binding }, { case: name }, { status, body }) => shown.push([name, status, binding, Array.isArray(body) ? body.map(({ period }) => period.start) : undefined]));
     // The deletion takes the second assignment of the twin's own series, and no copy of it that the replay adds.
     assert.deepEqual(shown.slice(1), [["series", 201, [], [start, week]], ["delete", 200, [], [week]], ["list", 200, [], [start]]]);
+});
+
+test("an expense is sent with its recorded file, and the rows after it find its receipt", async () => {
+    const file = "spec/evidence/recordings/live-expense-receipts.json", shown = new Map();
+    await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ unbound }, { case: name, role }, { status }) => shown.set(role + " " + name, [status, unbound]));
+    assert.deepEqual(shown.get("owner create"), [201, false]);
+    assert.deepEqual(shown.get("owner download.of-owner"), [200, false]);
+    assert.deepEqual(shown.get("member download.replace-file.new"), [200, false]); // an update brought this receipt
 });
 
 test("the clock of the twin follows the recorded time of each request", async () => {

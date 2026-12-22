@@ -1,4 +1,5 @@
 import { REDELIVERY } from "./emulator-behavior.generated.mjs";
+import { firstPage } from "./emulator-money.mjs";
 import { outside, unaccepted as unacceptedKey } from "./emulator-values.mjs";
 import { assertNever } from "./entry-shapes.mjs";
 
@@ -30,6 +31,10 @@ const bodiless = "This request is recorded only without a body.";
 const no = (reason, parameter, closest) => outside(reason, parameter, closest) ?? false;
 /** The shared reason for a key outside `keys`, as the false that this module answers. */
 const unaccepted = (where, value, keys) => unacceptedKey(where, value, keys) ?? false;
+/** The types of webhooks whose list is recorded whole (live-webhooks.json rows 32 and 33). */
+export const listedHookTypes = ["USER_CREATED", "SYSTEM"];
+const isAccepted = statusCode => statusCode >= 200 && statusCode < 300;
+const byAnswer = (a, b) => Date.parse(a.respondedAt) - Date.parse(b.respondedAt);
 
 export function releaseDelivery(response) {
     if (response instanceof Response && !response.body?.locked) void response.body?.cancel().catch(() => {});
@@ -74,7 +79,7 @@ export function modeledWebhookInput(verb, { query = {}, body }) {
         if (!logs) {
             if (body !== undefined) return no(bodiless, "body");
             return query.statuses === undefined || ["SUCCEEDED", "RETRYING", "FAILED"].includes(query.statuses) ||
-                no("The statuses filter is recorded only as one of SUCCEEDED, RETRYING and FAILED.", "query.statuses");
+                no("The statuses filter is recorded only as SUCCEEDED, RETRYING or FAILED.", "query.statuses");
         }
         if (body === undefined) return no("The log search is recorded only with a body.", "body");
         const fields = ["from", "to", "status", "sortByNewest"];
@@ -82,8 +87,8 @@ export function modeledWebhookInput(verb, { query = {}, body }) {
         if (body.status !== undefined && !["ALL", "SUCCEEDED", "FAILED"].includes(body.status)) {
             return no("The status is recorded only as ALL, SUCCEEDED or FAILED.", "body.status");
         }
-        if (body.sortByNewest != null && typeof body.sortByNewest !== "boolean") {
-            return no("The sortByNewest flag is recorded only as true or false.", "body.sortByNewest");
+        if (body.sortByNewest !== undefined && typeof body.sortByNewest !== "boolean") {
+            return no("The sortByNewest flag is recorded only as absent, true or false.", "body.sortByNewest");
         }
         for (const key of ["from", "to"]) {
             if (body[key] !== undefined && !exactUtcInstant(body[key])) {
@@ -92,7 +97,11 @@ export function modeledWebhookInput(verb, { query = {}, body }) {
         }
         return true;
     }
-    if (Object.keys(query).length) return unaccepted("query", query, []);
+    const filters = verb === "list" ? ["type"] : [];
+    if (!keysOnly(query, filters)) return unaccepted("query", query, filters);
+    if (query.type !== undefined && !listedHookTypes.includes(query.type)) {
+        return no("The list of webhooks is recorded whole only for the types " + listedHookTypes.join(" and ") + ", or without a type.", "query.type");
+    }
     if (verb !== "create" && verb !== "update") return body === undefined || no(bodiless, "body");
     if (body === undefined) return no("A webhook write is recorded only with a body.", "body");
     const fields = ["name", "url", "triggerSourceType", "triggerSource", "webhookEvent"];
@@ -192,7 +201,7 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
             return;
         }
         const id = nextId();
-        // Without an answer the log has the status 0 and no text (webhook-redelivery.json rows 2 and 3, live-webhooks.json rows 41 and 54).
+        // Without an answer the log has the status 0 and the text null (webhook-redelivery.json rows 2 and 3, live-webhooks.json rows 41 and 54).
         let statusCode = 0, responseBody = null;
         active++;
         try {
@@ -209,7 +218,7 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         }
         event.attempts.push({ id, at: clock.now(), statusCode, responseBody });
         if (event.status === "CANCELLED") return;
-        if (statusCode >= 200 && statusCode < 300) event.status = "SUCCEEDED";
+        if (isAccepted(statusCode)) event.status = "SUCCEEDED";
         else if (event.attempts.length <= retries.length) {
             event.status = "RETRYING";
             schedule(event, target, retries[event.attempts.length - 1]);
@@ -219,40 +228,50 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         } else event.status = "FAILED";
     }
 
-    /**
-     * The log has a row for each attempt, and the statuses have a row for each event with its last attempt (webhook-redelivery.json rows
-     * 2, 3, 5 and 6: 13 events with 41 attempts). The statuses stand by the time of that attempt.
-     */
-    function history(id, logs, body, query, page) {
-        const cutoff = clock.now() - retentionMs, from = body.from ? Date.parse(body.from) : -Infinity, to = body.to ? Date.parse(body.to) : Infinity;
-        const status = logs ? body.status : query.statuses, filtered = status && status !== "ALL", ok = ({ statusCode }) => statusCode >= 200 && statusCode < 300;
-        const kept = events.filter(event => event.webhookId === id && event.status !== "CANCELLED" && event.attempts.length);
-        // The search for failed logs lists the attempts of an event that is still in retry (live-webhooks.json row 43).
-        if (logs && filtered && kept.some(({ attempts }) => attempts.some(ok) && !attempts.every(ok))) {
-            return outside("No recording shows which attempts of an event with failed and successful attempts a search for " + status + " lists.", "body.status");
+    /** The deliveries of one webhook that have an attempt. */
+    const attempted = id => events.filter(event => event.webhookId === id && event.status !== "CANCELLED" && event.attempts.length);
+    /** What a log row and a status row say about an attempt. */
+    const answer = (event, { id, at, statusCode, responseBody }) => ({
+        id, webhookId: event.webhookId, statusCode, requestBody: event.requestBody, respondedAt: new Date(at).toISOString(),
+        // Each recorded receiver answered with the text {} or not at all. For an answer without a text the twin leaves the field out.
+        ...(responseBody !== undefined && { responseBody }),
+    });
+
+    /** One row for each attempt (webhook-redelivery.json row 3), the newest first unless sortByNewest is false. */
+    function logs(id, { from, to, status = "ALL", sortByNewest = true }) {
+        const after = Math.max(clock.now() - retentionMs, from ? Date.parse(from) : -Infinity);
+        const before = to ? Date.parse(to) : Infinity;
+        const rows = [];
+        for (const event of attempted(id)) {
+            const accepted = event.attempts.map(({ statusCode }) => isAccepted(statusCode));
+            if (status !== "ALL" && new Set(accepted).size > 1) {
+                return outside("No recording shows what a search for " + status + " logs lists of a delivery that was refused and later accepted.", "body.status");
+            }
+            if (status !== "ALL" && accepted[0] !== (status === "SUCCEEDED")) continue;
+            for (const attempt of event.attempts) {
+                if (attempt.at > after && attempt.at < before) rows.push({ ...answer(event, attempt), webhookEventStatusId: event.id });
+            }
         }
-        const rows = kept.flatMap(event => (logs ? event.attempts : event.attempts.slice(-1)).map(attempt => ({ event, attempt })))
-            .filter(({ event, attempt }) => attempt.at > cutoff && attempt.at > from && attempt.at < to &&
-                (!filtered || (logs ? ok(attempt) === (status === "SUCCEEDED") : event.status === status)))
-            .sort((a, b) => a.attempt.at - b.attempt.at);
-        // The newest attempt is the first one, unless the request asks for the other order (live-webhooks.json rows 41, 42 and 45).
-        if (logs && body.sortByNewest !== false) rows.reverse();
-        // Page 0 is the first page too (rows 47, 48, 58 and 59).
-        const listed = page(rows, false, { ...query, page: String(Math.max(1, Number(query.page ?? 1))) });
-        if (listed?.some(({ attempt }) => attempt.responseBody === undefined)) {
-            return outside("No recording shows the responseBody of a delivery that the receiver answered without a text. Let the receiver answer with a text.", "onWebhook");
-        }
-        return listed?.map(({ event, attempt }) => {
-            const answer = { webhookId: id, statusCode: attempt.statusCode, requestBody: event.requestBody, responseBody: attempt.responseBody,
-                respondedAt: new Date(attempt.at).toISOString() };
-            return logs ? { ...answer, id: attempt.id, webhookEventStatusId: event.id } :
-                { ...answer, id: event.id, status: event.status, retryCount: event.attempts.length - 1, webhookLogId: attempt.id };
-        });
+        rows.sort(byAnswer);
+        return sortByNewest ? rows.reverse() : rows;
     }
+
+    /** One row for each delivery with its latest attempt (webhook-redelivery.json row 2), the oldest answer first. */
+    const statuses = (id, status) => attempted(id)
+        .filter(event => event.attempts.at(-1).at > clock.now() - retentionMs && (status === undefined || event.status === status))
+        .map(event => {
+            const { id: webhookLogId, ...latest } = answer(event, event.attempts.at(-1));
+            return { ...latest, id: event.id, webhookLogId, status: event.status, retryCount: event.attempts.length - 1 };
+        })
+        .sort(byAnswer);
 
     function handle(verb, { webhookId }, body, query, page, callerId = userId) {
         const hooks = state.webhooks;
-        if (verb === "list") return { workspaceWebhookCount: hooks.length, webhooks: [...hooks].reverse() };
+        if (verb === "list") {
+            // Without a type the list and its count hold only what users created (live-webhooks.json rows 4, 32 and 33).
+            const listed = query.type === "SYSTEM" ? [] : hooks.filter(hook => hook.addonId === undefined).reverse();
+            return { workspaceWebhookCount: listed.length, webhooks: listed };
+        }
         const index = hooks.findIndex((hook) => hook.id === webhookId);
         if (verb !== "create" && index < 0) return outside("The twin holds no webhook that this request names.", "path.webhookId");
         const original = hooks[index];
@@ -290,7 +309,9 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
             return original;
         };
         if (verb === "searchLogs" || verb === "getWebhookEventStatusesWithLatestLog") {
-            return history(webhookId, verb === "searchLogs", body, query, page);
+            const rows = verb === "searchLogs" ? logs(webhookId, body) : statuses(webhookId, query.statuses);
+            // Page 0 is page 1 (live-webhooks.json rows 47, 48, 58 and 59).
+            return Array.isArray(rows) ? page(rows, false, firstPage(query)) : rows;
         }
         return outside("The twin holds no response for this operation.");
     }

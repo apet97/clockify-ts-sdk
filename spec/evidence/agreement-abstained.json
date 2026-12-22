@@ -35,8 +35,6 @@
   "timeOff.list": {"transport":71,"fields":71},
   "timeOff.withdraw": {"transport":21,"fields":21},
   "userGroups.delete": {"http":2,"support":2,"transport":2,"fields":2},
-  "users.giveRole": {"http":9,"support":9,"transport":10,"fields":10},
   "users.list": {"transport":3,"fields":3},
-  "users.removeRole": {"http":9,"support":9,"transport":10,"fields":10},
   "users.updateUserCustomFieldValue": {"transport":20,"fields":20}
 }

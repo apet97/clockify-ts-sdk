@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { ADDON_SCOPE_OPERATIONS } from "../addon-scopes.js";
+import { behavior } from "../behavior.js";
 import { createClockifyClient } from "../create-client.js";
 import {
     callOperation,
@@ -77,6 +78,19 @@ describe("the operation catalog", () => {
             if (type === "application/json")
                 expect(await sent[0]!.json(), operation.name).toEqual(JSON.parse(JSON.stringify(input.body ?? {})));
         }
+    });
+
+    it("starts each list at the page that Clockify answered as the first one", () => {
+        const lists = all.flatMap(({ name, input }) => {
+            const { query, body } = input.properties ?? {};
+            const page = (query?.properties?.page ?? body?.properties?.page)?.default;
+            const first = behavior(name).pageSize.flatMap(({ label, value }) =>
+                label === "observed" ? ((value as { firstPage?: number } | undefined)?.firstPage ?? []) : [],
+            );
+            return page === undefined || !first.length ? [] : [{ name, page, first: [...new Set(first)] }];
+        });
+        expect(lists.length).toBeGreaterThan(10);
+        expect(lists.filter(({ page, first }) => first.some((value) => value !== page))).toEqual([]);
     });
 
     it("requires IDs only on creates returning the new record", () => {

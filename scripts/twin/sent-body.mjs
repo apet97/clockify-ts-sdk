@@ -12,6 +12,8 @@ const labels = Object.fromEntries(["amount", "billFrom", "billTo", "description"
     "quantity", "subtotal", "tax", "tax2", "total", "totalAmountDue", "unitPrice"].map(key => [key, "Withheld " + key]));
 // The status of a request depends on its period: the unit of the policy, the balance and the working days decide it.
 const period = () => ({ timeOffPeriod: undefined });
+// Clockify asks for the record that the role covers (write-errors-people.json). No row says which record it was.
+const managed = () => ({ entityId: undefined });
 
 /**
  * The fields that Clockify refuses a body without (spec/evidence/recordings/write-errors-*.json and omissions-*.json), each with a
@@ -32,7 +34,14 @@ const needed = {
     "webhooks.create": hook, "webhooks.update": hook,
     "timeEntries.getMultipleTimeEntries": () => ({ timeEntryIds: undefined }),
     "timeOff.submit": period, "timeOff.submitForUser": period,
+    "users.giveRole": managed, "users.removeRole": managed,
 };
+
+/**
+ * The same for a field inside a part of the body. The part for automatic entries needs its default entities, also when it switches the
+ * entries off (live-holiday-parts.json rows 1, 3, 6 and 8). The recorders dropped the empty object that the probes sent.
+ */
+const neededInside = { automaticTimeEntryCreation: { defaultEntities: {} } };
 
 /**
  * The body to replay for a recorded request. Where the recorder dropped or masked a needed field, `body` has a valid value in its
@@ -53,6 +62,11 @@ export function sentBody(row, mode = {}, index = 0) {
     const lost = Object.entries(needed[action]?.(body, index) ?? {}).filter(([key, value]) =>
         (!Object.hasOwn(body, key) || body[key] === "redacted") && !keeps(key, value));
     sent.withheld = lost.filter(([, value]) => value === undefined).map(([key]) => key);
+    for (const [part, fields] of Object.entries(neededInside)) {
+        const inside = Object.entries(fields).filter(([key, value]) =>
+            body[part] && typeof body[part] === "object" && !Object.hasOwn(body[part], key) && !Object.hasOwn(clean({ [part]: { [key]: value } })[part] ?? {}, key));
+        if (inside.length) lost.push([part, { ...body[part], ...Object.fromEntries(inside) }]);
+    }
     if (lost.length && !sent.withheld.length) sent.body = { ...body, ...Object.fromEntries(lost) };
     return sent;
 }

@@ -3,7 +3,9 @@ import { WEBHOOK_PAYLOAD_EVIDENCE } from "@apet97/clockify115-sdk/webhook-codecs
 import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
 import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
+import { keepSubmissions } from "./emulator-approval-records.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
+import { workspaceMember } from "./emulator-people-rules.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
 import { amountOf, clientDocument, money, projectDocument, taskDocument } from "./emulator-changes.mjs";
 import { assertNever, isoDuration, personSettings, projectDuration, zonedInterval, zonedWallClock } from "./entry-shapes.mjs";
@@ -335,7 +337,7 @@ const taskTime = (row, entries) => projectDuration(row.projectId, entries, row.i
 
 const clientPayload = (local, row) => ({ ...clientDocument(row, local), sourceType: "PRODUCTION" });
 
-/** The part of a project that its own deliveries and those of its rate share. */
+/** The part of a project that its own deliveries and those of its rate share: what an administrator reads. */
 const projectPayload = (local, row) => ({ ...projectDocument(row, local), duration: "PT0S", currency: null, sourceType: "PRODUCTION" });
 
 function projectEvent(local, event, row) {
@@ -377,7 +379,7 @@ function ratePayload(local, { userId }, project, key, change) {
 function entryRate(local, row, project, key) {
     if (key === "hourlyRate" && !row.billable) return 0;
     const member = rows => rows?.find(item => item.userId === row.userId);
-    return amountOf(row[key]) ?? ([member(project?.memberships), project, member(local.workspace.memberships)]
+    return amountOf(row[key]) ?? ([member(project?.memberships), project, ...workspaceMember(row.userId, local)]
         .map(level => amountOf(level?.[key])).find(Boolean) ?? 0);
 }
 
@@ -414,7 +416,7 @@ function entryPayload(local, event, row) {
     const deleted = event === "TIME_ENTRY_DELETED";
     const rate = key => deleted ? null : entryRate(local, row, project, key);
     const own = rows => rows?.find(item => item.userId === row.userId);
-    const userRate = key => money(own(local.workspace.memberships)?.[key]);
+    const userRate = key => money(workspaceMember(row.userId, local)[0]?.[key]);
     const { active, estimate, ...timeEstimate } = project ? projectPayload(local, project).timeEstimate : {};
     const seconds = text => ["H", "M", "S"].reduce((sum, unit, index) => sum + Number(new RegExp("(\\d+)" + unit).exec(text)?.[1] ?? 0) * 60 ** (2 - index), 0);
     const { currency: _currency, memberships: _memberships, ...shown } = project ? projectPayload(local, project) : {};
@@ -519,8 +521,10 @@ const published = (row, { start, end } = {}) =>
     Date.parse(row.period?.start) <= Date.parse(end) && Date.parse(row.period?.end) >= Date.parse(start);
 
 /** The events of one change in the order Clockify sends them, each with the record it is about. */
-function raised(local, { action, params }, response, body, before) {
-    const event = events[action];
+function raised(local, { action, params }, reply, body, before) {
+    const event = events[action], [table] = action.split(".");
+    // A reply hides amounts from a role below admin. A delivery has them (webhook-log/entries.json steps 13, 18 and 24).
+    const response = ["projects", "tasks"].includes(table) ? byId(local.state[table], reply.id) ?? byId(before[table], reply.id) : reply;
     const one = [response].flat();
     switch (action) {
         case "timeEntries.create":
@@ -582,24 +586,29 @@ function raised(local, { action, params }, response, body, before) {
     }
 }
 
-const rateEvents = { "tasks.updateBillableRate": "BILLABLE_RATE_UPDATED", "tasks.updateCostRate": "COST_RATE_UPDATED" };
+/** The writes that a recording shows without a delivery (spec/evidence/webhook-log). */
+const silent = new Set(["invoiceItems.create", "invoices.delete", "timeEntries.markInvoiced"]);
+/** The events that no recording shows for these changes. The twin sends them by the rule of another route of the same record. */
+const borrowed = {
+    "timeOff.submitForUser": ["TIME_OFF_REQUESTED"], "timeEntries.createForUser": ["NEW_TIMER_STARTED", "TIMER_STOPPED"],
+    "timeEntries.startTimer": ["TIMER_STOPPED"],
+};
 
 /**
- * Says what no recorded delivery has: a changed task rate, the rate of an entry whose task has one, and an invoice with a
- * discount, a tax or an imported line.
+ * Says what no recorded delivery has: the events of a change that no recording shows, the rate of an entry whose task has one,
+ * and an invoice with a discount, a tax or an imported line.
  */
 function noteGaps(local, hooks, action, change) {
     const note = (event, reason) => local.invented.set(event + " " + action + " gap", { event, change: action, reason });
+    if (hooks.length && !events[action] && !silent.has(action)) {
+        note(null, "No recording shows which events this change raises. The twin sent none.");
+    }
     for (const [event, { id }] of action.startsWith("invoices.") ? change : []) {
         const { discount, tax, tax2, items } = byId(local.state.invoices, id);
         const imported = items?.some(item => item.timeEntryIds?.length || item.expenseIds?.length);
         if ((discount || tax || tax2 || imported) && hooks.some(hook => hook.event === event)) {
             note(event, "No recording holds a delivery of an invoice with a discount, a tax or an imported line. The twin gave them as a read does.");
         }
-    }
-    const event = rateEvents[action];
-    if (event && hooks.some(hook => [event, "TASK_UPDATED", "PROJECT_UPDATED"].includes(hook.event))) {
-        note(event, "No recording shows which events a task rate raises. The twin sent none.");
     }
     if (!action.startsWith("timeEntries.")) return;
     for (const [name, row] of change) {
@@ -624,9 +633,11 @@ function notifications(local, hooks, route, response, body, before) {
     const change = events[action] ? raised(local, route, response, body, before) : [];
     noteGaps(local, hooks, action, change);
     const deliveries = change.flatMap(([event, row]) => hooks.filter(hook => hook.event === event).map(hook => {
-        if (WEBHOOK_PAYLOAD_EVIDENCE[event] !== "recorded") {
-            local.invented.set(event + " " + action, { event, change: action,
-                reason: "No recording holds a body that Clockify sent for " + event + ". The twin sent one that it made up." });
+        const madeUp = WEBHOOK_PAYLOAD_EVIDENCE[event] !== "recorded";
+        if (madeUp || borrowed[action]?.includes(event)) {
+            local.invented.set(event + " " + action, { event, change: action, reason: madeUp ?
+                "No recording holds a body that Clockify sent for " + event + ". The twin sent one that it made up." :
+                "No recording shows " + event + " for this change. The twin sent it by the rule of another route." });
         }
         return { hook, payload: JSON.stringify(eventPayload(local, event, route, row, body, before)) };
     }));
@@ -898,6 +909,7 @@ export function emulateAddon(options) {
         const member = id => known(state.users.find(user => user.id === id), "user");
         const caller = member(userId);
         const newId = () => randomBytes(idBytes).toString("hex");
+        keepSubmissions(state);
         const one = (value, allowed, what) => {
             if (!allowed.includes(value)) throw new TypeError(`Supply ${what}: ${allowed.join(" or ")}.`);
             return value;
@@ -917,6 +929,7 @@ export function emulateAddon(options) {
                     owner: { userId: owner.id, userName: owner.name ?? "", timeZone, startOfWeek: weekStart },
                     status: { state: "PENDING", updatedBy: userId, updatedByUserName: caller.name ?? "", updatedAt: at, note: "", currentApprovalLevel: 1 } };
                 state.approvals.push(row);
+                keepSubmissions(state);
                 break;
             }
             case "approvals.updateStatus":

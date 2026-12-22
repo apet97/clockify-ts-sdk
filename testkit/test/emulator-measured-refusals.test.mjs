@@ -76,6 +76,47 @@ test("a well-formed path ID that names no record gets the missing-id probe's ans
     }
 });
 
+test("a malformed ID gets the recorded text for its form, in each request that was recorded with one", async () => {
+    const z = "z".repeat(24), quotes = /invalid hexadecimal character|Invalid ObjectId/, no = "No recording of this request has an ID that is not 24 hexadecimal digits.";
+    // The two texts of a person's ID (live-small-refusals.json rows 29 and 37). "Invalid ObjectId" quotes the whole ID (live-timers.json row 22).
+    const others = { ["y".repeat(24)]: "invalid hexadecimal character: [y]", "not-an-id": "state should be: hexString has 24 characters" };
+    for (const role of ["owner", "admin", "team_manager", "project_manager", "member"]) {
+        const file = "write-errors" + (role === "owner" ? "" : "-" + role.replace("_", "-")) + ".json";
+        const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + file, import.meta.url), "utf8"));
+        const e = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false }), actor = role === "owner" ? e : e.asRole(role);
+        const ids = { workspaces: e.workspaceId, projects: e.state.projects[0].id, user: actor.userId };
+        const local = (value, id) => value && JSON.parse(JSON.stringify(value).replaceAll(z, id)
+            .replace(/(?:\/(workspaces|projects|user)\/)?\b0{12}[0-9a-f]{12}\b/g, (_, table) => table ? "/" + table + "/" + ids[table] : e.userId));
+        const ask = async ({ method, request }, id) => {
+            const { path, body } = local(request, id), reply = await actor.fetch(path, { method, ...(body && { body: JSON.stringify(body) }) });
+            return { status: reply.status, body: await reply.json() };
+        };
+        // The twin has no answer to a member's rate on a project that it does not hold.
+        const cases = rows.filter(({ entity, response, path }) => entity?.malformedId && quotes.test(response?.message) && !path.endsWith("-rate"));
+        assert.equal(cases.length, { owner: 5, admin: 5, team_manager: 9, project_manager: 8, member: 8 }[role]);
+        for (const recorded of cases) {
+            assert.deepEqual(await ask(recorded, z), { status: recorded.status, body: recorded.response }, role + " " + recorded.case);
+            for (const [id, text] of Object.entries(others)) {
+                const { status, body: { code, message } } = await ask(recorded, id);
+                assert.deepEqual([status, code, message], [400, 501, recorded.response.message.startsWith("Invalid") ? `Invalid ObjectId: '${id}'` : text], role + " " + recorded.case);
+            }
+        }
+        if (role !== "owner") continue;
+        const project = "/projects/" + ids.projects, entry = { start: "2026-12-01T09:00:00Z", end: "2026-12-01T10:00:00Z" };
+        const held = e.state.entries.find(({ userId, timeInterval }) => userId === e.userId && timeInterval.end).id;
+        for (const [method, path, body, parameter] of [
+            ["PATCH", project + "/memberships", { memberships: [{ userId: z }] }, "body.memberships"],
+            ["POST", project + "/tasks", { name: "zz-task", userGroupIds: [z] }, "body.userGroupIds"],
+            ["PUT", "/user/" + z + "/time-entries", [{ id: held, ...entry }], "path.userId"],
+            ["DELETE", "/user/" + z + "/time-entries?time-entry-ids=" + held, undefined, "path.userId"],
+            ["POST", "/user/" + z + "/time-entries/" + held + "/duplicate", undefined, "path.userId"],
+        ]) {
+            const reply = await send(e, e.workspaceId, method, path, body), answered = await reply.json();
+            assert.deepEqual([reply.status, answered.parameter, answered.reason], [501, parameter, no], method + " " + path);
+        }
+    }
+});
+
 test("a project PUT of archived alone archives it, so the cleanup delete that follows succeeds", async () => {
     const e = createClockifyEmulator({ plan: "ENTERPRISE", decisions: "model", rateLimit: false });
     try {

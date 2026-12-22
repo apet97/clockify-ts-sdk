@@ -517,13 +517,17 @@ describe("a report for a role that may not see amounts", () => {
 
 describe("submitting a timesheet", () => {
     it("takes any day of the period and finds the period and its first day itself", async () => {
-        const ctx = roleContext({ ...OPEN, approvalPeriod: "WEEKLY" }, ownAccount([]));
+        // The account's own week starts on Sunday, the workspace's on Monday.
+        const ctx: Context = {
+            ...roleContext({ ...OPEN, weekStart: "MONDAY", approvalPeriod: "WEEKLY" }, ownAccount([])),
+            calendar: async () => ({ timeZone: "Europe/Berlin", weekStart: "SUNDAY" }),
+        };
 
         const preview = await call(ctx, "clockify_approvals_submit", { date: "2026-01-07", dry_run: true });
 
         expect(preview.ok).toBe(true);
         expect(JSON.stringify(preview)).toContain('"period":"WEEKLY"');
-        expect(JSON.stringify(preview)).toContain('"periodStart":"2026-01-04T12:00:00Z"');
+        expect(JSON.stringify(preview)).toContain('"periodStart":"2026-01-04T00:00:00Z"');
     });
 
     it("starts a monthly period on the first of the month", async () => {
@@ -531,7 +535,7 @@ describe("submitting a timesheet", () => {
 
         const preview = await call(ctx, "clockify_approvals_submit", { date: "2026-01-07", dry_run: true });
 
-        expect(JSON.stringify(preview)).toContain('"periodStart":"2026-01-01T12:00:00Z"');
+        expect(JSON.stringify(preview)).toContain('"periodStart":"2026-01-01T00:00:00Z"');
     });
 
     it("still takes an explicit period and periodStart", async () => {

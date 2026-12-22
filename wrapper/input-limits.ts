@@ -5,6 +5,10 @@
  * input-limits-more.json; the behaviour model's `<operation>.input-<case>` claims cite the rows). The SDK checks these
  * before sending (`operationInputProblems`, `callOperation`), and the testkit twin answers them as Clockify does.
  *
+ * A limit is here for a route only when a recording of that route or Clockify's document of it states it. A create and
+ * its update can differ: Clockify refuses a new holiday that ends before it starts, and stores such an update
+ * (live-holidays.json rows 27 and 91). What only the other route shows goes to Clockify.
+ *
  * What is not a rule here because Clockify accepts it: padded names (stored trimmed), a padded time-entry description
  * (stored as sent), zero-length and over-24-hour entries, entries across midnight, overlapping or in the future,
  * milliseconds (cut to whole seconds) and UTC offsets (stored in UTC), negative and fractional expense amounts
@@ -48,7 +52,6 @@ const name = (min: number, max: number, message: string, trim = true): Rule =>
 const tagName: readonly Rule[] = [
     { kind: "length", at: "name", min: 1, trim: true, message: "Tag name is required" },
     { kind: "length", at: "name", max: 100, trim: true, message: "Tag name cannot be longer than 100." },
-    { kind: "forbid", at: "name", pattern: /[<>]/, message: "You entered wrong value. Don't use \"<\" and \">\" characters" },
 ];
 const client = (update: boolean): readonly Rule[] => [
     { kind: "length", at: "name", min: 1, trim: true, message: "Client name is required" },
@@ -89,7 +92,6 @@ const policy: readonly Rule[] = [
 const holiday = (min: number, max: number, message: string): readonly Rule[] => [
     name(min, max, message),
     { kind: "match", at: "color", pattern: COLOR, message: "Color not valid" },
-    { kind: "order", from: "datePeriod.startDate", to: "datePeriod.endDate" },
 ];
 const customFieldName = name(2, 250, "Custom field name has to be between 2 and 250 characters long");
 const balance = (at: string): Rule => ({ kind: "number", at, max: 10000, message: "Value cannot be larger than 10000" });
@@ -97,7 +99,7 @@ const users: Rule = { kind: "items", at: "userIds", min: 1, message: "must not b
 
 /** The measured rules per SDK operation name, checked in order; the first refused value is Clockify's answer. */
 const RULES: Readonly<Record<string, readonly Rule[]>> = {
-    "tags.create": tagName,
+    "tags.create": [...tagName, { kind: "forbid", at: "name", pattern: /[<>]/, message: "You entered wrong value. Don't use \"<\" and \">\" characters" }],
     "tags.update": tagName,
     "clients.create": client(false),
     "clients.update": client(true),
@@ -148,10 +150,13 @@ const RULES: Readonly<Record<string, readonly Rule[]>> = {
         { kind: "number", at: "amount", min: 1, message: "must be greater than or equal to 1" },
         { kind: "length", at: "note", max: 1000, message: "Note length should not exceed 1000 characters" },
     ],
-    "holidays.create": holiday(2, 100, "Holiday name must be between 2 and 100 characters long"),
+    "holidays.create": [
+        ...holiday(2, 100, "Holiday name must be between 2 and 100 characters long"),
+        { kind: "order", from: "datePeriod.startDate", to: "datePeriod.endDate" },
+    ],
     "holidays.update": holiday(2, 50, "length must be between 2 and 50"),
     "timeOffPolicies.create": policy,
-    "timeOffPolicies.update": policy,
+    "timeOffPolicies.update": [{ kind: "length", at: "name", min: 1, message: "Name is required" }, ...policy],
     "balances.update": [users, balance("value")],
     "balanceAssignment.createBalanceAssignment": [users, balance("balance")],
     "balanceAssignment.updateBalanceAssignment": [balance("balanceChange")],

@@ -47,7 +47,7 @@ test("a policy read succeeds for whom the policy holds or who approves it, and i
     }
 });
 
-test("a policy that holds everyone gives a caller who is no administrator a 501, because no recording reads one", async () => {
+test("a policy that holds everyone is read by every role, and only an administrator sees that it holds everyone", async () => {
     const policy = local => ({ id: "policy", workspaceId: local.workspaceId, name: "Leave", allowNegativeBalance: false, allowHalfDay: false, archived: false,
         timeUnit: "DAYS", color: "#8BC34A", userIds: [], userGroupIds: [], everyoneIncludingNew: true,
         approve: { requiresApproval: true, teamManagers: false, specificMembers: false, userIds: [] } });
@@ -55,8 +55,8 @@ test("a policy that holds everyone gives a caller who is no administrator a 501,
     local.state.policies.splice(0, Infinity, policy(local));
     for (const role of roles) {
         const response = await get(local, local.asRole(role), "/time-off/policies/policy"), body = await response.json();
-        assert.equal(response.status, role === "admin" ? 200 : 501, role);
-        if (role !== "admin") assert.match(body.message, /holds everyone/);
+        // live-policy-readers.json rows 8, 13 and 18. The administrator reads the IDs of all people.
+        assert.deepEqual([response.status, body.everyoneIncludingNew, body.userIds], role === "admin" ? [200, true, local.state.users.map(user => user.id)] : [200, false, null], role);
     }
 });
 

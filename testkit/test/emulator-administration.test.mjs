@@ -190,6 +190,10 @@ test("a changed seeded record is older than any period, and a change list that n
     const { data } = await list("updated", { type: "PROJECTS", ...period });
     assert.deepEqual(data.map(row => [row.id, row.name, row.auditMetadata]),
         [[id, "Changed", { updatedAt: "2026-12-16T12:00:00Z", createdAt: "1970-01-01T00:00:00Z" }]]);
+    // A seeded project without a colour has the same one in the list and in its own reply, and the other fields that the seed leaves out.
+    for (const key of ["color", "timeEstimate", "budgetEstimate", "note"]) delete e.state.projects.find(row => row.id === id)[key];
+    const [listed] = (await list("updated", { type: "PROJECTS", ...period })).data, read = (await send(e, `${root(e)}/projects/${id}`)).data;
+    for (const key of ["color", "estimate", "timeEstimate", "budgetEstimate", "note", "clientName"]) assert.deepEqual(listed[key], read[key], key);
 
     // A running entry that is older than the period and was changed in it is in no list (live-change-types.json row 12).
     const running = structuredClone(e.state.entries[0]);
@@ -363,6 +367,20 @@ test("the filter of people takes their roles and the status of their accounts", 
         assert.equal(status, row.status, row.case);
         assert.deepEqual(data, row.response, row.case);
     }
+});
+
+test("the list of people takes the same account statuses as the filter, so not those of deleted accounts", async () => {
+    const rows = recording("live-people-filters").slice(53, 59), e = createClockifyEmulator(quiet), { ACTIVE, ...others } = Object.fromEntries(rows
+        .map(({ request: { query }, status, response }) => [query["account-statuses"], { status, data: response }]));
+    const list = status => send(e, root(e) + "/users?" + new URLSearchParams({ "account-statuses": status }));
+    assert.deepEqual([ACTIVE.status, await list("ACTIVE")], [200, await send(e, root(e) + "/users")]);
+    assert.deepEqual(Object.values(others).map(({ status }) => status), [200, 200, 200, 400, 400]);
+    for (const [status, recorded] of Object.entries(others)) {
+        assert.deepEqual(await list(status), recorded, status);
+        assert.equal((await send(e, root(e) + "/users/info", "POST", { accountStatuses: [status] })).status, recorded.status, status);
+    }
+    // No recording sends the parameter without a value, or twice.
+    for (const query of ["account-statuses=", "account-statuses=ACTIVE&account-statuses=DELETED"]) assert.equal((await send(e, root(e) + "/users?" + query)).status, 501, query);
 });
 
 test("both lists of people show an inactive member with an active account, and its membership when the request asks for it", async () => {
@@ -701,6 +719,37 @@ test("publish changes the assignments of its period only", async () => {
     // Recorded: clears-r13-effect.json row 25.
     assert.equal((await send(e, schedule(e) + "publish", "PUT", { ...span, notifyUsers: false, viewType: "PROJECTS" })).status, 200);
     assert.deepEqual([inside, outside].map(({ id }) => e.state.assignments.find(row => row.id === id).published), [true, false]);
+});
+
+test("the list of webhooks holds the type that the request names, as recorded", async () => {
+    const rows = recording("live-webhooks"), e = createClockifyEmulator(quiet);
+    const list = (query = "", caller = e) => send(caller, root(e) + "/webhooks" + query);
+    for (const { role, request } of rows.slice(0, 2)) {
+        assert.equal((await send(role === "owner" ? e : e.asRole(role), root(e) + "/webhooks", "POST", request.body)).status, 201);
+    }
+    const names = ({ webhooks }) => webhooks.map(({ name }) => name);
+    const { data: all } = await list();
+    assert.deepEqual(names(all), names(rows[4].response));
+    // Without a type the list holds the webhooks that users created, with the same count (rows 4 and 32).
+    assert.equal(rows[4].response.workspaceWebhookCount, rows[32].response.workspaceWebhookCount);
+    assert.deepEqual(await list("?type=USER_CREATED"), { status: 200, data: all });
+    for (const index of [33, 35]) {
+        const { status, response, request } = rows[index];
+        assert.deepEqual(await list("?type=" + request.query.type), { status, data: response });
+    }
+    assert.equal((await list("?type=ADDON", e.asRole("member"))).status, 403);
+    // The recorded list of add-on webhooks (row 34) is cut.
+    for (const type of ["ADDON", ""]) {
+        const { status, data } = await list("?type=" + type);
+        assert.deepEqual([status, data.parameter], [501, "query.type"]);
+    }
+});
+
+test("a list of webhooks without a type leaves out those of an add-on", async () => {
+    const [{ response: hook }] = recording("live-webhooks");
+    const e = createClockifyEmulator({ ...quiet, seed: { webhooks: [hook, { ...hook, id: "a".repeat(24), addonId: "b".repeat(24) }] } });
+    const { data } = await send(e, root(e) + "/webhooks");
+    assert.deepEqual([data.workspaceWebhookCount, data.webhooks.map(({ id }) => id)], [1, [hook.id]]);
 });
 
 test("the pages of webhook logs and statuses hold more than 200 rows", async () => {

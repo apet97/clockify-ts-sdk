@@ -180,5 +180,19 @@
     },
     "reason": "Clockify gives two answers for a project that does not exist, and they change from one request to the next: 400 (Project doesn't belong to Workspace) and 404 (PROJECT with ID ... not found). Eight rounds of the same four task lists answered 400 fourteen times and 404 eighteen times, with an unknown ID, with a deleted project and with two IDs that are no IDs: spec/evidence/recordings/live-absent-projects.json. The same rate write, repeated at once, has both in spec/evidence/recordings/write-errors-repeat-owner.json rows 249 to 253. In this recording the task lists of deleted projects answered 400 in rows 1989, 2180 and 2506 and 404 in rows 753 and 2588. The twin gives 400, the answer of GET /projects/{projectId} for a missing project in 59 of 61 recorded refusals.",
     "evidence": "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/753"
+  },
+  {
+    "match": {
+      "action": "templateDeprecated.getTemplate",
+      "metrics": [
+        "http",
+        "transport"
+      ],
+      "observed": 500,
+      "predicted": 200,
+      "transport": 200
+    },
+    "reason": "A server error without a message for the read directly after the create of the template. The same read answered 200 in the 236 other recorded cases.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-full-task-billability-20261214012438751.json#rows/1642"
   }
 ]

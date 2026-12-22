@@ -326,11 +326,11 @@ waits, readbacks and selective rate corrections. `lag.confirmProjectMemberRates`
 - Unknown: No recording shows a short page before the last one, so nothing says whether such a page lost rows. `iterAll`
   follows the header: it reads the next page and reports nothing. To notice such a page, walk with `iterPages` and check
   for `hasNextPage` with fewer `items` than `pageSize`. Do not report that list as complete.
-- Page numbers start at 1, with one exception that starts at 0: a webhook's delivery log. For the entity changes, page 0
-  answers the same as page 1 (`live-entity-changes.json` rows 19 to 30), so a walk that starts at 0 reads the first page
-  twice. The page size has other names too: `limit` for the entity changes, `size` for the delivery log, `pageSize` for shared
-  reports. The web app reads the first rows of the log as page 0. `undeliveredWebhookEvents` and
-  `clk115 api --all` allow for all of it, and the first refuses a `pageSize` above 200.
+- Page numbers start at 1. For the entity changes and a webhook's delivery log the official document gives 0 as the default,
+  but page 0 answers the same as page 1 (`live-entity-changes.json` rows 19 to 30, `live-webhooks.json` rows 47, 48, 58 and
+  59): a walk that starts at 0 reads the first page twice. The page size has other names too: `limit` for the entity changes,
+  `size` for the delivery log, `pageSize` for shared reports. `clk115 api --all` allows for all of it, and
+  `undeliveredWebhookEvents` refuses a `pageSize` above 200.
 - The holidays and the custom fields come as one list, whatever `page-size` says, without `Last-Page`
   (holidays: `reads-holidays-paging.json`).
 - Without `archived`, a list returns archived and active rows. Only `archived=false` leaves the archived ones out.
@@ -519,7 +519,10 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 ## Reports
 
-- A weekly report takes exactly seven days, as an inclusive or an exclusive interval. Its bounds need `HH:MM:SS`, and a `Z` only in upper case.
+- A weekly report takes seven days. Clockify took an end from 23:59:00 of the seventh day to 00:00:01 of the eighth, and refused
+  six days, seven and a half, and more ([recording](../spec/evidence/recordings/live-report-ranges.json) of 2026-12-22). Its bounds need
+  `HH:MM:SS`, and a `Z` only in upper case.
+- The detailed, summary, expense and attendance reports have no longest range: 130 years answered 200 in the same recording.
 - An attendance report needs `attendanceFilter`; an empty object is enough. It needs whole weeks when the overtime period
   is weekly.
 - A detailed report names its rows `timeEntries` or `timeentries`. `detailedEntries` reads both.
@@ -528,6 +531,11 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - The audit log takes at most 31 days and needs both `actions` and `authors`.
 - The attendance report takes a range from the first millisecond of a day to the last of a day, such as
   `2026-02-02T00:00:00.000Z` to `2026-02-05T23:59:59.999Z`. Any other range answers 400.
+- Attendance takes approved time off and holidays from the `capacity` of the day and shows them as `timeOff`: a whole day off
+  and a holiday take all of it, half a day takes half, hours take their length, and work on such a day is overtime. A pending
+  request changes nothing. The entry that Clockify writes for a day off (`TIME_OFF`, `HOLIDAY`) is no work in attendance, but
+  the detailed, summary and weekly reports count it like any entry
+  ([days off](../spec/evidence/recordings/live-attendance-days.json), [entries](../spec/evidence/recordings/live-time-off-entries.json)).
 - `GET` of a shared report returns the rendered report.
 
 ## Money
@@ -589,15 +597,30 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 ## Time off
 
-- The period depends on the policy's unit. A policy in DAYS takes `{start, days}`, a policy in HOURS `{start, end}`.
-- The request search takes PENDING, APPROVED, REJECTED and ALL. WITHDRAWN answers 400.
-- In an unrecorded live run on 2026-12-18, withdrawing a pending request through the API deleted it. The member's
-  DELETE of their own request and the owner's DELETE of the member's or their own request answered 200. Each request
-  was then missing from every request search tried and appeared in `GET /entities/deleted?type=TIME_OFF_REQUEST`
-  as a record with its own `id`, a `deletedAt` and a `document` that holds the request's `_id` and `userId`. The
-  DELETE of an APPROVED request answered 400 with "Approved time off requests cannot be withdrawn", for the member
-  and for the owner.
-- A request is set to APPROVED or REJECTED through its policy; the field is `status`.
+- The period depends on the policy's unit (`live-time-off.json` rows 7 to 34). A policy in DAYS takes `{start, days}`:
+  `start` is a date without a time (`2027-06-18`), and a time there answers 400. `days` counts each day from the first
+  to the last, also a weekend between them. The reply has the period from midnight to 23:59:59 in the person's time
+  zone, and its `balanceDiff` counts the days that are neither at a weekend nor a holiday of the person (4 days from a
+  Friday are 2). A first or last day at the weekend answers 400, and so do holidays alone.
+- A policy in HOURS takes `{start, end}` as times (`2027-06-10T08:00:00Z`). Over several days Clockify counts the hours
+  between the two times of the day, on each working day: from Tuesday 09:00 to Thursday 13:30 are 13.5 hours. The times
+  count in the person's time zone, and an end that is not later in the day than the start answers 400, also on the next
+  day (`live-time-off-details.json` rows 41 to 50). Only half and full hours are taken.
+- Half a day is `isHalfDay: true` with `halfDayPeriod` FIRST_HALF or SECOND_HALF. The day starts at 09:00 in the person's
+  time zone and is as long as the person's `workCapacity` (`live-time-off-details.json` rows 32 to 40).
+- The request search takes PENDING, APPROVED, REJECTED and ALL. WITHDRAWN answers 400. A member, or a team manager who
+  does not manage the person, gets 401 when it names another person in `users` (`live-time-off-details.json` rows 97 to
+  106); without `users` it gets its own requests.
+- The list of policies leaves archived ones out unless `status` asks for them. For a caller who does not administer, an
+  archived policy says `archived: false` there (`live-time-off-details.json` rows 8 to 19).
+- A withdrawal (DELETE) of a PENDING request answers 200 with the request and deletes it: no list has it any more
+  (`live-time-off.json` rows 116 to 142). In an unrecorded live run on 2026-12-18 it then appeared in
+  `GET /entities/deleted?type=TIME_OFF_REQUEST` as a record with its own `id`, a `deletedAt` and a `document` that
+  holds the request's `_id` and `userId`. For an APPROVED or a REJECTED request the member and the owner get 400
+  ("Approved time off requests cannot be withdrawn"). Once the days of an approved request have passed, the member gets
+  403 instead (`live-time-off-more.json` rows 64 to 75). An ID that names no request answers 403, also for the owner.
+- A request is set to APPROVED or REJECTED through its policy; the field is `status`. An approved request can still be
+  rejected, a rejected one cannot be approved (rows 95 to 114). The reply keeps the note of a rejection only.
 - A balance assignment adds. Create adds to what is there, update applies a difference, delete needs a note, and create
   answers 201 with an empty body. `balances.update` adds too: with a balance of 3, `value: 7` read back 10
   (`effects-m-gap2b.json` row 12), and the same request sent twice changed the balance twice (`repeats-timeoff.json`
@@ -612,6 +635,13 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 - The people are read flat and written as `{contains, ids, status: "ALL"}`.
 - An update takes a name of at most 50 characters. A create took 53.
+- `GET /holidays/in-period` reads `start` and `end` as calendar days in the time zone of the caller, not in that of the
+  person in `assigned-to` (`live-holiday-days.json`). An owner in Belgrade gets the holiday of 6 October for a period
+  until 2027-10-05T23:59:59Z, which is 6 October there; a member in UTC does not. Every role may name every person.
+- A yearly holiday has one row there for each year of the period, with the date of that year; 29 February becomes
+  28 February in another year (`live-holidays.json` rows 64, 70 and 71). The list of holidays keeps the stored date, and
+  the reply to a create shows the date in the current year.
+- The list of holidays comes whole, whatever the page, the latest date first. A yearly holiday counts with its next date.
 
 ## Approvals
 
@@ -622,7 +652,21 @@ PUT accepts, and applies only your change. A record without a field that the liv
   (`addon-tokens-approvals.json` row 16), and the request then stays in the list of withdrawn approvals for good: no
   operation deletes it, and the state cannot change again (400 with code 4006, row 31). To take a pending request back, send
   `WITHDRAWN_SUBMISSION`.
-- A submission has the period WEEKLY, SEMI_MONTHLY or MONTHLY.
+- A submission has the period WEEKLY, SEMI_MONTHLY or MONTHLY. A week begins on the person's own `weekStart` and runs from
+  midnight to midnight in the person's time zone. The workspace's week start does not count. Clockify takes the date of
+  `periodStart` in UTC, goes back to the Sunday on or before it, and takes the seven days from the next `weekStart` on.
+  All 60 recorded weeks fit (`live-approval-weeks.json`, `live-approval-week-edges.json`). So for a week from WEDNESDAY,
+  a Sunday, a Monday and a Tuesday name the week that begins after them.
+- Send the first day of the period at 00:00 UTC, such as `2026-03-04T00:00:00Z`. Midnight in the person's time zone can be
+  the day before in UTC. `approvalPeriod(day, { timeZone, weekStart }, period)` from `@apet97/clockify115-sdk/dates` gives
+  this `periodStart` and the two instants between which the request covers the entries. For SEMI_MONTHLY and MONTHLY it
+  takes the days 1 to 15, 16 to the last, and the whole month, which is inferred: no recording has these periods.
+- Read a person's week start from `GET /user` or `GET /workspaces/{workspaceId}/member-profile/{userId}`. The two lists of
+  people, `GET /workspaces/{workspaceId}/users` and `POST /workspaces/{workspaceId}/users/info`, showed MONDAY for a person
+  whose week starts on WEDNESDAY, to every role and with every credential (`live-addon-week-starts.json` rows 0 to 44).
+  Owners, admins and an installation token with the scope USER_READ can read a profile. A team manager and a member get
+  403 for every profile, their own included (`live-member-profiles.json` rows 11 to 20). A profile can say null: for those
+  two people `GET /user` said MONDAY (rows 2 and 3, and `live-addon-week-starts.json` rows 19 and 29).
 - Adding entries or expenses to a submitted period needs `type`, `TIMESHEET` or `EXPENSE`, in the body. Without it
   every role is answered 400 with code 501 and "type is null but nullable is false". The submission itself needs no
   `type`. In an unrecorded live run on 2026-12-18, a resubmit with `type: "TIMESHEET"` answered 200 and added the

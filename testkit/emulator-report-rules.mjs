@@ -68,6 +68,7 @@ function fieldErrors(kind, body) {
 
 const groupNames = ["PROJECT", "CLIENT", "TAG", "USER", "USER_GROUP", "DATE", "WEEK", "MONTH", "TASK", "TIMEENTRY"];
 
+/** The text of a refusal, undefined for a filter that Clockify takes, and null with a reason when no recording shows the answer. */
 function filterRefusal(kind, body, from, to) {
     if (kind === "summary") {
         const { groups } = body.summaryFilter;
@@ -82,7 +83,13 @@ function filterRefusal(kind, body, from, to) {
         if (subgroup !== "TIME") return "Invalid sub group name";
         if (!groupNames.includes(group)) return "Invalid group name";
         if (!["USER", "PROJECT"].includes(group)) return "Invalid group. Group can be PROJECT or USER.";
-        if (to - from !== 7 * day && to - from !== 7 * day - 1) return "Please select date range of exactly 7 days for weekly report";
+        // live-report-ranges.json rows 8 to 14: a week ends from 23:59:00 of its seventh day to 00:00:01 of the next one. Midnight of the
+        // seventh day and noon of the eighth are refused. No row has an end between these.
+        const length = to - from;
+        if (length <= 6 * day || length >= 7.5 * day) return "Please select date range of exactly 7 days for weekly report";
+        if (length < 7 * day - 60_000 || length > 7 * day + 1000) {
+            return unread("A weekly report is recorded with an end from 23:59:00 of its seventh day to 00:00:01 of the next one.", "body.dateRangeEnd");
+        }
     }
 }
 
@@ -122,7 +129,7 @@ const unread = (reason, parameter) => outside(reason, parameter) ?? null;
  */
 export function reportRefusal(kind, body, { role, settings = {} }) {
     if (!plain(body)) return unread("A report needs a body.", "body");
-    if (typeof body.billable === "string" && !["true", "false"].includes(body.billable)) return refuse(400, "Could not parse JSON");
+    if (typeof body.billable === "string" && !/^(true|false)?$/i.test(body.billable)) return refuse(400, "Could not parse JSON");
     const errors = fieldErrors(kind, body);
     if (errors.length) return refuse(400, errors.join(", "));
     if (kind === "detailed" && body.detailedFilter?.pageSize > maxReportPageSize) return refuse(400, "Maximum page size is 1,000");
@@ -142,6 +149,7 @@ export function reportRefusal(kind, body, { role, settings = {} }) {
     if (body.users?.status != null && !["ALL", "ACTIVE", "INACTIVE", "PENDING", "ACTIVE_WITH_PENDING"].includes(body.users.status) ||
         body.tasks?.status === "ARCHIVED") return refuse(501, "Status is not valid!");
     const filter = filterRefusal(kind, body, from, to);
+    if (filter === null) return null;
     if (filter) return refuse(501, filter);
     if (kind === "attendance") {
         const stray = Object.entries(body.attendanceFilter).find(([name, value]) => value != null && (name === "groups" ? !Array.isArray(value) :

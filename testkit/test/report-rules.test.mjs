@@ -15,6 +15,9 @@ const week = { dateRangeStart: "2026-11-30T00:00:00.000Z", dateRangeEnd: "2026-1
 const entry = (changes) => ({ id: hex(16), userId: self, description: "Work", projectId: project, taskId: null, tagIds: [], billable: true, type: "REGULAR", isLocked: false,
     hourlyRate: usd(7200), costRate: usd(0), timeInterval: { start: "2026-12-01T10:00:00Z", end: "2026-12-01T11:00:00Z", duration: "PT1H", timeZone: "UTC" }, ...changes });
 const expense = (changes) => ({ id: hex(32), userId: self, date: "2026-12-01T00:00:00Z", projectId: project, categoryId: category, notes: "Taxi", billable: true, quantity: 1, total: 500, ...changes });
+/** An approved whole day off, and a holiday of everyone, both on the day of the entry. */
+const absence = (changes) => ({ id: hex(6), userId: self, status: { statusType: "APPROVED" }, timeOffPeriod: { period: { start: "2026-12-01T00:00:00Z", end: "2026-12-01T23:59:59Z" } }, ...changes });
+const holiday = (changes) => ({ id: hex(8), name: "Holiday", everyoneIncludingNew: true, occursAnnually: false, datePeriod: { startDate: "2026-12-01", endDate: "2026-12-01" }, ...changes });
 const clock = { timeZone: "UTC", weekStart: "MONDAY", dateFormat: "DD/MM/YYYY" };
 const grants = { owner: ["WORKSPACE_OWN", "WORKSPACE_ADMIN"], admin: ["WORKSPACE_ADMIN"], team_manager: ["TEAM_MANAGER"], project_manager: ["PROJECT_MANAGER"], member: [],
     "team_manager+project_manager": ["TEAM_MANAGER", "PROJECT_MANAGER"] };
@@ -77,19 +80,19 @@ test("every answer about a report cites a recorded row of the same operation wit
     for (const answer of ["attendance 403", "attendance 200", "expenses/detailed 200", "list 200", "create 200", "create 403", "view 200", "update 200", "delete 204", "delete 403"]) assert.ok(seen.has(answer), answer);
 });
 
-const locked = [{ isLocked: true }, { approvalRequestId: hex(5) }, { approvalStatus: "APPROVED" }, { approved: true }];
-const settled = [{ locked: true }, { invoiced: true }, { invoiceId: hex(5) }, { approvalRequestId: hex(5) }];
+const locked = [[{ isLocked: true }, /is locked;/], ...[{ approvalRequestId: hex(5) }, { approvalStatus: "APPROVED" }, { approved: true }].map((state) => [state, /needs the approval request/])];
+const settled = [...[{ locked: true }, { invoiced: true }, { invoiceId: hex(5) }].map((state) => [state, /is locked or invoiced;/]), [{ approvalRequestId: hex(5) }, /needs the approval request/]];
 const only = (ids, contains = "CONTAINS") => ({ ids, contains, status: "ALL" });
 /** What no recording shows: the seed, the kind of report, the change of the request, and the reason. */
 const unanswered = [
-    ...locked.flatMap((state) => ["detailed", "summary", "weekly"].flatMap((kind) => [undefined, "APPROVED", "UNAPPROVED", "ALL"].map((approvalState) =>
-        [{ entries: [entry(state)] }, kind, { approvalState }, /is locked or in an approval/]))),
-    ...settled.flatMap((state) => [{}, { approvalState: "APPROVED" }, { invoicingState: "INVOICED" }, { invoicingState: "UNINVOICED" }].map((changes) =>
-        [{ expenses: [expense(state)] }, "expenses/detailed", changes, /is locked, invoiced or in an approval/])),
+    ...locked.flatMap(([state, reason]) => ["detailed", "summary", "weekly"].flatMap((kind) => [undefined, "APPROVED", "UNAPPROVED", "ALL"].map((approvalState) =>
+        [{ entries: [entry(state)] }, kind, { approvalState }, reason]))),
+    ...settled.flatMap(([state, reason]) => [{}, { approvalState: "APPROVED" }, { invoicingState: "INVOICED" }, { invoicingState: "UNINVOICED" }].map((changes) =>
+        [{ expenses: [expense(state)] }, "expenses/detailed", changes, reason])),
     ...kinds.flatMap((kind) => ["garbage", "2026-13-01T00:00:00Z", "2026-02-30T00:00:00Z", "2026-12-01T25:00:00Z", 5].flatMap((bound) => ["dateRangeStart", "dateRangeEnd"].map((key) =>
         [{}, kind, { [key]: bound }, new RegExp(key + " is not an instant")]))),
     ...kinds.map((kind) => [{}, kind, [], /needs a body/]),
-    ...["true", "false"].map((billable) => [{ expenses: [expense()] }, "expenses/detailed", { billable }, /billable as true or false/]),
+    ...["False", 0, 2, []].flatMap((billable) => [[{ entries: [entry()] }, "detailed", { billable }, /billable as true or false/], [{ expenses: [expense()] }, "expenses/detailed", { billable }, /billable as true or false/]]),
     ...["archived", "withoutDescription", "rounding"].map((key) => [{ entries: [entry()] }, "detailed", { [key]: "true" }, new RegExp(key + " as true or false")]),
     [{ entries: [entry()] }, "detailed", { description: 5 }, /description as text/],
     ...[0, -1, 1.5].flatMap((value) => ["page", "pageSize"].flatMap((key) => [[{}, "attendance", { attendanceFilter: { [key]: value } }, /page and pageSize of 1 or more/],
@@ -97,14 +100,24 @@ const unanswered = [
     [{}, "attendance", { attendanceFilter: { groups: "USER" } }, /as lists/],
     [{}, "attendance", { attendanceFilter: { workFilters: {} } }, /as lists/],
     [{}, "attendance", { attendanceFilter: { startFilters: [null] } }, /as lists/],
-    ...["projects", "clients", "tasks", "users", "userGroups", "tags"].map((name) => [{ entries: [entry()] }, "detailed", { [name]: only([], "DOES_NOT_CONTAIN") }, /empty list of ids/]),
-    ...["CONTAINS", "DOES_NOT_CONTAIN"].map((contains) => [{ expenses: [expense()] }, "expenses/detailed", { categories: only([], contains) }, /empty list of ids/]),
+    ...["projects", "clients", "tasks", "users", "userGroups", "tags"].flatMap((name) => [undefined, "CONTAINS_ONLY"].map((contains) =>
+        [{ entries: [entry()] }, "detailed", { [name]: { ids: [], contains } }, /empty list of ids/])),
+    [{ expenses: [expense()] }, "expenses/detailed", { categories: { ids: [] } }, /empty list of ids/],
     [{ entries: [entry()] }, "detailed", { tags: { ...only([]), containedInTimeentry: "DOES_NOT_CONTAIN" } }, /empty list of tags/],
     [{ entries: [entry({ hourlyRate: null })] }, "weekly", { amountShown: "HIDE_AMOUNT" }, /needs an integer hourlyRate/],
     [{ entries: [entry({ costRate: null })] }, "weekly", { amountShown: "COST" }, /needs an integer costRate/],
     [{ entries: [entry({ costRate: null })] }, "detailed", { amountShown: "EARNED" }, /hourlyRate and costRate/],
     [{ role: "member", settings: { onlyAdminsSeeAllTimeEntries: true }, expenses: [expense()] }, "expenses/detailed", {}, /only admins see all time entries/],
-    [{ holidays: [{ id: hex(6), datePeriod: { startDate: "2026-12-02", endDate: "2026-12-02" } }] }, "attendance", {}, /holiday/],
+    [{ timeOffRequests: [absence({ timeUnit: "HOURS", timeOffPeriod: { period: { start: "2026-12-01T08:00:00Z", end: "2026-12-01T17:00:00Z" } } })] }, "attendance", {}, /more hours off than working time/],
+    [{ timeOffRequests: [absence({ timeOffPeriod: { halfDay: true, period: { start: "2026-12-01T00:00:00Z", end: "2026-12-02T23:59:59Z" } } })] }, "attendance", {}, /over more than one day/],
+    [{ timeOffRequests: [absence({ timeUnit: "DAYS", timeOffPeriod: { period: { start: "2026-12-01T08:00:00Z", end: "2026-12-01T17:00:00Z" } } })] }, "attendance", {}, /runs from 00:00:00 to 23:59:59/],
+    [{ timeOffRequests: [absence({ timeOffPeriod: undefined })] }, "attendance", {}, /needs timeOffPeriod\.period/],
+    [{ timeOffRequests: [absence()], holidays: [holiday()] }, "attendance", {}, /two kinds of time off/],
+    [{ holidays: [holiday({ occursAnnually: true, datePeriod: { startDate: "2025-12-01", endDate: "2025-12-01" } })] }, "attendance", {}, /yearly holiday/],
+    [{ holidays: [holiday({ datePeriod: undefined })] }, "attendance", {}, /Holiday 0{23}8 needs a datePeriod/],
+    [{ timeOffRequests: [absence()] }, "attendance", { attendanceFilter: { groups: ["USER"], hasTimeOff: true } }, /grouped attendance with or without time off/],
+    [{ entries: [entry({ type: "TIME_OFF" })] }, "attendance", {}, /type TIME_OFF is recorded in attendance alone, on a day/],
+    [{ entries: [entry({ type: "HOLIDAY" }), entry({ id: hex(17) })], holidays: [holiday()] }, "attendance", {}, /type HOLIDAY is recorded in attendance alone/],
     [{ settings: { overtimeCalculationPeriod: "WEEKLY" } }, "attendance", {}, /overtime counted by day/],
     ...[{ attendanceFilter: { groups: ["USER"] } }, { users: only([other]) }, { userGroups: only([hex(7)]) }].map((changes) => [{ role: "project_manager" }, "attendance", changes, /project manager's attendance/]),
 ];
@@ -124,6 +137,32 @@ test("the settings that refuse a report refuse it for the recorded roles only", 
     for (const role of ["owner", "admin", "team_manager", "project_manager", "member"]) {
         // capabilities-sweep-member-reports-off-20261214040456452.json row 75.
         assert.equal((await ask(twin({ role, settings: { adminOnlyPages: ["REPORTS"] } }), "attendance")).status, role === "member" ? 403 : 200, role);
+    }
+});
+
+test("a weekly report takes the ends around midnight that Clockify takes, and abstains between them and the refused ones", async () => {
+    const midnight = (date, changes) => entry({ ...changes, timeInterval: { start: date + "T00:00:00Z", end: date + "T01:00:00Z", duration: "PT1H", timeZone: "UTC" } });
+    const caller = twin({ entries: [entry(), midnight("2026-12-07", { id: hex(17) })] }), until = (dateRangeEnd) => ask(caller, "weekly", { dateRangeEnd });
+    // live-report-ranges.json rows 8, 9 and 12, and the two ends of the calendar week.
+    const dates = ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"];
+    for (const end of ["2026-12-06T23:59:00Z", "2026-12-06T23:59:59Z", "2026-12-06T23:59:59.999Z"]) {
+        const { status, body } = await until(end);
+        assert.deepEqual([status, body.totals?.[0].totalTime, body.totalsByDay?.map((cell) => cell.date)], [200, 3600, dates], end);
+    }
+    // Rows 10, 11, 13 and 14, and the 29 days of repeats-admin-reads.json.
+    for (const end of ["2026-12-06T00:00:00Z", "2026-12-07T12:00:00Z", "2026-12-13T23:59:59.999Z", "2026-12-29T00:00:00Z"]) {
+        assert.deepEqual(await until(end).then(({ status, body }) => [status, body.code, body.message]), [400, 501, "Please select date range of exactly 7 days for weekly report"], end);
+    }
+    for (const end of ["2026-12-06T00:00:01Z", "2026-12-06T23:58:59Z", "2026-12-07T00:00:02Z", "2026-12-07T11:59:59Z"]) {
+        const { status, body } = await until(end);
+        assert.equal(status, 501, end);
+        assert.match(body.message, /23:59:00 of its seventh day to 00:00:01/);
+    }
+    // The end is inclusive, so an entry of the eighth day can be in the range. It would count in the total and in no day.
+    const empty = twin({ entries: [entry()] });
+    for (const end of ["2026-12-07T00:00:00Z", "2026-12-07T00:00:01Z"]) {
+        assert.match((await until(end)).body.message, /outside its seven days/, end);
+        assert.deepEqual((await ask(empty, "weekly", { dateRangeEnd: end })).body.totalsByDay.map((cell) => cell.date), dates, end);
     }
 });
 

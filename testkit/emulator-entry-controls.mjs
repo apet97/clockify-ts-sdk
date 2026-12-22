@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { entryReply, entrySecond } from "./entry-shapes.mjs";
+import { isApproved } from "./emulator-approval-records.mjs";
 import { assignedTask } from "./emulator-controls.mjs";
 
 export const compactSettingsKeys = 30;
@@ -31,13 +32,6 @@ export function rememberEntryReceipt(receipts, action, method, status, response,
             receipts.set(entry.id, { method, status, entry: structuredClone(entry), ...(index !== undefined && { index }) });
         }
     }
-}
-
-export function isApproved(entry, seed) {
-    const start = Date.parse(entry.start ?? entry.timeInterval?.start);
-    return entry.approved === true || entry.approvalStatus === "APPROVED" || Boolean(seed.approvals?.some((a) =>
-        a.status?.state === "APPROVED" && a.type !== "EXPENSE" && a.owner?.userId === entry.userId &&
-        Date.parse(a.dateRange?.start) <= start && start <= Date.parse(a.dateRange?.end)));
 }
 
 const text = value => typeof value === "string" && value.trim().length > 0;

@@ -1,9 +1,12 @@
 // The recorded rules of the user, workspace, webhook, scheduling and entity change operations.
 // Clockify checks a request in one order, whatever the operation: first its fields (the same answer for every role),
 // then the role of the caller, then the records that the request names, then the change. Each rule below follows that order.
-import { administers, holdsRole } from "./emulator-controls.mjs";
+import { listedAccounts } from "./emulator-admission.mjs";
+import { administers, managesProject } from "./emulator-controls.mjs";
 import { EMPTY_BODY_REFUSALS } from "./emulator-write-refusals.mjs";
-import { find, instant, outside, plain, text, unseen } from "./emulator-values.mjs";
+import { workspaceMember } from "./emulator-people-rules.mjs";
+import { find, instant, nameTaken, outside, plain, text, unseen } from "./emulator-values.mjs";
+import { listedHookTypes } from "./emulator-webhooks.mjs";
 
 const recordings = "spec/evidence/recordings/";
 const refusal = (status, message, code = 501) => ({ status, code, message });
@@ -20,6 +23,7 @@ const namedSet = action => new Set(EMPTY_BODY_REFUSALS[action].message.match(/fo
 const events = namedSet("webhooks.update");
 const roles = namedSet("users.giveRole");
 const statuses = namedSet("workspaces.updateUserStatus");
+const hookTypes = ["USER_CREATED", "SYSTEM", "ADDON"];
 const triggers = ["PROJECT_ID", "USER_ID", "TAG_ID", "TASK_ID", "WORKSPACE_ID", "ASSIGNMENT_ID", "EXPENSE_ID"];
 const fromSet = (field, values, may = "can't be empty and can't be null") => `You entered invalid value for field: [${field}]. This field ${may}. ` +
     `Make sure that every value representing: [${field}] must be from the following set: ${[...values].join(", ")}.`;
@@ -31,9 +35,8 @@ const memberStates = ["PENDING", "ACTIVE", "DECLINED", "INACTIVE", "ALL"];
 const memberState = value => text(value) && !memberStates.includes(value) ?
     invalid(fromSet("status", memberStates, "can be empty and can be null")) : undefined;
 
-const accountStates = ["ACTIVE", "PENDING_EMAIL_VERIFICATION", "NOT_REGISTERED", "LIMITED"];
-const accountState = values => Array.isArray(values) && values.some(value => !accountStates.includes(value)) ?
-    invalid(fromSet("accountStatuses", accountStates, "can be empty and can't be null")) : undefined;
+const accountState = (field, values) => Array.isArray(values) && values.some(value => !listedAccounts.includes(value)) ?
+    invalid(fromSet(field, listedAccounts, "can be empty and can't be null")) : undefined;
 
 /**
  * A check of the optional fields of a body against the forms that the recordings show: { field: [test, words for it] }.
@@ -50,18 +53,11 @@ const peopleRoles = ["WORKSPACE_ADMIN", "OWNER", "TEAM_MANAGER", "PROJECT_MANAGE
 const peopleForms = recordedForms({
     name: [text, "text"], email: [text, "text"], includeRoles: [flag, "true or false"],
     roles: [listOf(peopleRoles), "a list of " + peopleRoles.join(", ")],
-    accountStatuses: [listOf(accountStates), "a list of " + accountStates.join(", ")],
+    accountStatuses: [listOf(listedAccounts), "a list of " + listedAccounts.join(", ")],
 });
 
 /** The person's binding of one role, as the roster holds it. */
 const roleBinding = (user, role) => user.roles?.find(row => row?.role === role);
-
-/** Whether the caller manages a project. Undefined when the roster does not say which projects it manages. */
-export function managesProjects({ role, seed, userId }) {
-    if (!holdsRole(role, "project_manager")) return false;
-    const entities = roleBinding(find(seed.users, userId) ?? {}, "PROJECT_MANAGER")?.entities;
-    return Array.isArray(entities) ? entities.length > 0 : undefined;
-}
 
 const admins = ({ role }) => administers(role) ? undefined : denied;
 const everyone = () => undefined;
@@ -71,8 +67,7 @@ const teamPage = ({ role, settings }) => role === "member" && settings.adminOnly
 const ownPerson = input => input.params.userId === input.userId || administers(input.role) ? undefined : projectManagers(input);
 /** Administrators, and a project manager while the roster gives it a project. */
 function projectManagers(input) {
-    if (administers(input.role)) return undefined;
-    const manages = managesProjects(input);
+    const manages = managesProject({ ...input, users: input.seed.users });
     return manages === undefined ? unrecorded : manages ? undefined : denied;
 }
 
@@ -152,12 +147,9 @@ function statusChange({ body, params, seed, role, workspaceId }) {
 
 const amount = message => ({ body }) => !plain(body) ? unrecorded : body.amount == null ? invalid(message) : undefined;
 const member = ({ params, seed }) => find(seed.users, params.userId) ? undefined : noUser;
-/** The row of a person in the membership list of the workspace. The list can name people that the user table does not hold. */
-const listedMember = (workspace, userId) => workspace.memberships?.find(row => row.userId === userId);
 /** Each recorded rate of a member is one of an active member, so a stated other status gets no answer. */
 function ratedMember(input) {
-    const { workspace, params, seed, workspaceId } = input;
-    const row = listedMember(workspace, params.userId) ?? membershipOf(find(seed.users, params.userId) ?? {}, workspaceId);
+    const { workspace, params, seed } = input, [row] = workspaceMember(params.userId, { workspace, state: seed });
     if (!row) return member(input);
     return (row.membershipStatus ?? "ACTIVE") === "ACTIVE" ? undefined :
         unseen("A member's rate is recorded only for an active member. This one is " + row.membershipStatus + ".", "path.userId");
@@ -250,9 +242,10 @@ const rules = {
     "users.list": { http: 200, source: "reads-role-member-nulls.json#/rows/5", role: teamPage, fields: ({ query, entity }) => first(
         text(query["page-size"]) && !/^-?\d+$/.test(query["page-size"]) ? refusal(400, "Method parameter 'page-size': Failed to convert value of " +
             `type 'java.lang.String' to required type 'java.lang.Integer'; For input string: "${query["page-size"]}"`, 3000) : undefined,
-        pageSize(query["page-size"], "query.page-size"), memberState(query.status), entity ? undefined : unrecorded) },
+        pageSize(query["page-size"], "query.page-size"), memberState(query.status),
+        accountState("account-statuses", text(query["account-statuses"]) && [query["account-statuses"]]), entity ? undefined : unrecorded) },
     "users.filterWorkspaceUsers": { http: 200, source: "reads-role-admin-nulls.json#/rows/44", role: teamPage,
-        fields: ({ body = {} }) => first(pageSize(body.pageSize, "body.pageSize"), memberState(body.status), accountState(body.accountStatuses),
+        fields: ({ body = {} }) => first(pageSize(body.pageSize, "body.pageSize"), memberState(body.status), accountState("accountStatuses", body.accountStatuses),
             peopleForms({ body })) },
     "users.findUserTeamManagers": { http: 200, source: "reads-role-admin-nulls.json#/rows/35", state: ({ query }) => pageSize(query["page-size"], "query.page-size") },
     "users.giveRole": { http: 201, source: "repeats-fixes3.json#/rows/2", fields: roleFields, state: input => roleRequest(input, "give") },
@@ -268,12 +261,14 @@ const rules = {
     "workspaces.updateCostRate": { http: 200, source: "reads-r13-admin.json#/rows/35", fields: amount("Amount is required") },
     "workspaces.updateUserHourlyRate": { http: 200, source: "reads-r13-admin.json#/rows/37", fields: amount("must not be null"), state: ratedMember },
     "workspaces.updateUserCostRate": { http: 200, source: "repeats-misc.json#/rows/42", fields: amount("Amount is required"), state: ratedMember },
-    "webhooks.list": { http: 200, source: "reads-role-admin-nulls.json#/rows/11" },
+    // The recorded list of add-on webhooks (row 34) is cut, so the twin has no answer for that type.
+    "webhooks.list": { http: 200, source: "live-webhooks.json#/rows/32",
+        fields: ({ query }) => text(query.type) && !hookTypes.includes(query.type) ? invalid(fromSet("type", hookTypes)) : undefined,
+        state: ({ query }) => query.type === undefined || listedHookTypes.includes(query.type) ? undefined : unrecorded },
     "webhooks.listForAddon": { http: 200, source: "reads-uncalled-admin.json#/rows/8" },
     "webhooks.get": { http: 200, source: "reads-r13-admin.json#/rows/19", state: webhook },
     "webhooks.create": { http: 201, source: "reads-writes-admin.json#/rows/24", fields: webhookFields, state: input =>
-        input.body.name != null && input.seed.webhooks.some(row => row.name === input.body.name) ?
-            invalid(`Webhook with name '${input.body.name}' already exists`) : triggerSource(input) },
+        nameTaken(input.seed.webhooks, input.body.name) ? invalid(`Webhook with name '${input.body.name}' already exists`) : triggerSource(input) },
     "webhooks.update": { http: 200, source: "reads-writes-admin.json#/rows/26", fields: webhookFields, state: input => first(webhook(input), triggerSource(input)) },
     "webhooks.delete": { http: 200, source: "lag-people-admin.json#/rows/330", state: webhook },
     "webhooks.updateToken": { http: 200, source: "reads-writes-admin.json#/rows/27", state: webhook },
@@ -349,7 +344,7 @@ export function administrationDecision({ action, params }, { query = {}, body },
 }
 
 const workspaceMembership = (user, workspaceId) => ({ userId: user.id, hourlyRate: null, costRate: null, targetId: workspaceId,
-    membershipType: "WORKSPACE", membershipStatus: membershipOf(user, workspaceId)?.membershipStatus ?? user.status });
+    membershipType: "WORKSPACE", membershipStatus: user.status, ...membershipOf(user, workspaceId) });
 
 /** The reads above that are answered from state, whatever decides them. */
 export const administrationReads = new Set(["users.findUserTeamManagers", "scheduling.getUserCapacity",
@@ -400,9 +395,9 @@ export function administrationWrite(action, { userId }, body, { state, workspace
                 return outside("The twin stores a rate only when body.currency is absent or " + currency + ".", "body.currency");
             }
             return () => {
-                let holder = userId === undefined ? workspace : listedMember(workspace, userId);
-                if (!holder) (workspace.memberships ??= []).push(holder = workspaceMembership(user, workspaceId));
-                holder[field] = { amount: body.amount, currency };
+                const listed = workspace.memberships ??= [];
+                if (userId !== undefined && !listed.some(row => row.userId === userId)) listed.push(workspaceMembership(user, workspaceId));
+                for (const holder of userId === undefined ? [workspace] : workspaceMember(userId, { workspace, state })) holder[field] = { amount: body.amount, currency };
                 return workspaceReply(workspace);
             };
         }

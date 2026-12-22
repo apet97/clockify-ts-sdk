@@ -76,6 +76,9 @@ describe("a listed input schema and the server it describes", () => {
         ["clockify_approvals_list", { page: Number.MAX_SAFE_INTEGER }, "page", true],
         ["clockify_approvals_list", { page: 0 }, "page", false],
         ["clockify_approvals_list", { page: 2.5 }, "page", false],
+        // Clockify answers page 0 with the first page, which is page 1: a walk from 0 would read it twice.
+        ["clockify_entity_changes_list", { changeType: "created", types: ["TAGS"], page: 1 }, "page", true],
+        ["clockify_entity_changes_list", { changeType: "created", types: ["TAGS"], page: 0 }, "page", false],
     ];
 
     it.each(specimens)("%s %j: the listing and the server agree", async (name, args, field, accepted) => {
