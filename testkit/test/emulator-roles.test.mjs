@@ -32,6 +32,16 @@ test("a predicted refusal carries a text only when the row that it cites holds i
     assert.ok(texts.has("Can't edit locked time entry.") && texts.has("Access Denied"), [...texts].join(" | "));
 });
 
+test("no operation is predicted as refused to a role where a key without the role was accepted", () => {
+    const { rows } = read("spec/model/roles.json"), start = { ...context.settings, onlyAdminsCreateProject: true, onlyAdminsCreateTag: false, onlyAdminsCreateTask: false,
+        onlyAdminsSeeBillableRates: true, timeTrackingMode: "DEFAULT", lockTimeEntries: null };
+    const accepted = rows.filter(({ without }) => without);
+    assert.deepEqual(accepted.map(({ action, role }) => action + " " + role), ["clients.get project_manager", "balances.listForPolicy project_manager", "timeOffPolicies.get project_manager"]);
+    const refused = operations.filter(({ action }) => predictClockifyResponse(action, { ...context, plan: "ENTERPRISE", role: "project_manager", settings: start }).http >= 400).map(({ action }) => action);
+    assert.ok(refused.length > 40, String(refused.length));
+    assert.deepEqual(accepted.filter(({ action }) => refused.includes(action)), []);
+});
+
 // The texts by which the role table and the capability model explain a decision to the reader of a prediction.
 test("no request to any operation gets an explanation of the twin as Clockify's text", async () => {
     const own = /Measured role answer|refused this request for this role|role_permission_unavailable|No observation covers/;

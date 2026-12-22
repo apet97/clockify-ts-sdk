@@ -200,7 +200,8 @@ export async function replayMeasured(file, run) {
         const action = matchRoute({ method: row.method, path })?.action;
         if (!action) throw new Error("row " + score.index + " names no operation: " + row.method + " " + path);
         const unnamed = score.unbound || templatePath.test(path) || (success(row.status) && reply.unshown);
-        const skip = unnamed ? "the request names a record that the recording does not show"
+        const skip = score.lacked ? "the key did not have the role that the recording names"
+            : unnamed ? "the request names a record that the recording does not show"
             : !success(row.status) && row.settingsSha ? "the recording does not state the workspace settings" : undefined;
         const kept = success(row.status) ? probed(row, reply.body) ? undefined : recordedBody(row.response) : row.response;
         const recorded = Array.isArray(reply.body) && plain(kept) && Object.keys(kept).length ? [kept] : kept;

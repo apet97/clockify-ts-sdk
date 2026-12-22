@@ -7,6 +7,7 @@ import {join,dirname} from "node:path";
 import {fileURLToPath} from "node:url";
 import {transformSync} from "esbuild";
 import {citableCassettes} from "./measured-refusals.mjs";
+import {lackedRole} from "./lacked-roles.mjs";
 import {loadCapture} from "../spec/official.mjs";
 
 const root=join(dirname(fileURLToPath(import.meta.url)),"../..");
@@ -190,7 +191,7 @@ function* measuredRows() {
             if(r.credential!==undefined&&r.credential!=="API key")continue; // an add-on's token has rights of its own
             const state=r.settings==="baseline"?before:r.snapshot===undefined?now:{...(snapshotState(doc.snapshots?.[r.snapshot])??now),...changedState(r.setting)};
             yield {method:r.method,path:r.path,operationId:r.operationId,role,status:r.status,response:r.response,body:r.request?.body,
-                record:recordOf(r,doc.context?.callers?.[role]),day:dayOf(doc,r),when:state,plan:doc.context?.plan,case:r.case,source:`${file}#/rows/${i}`};
+                record:recordOf(r,doc.context?.callers?.[role]),day:dayOf(doc,r),when:state,plan:doc.context?.plan,case:r.case,source:`${file}#/rows/${i}`,lacked:lackedRole(file,role)};
         }
     }
 }
@@ -385,12 +386,17 @@ function settle(cells,{pairs,about}) {
 
 export function build() {
     const ops=catalog(),match=matcher(ops),byId=new Map(ops.map(o=>[o.operationId,o]));
-    const cells=new Map(),unmatched=[],days=new Map();
+    const cells=new Map(),unmatched=[],days=new Map(),without=new Map();
     for(const row of measuredRows()) {
         days.set(row.source,row.day);
         const op=byId.get(row.operationId)??match(row.method,row.path);
         if(!op){unmatched.push(row.source);continue;}
         const k=key(op.operationId,row.role,row.when);
+        // The key did not have the role: no answer of the role. But what it got without the role, the role does not take away (`without`).
+        if(row.lacked) {
+            if(gateOf(row.status,row.response,row.when)==="passed"&&!without.has(k))without.set(k,row.source);
+            continue;
+        }
         let cell=cells.get(k);
         if(!cell)cells.set(k,cell={operation:op.operationId,action:op.action,role:row.role,when:row.when,answers:[]});
         const answer={...answerOf(row.status,row.response),gate:gateOf(row.status,row.response,row.when)};
@@ -407,6 +413,7 @@ export function build() {
         answer.source=row.source;
         cell.answers.push(answer);
     }
+    for(const [k,source] of without)if(cells.has(k)&&!passedOf(cells.get(k)).length)cells.get(k).without=source;
     const {conflicts,filled}=ownerStated(cells);
     const shown=addSweeps(cells,sweeps(match));
     const {settings}=read(DEVELOPER_SNAPSHOT).snapshot;
@@ -420,7 +427,7 @@ export function build() {
             rows.push({operation:op.operationId,action:op.action,role,when:{},answer:"unknown"});
         for(const c of measured) {
             const decision=decide(c.answers),swept=decision==="varies"&&!ADMINS.includes(role)&&shown.refused.get(c.operation+"\u0000"+role);
-            rows.push({operation:c.operation,action:c.action,role,when:c.when,decision,...(c.proof&&{proof:c.proof}),...(swept&&{swept}),answers:c.answers});
+            rows.push({operation:c.operation,action:c.action,role,when:c.when,decision,...(c.proof&&{proof:c.proof}),...(swept&&{swept}),...(c.without&&{without:c.without}),answers:c.answers});
         }
     }
     return {rows,unmatched,conflicts,filled};
@@ -476,7 +483,7 @@ export function table() {
         catalog:loadCapture().capture.file.path,
         actions:"spec/surface/operation-parity.json",
         generatedBy:"scripts/model/role-matrix.mjs",
-        scope:"Role x workspace-setting answers of the public API, built only from measured rows. Every row cites the recording row behind each answer, or is `unknown`. Where the recordings alone would refuse a request that a sweep (cassettes/elevation) shows accepted, the row holds that request too. A `deny` holds its `proof`: the refused request, the accepted one beside it, and whether the role or a workspace setting is the cause. The plan check (spec/model/plans.json) runs first; this table answers only after the plan allows the operation.",
+        scope:"Role x workspace-setting answers of the public API, built only from measured rows. Every row cites the recording row behind each answer, or is `unknown`. Where the recordings alone would refuse a request that a sweep (cassettes/elevation) shows accepted, the row holds that request too. `without` names a request that was accepted from a key which lacked the role: it is no answer of the role, and the twin does not take the refusals beside it for the role's. A `deny` holds its `proof`: the refused request, the accepted one beside it, and whether the role or a workspace setting is the cause. The plan check (spec/model/plans.json) runs first; this table answers only after the plan allows the operation.",
         roles:ROLES,
         roleProfiles:profiles,
         roleSettings:ROLE_SETTINGS,
@@ -599,6 +606,8 @@ function operationRows(states) {
     ];
 }
 
+// The operations whose only answers to a project manager are refusals from the night in which the key may have lost the role.
+export const DOUBTED=["getAddonWebhooks","getDeletedEntityInfo","getInvoiceSettings","updateInvoiceSettings","updateInvoice","exportInvoice","getPaymentsForInvoice"];
 export function renderDocs(t) {
     const c=counts(t),sdkCall=operation=>t.rows.find(r=>r.operation===operation)?.action??operation;
     const lines=[
@@ -609,6 +618,15 @@ export function renderDocs(t) {
         "Find the SDK call in [the table](#measured-answers) to see if a role can make it and what decides a refusal. Each answer was",
         "measured on the public API with one API key per role. The plan check ([plans](../spec/model/plans.json)) runs first: this",
         "table applies only once the plan allows the operation. In code, use `checkRole`.",
+        "",
+        "Three recordings name a project manager whose key did not have the role. Their rows with that label do not count (`lacked` in",
+        "[live-agreement.json](../spec/evidence/live-agreement.json)). Inferred: the key of the project manager may have lost the role in the",
+        "evening of 2026-12-20, because one read of the plan turns from 200 to 403 between rows 17 and 19 of",
+        "[`omissions-scheduling-project_manager.json`](../spec/evidence/recordings/omissions-scheduling-project_manager.json). The refusals of a",
+        `project manager for ${DOUBTED.map(id=>"`"+(t.rows.find(r=>r.operation===id).action??id)+"`").join(", ")} rest only on later recordings of that night.`,
+        "",
+        "`entityChangesExperimental.listCreated` is `unknown` for a project manager here, and the twin refuses it. The sweeps show that refusal, and",
+        "this table takes only accepted requests from them.",
         "",
         `Coverage: ${c.cited} of ${c.cells} operation x role cells have a recorded row (${c.measured} measured for that role, ${c.ownerStated} owner-stated;`+
         ` ${c.citedDecided} where a request reached the role gate, ${c.citedGateNotReached} where none did); ${c.unknown} are unknown.`+
@@ -700,12 +718,27 @@ const refusedOwn=({operation,role,decision})=>role==="team_manager"&&operation==
 const sdkDecision=r=>plansOwn(r)?"own":refusedOwn(r)?"others":r.decision;
 // The state in which the SDK refuses: also the setting that explains the refusal, when the recorded state does not name it.
 const guarded=r=>({...r.when,...r.proof?.settings,...planned(r,r.decision)});
+// A second role takes no right away. The lookup lets the most specific state decide for all roles of a person, and the state of the
+// role-test workspace names one value only. So a role that was accepted there and has no answer of the developer workspace is accepted in each
+// state of that workspace in which another role was refused for its role. A refusal by a setting stands for both.
+function besideRefusals(rows) {
+    const byOperation=Map.groupBy(rows.filter(r=>r.answers),r=>r.operation),added=[];
+    for(const own of byOperation.values())for(const [role,cells] of Map.groupBy(own,r=>r.role)) {
+        if(cells.length!==1||cells[0].decision!=="allow"||cells[0].when.roleProfile!=="a")continue;
+        const states=own.filter(r=>r.role!==role&&r.decision==="deny"&&r.proof?.by==="role"&&r.when.roleProfile===undefined).map(r=>r.when);
+        for(const when of new Map(states.map(state=>[JSON.stringify(state),state])).values())added.push({...cells[0],when});
+    }
+    return added;
+}
+// The recorder's mask is no text of Clockify.
+const MASK="redacted",masked=a=>a.message===MASK;
 export function compact(t,{decisionOf=sdkDecision,whenOf=guarded,acceptedOf=()=>undefined}={}) {
     const tables={operations:[],actions:[],states:[],denials:[],files:[],fields:[]},index=new Map();
     const at=(name,value)=>{const k=name+JSON.stringify(value);if(!index.has(k)){index.set(k,tables[name].length);tables[name].push(value);}return index.get(k);};
     const rows=[],asked=r=>r.operation+" "+r.role,about={},refusedPerson=decision=>({own:"other",others:"own"})[decision];
+    const all=[...t.rows,...besideRefusals(t.rows)];
     for(const r of t.rows)for(const a of r.answers??[])if(a.gate==="denied"&&a.record)about[asked(r)+" "+a.record]??=a;
-    for(const r of t.rows) {
+    for(const r of all) {
         const decision=r.answers&&decisionOf(r);
         if(!DECISIONS.includes(decision))continue;
         const op=at("operations",r.operation);
@@ -713,11 +746,12 @@ export function compact(t,{decisionOf=sdkDecision,whenOf=guarded,acceptedOf=()=>
         // The refusal of a lock comes first: the SDK's write guard looks for it. Then the refusal of the person whom the guard refuses,
         // also one that was recorded with other settings.
         const refusals=r.answers.filter(a=>a.gate==="denied"),passed=r.answers.find(a=>a.gate==="passed"),person=refusedPerson(decision);
-        const denied=refusals.find(a=>a.refused==="locked")??(person&&(refusals.find(a=>a.record===person)??about[asked(r)+" "+person]))??refusals[0];
+        const denied=refusals.find(a=>a.refused==="locked")??(person&&(refusals.find(a=>a.record===person)??about[asked(r)+" "+person]))??
+            refusals.find(a=>!masked(a)&&a.message!==undefined&&a.status===refusals[0].status&&a.code===refusals[0].code)??refusals[0];
         const cite=(denied??passed).source.split("#/rows/");
         const fields=r.answers.find(a=>a.fields)?.fields,accepted=denied&&acceptedOf(r)?.source.split("#/rows/");
         rows.push([op,ROLES.indexOf(r.role),at("states",whenOf(r)),DECISIONS.indexOf(decision),
-            denied?at("denials",[denied.status,denied.code??null,denied.message??null]):-1,at("files",cite[0]),Number(cite[1]),fields?at("fields",fields):-1,
+            denied?at("denials",[denied.status,denied.code??null,masked(denied)?null:denied.message??null]):-1,at("files",cite[0]),Number(cite[1]),fields?at("fields",fields):-1,
             ...(accepted?[at("files",accepted[0]),Number(accepted[1])]:[])]);
     }
     return {roles:ROLES,decisions:DECISIONS,limitedBy:PLANNERS,...tables,rows};
@@ -726,7 +760,9 @@ export function compact(t,{decisionOf=sdkDecision,whenOf=guarded,acceptedOf=()=>
 // The twin answers a request in a recorded state, after its rule model, which knows whose record the request is about and has its rules
 // from the sweeps. So the twin keeps each recorded refusal. The SDK's guard must not take every one of them for a rule.
 const unswept=({answers})=>answers.filter(a=>!a.source.startsWith(SWEEPS));
-const recorded=r=>decide(unswept(r).map(a=>["target","switch","unproven"].includes(a.refused)?{...a,refused:undefined}:a));
+const decideRecorded=r=>decide(unswept(r).map(a=>["target","switch","unproven"].includes(a.refused)?{...a,refused:undefined}:a));
+// A key without the role was accepted, so the refusals of the role have another cause.
+const recorded=r=>r.without&&decideRecorded(r)==="deny"?"varies":decideRecorded(r);
 // For each operation, the roles whose refusal no recording has for the caller's own record (`own`), or for a project that a project manager
 // manages (`managed`). The twin refuses such a request too, and marks the answer as inferred. A sweep is a recording too (`swept`). Where a
 // permission switch explains the refusal, it does not depend on whose record it is.

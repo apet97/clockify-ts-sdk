@@ -248,12 +248,13 @@ export function textsInOneState(rows) {
 
 /**
  * The class of one row: `equal`, `different`, `unanswered` (the twin gives a 501) or `not scored`, with the differences or
- * with the rule. A row is not scored when its answer needs a record that the recording did not make, or when the recorder
+ * with the rule. A row is not scored when its key did not have the role that it names (`lacked`), when its answer needs a record that the recording did not make, or when the recorder
  * dropped the records or the body that the row would show. In an older recording, it is also not scored when Clockify accepts a
  * record that no row shows, and when the twin has another status after the recorder masked a text of the request: the twin then
  * checks another request than Clockify did. `kept` is the word of keptBy. `isOld` tells of an ID that fromBefore found by this row.
  */
-export function classify({ action, row, reply, same, unnamed = false, sent, others, callers, texts, fields = new Set(), kept, isOld = () => false }) {
+export function classify({ action, row, reply, same, lacked = false, unnamed = false, sent, others, callers, texts, fields = new Set(), kept, isOld = () => false }) {
+    if (lacked) return { class: "not scored", rule: "key without the role of its label" };
     if (kept && templatePath.test(row.request.path.replaceAll("{workspaceId}", ""))) return { class: "not scored", rule: "path without its IDs" };
     if (unnamed || kept && success(row.status) && reply.unshown) return { class: "not scored", rule: "record that the recording did not make" };
     if (kept && !same.status && textsOf([row.request.query, row.request.body]).has("redacted")) return { class: "not scored", rule: "request with a masked text" };
@@ -339,7 +340,7 @@ export async function replayRecordings(names = recordings()) {
         const recording = score.file.slice(folder.length), action = actionOf(row), { index } = score;
         if (!about.has(recording)) about.set(recording, factsOf(recording, run));
         const { texts, others, effectOf, since, ...facts } = about.get(recording), follows = effectOf({ index, action, row, reply });
-        const judged = classify({ action, row, reply, same: score.same, unnamed: score.unbound, others: others.has(action), texts: texts[index], isOld: id => since.get(id) <= index, ...facts });
+        const judged = classify({ action, row, reply, same: score.same, lacked: score.lacked, unnamed: score.unbound, others: others.has(action), texts: texts[index], isOld: id => since.get(id) <= index, ...facts });
         if (judged.rule === "record that the recording did not make" && success(row.status) && !success(reply.status) && row.method === "POST") since.set(row.response?.id, index);
         const count = counts[recording] ??= { equal: 0, unanswered: 0, different: 0, notScored: 0, wrong: [] };
         count[columns[judged.class]]++;
@@ -439,10 +440,10 @@ export function problems(state, { counts, rows }, whole = true) {
             found.push(name + " names the field " + field + ", and no row differs there any more. Run: " + command + "--write");
         }
     }
-    for (const { recordings: names, reason } of state.reasons ?? []) {
+    for (const { recordings: names, reason, lacked } of state.reasons ?? []) {
         const name = "The reason for " + names.join(", "), done = names.filter(recording => !counts[recording]?.wrong.length);
         if (!reason?.trim()) found.push(name + " has no text.");
-        if (whole && done.length) found.push("The reason for " + done.join(", ") + " has no row any more. Run: " + command + "--write");
+        if (whole && done.length && !lacked) found.push("The reason for " + done.join(", ") + " has no row any more. Run: " + command + "--write");
     }
     const unexplained = unexplainedIn(state, counts);
     if (whole && unexplained.length > (state.unexplained ?? 0)) {
@@ -457,7 +458,7 @@ const byName = (a, b) => JSON.stringify(a.match) < JSON.stringify(b.match) ? -1 
 
 /**
  * The state with each better count, by worseCounts. No entry is added. An entry without a row goes, and so does a field or a
- * recording without a row. An example that is no row of the group any more gives way to the first row that is.
+ * recording without a row, but not a reason that names the role which a key lacked: other builders read it (lacked-roles.mjs). An example that is no row of the group any more gives way to the first row that is.
  */
 export function improved(state, { counts, rows }) {
     const groups = groupsOf(rows), recordings = {};
@@ -467,7 +468,7 @@ export function improved(state, { counts, rows }) {
         const different = Math.min(was.different, now.different), unanswered = Math.min(was.different + was.unanswered, now.different + now.unanswered) - different;
         recordings[name] = { equal: Math.max(was.equal, now.equal), unanswered, different, notScored: now.notScored, wrong: was.wrong.filter(index => now.wrong.includes(index)) };
     }
-    const reasons = (state.reasons ?? []).map(entry => ({ ...entry, recordings: entry.recordings.filter(name => counts[name]?.wrong.length) })).filter(entry => entry.recordings.length);
+    const reasons = (state.reasons ?? []).map(entry => ({ ...entry, recordings: entry.recordings.filter(name => entry.lacked || counts[name]?.wrong.length) })).filter(entry => entry.recordings.length);
     const { schemaVersion, unexplained = Infinity } = state;
     return { schemaVersion, unexplained: Math.min(unexplained, unexplainedIn({ reasons }, counts).length), recordings, groups: state.groups.flatMap(({ match, count = Infinity, evidence, ...entry }) => {
         const own = rowsOf({ match }, groups);

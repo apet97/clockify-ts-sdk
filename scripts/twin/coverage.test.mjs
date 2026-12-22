@@ -168,6 +168,12 @@ test("a refusal under settings that the recording does not state is not compared
     assert.deepEqual((await entry([create(), { ...refused, settingsSha: "f6f531499b310b19" }])).refusals, []);
 });
 
+test("a row whose key did not have the role of its label is not compared", async () => {
+    const rows = role => replayMeasured("spec/evidence/recordings/reads-role-project-manager-nulls.json", { context: { role, plan: "ENTERPRISE", tokenType: "apiKey" }, rows: [create()] });
+    assert.deepEqual((await rows("project_manager")).facts.map(({ result, why }) => [result, why]), [["not compared", "the key did not have the role that the recording names"]]);
+    assert.notEqual((await rows("owner")).facts[0].result, "not compared");
+});
+
 test("a success whose body names an unknown record is not compared", async () => {
     const row = { case: "entry", method: "POST", path: "/workspaces/{workspaceId}/time-entries", status: 201, response: { id: "a", description: "Planted" },
         request: { path: ws + "/time-entries", body: { start: "2026-12-19T08:00:00Z", end: "2026-12-19T09:00:00Z", description: "Planted", tagIds: ["000000000000000000000079"] } } };

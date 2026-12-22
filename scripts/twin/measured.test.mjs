@@ -33,9 +33,9 @@ test("every recorded HTTP row is either scored or counted as unbound", async () 
     const results = await measureRecorded(files);
     const summary = summarize(results);
     assert.equal(summary.rows, recorded);
-    assert.equal(summary.rows, summary.scored + summary.unbound);
-    assert.equal(summary.scored, results.filter(r => !r.unbound).length);
-    assert.equal(summary.matched, results.filter(r => !r.unbound && r.matched).length);
+    assert.equal(summary.rows, summary.scored + summary.unbound + summary.lacked);
+    assert.equal(summary.scored, results.filter(r => !r.unbound && !r.lacked).length);
+    assert.equal(summary.matched, results.filter(r => !r.unbound && !r.lacked && r.matched).length);
 });
 
 // A session where the record a row names is shown only by that row's own answer or a later row, then by an earlier one.

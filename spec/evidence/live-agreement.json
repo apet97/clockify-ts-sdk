@@ -25,10 +25,10 @@
     },
     "admin-domain-reads.json": {
       "equal": 90,
-      "unanswered": 2,
-      "different": 1,
-      "notScored": 6,
-      "wrong": [51, 52, 53]
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 9,
+      "wrong": []
     },
     "admin-domain-scheduling.json": {
       "equal": 54,
@@ -2446,18 +2446,18 @@
       "wrong": []
     },
     "reads-role-project-manager-nulls.json": {
-      "equal": 20,
-      "unanswered": 1,
-      "different": 7,
-      "notScored": 18,
-      "wrong": [9, 20, 23, 25, 26, 34, 38, 39]
+      "equal": 0,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 46,
+      "wrong": []
     },
     "reads-role-project-manager-paging.json": {
-      "equal": 85,
+      "equal": 0,
       "unanswered": 0,
-      "different": 8,
-      "notScored": 139,
-      "wrong": [184, 185, 186, 187, 188, 189, 190, 191]
+      "different": 0,
+      "notScored": 232,
+      "wrong": []
     },
     "reads-role-team-manager-nulls.json": {
       "equal": 21,
@@ -3800,7 +3800,6 @@
         "reads-role-admin-nulls.json",
         "reads-role-member-nulls.json",
         "reads-role-owner-nulls.json",
-        "reads-role-project-manager-nulls.json",
         "reads-role-team-manager-nulls.json",
         "reads-sweep-nulls.json",
         "reads-uncalled-admin.json",
@@ -4025,7 +4024,8 @@
         "reads-role-project-manager-nulls.json",
         "reads-role-project-manager-paging.json"
       ],
-      "reason": "The key of the project manager had no such role on that day, so Clockify refuses what it gives to a project manager: in repeats-project-manager-r13.json, row 2 gives the role, and then rows 80, 82 and 84 list the plan with 200."
+      "lacked": "project_manager",
+      "reason": "The key of the project manager had no such role on that day, so no script counts these rows as answers to a project manager. Clockify refuses them what it gives to a project manager: in repeats-project-manager-r13.json, row 2 gives the role, and then rows 80, 82 and 84 list the plan with 200."
     },
     {
       "recordings": [

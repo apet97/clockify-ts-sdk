@@ -241,6 +241,7 @@ test("a row is equal, different, unanswered or not scored", () => {
     assert.deepEqual(judge({ response: [] }, reply({ code: "emulator_unknown", parameter: "body.userGroups" }, { status: 501 }), { same: { ...scored, status: false } }),
         { class: "unanswered", differences: [{ kind: "unanswered", field: "body.userGroups" }] });
     assert.deepEqual(judge({ response: [] }, reply([]), { unnamed: true }), { class: "not scored", rule: "record that the recording did not make" });
+    assert.deepEqual(judge({ response: [] }, reply([]), { lacked: true }), { class: "not scored", rule: "key without the role of its label" });
     assert.deepEqual(judge({ response: [person] }, reply([], { learned: true })), { class: "not scored", rule: "state from before the recording" });
     assert.deepEqual(judge({ response: null, download: { bytes: 70 } }, reply("PNG")), { class: "not scored", rule: "download without its body" });
 });
@@ -502,6 +503,10 @@ test("an older recording may keep its differences, and the number without a reas
     const { unexplained, reasons } = improved(before(2, { ...lag, recordings: names }), repaired);
     assert.deepEqual([unexplained, reasons], [0, [{ ...lag, recordings: [names[1]] }]]);
     assert.deepEqual(improved(before(1, lag), repaired).reasons, []);
+    // The role table reads the role that a key lacked, so that reason stays without a wrong row.
+    const label = { ...lag, lacked: "project_manager" };
+    assert.deepEqual(problems(before(1, label), repaired), []);
+    assert.deepEqual(improved(before(1, label), repaired).reasons, [label]);
     assert.equal(improved(before(1), both).unexplained, 1);
     assert.equal(improved({ ...before(1), unexplained: undefined }, both).unexplained, 2);
 });

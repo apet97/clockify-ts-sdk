@@ -15,6 +15,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isDirectInvocation, writeFileAtomic } from "../lib/script-files.mjs";
+import { lackedRole } from "../model/lacked-roles.mjs";
 import { objectId, operationOf, translate, workspaceId } from "./measured-ids.mjs";
 import { roleOf, secondMember, startSession } from "./measured-start.mjs";
 import { sentBody, sentForm } from "./sent-body.mjs";
@@ -139,7 +140,8 @@ function compared(row, context, messages, { status, body }, { known, recordedIds
  * Replays one session. `accept` gets the score of each row, the recorded row, and the twin's reply. `unshown` tells that
  * the query or the body names a record that no earlier row showed. `recordedIds` gives the recorded ID for an ID of the twin.
  * `learned` tells that the replay takes a state from before the recording out of this row, so the twin's reply does not show it.
- * `run.decisions` is the twin's option of that name.
+ * `run.decisions` is the twin's option of that name. `lacked` tells that the key did not have the role of the row
+ * (scripts/model/lacked-roles.mjs): the row is replayed and not scored.
  */
 export async function replaySession(file, run, messages, accept) {
     if (!Array.isArray(run.rows)) return;
@@ -157,7 +159,7 @@ export async function replaySession(file, run, messages, accept) {
 
             const managed = session.learnPeople(row, status), { learned, recordedIds } = ids.learn(row, status, body);
             accept({ file, split, index, operationId: operationOf(row), role: role === secondMember ? "member" : role, case: row.case ?? null,
-                unbound: row.existing === true || unbound.length > 0 || withheld.length > 0, binding,
+                unbound: row.existing === true || unbound.length > 0 || withheld.length > 0, lacked: lackedRole(file, role), binding,
                 ...compared(row, context, messages, { status, body }, { known, recordedIds }) }, row,
             { status, body, recordedIds, learned: ranked || managed || learned, unshown: ids.namesUnshown(row) });
         }
@@ -207,11 +209,13 @@ export async function measureRecorded(files = measuredFiles(), accept = () => {}
     return results;
 }
 
+const isScored = ({ unbound, lacked }) => !unbound && !lacked;
+
 const tally = results => {
-    const scored = results.filter(r => !r.unbound);
+    const scored = results.filter(isScored);
     const matched = scored.filter(r => r.matched).length;
     const bound = how => scored.filter(r => r.binding?.includes(how));
-    return { recordings: new Set(results.map(r => r.file)).size, rows: results.length, unbound: results.length - scored.length, scored: scored.length, matched,
+    return { recordings: new Set(results.map(r => r.file)).size, rows: results.length, unbound: results.filter(r => r.unbound && !r.lacked).length, lacked: results.filter(r => r.lacked).length, scored: scored.length, matched,
         score: scored.length ? matched / scored.length : null, status: scored.filter(r => r.same.status).length,
         seeded: { scored: bound("seeded").length, matched: bound("seeded").filter(r => r.matched).length },
         absent: { scored: bound("absent").length, matched: bound("absent").filter(r => r.matched).length } };
@@ -224,7 +228,7 @@ const tally = results => {
 export function summarize(results, top = 25, named = heldOutGroups([...new Set(results.map(r => r.file))])) {
     const lines = Object.fromEntries(["tuning", ...heldOutNames.map(name => "held-out, " + name)].map(name => [name, []]));
     for (const r of results) lines[r.split === "held-out" ? "held-out, " + named.get(r.file) : "tuning"].push(r);
-    const scored = results.filter(r => !r.unbound);
+    const scored = results.filter(isScored);
     const byFile = {};
     for (const r of scored) {
         const f = byFile[r.file] ??= { scored: 0, matched: 0 };
@@ -254,7 +258,7 @@ if (isDirectInvocation(process.argv[1], import.meta.filename)) {
     const out = fileURLToPath(new URL("../../output/", import.meta.url));
     writeFileAtomic(out + "twin-measured.json", JSON.stringify(result, null, 2) + "\n");
     console.log(`Measured recordings: ${result.matched} of ${result.scored} scored rows give Clockify's answer ` +
-        `(${(100 * result.score).toFixed(2)}%); status alone ${result.status}. ${result.unbound} rows name a record no earlier row showed (unscored).`);
+        `(${(100 * result.score).toFixed(2)}%); status alone ${result.status}. ${result.unbound} rows name a record no earlier row showed, and ${result.lacked} have a key without the role of their label (unscored).`);
     for (const [name, t] of Object.entries(result.splits)) {
         console.log(`  ${name}: ${t.matched} of ${t.scored} (${t.scored ? (100 * t.score).toFixed(2) + "%" : "no score"}) in ${t.recordings} recordings, ${t.unbound} unbound; ` +
             `seeded rows ${t.seeded.matched}/${t.seeded.scored}, probe-named absent rows ${t.absent.matched}/${t.absent.scored}`);

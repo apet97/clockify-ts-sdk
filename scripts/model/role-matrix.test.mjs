@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import { compact, table, citationFindings, checkRoleMatrix, normalPath, recordingState, renderTwin, stateApplies, stateOf, decide, gateOf, PLANNING, ROLES, renderDocs, MEMBERS } from "./role-matrix.mjs";
+import { compact, DOUBTED, table, citationFindings, checkRoleMatrix, normalPath, recordingState, renderTwin, stateApplies, stateOf, decide, gateOf, PLANNING, ROLES, renderDocs, MEMBERS } from "./role-matrix.mjs";
 import { measuredRoleAnswer, presumesRefusal, roleOperationId, teamUnrecorded } from "../../testkit/emulator-role-answers.mjs";
 import {createRoleLookup} from "../../testkit/emulator-role-lookup.generated.mjs";
 import { loadCapture } from "../spec/official.mjs";
@@ -119,7 +119,7 @@ test("each refusal in the generated tables cites a request that Clockify refused
         assert.equal(a.gate,denial<0?"passed":"denied",a.source);
         if(denial<0)continue;
         refusals++;
-        assert.deepEqual([a.status,a.code??null,a.message??null],data.denials[denial],a.source);
+        assert.deepEqual([a.status,a.code??null,a.message==="redacted"?null:a.message??null],data.denials[denial],a.source);
     }
     assert.ok(refusals>500);
 });
@@ -317,6 +317,44 @@ test("a record that the owner prepared for a role recording is no answer of that
         // A team manager's right to create a client can be a grant that no request shows.
         assert.deepEqual(own.map(r=>r.decision),[role==="team_manager"?"varies":"deny","deny"],role);
     }
+});
+
+test("a key that did not have the role of its label gives no answer of that role", () => {
+    const lacked=JSON.parse(readFileSync(new URL("../../spec/evidence/live-agreement.json",import.meta.url),"utf8")).reasons.filter(r=>r.lacked);
+    assert.deepEqual(lacked.map(r=>[r.lacked,r.recordings]),[["project_manager",["admin-domain-reads.json","reads-role-project-manager-nulls.json","reads-role-project-manager-paging.json"]]]);
+    const {rows}=table(),of=(role,names)=>rows.filter(r=>r.role===role&&r.answers?.some(a=>names.some(name=>a.source.includes("/recordings/"+name+"#")))).map(r=>r.operation);
+    for(const {lacked:role,recordings} of lacked)assert.deepEqual(of(role,recordings),[]);
+    // The rows of the others in such a recording count.
+    for(const role of ["owner","member","team_manager"])assert.ok(of(role,["admin-domain-reads.json"]).length,role);
+    // Only that key was asked for the created records, and it was refused. So nobody knows the answer to a project manager.
+    assert.deepEqual(rows.filter(r=>r.operation==="getCreatedEntityInfo"&&r.role==="project_manager").map(r=>r.answer),["unknown"]);
+    assert.deepEqual(rows.filter(r=>r.operation==="getProjectTotals"&&r.role==="project_manager").map(r=>r.decision),["allow"]);
+});
+
+test("the page names each operation whose only refusals of a project manager are from the night of the doubt", () => {
+    const from="2026-12-20T22:43:27",to="2026-12-21T04",times=new Map();
+    const time=({source})=>{const file=source.split("#")[0];if(!times.has(file))times.set(file,JSON.parse(readFileSync(new URL("../../"+file,import.meta.url),"utf8")).recordedAt??"");return times.get(file);};
+    const cells=Map.groupBy(table().rows.filter(r=>r.role==="project_manager"&&r.answers),r=>r.operation);
+    const doubted=[...cells].filter(([,rows])=>rows.every(r=>r.decision==="deny")&&rows.flatMap(r=>r.answers).filter(a=>a.gate!=="not-reached").every(a=>time(a)>=from&&time(a)<to)).map(([operation])=>operation);
+    assert.deepEqual([...DOUBTED].sort(),doubted.sort());
+});
+
+test("a second role takes no right away: what one role may do in the role-test workspace holds beside a refusal of another role", () => {
+    const lookup=createRoleLookup(compact(table()),{source:"decisive"}),answer=(operation,role,settings=dev)=>lookup.answer(operation,role,settings).decision;
+    assert.equal(answer("getProjectTotals","project_manager"),"allow");
+    // One role is accepted and the other is refused: the SDK sends the request.
+    for(const role of ["project_manager+team_manager","project_manager+member"])assert.equal(answer("getProjectTotals",role),"varies",role);
+    for(const role of ["team_manager","member","team_manager+member"])assert.equal(answer("getProjectTotals",role),"deny",role);
+    // A setting refuses both roles.
+    assert.equal(answer("getInProgressTimeEntries","project_manager+member",{...dev,onlyAdminsSeeAllTimeEntries:true}),"deny");
+});
+
+test("the text of a refusal is Clockify's or missing, never the mask of the recorder", () => {
+    const sdk=compact(table()),message=(operation,role)=>{const r=sdk.rows.find(r=>sdk.operations[r[0]]===operation&&sdk.roles[r[1]]===role&&sdk.denials[r[4]]);return sdk.denials[r[4]];};
+    for(const data of [sdk,...renderTwin(table()).split("\n").filter(line=>line.startsWith("export const ROLE_DATA")).map(line=>JSON.parse(line.slice(line.indexOf("{"),-1)))])
+        assert.deepEqual(data.denials.filter(([, , text])=>text==="redacted"),[]);
+    assert.deepEqual(message("getWebhooks","project_manager"),[403,501,"Access Denied"]); // another row of the cell has the text
+    assert.equal(message("getDeletedEntityInfo","project_manager")[2],null);
 });
 
 test("the reads that an administrator sent around a write are no answers of the role that wrote", () => {
