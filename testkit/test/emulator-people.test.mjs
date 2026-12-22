@@ -441,7 +441,7 @@ test("a balance does not go down without a recording", async () => {
     await check("omissions-balances-admin#7", "admin", "PATCH", balances, { userIds: [users.member], value: 5 });
     const [{ id: assignment }] = local.state.balanceAssignments;
     await unrecorded("body.value", "admin", "PATCH", balances, { userIds: [users.member], value: -9 });
-    await unrecorded("body.balanceChange", "admin", "PUT", "/time-off/balance/assignment/" + assignment + "/user/" + users.member + "/policy/" + policy, { balanceChange: -9 });
+    await unrecorded("body.balanceChange", "admin", "PUT", "/time-off/balance/assignment/" + assignment + "/user/" + users.member + "/policy/" + policy, { balanceChange: -5 });
     assert.equal(local.state.balanceAssignments[0].balance, 5);
 });
 
@@ -453,7 +453,7 @@ test("a balance assignment is changed and deleted only through its own user and 
     const wrong = async () => {
         for (const [where, target] of [["path.userId", path(users.admin, policy)], ["path.policyId", path(users.member, other)]]) {
             await unrecorded(where, "admin", "DELETE", target, { note: "Undo" });
-            if (local.state.balanceAssignments.length) await unrecorded(where, "admin", "PUT", target, { balanceChange: 1 });
+            if (local.state.balanceAssignments.length) await check("live-balances#148", "admin", "PUT", target, { balanceChange: 1 });
         }
     };
     await wrong();
@@ -574,11 +574,9 @@ test("a write with an ID that names no policy or holiday gets the recorded refus
 });
 
 test("a refusal whose text no recording keeps says so", async () => {
-    const { users, send } = await people(), { status: malformed, response: { code } } = recorded("reads-effect-e3-admin#71");
+    const { send } = await people(), { status: malformed, response: { code } } = recorded("reads-effect-e3-admin#71");
     assert.deepEqual(await send("owner", "DELETE", "/holidays/malformed"),
         { status: malformed, reply: { code, message: "unknown: Clockify's refusal text is not recorded." } });
-    const { status, response } = recorded("reads-worker-r1-admin#118"), small = await send("admin", "GET", "/time-off/balance/user/" + users.member + "?page-size=0");
-    assert.deepEqual(small, { status, reply: { code: response.code, message: "unknown: Clockify's refusal text is not recorded." } });
 });
 
 test("with the time-off module off, every recorded operation is refused for every role, before any other check", async () => {
@@ -764,9 +762,6 @@ test("the twin gives a 501 with its reason for each request that no recording de
         ["body.users.status", "admin", "POST", off, { ...complete, users: { ...ids(member), status: "ANY" } }],
         ["body.userIds", "admin", "PATCH", "/time-off/balance/policy/" + policy, { userIds: [admin], value: 1 }],
         ["body.value", "admin", "PATCH", "/time-off/balance/policy/" + policy, { userIds: [member], value: "1" }],
-        ["path.userId", "admin", "GET", "/time-off/balance/user/" + none], ["path.policyId", "admin", "GET", "/time-off/balance/policy/" + none],
-        ["path.userId", "admin", "GET", grant + "/user/" + none + "/policy/" + policy],
-        ["body.policyId", "admin", "POST", grant, { policyId: none, userIds: [member], balance: 1 }], ["body.balance", "admin", "POST", grant, { policyId: policy, userIds: [member], balance: 0 }],
         ["body.userIds", "admin", "POST", grant, { policyId: policy, userIds: [admin], balance: 1 }],
         ["body.datePeriod", "admin", "POST", "/holidays", { ...holiday, datePeriod: { startDate: "11.03.2027", endDate: "11.03.2027" } }],
         ["body.occursAnnually", "admin", "POST", "/holidays", { ...holiday, occursAnnually: true }], ["body.users.ids", "admin", "POST", "/holidays", { ...holiday, users: ids(none) }],

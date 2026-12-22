@@ -25,9 +25,9 @@ function session(file, { addon = false } = {}) {
     const rows = JSON.parse(text), users = Object.fromEntries(Object.entries(senders).map(([role, { userId }]) => [role, userId]));
     for (const [role, id] of Object.entries(users)) {
         const person = local.state.users.find(user => user.id === id), shown = rows.flatMap(({ response }) => response?.requests ?? response?.balances ?? response ?? [])
-            .find(item => item?.userId === id && item.userName);
+            .filter(item => item?.userId === id && item.userName);
         person.settings = { ...person.settings, timeZone: timeZones[role] };
-        if (shown) Object.assign(person, { name: shown.userName, email: shown.userEmail ?? person.email });
+        for (const { userName: name, userEmail: email = person.email } of shown) Object.assign(person, { name, email });
     }
     const lead = local.state.users.find(user => user.id === users.team_manager);
     // This team manager manages nobody of the recording (live-roles.json row 8 names the two people).
@@ -44,9 +44,25 @@ function session(file, { addon = false } = {}) {
     /** The recorded times of a record, for the times that the twin gave it. */
     const timed = (item, recorded) => ({ ...(instant(item.createdAt) && { createdAt: recorded.createdAt }),
         ...(instant(item.status?.changedAt) && { status: { ...item.status, changedAt: recorded.status.changedAt } }) });
+    // A balance has no record in the twin. Its ID stays the same for a policy and a person, as in the recording.
+    const balanceIds = new Map();
     async function same(...indexes) {
         for (const index of indexes) {
-            const row = rows[index], reply = await send(row), at = [file, index, row.role, row.case].join(" ");
+            const row = rows[index], at = [file, index, row.role, row.case].join(" ");
+            // The create of a balance assignment answers without the ID. The first read shows it.
+            for (const { id, userId, policyId } of row.operationId === "getBalanceAssignmentsForUserAndPolicy" && row.status < 300 ? row.response : []) {
+                Object.assign(local.state.balanceAssignments.find(item => item.userId === userId && item.policyId === policyId) ?? {}, { id });
+            }
+            const reply = await send(row);
+            if (reply.body?.balances) {
+                // The recording leaves out the rows of the policies that the workspace had before.
+                reply.body.balances = reply.body.balances.filter(({ policyName }) => policyName !== "Before");
+                for (const [place, balance] of reply.body.balances.entries()) {
+                    const recorded = row.response.balances?.[place]?.id;
+                    if (!balanceIds.has(balance.id) && ![...balanceIds.values()].includes(recorded)) balanceIds.set(balance.id, recorded);
+                    balance.id = balanceIds.get(balance.id);
+                }
+            }
             // The twin makes the ID of a new record and reads its own clock. Both get the recorded values here, which the later rows use.
             const record = row.method !== "GET" && row.status < 300 && records().find(item => item.id === reply.body?.id);
             if (record) for (const item of [record, reply.body]) Object.assign(item, timed(item, row.response), row.method === "POST" && { id: row.response.id });
@@ -120,7 +136,7 @@ const worksSeven = users => ({ id: users.member, workCapacity: "PT7H" });
 async function unanswered({ local, send }, cases) {
     for (const [parameter, role, method, path, sent] of cases) {
         const { status, body } = await send({ role, method, request: { path: "/workspaces/" + local.workspaceId + path, body: sent } });
-        assert.deepEqual([status, body.parameter], [501, parameter], [role, path, JSON.stringify(sent), JSON.stringify(body)].join(" "));
+        assert.deepEqual([status, body?.parameter], [501, parameter], [role, path, JSON.stringify(sent), JSON.stringify(body)].join(" "));
     }
 }
 
@@ -254,4 +270,59 @@ test("a list of holidays that no recording shows gets a 501 that names what deci
         // Two wrong values.
         ["query", "/in-period?assigned-to=zz&start=2099-03-01&end=2099-03-31"], ["query", "/in-period"],
     ].map(([parameter, query]) => [parameter, "owner", "GET", "/holidays" + query]));
+});
+
+/** The recorded policies with balances. The other three of the workspace hold everyone, and a fourth one holds the owner. */
+function withBalances(options) {
+    const run = session("live-balances", options), { state, rows, users } = run;
+    const [yearly, ...others] = made(rows, "createTimeOffPolicy"), before = (index, userIds) => ({ ...yearly, id: String(index).repeat(24), name: "Before", userIds });
+    state.policies.splice(0, Infinity, ...[1, 2, 3].map(index => before(index, Object.values(users))), before(4, [users.owner]), yearly, ...others);
+    // No reply shows that the balances of a policy expire.
+    state.policies.at(-1).hasExpiration = rows[3].request.body.hasExpiration;
+    return run;
+}
+
+test("the balances of a policy and of a person have Clockify's order, pages and refusals for each role", async () => {
+    // The updates of rows 8 to 29 add to a balance. Rows 36 to 50 are the other roles, rows 53 to 68 the pages, rows 69 to 88 the sorts.
+    for (const options of [{}, { addon: true }]) await withBalances(options).same(...between(4, 88));
+    const run = withBalances(), { local, state, rows, users, same } = run, [policy, person] = [31, 34].map(row => rows[row].request.path.split("/workspaces/" + local.workspaceId)[1]);
+    for (const decisions of ["model", "recorded"]) {
+        local.configure({ decisions });
+        await same(32, 35, 42, 44, 47, 50);
+        assert.match(local.requests.at(-1).source, /^spec\/evidence\/recordings\/[a-z-]+\.json#\/rows\/\d+$/);
+    }
+    await unanswered(run, [["query.sort-order", policy + "?sort=USED"], ["query.sort-order", person + "?sort-order=ASCENDING"], ["query.sort-order", policy + "?sort=USED&sort-order=ZZ"],
+        ["query", policy + "?sort=ZZ&page-size=0"], ["query.name", policy + "?name=zz"], ["path.policyId", policy.slice(0, -24) + "zz"], ["path.userId", person.slice(0, -24) + "zz"],
+    ].map(([parameter, path]) => [parameter, "owner", "GET", path]));
+    // A capital letter would decide the order of these names.
+    state.users.find(user => user.id === users.owner).name = "person 01";
+    state.policies[0].name = "before";
+    await unanswered(run, [["seed.users", "owner", "GET", policy], ["seed.policies", "owner", "GET", person]]);
+    state.policies.at(-1).archived = true;
+    await unanswered(run, [["seed.policies", "member", "GET", person]]);
+});
+
+test("a balance is granted, changed and removed with Clockify's replies and refusals for each role", async () => {
+    const run = withBalances(), { state, rows, users, send, same } = run, grants = "/time-off/balance/assignment";
+    await same(...between(8, 178));
+    const [limited, expiring] = [90, 124].map(row => rows[row].request.body), { id } = state.balanceAssignments.find(row => row.policyId === expiring.policyId);
+    const other = { ...expiring, userIds: [users.admin] }, dates = (start, end) => ({ dateRange: { start, end } });
+    const own = (item, assignment = item.id) => [grants, assignment, "user", item.userId, "policy", item.policyId].join("/"), held = { id, userId: users.member, policyId: expiring.policyId };
+    await unanswered(run, [
+        ["body.userIds", "owner", "POST", grants, expiring], ["body.dateRange", "owner", "POST", grants, { ...other, ...dates("2027-01-01", "2027-01-01") }],
+        ["body.dateRange.end", "owner", "POST", grants, { ...other, ...dates("2027-01-01", "zz") }], ["body.balance", "owner", "POST", grants, { ...limited, balance: "2" }],
+        // The owner is in another time zone than the others.
+        ["body.dateRange", "owner", "POST", grants, { ...other, userIds: [users.owner] }], ["body.dateRange", "admin", "PUT", own(held), dates("2027-02-01", "2027-11-30")],
+        ["body.dateRange", "owner", "PUT", own(held), { balanceChange: 1 }], ["body.balanceChange", "owner", "PUT", own(held), { balanceChange: -4, ...dates("2027-02-01", "2027-11-30") }],
+        ["body.note", "member", "DELETE", own(held), {}], ["path.balanceAssignmentId", "member", "DELETE", own(held, "zz"), { note: "zz" }], ["body.note", "owner", "DELETE", own(held), { note: 5 }],
+    ]);
+    // Time from a balance above 0, a balance of 0 for a new person, and the balances of a policy whose balances expire.
+    const policy = "/time-off/balance/policy/", yearly = rows[8].request.path.split("/").at(-1);
+    await unanswered(run, [["body.value", "owner", "PATCH", policy + yearly, { userIds: [users.owner], value: -1 }], ["seed.policies", "owner", "PATCH", policy + expiring.policyId, { userIds: [users.owner], value: 1 }]]);
+    const path = "/workspaces/" + run.local.workspaceId + policy + limited.policyId;
+    assert.equal((await send({ role: "owner", method: "PATCH", request: { path, body: { userIds: [users.admin], value: 0 } } })).status, 204);
+    await unanswered(run, [["seed.balanceAssignments", "owner", "GET", grants + "/user/" + users.admin + "/policy/" + limited.policyId]]);
+    // The last day of the balance has passed.
+    state.balanceAssignments.find(row => row.id === id).dateRange.end = "2026-12-01T22:59:59.999Z";
+    await unanswered(run, [["seed.balanceAssignments", "owner", "GET", policy + expiring.policyId]]);
 });

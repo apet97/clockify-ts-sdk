@@ -25,7 +25,7 @@ import { expenseCategory } from "./emulator-categories.mjs";
 import { invoice } from "./emulator-invoices.mjs";
 import { expense } from "./emulator-expenses.mjs";
 import { fieldResult } from "./emulator-fields.mjs";
-import { readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
+import { balanceRows, readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
 import { approvalList } from "./emulator-approval-list.mjs";
 import { directory, personView, rolesView } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
@@ -787,6 +787,11 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         // Page 0 is the first page, and the count is the count of all pages.
         const rows = timeOffRequests(request, ctx), shown = rows && page(rows, false, { ...body, page: Math.max(1, body.page ?? 1) });
         return shown && { count: rows.length, requests: shown };
+    }
+    if (action === "balances.listForPolicy" || action === "balances.getForUser") {
+        // The same, but a page after the last one has the count 0 (live-balances.json rows 57 to 60).
+        const rows = balanceRows(action, { params, query }, ctx), shown = rows && page(rows, false, { ...query, page: Math.max(1, Number(query.page ?? 1)) });
+        return shown && { count: shown.length && rows.length, balances: shown };
     }
     if (action === "approvals.list") return approvalList(request, page, ctx);
     const stated = fromState();

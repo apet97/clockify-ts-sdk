@@ -2,10 +2,11 @@
 // Measured per role in spec/evidence/recordings/omissions-timeoff-*.json, omissions-balances-*.json, effects-w-e*.json,
 // effects-r13-effect.json, repeats-timeoff.json, repeats-*-r13.json and reads-*.json. Clockify checks the body first, then the role,
 // then the record. A request that no recording decides gets no answer and a reason.
-import { administers, holdsRole } from "./emulator-controls.mjs";
+import { createHash } from "node:crypto";
+import { administers, holdsRole, namedOwner } from "./emulator-controls.mjs";
 import { dated, datesBetween, holidaysOf } from "./emulator-holidays.mjs";
 import { workingTime, workweek } from "./emulator-member-profiles.mjs";
-import { actsFor, assigned, day, denied, inCalendar, limitOrRole, manages, nameTaken, noSuchDay, objectId, onlyQuery, paged, pageRefusals,
+import { actsFor, assigned, day, denied, inCalendar, limitOrRole, manages, nameTaken, noSuchDay, objectId, onlyQuery, pageRefusals,
     refusal, success, unless, withoutText } from "./emulator-people-rules.mjs";
 import { localDate, localTime } from "./emulator-report-entries.mjs";
 import { find, instant, outside, plain, text, unaccepted } from "./emulator-values.mjs";
@@ -158,11 +159,12 @@ function balanceOf(policy, userId, state) {
             .reduce((sum, row) => sum + (row.balanceDiff ?? 0), 0) };
 }
 
-// reads-r13-admin.json rows 29 and 30: 4 hours used without a balance show balance 0 and negativeBalanceUsed 4.
+// reads-r13-admin.json rows 29 and 30: 4 hours used without a balance show balance 0 and negativeBalanceUsed 4. The ID stays the same for a
+// policy and a person.
 function balanceRow(policy, userId, { state, workspaceId }) {
     const { total, used } = balanceOf(policy, userId, state);
     const limited = policy.allowNegativeBalance === true && plain(policy.negativeBalance);
-    return { id: policy.id + userId, workspaceId, policyId: policy.id, policyName: policy.name, policyTimeUnit: policy.timeUnit,
+    return { id: createHash("sha256").update(policy.id + userId).digest("hex").slice(0, 24), workspaceId, policyId: policy.id, policyName: policy.name, policyTimeUnit: policy.timeUnit,
         negativeBalanceLimit: limited, negativeBalanceAmount: limited ? policy.negativeBalance.amount : 0, policyArchived: policy.archived === true,
         userId, userName: find(state.users, userId)?.name ?? "", balance: Math.max(total - used, 0),
         negativeBalanceUsed: Math.max(used - total, 0), used, total };
@@ -384,22 +386,28 @@ const ownPath = (row, params) => (row.userId === params.userId && row.policyId =
     outside("A balance assignment is recorded only with its own user and policy in the path.", row.userId === params.userId ? "path.policyId" : "path.userId");
 
 /** Adds to the balance that the policy gives the user. A user has one assignment for a policy. */
-function addBalance(policyId, userId, amount, { state, workspaceId, nextId }) {
+function addBalance(policyId, userId, amount, dateRange, { state, workspaceId, nextId }) {
     const row = state.balanceAssignments.find(item => item.policyId === policyId && item.userId === userId);
     if (row) row.balance = row.accrued = Number(row.balance) + amount;
-    else state.balanceAssignments.push({ id: nextId(), workspaceId, policyId, userId, balance: amount, accrued: amount, dateRange: null });
+    else state.balanceAssignments.push({ id: nextId(), workspaceId, policyId, userId, balance: amount, accrued: amount, dateRange });
 }
 
-const amount = (value, name) => value === undefined ? 0 : typeof value === "number" && Number.isFinite(value) && value >= 0 ? value :
-    outside("A balance is recorded only as a number from 0.", "body." + name);
+/** A number of a balance, or undefined with the reason. */
+const amount = (value, name) => value === undefined ? 0 : typeof value === "number" && Number.isFinite(value) ? value :
+    outside("A balance is recorded only as a number.", "body." + name);
 
-/** The users of a balance write, when the policy holds them all and they are active. */
+/** The users of a balance write, or undefined with the reason. Clockify leaves out an ID that the workspace does not have (live-balances.json rows 22 and 119). */
 function balanceUsers(ids, policy, state) {
-    const known = members(policy, state);
-    if (ids.every(id => known.includes(id) && find(state.users, id)?.status !== "INACTIVE")) return ids;
+    const known = members(policy, state), found = ids.filter(id => find(state.users, id));
+    if (ids.every(objectId) && found.every(id => known.includes(id) && find(state.users, id).status !== "INACTIVE")) return found;
     return outside("A balance is recorded only for active users of the policy.", "body.userIds");
 }
 
+/** Whether the balances of the policy expire, or undefined with the reason. */
+const expires = policy => "hasExpiration" in policy && policy.hasExpiration === undefined ?
+    outside("The policy was updated without hasExpiration. No recording shows whether its balances still expire.", "seed.policies") : policy.hasExpiration === true;
+
+/** Adds the value to the balance of each person (live-balances.json rows 8 to 29, omissions-balances-owner.json rows 4 to 17). */
 function updateBalances({ params, body }, ctx) {
     const { state, role } = ctx;
     if (!Array.isArray(body.userIds) || !body.userIds.length) return refusal(400, 501, "must not be empty");
@@ -407,100 +415,187 @@ function updateBalances({ params, body }, ctx) {
     if (refused) return refused === "unknown" ? undefined : refused;
     const policy = find(state.policies, params.policyId), value = amount(body.value, "value");
     if (!policy) return objectId(params.policyId) ? noPolicy(params.policyId) : unknownPolicy();
-    if (value === undefined || !balanceUsers(body.userIds, policy, state)) return;
-    return success(204, "omissions-balances-admin.json#/rows/7", () => {
-        for (const id of body.userIds) addBalance(policy.id, id, value, ctx);
+    const users = balanceUsers(body.userIds, policy, state), ending = expires(policy);
+    if (value === undefined || !users || ending === undefined) return;
+    if (ending) return outside("No recording updates the balances of a policy whose balances expire.", "seed.policies");
+    // Rows 15 to 19 and 30: -2 for a person without a balance leaves 0.
+    if (value < 0 && users.some(id => balanceOf(policy, id, state).total > 0)) return outside("No recording takes time from a balance above 0.", "body.value");
+    return success(204, "live-balances.json#/rows/8", () => {
+        for (const id of users) addBalance(policy.id, id, Math.max(value, 0), null, ctx);
         return null;
     });
 }
 
-function readBalances(action, { params, query }, ctx) {
-    const { state, role, userId } = ctx;
-    if (!onlyQuery(query, "page", "page-size")) return;
-    let rows;
-    if (action === "balances.getForUser") {
-        const checked = paged([], query);
-        if (checked?.rows === undefined) return checked;
-        const allowed = params.userId === userId || actsFor(ctx, params.userId);
-        if (allowed !== true) return allowed === false ? denied : undefined;
-        if (!find(state.users, params.userId)) return outside("No recording reads the balance of a user that the workspace does not have.", "path.userId");
-        rows = state.policies.filter(policy => members(policy, state).includes(params.userId)).map(policy => balanceRow(policy, params.userId, ctx));
+// What each sort of a balance list compares.
+const balanceSorts = { USER: "userName", POLICY: "policyName", USED: "used", BALANCE: "balance", TOTAL: "total" };
+// The rows that show a list of a policy and one of a person to each role.
+const balancesShown = { owner: [31, 33], admin: [36, 38], team_manager: [41, 43], member: [46, 48] };
+const balancesTo = (role, which) => role === "project_manager" ? "reads-role-project-manager-nulls.json#/rows/" + [38, 37][which] :
+    "live-balances.json#/rows/" + balancesShown[role][which];
+
+/**
+ * The balances of a policy or of a person that the caller may read: `{ rows }`, `{ refused }`, or undefined with the reason. Who does not
+ * administer reads the own balance, and a team manager also those of the people that it manages.
+ */
+function balancesOf(action, { policyId, userId: person }, ctx) {
+    const { state, role, userId, now } = ctx, ofUser = action === "balances.getForUser", policy = find(state.policies, policyId);
+    let pairs;
+    if (!objectId(ofUser ? person : policyId)) return outside("No recording reads balances with a malformed ID.", ofUser ? "path.userId" : "path.policyId");
+    if (ofUser) {
+        const allowed = person === userId || actsFor(ctx, person);
+        if (allowed !== true) return allowed === false ? { refused: denied } : undefined;
+        pairs = state.policies.filter(item => members(item, state).includes(person)).map(item => [item, person]);
     } else {
-        const checked = paged([], query);
-        if (checked?.rows === undefined) return checked;
-        const policy = find(state.policies, params.policyId);
-        if (!policy) return unknownPolicy();
-        const active = members(policy, state).filter(id => find(state.users, id)?.status !== "INACTIVE");
-        // Another role sees its own row, and nothing when the policy does not hold the caller.
-        if (!administers(role) && !active.includes(userId)) return denied;
-        rows = (administers(role) ? active : [userId]).map(id => balanceRow(policy, id, ctx));
+        if (!policy && role === "project_manager") return outside("An unknown policy in this request is not recorded for this role.", "path.policyId");
+        const people = policy ? members(policy, state).filter(id => find(state.users, id)?.status !== "INACTIVE") : [];
+        if (!administers(role) && !people.includes(userId)) return { refused: denied };
+        pairs = (administers(role) ? people : [userId]).map(id => [policy, id]);
     }
-    const page = paged(rows, query);
-    return success(200, action === "balances.getForUser" ? "reads-role-owner-nulls.json#/rows/40" : "reads-r13-admin.json#/rows/30",
-        { count: rows.length, balances: page.rows });
+    if (pairs.some(([item]) => item.archived)) return outside("No recording reads the balances of an archived policy.", "seed.policies");
+    if (pairs.some(([item, id]) => state.balanceAssignments.some(row => row.policyId === item.id && row.userId === id && Date.parse(row.dateRange?.end) < now))) {
+        return outside("No recording reads a balance after its last day.", "seed.balanceAssignments");
+    }
+    return { rows: pairs.map(([item, id]) => balanceRow(item, id, ctx)) };
+}
+
+/** The answer to the query of a balance list: a success, whose rows balanceRows gives, or Clockify's refusal (live-balances.json rows 31 to 88). */
+function listBalances(action, { params, query }, ctx) {
+    const { sort, "sort-order": order } = query, pages = pageRefusals(query), unknown = sort !== undefined && !balanceSorts[sort];
+    if (!pages || !onlyQuery(query, "page", "page-size", "sort", "sort-order")) return;
+    if (order === undefined ? balanceSorts[sort] : !["ASCENDING", "DESCENDING"].includes(order) || sort === undefined) {
+        return outside("A sort of this list is recorded only together with the sort-order ASCENDING or DESCENDING.", "query.sort-order");
+    }
+    const read = balancesOf(action, params, ctx);
+    return read && unless([...pages, Number(query["page-size"]) < 1 && refusal(400, 501, "must be greater than or equal to 1"),
+        unknown && notOneOf(Object.keys(balanceSorts)), read.refused,
+    ], "query", success(200, balancesTo(ctx.role, action === "balances.getForUser" ? 1 : 0)));
+}
+
+/**
+ * The rows of a balance list. Without a sort, the people of a policy stand by name, and so do the policies of a person. Equal rows keep the
+ * order of the people in the policy, or the age of the policies. DESCENDING turns the whole list round (live-balances.json rows 69 to 88 and 175).
+ */
+export function balanceRows(action, { params, query = {} }, ctx) {
+    const read = balancesOf(action, params, ctx), key = balanceSorts[query.sort ?? (action === "balances.getForUser" ? "POLICY" : "USER")];
+    if (!read) return;
+    const by = value => read.rows.toSorted((a, b) => value(a) < value(b) ? -1 : value(a) > value(b) ? 1 : 0), sorted = by(row => row[key]);
+    if (key.endsWith("Name") && by(row => row[key].toLowerCase()).some((row, index) => row !== sorted[index])) {
+        return outside("No recording shows where a name with a capital letter stands in this list.", key === "userName" ? "seed.users" : "seed.policies");
+    }
+    return query["sort-order"] === "DESCENDING" ? sorted.reverse() : sorted;
+}
+
+const notFound = id => refusal(404, 501, `BALANCE_ASSIGNMENT with ID '${id}' not found`);
+
+/**
+ * The dates of a balance as Clockify stores them, from the first midnight to the last millisecond, or undefined with the reason. The
+ * recordings leave more than one time zone possible, so the twin answers when all of them give the same times.
+ */
+function storedRange({ start, end }, zones) {
+    const [range, ...others] = zones.map(zone => ({ start: instantOf(start, "00:00:00", zone), end: new Date(wallClockInstant(end + "T23:59:59", zone) + 999).toISOString() }));
+    if (others.every(other => other.start === range.start && other.end === range.end)) return range;
+    return outside("No recording shows whose time zone the dates of this balance have.", "body.dateRange");
+}
+
+/** Clockify's refusals of the dates of a balance, one or none, or undefined with the reason (live-balances.json rows 122 to 126, 144 and 145). */
+function rangeRefusals(range, policy, create) {
+    const where = "body.dateRange", given = (range ?? null) !== null, { start, end } = range ?? {}, ending = policy && expires(policy);
+    if (given && !(text(start) && text(end))) return outside("The dates of a balance are recorded only as an object with a start and an end.", where);
+    if (noSuchDay(start, where) || noSuchDay(end, where) || (policy && ending === undefined)) return;
+    if (given && !day(start)) return [refusal(400, 501, "Please make sure that 'start' is in the following format: YYYY-MM-DD%n Example: 2025-12-03")];
+    if (given && !day(end)) return outside("The end of these dates is recorded only as a date.", where + ".end");
+    if (!policy) return [];
+    if (!ending) return [given && refusal(400, 501, "Unable to update balance. Date range must be null.")];
+    if (create && !given) return [refusal(400, 501, "Unable to update balance. Date range cannot be null.")];
+    if (create && start > end) return [refusal(400, 501, "Unable to update balance. End date must be after start date.")];
+    return given && start < end ? [] : outside(create ? "No recording gives a balance that expires on its first day." :
+        "An update of a balance that expires is recorded only with a start before the end.", where);
 }
 
 const assignments = {
-    getBalanceAssignmentsForUserAndPolicy({ params, query }, ctx) {
+    getBalanceAssignmentsForUserAndPolicy({ params: { userId, policyId }, query }, ctx) {
         // repeats-timeoff.json row 13 also sends a page size. A user has one assignment for a policy.
         if (!onlyQuery(query, "page-size")) return;
-        const allowed = params.userId === ctx.userId || actsFor(ctx, params.userId);
+        if (!objectId(userId) || !objectId(policyId)) return outside("No recording reads balance assignments with a malformed ID.", objectId(userId) ? "path.policyId" : "path.userId");
+        const allowed = userId === ctx.userId || actsFor(ctx, userId), rows = ctx.state.balanceAssignments.filter(row => row.userId === userId && row.policyId === policyId);
         if (allowed !== true) return allowed === false ? denied : undefined;
-        if (!find(ctx.state.users, params.userId)) return outside("No recording reads the balance of a user that the workspace does not have.", "path.userId");
-        return success(200, "reads-role-owner-nulls.json#/rows/27",
-            ctx.state.balanceAssignments.filter(row => row.userId === params.userId && row.policyId === params.policyId));
+        if (rows.some(row => Number(row.accrued) === 0)) return outside("No recording shows whether a person who got a balance of 0 has an assignment.", "seed.balanceAssignments");
+        return success(200, "live-balances.json#/rows/94", rows);
     },
+    // live-balances.json rows 90 to 128.
     createBalanceAssignment({ body }, ctx) {
-        const { state, role } = ctx;
-        if (!text(body.policyId)) return refusal(400, 501, "Policy is required");
-        if (!Array.isArray(body.userIds) || !body.userIds.length) return refusal(400, 501, "must not be empty");
-        if (body.balance === undefined || body.balance === null) return refusal(400, 501, "Balance has to be a positive value");
+        const { state, role } = ctx, { policyId, userIds, balance } = body;
+        if (typeof balance === "string" && balance.trim() && Number.isNaN(Number(balance))) {
+            return refusal(400, 3002, `JSON parse error: Cannot deserialize value of type \`double\` from String "${balance}": not a valid \`double\` value (as String to convert)`);
+        }
+        if (!text(policyId)) return refusal(400, 501, "Policy is required");
+        if (!Array.isArray(userIds) || !userIds.length) return refusal(400, 501, "must not be empty");
+        if ((balance ?? 0) !== 0 && amount(balance, "balance") === undefined) return;
+        if ((balance ?? 0) <= 0) return refusal(400, 501, "Balance has to be a positive value");
         const refused = limitOrRole("balanceAssignment.createBalanceAssignment", body, administers(role));
         if (refused) return refused === "unknown" ? undefined : refused;
-        const policy = find(state.policies, body.policyId), balance = amount(body.balance, "balance");
-        if (!policy) return outside("No recording assigns a balance of a policy with an unknown ID.", "body.policyId");
-        if (balance === undefined || !balanceUsers(body.userIds, policy, state)) return;
-        if (balance <= 0) return outside("A balance assignment is recorded only with a positive balance.", "body.balance");
-        return success(201, "omissions-balances-admin.json#/rows/4", () => {
-            for (const id of body.userIds) addBalance(policy.id, id, balance, ctx);
-            return null;
-        });
-    },
-    updateBalanceAssignment({ params, body }, ctx) {
-        const refused = limitOrRole("balanceAssignment.updateBalanceAssignment", body, administers(ctx.role));
-        if (refused) return refused === "unknown" ? undefined : refused;
-        if (plain(body.dateRange)) {
-            if (noSuchDay(body.dateRange.start, "body.dateRange.start") || noSuchDay(body.dateRange.end, "body.dateRange.end")) return;
-            return day(body.dateRange.start) && day(body.dateRange.end) ? refusal(400, 501, "Unable to update balance. Date range must be null.") :
-                refusal(400, 501, "Please make sure that 'start' is in the following format: YYYY-MM-DD%n Example: 2025-12-03");
+        if (!objectId(policyId)) return outside("No recording assigns a balance of a policy with a malformed ID.", "body.policyId");
+        const policy = find(state.policies, policyId), users = policy ? balanceUsers(userIds, policy, state) : [], range = rangeRefusals(body.dateRange, policy, true);
+        if (!users || !range) return;
+        const refusals = [!policy && noPolicy(policyId), ...range], again = id => state.balanceAssignments.some(row => row.policyId === policyId && row.userId === id);
+        if (policy?.hasExpiration && !refusals.some(Boolean) && users.some(again)) {
+            return outside("No recording gives a second balance of a policy whose balances expire.", "body.userIds");
         }
-        const row = find(ctx.state.balanceAssignments, params.balanceAssignmentId), change = amount(body.balanceChange, "balanceChange");
-        if (!row) return outside("No recording updates a balance assignment with this unknown ID.", "path.balanceAssignmentId");
-        if (change === undefined || !ownPath(row, params)) return;
-        return success(204, "omissions-balances-admin.json#/rows/16", () => {
-            row.balance = row.accrued = Number(row.balance) + change;
+        // Row 124: the owner is in Belgrade and the person in UTC. The dates are stored in UTC.
+        const dates = plain(body.dateRange) && !refusals.some(Boolean) ? storedRange(body.dateRange, ["UTC", ...users.map(id => zoneOf(find(state.users, id)))]) : null;
+        return dates === undefined ? undefined : unless(refusals, "body", success(201, "live-balances.json#/rows/90", () => {
+            for (const id of users) addBalance(policy.id, id, balance, dates, ctx);
             return null;
-        });
+        }));
     },
+    // live-balances.json rows 130 to 153.
+    updateBalanceAssignment({ params, body }, ctx) {
+        const { state, role, userId } = ctx, { balanceAssignmentId: id } = params;
+        const refused = limitOrRole("balanceAssignment.updateBalanceAssignment", body, administers(role));
+        if (refused) return refused === "unknown" ? undefined : refused;
+        if (!objectId(id)) return outside("No recording updates a balance assignment with a malformed ID.", "path.balanceAssignmentId");
+        // Rows 148 and 149: the path of another person or policy finds nothing.
+        const row = state.balanceAssignments.find(item => item.id === id && item.userId === params.userId && item.policyId === params.policyId);
+        const policy = row && find(state.policies, row.policyId), change = amount(body.balanceChange, "balanceChange"), range = rangeRefusals(body.dateRange, policy, false);
+        if (change === undefined || !range) return;
+        const refusals = [!row && notFound(id), ...range], { used = 0 } = row ? balanceOf(policy, row.userId, state) : {}, left = Number(row?.balance) + change;
+        if (row && change < 0 && left - used <= 0) {
+            const limit = !policy.allowNegativeBalance ? 0 : plain(policy.negativeBalance) ? policy.negativeBalance.amount : Infinity;
+            if (left >= -limit) return outside("No recording takes the last of a balance, or time that a request uses.", "body.balanceChange");
+            refusals.push(refusal(400, 400, "Insufficient time off balance"));
+        }
+        // Row 146: the owner of the workspace sent it, and its time zone decided.
+        const deciding = state.users.filter(user => user.id === userId || namedOwner(user));
+        const dates = plain(body.dateRange) && !refusals.some(Boolean) ? storedRange(body.dateRange, deciding.map(zoneOf)) : row?.dateRange;
+        return dates === undefined && row ? undefined : unless(refusals, "body", success(204, "live-balances.json#/rows/132", () => {
+            Object.assign(row, { balance: left, accrued: left, dateRange: dates });
+            return null;
+        }));
+    },
+    // live-balances.json rows 155 to 168.
     deleteBalanceAssignment({ params, body }, { state, role, bodiless }) {
+        const id = params.balanceAssignmentId, row = find(state.balanceAssignments, id), gone = deletedAssignment(state, id), { note } = body;
         if (bodiless) return refusal(400, 3002, "Required request body is missing.");
-        if (!plain(body)) return outside("A deletion is recorded only with an object as its body.", "body");
+        if (((note ?? "") === "" || !objectId(id)) && !administers(role)) {
+            return outside("No recording shows whether Clockify checks the role first, or the note and the ID.", objectId(id) ? "body.note" : "path.balanceAssignmentId");
+        }
         if (!administers(role)) return denied;
-        const id = params.balanceAssignmentId, row = find(state.balanceAssignments, id), gone = deletedAssignment(state, id);
+        if ((note ?? "") !== "" && typeof note !== "string") return outside("The note of a deletion is recorded only as text.", "body.note");
         if ((row ?? gone) && !ownPath(row ?? gone, params)) return;
-        if (gone) return success(200, "repeats-timeoff.json#/rows/23", null);
-        return row ? success(200, "repeats-timeoff.json#/rows/21", () => {
+        return unless([!objectId(id) && refusal(400, 501, "Invalid ObjectId provided for field 'balanceAssignmentId'"),
+            (note ?? "") === "" && refusal(400, 501, "Note field can't be empty."), objectId(id) && !row && !gone && notFound(id),
+        ], "body", gone ? success(200, "repeats-timeoff.json#/rows/23", null) : success(200, "live-balances.json#/rows/163", () => {
             state.balanceAssignments.splice(state.balanceAssignments.indexOf(row), 1);
             deleted.set(state, (deleted.get(state) ?? new Map()).set(id, row));
             return null;
-        }) : outside("No recording deletes a balance assignment with this unknown ID.", "path.balanceAssignmentId");
+        }));
     },
 };
 
 /** Clockify's answer to an operation on policies, requests, balances or balance assignments, or undefined with a reason. */
 export function timeOff(action, request, ctx) {
     const [resource, verb] = action.split(".");
-    if (action.startsWith("balances.") && verb !== "update") return readBalances(action, request, ctx);
+    if (action.startsWith("balances.") && verb !== "update") return listBalances(action, request, ctx);
     if (verb === "getBalanceAssignmentsForUserAndPolicy") return assignments[verb](request, ctx);
     if (action === "timeOffPolicies.list") return listPolicies(request, ctx);
     if (!onlyQuery(request.query)) return;
