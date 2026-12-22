@@ -270,9 +270,10 @@ export function assignment({ verb, params, query, body, page, headers }, { state
     if (verb === "updateRecurring") {
         const project = state.projects.find(row => row.id === target.projectId);
         if (body.billable == null && !project) return outside("The seed holds no project for this assignment, and the billable flag comes from it.", table);
-        // An administrator's update without the flag left it false on a billable project (omissions-scheduling-admin.json rows 22 and 23).
-        if (body.billable == null && role !== "owner" && chosen.some(row => row.billable !== project.billable)) {
-            return outside("An owner's update without billable takes the flag of the project. The one recorded update of an administrator kept another flag.", "body.billable");
+        // An administrator's update with only the period and the hours takes that flag too (live-assignment-changes.json rows 14 to 22). One with five more fields
+        // left it false on a billable project (omissions-scheduling-admin.json rows 22 and 23), and no recording shows which of them decides.
+        if (body.billable == null && role !== "owner" && Object.keys(body).toSorted().join() !== "end,hoursPerDay,start" && chosen.some(row => row.billable !== project.billable)) {
+            return outside("Without billable, an administrator's update takes the flag of the project when it sends exactly start, end and hoursPerDay. The one recorded update with more fields kept another flag.", "body.billable");
         }
         if (!datable(target.userId, body.includeNonWorkingDays)) return undefined;
         return () => {
