@@ -11,7 +11,10 @@ import { amountOf, clientDocument, money, projectDocument, taskDocument } from "
 import { assertNever, isoDuration, personSettings, projectDuration, zonedInterval, zonedWallClock } from "./entry-shapes.mjs";
 import { wallClockInstant } from "./report-rows.mjs";
 
-const permissions = new Map(scopeMap.operations.map(({ operation, addonScope }) => [operation, addonScope]));
+const permissions = new Map(scopeMap.operations.map(({ operation, addonScope, service }) => [operation, { ...addonScope, service }]));
+/** The reads that were recorded with a user token and without the scope (addon-installation-token.json, `scopes`). */
+const scopedReads = ["projects.list", "clients.list", "tags.list", "users.list", "timeEntries.listInProgress", "customFields.listForWorkspace", "holidays.list",
+    "invoices.list", "expenses.list"];
 const regions = new Map([["eu", "euc1"], ["us", "use2"], ["uk", "euw2"], ["au", "apse2"]]);
 const globalApi = "https://api.clockify.me";
 const globalReports = "https://reports.api.clockify.me";
@@ -200,9 +203,12 @@ function scopeRefusal(operation, scopes, addonId) {
     switch (rule.status) {
         case "unreachable": return "API is not accessible.";
         case "documented":
-        case "recorded":
-            if (!scopes.has(rule.scope)) return `Addon with id ${addonId} does not have permission ${rule.scope}.`;
-            return;
+        case "recorded": {
+            if (scopes.has(rule.scope)) return;
+            const sentence = `Addon with id ${addonId} does not have permission ${rule.scope}.`;
+            // The regular service sends the sentence in quotation marks, and the reports service without them (addon-scopes.json).
+            return rule.service === "reports" ? sentence : JSON.stringify(sentence);
+        }
         case "unverified": return;
         default: return assertNever(rule.status);
     }
@@ -713,25 +719,41 @@ export function emulateAddon(options) {
         return { authToken: installationToken(), paths, hooks };
     }
     let installation = issueInstallation();
+    // A new host is an add-on that was installed before.
     let status = "ACTIVE";
+
+    /**
+     * The answer to a token while the add-on is not active. Clockify activates the installation token when the add-on has answered
+     * INSTALLED, and ends it before it sends STATUS_CHANGED to INACTIVE or DELETED (addon-installation-token.json, `lifecycle`).
+     */
+    function closed(kind) {
+        const why = installation.handling ? "while the add-on handles INSTALLED" : installation.failed ? "after the add-on answered INSTALLED with an error" :
+            status === "INACTIVE" ? "while the add-on is inactive" : status === "DELETED" ? "after the add-on was removed" : undefined;
+        if (!why) return undefined;
+        return kind === "installation" && !installation.failed ? invalidToken : { parameter: "header.X-Addon-Token",
+            reason: `No recording shows the answer to ${kind === "installation" ? "the installation token" : "a user token"} ${why}.` };
+    }
 
     function refusal(token, action, { query }) {
         if (token === null) return;
         const credential = tokens.read(token);
         if (!credential) return invalidToken;
-        const { kind, bearer } = credential;
+        const { kind, bearer } = credential, inactive = closed(kind);
+        if (inactive) return inactive;
         if (bearer.addonUser && action !== "users.getCurrentUser") {
             return { reason: "Only the current user was read with a user token of the add-on's own user." };
         }
         const message = scopeRefusal(action, scopes, ids.addonId);
-        if (message && kind === "viewer") {
-            if (permissions.get(action).status !== "unreachable") {
-                return { reason: "The manifest lacks the scope " + permissions.get(action).scope +
-                    ". Clockify refuses the installation token for that, and no recording shows its answer to a user token.",
-                parameter: "header.X-Addon-Token" };
+        if (message && kind === "viewer" && permissions.get(action).status !== "unreachable") {
+            // Recorded: the owner and a member get the answer of the installation token, but the member meets the refusal of the role first on invoices.
+            if (!["owner", "member"].includes(bearer.role) || !scopedReads.includes(action)) {
+                return { reason: "The manifest lacks the scope " + permissions.get(action).scope + ". No recording shows the answer of this operation to the user token of the role " +
+                    bearer.role + " for that.", parameter: "header.X-Addon-Token" };
             }
+            if (bearer.role === "member" && action === "invoices.list") return denied;
+        } else if (message && kind === "viewer") {
             if (action !== "webhooks.list" || !triedWebhooks(bearer.role)) {
-                return { reason: "Clockify closes this operation to add-ons. No recording shows its answer to the user token of a " +
+                return { reason: "Clockify closes this operation to add-ons. No recording shows its answer to the user token of the role " +
                     bearer.role + ".", parameter: "role" };
             }
             // Recorded: a person without the right is refused before the add-on.
@@ -760,8 +782,10 @@ export function emulateAddon(options) {
         }
         if (token === null && apiKey === null) return answer(401, 1000, "Multiple or none auth tokens present");
         if (token === null) return denied;
-        const caller = tokens.read(token)?.bearer;
+        const credential = tokens.read(token), caller = credential?.bearer;
         if (!caller) return invalidToken;
+        const inactive = closed(credential.kind);
+        if (inactive) return inactive;
         if (caller.addonUser || !(elevated(caller.role) || plain(caller.role))) {
             return { reason: "No recording shows this exchange with the user token of " + (caller.addonUser ? "the add-on's own user." : "a " + caller.role + ".") };
         }
@@ -802,16 +826,6 @@ export function emulateAddon(options) {
         }
     }
 
-    function nextStatus(current, type, payload) {
-        switch (type) {
-            case "SETTINGS_UPDATED": return current;
-            case "STATUS_CHANGED": return current === "DELETED" ? current : payload.status;
-            case "INSTALLED": return tokens.read(payload.authToken)?.kind === "installation" ? "ACTIVE" : current;
-            case "DELETED": return "DELETED";
-            default: return assertNever(type);
-        }
-    }
-
     async function sendLifecycle(type, data = {}) {
         if (type === "INSTALLED" && (status === "DELETED" || !tokens.read(installation.authToken))) {
             // Measured 2026-12-20: a reinstall after uninstall gets a new addonId (the only per-install ID in the
@@ -822,16 +836,31 @@ export function emulateAddon(options) {
         const target = installation;
         const payload = lifecycleMessage(type, data);
         const path = lifecycle.get(type) ?? "/lifecycle/" + type.toLowerCase().replaceAll("_", "-");
-        const signature = tokens.jwt("signature");
-        const result = await receiverApi.post(path, JSON.stringify({ ...ids, ...payload }), {
-            traceparent: traceparent(signature), "user-agent": lifecycleAgent, "x-addon-lifecycle-token": signature,
-        });
-        if (result.ok && target === installation) {
-            const next = nextStatus(status, type, payload);
-            if (next !== status) status = next;
-            if (type === "DELETED") tokens.revoke();
+        const signature = tokens.jwt("signature"), message = JSON.stringify({ ...ids, ...payload });
+        const send = () => receiverApi.post(path, message, { traceparent: traceparent(signature), "user-agent": lifecycleAgent, "x-addon-lifecycle-token": signature });
+        switch (type) {
+            case "SETTINGS_UPDATED": return send();
+            case "STATUS_CHANGED":
+                if (status !== "DELETED") status = payload.status;
+                return send();
+            case "DELETED":
+                status = "DELETED";
+                tokens.revoke();
+                return send();
+            case "INSTALLED": {
+                Object.assign(target, { handling: true, failed: false });
+                let result;
+                try {
+                    result = await send();
+                    return result;
+                } finally {
+                    Object.assign(target, { handling: false, failed: !result?.ok });
+                    // The add-on can be removed before it answers.
+                    if (result?.ok && target === installation && tokens.read(target.authToken)) status = "ACTIVE";
+                }
+            }
+            default: return assertNever(type);
         }
-        return result;
     }
 
     // The owner's component token on developer.clockify.me carried no timezone claim (measured 2026-12-20), so the
