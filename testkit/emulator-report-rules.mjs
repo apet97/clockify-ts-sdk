@@ -41,6 +41,7 @@ const comparedColumns = ["workFilters", "breakFilters"];
 export const weekdays = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
 
 const instant = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z?$/;
+export const invalidDate = "Invalid date! dateRangeStart and dateRangeEnd must be present; dateRangeStart and dateRangeEnd must be in ISO date format [1996-03-15T23:59:59.999Z]";
 const zoneOffset = /[+-]\d{2}:?\d{2}$/;
 const refuse = (code, message, status = 400) => ({ status, code, message });
 const at = (body, path) => path.split(".").reduce((value, key) => value?.[key], body);
@@ -136,7 +137,7 @@ export function answeredShare(action, role) {
 }
 
 /** Whether a bound names an instant that the calendar and the clock have. */
-const realInstant = (bound) => {
+export const realInstant = (bound) => {
     const at = instant.test(bound) ? Date.parse(bound.replace(/Z?$/, "Z")) : NaN;
     return Number.isFinite(at) && new Date(at).toISOString().slice(0, 19) === bound.slice(0, 19);
 };
@@ -153,10 +154,8 @@ export function reportRefusal(kind, body, { role, settings = {} }) {
     if (errors.length) return refuse(400, errors.join(", "));
     if (kind === "detailed" && body.detailedFilter?.pageSize > maxReportPageSize) return refuse(400, "Maximum page size is 1,000");
     const { dateRangeStart, dateRangeEnd, timeZone } = body;
-    if ([dateRangeStart, dateRangeEnd].some((bound) => zoneOffset.test(String(bound).slice(10)) || /^\d{4}-\d{2}-\d{2}$/.test(bound))) {
-        return refuse(501, "Invalid date! dateRangeStart and dateRangeEnd must be present; dateRangeStart and dateRangeEnd must be in ISO " +
-            "date format [1996-03-15T23:59:59.999Z]");
-    }
+    // live-more-time-forms.json rows 100 to 155: a time without a zone is accepted, and one without seconds is not.
+    if ([dateRangeStart, dateRangeEnd].some((bound) => zoneOffset.test(String(bound).slice(10)) || /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}Z)?$/.test(bound))) return refuse(501, invalidDate);
     const unreal = ["dateRangeStart", "dateRangeEnd"].find((key) => !realInstant(body[key]));
     if (unreal) return unread("No recording shows a report whose " + unreal + " is not an instant.", "body." + unreal);
     if (timeZone != null && !knownZone(timeZone)) return refuse(501, "The specified report time zone is invalid.");

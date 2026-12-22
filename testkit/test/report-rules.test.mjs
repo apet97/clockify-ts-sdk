@@ -412,6 +412,28 @@ test("the link of a detailed shared report lists the custom fields of the time e
     assert.deepEqual([ids(inactive.body.customFields), inactive.body.filters.exportVisibleCustomFieldIds.toSorted()], [ids(fields), [...ids(fields), hex(82)].toSorted()]);
 });
 
+test("a report, a saved report and an opened link each take their own forms of a time", async () => {
+    // live-more-time-forms.json rows 100 to 155 for the reports, 156 to 169 for a new shared report, 179 to 185 for its link.
+    const forms = { "T08:00:00.000Z": [200, 200], "T08:00:00": [200, 400], "T10:00:00+02:00": [400, 200], "T10:00:00.000+02:00": [400, 200], "T10:00:00+0200": [400, 400], "T08:00Z": [400, 400], "": [400, 400] };
+    const invalid = "Invalid date! dateRangeStart and dateRangeEnd must be present; dateRangeStart and dateRangeEnd must be in ISO date format [1996-03-15T23:59:59.999Z]", day = "2026-12-01";
+    const entries = ["07:30", "08:00", "10:30"].map((clock, index) => entry({ id: hex(20 + index), timeInterval: { start: day + "T" + clock + ":00Z", end: day + "T" + clock.slice(0, 4) + "5:00Z", duration: "PT5M", timeZone: "UTC" } }));
+    const caller = twin({ entries }), range = { dateRangeStart: day + "T00:00:00.000Z", dateRangeEnd: day + "T23:59:59.999Z" };
+    const link = (await share(caller, "", { name: "Link", type: "SUMMARY", isPublic: true, filter: { ...range, ...filters.summary } })).body.id;
+    const count = ({ status, body }) => status === 200 ? body.totals[0].entriesCount : [status, body.code, body.message];
+    for (const [form, [report, opened]] of Object.entries(forms)) {
+        const dateRangeStart = day + form, wanted = (status) => status === 200 ? 2 : [400, 501, invalid];
+        for (const kind of ["detailed", "summary"]) assert.deepEqual(count(await ask(caller, kind, { ...range, dateRangeStart })), wanted(report), kind + " " + form);
+        const saved = await share(caller, "", { name: "Saved " + form, type: "SUMMARY", filter: { ...range, dateRangeStart, ...filters.summary } });
+        assert.deepEqual(saved.status === 200 ? saved.body.filter.dateRangeStart : [saved.status, saved.body.code, saved.body.message], report === 200 ? dateRangeStart.replace(/Z?$/, "Z") : [400, 501, invalid], "saved " + form);
+        const query = new URLSearchParams({ exportType: "JSON", ...range, dateRangeStart });
+        assert.deepEqual(count(await send(caller, "GET", "/shared-reports/" + link + "?" + query)), wanted(opened), "link " + form);
+    }
+    for (const [key, value] of [["dateRangeEnd", day + "T23:59:59+02:00"], ["dateRangeEnd", "2026-02-30T00:00:00Z"], ["dateRangeStart", "2026-02-30T00:00:00Z"], ["dateRangeStart", "garbage"]]) {
+        const { status, body } = await send(caller, "GET", "/shared-reports/" + link + "?" + new URLSearchParams({ exportType: "JSON", ...range, [key]: value }));
+        assert.deepEqual([status, body.parameter], [501, "query." + key], value);
+    }
+});
+
 test("a shared report that no recording covers is not saved, listed or opened", async () => {
     const saved = { name: "Saved", type: "SUMMARY", isPublic: false, filter: { ...week, ...filters.summary } }, kept = { id: hex(48), name: "Kept", type: "SUMMARY", isPublic: true, filter: { ...saved.filter, ...week } };
     const missing = async (reply, reason) => {
