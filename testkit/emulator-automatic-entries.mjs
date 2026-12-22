@@ -45,6 +45,7 @@ function entriesOf({ userId, timeUnit, timeOffPeriod }, policy, ctx) {
     const { period, halfDay, halfDayHours } = timeOffPeriod ?? {};
     if (![period?.start, period?.end].every(time => Number.isFinite(Date.parse(time)))) return outside("The seeded request has no period with a start and an end, which Clockify always returns.", "seed.timeOffRequests");
     if (!user) return outside("The person of the request is not in the seed.", "seed.users");
+    if (timeUnit === "HOURS" && Date.parse(period.start) % minute) return outside("An automatic time entry is recorded only for hours off that start at a whole minute.", "seed.timeOffRequests");
     if (halfDay && !halfDayHours) return outside("The seeded request for half a day has no halfDayHours, which Clockify always returns.", "seed.timeOffRequests");
     const [from, to] = [period.start, period.end].map(time => localDate(Date.parse(time), zoneOf(user)));
     const entries = daysOff(from, to, user, ctx.state).worked.map(date =>

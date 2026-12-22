@@ -3,7 +3,7 @@
 // input-limits-more.json, live-holiday-parts.json and reads-effect-e*-admin.json. Clockify checks the body first, then the role, then the record.
 import { entriesOfHoliday } from "./emulator-automatic-entries.mjs";
 import { administers } from "./emulator-controls.mjs";
-import { activePeople, assigned, byName, day, denied, inCalendar, limitOrRole, listedInSetOrder, objectId, onlyQuery, refusal, success, unless } from "./emulator-people-rules.mjs";
+import { activePeople, assigned, byName, day, denied, inCalendar, librarySort, limitOrRole, listedInSetOrder, objectId, onlyQuery, refusal, success, unless } from "./emulator-people-rules.mjs";
 import { localDate } from "./emulator-report-entries.mjs";
 import { find, instant, nameTaken, outside, plain, text } from "./emulator-values.mjs";
 
@@ -12,6 +12,8 @@ export function holidaysOf(userId, state) {
     const groups = new Set(state.groups.filter(group => group.userIds?.includes(userId)).map(group => group.id));
     return state.holidays.filter(row => row.everyoneIncludingNew || row.userIds?.includes(userId) || row.userGroupIds?.some(id => groups.has(id)));
 }
+
+const byId = rows => rows.toSorted((a, b) => a.id < b.id ? -1 : 1);
 
 /** The dates of a yearly holiday that starts in this year. February 29 moves to February 28 (live-holidays.json rows 64, 70 and 71). */
 export function datesIn(year, { startDate, endDate }) {
@@ -49,7 +51,8 @@ const personRefusals = (id, { state, workspaceId }) => [
 
 /**
  * All holidays, whatever page the query asks for (live-holidays.json rows 31 to 46). The latest date comes first. A yearly holiday
- * counts with its next date from today on, and holidays of one date stand by name. The holidays of a person stand by their age.
+ * counts with its next date from today on, and holidays of one date stand by name, in a list of up to 16. In a longer one Clockify's
+ * sort moves them (live-many-holidays.json). The holidays of a person stand by their IDs (rows 58 and 59).
  */
 function list({ query }, ctx) {
     const { state, role, now } = ctx, { "assigned-to": person, ...pages } = query;
@@ -62,30 +65,39 @@ function list({ query }, ctx) {
         return [row, row.occursAnnually ? [year, year + 1].map(next => datesIn(next, row.datePeriod).startDate).find(date => date >= today) : startDate];
     }));
     const latest = (a, b) => dates.get(a) === dates.get(b) ? 0 : dates.get(a) < dates.get(b) ? 1 : -1;
-    const shown = person === undefined ? byName(state.holidays, row => row.name ?? "", "seed.holidays", latest) : holidaysOf(person, state);
+    const byDate = named => librarySort(named, latest) ?? outside("No recording lists so many holidays in such an order of their days.", "seed.holidays");
+    const shown = person === undefined ? byName(state.holidays, row => row.name ?? "", "seed.holidays", byDate) : byId(holidaysOf(person, state));
     return shown && unless(person === undefined ? [] : personRefusals(person, ctx), "query", success(200, seenBy(role, 0), shown));
 }
 
 /**
  * The holidays of a person in a period (live-holidays.json rows 47 to 71). A yearly holiday has one row for each year. Clockify reads the
- * two instants as days in the time zone of the caller, whoever the person is (live-holiday-days.json).
+ * two instants as days in the time zone of the caller, whoever the person is (live-holiday-days.json). They may have an offset, milliseconds
+ * or nanoseconds (live-time-forms.json rows 72 to 81).
  */
 function inPeriod({ query }, ctx) {
     const { state, role, userId } = ctx, { start, end, "assigned-to": person } = query, bounds = [start, end];
     if (!onlyQuery(query, "start", "end", "assigned-to") || !dated(state)) return;
     const absent = Object.entries({ start, end, "assigned-to": person }).filter(([, value]) => value === undefined)
         .map(([name]) => refusal(400, 3001, `Required request parameter '${name}' for method parameter type String is not present`));
-    const exact = bounds.map(time => /^\d{4}(?:-\d\d){2}T\d\d(?::\d\d){2}(?:\.\d{3})?Z$/.test(time) && instant(time) && inCalendar(time));
+    const exact = bounds.map(time => /^\d{4}(?:-\d\d){2}T\d\d(?::\d\d){2}(?:\.\d{3}(?:\d{6})?)?(?:Z|[+-]\d\d:\d\d)$/.test(time) && instant(time) && inCalendar(time));
     // A day, a word or a day that the calendar does not have (rows 65 and 66, developer-holidays-b-20261219171944830.json row 6).
     const odd = bounds.findIndex((time, index) => time !== undefined && !exact[index] && /^\d{4}(?:-\d\d){2}T/.test(time) && inCalendar(time));
-    if (odd >= 0) return outside("The bounds of this period are recorded only as instants that end with Z.", "query." + ["start", "end"][odd]);
+    if (odd >= 0) return outside("The bounds of this period are recorded only with seconds and with Z or an offset.", "query." + ["start", "end"][odd]);
     const [from, to] = exact.every(Boolean) ? bounds.map(Date.parse) : [], shown = time => new Date(time).toISOString().replace(".000Z", "Z");
+    const zone = find(state.users, userId)?.settings?.timeZone ?? "UTC", dayOf = time => localDate(Date.parse(time), zone);
+    // In the recorded rows the day is the same with and without the offset, and no refusal names such a time.
+    const unclear = from === undefined ? -1 : bounds.findIndex(time => {
+        const bare = time.replace(/(?:\.\d{9}Z|[+-]\d\d:\d\d)$/, "Z");
+        return bare !== time && (from > to || dayOf(bare) !== dayOf(time));
+    });
+    if (unclear >= 0) return outside("No recording shows how Clockify takes this offset or part of a second.", "query." + ["start", "end"][unclear]);
     return unless([...absent, ...(person === undefined ? [] : personRefusals(person, ctx)),
         from === undefined && !absent.length && refusal(400, 501, "Dates must be in ISO date format [1996-03-15T23:59:59.999Z] and 'end' must be after 'start'"),
         from > to && refusal(400, 501, `Start datetime ${shown(from)} is greater than end datetime ${shown(to)}.`),
     ], "query", success(200, seenBy(role, 1), () => {
-        const zone = find(state.users, userId)?.settings?.timeZone ?? "UTC", [first, last] = [from, to].map(time => localDate(time, zone));
-        return holidaysOf(person, state).flatMap(row => datesBetween(first, last, row).map(datePeriod => ({ ...row, datePeriod })));
+        const [first, last] = bounds.map(dayOf);
+        return byId(holidaysOf(person, state)).flatMap(row => datesBetween(first, last, row).map(datePeriod => ({ ...row, datePeriod })));
     }));
 }
 
@@ -126,8 +138,9 @@ function write(verb, { params, body }, ctx) {
     if (incomplete) return incomplete;
     if (entry !== undefined && !plain(entry)) return outside("This part of a holiday is recorded only as an object, or as null.", part);
     const { startDate, endDate } = body.datePeriod;
-    // Rows 28, 29 and 92: neither value is a date. An update then fails with a server error, for a word at least.
-    const noDates = text(startDate) && text(endDate) && !day(startDate) && !day(endDate) && (create || !/^\d/.test(startDate));
+    // Rows 28, 29 and 92: neither value is a date. An update then fails with a server error, for a word and for a date with a time
+    // (live-more-time-forms.json rows 310 to 313).
+    const noDates = text(startDate) && text(endDate) && !day(startDate) && !day(endDate) && (create || /^(?:\D|\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)/.test(startDate));
     if (!noDates && !(day(startDate) && day(endDate))) return outside("No recording of this request has such a date.", "body.datePeriod");
     // live-holiday-parts.json rows 1, 3, 6 and 8: the part needs defaultEntities, also when it switches the entries off.
     const incompletePart = entry !== undefined && !plain(entry.defaultEntities), noId = !create && !objectId(params.holidayId);

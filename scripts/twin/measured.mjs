@@ -164,16 +164,18 @@ function requestFor(row, known) {
 
 // The whole-reply probes send one ID that no workspace has, and name each such case after it: never, update.never, never.read,
 // add.never-user (UNKNOWN in scripts/live/whole-reply-helpers.mjs), entries-of-nobody, and for the schedule unknown-group, not-unknown,
-// known-and-unknown and copy.person-unknown. Every other ID of the row was shown or accepted before.
-const namedNever = /(?:^|[.-])(?:of-nobody|never(?:-(?:user|group|policy|field|project|template))?|known-and-unknown|not-unknown|unknown-(?:person|group)|(?:person|task)-unknown)(?:\.|$)/;
+// known-and-unknown and copy.person-unknown, and for a policy unknown-user and unknown-user-and-member. Every other ID of the row was shown or
+// accepted before.
+const namedNever = /(?:^|[.-])(?:of-nobody|never(?:-(?:user|group|policy|field|project|template))?|known-and-unknown|not-unknown|unknown-(?:person|group|user(?:-and-member)?)|(?:person|task)-unknown)(?:\.|$)/;
 
 /**
- * The record that the twin made by itself for a recorded one, whose ID only a later answer shows: a person has one balance assignment for a policy, and
- * one entry that Clockify made for a day off or a holiday from the same start. The IDs in `record` are those of the twin.
+ * The record that the twin made by itself for a recorded one, whose ID only a later answer shows: a person has one balance assignment for a policy and
+ * its dates, and one entry that Clockify made for a day off or a holiday from the same start. The IDs in `record` are those of the twin.
  */
 function ownRecord(table, record, twin, known) {
     const bound = new Set(known.values()), alike = {
-        balanceAssignments: item => item.userId === record.userId && item.policyId === record.policyId,
+        balanceAssignments: item => item.userId === record.userId && item.policyId === record.policyId &&
+            ["start", "end"].every(key => item.dateRange?.[key] === record.dateRange?.[key]),
         entries: item => ["TIME_OFF", "HOLIDAY"].includes(record.type) && item.type === record.type && item.userId === record.userId &&
             item.timeInterval.start === record.timeInterval.start && !bound.has(item.id),
     }[table];
@@ -273,6 +275,19 @@ function callersOf(file, { rows, context = {} }) {
 }
 
 /**
+ * Gives the twin's holidays IDs in the order of these recorded ones. Clockify lists the holidays of a person by ID, and the IDs of one second do not
+ * follow the order of creation. A holiday that is not among them keeps its place behind the one before it.
+ */
+function orderHolidays(recorded, { state: { holidays } }, known) {
+    const order = new Set([undefined, ...recorded.map(({ id }) => known.get(id))]), rising = holidays.map(({ id }) => id).toSorted();
+    let last;
+    const after = Map.groupBy(rising, id => last = order.has(id) ? id : last);
+    const given = new Map([...order].flatMap(id => after.get(id) ?? []).map((id, place) => [id, rising[place]]));
+    for (const holiday of holidays) holiday.id = given.get(holiday.id);
+    for (const [id, local] of known) if (given.has(local)) known.set(id, given.get(local));
+}
+
+/**
  * Replays one session. `accept` gets the score of each row, the recorded row, and the twin's reply. `unshown` tells that
  * the query or the body names a record that no earlier row showed. `recordedIds` gives the recorded ID for an ID of the twin.
  * `learned` tells that the replay takes a state from before the recording out of this row, so the twin's reply does not show it.
@@ -341,6 +356,14 @@ export async function replaySession(file, run, messages, accept) {
             const role = roleOf(row, context);
             const binding = bindIds(row, known, seen, absent, twin, fresh, origin,
                 { recorded: callers.get(role), local: actor(role).userId, administers: role === "owner" || role === "admin", others });
+            // idRanks has the place of each real ID in a list of holidays. The order of a long list depends on each of them, so the twin also gets those that
+            // the workspace had before (live-many-holidays.json row 10).
+            const listed = row.idRanks && /\/holidays(?:\/in-period)?$/.test(row.path) ? row.response.toSorted((a, b) => row.idRanks[row.response.indexOf(a)] - row.idRanks[row.response.indexOf(b)]) : [];
+            const earlier = listed.filter(({ id }) => !known.has(id));
+            for (const { id } of earlier) known.set(id, fresh("5eed"));
+            twin.state.holidays.unshift(...earlier.map(holiday => translate(holiday, known)));
+            if (listed.length) orderHolidays(listed, twin, known);
+            let learned = earlier.length > 0;
             const named = { ...row, request: { ...row.request, path: (row.request?.path ?? row.path).replaceAll("{workspaceId}", workspaceId) } };
             const { body: sent, withheld } = sentBody(named, {}, index);
             const { target, init, unbound } = requestFor({ ...named, request: { ...named.request, body: sent } }, known);
@@ -373,7 +396,6 @@ export async function replaySession(file, run, messages, accept) {
             if (/\/users\/[0-9a-f]{24}\/roles$/.test(row.request?.path ?? "") && status < 300) actors.clear(); // Each caller holds a copy of its roles.
             // The rows after a list of managers know whom the team manager manages. The list itself is compared without it.
             const [, managed] = /\/users\/([0-9a-f]{24})\/managers$/.exec(row.request?.path ?? "") ?? [], person = known.get(managed);
-            let learned = false;
             if (person && Array.isArray(row.response) && row.response.some(({ id }) => id === callers.get("team_manager"))) {
                 const { entities } = twin.state.users.find(({ id }) => id === known.get(callers.get("team_manager"))).roles.find((binding) => binding.role === "TEAM_MANAGER");
                 learned = !entities.some(({ id }) => id === person);
@@ -422,13 +444,6 @@ export async function replaySession(file, run, messages, accept) {
                 twin.state.customFields.unshift(...older.map(field => ({ ...field, id: known.get(field.id), workspaceId, entityType: "TIMEENTRY", required: false, onlyAdminCanEdit: false })));
                 learned = true;
             }
-            // The holidays of a person stand by ID, and IDs of one second do not follow the order of creation. The rows after the first list know it.
-            if (row.request?.query?.["assigned-to"] && status === 200 && Array.isArray(row.response) && /\/holidays/.test(row.path)) {
-                const order = new Set([undefined, ...row.response.map(({ id }) => known.get(id))]);
-                let last;
-                const after = Map.groupBy(twin.state.holidays, ({ id }) => last = order.has(id) ? id : last);
-                twin.state.holidays = [...order].flatMap(id => after.get(id) ?? []);
-            }
             // Only now, after the row ran, does its answer become something later rows may be seeded from.
             if (row.status < 300) for (const record of shownRecords(row.response)) {
                 seen.set(record.id, record);
@@ -455,6 +470,8 @@ export async function replaySession(file, run, messages, accept) {
                 twin: { status, code: codeOf(body), message: twinMessage }, same,
                 matched: same.status && same.code && same.message }, row, { status, body, recordedIds, learned,
                     unshown: references([row.request?.query, row.request?.body]).some(([table, id]) => table && !known.has(id)) });
+            // The rows after the first list of a person's holidays know the order of their IDs.
+            if (row.request?.query?.["assigned-to"] && status === 200 && Array.isArray(row.response) && /\/holidays/.test(row.path)) orderHolidays(row.response, twin, known);
         }
     } finally {
         await twin.close();

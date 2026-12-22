@@ -193,14 +193,45 @@ export function assigned(filter, rows, where, { active = ids => ids, drop = fals
     return filter.status === "ACTIVE" ? active(ids) : ids;
 }
 
+const alphabet = new Intl.Collator("en", { sensitivity: "accent" }).compare;
+
 /**
- * The rows by name, or undefined with the reason: no recording of these lists has names of which a capital letter decides the order. `first`
- * compares two rows before their names do.
+ * The rows by name without regard to capital letters, and equal names in the order of creation (live-leave-answers.json rows 22 to 31). The
+ * recorder numbers the names of people in this order too, and the numbers rise in each recorded list. Undefined, with the reason, when the
+ * alphabet and the codes of the signs differ, as for a first letter with an accent. `then` sorts the named rows once more.
  */
-export function byName(rows, nameOf, parameter, first = () => 0) {
-    const by = value => rows.toSorted((a, b) => first(a, b) || (value(a) < value(b) ? -1 : value(a) > value(b) ? 1 : 0)), sorted = by(nameOf);
-    return by(row => nameOf(row).toLowerCase()).every((row, index) => row === sorted[index]) ? sorted :
-        outside("No recording shows where a name with a capital letter stands in this list.", parameter);
+export function byName(rows, nameOf, parameter, then = named => named) {
+    const by = compare => then(rows.toSorted((a, b) => compare(nameOf(a).toLowerCase(), nameOf(b).toLowerCase())));
+    const sorted = by((a, b) => a < b ? -1 : a > b ? 1 : 0);
+    return sorted && (by(alphabet)?.every((row, index) => row === sorted[index]) ? sorted :
+        outside("No recording shows where a name with such a letter or sign stands in this list.", parameter));
+}
+
+/**
+ * The rows in the order that std::sort of the GNU C++ library gives them. Up to 16 rows, equal ones keep their order. A longer list is divided around
+ * the middle one of three rows, again and again, and that moves equal rows too (live-many-holidays.json rows 24 to 57, lists of 14 to 37). For a list
+ * that stays uneven, which takes more than a hundred rows, the library changes its method. No recording shows that: undefined.
+ */
+export function librarySort(rows, compare) {
+    const list = [...rows], before = (a, b) => compare(list[a], list[b]) < 0, swap = (a, b) => { [list[a], list[b]] = [list[b], list[a]]; };
+    let uneven = false;
+    const divide = (start, end, rest) => {
+        while (end - start > 16 && !(uneven ||= rest-- === 0)) {
+            const [a, b, c] = [start + 1, start + Math.floor((end - start) / 2), end - 1];
+            swap(start, before(a, b) ? before(b, c) ? b : before(a, c) ? c : a : before(a, c) ? a : before(b, c) ? c : b);
+            let left = start + 1, right = end - 1;
+            for (;; left++, right--) {
+                while (before(left, start)) left++;
+                while (before(start, right)) right--;
+                if (left >= right) break;
+                swap(left, right);
+            }
+            divide(left, end, rest);
+            end = left;
+        }
+    };
+    divide(0, list.length, 2 * Math.floor(Math.log2(list.length)));
+    return uneven ? undefined : list.toSorted(compare);
 }
 
 /**

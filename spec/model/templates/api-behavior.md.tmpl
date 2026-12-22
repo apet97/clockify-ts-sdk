@@ -697,7 +697,8 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 - HOURS takes `{start, end}` as times (`2027-06-10T08:00:00Z`). Over several days Clockify counts the hours between
   the two times of the day on each working day: Tuesday 09:00 to Thursday 13:30 are 13.5 hours. The times count in
   the person's time zone. An end that is not later in the day than the start answers 400, also on the next day
-  (`live-time-off-details.json` rows 41 to 50). Only half and full hours are taken.
+  (`live-time-off-details.json` rows 41 to 50). Only half and full hours are taken. They may start at any minute, and
+  with seconds when the end has the same ones (`live-leave-answers.json` rows 62 and 64).
 - Half a day is `isHalfDay: true` with `halfDayPeriod` FIRST_HALF or SECOND_HALF. The day starts at 09:00 in the
   person's time zone and lasts the person's `workCapacity` (`live-time-off-details.json` rows 32 to 40).
 
@@ -739,6 +740,12 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 - A negative `balanceChange` of an assignment lowers it too: 8.5 became 7.5 (`live-balances.json` rows 133 to 135).
   A new assignment takes only an amount above 0: 0 and -1 are refused with 400 "Balance has to be a positive value"
   (rows 112 and 113).
+- When the balances of a policy expire (`hasExpiration: true`), a person has one assignment for each period. A grant
+  with the same `dateRange` adds to it, and one with other dates makes a new one. `balances.update` makes one from
+  today to the same day of the next year. Both balance lists show the sum, also of periods that have not begun
+  (`live-leave-answers.json` rows 44 to 60).
+- The lists of balances, policies and holidays sort names without regard to capital letters: alpha, ALPHA, ALPHb, beta
+  (`live-leave-answers.json` rows 22 to 31).
 - Measured on 2026-12-10: a grant of 1 updated with `balanceChange: 2` read 3 (204, then the user's balance was 3).
   Update and delete of a grant are for owners and admins: a member, a project manager and a team manager were each
   answered 403 "Access Denied" (code 501) on both.
@@ -747,9 +754,13 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 
 - A new policy needs `timeUnit`, DAYS or HOURS, else 400. An update never changes the unit: it answers 200 and keeps
   the old one (`live-policy-writes.json` rows 10 to 36).
+- A new policy with a user who is not in the workspace answers 400 "Invalid User IDs", also beside a known user
+  (`live-leave-answers.json` rows 66 and 67). An update leaves such a user out.
 - The policy list leaves archived policies out unless `status` asks for them. Active ones come by name, then archived
   ones by name (`capabilities-sweep-targets-time-off-20261214050522978.json` row 67). For a caller who is no
   administrator, an archived policy says `archived: false` there (`live-time-off-details.json` rows 8 to 19).
+- An archived policy keeps its balances: both balance lists show them with `policyArchived: true`, and a new value and
+  a grant still count (`live-leave-answers.json` rows 34 to 43).
 - Policy people are read as flat `userIds` and `userGroupIds` and written as `{contains, ids, status: "ACTIVE"}`.
   `approve` is required. The people of a policy and of a holiday come back in the order of a Java HashSet of their
   IDs, not as sent (`live-rare-days.json` rows 10 to 14): compare them as a set.
@@ -767,6 +778,8 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
   28 February in another year (`live-holidays.json` rows 64, 70 and 71). The holiday list keeps the stored date, and
   the reply to a create shows the date in the current year.
 - The holiday list comes whole, whatever the page, latest date first. A yearly holiday counts with its next date.
+  Holidays of one date stand by name, but only in a list of up to 16. In a longer one they have no order that you can
+  use (`live-many-holidays.json`), so sort them yourself. The holidays of one person stand by their IDs.
 - A holiday with `automaticTimeEntryCreation` gives each of its people a `HOLIDAY` entry at once when it is today,
   and none on another day. A deletion of the holiday keeps the entries (`live-time-off-entries.json` rows 3 to 43).
 

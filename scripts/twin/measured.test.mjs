@@ -168,6 +168,16 @@ test("the ID of a balance assignment is the one that the twin made for the perso
         if (/^grants\.after-(?:more|less)$/.test(row.case)) found.push([body.length, body[0].balance, row.response[0].balance]);
     });
     assert.deepEqual(found, [[1, 8.5, 8.5], [1, 7.5, 7.5]]);
+    // When balances expire, a person has one assignment for each period. Row 49 shows two, and a deletion takes the one that it names.
+    const other = "spec/evidence/recordings/live-leave-answers.json", { rows, ...head } = JSON.parse(readFileSync(new URL(other, root), "utf8")), [list, left] = [rows[49], []];
+    for (const [gone, kept] of [list.response, list.response.toReversed()]) {
+        const path = list.request.path.replace("/assignment/", "/assignment/" + gone.id + "/"), removal = { ...list, case: "remove.one", operationId: "deleteBalanceAssignment",
+            method: "DELETE", path: list.path.replace("/assignment/", "/assignment/{balanceAssignmentId}/"), request: { path, body: { note: "zz" } }, response: null };
+        await replaySession(other, { ...head, rows: [...rows.slice(0, 50), removal, { ...list, case: "left", response: [kept] }] }, new Map(), (score, row, { body }) => {
+            if (row.case === "left") left.push([body.map(({ balance }) => balance), kept.balance]);
+        });
+    }
+    assert.deepEqual(left, [[[3.5], 3.5], [[4], 4]]);
 });
 
 // Rows 41 and 103 read such an entry by its ID, and rows 43 and 105 list the entries of the person afterwards.
@@ -412,6 +422,12 @@ test("a text for an empty body is right when Clockify gave it for the same repea
     assert.deepEqual(right, [true, true, false]);
 });
 
+test("a user whom the probe calls unknown stays unknown, so a policy for that user is refused", async () => {
+    const file = "spec/evidence/recordings/live-leave-answers.json", { rows, ...head } = JSON.parse(readFileSync(new URL(file, root), "utf8")), found = [];
+    await replaySession(file, { ...head, rows: rows.slice(66) }, new Map(), (score, row, { body }) => found.push([body.code, body.message.replace(/=\w+/, "")]));
+    assert.deepEqual(found, Array(2).fill([501, "Invalid User IDs: [AbstractId[id]]"]));
+});
+
 test("the replay knows the names of the other people, who of them administers the workspace, and who has left it", async () => {
     const replies = new Map();
     for (const name of ["live-settings-entries", "live-group-shared-report"]) {
@@ -465,6 +481,18 @@ test("lists by a value that several people share have the recorded order, and th
     // Row 32 is the first list of a person.
     assert.deepEqual(await differing("spec/evidence/recordings/live-holidays.json", ["getWorkspaceHolidays", "getWorkspaceHolidaysInPeriod"],
         (list, { query }) => query?.["assigned-to"] ? list.map(({ name, datePeriod }) => [name, datePeriod]) : []), [32]);
+    // idRanks tells the order of the IDs before the first list of a person, and row 10 the one holiday that the workspace had before.
+    assert.deepEqual(await differing("spec/evidence/recordings/live-many-holidays.json", ["getWorkspaceHolidays", "getWorkspaceHolidaysInPeriod"],
+        list => list.map(({ name, datePeriod }) => [name, datePeriod])), []);
+});
+
+test("the ranks of the IDs in another list than the holidays bring nothing into the twin", async () => {
+    for (const name of ["live-page-sizes", "live-assignments-order"]) {
+        const file = "spec/evidence/recordings/" + name + ".json", ranked = [];
+        await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), (score, { idRanks }, { learned }) => idRanks && ranked.push(learned));
+        assert.ok(ranked.length > 10, name);
+        assert.ok(!ranked.includes(true), name);
+    }
 });
 
 test("a payment is known to the rows after the list that shows it", async () => {
