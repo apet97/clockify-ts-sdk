@@ -53,9 +53,10 @@
       "Attendance report range and page size, and the timeUnit of a time off policy: the descriptions say what the recordings show",
       "the six descriptions of a time entry's type say that Clockify writes HOLIDAY and TIME_OFF entries itself; they said that no recording shows the two types (spec/evidence/recordings/live-time-off-entries.json rows 7 to 105)",
       "sortByNewest of WebhookLogsRequest defaults to true, where the official document says false: without it the newest attempt comes first (spec/evidence/recordings/live-webhooks.json rows 41, 42 and 45)",
-      "estimateReset, budgetEstimate, assigneeId and placeholder of projects, tasks and custom fields, and estimate and resetOption of the estimates, can be null, where the official document has no null: every recorded project has estimateReset null, and the change stream refused such a project (spec/evidence/recordings; scripts/spec/sdk-document.test.mjs reads them all)"
+      "estimateReset, budgetEstimate, assigneeId and placeholder of projects, tasks and custom fields, and estimate and resetOption of the estimates, can be null, where the official document has no null: every recorded project has estimateReset null, and the change stream refused such a project (spec/evidence/recordings; scripts/spec/sdk-document.test.mjs reads them all)",
+      "80 more response fields can be null, where the official document has no null: rows of the detailed, expense and shared reports, approval requests and their entries, invoices and payments, expenses, time off requests and policies, scheduling, webhooks, member profiles and the workspace. The stored filter of a shared report has its own schema (SharedReportStoredFilter, SharedDetailedStoredFilter), because no recording shows that a request may send null there (spec/evidence/recordings; scripts/spec/sdk-document.test.mjs reads them all)"
     ],
-    "sha256": "da38db496ea4dd9943540644ed3a31923fff639278f7b00497d9c3a8eeba1722",
-    "bytes": 853658
+    "sha256": "699079ff3ff27e1b632fad0ef2955afea4addf9a1cd3cf7fc75946a507fb047a",
+    "bytes": 857159
   }
 }
