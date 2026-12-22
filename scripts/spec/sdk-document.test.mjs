@@ -244,6 +244,8 @@ test("a publication takes null only where null publishes for nobody else", () =>
         assert.equal(properties[field].nullable === true, !published[1], field);
     }
     assert.deepEqual(seen, { search: false, userFilter: true, userGroupFilter: false });
+    // An empty group and an unknown one (live-plan-lists.json rows 69 to 82), and no filter (live-scheduling-publish.json row 55).
+    assert.match(properties.userFilter.description, /Without a filter, and when the filters find nobody .* publishes the drafts of everybody/);
 });
 
 test("the SDK refuses a recorded null only where the answer does not show it", () => {

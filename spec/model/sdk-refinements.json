@@ -62021,6 +62021,11 @@
   },
   {
    "op": "add",
+   "path": "/components/schemas/PublishAssignmentsRequest/properties/userFilter/description",
+   "value": "Whose drafts are published. Without a filter, and when the filters find nobody (an unknown ID or an empty group), Clockify publishes the drafts of everybody."
+  },
+  {
+   "op": "add",
    "path": "/components/schemas/PublishAssignmentsRequest/properties/userGroupFilter/nullable",
    "value": true
   },
