@@ -399,7 +399,7 @@ function ratePayload(local, { userId }, project, key, change) {
     };
 }
 
-/** The rate of an entry: its own, else the one that a new entry would take. No delivery shows where the rate of a task stands: notifications() reports it. */
+/** The rate of an entry: its own, else the one that a new entry would take. No recorded delivery has an entry whose task has a rate: noteGaps() says so. */
 const entryRate = (local, row, project, key) => key === "hourlyRate" && !row.billable ? 0 :
     amountOf(row[key]) ?? levelAmount(rateLevels(row.userId, project, local), key);
 
@@ -686,9 +686,10 @@ function noteGaps(local, hooks, action, change, pending) {
     if (!action.startsWith("timeEntries.")) return;
     for (const [name, row] of change) {
         const task = byId(local.state.tasks, row.taskId);
-        const counts = key => amountOf(task?.[key]) && amountOf(row[key]) === null && (key === "costRate" || row.billable);
-        if (name !== "TIME_ENTRY_DELETED" && (counts("hourlyRate") || counts("costRate")) && hooks.some(hook => hook.event === name)) {
-            note(name, "No recording shows the rate of an entry whose task has a rate. The twin left the rate of the task out.");
+        const rated = ["hourlyRate", "costRate"].filter(key => amountOf(task?.[key]) && (key === "costRate" || row.billable));
+        if (name !== "TIME_ENTRY_DELETED" && rated.length && hooks.some(hook => hook.event === name)) {
+            note(name, rated.some(key => amountOf(row[key]) === null) ? "No recording shows the rate of an entry whose task has a rate. The twin left the rate of the task out." :
+                "No recording holds a delivery of an entry whose task has a rate. The twin gave the rate as a read does.");
         }
         if (inSubmittedWeek(row, local.state) && hooks.some(hook => hook.event === name)) {
             note(name, "No recording holds a delivery of an entry in the week of an approval request. The twin gave no approval status.");
