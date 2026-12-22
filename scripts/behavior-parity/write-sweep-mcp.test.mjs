@@ -73,7 +73,7 @@ const demo = (prefix, date) => ({
     "tags/+": { name: `${prefix}-tag` }, "entries/+": { description: `${prefix}-entry`, "timeInterval.start": onDay(date) },
 });
 
-const SAYS_CREATED = "F5: the answer calls the request that it adds to a new one";
+const SAYS_CREATED = { fault: "F5: the answer calls the request that it adds to a new one", shows: /says that it created approval_request/ };
 
 const rows = {
     clockify_apply_plan: {
@@ -175,7 +175,7 @@ const rows = {
     clockify_demo_seed: {
         all: { run_id: "r1", prefix: "DEMO-sweep", date: day(-1), upsert: true },
         also: ({ prefix = "DEMO-phase1", date = day(0) }) => demo(prefix, date),
-        but: { required: { open: "W7: a seed without a date is for the UTC day" } },
+        but: { required: { open: { fault: "W7: a seed without a date is for the UTC day", shows: /^entries\/\+ timeInterval.start should be another value/ } } },
     },
     clockify_entries_delete: { table: "entries", as: { timeEntryId: "id" }, gone: true, all: { timeEntryId: entry.id } },
     clockify_entries_log: {
@@ -284,13 +284,21 @@ const rows = {
     },
     clockify_holidays_delete: { given: aHoliday, table: "holidays", as: { holidayId: "id" }, gone: true, all: ({ id }) => ({ holidayId: id }) },
     clockify_holidays_update: {
-        given: aHoliday, table: "holidays", as: { holidayId: "id", startDate: "datePeriod.startDate", endDate: "datePeriod.endDate", color: false },
+        // This holiday for everyone still has a list from before.
+        given: async (world) => {
+            const holiday = await aHoliday(world);
+            world.twin.state.holidays.find(({ id }) => id === holiday.id).userGroupIds = [group.id];
+            return holiday;
+        },
+        table: "holidays", as: { holidayId: "id", startDate: "datePeriod.startDate", endDate: "datePeriod.endDate", color: false },
         all: ({ id }) => ({
             holidayId: id, name: "Renamed", startDate: day(12), endDate: day(13), occursAnnually: true, everyoneIncludingNew: false,
             userIds: [me], userGroupIds: [group.id], color: "#FF5722",
         }),
-        stored: ({ userIds, userGroupIds }) => ((userIds ?? userGroupIds) ? { everyoneIncludingNew: false } : {}),
-        more: { "for one person now": ({ id }) => ({ holidayId: id, userIds: [me] }), "for one group now": ({ id }) => ({ holidayId: id, userGroupIds: [group.id] }), "for nobody": ({ id }) => ({ holidayId: id, userIds: [] }) },
+        stored: ({ userIds, userGroupIds }) => ((userIds ?? userGroupIds) ? { everyoneIncludingNew: false, userIds: userIds ?? [], userGroupIds: userGroupIds ?? [] } : {}),
+        more: { "for one person now": ({ id }) => ({ holidayId: id, userIds: [me] }), "for one group now": ({ id }) => ({ holidayId: id, userGroupIds: [group.id] }), "for nobody": ({ id }) => ({ holidayId: id, userIds: [] }),
+            "no longer for everyone": ({ id }) => ({ holidayId: id, everyoneIncludingNew: false, userIds: [me] }),
+        },
         but: { required: nothingToChange, "for nobody": { refused: /no resolvable user\/group assignment/ } },
     },
     clockify_invoice_client_work: {
@@ -542,7 +550,7 @@ const rows = {
         all: {
             ...scheduled, userId: me, projectId: project.id, hoursPerDay: 4.5, taskId: task.id, note: "SN", billable: true, includeNonWorkingDays: true, published: true,
         },
-        but: { all: { open: "F2: the answer calls the assignment a draft after it was published" } },
+        but: { all: { open: { fault: "F2: the answer calls the assignment a draft after it was published", shows: / published is false, and the twin holds true$/ } } },
     },
     clockify_scheduling_assignments_delete: {
         given: anAssignment, table: "assignments", as: { assignmentId: "id", seriesUpdateOption: false }, gone: true,

@@ -24,7 +24,8 @@
 //                refused  the text of the refusal. Nothing may be stored.
 //                warns    the text of a warning. `stored` says what the record keeps instead.
 //                model    no recording decides this request, so the behaviour model does.
-//                open     a known fault with its number. The run must still show it; the report lists it as TODO.
+//                open     a known fault: { fault: its number and reason, shows: the text of its problems }. The run must still show it, and
+//                         the report lists it as TODO. Any other problem of the run is an error.
 //              and any field of the row, for this run alone.
 //   unsent     inputs that no run sends, each with the reason.
 import assert from "node:assert/strict";
@@ -336,9 +337,10 @@ export function sweep(rows, commands) {
                     const recorded = await problemsOf({ ...row, ...run }, { ...run, model: false }, send, callWith);
                     if (recorded.problems.length === 0) wrong.push(`${runName}: a recording decides it now. Remove "model".`);
                 }
-                if (open && problems.length === 0) wrong.push(`${runName}: ${open} is repaired. Remove "open".`);
-                else if (open) faults.push(`${runName}: ${open}`);
-                else for (const problem of problems) wrong.push(`${runName}: ${problem}\n    answer: ${text.slice(0, 700)}`);
+                const unknown = problems.filter((problem) => !open?.shows.test(problem));
+                if (open && unknown.length === problems.length) wrong.push(`${runName}: ${open.fault}. No problem shows it. Remove "open".`);
+                else if (open) faults.push(`${runName}: ${open.fault}`);
+                for (const problem of unknown) wrong.push(`${runName}: ${problem}\n    answer: ${text.slice(0, 700)}`);
             }
             for (const input of Object.keys(row.unsent ?? {})) {
                 if (!unsent.delete(input)) wrong.push(`"unsent" names ${input}, which a run sends or which is gone`);

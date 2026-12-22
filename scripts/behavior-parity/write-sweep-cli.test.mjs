@@ -48,7 +48,7 @@ const aBalance = async ({ cli, twin }) => {
 const aSharedReport = ({ cli }) => cli("shared-reports", "create", "--name", "Sweep report", "--type", "SUMMARY", "--filter", summary, "--public");
 const archive = (path, body) => ({ api }) => api("PUT", path, { ...body, archived: true });
 
-const NO_STATUS = "F6: the answer has an empty status, and the invoice is UNSENT";
+const NO_STATUS = { fault: "F6: the answer has an empty status, and the invoice is UNSENT", shows: / status is "", and the twin holds "UNSENT"$/ };
 
 const rows = {
     api: {
