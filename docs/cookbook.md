@@ -1,12 +1,11 @@
 # SDK Helper Cookbook
 
-These examples cover the hand-written SDK helper layer: small utilities that
-turn common Clockify footguns into repeatable calls. Each snippet names its source in `wrapper/examples/`. The wrapper type-check covers the helper cookbook, the client archive adapter and the invoice example.
+Small helpers for common Clockify mistakes. Each snippet is a slice of a source in `wrapper/examples/`.
 
 ## Ensure Or Reuse
 
-Use `ensureTag`, `ensureProject`, or `ensureClient` when re-running a script
-should reuse an exact name instead of creating duplicates.
+When you run a script again, `ensureTag`, `ensureProject` and `ensureClient`
+reuse an exact name and create no duplicate.
 
 ```ts sdk-include=sdk-helper-cookbook.ts
 const TAG_ID = "000000000000000000000101";
@@ -26,10 +25,8 @@ const billableTag = await ensureTag({
 
 ## Archive Then Delete
 
-Use a typed adapter to translate the generic current-state → archive → delete
-workflow into the exact request shapes of the resource you are calling. The
-adapter keeps current state typed through the archive callback and makes the
-ordering explicit.
+A typed adapter maps the steps current state, archive and delete to the request
+shapes of one resource.
 
 ```ts sdk-include=sdk-helper-cookbook.ts
 const projectState = { id: PROJECT_ID, name: "Website refresh", archived: false };
@@ -54,9 +51,9 @@ const deleteResult = await archiveThenDeleteProject({
 });
 ```
 
-Clients use a replacement-body envelope. Preserve every editable value from
-`getCurrent`—including empty strings—while changing only `archived`; omitting
-those values can erase client state:
+A client update replaces the record. Send every editable value of `getCurrent`,
+empty strings included, and change only `archived`: an omitted value can erase
+client data.
 
 ```ts sdk-include=archive-then-delete-client-adapter.ts
 import type { createClockifyClient } from "@apet97/clockify115-sdk";
@@ -105,8 +102,8 @@ export function clientArchiveThenDeleteAdapter(
 
 ## Resolve Names
 
-Use `resolveEntityRef` when user input can be either an id or an exact name.
-A miss or ambiguous match returns a grounded clarification instead of guessing.
+`resolveEntityRef` takes user input that is an ID or an exact name. For no match
+or more than one match, it returns a clarification and does not guess.
 
 ```ts sdk-include=sdk-helper-cookbook.ts
 const resolvedProject = await resolveEntityRef(
@@ -122,19 +119,17 @@ if (!resolvedProject.ok) throw new Error(resolvedProject.clarify.clarify);
 
 ## Build Values
 
-Use the helper subpaths for wire-safe values before calling generated resource
-methods: money scaling, report filters, date ranges, and bounded bulk work (`mapBounded`,
-or `mapBoundedStream` for an iterable or async iterable, read only when there is room).
+The helper subpaths make safe values for the generated methods: money scaling,
+report filters, date ranges and bounded bulk work (`mapBounded`, or
+`mapBoundedStream` for an iterable that is read only when there is room).
 
-The money helpers (`toMinor`, `toMajor`, `invoiceItemToWire`,
-`invoiceItemFromWire`) enforce one exact-integer envelope on every
-minor-unit amount they scale: `Number.isSafeInteger`'s ±2^53−1 range. A value
-outside it has already lost precision, so the helper throws `RangeError`
-instead of returning a silently wrong amount. `invoiceItemToWire` takes an
-item's quantity in units or hours (1.5 is an hour and a half) and its unit price
-in minor units, and sends the quantity ×100, as Clockify stores it. A wire
-quantity must stay within ±2^46 × 100, where every whole number of hundredths
-comes back unchanged from units; past it both helpers throw `RangeError`.
+The money helpers `toMinor`, `toMajor`, `invoiceItemToWire` and
+`invoiceItemFromWire` throw `RangeError` for a minor-unit amount outside
+±2^53−1. `invoiceItemToWire` takes a quantity in units or hours (1.5 is an hour
+and a half) and a unit price in minor units. It sends the quantity ×100, as
+Clockify stores it. A wire quantity must be within ±2^46 × 100, where each whole
+number of hundredths comes back unchanged; past it both helpers throw
+`RangeError`.
 
 ```ts sdk-include=sdk-helper-cookbook.ts
 const cents = toMinor(129.5, "major");
@@ -151,12 +146,11 @@ const archivedProjects = await mapBounded(
 
 ## Envelope Flattening
 
-`client.expenses.list` returns a doubly-nested wire shape,
-`{ expenses: { expenses: [...], count } }`. Use `listExpensesFiltered` to
-flatten it into a plain `items[]` array — it also drives Clockify's
-`Last-Page` pagination header and applies the `start`/`end` date bounds
-client-side, since the server ignores those query params for this endpoint
-(see [Expense date filtering](../wrapper/README.md#expense-date-filtering)).
+`client.expenses.list` returns `{ expenses: { expenses: [...], count } }`.
+`listExpensesFiltered` returns a flat `items[]` array, follows the `Last-Page`
+header and applies the `start`/`end` date bounds itself, because the server
+ignores those query parameters here
+([Expense date filtering](../wrapper/README.md#expense-date-filtering)).
 
 ```ts sdk-include=sdk-helper-cookbook.ts
 type Expense = { id: string; date?: string };
@@ -174,8 +168,8 @@ const flattenedExpenses = await listExpensesFiltered(expenseFetcher, {
 
 ## Compose Writes
 
-Use `runComposition` for multi-step writes where a required later step should
-roll back earlier creates, while optional steps can warn and continue.
+`runComposition` runs writes in steps. A failed required step rolls back the
+earlier creates; a failed optional step gives a warning.
 
 ```ts sdk-include=sdk-helper-cookbook.ts
 const createdIds: string[] = [];
@@ -199,16 +193,15 @@ const composition = await runComposition([
 
 ## Build Invoice Update Bodies
 
-Clockify's invoice `PUT` is replace semantics — a field you omit is wiped, not
-left unchanged — and the GET response reports tax/discount as ×100 integers
-while the PUT body wants `*Percent` floats. `invoiceUpdate` of
-`@apet97/clockify115-sdk/updates` carries every editable field forward from the
-GET response and converts the percent scale, so a small patch cannot silently
-zero out tax or discount. It refuses, with `UnsafeUpdateError`, a record it
-cannot carry forward whole: a missing `clientId`, an invalid field, or items a
-replacement would re-tax (unless the patch sets `taxPercent`). A kept tax stays
-visible: TAX is added to `visibleZeroFields`. `invoiceUpdate.body` only builds
-the body; `invoiceUpdate.apply` reads, builds and sends:
+Clockify's invoice `PUT` replaces the record: an omitted field is erased. The
+GET response gives tax and discount as ×100 integers, and the PUT body takes
+`*Percent` numbers. `invoiceUpdate` of `@apet97/clockify115-sdk/updates` carries
+each editable field from the GET response and converts the scale, so a small
+patch does not set tax or discount to zero. It throws `UnsafeUpdateError` for a
+record that it cannot carry whole: no `clientId`, an invalid field, or items that
+a replacement would tax again (unless the patch sets `taxPercent`). It adds TAX
+to `visibleZeroFields` so a kept tax stays visible. `invoiceUpdate.body` builds
+the body; `invoiceUpdate.apply` reads, builds and sends.
 
 ```ts sdk-include=invoice-client.ts
 import { type ClockifyApi } from "@apet97/clockify115-sdk";
