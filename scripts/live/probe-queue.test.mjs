@@ -48,6 +48,11 @@ test("a question that fails still removes its records and runs its after steps",
     assert.deepEqual([held.size, run.left], [0, []]);
 });
 
+test("a second record of a kind gets a name of its own", () => {
+    const [one, two] = parseQuestions(lines({ id: "one", operation: "tags.list", needs: { t: "tag" } }, { id: "two", operation: "tags.list", needs: { t: "tag" } }));
+    assert.deepEqual([one, two].map((question) => question.needs[0].body.name), [{ name: "tag" }, { name: "tag-2" }]);
+});
+
 test("a question of a role that no user holds is not asked, and the others are", async () => {
     const { send, sent } = workspace();
     const questions = parseQuestions(lines({ id: "manager", operation: "tags.list", role: "project_manager" }, { id: "owner", operation: "tags.list" }));

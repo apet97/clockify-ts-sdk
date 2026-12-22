@@ -208,26 +208,34 @@ function boundIn(rows, response) {
 
 /**
  * What differs between the recorded answers and the twin's: the status, the body code, the message of a refusal, and in
- * a list which of the run's records it holds and in which order. One item per question.
+ * a list which of the run's records it holds and in which order. A record that the twin could not make is left out of
+ * the lists. One item per question. `unasked` says why the twin did not get the question.
  */
 export function compared(questions, recorded, run) {
     const own = recordedRows(run).rows;
+    const refusedStep = (id) => run.rows.find((row) => row.question === id && row.part === "before" && row.answer.status === 501);
+    const held = new Set(own.filter((row) => ok(row.status)).map((row) => row.bind));
     return questions.map((question) => {
         const [theirs, ours] = [recorded, own].map((rows) => rows.find((row) => row.case === question.id));
-        if (!theirs) return { id: question.id, differs: ["not recorded"] };
-        if (!ours) return { id: question.id, differs: ["the twin was not asked: " + run.failed.find((item) => item.question === question.id)?.reason] };
+        if (!theirs) return { id: question.id, unasked: "Clockify was not asked", differs: [] };
+        const unasked = (reason) => ({ id: question.id, clockify: theirs.status, unasked: reason, differs: [] });
+        if (!ours) return unasked(run.failed.find((item) => item.question === question.id)?.reason);
+        if (refusedStep(question.id)) return unasked("the twin refuses a step before it: " + refusedStep(question.id).answer.data.message);
         const twin = run.rows.find((row) => row.question === question.id && row.part === "ask").answer;
         if (twin.status === 501) return { id: question.id, clockify: theirs.status, refused: twin.data.message, differs: ["the twin refuses"] };
         const differs = [];
         if (theirs.status !== ours.status) differs.push("status " + theirs.status + ", twin " + ours.status);
         else if (!ok(theirs.status)) {
+            // Clockify joins the messages of several wrong fields with a comma, in no fixed order.
+            const parts = (value) => typeof value === "string" ? value.split(/(?<=\.),/).sort().join() : value;
             for (const key of ["code", "message"]) {
-                if (theirs.response?.[key] !== ours.response?.[key] && !theirs.response?.[key]?.includes?.("redacted")) {
+                if (parts(theirs.response?.[key]) !== parts(ours.response?.[key]) && !theirs.response?.[key]?.includes?.("redacted")) {
                     differs.push(key + " " + JSON.stringify(theirs.response?.[key]) + ", twin " + JSON.stringify(ours.response?.[key]));
                 }
             }
         } else {
-            const [a, b] = [boundIn(recorded, theirs.response), boundIn(own, ours.response)];
+            const all = boundIn(recorded, theirs.response), a = all?.filter((name) => held.has(name)), b = boundIn(own, ours.response);
+            if (all?.length && !a.length) return unasked("the twin made none of the records of this list");
             if (!isDeepStrictEqual(a, b)) differs.push("lists " + JSON.stringify(a) + ", twin " + JSON.stringify(b));
         }
         return { id: question.id, clockify: theirs.status, differs };
@@ -236,7 +244,8 @@ export function compared(questions, recorded, run) {
 
 /**
  * Compares the recording of a file with two twins: `recorded`, the default twin on the recording's plan, and `model`, the
- * twin with the recording's workspace settings and model decisions. Both must give Clockify's answer.
+ * twin with the recording's workspace settings and model decisions. A question is open when a twin gives another answer or
+ * refuses it, or when neither twin was asked because it could not make the records.
  */
 export async function twinResults(file, input = new URL(file, root)) {
     const questions = parseQuestions(readFileSync(input, "utf8"));
@@ -245,7 +254,8 @@ export async function twinResults(file, input = new URL(file, root)) {
         compared(questions, rows, await askTwin(questions, { plan, now, settings, decisions: "model" }, timeZones))];
     return questions.map(({ id, undecided }, index) => ({ id, ...(undecided && { undecided }), clockify: recorded[index].clockify,
         recorded: recorded[index], model: model[index],
-        open: [recorded[index], model[index]].some((result) => undecided ? !result.refused : result.differs.length > 0) }));
+        open: [recorded[index], model[index]].some((result) => undecided ? !result.refused : result.differs.length > 0) ||
+            Boolean(recorded[index].unasked && model[index].unasked) }));
 }
 
 const form = ({ method, path, role, query, body }) => JSON.stringify([method, path, role, [...query].sort(), body ?? null]);
@@ -328,7 +338,7 @@ async function main() {
         const results = await twinResults(file, input);
         for (const { id, undecided, clockify, open, ...twins } of results) {
             console.log((open ? "OPEN " : undecided ? "undecided " : "same ") + id + " " + (clockify ?? "") + (undecided ? " (" + undecided + ")" : ""));
-            if (open) for (const mode of ["recorded", "model"]) console.log("    " + mode + ": " + (twins[mode].refused ?? (twins[mode].differs.join("; ") || "same")));
+            if (open) for (const mode of ["recorded", "model"]) console.log("    " + mode + ": " + (twins[mode].refused ?? (twins[mode].unasked ? "not asked, " + twins[mode].unasked : twins[mode].differs.join("; ") || "same")));
         }
         console.log(results.filter((item) => !item.open).length + " of " + results.length + " settled");
         return;

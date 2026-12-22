@@ -127,7 +127,14 @@ const refsOf = (step) => inStep(step, "ref").map((name) => name.split(".")[0]);
 
 /** The questions of a JSONL text. A blank line and a line that starts with // are skipped. */
 export function parseQuestions(text) {
-    const bound = new Set();
+    const bound = new Set(), made = new Map();
+    // Clockify refuses a second record with the name of the first one.
+    const numbered = (kind, body) => {
+        const count = (made.get(kind) ?? 0) + 1;
+        made.set(kind, count);
+        return count === 1 ? body : Object.fromEntries(Object.entries(body).map(([key, value]) =>
+            [key, refOf(value) === "name" ? { name: value.name + "-" + count } : value]));
+    };
     const questions = text.split("\n").map((line, index) => [line.trim(), index + 1]).filter(([line]) => line && !line.startsWith("//"))
         .map(([line, number]) => {
             let raw;
@@ -140,7 +147,7 @@ export function parseQuestions(text) {
             const need = (bind, spec) => {
                 checkKeys(spec, NEED_KEYS, where + " needs." + bind);
                 const base = NEEDS[spec.kind] ?? fail(where, "unknown kind " + spec.kind + ". Known kinds: " + Object.keys(NEEDS).join(", ") + ".");
-                const params = { ...base.params, ...spec.params }, body = { ...base.body, ...spec.body };
+                const params = { ...base.params, ...spec.params }, body = { ...numbered(spec.kind, base.body), ...spec.body };
                 for (const kind of refsOf({ params, body })) if (!bound.has(kind) && NEEDS[kind]) need(kind, { kind });
                 needs.push(checkedStep({ role: spec.role, method: "POST", path: base.path, params, body, bind }, STEP_KEYS, where + " needs." + bind));
                 bound.add(bind);
