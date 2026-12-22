@@ -292,22 +292,15 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
     // While only administrators change the billable flag, a team manager still does and a member does not (live-settings-billable.json rows 45 and 63).
     if (settings.onlyAdminsCanChangeBillableStatus !== true) return;
     if (named.includes("BILLABLE")) return unmeasured() || role !== "member" ? undefined : forbidden;
-    const flag = find(state.projects, moves ? body.projectId : current.projectId)?.billable === true;
-    if (verb === "create") {
-        // A member's new expense gets the flag of the project. For a project manager no recording shows which flag counts.
-        if ((body.billable === true) !== flag) unmeasured();
-        return;
-    }
-    if (role === "member" && (current.billable === true) !== flag) {
-        return outside("While only administrators change the billable flag, a member's change is recorded only for an expense that has the flag of its project. " +
-            "No recording shows whether another flag stays.", named.includes("PROJECT") ? "body.projectId" : table);
-    }
+    // A member's new expense gets the flag of the project. For a project manager no recording shows which flag counts.
+    if (verb === "create" && (body.billable === true) !== (find(state.projects, body.projectId)?.billable === true)) unmeasured();
 }
 
 /**
  * While only administrators change the billable flag, a member's new expense has the flag of its project, whatever the member sends, and no reply
- * about an expense shows the flag to the member. The expense report does (live-settings-billable-expense.json rows 13 to 26). A team manager and
- * the administrators set the flag and see it (live-settings-billable.json rows 62 to 100).
+ * about an expense shows the flag to the member. The expense report does (live-settings-billable-expense.json rows 13 to 26). A later change by the
+ * member keeps the flag of the expense, also when it moves to a project with the other one (live-settings-billable-changes.json rows 18 to 38).
+ * A team manager and the administrators set the flag and see it (live-settings-billable.json rows 62 to 100).
  */
 const flagFromProject = ({ role, workspace }) => role === "member" && workspace.workspaceSettings?.onlyAdminsCanChangeBillableStatus === true;
 const seenBy = ctx => flagFromProject(ctx) ? ({ billable: _hidden, ...row }) => row : row => row;
