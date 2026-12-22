@@ -2,11 +2,12 @@ import { ClockifyApiError, ClockifyApiTimeoutError } from "@apet97/clockify115-s
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { workspaceCalendar } from "../src/calendar.js";
 import type { Context } from "../src/client.js";
 import { buildServer } from "../src/server.js";
-import { recordExpense, scheduleWork } from "../src/tools/workflows/business.js";
+import { invoiceClientWork, recordExpense, scheduleWork } from "../src/tools/workflows/business.js";
 import { createWorkPackage } from "../src/tools/workflows/resolve.js";
 import { createWorkspaceAccessMemo } from "../src/workspace-diagnostics.js";
 
@@ -93,6 +94,7 @@ function fakeContext(seed?: Partial<FakeState>): Context & { state: FakeState } 
     return {
         state,
         workspaceId: "ws-1",
+        calendar: async () => ({ timeZone: "UTC", weekStart: "MONDAY" }),
         client: {
             users: {
                 getCurrentUser: async () => fakeUser,
@@ -1130,6 +1132,39 @@ describe("workflow tools", () => {
         expect(
             await recordExpense(ctx, { category_id: "cat-1", amount: 10, billable: false }),
         ).toMatchObject({ billable: false });
+    });
+
+    describe("a date that the caller leaves out", () => {
+        // 20:00 on 15 December in Los Angeles. In UTC it is the 16th.
+        const evening = (calendar: Partial<Pick<Context, "calendar">>) => {
+            vi.useFakeTimers({ now: new Date("2026-12-16T04:00:00Z"), toFake: ["Date"] });
+            return { ...fakeContext(), calendar: undefined, ...calendar } as Context;
+        };
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it("is today in the account's time zone, for an expense and for an invoice", async () => {
+            const ctx = evening({ calendar: async () => ({ timeZone: "America/Los_Angeles", weekStart: "MONDAY" }) });
+
+            expect((await recordExpense(ctx, { category_id: "cat-1", amount: 10 })).date).toMatch(/^2026-12-15/);
+            const invoice = await invoiceClientWork(ctx, { client_id: "client", currency: "USD" });
+            expect([invoice.issuedDate, invoice.dueDate].map((date) => date.slice(0, 10))).toEqual(["2026-12-15", "2026-12-29"]);
+            expect(invoice.number).toBe("MCP-20261215-client");
+        });
+
+        it.each([
+            ["no calendar", {}],
+            ["the fallback calendar", { calendar: async () => workspaceCalendar() }],
+        ])("is asked for when the account's time zone is not known: %s", async (_case, calendar) => {
+            const ctx = evening(calendar);
+
+            await expect(recordExpense(ctx, { category_id: "cat-1", amount: 10 })).rejects.toThrow(/^date is required.*time zone/);
+            await expect(invoiceClientWork(ctx, { client_id: "client", currency: "USD" })).rejects.toThrow(/issued_date and due_date are required.*time zone/);
+            expect((await recordExpense(ctx, { category_id: "cat-1", amount: 10, date: "2026-12-15" })).date).toMatch(/^2026-12-15/);
+            const given = { client_id: "client", currency: "USD", number: "7", issued_date: "2026-12-15", due_date: "2026-12-31" };
+            expect(await invoiceClientWork(ctx, given)).toMatchObject({ number: "7" });
+        });
     });
 
     it("scheduleWork forwards taskId/note/billable/includeNonWorkingDays into the request", async () => {

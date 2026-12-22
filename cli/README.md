@@ -152,6 +152,14 @@ and exits 0, or exits 1 with `--require-complete`. To continue, keep the filters
 also for zero rows. `--select` then applies to the NDJSON rows. A complete scan has `meta.hasMore: false`. Otherwise
 `nextPage`, `nextOffset` (default 0) and `nextMaxPages` are the values to continue with.
 
+### Dates in reports
+
+- `reports` counts days, weeks and months in the time zone of your Clockify profile, and a week starts on your own week
+  start. One extra request reads both before the report.
+- In `--from` and `--to`, a timestamp with `Z` or an offset is that instant. Without one it is the time in your time zone.
+- When your time zone cannot be read, the report runs in UTC and a warning on stderr says so.
+- `reports attendance` covers whole days, so a period that runs until now ends with today.
+
 ### Money units
 
 - `expenses create --amount` and `expenses update --amount` take major currency units: `42.50` is 42.50. An amount above
