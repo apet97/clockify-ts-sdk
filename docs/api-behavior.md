@@ -231,12 +231,13 @@ Five operations are `unverified`. Their answers left the scope requirement open.
 ## Write outcomes
 
 Save a unique marker before you create a record. A response can be lost after Clockify stores a change.
-`runWrite` from `@apet97/clockify115-sdk/write-outcome` calls the supplied write function once.
+`runWrite` from `@apet97/clockify115-sdk/write-outcome` calls the supplied write function. It calls it again only
+after Clockify's own rate-limit refusal (see below), so the function must send one write and nothing after it.
 
 | Status | Meaning | Next step |
 | --- | --- | --- |
 | `created` | Clockify acknowledged the write and the response passed the ID check. | Keep the result. |
-| `refused` | The SDK established that the request never left (reason `not-sent`, status code 0). | Fix the cause and send it. |
+| `refused` | The write was not applied. It never left the SDK (reason `not-sent`, status code 0), or Clockify's own rate limit refused every send (reason `rate-limited`). | Fix the cause, or wait, and send it. |
 | `possibly-committed` | Clockify may have applied the change. | Search for the marker. Do not resend the write. |
 
 The generated client marks operations that return a newly created record with `Operation.expectsId`.
@@ -259,9 +260,11 @@ exclamation mark for add-ons; the add-on response body remains unmeasured and is
 So `runWrite` sends a write that Clockify refused this way again after a pause, at most
 10 retries: the refusal's `Retry-After` (at most 60 s), or else 1 s
 doubled per resend up to ten times that pause, plus a random jitter of up to half that pause, so writers
-refused together do not resend at once (pass `random` to fix it in tests). `beforeResend` runs before each resend (check a job's fence
-there). Every other writer uses the same loop, `resendRefusedWrite`: plan `apply` and `reconcile` (within the write deadline, and
-checking again before each resend of a create that its matching records are still the ones the plan saw), the CLI batch command, the MCP server's write tools and the add-on SDK's client. When every send was refused, the outcome is `refused` with reason `rate-limited`. A 429 with any other body
+refused together do not resend at once (pass `random` to fix it in tests). `beforeResend` runs before each resend: check a job's fence
+there, and check that the record that the body was built from has not changed. A whole-record body from before the pauses would
+undo what another client changed since. Every other writer uses the same loop, `resendRefusedWrite`: plan `apply` and `reconcile` (within the write deadline, and
+checking again before each resend that a create's matching records, or the record of an update or a delete, are still as the plan saw them), the CLI commands, the MCP server's write tools and the add-on SDK's client.
+An update of the CLI or of the MCP server that sends a whole record reads it again before each resend. When every send was refused, the outcome is `refused` with reason `rate-limited`. A 429 with any other body
 may come from something in front of Clockify after the write was applied, so it is never resent; nor is a timeout or
 a 5xx. A call whose earlier attempt was ambiguous stays uncertain whatever the later 429 says.
 
@@ -590,7 +593,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - `invoiceUpdate.apply` reads the invoice back after the update. When Clockify acknowledged the update and the read
   failed, it throws a `PartialOperationError` with `operation.applied` `["update"]` and `operation.failed`
   `"read-back"`: the update was applied and only its verification is missing. Any other error means the update's
-  outcome is the one `classifyWriteOutcome` gives.
+  outcome is the one `classifyWriteOutcome` gives. `projectCustomFieldUpdate.apply` and
+  `recurringAssignmentUpdate.apply` do the same.
 - The status has its own PATCH. A PATCH to `PAID` answers 400 code 501 "Not explicitly possible to change to this status.
   Add payments to invoice to change its status to paid or partially paid." `PAID` and `PARTIALLY_PAID` follow the
   payments: a payment below the balance made the invoice `PARTIALLY_PAID`, and deleting it made it `UNSENT` again

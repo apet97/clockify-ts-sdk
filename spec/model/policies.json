@@ -3117,7 +3117,7 @@
       "respondsTo": [
         "rest.deadline"
       ],
-      "reason": "Renew an active job when automatic renewal is enabled. D1 defaults to manual renewal."
+      "reason": "Renew the lease of a running job on every database, D1 included, unless autoRenew is false."
     },
     {
       "id": "addon.shutdown",
@@ -3608,7 +3608,7 @@
         "rate.apiKey.applied",
         "rate.addon.applied"
       ],
-      "reason": "With a retry budget and retryMutationMethods enabled, the typed client may repeat a PUT or DELETE only when the model has observed evidence, for that operation and the caller's token type, that repeating it is harmless (AM-4). No operation has such evidence, so no write repeats today; raw fetch never repeats a write. Composed fetch also checks its configured method list.",
+      "reason": "With a retry budget and retryMutationMethods enabled, the typed client may repeat a PUT or DELETE only when the model has observed evidence, for that operation and the caller's token type, that repeating it is harmless (AM-4). Raw fetch never repeats a write. Composed fetch also checks its configured method list.",
       "source": [
         {
           "repo": "C",
