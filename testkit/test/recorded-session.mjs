@@ -166,7 +166,7 @@ export function comparable(value, recorded, key = "") {
     if (key === "visibleToUsers" && value) return value.toSorted((a, b) => (a.id ?? a) < (b.id ?? b) ? -1 : 1);
     if (Array.isArray(value)) return value.map((item, index) => comparable(item, recorded?.[index]));
     if (value === null || typeof value !== "object") return value;
-    return Object.fromEntries(Object.entries(value).filter(([name]) => name !== "customFields" || value.filters).map(([name, item]) => [name, comparable(item, recorded?.[name], name)]));
+    return Object.fromEntries(Object.entries(value).filter(([name]) => !["customFields", "userCustomFields"].includes(name) || value.filters).map(([name, item]) => [name, comparable(item, recorded?.[name], name)]));
 }
 
 // Clockify names the user or the workspace in this message at random (write-errors-repeat-owner.json rows 519 to 528).

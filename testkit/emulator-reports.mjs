@@ -61,14 +61,13 @@ const detailOrders = {
 };
 const compareKeys = (a, b) => a.reduce((result, value, index) => result || order(value, b[index]), 0);
 
+const fieldsOfPeople = ({ state }) => state.customFields.filter(({ entityType }) => entityType === "USER");
+
 /** An entry without tags shows the list that it holds: [] in reports.json row 33, null in report-surface-detailed.json. */
 function detailRow(row, approval, request, ctx, shown) {
     const { entry, project, client, task, tags, user, values, rate, cost } = row, { hidden, measures } = request;
-    const fields = (type) => ctx.state.customFields.filter((field) => field.entityType === type), own = fields("TIMEENTRY");
-    const read = (field) => {
-        const value = entry.customFieldValues?.find((item) => item.customFieldId === field.id)?.value ?? field.workspaceDefaultValue ?? null;
-        return { customFieldId: field.id, value: typeof value === "number" ? String(value) : value };
-    };
+    const own = (entry.customFieldValues ?? []).map(({ customFieldId, value = null }) => ({ customFieldId, value: typeof value === "number" ? String(value) : value }));
+    const ofPerson = fieldsOfPeople(ctx).map(({ id }) => ({ customFieldId: id, value: null }));
     return {
         _id: entry.id, description: entry.description ?? "", userId: entry.userId, timeInterval: rowInterval(row, request.timeZone), billable: row.billable,
         projectId: entry.projectId ?? null, taskId: entry.taskId ?? null, type: entry.type ?? "REGULAR", isLocked: row.locked,
@@ -80,8 +79,9 @@ function detailRow(row, approval, request, ctx, shown) {
         ...(shown.some((other) => other.invoicing) && { invoicingInfo: row.invoicing ?? {} }),
         ...(shown.some((other) => other.task) && { taskName: task?.name ?? null }),
         ...(project && { projectName: project.name, projectColor: colorOfProject(project), clientName: client?.name ?? "", clientId: project.clientId ?? "" }),
-        // A workspace without a custom field gives no list: capabilities-sweep-baseline-20261213213822215.json row 86.
-        ...(own.length && { customFields: own.map(read) }), userCustomFields: fields("USER").map((field) => ({ customFieldId: field.id, value: null })), ...approval,
+        // The values of the entry itself, which has none for a field that was made later (report-surface-attendance-expenses-shared.json row 70,
+        // live-inactive-field-link.json rows 16 to 29). No recorded list is empty: without a value the row has no list (reports.json row 33).
+        ...(own.length && { customFields: own }), ...(ofPerson.length && { userCustomFields: ofPerson }), ...approval,
     };
 }
 
@@ -91,7 +91,7 @@ function shownApprovals(shown, timeZone, body, ctx, held) {
     return columns.find((item) => typeof item === "string") ?? columns;
 }
 
-function detailedReport(body, page, ctx) {
+function detailedReport(body, page, headers, ctx) {
     const request = readRequest(body, ctx, recordedFormats);
     if (typeof request === "string") return request;
     const { page: number = 1, pageSize = defaultReportPageSize, sortColumn = "DATE", options, auditFilter, ...extra } = body.detailedFilter;
@@ -113,6 +113,8 @@ function detailedReport(body, page, ctx) {
     const shown = page(rows, false, { page: number, pageSize }, maxReportPageSize);
     const approvals = shownApprovals(shown, request.timeZone, body, ctx, "TIMESHEET");
     if (typeof approvals === "string") return approvals;
+    // The recorded rows without one of the two lists come from a workspace without any custom field.
+    if (ctx.state.customFields.length && (!fieldsOfPeople(ctx).length || shown.some(({ entry }) => !entry.customFieldValues?.length))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
     return { totals: [options?.totals === "EXCLUDE" ? null : reportTotals(rows, request)],
         timeentries: shown.map((row, index) => detailRow(row, approvals[index], request, ctx, shown)) };
 }
@@ -526,13 +528,13 @@ function attendanceReport(body, page, ctx) {
         entities: page(rows, false, window, Infinity).map(({ user, date, ...row }) => ({ ...row, date: instantOf(date), name: user.name, userId: user.id, userName: user.name })) };
 }
 
-export function report({ kind, query, body, page }, ctx) {
+export function report({ kind, query, body, page, headers }, ctx) {
     if (Object.keys(query).length) return refused("Recorded reports send no query parameters.", "query." + Object.keys(query)[0]);
     if (!plain(body)) return refused("A report needs a body.", "body");
     const late = kind === "expenses" ? undefined : overdue(ctx.state, ctx.now());
     if (late) return refused(...late);
     switch (kind) {
-        case "detailed": return detailedReport(body, page, ctx);
+        case "detailed": return detailedReport(body, page, headers, ctx);
         case "summary": return summaryReport(body, ctx);
         case "weekly": return weeklyReport(body, ctx);
         case "attendance": return attendanceReport(body, page, ctx);

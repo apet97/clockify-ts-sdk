@@ -227,7 +227,7 @@ function workspaceCopy({ id, name, imageUrl, currencies, workspaceSettings: sett
  * A range, a page and an order in the query replace the saved ones for this reply (live rows 60 to 64). In filters the first day of the week and the time
  * zone are those of the author, whoever opens the link (live rows 27, 33, 34, 39 and 44).
  */
-function openReport(row, { query, page }, ctx) {
+function openReport(row, { query, page, headers }, ctx) {
     if (!plain(row.filter)) return refused("Opening a shared report needs its saved filter: create it in the twin, or seed it with filter.", "seed.sharedReports");
     if (!["SUMMARY", "DETAILED", "WEEKLY"].includes(row.type)) return refused("Recorded links open SUMMARY, DETAILED and WEEKLY reports.", "seed.sharedReports");
     const fields = row.type === "DETAILED" ? ctx.state.customFields.filter((field) => field.entityType === "TIMEENTRY") : [];
@@ -248,7 +248,7 @@ function openReport(row, { query, page }, ctx) {
     if (!author) return refused("Opening a shared report needs its author in the seeded roster.", "seed.users");
     const role = author.roles?.some((item) => ["WORKSPACE_OWN", "WORKSPACE_ADMIN"].includes(item?.role)) || (row.userId === ctx.userId && administers(ctx.role)) ? "admin" : undefined;
     if (!role) return refused("Recorded links open reports of an administrator.", "seed.users");
-    const result = report({ kind: kinds[row.type], query: {}, body, page }, { ...ctx, userId: row.userId, role });
+    const result = report({ kind: kinds[row.type], query: {}, body, page, headers }, { ...ctx, userId: row.userId, role });
     if (typeof result === "string") return result;
     const { workspaceId } = ctx, { id, userId, type } = row, parts = Object.entries(openedParts).filter(([part]) => body[part]).map(([part, extra]) => [part, { ...body[part], ...extra }]);
     return { ...result, ...(row.type === "DETAILED" && { customFields: fields.map(definitionOf) }),

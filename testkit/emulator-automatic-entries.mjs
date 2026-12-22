@@ -2,7 +2,7 @@
 // three recordings of spec/evidence/recordings/: live-time-off-entries.json, live-automatic-days.json (rows 13 to 54) for each kind of request, and
 // live-automatic-now.json (rows 12 to 22) for hours off of today.
 import { isDeepStrictEqual } from "node:util";
-import { inApprovedWeek } from "./emulator-approval-records.mjs";
+import { fieldValues, inApprovedWeek } from "./emulator-approval-records.mjs";
 import { datesBetween, holidaysOf } from "./emulator-holidays.mjs";
 import { workingTime } from "./emulator-member-profiles.mjs";
 import { entryRates, membershipState } from "./emulator-people-rules.mjs";
@@ -30,7 +30,7 @@ function entryOf(type, description, date, user, { projectId, taskId }, hours, ct
     if (last <= first) return outside("An automatic time entry is recorded only for hours within one day of the person.", "seed.timeOffRequests");
     const [start, end] = [first, last ?? first + works.seconds * 1000].map(iso);
     const entry = { userId: user.id, workspaceId, description, billable: project.billable === true, type, projectId, taskId: taskId ?? null, tagIds: null,
-        timeInterval: { start, end, duration: isoDuration(start, end), timeZone }, isLocked: false, customFieldValues: [] };
+        timeInterval: { start, end, duration: isoDuration(start, end), timeZone }, isLocked: false };
     if (inApprovedWeek(entry, state)) return outside("No recording writes an automatic time entry into an approved week.", "seed.approvals");
     return { ...entry, ...entryRates(entry, ctx) };
 }
@@ -63,7 +63,8 @@ const awaited = new WeakMap();
 const writes = (entries, later, ctx) => recordId => {
     const { state, view, nextId, now, schedule } = ctx, write = entry => {
         const id = nextId();
-        view.write("entries", id, { id, ...entry });
+        // Like any other entry it holds a value for each custom field (live-automatic-days.json row 53, foreignFields).
+        view.write("entries", id, { id, ...entry, customFieldValues: fieldValues(id, entry.projectId, undefined, undefined, state) });
     };
     entries.forEach(write);
     if (!awaited.has(state)) awaited.set(state, new Map());

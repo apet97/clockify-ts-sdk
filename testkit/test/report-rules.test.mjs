@@ -232,13 +232,25 @@ test("a weekly group without a project has no name, colour or client", async () 
     assert.deepEqual(person.children.map((group) => [group._id, group.name]), [[project, "Billing"], [null, undefined]]);
 });
 
-test("a detailed row names custom fields only in a workspace that has one", async () => {
-    // capabilities-sweep-baseline-20261213213822215.json row 86 comes from a workspace without a custom field, report-surface-detailed.json row 34 from one with nine.
-    const [bare] = read("spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json").rows[86].response.timeentries, full = recording("report-surface-detailed")[34].response.timeentries[0];
-    const field = { id: hex(80), name: "Site", type: "TXT", entityType: "TIMEENTRY" };
-    for (const [customFields, recorded] of [[[], bare], [[field], full]]) {
-        const { body: { timeentries: [row] } } = await ask(twin({ entries: [entry()], customFields }), "detailed");
-        assert.equal("customFields" in row, "customFields" in recorded, customFields.length + " fields");
+/** Whether the twin marks this answer as inferred. */
+const inferred = async (caller, method, path, body) => (await caller.fetch(path, { method, ...(body && { body: JSON.stringify(body) }) })).headers.get("X-Clockify-Emulator-Evidence") === "inferred";
+
+test("a detailed row lists the custom field values of its own entry, whatever fields the workspace has", async () => {
+    // Row 70 has entries with nine values and entries with seven, which are older than two of the fields.
+    const { timeentries } = recording("report-surface-attendance-expenses-shared")[70].response, [nine, seven] = [9, 7].map((count) => timeentries.find(({ customFields }) => customFields.length === count).customFields);
+    const customFields = nine.map(({ customFieldId }, index) => ({ id: customFieldId, name: "Field " + index, type: "TXT", entityType: "TIMEENTRY", status: "VISIBLE", workspaceDefaultValue: "Later" }));
+    const ofPeople = { ...customFields[0], id: hex(81), entityType: "USER" };
+    const caller = twin({ customFields: [...customFields, ofPeople], entries: [entry({ customFieldValues: nine }), entry({ id: hex(17), customFieldValues: seven })] });
+    const { body } = await ask(caller, "detailed");
+    assert.deepEqual(new Map(body.timeentries.map((row) => [row._id, row.customFields])), new Map([[hex(16), nine], [hex(17), seven]]));
+    assert.equal(await inferred(caller, "POST", "/workspaces/" + caller.workspaceId + "/reports/detailed", { ...week, ...filters.detailed }), false);
+
+    // An entry without a value has no list. That is recorded in a workspace without a custom field, and inferred for one that has some.
+    const [bare] = read("spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json").rows[86].response.timeentries;
+    for (const fields of [[], customFields]) {
+        const empty = twin({ customFields: fields, entries: [entry()] }), { body: { timeentries: [row] } } = await ask(empty, "detailed");
+        assert.deepEqual(["customFields" in row, "userCustomFields" in row], ["customFields" in bare, "userCustomFields" in bare]);
+        assert.equal(await inferred(empty, "POST", "/workspaces/" + empty.workspaceId + "/reports/detailed", { ...week, ...filters.detailed }), fields.length > 0);
     }
 });
 

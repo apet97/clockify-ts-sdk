@@ -6,7 +6,7 @@ import {
     measuredDefaultVisibility, measuredProjectVisibility, membershipStates,
 } from "./emulator-admission.mjs";
 import { administrationReads, administrationWrite } from "./emulator-administration.mjs";
-import { approvalFields, recordedChange, valueSources } from "./emulator-approval-records.mjs";
+import { approvalFields, fieldValues, recordedChange } from "./emulator-approval-records.mjs";
 import { overdue } from "./emulator-automatic-entries.mjs";
 import { administers, holdsRole, managesWork } from "./emulator-controls.mjs";
 import { changedEntries } from "./emulator-entry-controls.mjs";
@@ -547,26 +547,6 @@ function endedByStart(verb, targetId, { state, workspace, now }, locked) {
 }
 
 /**
- * The field values of an entry as Clockify stores them on a write (entry-rules-2026-12-22.json, field.*): one for each
- * time-entry field of the workspace that is not inactive, with the value sent, the value held before, or the default of
- * the project or the workspace. A value for any other field is dropped. A field made later shows only after the next write.
- * An update keeps a value that it does not send, for the owner and a member alike (live-entry-replacements.json rows 14, 15, 35, 36, 73, 74,
- * 94 and 95), and so does the owner's bulk edit (entry-rules-2026-12-22.json row 368: the checkbox stays false and the number 5, neither one the
- * default). For the roles between them, and for the bulk edit of another role, this is inferred. The webhook of the same update shows the
- * default in its place (addon.mjs, `raised`).
- */
-function fieldValues(timeEntryId, projectId, sent = [], held = [], { customFields = [] }) {
-    const given = (rows, match) => [rows?.find(row => match(row) && row.value !== undefined)].find(row => (row?.value ?? null) !== null);
-    return customFields.filter(field => field.entityType === "TIMEENTRY" && field.status !== "INACTIVE")
-        .map(({ id, name, type, workspaceDefaultValue = null, projectDefaultValues }) => {
-            const own = row => row.customFieldId === id, sentOne = given(sent, own), heldOne = given(held, own), project = given(projectDefaultValues, row => row.projectId === projectId);
-            const value = { customFieldId: id, timeEntryId, value: (sentOne ?? heldOne ?? project)?.value ?? workspaceDefaultValue, name, type };
-            valueSources.set(value, sentOne ? "TIMEENTRY" : heldOne ? valueSources.get(heldOne) : project ? "PROJECT" : "WORKSPACE");
-            return value;
-        });
-}
-
-/**
  * The stored entries that a write changes, each with the person and the start that it gets, or with nothing for a deletion. A bulk edit comes back to
  * entries() for each of its entries.
  */
@@ -836,7 +816,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     const input = { table, verb, params, query, body, page, headers, entity: prediction.entity, source: prediction.httpSource ?? prediction.source };
     const modeled = ctx.environment?.decisions === "model";
     const kind = reportKind(action);
-    if (kind) return report({ kind, query, body, page }, ctx);
+    if (kind) return report({ kind, query, body, page, headers }, ctx);
     if (table === "sharedReports") return sharedReport(input, ctx);
     // With model decisions, families the recorded controls leave open are answered from state.
     const fromState = () => modeled || administrationReads.has(action) ?
