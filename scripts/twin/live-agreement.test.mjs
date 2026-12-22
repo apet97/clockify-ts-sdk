@@ -179,6 +179,13 @@ test("a record that the twin could not make is missing in the lists after it too
     assert.deepEqual([360, 374, 380].map(ruleOf), ["record that the recording did not make", "record from before the recording", "record from before the recording"]);
 });
 
+test("the replay seeds a task and an entry as Clockify shows them, sends the receipt that an answer shows, and gives a member its own project", async () => {
+    // A task shows no workspace (row 23), and an entry names itself in its custom fields (rows 31 and 48). The reports from row 125 on list three receipts.
+    const places = { "reads-role-admin-nulls.json": [23, 31, 48], "report-surface-attendance-expenses-shared.json": [122, 123, 124, 125], "probe-project-lists.json": [47, 48] };
+    const { rows } = await replayRecordings(Object.keys(places));
+    assert.deepEqual(rows.filter(({ recording, index }) => places[recording].includes(index)).map(({ recording, index }) => recording + " " + index), []);
+});
+
 test("each rule skips what the recorder or Clockify makes, and nothing beside it", () => {
     assert.deepEqual(Object.keys(cases), Object.keys(skipped));
     for (const [rule, [[recorded, twin, options], [nearRecorded, nearTwin, nearOptions, differences]]] of Object.entries(cases)) {
@@ -296,6 +303,9 @@ test("what the workspace had before is no difference in an older recording", () 
     // A record that the recording could have made itself stays a difference, and so does each one in a live recording.
     assert.deepEqual(judge([tag(9), tag(5)], [tag(5)]).differences.map(({ kind }) => kind), ["missing"]);
     assert.deepEqual(judge([tag(8), tag(5)], [tag(5)], { kept: undefined }).differences.map(({ kind }) => kind), ["missing"]);
+    // The replay seeds an entry with the tags that the recording shows, and tag 8 is from before (reads-role-member-nulls.json row 29).
+    assert.deepEqual(judge({ ...tag(5), tagIds: [id(8)] }, { ...tag(5), tagIds: [id(8)] }), { class: "equal" });
+    assert.deepEqual(judge({ ...tag(5), tagIds: [id(8)] }, { ...tag(5), tagIds: [] }).differences.map(({ kind, field: at }) => [kind, at]), [["missing", ".tagIds[]"]]);
     // The value of a field that no row makes. Field 22 is made by a row of the recording, so the twin must show its value.
     const entry = (...values) => ({ ...tag(5), customFieldValues: values });
     assert.deepEqual(judge(entry(field(20, null), field(21, "a")), entry(field(21, "a"))), { class: "equal" });

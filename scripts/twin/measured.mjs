@@ -161,7 +161,8 @@ function requestFor(row, known) {
     const body = row.request && Object.hasOwn(row.request, "body") ? translate(row.request.body, known) : undefined;
     const init = { method: row.method };
     if (body !== undefined) {
-        if (["createExpense", "updateExpense"].includes(operationOf(row)) && body && typeof body === "object") init.body = sentForm(body, row.response?.notes === "redacted" ? "Withheld note" : undefined);
+        if (["createExpense", "updateExpense"].includes(operationOf(row)) && body && typeof body === "object")
+            init.body = sentForm(body, row.response?.notes === "redacted" ? "Withheld note" : undefined, operationOf(row) === "createExpense" && Boolean(row.response?.fileId));
         else {
             init.body = JSON.stringify(body);
             init.headers = { "Content-Type": "application/json" };
@@ -242,7 +243,8 @@ function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
             return keep(addPerson(twin, local, rest), "member");
         }
         if (!table || !record || !Array.isArray(twin.state[table])) return;
-        const local = { ...translate(structuredClone(record), known), id: fresh("5eed"), workspaceId };
+        const seed = fresh("5eed"); // A record can name itself, such as an entry in its custom fields. Clockify shows no workspace of a task.
+        const local = { ...translate(structuredClone(record), new Map([...known, [id, seed]])), id: seed, ...(table !== "tasks" && { workspaceId }) };
         const own = ownRecord(table, local, twin, known);
         if (own) return keep(own.id, "created");
         twin.state[table].push(local);
@@ -314,14 +316,14 @@ function callersOf(file, { producer, rows, context = {} }) {
     const alone = /scripts\/live\/(?:repeat|input-limits|update-omission)[\w-]*\.mjs/.test(producer), ofRole = context.role?.replaceAll("-", "_") ?? "owner";
     const makers = new Map(rows.filter(ownEntry).map(row => [row.response?.id, roleOf(row, context)]));
     const own = rows.filter(({ status }) => status < 300).flatMap(row => {
-        const { path = "", body } = row.request ?? {}, role = roleOf(row, context);
+        const { path = "", query, body } = row.request ?? {}, role = roleOf(row, context);
         const [, person] = row.method === "GET" && /\/user\/([0-9a-f]{24})\/time-entries$/.exec(path) || [], shown = person && [row.response].flat().find(entry => makers.has(entry?.id));
         if (shown) return [[makers.get(shown.id), person]];
         if (row.method === "POST" && /\/projects$/.test(path) && row.response?.memberships?.length === 1 && !body?.memberships) return [[role, row.response.memberships[0].userId]];
         if (row.method === "GET" && /\/user$/.test(path)) return [[role, row.response?.id]];
         if (ownEntry(row)) return [[role, row.response?.userId]];
         if (!alone || role !== ofRole) return [];
-        const [, id, part] = /(?<!\/user-groups\/[0-9a-f]{24})\/users?\/([0-9a-f]{24})(?:\/(roles)$)?/.exec(path) ?? [, /\/expenses$/.test(path) ? body?.userId : undefined];
+        const [, id, part] = /(?<!\/user-groups\/[0-9a-f]{24})\/users?\/([0-9a-f]{24})(?:\/(roles)$)?/.exec(path) ?? [, /\/expenses$/.test(path) ? body?.userId ?? query?.["user-id"] : undefined];
         return part && !(role === "project_manager" && body?.role === "PROJECT_MANAGER") ? [] : [[role, id]];
     }).filter(([, id]) => objectId.test(id));
     const people = Map.groupBy(own, ([role]) => role);
@@ -542,10 +544,15 @@ export async function replaySession(file, run, messages, accept) {
 
 /**
  * One recording with the sender of each row. Some recordings say that an admin read the record before and after each write of another role, and name that role
- * in all three rows. Others have the rows of two people without a role, and name the rows of the second one in the head.
+ * in all three rows. Others have the rows of two people without a role, and name the rows of the second one in the head. Some probes kept the form of an
+ * expense beside the body, or inside of it.
  */
 function recordingOf(file) {
     const run = read(file);
+    for (const { request } of run.rows ?? []) {
+        const form = request?.form ?? request?.body?.multipart;
+        if (form) request.body = form;
+    }
     for (const index of run.context?.secondMember?.rows ?? []) run.rows[index].role = secondMember;
     if (/an admin read, the write, an admin read/.test(run.description)) for (const row of run.rows) if (/(?:^|\.)(?:before|after)\./.test(row.case)) row.role = "admin";
     return run;

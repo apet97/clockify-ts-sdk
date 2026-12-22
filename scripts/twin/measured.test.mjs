@@ -348,6 +348,11 @@ test("an expense has a note only when the recording shows one", async () => {
     assert.deepEqual(notes, [[null, null], [null, null]]);
 });
 
+test("the form of an expense is sent from each place where a probe kept it", async () => {
+    // The project manager's expenses are refused, and the list of row 6 names the project manager.
+    assert.deepEqual(await wrongRows({ "repeats-admin-finance.json": [9, 11], "reads-effect-e1-member.json": [45], "repeats-project-manager-finance.json": [5, 7] }), []);
+});
+
 test("the list with an entry that the caller made is the list of the caller", async () => {
     // No row of lag-entries.json names the person behind the key. Row 9 lists the entries of one person, and the entry of row 0 is among them.
     let listed;

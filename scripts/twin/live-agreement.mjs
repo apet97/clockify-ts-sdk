@@ -134,7 +134,7 @@ export function compareReplies(recordedReply, twinReply, { action, row, sent = n
     };
     const keyOf = item => plain(item) ? item.id ?? item._id ?? item.customFieldId : undefined;
     /** The twin has no record from before the recording, so none that it made for a row of the recording is the same. */
-    const areTwo = (recorded, twin) => keyOf(recorded) === older && text(keyOf(twin)) && keyOf(twin) !== unbound;
+    const areTwo = (recorded, twin) => keyOf(recorded) === older && text(keyOf(twin)) && ![unbound, older].includes(keyOf(twin));
 
     function lists(recorded, twin, field, cut) {
         const item = field + "[]", page = !field.includes("[]");
@@ -270,7 +270,9 @@ export function classify({ action, row, reply, same, unnamed = false, sent, othe
     const rules = new Set(), recordedIds = new Set(reply.recordedIds.values());
     // A live recorder leaves out the records from before the recording, and the custom fields that no row makes.
     const foreign = new Set(kept && [...JSON.stringify(recorded).matchAll(/"customFieldId":"([0-9a-f]{24})"/g)].map(([, id]) => id).filter(id => !fields.has(id)));
-    const differences = compareReplies(withIds(recorded, id => recordedIds.has(id) ? id : kept && isOld(id) || foreign.has(id) ? older : unbound), withIds(twin, id => reply.recordedIds.get(id) ?? unbound),
+    // The replay gives the twin whole records of the recording, so the twin can answer with an ID that has no counterpart, such as a tag of a seeded entry.
+    const unknown = id => kept && isOld(id) || foreign.has(id) ? older : unbound;
+    const differences = compareReplies(withIds(recorded, id => recordedIds.has(id) ? id : unknown(id)), withIds(twin, id => reply.recordedIds.get(id) ?? unknown(id)),
         { action, row, sent, others, callers, fields, chosen, cutFields: kept === "fields", onSkip: rule => rules.add(rule) });
     if (differences.length) return { class: "different", differences };
     const rule = [...rules].find(name => wholeRecords.has(name));
