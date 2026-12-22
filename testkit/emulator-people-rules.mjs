@@ -67,6 +67,9 @@ export function unless(refusals, where, answer) {
  */
 export const workspaceMember = (userId, { workspace, state }) => [workspace.memberships?.find(row => row.userId === userId),
     find(state.users, userId)?.memberships?.find(row => row.membershipType === "WORKSPACE" && row.targetId === workspace.id)].filter(Boolean);
+/** The list of members in a reply with the workspace: a copy of one row for each person who has one in either place. */
+export const workspaceMembers = context => [...new Set([...(context.workspace.memberships ?? []).map(row => row.userId), ...context.state.users.map(user => user.id)])]
+    .flatMap(userId => workspaceMember(userId, context).slice(0, 1).map(row => ({ userId, ...row })));
 
 const rateSet = rate => rate != null && rate.amount !== 0;
 

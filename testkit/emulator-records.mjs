@@ -19,7 +19,7 @@ import { entriesInListWindow } from "./report-rows.mjs";
 import { projectControl, projectReply } from "./emulator-project-controls.mjs";
 import { copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, projectEstimate, projectNameTaken, projectRows, taskNameTaken, taskPlan, taskReply, taskRows, visibleProjects } from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
-import { datedTaskRate, entryRates } from "./emulator-people-rules.mjs";
+import { datedTaskRate, entryRates, workspaceMembers } from "./emulator-people-rules.mjs";
 import { alphabetical, assignment } from "./emulator-assignments.mjs";
 import { unrecordedValue } from "./emulator-entry-rules.mjs";
 import { expenseCategory } from "./emulator-categories.mjs";
@@ -28,7 +28,7 @@ import { expense } from "./emulator-expenses.mjs";
 import { fieldResult } from "./emulator-fields.mjs";
 import { balanceRows, readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
 import { approvalList } from "./emulator-approval-list.mjs";
-import { directory, listedPerson, rolesView, workspaceMembers } from "./emulator-directory.mjs";
+import { directory, listedPerson, rolesView } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
 import { automatic, outside, refused, unaccepted } from "./emulator-values.mjs";
@@ -846,7 +846,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (table === "webhooks") return hooks.handle(verb, params, body, query, page, ctx.userId);
     switch (action) {
         case "workspaces.get": {
-            const memberships = workspaceMembers(workspace, state);
+            const memberships = workspaceMembers({ workspace, state });
             if (administers(ctx.role)) return { ...workspace, memberships };
             // Recorded non-admin reads show no member cost rates, and no member billable rates when only admins see them.
             const billable = workspace.workspaceSettings?.onlyAdminsSeeBillableRates === true;

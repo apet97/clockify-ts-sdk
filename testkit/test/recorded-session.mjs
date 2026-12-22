@@ -90,6 +90,8 @@ export function recordedSession(name, { scopes } = {}) {
         for (const key of ["id", "fileId"]) if (response?.[key] && made[key]) pair(response[key], made[key]);
         // The reply to a payment is the invoice. Only the list of the payments shows their IDs.
         if (method === "GET" && /\/payments$/.test(path) && reply.status < 300) JSON.parse(text).forEach((payment, index) => response[index] && pair(response[index].id, payment.id));
+        // The company and the item types of the invoice settings are the workspace's own.
+        if (method === "GET" && /\/invoices\/settings$/.test(path) && reply.status < 300) for (const [key, ours] of Object.entries(JSON.parse(text).defaults)) if (/Id$/.test(key)) pair(response.defaults[key], ours);
         // The recorder keeps no file, so the content of a download is null as in the recording.
         return { status: reply.status, body: text && /json/.test(reply.headers.get("Content-Type")) ? JSON.parse(swap(text, recorded)) : null };
     } };

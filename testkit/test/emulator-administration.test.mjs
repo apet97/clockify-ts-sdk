@@ -341,6 +341,23 @@ test("the owner's status change takes effect, and its repeat is refused", async 
     }
 });
 
+test("the reply to a status change lists each person of the workspace with the status from before the change", async () => {
+    const rowsOf = name => evidence(`spec/evidence/cassettes/elevation/capabilities-${name}.json`).rows;
+    const [before, , change] = rowsOf("new-actions-target-restore-20261216035229926"), [next] = rowsOf("sweep-new-actions-user-status-20261216035329273");
+    const shown = ({ memberships }) => memberships.map(row => [row.userId, row.membershipStatus]);
+    for (const place of ["workspace", "person"]) {
+        const e = createClockifyEmulator(quiet), id = change.request.path.split("/").at(-1);
+        const rows = before.response.memberships.map(row => ({ hourlyRate: null, costRate: null, targetId: e.workspaceId, membershipType: "WORKSPACE", ...row }));
+        e.state.users = rows.map(row => ({ ...e.state.users[0], id: row.userId, status: row.membershipStatus, roles: row.userId === e.userId ? e.state.users[0].roles : [],
+            memberships: place === "person" ? [row] : [] }));
+        if (place === "workspace") e.workspace.memberships = rows;
+        const { status, data } = await send(e, `${root(e)}/users/${id}`, change.method, change.request.body);
+        assert.deepEqual([status, shown(data), data.currencies], [change.status, shown(change.response), change.response.currencies], place);
+        assert.deepEqual(shown((await send(e, root(e))).data), shown(next.response), place);
+        assert.equal((await send(e, `${root(e)}/users/${id}`, change.method, change.request.body)).status, 400, place);
+    }
+});
+
 test("a member's rate is stored for a person of the roster that had no rate before", async () => {
     const e = createClockifyEmulator(quiet);
     const member = e.asRole("member"), path = `${root(e)}/users/${member.userId}/`;
@@ -463,7 +480,9 @@ test("both lists of people show an inactive member with an active account, and i
 test("the list of workspaces holds the workspace, without the rates of its members, for every role", async () => {
     const { response } = recording("live-roles")[4], e = createClockifyEmulator(quiet), member = e.asRole("member");
     assert.equal((await send(e, `${root(e)}/users/${member.userId}/hourly-rate`, "PUT", { amount: 700 })).status, 200);
+    // Each caller is a person of the workspace too.
     const callers = [e, e.asRole("admin"), e.asRole("team_manager"), member], { data: { memberships, ...workspace } } = await send(e, root(e));
+    assert.deepEqual(memberships.map(row => row.userId).sort(), callers.map(caller => caller.userId).sort());
     for (const caller of callers) {
         const { status, data } = await send(caller, "/workspaces");
         assert.equal(status, 200);
@@ -662,10 +681,8 @@ test("a role grant follows the group source and the members of a private project
 test("a changed status is in the user lists and in the members of the workspace", async () => {
     const e = createClockifyEmulator(quiet), { otherUserId: id } = e.fixtures;
     const members = async body => (await send(e, root(e) + "/users/info", "POST", body)).data.map(user => user.id);
-    // The rate puts the person into the members of the workspace.
-    await send(e, `${root(e)}/users/${id}/hourly-rate`, "PUT", { amount: 700 });
-    const { data } = await send(e, `${root(e)}/users/${id}`, "PUT", { status: "INACTIVE" });
-    assert.deepEqual(data.memberships.filter(row => row.userId === id).map(row => row.membershipStatus), ["INACTIVE"]);
+    await send(e, `${root(e)}/users/${id}`, "PUT", { status: "INACTIVE" });
+    assert.deepEqual((await send(e, root(e))).data.memberships.map(row => [row.userId, row.membershipStatus]), [[e.userId, "ACTIVE"], [id, "INACTIVE"]]);
     assert.deepEqual(await members({ status: "ACTIVE" }), [e.userId]);
     // Without a status the list holds everyone.
     assert.deepEqual((await members({})).sort(), [e.userId, id].sort());
