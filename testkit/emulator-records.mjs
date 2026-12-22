@@ -657,7 +657,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         if (listed.refused) return outside(...listed.refused);
         rows = listed.rows;
         // Of two entries with the same start the later created one comes first, also after an update (probe-entry-list.json). In a hydrated list
-        // it comes last (live-settings-lock.json rows 45 to 48, 76 to 79, 111 to 114 and 146 to 149).
+        // it comes last (live-settings-lock.json rows 45 to 48, 76 to 79, 111 to 114 and 146 to 149). Entries that were created within one
+        // second can come in the other order (live-settings-rates.json rows 98 and 131, live-settings-task-rates.json row 98).
         if (query.hydrated !== "true") rows.reverse();
         rows.sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
         return hydrate(shown(page(rows, false, week ? { ...query, page: 1 } : query)));
