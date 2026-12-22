@@ -3072,6 +3072,78 @@
       "count": 1,
       "evidence": "spec/evidence/recordings/live-webhooks.json#rows/34",
       "reason": "The recorded list has none of its rows: the recorder left all 64 out, because the run did not make them (dropped 64, and workspaceWebhookCount 64). So nothing shows a row of the type ADDON in this list, and the twin answers 501 and names query.type. An API key cannot make such a webhook: Clockify makes it from the manifest when an add-on is installed. A recording needs a run that keeps the rows of a test add-on, and somebody has to install that add-on in the workspace first."
+    },
+    {
+      "match": {
+        "action": "invoicePayments.list",
+        "kind": "value",
+        "field": "[].note"
+      },
+      "evidence": "spec/evidence/recordings/live-time-forms.json#rows/173",
+      "reason": "Payments of one date stand by their ID, the greatest first, in Clockify and in the twin. live-page-sizes.json rows 111 to 115 show it: idRanks gives the place of each real ID, and it falls from 6 to 0. An ID starts with the second of its creation, and the rest depends on the server that made it, so the IDs of one second do not follow the order of creation. Rows 168, 169 and 170 made three payments of one date within half a second, and Clockify lists the first, the third and the second. No request shows such an ID before Clockify gives it, so the twin gives its IDs in the order of creation. The dates stand in the same places in both, also those of the two payments with parts of a second."
+    },
+    {
+      "match": {
+        "action": "reports.detailed",
+        "kind": "value",
+        "field": [
+          ".totals[].amounts[].value",
+          ".totals[].totalAmount",
+          ".totals[].totalAmountByCurrency[].amount"
+        ]
+      },
+      "evidence": "spec/evidence/recordings/live-rates-on-entries.json#rows/46",
+      "reason": "Only the last digit differs: Clockify and the twin agree to 15 digits, for example 500 and 499.9999999999999. Clockify adds the fractions of amounts in parts, and the twin adds one entry after the other. No recording shows how Clockify forms the parts: of almost 1,000 groupings, tried on 319 recorded totals, several very different ones give 317 or 318, such as one by day and one by person and project, and none gives all. testkit/test/recorded-entries.test.mjs compares each amount of these rows to six decimals, so this reason hides no wrong amount."
+    },
+    {
+      "match": {
+        "action": "reports.summary",
+        "kind": "value",
+        "field": [
+          ".totals[].amounts[].value",
+          ".totals[].totalAmount",
+          ".totals[].totalAmountByCurrency[].amount",
+          ".groupOne[].amount"
+        ]
+      },
+      "evidence": "spec/evidence/recordings/live-rates-on-entries.json#rows/47",
+      "reason": "Only the last digit differs: Clockify and the twin agree to 15 digits, for example 500 and 499.9999999999999. Clockify adds the fractions of amounts in parts, and the twin adds one entry after the other. No recording shows how Clockify forms the parts: of almost 1,000 groupings, tried on 319 recorded totals, several very different ones give 317 or 318, such as one by day and one by person and project, and none gives all. testkit/test/recorded-entries.test.mjs compares each amount of these rows to six decimals, so this reason hides no wrong amount."
+    },
+    {
+      "match": {
+        "action": "scheduling.list",
+        "kind": "unanswered",
+        "field": "query.sort-column"
+      },
+      "evidence": "spec/evidence/recordings/live-assignments-order.json#rows/34",
+      "reason": "Before the last page, Clockify gives equal assignments (of one person, or of one project with sort-column=PROJECT) in another order on each page. Its pages then repeat one assignment and leave out another: in pages of two, rows 39 to 42 have one of them twice and another never. The rows show no rule for this order, so the twin answers 501 and names sort-column=ID, with which each assignment comes once (rows 66 to 73)."
+    },
+    {
+      "match": {
+        "action": "users.list",
+        "kind": "extra",
+        "field": "[]"
+      },
+      "evidence": "spec/evidence/recordings/live-pages-of-people.json#rows/48",
+      "reason": "The recorder leaves out all ten people of the workspace, because the run did not make them: the row says \"dropped\": 10, and its list is empty. The twin lists ten people as well. The same holds for rows 55, 62, 69 and 76."
+    },
+    {
+      "match": {
+        "action": "users.filterWorkspaceUsers",
+        "kind": "extra",
+        "field": "[]"
+      },
+      "evidence": "spec/evidence/recordings/live-pages-of-people.json#rows/83",
+      "reason": "The recorder leaves out all ten people of the workspace, because the run did not make them: the row says \"dropped\": 10, and its list is empty. The twin lists ten people as well."
+    },
+    {
+      "match": {
+        "action": "invoiceItems.import",
+        "kind": "order",
+        "field": ".items[].timeEntryIds[]"
+      },
+      "evidence": "spec/evidence/recordings/live-time-forms.json#rows/179",
+      "reason": "Clockify keeps no order of the entries in a line. money-imports.json rows 72 and 75 import the same two entries with the same grouping and list them in opposite orders. In live-time-forms.json the later entry stands first in rows 176, 182 and 185 and last in rows 179 and 188. The twin puts the later one first, as most recorded imports do."
     }
   ],
   "reasons": []
