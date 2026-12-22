@@ -100,7 +100,8 @@ function replaceRefusal(route, body, seed) {
 }
 
 // A module that is off refuses its list for every role: capabilities-sweep-expenses-off-20261213220216570.json rows 1089, 1111, 1133 and 1155,
-// ...invoices-off-20261213234744239.json rows 1101, 1123, 1145 and 1167, ...targets-scheduling-20261214053235720.json rows 1160, 1182, 1204 and 1226.
+// ...invoices-off-20261213234744239.json rows 1101, 1123, 1145 and 1167, ...targets-scheduling-20261214053235720.json rows 1160, 1182, 1204 and 1226,
+// and for the approval list role-rows/settings-approvals-off.json rows 17, 23, 33, 42 and 62.
 const moduleOff = {
     "expenses.list": s => s.expensesEnabled === false,
     "invoices.list": s => s.invoicingEnabled === false,
