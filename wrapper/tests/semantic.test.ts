@@ -134,7 +134,7 @@ describe("one meaning for every number", () => {
 
     it("names only summary report fields that a recorded reply holds", () => {
         const folder = new URL("../../spec/evidence/recordings/", import.meta.url);
-        type Group = Record<string, unknown> & { children?: Group[]; amounts?: { type?: string }[] };
+        type Group = Record<string, unknown> & { children?: Group[]; amounts?: { type?: string; value?: number }[] };
         const replies = readdirSync(folder).filter((name) => name.endsWith(".json"))
             .flatMap((name) => (JSON.parse(readFileSync(new URL(name, folder), "utf8")) as { rows?: {
                 path?: string; status?: number; request?: { body?: { amountShown?: string } };
@@ -151,9 +151,25 @@ describe("one meaning for every number", () => {
             const holds = (rows: Group[], field: string) => rows.some((row) => Object.hasOwn(row, field) &&
                 (field !== "amounts" || row.amounts?.some(({ type }) => type === summary.amountShown)));
             expect(holds(totals, summary.total), `${name}: total field ${summary.total}`).toBe(true);
-            if (summary.group !== null) expect(holds(groups, summary.group), `${name}: group field ${summary.group}`).toBe(true);
-            // A metric that the groups do not carry says where its value per group comes from.
-            else expect(summary.groupInstead, name).toMatch(/measure/);
+            // A group field carries the metric when, in every recorded reply, its groups add up to the reply's total.
+            // Each group's amount is rounded, so money may differ by less than one minor unit for each group.
+            const value = (row: Group, field: string) => field === "amounts"
+                ? row.amounts?.find(({ type }) => type === summary.amountShown)?.value : row[field];
+            const complete = shown.filter((row) => row.response?.totals?.[0] && row.response.groupOne?.length);
+            const carries = (field: string) => complete.every(({ response }) => {
+                const rows = response!.groupOne!, total = value(response!.totals![0]!, summary.total);
+                const sum = rows.reduce((all, row) => all + Number(value(row, field)), 0);
+                return Math.abs(sum - Number(total)) < (summary.total === "amounts" ? rows.length : 1);
+            });
+            expect(complete.length, `${name}: recorded replies with a total and groups`).toBeGreaterThan(0);
+            const carrying = [...new Set(groups.flatMap((group) => Object.keys(group)))].filter(carries);
+            if (summary.group !== null) expect(carrying, `${name}: group field ${summary.group}`).toContain(summary.group);
+            // A metric that no group field carries says where its value per group comes from.
+            else {
+                expect(carrying, `${name}: no group field`).toEqual([]);
+                expect(groups.some((group) => Object.hasOwn(group, summary.total)), `${name}: ${summary.total} on a group`).toBe(false);
+                expect(summary.groupInstead, name).toMatch(/measure/);
+            }
         }
     });
 

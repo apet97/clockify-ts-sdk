@@ -138,7 +138,7 @@ test("a viewer and installation reach HTTPS Clockify services without a socket o
     const reports = [local.reportsUrl, "https://reports.api.clockify.me/report/v1", "https://developer.clockify.me/report/v1",
         "https://euc1.clockify.me/report/v1"];
     for (const base of reports) {
-        const response = await local.fetch(base + root(local) + "/reports/summary", { headers, ...write({}) });
+        const response = await local.fetch(base + root(local) + "/reports/summary", { headers: auth(local.authToken), ...write({}) });
         assert.equal(response.status, 401);
         assert.match((await response.json()).message, /REPORTS_READ/);
     }
@@ -158,8 +158,9 @@ test("admin and combined viewer roles cannot bypass add-on scopes or consume fau
         assert.equal(checkCredential(local, token).workspaceRole, role === "admin" ? "ADMIN" : "REGULAR_USER");
         const tags = (init = {}) => call(local, "/tags", { headers: auth(token), ...init });
         local.inject({ kind: "clockify-429", remaining: 1 });
+        // Clockify's 401 was recorded for the installation token only, so a user token gets the twin's 501.
         const refused = await tags(write({ name: "Missing scope" }));
-        assert.equal(refused.status, 401);
+        assert.equal(refused.status, 501);
         assert.match((await refused.json()).message, /TAG_WRITE/);
         assert.equal((await tags()).status, 429);
         assert.equal((await tags()).status, 200);

@@ -760,7 +760,9 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
         // b62b9509d: clockify_reports_attendance.pageSize maximum 1000 became the measured 201.
         // 2026-12-21: clockify_entries_list describes start and end as instants and says a windowed page can hold
         // fewer rows than pageSize. Nothing else differs.
-        full: "a0a841946ebca4b9e8015ab8fd156c6d3dfaf75d99f821f4361cc1851167d13a",
+        // 2026-12-22: page and limit of clockify_entity_changes_list are integers (minimum 0 and 1), not strings.
+        // Nothing else differs.
+        full: "0c7b6dd6855c8bc41964af4f29cfc28af614c7fc4c6b6656096fdf35bdd00577",
     };
     for (const [selector, digest] of Object.entries(snapshots)) {
         const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));

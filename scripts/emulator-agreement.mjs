@@ -130,8 +130,8 @@ export function checkProvenance(records, evidence, policyFiles = [], settingSour
         if (!source && status === "unknown" && entryReceiptSource === undefined && httpSource === undefined) return;
         const { file, row, policy, ...cited } = cite(source);
         // A measured recording is no benchmark recording, so it has no pool. A benchmark recording counts by its pool: a rule
-        // of the emulator may cite one of the pool "derive" that evidence.sources does not name.
-        const citable = !records.has(file) || partition(records.get(file)) === "training";
+        // of the emulator may cite a training run that evidence.sources does not name, also one that stopped early.
+        const citable = !records.has(file) || ["training", "interrupted"].includes(partition(records.get(file)));
         const observed = cited.observed || (Boolean(source) && citable && shows(source, prediction, action));
         const named = `: ${action} ${http ?? status} from ${source ?? "no source"}`;
         requireThat(observed || policy, "prediction cites a missing, invalid or withheld source" + named);

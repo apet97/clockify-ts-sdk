@@ -629,7 +629,7 @@ status, so they also match the base `ClockifyApiError`. Only a promoted
 ```typescript
 try { await client.tags.list({ workspaceId }); }
 catch (err) {
-    if (!isClockifyApiError(err)) throw err; // not from the SDK
+    if (!isClockifyApiError(err)) throw err; // a timeout (isConnectionError) or not from the SDK
     if (isRateLimitError(err)) {
         const resetAt = getRateLimitFromError(err)?.resetAt;
         await sleep(resetAt != null ? Math.max(0, resetAt.getTime() - Date.now()) : 1000);
@@ -666,7 +666,7 @@ A non-HTTP failure has one of three forms:
 | ----- | ----- | ------------- |
 | `ClockifyConnectionError` after `promoteApiError` | The underlying `fetch` failed before getting a response (DNS, TLS, ECONNRESET, `TypeError: fetch failed`), or the connection dropped while the body of a 2xx was read (`TypeError: terminated`). In the second case `statusCode` and `rawResponse` keep the status the server sent. | Retry with backoff; surface as an offline state. Check `classifyWriteOutcome` before repeating a write. |
 | The exact `AbortSignal.reason` (`AbortError` for a default `controller.abort()`) | The caller cancelled the operation. | Do not retry. |
-| `ClockifyApiTimeoutError` | The request exceeded `timeoutInSeconds`. | Retry with backoff when appropriate. |
+| `ClockifyApiTimeoutError` | The request exceeded `timeoutInSeconds`. Clockify may still have done it. | Repeat a read with backoff. Check `classifyWriteOutcome` before repeating a write. |
 
 ```typescript
 import {
@@ -684,12 +684,21 @@ try {
 } catch (err) {
     const e = promoteApiError(err);
     if (isAbortError(e)) return; // default abort reason or promoted abort
-    if (isConnectionError(e)) {
-        // backoff and retry, or fail fast
+    if (isConnectionError(e)) { // a failed connection or the client's timeout
+        // This is a read: back off and repeat it, or fail fast.
     }
     throw e;
 }
 ```
+
+`isConnectionError` is true for each error that `classifyClockifyError` calls
+`connection_error`: a failed connection, a lost body and `ClockifyApiTimeoutError`.
+`isClockifyApiError` is false for a timeout, because the timeout has no reply. A
+handler that catches Clockify's failures asks both.
+
+Repeat only a read after such an error. Clockify may have done a write whose
+answer was lost: ask [`classifyWriteOutcome`](#classifying-write-outcomes), and
+read the record back unless it says `definitely-failed`.
 
 The generated request keeps `signal.reason` unchanged. `isAbortError` knows the
 default `AbortError` shape and `ClockifyAbortError`. After

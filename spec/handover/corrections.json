@@ -19,10 +19,10 @@
     "deviations": 65,
     "upstream": 0,
     "prose": 2,
-    "regularities": 84
+    "regularities": 82
   },
   "limits": [
-    "Recordings can loosen the official schema. They cannot tighten it. The 84 regularities in list D are narrower forms that held in every retained reply; none is offered as a correction.",
+    "Recordings can loosen the official schema. They cannot tighten it. The 82 regularities in list D are narrower forms that held in every retained reply; none is offered as a correction.",
     "Of the 148983 citable rows, 115170 form the original Trial elevation corpus, recorded with one API key on a Trial workspace in the global region, and 2880 come from developer-workspace sessions, recorded with one API key on an Enterprise workspace in the global region. The other 30933 are historical status-only, interrupted and timing rows from the Trial setup. Supplemental add-on scope recordings are not cited here.",
     "The recorder keeps a fixed list of field names written from the earlier SDK spec. A field Clockify returns that is not on the list cannot be found in these recordings.",
     "Recorded requests were built by the SDK's own client. They show what Clockify accepted (119460 accepted requests), not what else it accepts or refuses. The recording check is strong for replies and weak for requests.",
@@ -37881,37 +37881,6 @@
       }
     },
     {
-      "id": "time-entry-dto-impl-v1-type-enum-regularity",
-      "title": "TimeEntryDtoImplV1 type enum: held in every retained reply",
-      "operations": [
-        "createForOthers",
-        "updateTimeEntry"
-      ],
-      "pointer": "/components/schemas/TimeEntryDtoImplV1/properties/type/enum",
-      "before": {
-        "value": [
-          "BREAK",
-          "HOLIDAY",
-          "REGULAR",
-          "TIME_OFF"
-        ]
-      },
-      "after": {
-        "value": [
-          "BREAK",
-          "HOLIDAY",
-          "OVERTIME",
-          "REGULAR",
-          "TIMEOFF"
-        ]
-      },
-      "scan": {
-        "consistentRows": 3089,
-        "uses": 2,
-        "context": "API key, Trial plan, global region (the original recording context)"
-      }
-    },
-    {
       "id": "time-entry-with-rates-dto-v1-required-regularity",
       "title": "TimeEntryWithRatesDtoV1 required: held in every retained reply",
       "operations": [
@@ -37932,37 +37901,6 @@
           "type",
           "userId",
           "workspaceId"
-        ]
-      },
-      "scan": {
-        "consistentRows": 6849,
-        "uses": 2,
-        "context": "API key, Trial plan, global region (the original recording context)"
-      }
-    },
-    {
-      "id": "time-entry-with-rates-dto-v1-type-enum-regularity",
-      "title": "TimeEntryWithRatesDtoV1 type enum: held in every retained reply",
-      "operations": [
-        "getTimeEntries",
-        "getTimeEntry"
-      ],
-      "pointer": "/components/schemas/TimeEntryWithRatesDtoV1/properties/type/enum",
-      "before": {
-        "value": [
-          "BREAK",
-          "HOLIDAY",
-          "REGULAR",
-          "TIME_OFF"
-        ]
-      },
-      "after": {
-        "value": [
-          "BREAK",
-          "HOLIDAY",
-          "OVERTIME",
-          "REGULAR",
-          "TIMEOFF"
         ]
       },
       "scan": {
