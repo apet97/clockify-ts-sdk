@@ -4,7 +4,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { fieldValues, inApprovedWeek } from "./emulator-approval-records.mjs";
 import { datesBetween, holidaysOf } from "./emulator-holidays.mjs";
-import { workingTime } from "./emulator-member-profiles.mjs";
+import { onWeekdays, workingTime } from "./emulator-member-profiles.mjs";
 import { entryRates, membershipState } from "./emulator-people-rules.mjs";
 import { localDate, localTime } from "./emulator-report-entries.mjs";
 import { daysOff } from "./emulator-timeoff.mjs";
@@ -45,6 +45,7 @@ function entriesOf({ userId, timeUnit, timeOffPeriod }, policy, ctx) {
     const { period, halfDay, halfDayHours } = timeOffPeriod ?? {};
     if (![period?.start, period?.end].every(time => Number.isFinite(Date.parse(time)))) return outside("The seeded request has no period with a start and an end, which Clockify always returns.", "seed.timeOffRequests");
     if (!user) return outside("The person of the request is not in the seed.", "seed.users");
+    if (!onWeekdays(userId, ctx, "The automatic time entry of a day off is")) return;
     if (halfDay && !halfDayHours) return outside("The seeded request for half a day has no halfDayHours, which Clockify always returns.", "seed.timeOffRequests");
     const [from, to] = [period.start, period.end].map(time => localDate(Date.parse(time), zoneOf(user)));
     const entries = daysOff(from, to, user, ctx.state).worked.map(date =>
@@ -133,6 +134,7 @@ export function entriesOfHoliday(holiday, create, ctx) {
         if (membershipState(user.id, ctx) !== "ACTIVE" || period.startDate !== period.endDate || [0, 6].includes(new Date(today).getUTCDay())) {
             return outside("The automatic time entry of a holiday is recorded only for an active person and a holiday of one working day.", "body.datePeriod");
         }
+        if (!onWeekdays(user.id, ctx, "The automatic time entry of a holiday is")) return;
         entries.push(entryOf("HOLIDAY", holiday.name, today, user, holiday, undefined, ctx));
     }
     return entries.every(Boolean) ? writes(entries, later, ctx) : undefined;

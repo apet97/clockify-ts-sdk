@@ -4,7 +4,7 @@
 import { alphabetical, contains, reachedPeople } from "./emulator-assignments.mjs";
 import { changes } from "./emulator-changes.mjs";
 import { administers, coversPerson, holdsRole, managesProject, managesWork, sharesSchedule } from "./emulator-controls.mjs";
-import { listedFields, workingTime, workweek } from "./emulator-member-profiles.mjs";
+import { isWorkweek, listedFields, workingTime, workweek } from "./emulator-member-profiles.mjs";
 import { membershipState, workspaceMembers } from "./emulator-people-rules.mjs";
 import { projectFields } from "./emulator-project-controls.mjs";
 import { wholeTask } from "./emulator-projects.mjs";
@@ -84,8 +84,7 @@ function assignedHours(assignments, { start, end }) {
  */
 function totalsTime(userId, { state, workspace }) {
     const own = find(state.memberProfiles, userId), { workCapacity, workingDays } = workspace.workspaceSettings;
-    const usual = [undefined, null, "PT8H"].includes(workCapacity) && (workingDays == null ||
-        (workingDays.length === workweek.length && workweek.every(name => workingDays.includes(name))));
+    const usual = [undefined, null, "PT8H"].includes(workCapacity) && isWorkweek(workingDays ?? workweek);
     return usual || (own?.workCapacity && own.workingDays) ? workingTime(userId, state, { workCapacity: "PT7H" }) :
         refused("The totals of a person without an own working time are recorded only in a workspace that works 8 hours from Monday to Friday.", "settings.workCapacity");
 }

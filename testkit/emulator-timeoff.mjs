@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { entriesOfApproval, entriesOfRejection } from "./emulator-automatic-entries.mjs";
 import { administers, holdsRole, namedOwner } from "./emulator-controls.mjs";
 import { dated, datesBetween, holidaysOf } from "./emulator-holidays.mjs";
-import { workingTime, workweek } from "./emulator-member-profiles.mjs";
+import { onWeekdays, workingTime } from "./emulator-member-profiles.mjs";
 import { activePeople, actsFor, assigned, byName, day, denied, inCalendar, inSetOrder, limitOrRole, listedInSetOrder, manages, membershipState, noSuchDay, objectId, onlyQuery,
     pageRefusals, refusal, success, unless, withoutText } from "./emulator-people-rules.mjs";
 import { localDate, localTime } from "./emulator-report-entries.mjs";
@@ -294,10 +294,7 @@ function submit({ params, body }, ctx) {
         if (forUser && administers(role)) return unless([!policy && noPolicy(params.policyId), !user && refusal(404, 501, `USER with ID '${target}' not found`)], "path");
         return role === "project_manager" || !itself ? outside("An unknown policy in this request is not recorded for this role.", "path.policyId") : denied;
     }
-    const { workingDays = workweek } = find(state.memberProfiles, target) ?? {};
-    if (workingDays.length !== workweek.length || !workweek.every(name => workingDays.includes(name))) {
-        return outside("Time off is recorded only for a user who works from Monday to Friday.", "seed.memberProfiles");
-    }
+    if (!onWeekdays(target, ctx, "Time off is")) return;
     if (body.note !== undefined && body.note !== null && typeof body.note !== "string") return outside("The note of a request is recorded only as text.", "body.note");
     if (!dated(state)) return;
     const active = activePeople([target], ctx, "path.userId");
