@@ -22,7 +22,7 @@
 - `AmbiguousWrite` reduces each client to its decision points. The add-on client is in `addon-ts-sdk` and has no source anchor here. The model checks one call: independent calls, other callers and manual retries are outside it.
 - The marker model covers the built-in settle and confirmation order and assumes callbacks that satisfy A16. It cannot establish marker uniqueness, a complete search, eventual consistency, the elapsed lag or that an absence proves a failed write. The separate 404, membership and rate rechecks of `lag.ts` are outside it. A consumer can always send an independent call.
 - Passthrough is one pending body read. Outside the late-response guarantee: cancellation of single chunks by the caller, a response that resolves just before abandonment and the effects of arbitrary hooks.
-- `RequestLinks` covers only Requests that the SDK creates or receives. A collection can still cut a signal that the caller reaches through its own `request.clone()`, or that a custom fetch rebuilds. The fetch of Node 22.13.0 drops an abort after a collection when `redirect` is `error`.
+- `RequestLinks` covers only Requests that the SDK creates or receives. An answer also keeps its own clones (`keepClones`), because an older Node empties the original when a clone is collected; `wrapper/tests/clone-after-gc.test.ts` covers this. A collection can still cut a signal that the caller reaches through its own `request.clone()`, or that a custom fetch rebuilds. The fetch of Node 22.13.0 drops an abort after a collection when `redirect` is `error`.
 
 ## Pages and streams
 

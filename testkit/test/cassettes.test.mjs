@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 
 import { createRecorder, createReplay, projectEvidence } from "../cassettes.mjs";
 import { createMockClockifyServer } from "../mock-clockify-server.mjs";
@@ -111,6 +114,36 @@ test("fails closed before dispatch for unscoped or non-JSON requests and never e
     const foreign = createRecorder({ workspaceId, fetch: () => Response.json([{ workspaceId: other, name: "private" }]) });
     await assert.rejects(foreign.fetch(root + "/projects"), /outside/);
     assert.equal(foreign.cassette().rows[0].response, null);
+});
+
+test("a recorded request and its answer stay readable when their clones are collected", async () => {
+    setFlagsFromString("--expose-gc");
+    const gc = runInNewContext("gc");
+    // Node 22.13.0 cancels the body of the original when a clone of it is collected.
+    const collect = async () => { for (let turn = 0; turn < 10; turn++) { gc(); await delay(5); } };
+    const seen = [];
+    const recorder = createRecorder({
+        workspaceId,
+        async fetch(request) {
+            await collect();
+            seen.push(request.headers.get("content-type").startsWith("multipart/") ? Object.fromEntries(await request.formData()) : await request.json());
+            return Response.json({ code: 1003 }, { status: 403 });
+        },
+    });
+    const expense = {
+        amount: "1", billable: "false", categoryId: other, userId: other, notes: "zz-sdk-test-20260314090000000-owner-self", date: "2026-03-14T09:00:00Z",
+    };
+    const form = new FormData();
+    for (const [key, value] of Object.entries(expense)) form.set(key, value);
+    for (const [path, init] of [
+        ["/tags", { ...post({ name: "Tag" }), headers: { "content-type": "application/json" } }],
+        ["/expenses", { method: "POST", body: form }],
+    ]) {
+        const answer = await recorder.fetch(regular + workspaceId + path, init);
+        await collect();
+        assert.deepEqual(await answer.json(), { code: 1003 });
+    }
+    assert.deepEqual(seen, [{ name: "Tag" }, expense]);
 });
 
 test("checks the full method, path, query and JSON body, preserving repeated values and not consuming mismatches", async () => {

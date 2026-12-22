@@ -222,12 +222,21 @@ function checkScope(workspaceId, value, key = "", response = false) {
     }
 }
 
+const clones = new WeakMap();
+
+/** An older Node, such as 22.13.0, cancels the body of the original when its clone is garbage-collected. So the original keeps it. */
+function keptClone(original) {
+    const clone = original.clone();
+    clones.set(original, clone);
+    return clone;
+}
+
 async function expenseForm(request, tail, query) {
     const update = request.method === "PUT" && tail.length === 2 && identifier.test(tail[1]);
     if (tail[0] !== "expenses" || query.size || !(update || (request.method === "POST" && tail.length === 1))) outside();
     const keys = new Set(["amount", "billable", "categoryId", "userId", "notes", "date"]);
     if (update) keys.add("changeFields");
-    const form = await request.clone().formData().catch(outside);
+    const form = await keptClone(request).formData().catch(outside);
     for (const [key, value] of form) if (typeof value !== "string" || !keys.delete(key)) outside();
     const { amount, billable, categoryId, userId, notes, date, changeFields } = Object.fromEntries(form);
     if (keys.size || amount !== "1" || billable !== "false" || !identifier.test(categoryId) || !identifier.test(userId) ||
@@ -257,7 +266,7 @@ async function inspect(input, init, workspaceId) {
         return { request, path, query, body: expense, notes };
     } else if (request.body) {
         try {
-            body = await request.clone().json();
+            body = await keptClone(request).json();
         } catch {
             throw new TypeError("Cassettes only support JSON request bodies.");
         }
@@ -363,7 +372,7 @@ export function createRecorder(options) {
             } catch {
                 throw new TypeError("Cassette transport failed.");
             }
-            const data = await response.clone().json().catch(() => null);
+            const data = await keptClone(response).json().catch(() => null);
             checkScope(workspaceId, data, "", true);
             if (call.path === "/workspaces/" + workspaceId && data?.id !== undefined && data.id !== workspaceId) outside();
             row.status = response.status;

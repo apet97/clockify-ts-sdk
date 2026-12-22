@@ -880,10 +880,23 @@ type DispatchWinner =
 
 const bodyLinks = new WeakMap<object, readonly unknown[]>();
 
-function keepAbortable<T extends Response | null | undefined>(response: T, ...links: (Request | AbortSignal | null | undefined)[]): T {
+function keepAbortable<T extends Response | null | undefined>(response: T, ...links: (Request | Response | AbortSignal | null | undefined)[]): T {
     const body: unknown = response?.body;
     if (typeof body === "object" && body !== null) bodyLinks.set(body, [...(bodyLinks.get(body) ?? []), ...links]);
+    if (response) keepClones(response);
     return response;
+}
+
+// An older Node, such as 22.13.0, cancels the body of an answer when a clone of it is garbage-collected. The answer
+// then reads as empty. So its body keeps each clone alive, also one that a hook or the caller makes.
+function keepClones(response: Response): void {
+    if (typeof response.clone !== "function" || Object.hasOwn(response, "clone")) return;
+    const clone = response.clone.bind(response);
+    Object.defineProperty(response, "clone", { configurable: true, writable: true, value: () => {
+        const copy = keepAbortable(clone());
+        keepAbortable(response, copy);
+        return copy;
+    } });
 }
 
 async function dispatchTemplate<T>(

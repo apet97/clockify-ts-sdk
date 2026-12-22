@@ -1,3 +1,6 @@
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { buildClient } from "../src/client.js";
@@ -186,6 +189,22 @@ describe("a general call that does not name the record that it changes, when a r
         expect(sent).toHaveLength(1);
         expect(reply).toMatchObject({ code: "rate_limited_retry_after", status: 429, stage: "dispatched_rejected", replaySafe: true, retryable: false });
         expect(reply?.recovery).toBe(`Nothing was applied. The ${record} can be another one now, so read it again before you repeat this write.`);
+    });
+
+    it("knows the refusal when garbage is collected while the answer arrives", async () => {
+        setFlagsFromString("--expose-gc");
+        const gc = runInNewContext("gc") as () => void;
+        const parts = ['{"code":429,"message":"Too many', ' requests!"}'].map((part) => new TextEncoder().encode(part));
+        const answer = new Response(new ReadableStream({
+            async pull(stream) {
+                // Node 22.13.0 cancels the body of an answer when a clone of it is collected.
+                for (let turn = 0; turn < 10; turn += 1) { gc(); await new Promise((resolve) => setTimeout(resolve, 5)); }
+                stream.enqueue(parts.shift());
+                if (parts.length === 0) stream.close();
+            },
+        }, { highWaterMark: 0 }), { status: 429, headers: { "Content-Type": "application/json" } });
+        const { reply } = await run(["api", "POST", entries, ...body({ start })], {}, { answers: [answer] });
+        expect(reply).toMatchObject({ status: 429, stage: "dispatched_rejected", replaySafe: true });
     });
 
     it("says the same beside the headers of the answer", async () => {
