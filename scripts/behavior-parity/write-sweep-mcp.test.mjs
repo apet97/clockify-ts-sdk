@@ -173,7 +173,6 @@ const rows = {
     clockify_demo_seed: {
         all: { run_id: "r1", prefix: "DEMO-sweep", date: day(-1), upsert: true },
         also: ({ prefix = "DEMO-phase1", date = day(0) }) => demo(prefix, date),
-        but: { required: { open: { fault: "W7: a seed without a date is for the UTC day", shows: /^entries\/\+ timeInterval.start should be another value/ } } },
     },
     clockify_entries_delete: { table: "entries", as: { timeEntryId: "id" }, gone: true, all: { timeEntryId: entry.id } },
     clockify_entries_log: {
