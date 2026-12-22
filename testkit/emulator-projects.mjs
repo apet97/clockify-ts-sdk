@@ -1,4 +1,4 @@
-import { administers, rosterAssignment } from "./emulator-controls.mjs";
+import { administers, assignedTask, managesProject, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { noTimeEstimate } from "./emulator-project-controls.mjs";
 import { formatDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
@@ -86,6 +86,24 @@ export function recordConflict(action, params, body, seed) {
     }
     if (!filled(name) || (!create && !copy && (client !== undefined || current?.clientId))) return undefined;
     return projectNameTaken(seed, name, body.clientId, current) ? `${name} project for client ${client?.name ?? ""} already exists.` : undefined;
+}
+
+/**
+ * Whether the assignees of a task forbid this update of it. An update without `assigneeIds` takes them away (omit-defaults-roles.json rows
+ * 36, 55 and 96: the owner, an admin and the project's manager), and a team manager and a member may not do that, not even the assignee: 403,
+ * and the task stays as it was (rows 78, 83, 108 and 112; live-project-writes.json rows 204, 205 and 212). Undefined for what no recording shows.
+ */
+export function keepsAssignees({ projectId, taskId }, body, { role, userId, settings, seed }) {
+    const project = find(seed.projects, projectId), task = find(seed.tasks, taskId);
+    if (!project || !assignedTask(task) || !seesProject(project, seed, userId) || tasksReserved(settings) ||
+        managesProject({ role, users: seed.users, userId }, projectId) !== false) return false;
+    const named = ["assigneeIds", "assigneeId", "userGroupIds"].find(key => body[key] !== undefined);
+    if (named) return outside("No recording shows whether this role may name the assignees of a task that has some.", "body." + named);
+    if (!["team_manager", "member"].includes(role)) return outside("Only a team manager and a member have a recording of this update of a task with assignees.", "role");
+    if (!project.public || project.archived || task.status !== "ACTIVE" || !task.assigneeIds?.length || task.userGroupIds?.length) {
+        return outside("A task with assignees is recorded for this role only while it is active, in a public project, and without user groups.", "seed.tasks");
+    }
+    return true;
 }
 
 const many = value => value === undefined ? undefined : [].concat(value);
