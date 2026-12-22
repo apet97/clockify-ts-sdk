@@ -694,6 +694,21 @@ test("the recorded refusals of project and task writes are repeated for each rol
     assert.equal(compared, 128);
 });
 
+test("a read of the tasks of a missing project gives an answer that Clockify gave", async () => {
+    // Clockify changes its answer from one request to the next, also for a deleted project and for an ID that is no ID.
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-absent-projects.json", import.meta.url), "utf8"));
+    const local = twin(), [create, remove, ...reads] = rows, { data: gone } = await send(local, "POST", "/projects", create.request.body);
+    await send(local, "PUT", "/projects/" + gone.id, { archived: true });
+    assert.equal((await send(local, "DELETE", "/projects/" + gone.id)).status, remove.status);
+    const short = ({ status, code, message }) => [status, code, message].join(" "), cases = Map.groupBy(reads, row => row.case);
+    assert.equal(cases.size, 8);
+    for (const [name, repeats] of cases) {
+        const path = repeats[0].request.path.replace(/^.*?(?=\/projects)/, "").replace(create.response.id, gone.id);
+        const { status, data } = await send(local, "GET", path), recorded = repeats.map(row => short({ status: row.status, ...row.response }));
+        assert.ok(recorded.includes(short({ status, ...data })), `${name}: ${short({ status, ...data })} is none of ${[...new Set(recorded)].join(", ")}`);
+    }
+});
+
 test("a request in a form that no recording has answers 501 and stores nothing", async () => {
     const local = twin({ seed: { clients: [{ id: id(1), name: "client", archived: false }, { id: id(2), name: "gone", archived: true }],
         projects: [project(4, "model", { workspaceId: "000000000000000000000001", template: true, isPublic: true }), project(5, "held", { clientId: id(1) }),

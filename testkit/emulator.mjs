@@ -63,8 +63,9 @@ const heldReads = new Set(["timeEntries.get", "expenses.get", "projects.get", "t
     "tasks.list", "scheduling.listOnProject", "invoices.get", "invoices.export",
     "invoicePayments.list"]);
 
-// The task list of an unknown project was answered this way four times in six, and 404 "PROJECT with ID '…' not found"
-// otherwise (malformed-ids.json, unknown-ids.json#rows/2); add-on tokens saw 400 (addon-scopes.json).
+// The task list of a missing project was answered this way 14 times in 32, and 404 "PROJECT with ID '…' not found" otherwise.
+// Clockify changes between the two from one request to the next, also for a deleted project and for an ID that is no ID. The
+// read of one task there changes between the two sentences below (live-absent-projects.json). Add-on tokens saw 400 (addon-scopes.json).
 function absentAnswer(missing) {
     const message = missing[0] === "taskId" ? "Task doesn't belong to Project" :
         (absentNames[missing[0]] ?? "Record") + " doesn't belong to Workspace";
@@ -273,15 +274,15 @@ function writeRefusal(route, body, seed, role, { settings, userId }) {
     return undefined;
 }
 
-// A read of a project or task ID that names no record: administrators read which record is missing, another role is refused the
-// project. The task of a known project is missing for every role that asks.
+// A read of a project or task ID that names no record, or a deleted one: administrators read which record is missing, another
+// role is refused the project. The task of a known project is missing for every role that asks.
 function missingReadRefusal({ action, params }, seed, role) {
     const project = seed.projects.some(row => row.id === params.projectId);
     if (action === "tasks.get" && project) {
         return seed.tasks.some(row => row.id === params.taskId && row.projectId === params.projectId) ? undefined :
             absentAnswer(["taskId"]);
     }
-    if (project || !["projects.get", "tasks.list"].includes(action)) return undefined;
+    if (project || !["projects.get", "tasks.list", "tasks.get"].includes(action)) return undefined;
     return role === "owner" || role === "admin" ? absentAnswer(["projectId"]) : action === "projects.get" && wellFormed(params.projectId) ? denied() : undefined;
 }
 
