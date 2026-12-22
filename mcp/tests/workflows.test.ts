@@ -1774,7 +1774,7 @@ describe("workflow tools", () => {
             arguments: { prefix: "DEMO-clean", start: "yesterday", end: "today", dry_run: true },
         });
         expect(res.isError).toBe(true);
-        expect(parse(res).error).toMatchObject({ code: "invalid_request", message: expect.stringMatching(/invalid start or end/) });
+        expect(parse(res).error).toMatchObject({ code: "invalid_request", message: expect.stringMatching(/^invalid start "yesterday": .* with Z or an offset/) });
         expect(ctx.state.timeEntryListRequests).toEqual([]);
     });
 });

@@ -166,7 +166,7 @@ const rows = {
     },
     clockify_demo_cleanup: {
         given: seededDemo({ run_id: "r1", prefix: "DEMO-sweep", date: day(-1) }),
-        all: { run_id: "r1", prefix: "DEMO-sweep", start: day(-3), end: day(1) },
+        all: { run_id: "r1", prefix: "DEMO-sweep", start: `${day(-3)}T00:00:00Z`, end: `${day(1)}T00:00:00Z` },
         also: (sent, records) => Object.fromEntries(records.map((name) => [name, GONE])),
         but: { required: { given: seededDemo({}) } },
     },
