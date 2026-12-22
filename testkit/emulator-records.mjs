@@ -525,7 +525,7 @@ const entryZone = ({ timeInterval, userId }, state) => timeInterval.timeZone ?? 
 
 /** A running entry that ends now, as a stop leaves it. */
 function stoppedTimer(timer, end, isLocked, state) {
-    const { start } = timer.timeInterval, timeZone = entryZone(timer, state);
+    const start = stamp(timer.timeInterval.start), timeZone = entryZone(timer, state);
     // Recorded stops (1,399 of 1,399 successful replies) answer a string description, also for a timer started without one.
     return { ...timer, description: timer.description ?? "", isLocked,
         timeInterval: { start, end, duration: isoDuration(start, end), ...(timeZone && { timeZone }) } };
@@ -731,7 +731,9 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         // The compact duration counts whole minutes: a stop after 65 seconds ends the entry 2 minutes after its start
         // (capabilities-sweep-compact-duration-core-20261214073807902.json#rows/427).
         const minutes = Math.ceil((Date.parse(stamp(body.end)) - Date.parse(start)) / 60_000);
-        const end = settings.durationFormat === "COMPACT" ? stamp(Date.parse(start) + minutes * 60_000) : stamp(body.end);
+        const compact = settings.durationFormat === "COMPACT";
+        if (compact && !minutes) return outside("No recording stops a timer in the second of its start in a workspace whose durations are whole minutes.", "body.end");
+        const end = compact ? stamp(Date.parse(start) + minutes * 60_000) : stamp(body.end);
         const updated = stoppedTimer(timer, end, locked(start), state);
         return () => {
             view.write("entries", timer.id, updated);

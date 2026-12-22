@@ -223,11 +223,12 @@ test("a new rate reaches the entries that start at or after its date, without on
     }
 });
 
-test("a time takes an offset everywhere, an update keeps the parts of a second of a start, a bulk edit those of both times, and nothing else keeps any", async () => {
-    // Every write and read of an entry in the two recordings that send each time in ten forms. A list says which entries it holds, in their order, and their times.
+test("a time takes an offset everywhere, an update keeps the parts of a second of a start unless its end has some, a bulk edit keeps those of both times, and nothing else keeps any", async () => {
+    // Every write and read of an entry in the two recordings that send each time in ten forms, and in the two about times with parts of a second.
+    // A list says which entries it holds, in their order, and their times.
     const times = (reply) => [reply].flat().map(({ id, timeInterval: { timeZone: _, ...interval } }) => [id, interval]);
     const right = (row, reply) => same(row, reply) && (row.status >= 400 || isDeepStrictEqual(times(reply.body), times(row.response)));
-    for (const session of ["live-time-forms", "live-more-time-forms"]) {
+    for (const session of ["live-time-forms", "live-more-time-forms", "live-same-second", "live-update-part-of-a-second"]) {
         assert.deepEqual(await differences(session, (row) => /\/time-entries(?:\/|$)/.test(row.request.path), right), [], session);
     }
 });
