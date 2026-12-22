@@ -92,6 +92,52 @@ test("a derived permission cites the refusal without borrowing its HTTP reply", 
     assert.deepEqual([result.status, result.http, result.code], ["restricted", null, null]);
 });
 
+test("each role creates a project, a client, a tag and a task as recorded while the workspace keeps that from everyone", async () => {
+    const rights = { projects: ["onlyAdminsCreateProject", "whoCanCreateProjectsAndClients"], clients: ["onlyAdminsCreateProject", "whoCanCreateProjectsAndClients"],
+        tasks: ["onlyAdminsCreateTask", "whoCanCreateTasks"], tags: ["onlyAdminsCreateTag", "whoCanCreateTags"] };
+    const project = { id: "c".repeat(24), name: "zz public", public: true, archived: false, billable: false, memberships: [] }, wrong = [], seen = new Set();
+    // Project managers may create in the first recording and not in the others. A team manager may in the last one only, by the right of its own role.
+    for (const stamp of ["063057786", "063218389", "063328538"]) {
+        const file = `spec/evidence/cassettes/elevation/capabilities-creation-20261213${stamp}.json`, { rows, settings } = read(file);
+        for (const { case: name, role, method, path, request, status, code, entity, settings: profile } of rows) {
+            const kind = path.split("/").at(-1), [flag, policy] = rights[kind] ?? [];
+            if (name !== "probe" || method !== "POST" || !flag) continue;
+            const recorded = settings[profile], own = emulatorSettings(), only = { [flag]: true, entityCreationPermissions: { ...own.entityCreationPermissions, [policy]: recorded.entityCreationPermissions[policy] } };
+            for (const decisions of ["recorded", "model"]) for (const state of [{ settings: recorded, recordedSettings: "0.11" }, { settings: { ...own, ...only } }]) {
+                // Only a team manager has the right, so another role gets its answer without it.
+                const scope = { kiosk: false, ...(role === "team_manager" && { teamManagerCreation: entity.teamManagerCreation }) };
+                const e = createClockifyEmulator({ role, decisions, rateLimit: false, ...state, scope, seed: { projects: [project] } });
+                const reply = await e.fetch(url(e) + (kind === "tasks" ? "/projects/" + project.id : "") + "/" + kind, { method, body: JSON.stringify(request.body) }), body = await reply.json();
+                seen.add([kind, role, recorded.entityCreationPermissions[policy], scope.teamManagerCreation, reply.status].join(" "));
+                if (reply.status !== status || (status >= 400 && body.code !== code)) wrong.push([stamp, kind, role, decisions, Object.keys(state).length, status, reply.status, body.reason].join(" "));
+                // The refusal of a client or a tag cites one row for every role, which holds its text.
+                const { source } = e.requests.at(-1), [cited, row] = source?.split(/#\/?rows\//) ?? [], shown = row && read(cited).rows[row];
+                if (!shown || shown.status !== status || !shown.path.endsWith("/" + kind) || (shown.role !== role && !/^(?:clients|tags)$/.test(kind))) wrong.push([stamp, kind, role, decisions, Object.keys(state).length, "cites", source].join(" "));
+            }
+        }
+    }
+    assert.deepEqual(wrong, []);
+    assert.equal(seen.size, 4 * (3 * 2 + 3));
+});
+
+test("while a workspace reserves the creation of clients, the twin refuses a name that is taken, and a bare prediction does not know the answer", async () => {
+    // The owner makes the client in row 940, and an administrator repeats its name in row 942.
+    const { rows, settings } = read("spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json"), [made, repeated] = [rows[940], rows[942]];
+    const facts = { plan: made.plan, region: made.region, tokenType: made.tokenType, settings: settings[made.settings] };
+    assert.deepEqual([made.role, made.status, repeated.role, repeated.status, facts.settings.onlyAdminsCreateProject], ["owner", 201, "admin", 400, true]);
+    assert.deepEqual(made.request.body, repeated.request.body);
+    for (const decisions of ["recorded", "model"]) {
+        const owner = createClockifyEmulator({ role: "owner", decisions, rateLimit: false, ...facts }), admin = owner.asRole("admin");
+        const send = (twin, { method, request: { body } }) => twin.fetch(url(owner) + "/clients", { method, body: JSON.stringify(body) });
+        assert.equal((await send(owner, made)).status, made.status, decisions);
+        const reply = await send(admin, repeated);
+        assert.deepEqual([reply.status, (await reply.json()).code], [repeated.status, repeated.code], decisions);
+        const bare = predictClockifyRequest({ method: "POST", path: url(owner) + "/clients", query: {}, body: repeated.request.body },
+            { ...facts, role: "admin", workspaceId: owner.workspaceId, userId: admin.userId, seed: owner.state, scope: { kiosk: false } });
+        assert.deepEqual([bare.status === "restricted", bare.http], [false, null], decisions);
+    }
+});
+
 test("a malformed role leaves the local prediction unknown", () => {
     const request = { method: "PUT", path: "/workspaces/w/tags/t", body: { name: "Edited", archived: false } };
     const predict = (actor) => [
@@ -112,6 +158,17 @@ test("an admin reply names the owner's recording and never claims to be observed
     const admin = predictClockifyResponse("tags.list", { ...context, role: "admin", entity: {} });
     assert.equal(owner.evidence, "observed");
     assert.deepEqual([admin.status, admin.http, admin.evidence, admin.httpSource], ["supported", owner.http, "inferred", owner.source]);
+});
+
+test("an answer that also counts under the settings of the second workspace keeps its source, and names a second one only beside a rule", () => {
+    const settings = { ...context.settings, currencyFormat: "VALUE_SPACE_CURRENCY" };
+    for (const role of ["owner", "admin"]) {
+        const [first, second, bare] = [{}, { settings, twinAsks: true }, { settings }].map(own => predictClockifyResponse("tags.list", { ...context, ...own, role, entity: {} }));
+        // Without the twin, which asks its measured rules first, the prediction stays unknown there.
+        assert.deepEqual([first.http, bare.http], [200, null]);
+        // The agreement gate stops at a second source beside a recorded row.
+        assert.deepEqual(second, { ...first, evidence: "inferred" });
+    }
 });
 
 test("an admin cannot borrow HTTP from an owner whose creation permission was inferred", () => {

@@ -34,6 +34,13 @@ export interface OperationSchema {
     readonly deprecated?: boolean;
 }
 
+/** A record that a write changes without naming it. Clockify takes the one that is there when the request arrives. */
+export interface CurrentRecord {
+    readonly record: "running timer" | "invoice line";
+    /** A request with a value in this field of its body does not touch that record: an entry with an `end` is no timer. */
+    readonly unlessBodyHas?: string;
+}
+
 export interface Operation {
     readonly name: OperationName;
     readonly operationId: string;
@@ -49,6 +56,12 @@ export interface Operation {
     readonly destructiveHint?: true;
     readonly openWorldHint?: true;
     readonly replacedBy?: string;
+    /**
+     * Set for a write that changes a record without naming it, such as the stop of the running timer. After a pause that can
+     * be another record. Read it again before you send the write once more, also after a refusal for the rate limit.
+     * `currentRecord` answers for one request.
+     */
+    readonly actsOnCurrent?: CurrentRecord;
     readonly mcp: { readonly exact: `clockify_api_${string}`; readonly curated?: string };
     readonly cli?: string;
     readonly media?: string;
@@ -117,6 +130,50 @@ export function findOperation(reference: string): Operation | undefined {
         if ([operation.operationId, operation.mcp.exact].includes(reference)) return operation;
     }
     return undefined;
+}
+
+/**
+ * The one operation that a raw method and path call, with the values of its path parameters. `path` is like
+ * `Operation.path`: relative to the API base URL, and without a query. Of several path templates that fit, the one with the
+ * fewest parameters is the call.
+ */
+export function matchOperation(method: string, path: string): { operation: Operation; path: Record<string, string> } | undefined {
+    const segments = path.replace(/\/+$/, "").split("/");
+    let best: { operation: Operation; path: Record<string, string> }[] = [];
+    for (const operation of operations().values()) {
+        const template = operation.path.split("/");
+        if (operation.method !== method.toUpperCase() || template.length !== segments.length) continue;
+        const values: Record<string, string> = {};
+        const fits = template.every((part, index) => {
+            const name = /^\{(\w+)\}$/.exec(part)?.[1];
+            if (name === undefined) return part === segments[index];
+            try {
+                values[name] = decodeURIComponent(segments[index]!);
+            } catch {
+                return false;
+            }
+            return values[name] !== "";
+        });
+        if (!fits) continue;
+        const fewest = best[0] && Object.keys(best[0].path).length;
+        const count = Object.keys(values).length;
+        if (fewest === undefined || count < fewest) best = [{ operation, path: values }];
+        else if (count === fewest) best.push({ operation, path: values });
+    }
+    return best.length === 1 ? best[0] : undefined;
+}
+
+/**
+ * The record that this request changes without naming it, and that you read again before you send the request once more.
+ * Undefined when there is none.
+ */
+export function currentRecord(
+    { actsOnCurrent }: Pick<Operation, "actsOnCurrent">,
+    { body }: Pick<OperationInput, "body"> = {},
+): CurrentRecord["record"] | undefined {
+    if (actsOnCurrent?.unlessBodyHas === undefined) return actsOnCurrent?.record;
+    const value = (body as Readonly<Record<string, unknown>> | null | undefined)?.[actsOnCurrent.unlessBodyHas];
+    return value ? undefined : actsOnCurrent.record;
 }
 
 const stem = (word: string): string =>

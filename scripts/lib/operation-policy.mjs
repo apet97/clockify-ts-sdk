@@ -83,3 +83,16 @@ export const replacingUpdates = {
     updateTimeOffPolicy: "timeOffPolicyUpdate",
     updateWebhook: "webhookUpdate",
 };
+
+/**
+ * Writes that change a record without naming it: Clockify takes the one that is there when the request arrives. A start ends
+ * the timer that runs (spec/evidence/webhook-log/entries.json), and a stop names no timer. A deleted invoice line renumbers
+ * the lines after it (spec/evidence/recordings/live-invoice-parts.json, rows 112 to 117). `unlessBodyHas` names the field
+ * whose value makes it another write: an entry with an `end` is no timer.
+ */
+export const actsOnCurrent = {
+    postWorkspacesWorkspaceIdTimeEntries: { record: "running timer", unlessBodyHas: "end" },
+    postWorkspacesWorkspaceIdUserUserIdTimeEntries: { record: "running timer", unlessBodyHas: "end" },
+    patchWorkspacesWorkspaceIdUserUserIdTimeEntries: { record: "running timer" },
+    deleteInvoiceItem: { record: "invoice line" },
+};

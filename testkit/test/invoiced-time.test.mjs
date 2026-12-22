@@ -38,3 +38,17 @@ test("no write to an entry changes the invoice that holds it, and an entry that 
 test("a read counts the lines anew after the delete of one, and a void invoice lets go of its time", () =>
     // Clockify names either missing field of an empty line.
     sameAnswers("live-invoice-parts", invoiceReply, /^line\.empty/));
+
+/**
+ * The date of an expense, the dates of an invoice or of its payments, and the lines of the invoice. The entries of a line have no constant order, and
+ * payments of one date stand by an ID that the recorder replaced, so both are compared as sets.
+ */
+const datesAndLines = (body, { request }) => request.path.includes("/expenses") ? { date: body.date } : !/\/invoices(\/|$)/.test(request.path) ? undefined : Array.isArray(body) ?
+    { dates: body.map(({ date }) => date), payments: body.map(({ date, note, amount }) => [date, note, amount].join(" ")).sort() } :
+    { issuedDate: body.issuedDate, dueDate: body.dueDate, ...invoiceOf({ ...body, items: body.items?.map((line) => ({ ...line, timeEntryIds: line.timeEntryIds?.toSorted() })) }) };
+
+// The other cases of the two sessions send the same forms to entries, holidays, assignments, projects and reports.
+for (const name of ["live-time-forms", "live-more-time-forms"]) {
+    test("an expense, an invoice and a payment keep the parts of a second of their dates, and an import leaves them out (" + name + ")", () =>
+        sameAnswers(name, datesAndLines, /^(?!expense|invoice|payment|import)/));
+}

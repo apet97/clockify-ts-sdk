@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {compact,table,citationFindings,checkRoleMatrix,normalPath,recordingState,stateApplies,stateOf,decide,gateOf,renderDocs,ROLES} from "./role-matrix.mjs";
+import {compact,table,citationFindings,checkRoleMatrix,normalPath,recordingState,renderTwin,stateApplies,stateOf,decide,gateOf,PLANNING,ROLES,renderDocs} from "./role-matrix.mjs";
 import {measuredRoleAnswer,roleOperationId} from "../../testkit/emulator-roles.generated.mjs";
 
 const official=JSON.parse(readFileSync(new URL("../../spec/official/clockify.official.2026-12-18.openapi.json",import.meta.url),"utf8"));
@@ -9,6 +9,12 @@ const officialIds=Object.values(official.paths).flatMap(item=>Object.values(item
 // The developer workspace's recorded values of the role settings (settings-baseline.json snapshot).
 const dev={onlyAdminsCreateProject:true,onlyAdminsCreateTag:false,onlyAdminsCreateTask:false,onlyAdminsSeeBillableRates:true,timeTrackingMode:"DEFAULT",lockTimeEntries:null};
 const staff=["project_manager","team_manager","member"];
+/** Settings that a recorded state holds for: a dotted name is a nested setting. */
+const settingsOf=when=>Object.entries(when).reduce((settings,[name,value])=>{
+    const path=name.split("."),last=path.pop();
+    path.reduce((at,key)=>at[key]??={},settings)[last]=value==="set"?"2026-12-20T00:00:00Z":value;
+    return settings;
+},{});
 
 test("the table covers every official operation for every role, each row cited or unknown", () => {
     const t=table();
@@ -114,6 +120,22 @@ test("each refusal in the generated tables cites a request that Clockify refused
         assert.deepEqual([a.status,a.code??null,a.message??null],data.denials[denial],a.source);
     }
     assert.ok(refusals>500);
+});
+
+test("the twin's table names an accepted request for what a role may do and the refused one for a refusal, also for two roles at once", async () => {
+    const t=table(),{measuredRoleAnswer:answer}=await import("data:text/javascript,"+encodeURIComponent(renderTwin(t)));
+    const gates=new Map(t.rows.flatMap(r=>(r.answers??[]).map(a=>[[r.operation,r.role,a.source].join(" "),a.gate])));
+    const cited=(operation,who,source)=>who.split("+").map(role=>gates.get([operation,role,source].join(" "))).find(Boolean);
+    let both=0,open=0;
+    for(const {operation,role,when} of t.rows)for(const who of [role,"team_manager+project_manager"]) {
+        const {decision,source,denial}=answer(operation,who,settingsOf(when)),name=[operation,who,JSON.stringify(when)].join(" ");
+        if(source)assert.equal(cited(operation,who,source),"passed",name);
+        if(denial)assert.equal(cited(operation,who,denial.source),"denied",name);
+        // "varies" without an accepted request: Clockify refused each recorded one, but not because of the role alone.
+        if(decision==="varies"){if(source)both++;else open++;}
+        else assert.equal(source!==undefined,decision==="allow",name);
+    }
+    assert.ok(both>200&&open>0,both+" "+open);
 });
 
 test("a lock date refuses the entries before it with 403 code 1003 and settles no role below administrator; admin and owner pass", () => {
@@ -313,6 +335,15 @@ test("a refusal with another cause, or with none on record, is no rule for the S
         assert.deepEqual([cell.decision,cell.answers.some(a=>a.gate==="passed"),[...new Set(cell.answers.filter(a=>a.gate==="denied").map(a=>a.refused))]],["varies",false,[cause]],name);
         assert.equal(measuredRoleAnswer(operation,role,when).decision,"deny",name);
     }
+});
+
+test("each recorded refusal to plan has ADMINS as those who create assignments, as far as its recording shows the setting", () => {
+    // A recording with another value gives the answer for that value. Then the SDK's table needs a state for it, and not the limit of `PLANNING`.
+    const refusals=table().rows.filter(r=>PLANNING.includes(r.operation)&&staff.includes(r.role)).flatMap(r=>(r.answers??[]).filter(a=>a.gate==="denied"));
+    const values=[...new Set(refusals.map(a=>a.source.split("#")[0]))].flatMap(file=>
+        [...readFileSync(new URL("../../"+file,import.meta.url),"utf8").matchAll(/"whoCanCreateAssignments":\s*"(\w+)"/g)].map(m=>m[1]));
+    assert.ok(refusals.length>150&&values.length>10,refusals.length+" "+values.length);
+    assert.deepEqual([...new Set(values)],["ADMINS"]);
 });
 
 test("a refusal that a setting explains names that setting, also one that the recorded state does not show", () => {

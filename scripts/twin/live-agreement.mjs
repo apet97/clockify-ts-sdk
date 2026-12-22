@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-// Replays each live recording (spec/evidence/recordings/live-*.json) through the twin and compares every value of every
-// reply with Clockify's. The state file spec/evidence/live-agreement.json has the counts of each recording, its wrong rows,
-// and the groups of differences that may stay, each with a reason.
-//   node scripts/twin/live-agreement.mjs --check [<recording>…]   fails when an answer got worse or a group has no reason
+// Replays each recording of spec/evidence/recordings/ through the twin and compares every value of every reply with Clockify's.
+// The state file spec/evidence/live-agreement.json has the counts of each recording and its wrong rows. No count may get worse.
+// - live-*.json: the recorder kept whole replies. Each group of differences that stays needs a reason.
+// - The older recordings: many probes kept a part of a reply only (keptBy). A reason covers a whole recording. The file has the
+//   number of recordings with differences that nobody has explained, and it may only fall.
+//   node scripts/twin/live-agreement.mjs --check [<recording>…]   fails when an answer got worse or a reason is missing
 //   node scripts/twin/live-agreement.mjs --write                  writes the better counts, and drops a reason without a row
 //   node scripts/twin/live-agreement.mjs --accept <recording>…    takes the counts of a recording that is new or recorded again
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -12,7 +14,9 @@ import { isDeepStrictEqual } from "node:util";
 import { operations } from "@apet97/clockify115-sdk/operations";
 import { matchRoute } from "../../testkit/emulator-admission.mjs";
 import { isDirectInvocation, writeFileAtomic } from "../live/live-evidence-attestation.mjs";
+import { probed, recordedBody, templatePath } from "./coverage-replay.mjs";
 import { measureRecorded } from "./measured.mjs";
+import { splitOf } from "./split.mjs";
 
 const root = new URL("../../", import.meta.url);
 const folder = "spec/evidence/recordings/";
@@ -31,7 +35,9 @@ const withIds = (value, idOf) => value === undefined ? null : JSON.parse(JSON.st
 // ---- The comparison of two replies ----
 
 /** What the recorder writes in place of people, texts of other records, web addresses and the name of the workspace. */
-const standIn = /redacted|Person \d\d|person-\d\d@example\.invalid|https:\/\/example\.invalid\/|zz-workspace/i;
+const standIn = /redacted|Person \d\d|person-\d\d@example\.invalid|https:\/\/example\.invalid\/|zz-workspace|^\(the workspace name\)$/i;
+/** An ID in the form of its parts. Its time is the time when the record was made, so the twin's ID has another one. */
+const idParts = value => plain(value) && Number.isInteger(value.timestamp) && (value.date === value.timestamp * 1000);
 const clock = /^(?:createdAt|updatedAt|changedAt|deletedAt|respondedAt|approvalTime|approvalSubmissionTime)$/;
 const seconds = value => Date.parse(/^\d\d:\d\d:\d\d/.test(value) ? "1 Jan 2026 " + value + " UTC" : value) / 1000;
 /**
@@ -52,16 +58,20 @@ const wholeBy = { users: "email", workspaces: "name" };
  */
 export const skipped = {
     "masked text": ({ recorded, twin }) => text(recorded) && text(twin) && standIn.test(recorded),
-    "masked time of an ID": ({ recorded, twin }) => plain(recorded) && plain(twin) && recorded.timestamp === 1 && recorded.date === 1000,
+    "time of an ID": ({ recorded, twin }) => idParts(recorded) && idParts(twin),
     "clock": ({ recorded, twin, key }) => clock.test(key) && text(recorded) && text(twin) && Math.abs(seconds(recorded) - seconds(twin)) <= 2,
     "colour that Clockify chose": ({ recorded, twin, key, sent }) => /colou?r$/i.test(key) && text(recorded) && text(twin) && !sent.has(recorded),
     "field that the recorder cut": ({ recorded, cut, item }) => recorded === undefined && cut && !item,
-    "custom field of another run": ({ recorded, twin, key, row }) => row.foreignFields > 0 && /^(customField|userCustomFields$)/.test(key) && Array.isArray(recorded) && !recorded.length && twin === undefined,
+    "custom field of another run": ({ recorded, twin, key, row, item, fields }) => row.foreignFields > 0 && (item ? recorded === undefined && text(twin?.customFieldId) && !fields.has(twin.customFieldId)
+        : /^(customField|userCustomFields$)/.test(key) && Array.isArray(recorded) && !recorded.length && twin === undefined),
     "count with other records": ({ recorded, twin, key, partial }) => partial && isCount(key, recorded) && Number.isInteger(twin),
     "total of a dropped record": ({ recorded, twin, item, row }) => item && recorded === undefined && row.dropped > 0 && plain(twin) && idOf(twin) === undefined,
     "page with other records": ({ recorded, twin, page, partial }) => page && partial && (recorded === undefined || twin === undefined),
     "people found by a masked name": ({ recorded, twin, page, searched }) => page && searched && (recorded === undefined || twin === undefined),
     "people that the recorder cut": ({ recorded, person, cut }) => person && cut && recorded === undefined,
+    "field that an older probe left out": ({ recorded, item, chosen }) => chosen && !item && recorded === undefined,
+    "record that an older probe left out": ({ recorded, twin, row, item, chosen, short }) => (chosen || short) && item && recorded === undefined && plain(twin) && (idOf(twin) ?? "") !== row.probe?.id,
+    "length of a long text": ({ recorded, twin }) => plain(recorded) && Object.keys(recorded).join() === "length" && text(twin) && twin.length === recorded.length,
 };
 /** These rules skip whole records. A row that needs one of them, and has no other difference, is not scored. */
 const wholeRecords = new Set(["page with other records", "people found by a masked name"]);
@@ -77,15 +87,18 @@ const labelOf = item => plain(item) ? idOf(item) ?? item.date ?? item.name ?? it
 
 /**
  * Compares two replies and gives each difference with its kind (`missing`, `extra`, `value` or `order`) and its field: the
- * path without numbers, IDs and dates. The items of a list are paired by their ID, not by their place.
+ * path without numbers, IDs and dates. The items of a list are paired by their ID, not by their place. `fields` are the custom
+ * fields that the recording made: the recorder leaves out the values of all others and counts them in `foreignFields`. `chosen`
+ * tells that the probe kept only some fields and records.
  */
-export function compareReplies(recordedReply, twinReply, { action, row, sent = new Set(), others = false, callers = [], onSkip = () => {} }) {
+export function compareReplies(recordedReply, twinReply, { action, row, sent = new Set(), others = false, callers = [], fields = new Set(), chosen = false, onSkip = () => {} }) {
     const query = { ...row.request?.query, ...(plain(row.request?.body) && row.request.body) };
     const users = action.startsWith("users."), wholeKey = wholeBy[action.split(".")[0]];
     const searched = (users || /^scheduling\.(?:list|getUsersCapacityFiltered)$/.test(action)) && [query.name, query.email, query.search].some(Boolean);
     const partial = others && (Number(query.page ?? 1) > 1 || row.headers?.["last-page"] === "false");
+    const short = row.count > recordedReply?.length; // admin-domain-reads.json keeps the first rows of a list, and its count beside it.
     const skips = place => {
-        const rule = Object.keys(skipped).find(name => skipped[name]({ key: "", row, sent, others, searched, partial, ...place }));
+        const rule = Object.keys(skipped).find(name => skipped[name]({ key: "", row, sent, others, searched, partial, fields, chosen, short, ...place }));
         if (rule) onSkip(rule);
         return rule !== undefined;
     };
@@ -144,6 +157,23 @@ export function compareReplies(recordedReply, twinReply, { action, row, sent = n
     return compare(recordedReply, twinReply);
 }
 
+/** These probes kept whole replies, or a summary in place of one. Every other older probe kept the fields and the records that it asked about. */
+const wholeReplies = /^scripts\/live\/(?:whole-reply-probe|money-probe|directory-probe|probe-queue|entry-rules-probe|report-surface-probe|admin-domain-probe|reads-\w+)\.mjs/;
+/** What the probe of a recording kept: `whole` or `chosen`. Undefined for a live recording, which has each reply as Clockify sent it. */
+export const keptBy = (name, { producer }) => name.startsWith("live-") ? undefined : wholeReplies.test(producer) ? "whole" : "chosen";
+
+/** The two sides to compare in an older recording, or the rule that nothing can be compared. */
+function olderReply(row, twin, chosen) {
+    const recorded = recordedBody(row.response), empty = value => value === null || plain(value) && !Object.keys(value).length;
+    if (recorded === undefined) return { rule: "summary of the reply" };
+    if (empty(recorded) && !(empty(twin) || twin === "")) return { rule: "reply without its body" };
+    if (!chosen) return { recorded, twin };
+    // The probe kept the list without the object around it, or one record of the list.
+    const lists = plain(twin) ? Object.values(twin).filter(Array.isArray) : [];
+    const list = Array.isArray(twin) ? twin : lists.length === 1 && (Array.isArray(recorded) || probed(row, twin) || text(recorded?.id) && !Object.hasOwn(twin, "id")) ? lists[0] : undefined;
+    return list ? { recorded: [recorded].flat(), twin: list } : { recorded, twin };
+}
+
 /**
  * Clockify checks a missing start and a missing end of a plan in no fixed order, so its text names either one:
  * live-missing-fields.json rows 2, 12, 22 and 32 are one request with both texts. With one of the two dates, the text is fixed.
@@ -173,9 +203,10 @@ export function textsInOneState(rows) {
 /**
  * The class of one row: `equal`, `different`, `unanswered` (the twin gives a 501) or `not scored`, with the differences or
  * with the rule. A row is not scored when its answer needs a record that the recording did not make, or when the recorder
- * dropped the records or the body that the row would show.
+ * dropped the records or the body that the row would show. `kept` is the word of keptBy.
  */
-export function classify({ action, row, reply, same, unnamed = false, sent, others, callers, texts }) {
+export function classify({ action, row, reply, same, unnamed = false, sent, others, callers, texts, fields, kept }) {
+    if (kept && templatePath.test(row.request.path.replaceAll("{workspaceId}", ""))) return { class: "not scored", rule: "path without its IDs" };
     if (unnamed) return { class: "not scored", rule: "record that the recording did not make" };
     if (reply.status === 501) return { class: "unanswered", differences: [{ kind: "unanswered", field: reply.body?.parameter }] };
     if (!same.status) return { class: "different", differences: [{ kind: "status", recorded: row.status, twin: reply.status }] };
@@ -186,9 +217,12 @@ export function classify({ action, row, reply, same, unnamed = false, sent, othe
     }
     if (reply.learned) return { class: "not scored", rule: "state from before the recording" };
     if (row.download) return { class: "not scored", rule: "download without its body" };
+    const chosen = kept === "chosen", older = kept && olderReply(row, reply.body, chosen);
+    if (older?.rule) return { class: "not scored", rule: older.rule };
+    const { recorded, twin } = older ?? { recorded: row.response, twin: reply.body };
     const rules = new Set(), recordedIds = new Set(reply.recordedIds.values());
-    const differences = compareReplies(withIds(row.response, id => recordedIds.has(id) ? id : unbound), withIds(reply.body, id => reply.recordedIds.get(id) ?? unbound),
-        { action, row, sent, others, callers, onSkip: rule => rules.add(rule) });
+    const differences = compareReplies(withIds(recorded, id => recordedIds.has(id) ? id : unbound), withIds(twin, id => reply.recordedIds.get(id) ?? unbound),
+        { action, row, sent, others, callers, fields, chosen, onSkip: rule => rules.add(rule) });
     if (differences.length) return { class: "different", differences };
     const rule = [...rules].find(name => wholeRecords.has(name));
     return rule ? { class: "not scored", rule } : { class: "equal" };
@@ -200,9 +234,13 @@ export function groupOf(action, { kind, field = "", recorded, twin }) {
     return ["status", "code", "message"].includes(kind) ? { action, kind, recorded: short(recorded), twin: short(twin) } : { action, kind, field };
 }
 
-// ---- The replay of the live recordings ----
+// ---- The replay of the recordings ----
 
-export const liveRecordings = () => readdirSync(new URL(folder, root)).filter(name => /^live-.*\.json$/.test(name)).sort();
+const read = name => JSON.parse(readFileSync(new URL(folder + name, root), "utf8"));
+/** The recordings that have requests. A few have another thing, such as the scopes of a token. */
+export const recordings = () => readdirSync(new URL(folder, root)).filter(name => name.endsWith(".json") && Array.isArray(read(name).rows)).sort();
+/** Whether each group of differences needs a reason of its own. The recorder of the live recordings kept whole replies. */
+const isLive = name => name.startsWith("live-");
 
 const textsOf = (value, found = new Set()) => {
     if (text(value)) found.add(value);
@@ -235,18 +273,18 @@ export function effectFinder(known) {
  * Replays the recordings. `counts` has the four counts of each one and the indexes of its wrong rows. `rows` has each row
  * that is not equal; `follows` names the write that a wrong row is an effect of.
  */
-export async function replayLive(names = liveRecordings()) {
+export async function replayRecordings(names = recordings()) {
     const counts = {}, rows = [], about = new Map();
-    const factsOf = run => {
-        const callers = Object.values(run.context.callers);
-        return { callers, texts: textsInOneState(run.rows), sent: textsOf(run.rows.map(row => [row.request?.query, row.request?.body])), others: new Set(run.rows.filter(row => row.dropped).map(actionOf)),
-            effectOf: effectFinder(["000000000000000000000001", ...callers]) };
+    const factsOf = (name, run) => {
+        const callers = Object.values(run.context?.callers ?? {}); // Many older recordings do not name them.
+        return { callers, kept: keptBy(name, run), texts: textsInOneState(run.rows), sent: textsOf(run.rows.map(row => [row.request?.query, row.request?.body])), others: new Set(run.rows.filter(row => row.dropped).map(actionOf)),
+            effectOf: effectFinder(["000000000000000000000001", ...callers]), fields: new Set(run.rows.filter(row => actionOf(row) === "customFields.create" && success(row.status)).map(row => row.response?.id)) };
     };
     await measureRecorded(names.map(name => folder + name), (score, row, reply, run) => {
         const recording = score.file.slice(folder.length), action = actionOf(row), { index } = score;
-        if (!about.has(recording)) about.set(recording, factsOf(run));
-        const { callers, texts, sent, others, effectOf } = about.get(recording), follows = effectOf({ index, action, row, reply });
-        const judged = classify({ action, row, reply, same: score.same, unnamed: score.unbound, sent, others: others.has(action), callers, texts: texts[index] });
+        if (!about.has(recording)) about.set(recording, factsOf(recording, run));
+        const { texts, others, effectOf, ...facts } = about.get(recording), follows = effectOf({ index, action, row, reply });
+        const judged = classify({ action, row, reply, same: score.same, unnamed: score.unbound, others: others.has(action), texts: texts[index], ...facts });
         const count = counts[recording] ??= { equal: 0, unanswered: 0, different: 0, notScored: 0, wrong: [] };
         count[columns[judged.class]]++;
         if (judged.differences) count.wrong.push(index);
@@ -260,12 +298,13 @@ export async function replayLive(names = liveRecordings()) {
 // ---- The state file ----
 
 /**
- * The groups that need a reason, the largest first. An effect needs none, because the write before it needs one. A held-out
- * recording (split.mjs) gives counts only: no rule of the twin may come from it.
+ * The groups that need a reason, the largest first: those of the live recordings. A row after a write that the twin did not take needs one too:
+ * two requests that name the same record can each have a cause of their own (live-more-time-forms.json rows 12 and 275). A held-out recording
+ * (split.mjs) gives counts only: no rule of the twin may come from it.
  */
 export function groupsOf(rows) {
     const groups = new Map();
-    for (const row of rows.filter(({ differences, heldOut, follows }) => differences && !heldOut && follows === undefined)) {
+    for (const row of rows.filter(({ recording, differences, heldOut }) => isLive(recording) && differences && !heldOut)) {
         for (const difference of row.differences) {
             const match = groupOf(row.action, difference), key = JSON.stringify(match);
             if (!groups.has(key)) groups.set(key, { match, rows: [], examples: [] });
@@ -281,7 +320,15 @@ const covers = ({ match: { field: fields, ...match } }, { match: { field, ...gro
     isDeepStrictEqual(match, group) && (field === undefined ? fields === undefined : [fields].flat().includes(field));
 const evidenceOf = ({ recording, index }) => folder + recording + "#rows/" + index;
 const rowsOf = (entry, groups) => [...new Set(groups.filter(group => covers(entry, group)).flatMap(group => group.rows))];
-const isWorse = (key, now, was) => key === "equal" ? now.equal < was.equal : now[key] > was[key];
+/**
+ * The counts that are worse: fewer equal rows, more wrong answers, or more rows without Clockify's answer. A 501 in place of a
+ * wrong answer is no loss: the emulator then says that it does not know.
+ */
+const worseCounts = (now, was) => Object.entries({ equal: now.equal < was.equal, different: now.different > was.different,
+    unanswered: now.different + now.unanswered > was.different + was.unanswered }).filter(([, worse]) => worse).map(([key]) => key);
+
+/** The older recordings with a difference and without a reason. Nobody reads a held-out one, so nobody can explain it. */
+const unexplainedIn = ({ reasons = [] }, counts) => Object.keys(counts).filter(name => !isLive(name) && splitOf(name) !== "held-out" && counts[name].wrong.length && !reasons.some(entry => entry.recordings.includes(name)));
 
 const show = value => {
     const shown = value === undefined ? "nothing" : JSON.stringify(value);
@@ -308,7 +355,7 @@ export function problems(state, { counts, rows }, whole = true) {
             continue;
         }
         const own = rows.filter(row => row.recording === name), fresh = own.filter(({ index, differences }) => differences && !was.wrong.includes(index));
-        const worse = ["equal", "unanswered", "different"].filter(key => isWorse(key, now, was));
+        const worse = worseCounts(now, was);
         if (!fresh.length && !worse.length) continue;
         const shown = fresh.length ? [...fresh.filter(({ follows }) => follows === undefined), ...fresh.filter(({ follows }) => follows !== undefined)] : own.filter(row => worse.includes(columns[row.class]) || row.class === "not scored" && worse.includes("equal"));
         found.push(name + " got worse: " + ["equal", "unanswered", "different", "notScored"].map(key => key + " " + now[key] + (now[key] === was[key] ? "" : " (was " + was[key] + ")")).join(", ") + ".\n" +
@@ -336,6 +383,16 @@ export function problems(state, { counts, rows }, whole = true) {
             found.push(name + " names the field " + field + ", and no row differs there any more. Run: " + command + "--write");
         }
     }
+    for (const { recordings: names, reason } of state.reasons ?? []) {
+        const name = "The reason for " + names.join(", "), done = names.filter(recording => !counts[recording]?.wrong.length);
+        if (!reason?.trim()) found.push(name + " has no text.");
+        if (whole && done.length) found.push("The reason for " + done.join(", ") + " has no row any more. Run: " + command + "--write");
+    }
+    const unexplained = unexplainedIn(state, counts);
+    if (whole && unexplained.length > (state.unexplained ?? 0)) {
+        found.push(unexplained.length + " older recordings have differences that nobody has explained, and " + stateFile + " allows " + (state.unexplained ?? 0) + ": " + unexplained.join(", ") +
+            ".\n    Repair the twin, or add an entry to \"reasons\": {\"recordings\": [\"" + unexplained[0] + "\"], \"reason\": \"\"}");
+    }
     if (whole) for (const name of Object.keys(state.recordings)) if (!counts[name]) found.push(name + " is in " + stateFile + " and not in " + folder + ". Run: " + command + "--write");
     return found;
 }
@@ -343,23 +400,26 @@ export function problems(state, { counts, rows }, whole = true) {
 const byName = (a, b) => JSON.stringify(a.match) < JSON.stringify(b.match) ? -1 : 1;
 
 /**
- * The state with each better count. A count never gets worse, and no entry is added. An entry without a row goes, and so
- * does a field without a row. An example that is no row of the group any more gives way to the first row that is.
+ * The state with each better count, by worseCounts. No entry is added. An entry without a row goes, and so does a field or a
+ * recording without a row. An example that is no row of the group any more gives way to the first row that is.
  */
 export function improved(state, { counts, rows }) {
     const groups = groupsOf(rows), recordings = {};
     for (const [name, now] of Object.entries(counts)) {
         const was = state.recordings[name];
-        if (was) recordings[name] = { equal: Math.max(was.equal, now.equal), unanswered: Math.min(was.unanswered, now.unanswered), different: Math.min(was.different, now.different),
-            notScored: now.notScored, wrong: was.wrong.filter(index => now.wrong.includes(index)) };
+        if (!was) continue;
+        const different = Math.min(was.different, now.different), unanswered = Math.min(was.different + was.unanswered, now.different + now.unanswered) - different;
+        recordings[name] = { equal: Math.max(was.equal, now.equal), unanswered, different, notScored: now.notScored, wrong: was.wrong.filter(index => now.wrong.includes(index)) };
     }
-    return { ...state, recordings, groups: state.groups.flatMap(({ match, count = Infinity, evidence, ...entry }) => {
+    const reasons = (state.reasons ?? []).map(entry => ({ ...entry, recordings: entry.recordings.filter(name => counts[name]?.wrong.length) })).filter(entry => entry.recordings.length);
+    const { schemaVersion, unexplained = Infinity } = state;
+    return { schemaVersion, unexplained: Math.min(unexplained, unexplainedIn({ reasons }, counts).length), recordings, groups: state.groups.flatMap(({ match, count = Infinity, evidence, ...entry }) => {
         const own = rowsOf({ match }, groups);
         if (!own.length) return [];
         const fields = [match.field].flat().filter(field => groups.some(group => covers({ match: { ...match, field } }, group)));
         return [{ match: Array.isArray(match.field) ? { ...match, field: fields } : match, count: Math.min(count, own.length),
             evidence: own.some(row => evidenceOf(row) === evidence) ? evidence : evidenceOf(own[0]), ...entry }];
-    }).sort(byName) };
+    }).sort(byName), reasons };
 }
 
 /** The state with the counts of these recordings as they are now. The count of an entry goes up by their rows at most. */
@@ -375,25 +435,36 @@ export function accepted(state, { counts, rows }, names) {
 /** The file as text, with each list of numbers on one line. */
 const format = state => JSON.stringify(state, null, 2).replace(/\[\s+([\d,\s]+?)\s+\]/g, (_, list) => "[" + list.replace(/\s+/g, " ") + "]") + "\n";
 
-function summary(state, { counts, rows }) {
-    const total = key => Object.values(counts).reduce((sum, count) => sum + count[key], 0), wrong = rows.filter(({ differences }) => differences);
-    const rules = Object.entries(Object.groupBy(rows.filter(({ rule }) => rule), ({ rule }) => rule)).map(([rule, { length }]) => length + " " + rule).sort((a, b) => parseInt(b) - parseInt(a));
-    const better = Object.entries(counts).filter(([name, now]) => ["equal", "unanswered", "different"].some(key => state.recordings[name] && isWorse(key, state.recordings[name], now))).length;
-    return Object.keys(counts).length + " live recordings: " + total("equal") + " rows equal, " + total("different") + " different, " + total("unanswered") + " with a 501, " + total("notScored") + " not scored (" + rules.join("; ") + ").\n" +
-        "Of the wrong rows, " + wrong.filter(({ follows }) => follows !== undefined).length + " follow a write that the twin did not take as Clockify did, and " + wrong.filter(({ heldOut }) => heldOut).length + " are in held-out recordings." +
+/** The counts of some recordings in one line. A wrong status is a refusal in place of a success, the other way round, or another refusal. */
+function totals(title, { counts, rows }, pick) {
+    const total = key => Object.entries(counts).reduce((sum, [name, count]) => sum + (pick(name) ? count[key] : 0), 0), own = rows.filter(({ recording }) => pick(recording));
+    const rules = Object.entries(Object.groupBy(own.filter(({ rule }) => rule), ({ rule }) => rule)).map(([rule, { length }]) => length + " " + rule).sort((a, b) => parseInt(b) - parseInt(a));
+    return Object.keys(counts).filter(pick).length + " " + title + " recordings: " + total("equal") + " rows equal, " + total("different") + " different (" + own.filter(({ differences }) => differences?.[0].kind === "status").length + " with another status), " +
+        total("unanswered") + " with a 501, " + total("notScored") + " not scored (" + rules.join("; ") + ").";
+}
+
+export function summary(state, { counts, rows }) {
+    const wrong = rows.filter(({ recording, differences }) => isLive(recording) && differences), older = Object.keys(counts).filter(name => !isLive(name) && counts[name].wrong.length);
+    const better = Object.entries(counts).filter(([name, now]) => state.recordings[name] && worseCounts(state.recordings[name], now).length).length;
+    const unknown = Object.entries(counts).reduce((sum, [name, now]) => sum + Math.max(0, now.unanswered - (state.recordings[name] ?? now).unanswered), 0);
+    return totals("live", { counts, rows }, isLive) + "\n" +
+        "Of the wrong rows, " + wrong.filter(({ follows }) => follows !== undefined).length + " come after a write that the twin did not take as Clockify did, and " + wrong.filter(({ heldOut }) => heldOut).length + " are in held-out recordings.\n" +
+        totals("older", { counts, rows }, name => !isLive(name)) + "\n" +
+        unexplainedIn(state, counts).length + " older recordings have differences that nobody has explained yet. " + older.filter(name => splitOf(name) === "held-out").length + " more are held out, so nobody reads them." +
+        (unknown ? "\n" + unknown + " more rows than " + stateFile + " says get a 501." : "") +
         (better ? "\n" + better + " recordings are better than " + stateFile + " says. Run: " + command + "--write" : "");
 }
 
 class LiveAgreementError extends Error {}
 
 export async function main(args, print = console.log) {
-    const [mode, ...names] = args, all = liveRecordings();
+    const [mode, ...names] = args, all = recordings();
     if (!["--check", "--write", "--accept"].includes(mode) || names.some(name => !all.includes(name)) || (mode === "--write" && names.length > 0) || (mode === "--accept" && names.length === 0)) {
         throw new LiveAgreementError("Usage: " + command + "--check [<recording>…] | --write | --accept <recording>…\nA recording is the name of a file in " + folder + ", such as " + all[0]);
     }
     const file = new URL(stateFile, root), whole = mode !== "--check" || names.length === 0;
     const state = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : { schemaVersion: 1, recordings: {}, groups: [] };
-    const result = await replayLive(whole ? all : names);
+    const result = await replayRecordings(whole ? all : names);
     const next = mode === "--check" ? state : improved(mode === "--accept" ? accepted(state, result, names) : state, result);
     if (mode !== "--check") writeFileAtomic(fileURLToPath(file), format(next));
     print(summary(next, result));

@@ -72,7 +72,7 @@ export function misshapen(body, shape, closed, path = "body") {
     });
 }
 
-const instant = /^(\d{4}-\d\d-\d\d)T\d\d:\d\d:\d\d(\.\d{3})?(Z|[+-]\d\d:\d\d)$/;
+const instant = /^(\d{4}-\d\d-\d\d)T\d\d:\d\d:\d\d(\.\d{3}(?:\d{6})?)?(Z|[+-]\d\d:\d\d)$/;
 /** The time of a date field in milliseconds, or undefined for another text and for a day that no calendar has. */
 export function moment(value) {
     const day = typeof value === "string" && instant.exec(value)?.[1], time = Date.parse(value);
@@ -93,10 +93,17 @@ export function first(...checks) {
     }
 }
 export const required = (value, message) => () => absent(value) || value === "" ? refusal(message) : undefined;
-export const dated = (value, field, optional = false) => () => {
-    if ((optional && absent(value)) || moment(value) !== undefined) return;
-    return absent(value) || /^(\d{4}-\d\d-\d\d|\D*)$/.test(value) ? invalidDate(field, optional) :
-        outside("A date is recorded only as an instant with seconds and Z or an offset, and as a day or a text without digits, which Clockify refuses.", "body." + field);
+/** Clockify refuses a day and a text without digits, and a time without seconds, without a zone or without the colon in its offset (live-more-time-forms.json rows 189 to 271). */
+const refusedDay = /^(\d{4}-\d\d-\d\d|\D*)$/, refusedTime = /^\d{4}-\d\d-\d\dT\d\d:\d\d(Z|:\d\d([+-]\d{4})?)$/;
+/**
+ * The check of a date. `optional` is for the bounds of a filter, where only a day is recorded as refused (money-lists.json row 53), and `nanoseconds: false`
+ * for a date that no recording has with nanoseconds.
+ */
+export const dated = (value, field, { optional = false, nanoseconds = true } = {}) => () => {
+    if (moment(value) !== undefined) return nanoseconds || !/\.\d{9}/.test(value) ? undefined : outside("No recording shows this date with nanoseconds.", "body." + field);
+    if (optional && absent(value)) return;
+    return absent(value) || refusedDay.test(value) || (!optional && refusedTime.test(value)) ? invalidDate(field, optional) :
+        outside("A date is recorded only as an instant with seconds and Z or an offset, with 3 or 9 digits for the parts of a second, and in five forms that Clockify refuses.", "body." + field);
 };
 
 /** The page check of the lists: an empty page size is refused. */

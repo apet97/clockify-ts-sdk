@@ -90,6 +90,30 @@ test("a rate that only the person's record states counts in the reports, and a c
     assert.deepEqual(await amounts("2026-12-02"), [[1200, 2400, 500, 1000]]);
 });
 
+test("where no recording shows what a new rate does to an entry, the entry loses its rate and a report asks for it", async () => {
+    const id = "a".repeat(24), workspaceId = "b".repeat(24), own = "c".repeat(24), member = (targetId, membershipType, hourlyRate) => ({ userId: id, targetId, membershipType, membershipStatus: "ACTIVE", hourlyRate });
+    const entry = (number, day, projectId, rate, changes) => ({ ...paid, id: String(number).repeat(24), projectId, tagIds: [], hourlyRate: usd(rate), costRate: usd(0),
+        timeInterval: { start: day + "T08:00:00Z", end: day + "T09:00:00Z" }, ...changes });
+    const local = createClockifyEmulator({ rateLimit: false, now: "2026-12-03T12:00:00Z", userId: id, workspaceId, decisions: "model", seed: {
+        users: [{ id, name: "Paid", email: "paid@example.invalid", status: "ACTIVE", settings: { timeZone: "UTC" }, roles: [{ role: "WORKSPACE_OWN" }, { role: "WORKSPACE_ADMIN" }],
+            memberships: [member(workspaceId, "WORKSPACE", usd(1200))] }],
+        projects: [{ id: project, name: "Billing", public: true, hourlyRate: usd(2000) }, { id: internal, name: "Internal", public: true },
+            { id: own, name: "Own", public: true, memberships: [member(own, "PROJECT", usd(3000))] }],
+        entries: [entry(1, "2026-12-03", internal, 1200), entry(2, "2026-12-02", internal, 1200), entry(4, "2026-12-03", project, 2000, { approved: true }), entry(5, "2026-12-02", own, 3000)] } });
+    const send = async (method, path, body) => (await local.fetch("/workspaces/" + workspaceId + path, { method, ...(body && { body: JSON.stringify(body) }) })).json();
+    await send("PUT", "/users/" + id + "/hourly-rate", { amount: 1500 });
+    await send("PUT", "/projects/" + project, { name: "Billing", hourlyRate: { amount: 2500 } });
+    // The rate of the last entry came from the member of its project, so a new rate of the project does not touch it (live-rates-after-updates.json row 69).
+    await send("PUT", "/projects/" + own + "/users/" + id + "/hourly-rate", { amount: 3500 });
+    await send("PUT", "/projects/" + own, { name: "Own", hourlyRate: { amount: 100, since: "2026-12-01T00:00:00Z" } });
+    const rates = [];
+    for (const number of [1, 2, 4, 5]) rates.push((await send("GET", "/time-entries/" + String(number).repeat(24))).hourlyRate?.amount);
+    assert.deepEqual(rates, [undefined, 1200, undefined, 3000]);
+    const day = (date) => ({ amountShown: "EARNED", dateRangeStart: date + "T00:00:00.000Z", dateRangeEnd: date + "T23:59:59.999Z" });
+    assert.match((await report(local, day("2026-12-03"), 501)).body.message, /needs an integer hourlyRate/);
+    assert.equal((await report(local, day("2026-12-02"))).body.totals[0].totalAmount, 4200);
+});
+
 test("a created entry takes zero or project USD rates, which write replies omit and members read as null", async () => {
     const path = local => "/workspaces/" + local.workspaceId + "/time-entries";
     async function rates(local, start, end, changes) {
