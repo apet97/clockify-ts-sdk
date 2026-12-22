@@ -136,7 +136,27 @@ export function predictClockifyResponse(action, context) {
         const measured = measuredForRole(action, role, context);
         if (measured) return measured;
     }
+    // Clockify gave the same answers in a second workspace, with these settings of its own.
+    const settings = http === null && decision.match?.blockedSettings?.length > 0 ? withoutNeutral(context.settings) : undefined;
+    const other = settings && predictClockifyResponse(action, { ...context, settings });
+    if (other && other.http !== null) return { ...other, evidence: "inferred", httpSource: other.httpSource ?? other.source };
     return { action, ...decision, http, code, ...(httpSource && { httpSource }) };
+}
+
+/**
+ * Settings that decide no request, each with its value in the workspace of the live recordings. The older recordings have only the value of the twin's own
+ * settings. The live recordings hold the same requests by each role, and every answer has the status of the older ones (emulator-projects.test.mjs).
+ */
+const neutralSettings = { "auditLogSettings.timeEntryAuditing": false, currencyFormat: "VALUE_SPACE_CURRENCY", favoriteEntriesEnabled: false, locationsEnabled: true,
+    lockTimeZone: "Europe/Belgrade", numberFormat: "PERIOD_COMMA", whitelistedForAggregateView: false };
+/** The settings with the older value of each of these, or undefined when none has the value of the second workspace. */
+function withoutNeutral(settings) {
+    const known = model().profiles.current, changed = {};
+    for (const [path, value] of Object.entries(neutralSettings)) {
+        const [key, part] = path.split(".");
+        if ((part ? settings?.[key]?.[part] : settings?.[key]) === value) changed[key] = part ? { ...settings[key], [part]: known?.[key]?.[part] } : known?.[key];
+    }
+    return Object.keys(changed).length ? { ...settings, ...changed } : undefined;
 }
 
 // An administrator has the owner's rights (capability-roles.json), and the owner sets a task's rates when the workspace has them.

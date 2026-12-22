@@ -403,3 +403,21 @@ test("a member and a team manager write the tasks of a private project that they
         assert.equal((await answer(role, "recorded", request, state)).status, 501, role + JSON.stringify(state));
     }
 });
+
+test("without model decisions too, the settings that the workspace of the live recordings has for itself keep no request about projects, tasks and entries from its answer", async () => {
+    const open = [], seen = new Set();
+    for (const name of ["live-outside-projects", "live-task-rates", "live-other-entries", "live-read-lag", "live-read-lag-of-roles", "live-settings-entry-reports", "probe-project-records"]) {
+        await replaySession(name + ".json", { ...session(name), decisions: "recorded" }, new Map(), ({ index, role, matched, recorded, twin }, { method, path }) => {
+            const table = ["time-entries", "tasks", "projects"].find((name) => path.includes("/" + name));
+            // The default mode knows a change of the members and of the template mark only for the project of the first recordings, and says so. So no project is a template here.
+            if (!table || /\/(?:memberships|template|from-template)$/.test(path)) return;
+            if (matched) seen.add([method, table, role, recorded.status].join(" "));
+            else open.push([name, index, role, method, path, recorded.status, twin.status, twin.message].join(" "));
+        });
+    }
+    assert.deepEqual(open, []);
+    // Each role reads all three, and makes, changes and deletes projects and tasks or is refused it.
+    for (const role of ["owner", "admin", "team_manager", "member"]) for (const table of ["projects", "tasks", "time-entries"]) assert.ok(seen.has(["GET", table, role, 200].join(" ")), role + " " + table);
+    for (const kind of ["POST tasks owner 201", "PUT tasks owner 200", "DELETE tasks owner 200", "DELETE projects owner 200", "PATCH projects owner 200", "POST tasks admin 201", "PUT tasks admin 200",
+        "DELETE tasks admin 200", "POST tasks member 403", "PUT tasks member 403", "POST tasks team_manager 403", "PUT tasks team_manager 403"]) assert.ok(seen.has(kind), kind);
+});
