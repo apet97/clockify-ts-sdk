@@ -231,6 +231,12 @@ test("an expense is sent with its recorded file, and the rows after it find its 
     assert.deepEqual(shown.get("member download.replace-file.new"), [200, false]); // an update brought this receipt
 });
 
+test("a payment is known to the rows after the list that shows it", async () => {
+    const file = "spec/evidence/recordings/live-invoice-parts.json", shown = new Map();
+    await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ unbound }, { case: name, role }, { status }) => shown.set(role + " " + name, [status, unbound]));
+    assert.deepEqual(shown.get("admin payment.delete"), [200, false]);
+});
+
 test("the clock of the twin follows the recorded time of each request", async () => {
     const ws = "/workspaces/000000000000000000000001", tag = ws + "/tags";
     const write = (sentMs, method, path, name) => ({ case: name, role: "owner", method, path, status: 200, response: { id: "000000000000000000000077" }, request: { path, body: { name } }, observed: { sentMs, receivedMs: sentMs + 200 } });
