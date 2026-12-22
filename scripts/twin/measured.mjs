@@ -111,6 +111,12 @@ const searches = new Set(["filterWorkspaceUsers", "getWebhookLogs"]);
 const operationOf = row => row.operationId ?? routes.get(row.method + " " + (row.path ?? "").split("?")[0]) ?? row.method + " " + row.path;
 // A row that names an actor was sent by that caller instead: the owner prepares and removes the records of a role recording.
 const roleOf = (row, context) => (row.role ?? row.actor ?? context?.role ?? "owner").replaceAll("-", "_");
+/**
+ * The reports of 2026-12-22 have the rows of two people without a role. The head names the rows of the second one (context.secondMember), and one of these
+ * recordings shows that person in rows 1 and 11. That recording does not get it, because its rows would then be compared with themselves.
+ */
+const secondMember = "second_member", secondFile = "report-surface-people.json";
+const secondPerson = (([, { response: roster }], { response: profile }) => ({ ...roster.find(({ name }) => name === profile.name), ...profile }))(rowsOf(secondFile), rowsOf(secondFile)[11]);
 const keyOf = (file, row, context) => [operationOf(row), row.case ?? "", roleOf(row, context), row.status].join("|");
 // The recorder replaced some messages with "redacted"; those rows compare status and code only.
 const messageOf = body => body && typeof body === "object" && !Array.isArray(body) && typeof body.message === "string" &&
@@ -170,6 +176,28 @@ function requestFor(row, known) {
 // accepted before.
 const namedNever = /(?:^|[.-])(?:of-nobody|never(?:-(?:user|group|policy|field|project|template))?|known-and-unknown|not-unknown|unknown-(?:person|group|user(?:-and-member)?)|(?:person|task)-unknown)(?:\.|$)/;
 
+/** Adds a person to the workspace of the twin and gives the ID back. */
+function addPerson(twin, id, { name = "Local member", roles = [], membershipStatus = "ACTIVE", settings = { timeZone: "UTC" }, memberships: [{ hourlyRate, costRate } = {}] = [], weekStart, workCapacity, workingDays } = {}) {
+    const membership = () => ({ ...activeMembership(workspaceId, id, "WORKSPACE"), membershipStatus, ...(hourlyRate && { hourlyRate, costRate }) });
+    twin.state.users.push({ id, name, email: id + "@example.invalid", status: "ACTIVE", roles, settings: structuredClone(settings), memberships: [membership()] });
+    twin.workspace.memberships.push(membership());
+    if (workingDays) twin.state.memberProfiles.push({ id, workCapacity, workingDays, weekStart });
+    return id;
+}
+
+/** The IDs in a query, a body or a reply. */
+const idsIn = value => JSON.stringify(value ?? null).match(/\b[0-9a-f]{24}\b/g) ?? [];
+/** The older probes call the missing record unknown. "status-unknown" is about the status and not about a record. */
+const namesNobody = new RegExp(namedNever.source + /|(?:^|[.-])(?<!(?:status|state)-)unknown(?:[.-]|$)/.source);
+/**
+ * The IDs that no record has. A case with such a name is about one missing record, and this is the only ID of the row that no accepted request shows in its
+ * reply. The rows before it can name the same ID (directory-user-groups.json rows 2 and 16).
+ */
+function missingIn(rows, known) {
+    const shown = new Set([...known.keys(), ...rows.flatMap(row => row.status < 300 ? idsIn(row.response) : [])]);
+    return rows.filter(row => namesNobody.test(row.case)).map(row => [...new Set(idsIn(row.request))].filter(id => !shown.has(id))).filter(({ length }) => length === 1).flat();
+}
+
 /**
  * The record that the twin made by itself for a recorded one, whose ID only a later answer shows: a person has one balance assignment for a policy and
  * its dates, and one entry that Clockify made for a day off or a holiday from the same start. The IDs in `record` are those of the twin.
@@ -210,11 +238,8 @@ function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
             if (caller.recorded === id) return keep(caller.local, "caller");
             // Clockify adds only people of the workspace to a project, so the success of a lower role shows that these are.
             if (!caller.administers && !(route.action === "projects.setMembers" && row.status < 300)) return;
-            const { id: local = fresh("5eed"), name = "Local member", roles = [], membershipStatus = "ACTIVE" } = caller.others?.(id) ?? {};
-            const membership = () => ({ ...activeMembership(workspaceId, local, "WORKSPACE"), membershipStatus });
-            twin.state.users.push({ id: local, name, email: local + "@example.invalid", status: "ACTIVE", roles, settings: { timeZone: "UTC" }, memberships: [membership()] });
-            twin.workspace.memberships.push(membership());
-            return keep(local, "member");
+            const { id: local = fresh("5eed"), ...rest } = caller.others?.(id) ?? {};
+            return keep(addPerson(twin, local, rest), "member");
         }
         if (!table || !record || !Array.isArray(twin.state[table])) return;
         const local = { ...translate(structuredClone(record), known), id: fresh("5eed"), workspaceId };
@@ -252,6 +277,8 @@ function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
     return [...how];
 }
 
+/** The rates of the developer workspace and of the people behind the four keys. All recordings that state them have the same. */
+const developerRates = read("spec/evidence/recordings/" + profileFile).context.rates;
 /** All settings of the developer workspace, as one recording has them. */
 const developerSettings = read("spec/evidence/recordings/admin-domain-webhooks.json").context.workspaceSettings;
 /**
@@ -277,7 +304,7 @@ const zonesOf = ({ rows, context = {} }) => context.timeZones ?? Object.fromEntr
 
 /**
  * The people whose keys sent the rows, by role. The head of a recording names them, or namedCallers. For the other older recordings the accepted rows show
- * them: a caller reads its own profile, or creates an entry without a user. The probes of repeated requests, of input limits and of left-out fields put
+ * them: a caller reads its own profile, creates an entry without a user, or has that entry in the list of its entries. The probes of repeated requests, of input limits and of left-out fields put
  * nobody but the caller into a request that Clockify accepts, except for the person who gets a role or joins a group. A project manager is the person who
  * gets that role. A role for which this finds several people stays without a name.
  */
@@ -285,8 +312,11 @@ function callersOf(file, { producer, rows, context = {} }) {
     const named = context.callers ?? namedCallers[file.split("/").at(-1)];
     if (named) return named;
     const alone = /scripts\/live\/(?:repeat|input-limits|update-omission)[\w-]*\.mjs/.test(producer), ofRole = context.role?.replaceAll("-", "_") ?? "owner";
+    const makers = new Map(rows.filter(ownEntry).map(row => [row.response?.id, roleOf(row, context)]));
     const own = rows.filter(({ status }) => status < 300).flatMap(row => {
         const { path = "", body } = row.request ?? {}, role = roleOf(row, context);
+        const [, person] = row.method === "GET" && /\/user\/([0-9a-f]{24})\/time-entries$/.exec(path) || [], shown = person && [row.response].flat().find(entry => makers.has(entry?.id));
+        if (shown) return [[makers.get(shown.id), person]];
         if (row.method === "GET" && /\/user$/.test(path)) return [[role, row.response?.id]];
         if (ownEntry(row)) return [[role, row.response?.userId]];
         if (!alone || role !== ofRole) return [];
@@ -334,19 +364,21 @@ export async function replaySession(file, run, messages, accept) {
     const fresh = prefix => prefix + (++counter).toString(16).padStart(20, "0");
     const split = splitOf(file);
     const actors = new Map(), callers = new Map(), scope = grants[run.environment];
+    let second;
     const actor = role => {
         if (role === "owner") return twin;
-        if (!actors.has(role)) actors.set(role, twin.asRole(role, scope && { scope }));
+        if (!actors.has(role)) actors.set(role, role !== secondMember ? twin.asRole(role, scope && { scope })
+            : twin.asUser(second ??= addPerson(twin, fresh("5eed"), file.endsWith(secondFile) ? {} : secondPerson), { settings: twin.workspace.workspaceSettings, ...(scope && { scope }) }));
         return actors.get(role);
     };
-    Object.assign(twin.workspace, structuredClone(context.rates?.workspace));
-    const zones = zonesOf(run);
+    const zones = zonesOf(run), rates = context.rates ?? (run.environment === "developer" ? developerRates : {});
+    Object.assign(twin.workspace, structuredClone(rates.workspace));
     for (const [role, id] of Object.entries(callersOf(file, run))) {
         const local = actor(role).userId, person = twin.state.users.find(user => user.id === local);
         const choices = (file.endsWith(choicesFile) ? third : people).choices[role], profile = (file.endsWith(profileFile) ? third : people).profiles[role];
         if (run.environment === "developer") Object.assign(person.settings, structuredClone(choices));
         if (zones[role]) person.settings.timeZone = zones[role];
-        Object.assign(person.memberships.find(({ membershipType }) => membershipType === "WORKSPACE"), structuredClone(context.rates?.[role]));
+        Object.assign(person.memberships.find(({ membershipType }) => membershipType === "WORKSPACE"), structuredClone(rates[role]));
         if (run.environment === "developer" && profile) {
             const { name, email, workCapacity, workingDays, weekStart } = profile;
             Object.assign(person, { name, email });
@@ -360,6 +392,11 @@ export async function replaySession(file, run, messages, accept) {
             person.roles.find(binding => binding.role === "TEAM_MANAGER").entities = [];
             actors.delete(role);
         }
+    }
+    for (const id of missingIn(run.rows, known)) {
+        absent.add(id);
+        known.set(id, fresh("ab5e"));
+        origin.set(id, "absent");
     }
     // A recording of a changed setting names the values before the change (context.baseline), and marks the rows of that time.
     let before = false;
@@ -489,7 +526,7 @@ export async function replaySession(file, run, messages, accept) {
                 code: row.status < 400 || recordedCode === null || codeOf(body) === recordedCode,
                 message: row.status < 400 || recordedMessage === null ||
                     [...messages.get(keyOf(file, row, context)) ?? [recordedMessage], ...textsBeside(row, recordedMessage)].some(message => comparable(message) === twinMessage) };
-            accept({ file, split, index, operationId: operationOf(row), role, case: row.case ?? null, unbound: row.existing === true || unbound.length > 0 || withheld.length > 0, binding,
+            accept({ file, split, index, operationId: operationOf(row), role: role === secondMember ? "member" : role, case: row.case ?? null, unbound: row.existing === true || unbound.length > 0 || withheld.length > 0, binding,
                 recorded: { status: row.status, code: recordedCode, message: recordedMessage },
                 twin: { status, code: codeOf(body), message: twinMessage }, same,
                 matched: same.status && same.code && same.message }, row, { status, body, recordedIds, learned,
@@ -502,9 +539,13 @@ export async function replaySession(file, run, messages, accept) {
     }
 }
 
-/** One recording. Some say that an admin read the record before and after each write of another role, and name that role in all three rows. */
+/**
+ * One recording with the sender of each row. Some recordings say that an admin read the record before and after each write of another role, and name that role
+ * in all three rows. Others have the rows of two people without a role, and name the rows of the second one in the head.
+ */
 function recordingOf(file) {
     const run = read(file);
+    for (const index of run.context?.secondMember?.rows ?? []) run.rows[index].role = secondMember;
     if (/an admin read, the write, an admin read/.test(run.description)) for (const row of run.rows) if (/(?:^|\.)(?:before|after)\./.test(row.case)) row.role = "admin";
     return run;
 }

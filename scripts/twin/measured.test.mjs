@@ -290,12 +290,13 @@ test("the rows of an older recording show whose keys sent them", async () => {
     assert.deepEqual(await wrongRows(shown), []);
 });
 
-/** The rows with these places in each recording whose status, code or text the twin does not give, or that it cannot judge. */
-async function wrongRows(places) {
+/** The rows with these places in each recording: its name, the place, whether it names a record that no row shows, whether the twin gives the answer, and both statuses. */
+async function rowsAt(places) {
     const results = await measureRecorded(Object.keys(places).map(name => "spec/evidence/recordings/" + name)), nameOf = file => file.split("/").at(-1);
-    return results.filter(({ file, index, matched, unbound }) => places[nameOf(file)].includes(index) && (!matched || unbound))
-        .map(({ file, index, recorded, twin }) => [nameOf(file), index, recorded.status, twin.status]);
+    return results.filter(({ file, index }) => places[nameOf(file)].includes(index)).map(({ file, index, unbound, matched, recorded, twin }) => [nameOf(file), index, unbound, matched, recorded.status, twin.status]);
 }
+/** Those of them whose status, code or text the twin does not give, or that it cannot judge. */
+const wrongRows = async places => (await rowsAt(places)).filter(([, , unbound, matched]) => unbound || !matched);
 
 test("a recording that states no settings of the developer workspace, or only a part, has the others from another recording", async () => {
     // The first one states none: the rates of tasks are off, and an entry needs a project. The other two state six settings: neither the page of the kiosk
@@ -328,6 +329,35 @@ test("a list of IDs in one text, the people of a task and the entries of a bulk 
     await measureRecorded(["spec/evidence/recordings/lag-entries.json"], ({ index }, row, { unshown }) => shown.set(index, [Array.isArray(row.request.body), unshown]));
     const bulk = [...shown.values()].filter(([list]) => list);
     assert.deepEqual([bulk.length, bulk.every(([, unshown]) => unshown)], [10, true]);
+});
+
+test("the record that a case name calls unknown is missing in the rows before it too", async () => {
+    // directory-user-groups.json row 2 creates a group with the person whom row 16 calls unknown. The other rows ask about a record that no reply shows.
+    assert.deepEqual(await wrongRows({ "directory-user-groups.json": [2, 16, 26, 81], "admin-domain-reads.json": [49, 81, 83, 84, 86, 87], "directory-clients.json": [94, 95] }), []);
+    // "status-unknown" is about the status: the policy is there, and no row shows it.
+    const [[, , unbound]] = await rowsAt({ "input-limits-admin.json": [50] });
+    assert.equal(unbound, true);
+});
+
+test("the list with an entry that the caller made is the list of the caller", async () => {
+    // No row of lag-entries.json names the person behind the key. Row 9 lists the entries of one person, and the entry of row 0 is among them.
+    let listed;
+    await measureRecorded(["spec/evidence/recordings/lag-entries.json"], ({ index }, row, { body, recordedIds }) => {
+        if (index === 9) listed = body.map(({ id }) => recordedIds.get(id));
+    });
+    assert.ok(listed.includes("000000000000000000000003"), String(listed));
+});
+
+test("the second member of a report recording is another person than the first", async () => {
+    // Rows 19 and 22 of report-surface-detailed.json create an entry with the key of a member. The head says that row 22 has the key of another person.
+    const people = {};
+    await measureRecorded(["spec/evidence/recordings/report-surface-detailed.json"], ({ index, role }, row, { body, recordedIds }) => {
+        if ([19, 22].includes(index)) people[index] = [role, recordedIds.get(body.userId) === row.response.userId, body.userId];
+    });
+    assert.deepEqual(Object.values(people).map(([role, same]) => [role, same]), [["member", true], ["member", true]]);
+    assert.notEqual(people[19][2], people[22][2]);
+    // A group by week needs the first day of this person's week, which only the profile shows.
+    assert.deepEqual(await wrongRows({ "report-surface-edges.json": [94, 95, 96] }), []);
 });
 
 test("the first entry of a caller shows its time zone", async () => {

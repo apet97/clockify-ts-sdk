@@ -30,6 +30,11 @@ const objectId = /\b[0-9a-f]{24}\b/g;
 const wholeId = /^[0-9a-f]{24}$/;
 /** An ID that the replay never bound has no counterpart on the other side, so both sides read this instead. */
 const unbound = "<unbound ID>";
+/**
+ * The same for a record that the twin cannot have in the replay of an older recording: the workspace had it before the recording began, or the request
+ * that made it names such a record. A custom field that no row makes is one too.
+ */
+const older = unbound + " from before the recording";
 const withIds = (value, idOf) => value === undefined ? null : JSON.parse(JSON.stringify(value).replace(objectId, idOf));
 
 // ---- The comparison of two replies ----
@@ -70,13 +75,18 @@ export const skipped = {
     "people found by a masked name": ({ recorded, twin, page, searched }) => page && searched && (recorded === undefined || twin === undefined),
     "people that the recorder cut": ({ recorded, person, cut }) => person && cut && recorded === undefined,
     "field that an older probe left out": ({ recorded, item, chosen }) => chosen && !item && recorded === undefined,
+    "record from before the recording": ({ recorded, twin, item }) => item && twin === undefined && plain(recorded) && (recorded.id ?? recorded._id) === older,
+    "custom field from before the recording": ({ recorded, twin }) => twin === undefined && Boolean([recorded].flat().length) && [recorded].flat().every(value => value?.customFieldId === older),
+    "count with records from before the recording": ({ recorded, twin, key, before }) => before > 0 && (isCount(key, recorded) || isTotal(key, recorded)) && recorded - twin === before,
     "record that an older probe left out": ({ recorded, twin, row, item, chosen, short }) => (chosen || short) && item && recorded === undefined && plain(twin) && (idOf(twin) ?? "") !== row.probe?.id,
     "length of a long text": ({ recorded, twin }) => plain(recorded) && Object.keys(recorded).join() === "length" && text(twin) && twin.length === recorded.length,
 };
 /** These rules skip whole records. A row that needs one of them, and has no other difference, is not scored. */
-const wholeRecords = new Set(["page with other records", "people found by a masked name"]);
+const wholeRecords = new Set(["page with other records", "people found by a masked name", "record from before the recording"]);
 
 const isCount = (key, value) => /count$/i.test(key) && Number.isInteger(value);
+/** A list of invoices has the number of its records in `total`. */
+const isTotal = (key, value) => key === "total" && Number.isInteger(value);
 /** What tells one item of a list from the others: its ID, and for a balance its policy and its person. */
 const idOf = item => {
     if (!plain(item)) return item;
@@ -89,9 +99,9 @@ const labelOf = item => plain(item) ? idOf(item) ?? item.date ?? item.name ?? it
  * Compares two replies and gives each difference with its kind (`missing`, `extra`, `value` or `order`) and its field: the
  * path without numbers, IDs and dates. The items of a list are paired by their ID, not by their place. `fields` are the custom
  * fields that the recording made: the recorder leaves out the values of all others and counts them in `foreignFields`. `chosen`
- * tells that the probe kept only some fields and records.
+ * tells that the probe kept only some fields and records, and `cutFields` that it kept each record with some of its fields.
  */
-export function compareReplies(recordedReply, twinReply, { action, row, sent = new Set(), others = false, callers = [], fields = new Set(), chosen = false, onSkip = () => {} }) {
+export function compareReplies(recordedReply, twinReply, { action, row, sent = new Set(), others = false, callers = [], fields = new Set(), chosen = false, cutFields = false, onSkip = () => {} }) {
     const query = { ...row.request?.query, ...(plain(row.request?.body) && row.request.body) };
     const users = action.startsWith("users."), wholeKey = wholeBy[action.split(".")[0]];
     const searched = (users || /^scheduling\.(?:list|getUsersCapacityFiltered)$/.test(action)) && [query.name, query.email, query.search].some(Boolean);
@@ -106,11 +116,14 @@ export function compareReplies(recordedReply, twinReply, { action, row, sent = n
     const ownCounts = object => {
         const pages = Object.values(object).filter(Array.isArray);
         return !others || partial || pages.length !== 1 ? object
-            : Object.fromEntries(Object.entries(object).map(([key, value]) => [key, isCount(key, value) ? pages[0].length : value]));
+            : Object.fromEntries(Object.entries(object).map(([key, value]) => [key, isCount(key, value) || isTotal(key, value) ? pages[0].length : value]));
     };
     /** A person or a group that no request and no head of the recording names. The workspace has others than the twin. */
-    const isStranger = (item, field) => (!plain(item) ? /(?:userIds|userGroupIds)\[\]$/.test(field) && item
-        : item.userId ?? (users && /^\[\](?:\.roles\[\]\.entities\[\])?$/.test(field) ? item.id : undefined)) === unbound;
+    const isStranger = (item, field) => [unbound, older].includes(!plain(item) ? /(?:userIds|userGroupIds)\[\]$/.test(field) && item
+        : item.userId ?? (users && /^\[\](?:\.roles\[\]\.entities\[\])?$/.test(field) ? item.id : undefined));
+    const keyOf = item => plain(item) ? item.id ?? item._id ?? item.customFieldId : undefined;
+    /** The twin has no record from before the recording, so none that it made for a row of the recording is the same. */
+    const areTwo = (recorded, twin) => keyOf(recorded) === older && text(keyOf(twin)) && keyOf(twin) !== unbound;
 
     function lists(recorded, twin, field, cut) {
         const item = field + "[]", page = !field.includes("[]");
@@ -126,7 +139,7 @@ export function compareReplies(recordedReply, twinReply, { action, row, sent = n
         // Equal items go together first, then each item goes with the one that differs least.
         const pairUp = canBeSame => {
             for (const most of [0, Infinity]) for (const [i, entry] of [...left]) {
-                const [least] = [...right].filter(([, other]) => canBeSame(idOf(entry), idOf(other)))
+                const [least] = [...right].filter(([, other]) => canBeSame(idOf(entry), idOf(other)) && !areTwo(entry, other))
                     .map(([j, other]) => ({ j, count: differ(entry, other).length })).sort((one, two) => one.count - two.count);
                 if (least?.count <= most) pair(i, least.j);
             }
@@ -146,21 +159,41 @@ export function compareReplies(recordedReply, twinReply, { action, row, sent = n
         return found;
     }
 
-    function compare(recorded, twin, field = "", key = "", cut = false) {
-        if (isDeepStrictEqual(recorded, twin) || skips({ recorded, twin, key, cut })) return [];
+    function compare(recorded, twin, field = "", key = "", cut = false, before = 0) {
+        if (isDeepStrictEqual(recorded, twin) || recorded === older && twin === unbound || skips({ recorded, twin, key, cut, before })) return [];
         if (Array.isArray(recorded) && Array.isArray(twin)) return lists(recorded, twin, field, cut);
         if (!plain(recorded) || !plain(twin)) return [{ kind: recorded === undefined ? "extra" : twin === undefined ? "missing" : "value", field, recorded, twin }];
         const inside = cut || wholeKey !== undefined && ["", "[]"].includes(field) && !Object.hasOwn(recorded, wholeKey), own = ownCounts(recorded);
+        const pages = Object.values(recorded).filter(Array.isArray), beside = pages.length === 1 ? pages[0].filter(item => keyOf(item) === older).length : 0;
         return [...new Set([...Object.keys(recorded), ...Object.keys(twin)])].flatMap(name =>
-            compare(own[name], twin[name], field + "." + (/^(?:<unbound ID>|[0-9a-f]{24}|\d{4}-\d\d-\d\d.*)$/.test(name) ? "*" : name), name, inside));
+            compare(own[name], twin[name], field + "." + (/^(?:<unbound ID>.*|[0-9a-f]{24}|\d{4}-\d\d-\d\d.*)$/.test(name) ? "*" : name), name, inside, beside));
     }
-    return compare(recordedReply, twinReply);
+    return compare(recordedReply, twinReply, "", "", cutFields);
 }
 
 /** These probes kept whole replies, or a summary in place of one. Every other older probe kept the fields and the records that it asked about. */
-const wholeReplies = /^scripts\/live\/(?:whole-reply-probe|money-probe|directory-probe|probe-queue|entry-rules-probe|report-surface-probe|admin-domain-probe|reads-\w+)\.mjs/;
-/** What the probe of a recording kept: `whole` or `chosen`. Undefined for a live recording, which has each reply as Clockify sent it. */
-export const keptBy = (name, { producer }) => name.startsWith("live-") ? undefined : wholeReplies.test(producer) ? "whole" : "chosen";
+const wholeReplies = /^scripts\/live\/(?:whole-reply-probe|money-probe|directory-probe|probe-queue|report-surface-probe|admin-domain-probe|reads-\w+)\.mjs/;
+/**
+ * What the probe of a recording kept: `whole`, `chosen`, or `fields` for the probe that kept every record with the fields of its list `shown`. Undefined
+ * for a live recording, which has each reply as Clockify sent it.
+ */
+export const keptBy = (name, { producer }) => name.startsWith("live-") ? undefined : /^scripts\/live\/entry-rules-probe\.mjs/.test(producer) ? "fields" : wholeReplies.test(producer) ? "whole" : "chosen";
+
+/**
+ * Finds the records that the workspace had before an older recording began, with the row that proves it: a reply shows the record before the first write, or
+ * a request names it and no row has made it. The twin has none of them. A record that a reply shows after a write can be an effect of that write.
+ */
+export function fromBefore(rows) {
+    const since = new Map(), made = new Set();
+    let written = false;
+    for (const [index, row] of rows.entries()) {
+        const write = success(row.status) && isWrite(row, actionOf(row));
+        for (const id of idsIn([row.request, !written && !write && success(row.status) && row.response])) if (!made.has(id) && !since.has(id)) since.set(id, index);
+        if (write && row.method === "POST") for (const id of [row.response].flat().map(record => record?.id)) made.add(id);
+        written ||= write;
+    }
+    return since;
+}
 
 /** The two sides to compare in an older recording, or the rule that nothing can be compared. */
 function olderReply(row, twin, chosen) {
@@ -205,9 +238,9 @@ export function textsInOneState(rows) {
  * with the rule. A row is not scored when its answer needs a record that the recording did not make, or when the recorder
  * dropped the records or the body that the row would show. In an older recording, it is also not scored when Clockify accepts a
  * record that no row shows, and when the twin has another status after the recorder masked a text of the request: the twin then
- * checks another request than Clockify did. `kept` is the word of keptBy.
+ * checks another request than Clockify did. `kept` is the word of keptBy. `isOld` tells of an ID that fromBefore found by this row.
  */
-export function classify({ action, row, reply, same, unnamed = false, sent, others, callers, texts, fields, kept }) {
+export function classify({ action, row, reply, same, unnamed = false, sent, others, callers, texts, fields = new Set(), kept, isOld = () => false }) {
     if (kept && templatePath.test(row.request.path.replaceAll("{workspaceId}", ""))) return { class: "not scored", rule: "path without its IDs" };
     if (unnamed || kept && success(row.status) && reply.unshown) return { class: "not scored", rule: "record that the recording did not make" };
     if (kept && !same.status && textsOf([row.request.query, row.request.body]).has("redacted")) return { class: "not scored", rule: "request with a masked text" };
@@ -220,12 +253,14 @@ export function classify({ action, row, reply, same, unnamed = false, sent, othe
     }
     if (reply.learned) return { class: "not scored", rule: "state from before the recording" };
     if (row.download) return { class: "not scored", rule: "download without its body" };
-    const chosen = kept === "chosen", older = kept && olderReply(row, reply.body, chosen);
-    if (older?.rule) return { class: "not scored", rule: older.rule };
-    const { recorded, twin } = older ?? { recorded: row.response, twin: reply.body };
+    const chosen = kept === "chosen", parts = kept && olderReply(row, reply.body, chosen);
+    if (parts?.rule) return { class: "not scored", rule: parts.rule };
+    const { recorded, twin } = parts ?? { recorded: row.response, twin: reply.body };
     const rules = new Set(), recordedIds = new Set(reply.recordedIds.values());
-    const differences = compareReplies(withIds(recorded, id => recordedIds.has(id) ? id : unbound), withIds(twin, id => reply.recordedIds.get(id) ?? unbound),
-        { action, row, sent, others, callers, fields, chosen, onSkip: rule => rules.add(rule) });
+    // A live recorder leaves out the records from before the recording, and the custom fields that no row makes.
+    const foreign = new Set(kept && [...JSON.stringify(recorded).matchAll(/"customFieldId":"([0-9a-f]{24})"/g)].map(([, id]) => id).filter(id => !fields.has(id)));
+    const differences = compareReplies(withIds(recorded, id => recordedIds.has(id) ? id : kept && isOld(id) || foreign.has(id) ? older : unbound), withIds(twin, id => reply.recordedIds.get(id) ?? unbound),
+        { action, row, sent, others, callers, fields, chosen, cutFields: kept === "fields", onSkip: rule => rules.add(rule) });
     if (differences.length) return { class: "different", differences };
     const rule = [...rules].find(name => wholeRecords.has(name));
     return rule ? { class: "not scored", rule } : { class: "equal" };
@@ -253,6 +288,8 @@ const textsOf = (value, found = new Set()) => {
 const actionOf = row => matchRoute({ method: row.method, path: row.request.path })?.action ?? row.method + " " + row.path;
 const isWrite = (row, action) => row.method !== "GET" && operations().get(action)?.effect !== "read";
 const idsIn = value => JSON.stringify(value ?? null).match(objectId) ?? [];
+/** The custom fields that the recording made. */
+export const madeFields = rows => new Set(rows.filter(row => actionOf(row) === "customFields.createForWorkspace" && success(row.status)).map(row => row.response.id));
 const columns = { "equal": "equal", "unanswered": "unanswered", "different": "different", "not scored": "notScored" };
 
 /**
@@ -280,14 +317,15 @@ export async function replayRecordings(names = recordings()) {
     const counts = {}, rows = [], about = new Map();
     const factsOf = (name, run) => {
         const callers = Object.values(run.context?.callers ?? {}); // Many older recordings do not name them.
-        return { callers, kept: keptBy(name, run), texts: textsInOneState(run.rows), sent: textsOf(run.rows.map(row => [row.request?.query, row.request?.body])), others: new Set(run.rows.filter(row => row.dropped).map(actionOf)),
-            effectOf: effectFinder(["000000000000000000000001", ...callers]), fields: new Set(run.rows.filter(row => actionOf(row) === "customFields.create" && success(row.status)).map(row => row.response?.id)) };
+        return { callers, kept: keptBy(name, run), texts: textsInOneState(run.rows), sent: textsOf(run.rows.map(row => [row.request?.query, row.request?.body])), others: new Set(run.rows.filter(row => row.dropped || row.others).map(actionOf)), since: fromBefore(run.rows),
+            effectOf: effectFinder(["000000000000000000000001", ...callers]), fields: madeFields(run.rows) };
     };
     await measureRecorded(names.map(name => folder + name), (score, row, reply, run) => {
         const recording = score.file.slice(folder.length), action = actionOf(row), { index } = score;
         if (!about.has(recording)) about.set(recording, factsOf(recording, run));
-        const { texts, others, effectOf, ...facts } = about.get(recording), follows = effectOf({ index, action, row, reply });
-        const judged = classify({ action, row, reply, same: score.same, unnamed: score.unbound, others: others.has(action), texts: texts[index], ...facts });
+        const { texts, others, effectOf, since, ...facts } = about.get(recording), follows = effectOf({ index, action, row, reply });
+        const judged = classify({ action, row, reply, same: score.same, unnamed: score.unbound, others: others.has(action), texts: texts[index], isOld: id => since.get(id) <= index, ...facts });
+        if (judged.rule === "record that the recording did not make" && success(row.status) && !success(reply.status) && row.method === "POST") since.set(row.response?.id, index);
         const count = counts[recording] ??= { equal: 0, unanswered: 0, different: 0, notScored: 0, wrong: [] };
         count[columns[judged.class]]++;
         if (judged.differences) count.wrong.push(index);
