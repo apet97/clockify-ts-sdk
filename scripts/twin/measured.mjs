@@ -283,6 +283,13 @@ export async function replaySession(file, run, messages, accept) {
                 status = "throws";
                 body = { message: String(error.message) };
             }
+            // The rows after a list of managers know whom the team manager manages. The list itself is compared without it.
+            const person = known.get(/\/users\/([0-9a-f]{24})\/managers$/.exec(row.request?.path ?? "")?.[1]);
+            if (person && row.status === 200 && row.response.some(({ id }) => id === callers.get("team_manager"))) {
+                const { entities } = twin.state.users.find(({ id }) => id === known.get(callers.get("team_manager"))).roles.find((binding) => binding.role === "TEAM_MANAGER");
+                if (!entities.some(({ id }) => id === person)) entities.push({ id: person, name: "", source: null });
+                actors.delete("team_manager"); // A caller holds a copy of its roles.
+            }
             // Bind a record the recording created to the one the twin created. A write can answer with several records in one order, such as
             // a series of assignments. A search creates none, so the place in its list says nothing.
             const answer = Array.isArray(row.response) && row.response.length === 1 ? row.response[0] : row.response;

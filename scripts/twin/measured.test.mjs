@@ -251,6 +251,14 @@ test("an expense is sent with its recorded file, and the rows after it find its 
     assert.deepEqual(shown.get("member download.replace-file.new"), [200, false]); // an update brought this receipt
 });
 
+test("the rows after a list of managers know whom the team manager manages, and the list itself does not", async () => {
+    const file = "spec/evidence/recordings/live-other-roles.json", shown = new Map();
+    await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), (score, { request, response, status }, { body }) => {
+        if (/\/managers$/.test(request.path) && status === 200 && response.length) shown.set(request.path, [...shown.get(request.path) ?? [], body.map(({ id }) => id).length]);
+    });
+    assert.deepEqual([...shown.values()], [[0, 1], [0, 1]]);
+});
+
 test("a payment is known to the rows after the list that shows it", async () => {
     const file = "spec/evidence/recordings/live-invoice-parts.json", shown = new Map();
     await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ unbound }, { case: name, role }, { status }) => shown.set(role + " " + name, [status, unbound]));
