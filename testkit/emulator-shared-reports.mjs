@@ -2,6 +2,7 @@
 // Every rule was measured in spec/evidence/recordings/report-surface-attendance-expenses-shared.json (row.case shared.*)
 // unless a comment names another file. "live" is live-shared-reports.json.
 import { administers } from "./emulator-controls.mjs";
+import { isoSeconds } from "./emulator-member-profiles.mjs";
 import { inSetOrder } from "./emulator-people-rules.mjs";
 import { reportRefusal } from "./emulator-report-rules.mjs";
 import { profile } from "./emulator-report-entries.mjs";
@@ -195,17 +196,44 @@ const definitionOf = ({ id, name, description = null, placeholder = null, allowe
     ({ id, name, description, placeholder, allowedValues, type, workspaceDefaultValue, status, projectDefaultValues: [] });
 const openedParts = { summaryFilter: { page: 1, pageSize: 0 }, detailedFilter: { options: null, quickbooksSelectType: "ALL", addonKey: null, addonTimeEntriesSentStatus: null } };
 
+/** The settings that the copy of the workspace in a link has under the same name. The overtime period changed in both (live-settings-overtime.json rows 50 and 51). */
+const copied = ["timeRoundingInReports", "activeBillableHours", "onlyAdminsSeeAllTimeEntries", "onlyAdminsSeeBillableRates", "isCostRateActive", "projectLabel", "taskLabel",
+    "invoicingEnabled", "decimalFormat", "numberFormat", "currencyFormat", "workingDays", "expensesEnabled", "adminOnlyPages", "kioskAuthType", "kioskAutologinEnabled", "timeViewMode",
+    "overtimeCalculationPeriod", "multiFactorEnabled", "lockTimeEntries"];
+/**
+ * Settings that the copy has under another name, with the value of the workspace in all 33 recorded links. For another value the twin does not know what
+ * the copy says: with onlyAdminsCanChangeBillableStatus on, a link still says false in both places (live-settings-billable-expense.json rows 28 and 29).
+ */
+const renamed = { kioskEnabled: false, onlyAdminsSeePublicProjectsEntries: false, trackTimeDownToSecond: true, automaticLock: null, lockTimeEntries: null };
+
+/** The copy of the workspace in the link of a shared report, or a reason. What stands here as a value is the same in all recorded links. */
+function workspaceCopy({ id, name, imageUrl, currencies, workspaceSettings: settings }) {
+    const { round: { round = "Round to nearest", minutes = "15" } = {}, overtimeCalculationPeriod: period = "DAILY", workCapacity = "PT8H", isCostRateActive, activeBillableHours } = settings;
+    const other = Object.keys(renamed).find((key) => (settings[key] ?? renamed[key]) !== renamed[key]) ?? (round === "Round to nearest" ? undefined : "round");
+    if (other) return refused("No recording opens the link of a shared report with this value of " + other + ", and the copy of the workspace in it has another name for that setting.", "settings." + other);
+    const { approvalEnabled, approvalRoles = [] } = settings.expenseApprovalSettings ?? {}, timeOffEnabled = settings.timeOff?.active, currency = currencies.find((row) => row.isDefault);
+    const workspaceSettings = { ...given(settings, copied), projectGroupingLabel: settings.customLabels?.projectGroupingLabel, workCapacity: isoSeconds(workCapacity),
+        approvalEnabled: settings.approvalSettings?.approvalEnabled, breaksEnabled: settings.breakSettings?.breaksEnabled, costRateActive: isCostRateActive, timeOffEnabled, isTimeOffEnabled: timeOffEnabled,
+        schedulingSettings: given(settings.schedulingSettings ?? {}, ["enabled", "everyoneCanSeeAllAssignments", "canSeeBillableAndCostAmount"]),
+        expenseApprovalEnabled: approvalEnabled, expenseApprovalSettings: { approvalEnabled, approvalRoles, levels: [{ level: 1, roles: approvalRoles }] },
+        rounding: { roundingType: "NEAREST", minutes: Number(minutes) }, trackTimeDownToSeconds: true, onlyAdminsCanSeeAndChangeBillableStatus: false, onlyAdminsSeePublicProjectEntries: false,
+        kiosksEnabled: false, lockDate: null, legacyDecimalDuration: false, whitelistedForLegacyDecimalDuration: false };
+    return { id, name, imageUrl, workspaceSettings, currencyId: currency.id, currency: currency.code, activeBillableHours, trackTimeDownToSeconds: true, organizationLink: null,
+        aggregateTimeViewEnabled: false, dailyOTCalculationPeriod: period === "DAILY", weeklyOTCalculationPeriod: period === "WEEKLY", monthlyOTCalculationPeriod: period === "MONTHLY" };
+}
+
 /**
  * The report behind a link, computed as its author sees it: reads-uncalled-member.json row 5 shows amounts to a role that may not see them itself.
  * A range, a page and an order in the query replace the saved ones for this reply (live rows 60 to 64). In filters the first day of the week and the time
- * zone are those of the author, whoever opens the link (live rows 27, 33, 34, 39 and 44). The twin leaves out the plan and the copy of the workspace, which
- * the recordings show in one state only.
+ * zone are those of the author, whoever opens the link (live rows 27, 33, 34, 39 and 44).
  */
 function openReport(row, { query, page }, ctx) {
     if (!plain(row.filter)) return refused("Opening a shared report needs its saved filter: create it in the twin, or seed it with filter.", "seed.sharedReports");
     if (!["SUMMARY", "DETAILED", "WEEKLY"].includes(row.type)) return refused("Recorded links open SUMMARY, DETAILED and WEEKLY reports.", "seed.sharedReports");
     const fields = row.type === "DETAILED" ? ctx.state.customFields.filter((field) => field.entityType === "TIMEENTRY") : [];
     if (fields.some((field) => field.status === "INACTIVE")) return refused("No recording opens a detailed link in a workspace with an inactive custom field.", "seed.customFields");
+    const copy = workspaceCopy(ctx.workspace);
+    if (typeof copy === "string") return copy;
     // The formats are for exported files. A JSON report has none of them.
     const { timeFormat, dateFormat, ...body } = structuredClone({ ...row.filter, ...given(query, bounds) }), paged = Object.fromEntries(["page", "pageSize"].filter((key) => query[key] !== undefined).map((key) => [key, Number(query[key])]));
     if (Object.keys(paged).length && (row.type !== "DETAILED" || Object.values(paged).some((value) => !(value > 0)))) {
@@ -222,10 +250,11 @@ function openReport(row, { query, page }, ctx) {
     if (!role) return refused("Recorded links open reports of an administrator.", "seed.users");
     const result = report({ kind: kinds[row.type], query: {}, body, page }, { ...ctx, userId: row.userId, role });
     if (typeof result === "string") return result;
-    const { workspaceId } = ctx, { activeBillableHours, onlyAdminsCanChangeBillableStatus } = ctx.workspace.workspaceSettings, { id, userId, type } = row, parts = Object.entries(openedParts).filter(([part]) => body[part]).map(([part, extra]) => [part, { ...body[part], ...extra }]);
+    const { workspaceId } = ctx, { id, userId, type } = row, parts = Object.entries(openedParts).filter(([part]) => body[part]).map(([part, extra]) => [part, { ...body[part], ...extra }]);
     return { ...result, ...(row.type === "DETAILED" && { customFields: fields.map(definitionOf) }),
         filters: { id, workspaceId, userId, ...envelope(row), type, exportVisibleCustomFieldIds: inSetOrder(fields.map((field) => field.id)), exportVisibleUserCustomFieldIds: [], exportVisibleElements: visibleElements[type].split(", "),
-            filter: readBack({ ...body, ...Object.fromEntries(parts), ...opened, timeFormat, dateFormat }), activeBillableHours, onlyAdminsCanChangeBillableStatus, notes: null, originalLang: "EN",
+            filter: readBack({ ...body, ...Object.fromEntries(parts), ...opened, timeFormat, dateFormat }), activeBillableHours: copy.activeBillableHours, onlyAdminsCanChangeBillableStatus: false, notes: null, originalLang: "EN",
+            subscriptionPlan: ctx.workspace.featureSubscriptionType, workspace: copy,
             timezone: author.settings?.timeZone ?? "UTC", dateFormat, timeFormat, weekStart: weekStartOf(userId, ctx.state), isAdminOrOwner: true } };
 }
 

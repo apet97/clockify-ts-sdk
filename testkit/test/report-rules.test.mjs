@@ -347,6 +347,11 @@ test("a shared report that no recording covers is not saved, listed or opened", 
     await missing(open(twin({ sharedReports: [{ ...kept, userId: other }] })), /reports of an administrator/);
     const own = twin({ sharedReports: [{ ...kept, userId: self }] });
     for (const [query, reason] of [["?exportType=PDF", /only as JSON/], ["?dateRangeStart=" + week.dateRangeStart, /one bound/], ["?sortColumn=USER", /order of a DETAILED report/]]) await missing(open(own, query), reason);
+    // The copy of the workspace in a link has other names for these settings, and every recorded link shows them in one state.
+    for (const settings of [{ kioskEnabled: true }, { onlyAdminsSeePublicProjectsEntries: true }, { trackTimeDownToSecond: false }, { lockTimeEntries: "2026-12-02T00:00:00Z" },
+        { round: { round: "Round up to", minutes: "5" } }]) {
+        await missing(open(twin({ settings, sharedReports: [{ ...kept, userId: self }] })), new RegExp("this value of " + Object.keys(settings)[0]));
+    }
     // The recorded project managers list a workspace without reports of others, and open public ones (reads-uncalled-project-manager.json rows 6 and 7).
     assert.equal((await open(twin({ role: "project_manager", sharedReports: [{ ...kept, userId: other }] }))).status, 200);
     await missing(open(twin({ role: "project_manager", sharedReports: [closed] })), /project manager who opens a private/);
