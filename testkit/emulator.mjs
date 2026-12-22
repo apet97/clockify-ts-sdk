@@ -21,7 +21,7 @@ import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { assigneeRefusal, estimateRefusal, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
-import { administers, assignedTask, creationRefused, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
+import { administers, creationRefused, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
 import { explained, find, malformedId, nameTaken, notInSet, unseen, weekStartOf } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
@@ -198,21 +198,33 @@ const taskStates = ["ACTIVE", "DONE", "ALL"], projectColumns = ["ID", "NAME", "C
 const named = value => typeof value === "string" && value !== "";
 // Templates are refused alike for every role (spec/evidence/recordings/write-errors-*.json rows 76 to 81, repeats-*-misc.json,
 // omissions-gap2-*.json, effects-w-e1.json row 173, probe-project-lists.json rows 73 to 75). A missing template also answered "Template doesn't belong to Workspace".
-function templateRefusal(verb, body, templates, id, userId) {
+/**
+ * The refusal of a request for templates (write-errors-*.json, live-templates.json rows 20 to 25, 39 to 62 and 64 to 77). For a template that
+ * does not exist Clockify names the user or the workspace at random (rows 18 and 20 of repeats-member-misc.json); the twin names the user.
+ */
+function templateRefusal(verb, body, { templates, projects }, id, userId, role) {
     const own = templates?.filter(row => row.userId === userId);
     const taken = name => nameTaken(own, name) ? refused(`Template with name '${name}' already exists`) : undefined;
     if (verb === "createMany" && Array.isArray(body)) {
         if (!body.length) return refused("Request body is incorrect");
         const missing = [body.some(item => !named(item?.name)) && "Name is required",
-            body.some(item => !item?.projectsAndTasks?.length) && "Project and task tuples are required"].filter(Boolean);
+            body.some(item => item?.projectsAndTasks == null) && "Project and task tuples are required"].filter(Boolean);
         if (missing.length) return refused(missing.join(","));
         if (body.some(item => item.weekStart != null && !/^\d{4}-\d{2}-\d{2}$/.test(item.weekStart))) {
             return refused("Date must be in following format: yyyy-MM-dd.");
         }
-        return body.map(item => taken(item.name)).find(Boolean);
+        const held = body.map(item => taken(item.name)).find(Boolean), links = body.map(item => [item.projectsAndTasks].flat());
+        const empty = links.some(tuples => !tuples.length), foreign = links.flat().some(link => /^[0-9a-f]{24}$/.test(link?.projectId) && !find(projects, link.projectId));
+        if ([held, empty, foreign].filter(Boolean).length > 1) return unseen("No recording has a new template with two of these faults: a taken name, no project, an unknown project.", "body");
+        if (empty) return refused("You dont have any project in template");
+        if (foreign) return role === "member" ? json(404, null, {}, "observed") : unseen("A new template with an unknown project is recorded only for a member.", "body.projectsAndTasks");
+        return held;
     }
     const template = templates?.find(row => row.id === id);
-    if (verb === "delete1" && template && template.userId !== userId) return refused("Template doesn't belong to User");
+    if (["getTemplate", "update", "delete1"].includes(verb) && template && template.userId !== userId) {
+        return verb !== "update" || named(body?.name) ? refused("Template doesn't belong to User") :
+            unseen("No recording updates the template of another person without a name.", "body.name");
+    }
     if (!templates || !["getTemplate", "update", "delete1"].includes(verb)) return undefined;
     if (template) return verb !== "update" ? undefined : named(body?.name) ? taken(body.name) : refused("Name is required");
     return verb === "getTemplate" ? refused("Template doesn't belong to User") : json(500, { code: 500, message: "Internal server error." }, {}, "observed");
@@ -311,15 +323,11 @@ function writeRefusal(route, body, seed, role, { settings, userId, scope }) {
             if (!elevated) return task ? undefined : denied();
             return !task ? refused("Task doesn't belong to Project") : task.status === "ACTIVE" ? refused("Cannot delete an active task") : undefined;
         }
-        // Omit `assigneeIds`, and a PUT empties the list. A team manager or a member may not do that (omit-defaults-roles.json rows 78 and 108,
-        // live-project-writes.json rows 204 and 205), while a project manager may (row 96).
-        if (task && verb === "update" && ["team_manager", "member"].includes(role) && input && assignedTask(task) && !assignedTask(input) &&
-            seesProject(project, seed, userId)) return json(403, { code: 403, message: "You don't have permission to perform this action." }, {}, "observed");
         // A taken name is refused after the role: only a caller who may write tasks in this project sees it.
         const writes = elevated || (settings.onlyAdminsCreateTask === false && !tasksReserved(settings) && seesProject(project, seed, userId));
         return writes && input ? conflict() : undefined;
     }
-    if (table === "templateDeprecated") return templateRefusal(verb, body, seed.templates, params.templateId, userId);
+    if (table === "templateDeprecated") return templateRefusal(verb, body, seed, params.templateId, userId, role);
     return undefined;
 }
 

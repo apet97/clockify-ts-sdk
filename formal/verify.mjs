@@ -13,7 +13,8 @@ const HELP = `Formal verification runner (TLA+ / TLC).
   node formal/verify.mjs --mutants    broken variants and defence-in-depth controls
   node formal/verify.mjs --deep       larger SDK and SQL bounds
   node formal/verify.mjs --all        default, mutants and deep
-  node formal/verify.mjs --only ID    one run, of any suite
+  node formal/verify.mjs --only ID    one run, of any suite, on every core
+  node formal/verify.mjs --except ID  the current-code suite without one run
   node formal/verify.mjs --list       run IDs
   node formal/verify.mjs --coverage   covered sources, functions and model actions
   node formal/verify.mjs --anchors    code anchors, coverage names and the generated runtime only, without TLC
@@ -523,6 +524,15 @@ const ANCHORS = [
         'const init: RequestInit = { method: operation.method, headers, redirect: "manual", signal: requestOptions?.abortSignal ?? null };',
         'const readsWholeBody = operation.responseType !== "binary" && operation.responseType !== "mixed" && operation.responseType !== "void";',
     ]),
+    ...gen("The write policy judges a write once, before its first attempt, and its refusal is marked as never sent. A call that began an attempt withdraws that mark from what it rejects with (PolicyRefuses)", [
+        "await policy(write);\n    } catch (error) {\n        latch(error, NOT_SENT, true);\n        throw error;\n    }\n    assertNotAborted(signal);",
+        'if (repeat !== "read" && operation.operationId !== undefined) {\n        await admitWrite(clientOptions, {',
+        "return await executeRequest(",
+        "Object.defineProperty(error, NOT_SENT, { value: false, configurable: false });",
+        'if (timedAttempt !== undefined && winner?.kind !== "timeout") withdrawNotSent(winner?.kind === "caller" ? winner.reason : cause);',
+        'const repeat = repeatClass({ method }, clientTokenType(clientOptions, requestOptions));\n    if (repeat !== "read") {',
+        "await admitWrite(clientOptions, {",
+    ]),
     ...gen("GErrorBodyReadFailed preserves HTTP context and marks incomplete error bodies", [
         "const rawResponse = toRawResponse(response);\n                if (!response.ok) {",
         'body = await parseBody(response, signal, "json");',
@@ -689,6 +699,7 @@ const ANCHORS = [
     ...gen("GCatch stops on a final response, blocked redirect, terminal error, caller abort or a call that may not repeat", [
         "} catch (cause) {\n            if (cause instanceof FinalResponseError || isBlockedRedirectError(cause) || isTerminalTransportError(cause)) throw cause;",
         "if (cause instanceof ClockifyApiTimeoutError && template.signal.aborted) throw cause;",
+        "if (!read && cause instanceof ClockifyApiTimeoutError && cause.statusCode !== undefined) throw cause;",
         "assertNotAborted(template.signal);",
         "if (!repeatable || !canRetry()) throw cause;",
         'return { kind: "retry", delayMs: retryDelayMs(undefined, attempt), mayHaveApplied: failureMayHaveApplied(cause, read) };',
@@ -923,7 +934,7 @@ const ANCHORS = [
         "fetch: authenticatedBoundaryFetch(rawFetch, allowAlternateHost),",
         "const effectiveMaxRetries = retryPolicy !== undefined ? retry.composedInner : maxRetries;",
     ]),
-    a("wrapper/errors.ts", "Error promotion preserves marks from older clients (Classify)", [
+    a("wrapper/errors.ts", "Error promotion preserves the marks of the retry loops and of older clients (Classify)", [
         "return preserveAmbiguousAttempt(err, promoteUnlatched(err));",
         'if (promoted !== err && hadAmbiguousAttempt(err) && typeof promoted === "object" && promoted !== null) {\n' +
             "        ambiguousWrites.add(promoted);\n" +
@@ -942,6 +953,7 @@ const ANCHORS = [
         "if (err instanceof ClockifyApiTimeoutError) {",
         'return Reflect.get(err, NOT_SENT) === true ? "definitely-failed" : "possibly-committed";',
         'if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError" ||\n        err instanceof ResponseTooLargeError || err.cause instanceof ResponseTooLargeError)) {\n        return "possibly-committed";',
+        'if (typeof err === "object" && err !== null && Reflect.get(err, NOT_SENT) === true) return "definitely-failed";',
     ]),
     a("wrapper/errors.ts", "RefusalEvidence: only a connection that was never made proves a write failed. Every answered write is possibly-committed (AM-4)", [
         "const promoted = promoteApiError(err);",
@@ -1135,7 +1147,7 @@ const ANCHORS = [
         ".find(value => value !== undefined && value !== page);",
         "const hasNextPage = !(lastPageHeader ?? count !== pageSize);",
         "const skipped = received !== undefined || (hasNextPage && !count);",
-        "if (partial || count > pageSize || skipped) options.onPartialPage?.({ page, count });",
+        "if (partial || count > pageSize || skipped || (hasNextPage && count < pageSize)) options.onPartialPage?.({ page, count });",
         "if (skipped) throw new IncompletePagesError({",
         "kind: \"skipped-page\", page,",
         "...typeof received === \"number\" && { requested: page, received },",
@@ -1456,6 +1468,10 @@ const COVERAGE = [
     ["wrapper/internal/redirect-not-allowed-error.ts", "RedirectNotAllowedError, followNotAllowed, blockedResponse", SDK, "CBlockedBeforeSend, LatchBlocked, WrapCause, Classify"],
     ["wrapper/internal/authenticated-boundary-fetch.ts", "authenticatedBoundaryFetch, validateClockifyBaseUrl", SDK, "HostRejected, PassthroughRejectsFollow, CBlockedBeforeSend, CDispatch"],
     ["wrapper/create-client.ts", "createClockifyClient", SDK, "GenMayRetry, ComposedRetryable"],
+    [GENERATED, "admitWrite, withdrawNotSent", SDK, "PolicyRefuses, Classify"],
+    ["wrapper/write-guard.ts", "writeGuard, decideWrite, identify, readWorkspace", SDK, "PolicyRefuses"],
+    ["wrapper/plan-guard.ts", "planGuard, checkPlan, checkSettings, readRequiredFields", SDK, "PolicyRefuses"],
+    ["wrapper/role-guard.ts", "checkRole", SDK, "PolicyRefuses"],
     ["wrapper/errors.ts", "classifyWriteOutcome, promoteApiError, promoteUnlatched, mapAddonTokenRestriction, preserveAmbiguousAttempt, hadAmbiguousAttempt", SDK, "Classify, CRespond, RefusalEvidence, WriteOutcomeSound"],
     ["wrapper/rate-limit.ts", "createRequestPacer, release, send, rejectUnsent, markSent", SDK, "CDispatch, TimerFires, Classify"],
     ["wrapper/bounded-fetch.ts", "boundedFetch, oversized, finish, abort", SDK, "CDispatch, CRespond, ReadFault, TimerFires, GBodyReadFailed, GErrorBodyReadFailed"],
@@ -1472,6 +1488,7 @@ const COVERAGE = [
     ["mcp/src/orchestration/confirmation.ts", "forBinding, issueBound, makeRoom, deleteStored, transitionConsume, pruneExpired, storageKey", API_KEY, "Request, MakeRoom, Consume, Sweep, Tick, Remember"],
     ["mcp/src/result.ts", "dispatchedWrite, invokeTool, errorResult, offerRepeatWhenRateLimited, explainForbidden", RECOVERY, "Fail, ErrorResult"],
     ["mcp/src/rate-limit-budget.ts", "rateLimitBudgetFetch, withRateLimitBudget, rateLimitRefusal, refusedByBudget", RECOVERY, "Fail, ErrorResult"],
+    ["mcp/src/write-guard.ts", "guidedWriteGuard", RECOVERY, "Fail"],
     ["mcp/src/result.ts", "classifyGuardedCall, defineGuardedTool, confirmationStore", CONFIRM, "IssueCommit, ConsumeDelete, Execute"],
     ["mcp/src/tool-authorization.ts", "authorizeToolRequest, configureToolAuthorization", CONFIRM, "Load, RefusedAtOnce"],
     ["mcp/src/server.ts", "buildServer", CONFIRM, "Load, RefusedAtOnce"],
@@ -1536,13 +1553,18 @@ if (flag("--anchors")) {
 }
 const onlyIndex = args.indexOf("--only");
 const only = onlyIndex === -1 ? undefined : args[onlyIndex + 1];
+const exceptIndex = args.indexOf("--except");
 const ALL_RUNS = [...DEFAULT_RUNS, ...MUTANT_RUNS, ...DEEP_RUNS];
 if (flag("--list")) {
     for (const r of ALL_RUNS) console.log(`${r.id.padEnd(30)} ${r.cfg ?? `${r.base} + ${JSON.stringify(r.set)}`}`);
     process.exit(0);
 }
 let runs;
-if (only !== undefined) {
+if (exceptIndex !== -1) {
+    const except = args[exceptIndex + 1];
+    runs = DEFAULT_RUNS.filter((r) => r.id !== except);
+    if (runs.length !== DEFAULT_RUNS.length - 1) die(1, `--except needs the id of one run of the current-code suite, not ${JSON.stringify(except)}`);
+} else if (only !== undefined) {
     runs = ALL_RUNS.filter((r) => r.id === only);
     if (runs.length === 0) die(1, `unknown run id ${JSON.stringify(only)} (see --list)`);
 } else {
@@ -1701,7 +1723,7 @@ console.log(`TLC: ${jar} (${JAR_VERSION})   reviewed sources: ${PINNED_FILES.len
 const t0 = Date.now();
 const CORES = Math.max(2, cpus().length);
 const HEAVY = new Set(["api-key-confirm", "sdk-full", "sdk-deep", "confirm-deep", "confirm-race", "confirm-clients"]);
-const want = (run) => Math.min(CORES, HEAVY.has(run.id) ? Math.max(2, Math.floor(CORES / 2)) : 2);
+const want = (run) => runs.length === 1 ? CORES : Math.min(CORES, HEAVY.has(run.id) ? Math.max(2, Math.floor(CORES / 2)) : 2);
 const results = [];
 const queue = [...runs].sort((x, y) => want(y) - want(x));
 let free = CORES;

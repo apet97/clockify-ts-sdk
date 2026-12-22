@@ -34,22 +34,17 @@ describe("collectPagedList termination", () => {
         expect(calls).toBe(1);
     });
 
-    it("still trusts Last-Page: false on a short non-empty page", async () => {
+    it("refuses a short page that is not the last, because rows may be missing", async () => {
         const pages: Array<{ items: number[]; last: boolean }> = [
             { items: [1, 2, 3], last: false },
             { items: [4], last: true },
         ];
-        let calls = 0;
-        const rows = await collectPagedList(
-            (page) => {
-                calls += 1;
-                const p = pages[page - 1] ?? { items: [], last: true };
-                return pagedResponse(p.items, p.last);
-            },
-            { pageSize: 200 },
-        );
-        expect(rows).toEqual([1, 2, 3, 4]);
-        expect(calls).toBe(2);
+        const list = (pageSize: number) => collectPagedList((page) => {
+            const p = pages[page - 1] ?? { items: [], last: true };
+            return pagedResponse(p.items, p.last);
+        }, { pageSize });
+        await expect(list(200)).rejects.toThrow("The list is incomplete");
+        expect(await list(3)).toEqual([1, 2, 3, 4]);
     });
 
     it("falls back to the length heuristic when no header is present", async () => {

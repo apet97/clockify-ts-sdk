@@ -121,6 +121,29 @@ describe("the write-policy stage", () => {
         expect(classifyWriteOutcome(shared)).not.toBe("definitely-failed");
     });
 
+    it("does not call a sent write unsent when a policy's refusal aborts the pause before its repeat", async () => {
+        const shared = new Error("stop everything");
+        const refusing = spied(() => { throw shared; });
+        await expect(refusing.client.tags.create({ workspaceId: "w1", name: "x" })).rejects.toBe(shared);
+        expect(classifyWriteOutcome(shared)).toBe("definitely-failed");
+        vi.useFakeTimers();
+        try {
+            const { client, sent, answers } = spied(undefined, { maxRetries: 1, retryMutationMethods: true });
+            answers.push(new Response(null, { status: 503 }));
+            const controller = new AbortController();
+            const updated = client.tags.update({ workspaceId: "w1", tagId: "t1", name: "x" }, { abortSignal: controller.signal });
+            const rejected = expect(updated).rejects.toBe(shared);
+            await vi.advanceTimersByTimeAsync(1);
+            expect(sent).toHaveLength(1);
+            controller.abort(shared);
+            await rejected;
+            expect(sent).toHaveLength(1);
+            expect(classifyWriteOutcome(shared)).toBe("possibly-committed");
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it("runs after the call's own path check, so a call the client refuses never reaches the policy", async () => {
         const { client, seen, sent } = spied();
         await expect(client.tags.delete({ workspaceId: "w1", tagId: "" })).rejects.toBeInstanceOf(TypeError);

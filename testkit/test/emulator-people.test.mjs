@@ -278,6 +278,9 @@ test("the scheduling totals have the working time of the profile, and 7 hours a 
         local.state.memberProfiles = [{ id: users.member, workCapacity, workingDays }];
         assert.deepEqual(await both(), [response.capacityPerDay, response.workingDays], totals);
     }
+    // Page 0 is the first page of the days (reads-worker-r1-admin.json row 386).
+    const days = page => send("GET", "/scheduling/assignments/users/" + users.member + "/totals?" + new URLSearchParams({ ...period, page })).then(response => response.json());
+    assert.deepEqual(await days(0), await days(1));
     const changed = { workCapacity: "PT6H", workingDays: ["MONDAY", "TUESDAY"] };
     assert.equal((await send("PATCH", "/member-profile/" + users.member, changed)).status, 200);
     assert.deepEqual(await both(), [21_600, changed.workingDays]);
@@ -471,14 +474,16 @@ test("a team manager reads the balance of a user whom the roster says that the m
     await check("reads-role-team-manager-nulls#37", "team_manager", "GET", "/time-off/balance/user/" + users.team_manager, undefined, null);
 });
 
-test("a date that the calendar does not have is refused in a request in days, and has no recorded answer elsewhere", async () => {
+test("a date that the calendar does not have is refused in a request in days and in an own submission, and has no recorded answer elsewhere", async () => {
     const { local, users, send, check, unrecorded, policy, requests } = await people({ allowNegativeBalance: true }), none = "2027-02-30";
     await check("live-time-off#24", "member", "POST", requests, inDays(none));
     await unrecorded("body.timeOffPeriod.period.end", "member", "POST", requests, inDays("2027-02-26", none));
     const holiday = { name: "Closed", everyoneIncludingNew: true, datePeriod: { startDate: "2027-02-26", endDate: none } };
     await unrecorded("body.datePeriod", "admin", "POST", "/holidays", holiday);
     entry(local, users.owner, "2027-03-02T09:00:00Z");
-    await unrecorded("body.periodStart", "owner", "POST", "/approval-requests", { period: "WEEKLY", periodStart: none + "T00:00:00Z" });
+    const week = { period: "WEEKLY", periodStart: none + "T00:00:00Z" };
+    await check("live-submission-forms#16", "owner", "POST", "/approval-requests", week);
+    await unrecorded("body.periodStart", "owner", "POST", "/approval-requests/users/" + users.owner, week);
     const hours = await policyFor(async (...sent) => (await send(sent[1], ...sent.slice(2))).reply, [users.member], { name: "Hours", timeUnit: "HOURS", allowNegativeBalance: true });
     await unrecorded("body.timeOffPeriod.period", "member", "POST", requests.replace(policy, hours),
         { note: "Trip", timeOffPeriod: { period: { start: none + "T09:00:00Z", end: none + "T13:00:00Z" } } });

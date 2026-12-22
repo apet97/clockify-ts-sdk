@@ -127,9 +127,26 @@ function answerOf(status,response) {
     return a;
 }
 
-// A 2xx passed the role gate, a 401/403 is the gate (or a setting's gate) answering;
-// any other status (400 validation, 404 unknown id, 5xx) does not settle the role.
-export const gateOf=status=>status>=200&&status<300?"passed":status===401||status===403?"denied":"not-reached";
+// A locked time entry and a locked expense.
+const LOCK_CODES=[1003,1006];
+
+// A refusal whose code or text names a cause other than the role: an approved entry (4005), a missing plan and a project
+// that the caller cannot see. A lock and the timer-only mode (4030) are answers of the state where that setting is on.
+function otherCause({code,message}={},when={}) {
+    return code===4005||/^(?:wrong subscription plan$|you are not allowed to see the project with ID )/i.test(message??"")||(LOCK_CODES.includes(code)&&when.lockTimeEntries!=="set")||
+        (code===4030&&when.timeTrackingMode!=="STOPWATCH_ONLY");
+}
+
+// A 2xx passed the role gate, a 401/403 is the gate (or the gate of a setting in `when`) answering;
+// any other status (400 validation, 404 unknown id, 5xx) and a 401/403 with another cause do not settle the role.
+export const gateOf=(status,response,when)=>status>=200&&status<300?"passed":
+    (status===401||status===403)&&!otherCause(response??{},when)?"denied":"not-reached";
+
+// A recording that changed a setting names it on the row (`setting`), under the start settings of the workspace.
+function changedState(setting={}) {
+    return Object.fromEntries(Object.entries(setting).filter(([k])=>!k.startsWith("approvalSettings."))
+        .map(([k,v])=>[k.replace(/^entityCreationPermissions\./,""),k==="lockTimeEntries"&&v!==null?"set":v]));
+}
 
 function* measuredRows() {
     const ra=read(ROLE_ACCESS);
@@ -156,8 +173,9 @@ function* measuredRows() {
             const role=adminReads&&r.method==="GET"?"admin":r.role??r.actor??doc.context?.role; // the owner prepares and removes the records of a role recording (actor)
             if(!ROLES.includes(role)||typeof r.status!=="number"||gateOf(r.status)==="not-reached")continue;
             if(r.credential!==undefined&&r.credential!=="API key")continue; // an add-on's token has rights of its own
+            const state=r.settings==="baseline"?before:r.snapshot===undefined?now:{...(snapshotState(doc.snapshots?.[r.snapshot])??now),...changedState(r.setting)};
             yield {method:r.method,path:r.path,operationId:r.operationId,role,status:r.status,response:r.response,body:r.request?.body,
-                when:r.settings==="baseline"?before:now,plan:doc.context?.plan,case:r.case,source:`${file}#/rows/${i}`};
+                when:state,plan:doc.context?.plan,case:r.case,source:`${file}#/rows/${i}`};
         }
     }
 }
@@ -167,6 +185,22 @@ function* measuredRows() {
 // request, not the role.
 const AMOUNT_REPORTS=["generateDetailedReport","generateSummaryReport","generateWeeklyReport"];
 const refusesAmounts=(op,row)=>AMOUNT_REPORTS.includes(op.operationId)&&row.body?.amountShown!=="HIDE_AMOUNT";
+
+// The right to create clients, projects, tags and tasks can be a grant in Roles & permissions, which no request shows. Under the
+// same settings a team manager got 201 (cassettes/elevation/capabilities-creation-20261213062936918.json rows 15, 29, 32 and 45,
+// and with the policy ADMINS -20261213063328538 rows 15, 29, 32 and 42) and 403 (-20261213063057786 rows 15, 27, 28 and 40, and with
+// ADMINS -20261213063218389 rows 15, 27, 28 and 37). Where the policy lets project managers create, one got 201 for a client, a tag and
+// a project (-20261213062936918 rows 34, 37 and 49) and 403 in the developer workspace (role-rows/settings-one.json rows 147 and 149).
+// Such a refusal settles the workspace, not the role.
+const CREATION_POLICY={createClient:"whoCanCreateProjectsAndClients",createNewProject:"whoCanCreateProjectsAndClients",createNewTag:"whoCanCreateTags",createTask:"whoCanCreateTasks"};
+const byGrant=({operationId},{role,when})=>operationId in CREATION_POLICY&&(role==="team_manager"||
+    role==="project_manager"&&operationId!=="createTask"&&when[CREATION_POLICY[operationId]]==="ADMINS_AND_PROJECT_MANAGERS");
+
+// Where only administrators change the billable flag, recordings/live-settings-billable.json has one request of each role for these two.
+// A member's expense was refused because the request changed the flag (row 45), and a team manager's entry because its person is not in
+// the team (row 61). In the default settings the same refusals stand beside accepted requests, so they settle the request, not the role.
+const FLAG_REQUESTS=["updateExpense","createForOthers"];
+const byRequest=({operationId},{when})=>when.onlyAdminsCanChangeBillableStatus===true&&FLAG_REQUESTS.includes(operationId);
 
 const key=(op,role,when)=>op+"\u0000"+role+"\u0000"+JSON.stringify(Object.entries(when).sort());
 
@@ -179,8 +213,13 @@ export function build() {
         const k=key(op.operationId,row.role,row.when);
         let cell=cells.get(k);
         if(!cell)cells.set(k,cell={operation:op.operationId,action:op.action,role:row.role,when:row.when,answers:[]});
-        const answer={...answerOf(row.status,row.response),gate:gateOf(row.status)};
+        const answer={...answerOf(row.status,row.response),gate:gateOf(row.status,row.response,row.when)};
         if(answer.gate==="denied"&&refusesAmounts(op,row))answer.refused="amounts";
+        // A lock date refuses the records before it and no later ones (recordings/live-settings-lock.json). Such a refusal
+        // settles the record, not the role. The SDK's write guard compares the date.
+        if(answer.gate==="denied"&&LOCK_CODES.includes(answer.code))answer.refused="locked";
+        else if(answer.gate==="denied"&&byGrant(op,row))answer.refused="grant";
+        else if(answer.gate==="denied"&&byRequest(op,row))answer.refused="request";
         if(row.plan)answer.plan=row.plan;
         if(row.case)answer.case=row.case;
         answer.source=row.source;
@@ -230,12 +269,13 @@ function ownerStated(cells) {
 }
 
 // Measured decision for a cell: allow when every request passed the gate, deny when every request that reached the
-// gate was refused, varies when the answers differ or only the amounts were refused, unknown when none reached it.
+// gate was refused, unknown when none reached it, and varies when the answers differ or each refusal has a cause that is not the role
+// (`refused`: the amounts of a report, a locked record, a missing grant, or the flag or the person of the request).
 export function decide(answers) {
     const reached=answers.filter(a=>a.gate!=="not-reached");
     if(!reached.length)return "unknown";
     if(reached.every(a=>a.gate==="passed"))return "allow";
-    return reached.some(a=>a.gate==="passed")||reached.every(a=>a.refused==="amounts")?"varies":"deny";
+    return reached.some(a=>a.gate==="passed")||reached.every(a=>a.refused)?"varies":"deny";
 }
 
 export function table() {
@@ -321,8 +361,9 @@ export function renderDocs(t) {
         ` ${c.citedGateNotReached} where every request stopped before it); ${c.unknown} are unknown. ${c.operationsWithAnyCitation} of ${c.operations} operations have a measured row.`,
         "",
         "Decisions: `allow` some request passed the role gate; `deny` every request that reached the gate was refused;",
-        "`varies` the answer depends on the request (a report with or without amounts) or the entity (own or another user's, managed or not); `unknown` no request reached the gate",
-        "(a 400 validation or 404 answer comes before the role gate and does not settle it).",
+        "`varies` the answer depends on the request (a report with or without amounts) or the entity (own or another user's, managed or not, before or after a lock date), or on a grant in Roles & permissions that no request shows; `unknown` no request reached the gate",
+        "(a 400 validation or 404 answer comes before the role gate, and a 403 for a lock, an approval, the timer-only mode,",
+        "the plan or a project that the caller cannot see has another cause than the role; these do not settle it).",
         "",
         "Owner and admin behave the same, except that an admin cannot deactivate other admins or the owner (owner-stated).",
         "Where only one of the two was measured for an operation, its answers stand for the other, marked `owner-stated from <role>`",
@@ -365,9 +406,10 @@ export function renderDocs(t) {
 }
 
 // Compact data for the twin and the SDK: strings live once in tables, rows are small integers.
-// A row is [operation, role, state, decision, denial (-1 none), source file, source row, fields (-1 none)].
+// A row is [operation, role, state, decision, denial (-1 none), source file, source row, fields (-1 none)]. The source is the
+// request that Clockify refused with this denial, or an accepted request where there is none.
 const DECISIONS=["allow","deny","varies"];
-function compact(t) {
+export function compact(t) {
     const tables={operations:[],actions:[],states:[],denials:[],files:[],fields:[]},index=new Map();
     const at=(name,value)=>{const k=name+JSON.stringify(value);if(!index.has(k)){index.set(k,tables[name].length);tables[name].push(value);}return index.get(k);};
     const rows=[];
@@ -375,8 +417,9 @@ function compact(t) {
         if(!r.answers||!DECISIONS.includes(r.decision))continue;
         const op=at("operations",r.operation);
         if(tables.actions.length<=op)tables.actions[op]=r.action;
-        const denied=r.answers.find(a=>a.gate==="denied"),passed=r.answers.find(a=>a.gate==="passed");
-        const cite=(r.decision==="deny"?denied:passed??denied).source.split("#/rows/");
+        // The refusal of a lock comes first: the SDK's write guard looks for it.
+        const denied=r.answers.find(a=>a.refused==="locked")??r.answers.find(a=>a.gate==="denied"),passed=r.answers.find(a=>a.gate==="passed");
+        const cite=(denied??passed).source.split("#/rows/");
         const fields=r.answers.find(a=>a.fields)?.fields;
         rows.push([op,ROLES.indexOf(r.role),at("states",r.when),DECISIONS.indexOf(r.decision),
             denied?at("denials",[denied.status,denied.code??null,denied.message??null]):-1,at("files",cite[0]),Number(cite[1]),fields?at("fields",fields):-1]);

@@ -17,7 +17,7 @@ import { hydratedEntry } from "./emulator-entry-list.mjs";
 import { sharedReport } from "./emulator-shared-reports.mjs";
 import { entriesInListWindow } from "./report-rows.mjs";
 import { projectControl, projectReply } from "./emulator-project-controls.mjs";
-import { copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, projectEstimate, projectNameTaken, projectRows, taskNameTaken, taskPlan, taskReply, taskRows, visibleProjects } from "./emulator-projects.mjs";
+import { copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, keepsAssignees, projectEstimate, projectNameTaken, projectRows, taskNameTaken, taskPlan, taskReply, taskRows, visibleProjects } from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
 import { datedTaskRate, entryRates, workspaceMembers } from "./emulator-people-rules.mjs";
 import { alphabetical, assignment } from "./emulator-assignments.mjs";
@@ -36,10 +36,10 @@ import { automatic, costRatesOff, outside, refused, unaccepted } from "./emulato
 const maxPageSize = 200;
 const defaultPageSize = 50;
 const timerSchemaDefault = 10;
-// The numbers that ask for the first page of a list, beside 1 (live-project-details.json rows 80 to 86 for the entries, live-approval-requests.json
-// row 25 and live-approval-details.json row 32 for the approval requests). The page -1 of a list of policies does not come this far.
-const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "timeOffPolicies.list": ["0"], "timeEntries.listForUser": ["0", "-1"],
-    "approvals.list": ["0", "-1"] };
+// Page 0 is the first page of each list: 35 lists are recorded, and only the running timers refuse it (live-timers.json row 100). In these
+// lists page -1 is the first page too (rows 5, 34, 63, 86, 32, 25, 24 and 41 of admin-domain-reads.json, probe-project-lists.json (two),
+// live-project-details.json, live-approval-details.json, directory-clients.json, directory-tags.json and directory-user-groups.json).
+const minusOneAlso = new Set(["users.list", "projects.list", "tasks.list", "timeEntries.listForUser", "approvals.list", "clients.list", "tags.list", "userGroups.list"]);
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
 const find = (rows, id) => rows.find((row) => row.id === id);
@@ -142,8 +142,7 @@ function joinedMemberships(user, kinds, workspace, { projects, groups }) {
  */
 function listedUsers(query, at, paged, ctx, modeled, headers) {
     const { state, workspaceId } = ctx, accounts = query["account-statuses"] ? [query["account-statuses"]].flat() : defaultAccounts;
-    // Page 0 and a page below it answer the first page, as recorded.
-    const page = rows => paged(rows, false, { ...query, page: Math.max(1, Number(query.page ?? 1)) });
+    const page = rows => paged(rows, false, query);
     const kinds = query.memberships === "ALL" ? ["WORKSPACE", "PROJECT", "USERGROUP"] : [query.memberships || "NONE"];
     let rows = state.users;
     if (rows.some(row => !accountStates.includes(row.status))) return unfiltered("status", "users", "one of " + accountStates.join(", "));
@@ -276,6 +275,7 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     }
     const current = !tasks || params.taskId ? find(state[table], id) : undefined;
     if (current && !present(current)) return;
+    if (tasks && verb === "update" && keepsAssignees(params, body, { role, userId, settings: ctx.workspace.workspaceSettings, seed: state }) !== false) return;
     if (verb === "delete" && current) {
         // Recorded deletes of an archived project succeed and take its tasks and assignments with it.
         const cascade = projects && current.archived === true;
@@ -785,7 +785,8 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     // A measured list keeps its own default and largest page size.
     const measured = PAGING.operations[action];
     function page(rows, zeroBased = false, at = query, limit = measured?.maxPageSize ?? maxPageSize) {
-        const offset = !zeroBased && firstPageAlso[action]?.includes(at.page) ? 0 : Number(at.page ?? (zeroBased ? 0 : 1)) - (zeroBased ? 0 : 1);
+        const lowest = String(at.page) === "0" || (String(at.page) === "-1" && minusOneAlso.has(action));
+        const offset = lowest ? 0 : Number(at.page ?? (zeroBased ? 0 : 1)) - (zeroBased ? 0 : 1);
         const size = Math.min(limit, Number(at["page-size"] ?? at.pageSize ?? at.size ?? measured?.defaultSize ?? defaultPageSize));
         // Without a row, every page is empty, whatever its number and its size mean (admin-domain-reads.json row 79 has size 0).
         if (Number.isSafeInteger(offset) && Number.isSafeInteger(size) && !rows.length) {
@@ -821,13 +822,13 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         return modeled && administers(ctx.role) ? rateWrite(action, params, body, ctx) : projectControl(action, params, request, ctx);
     }
     if (action === "timeOff.list") {
-        // Page 0 is the first page, and the count is the count of all pages.
-        const rows = timeOffRequests(request, ctx), shown = rows && page(rows, false, { ...body, page: Math.max(1, body.page ?? 1) });
+        // The count is the count of all pages.
+        const rows = timeOffRequests(request, ctx), shown = rows && page(rows, false, body);
         return shown && { count: rows.length, requests: shown };
     }
     if (action === "balances.listForPolicy" || action === "balances.getForUser") {
         // The same, but a page after the last one has the count 0 (live-balances.json rows 57 to 60).
-        const rows = balanceRows(action, { params, query }, ctx), shown = rows && page(rows, false, { ...query, page: Math.max(1, Number(query.page ?? 1)) });
+        const rows = balanceRows(action, { params, query }, ctx), shown = rows && page(rows);
         return shown && { count: shown.length && rows.length, balances: shown };
     }
     if (action === "approvals.list") return approvalList(request, page, ctx);

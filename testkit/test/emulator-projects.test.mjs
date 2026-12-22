@@ -557,7 +557,7 @@ test("template requests are refused as recorded, for every role", async () => {
             ["POST", "/templates", [], [400, "Request body is incorrect"]],
             ["POST", "/templates", [{ projectsAndTasks: links }], [400, "Name is required"]],
             ["POST", "/templates", [{ name: "other" }], [400, "Project and task tuples are required"]],
-            ["POST", "/templates", [{ name: "other", projectsAndTasks: [] }], [400, "Project and task tuples are required"]],
+            ["POST", "/templates", [{ name: "other", projectsAndTasks: [] }], [400, "You dont have any project in template"]], // live-templates.json row 23
             ["POST", "/templates", [{}], [400, "Name is required,Project and task tuples are required"]],
             ["POST", "/templates", [{ name: "other", projectsAndTasks: links, weekStart: "MONDAY" }], [400, "Date must be in following format: yyyy-MM-dd."]],
             ["POST", "/templates", [{ name: "week", projectsAndTasks: links }], taken],
@@ -572,8 +572,13 @@ test("template requests are refused as recorded, for every role", async () => {
             assert.deepEqual([status, data.message], expected, method + " " + path + " " + JSON.stringify(body));
         }
     }
-    const [row] = local.state.templates;
-    assert.deepEqual(await send(local, "DELETE", "/templates/" + row.id, undefined, member), { status: 400, data: { code: 501, message: "Template doesn't belong to User" } });
+    const [row] = local.state.templates, stranger = { status: 400, data: { code: 501, message: "Template doesn't belong to User" } };
+    for (const [method, body] of [["DELETE"], ["GET"], ["PATCH", { name: "other" }]]) assert.deepEqual(await send(local, method, "/templates/" + row.id, body, member), stranger, method);
+    // No recording has a template of another person without a name, or two faults of one new template.
+    assert.equal((await send(local, "PATCH", "/templates/" + row.id, {}, member)).data.parameter, "body.name");
+    for (const faults of [{ name: "week", projectsAndTasks: [] }, { name: "week", projectsAndTasks: [{ projectId: id(999) }] }]) {
+        assert.equal((await send(local, "POST", "/templates", [faults])).data.parameter, "body");
+    }
     assert.equal((await send(local, "DELETE", "/templates/" + row.id)).status, 200);
     assert.equal(local.state.templates.length, 1);
 });
@@ -674,12 +679,13 @@ test("a hydrated project shows no expense or total that the caller may not see, 
     assert.deepEqual(await statuses(true), [200, 200, 501, 501, 200, 200]);
 });
 
-test("the project list sorts by progress and filters by user status and empty group as recorded", async () => {
-    // probe-project-lists.json rows 22, 23, 41, 42, 45 and 46, probe-project-records.json rows 16 and 17.
+test("the project list sorts by progress and filters by user status and group as recorded", async () => {
+    // probe-project-lists.json rows 22, 23, 41, 42, 45 and 46, probe-project-records.json rows 16 and 17, live-project-writes.json rows 189 to 200.
     const other = MOCK_ROLE_FIXTURES.otherUserId, member = { userId: other, membershipStatus: "ACTIVE" };
     const time = estimate => ({ timeEstimate: { estimate, type: "MANUAL", resetOption: null, active: true, includeNonBillable: true } });
     const budget = estimate => ({ budgetEstimate: { estimate, type: "MANUAL", resetOption: null, active: true, includeExpenses: false } });
-    const seed = { projects: [project(4, "walk-b", time("PT10H")), project(6, "walk-A", { ...time("PT2H"), memberships: [member] }), project(7, "walk-c"),
+    const seed = { projects: [project(4, "walk-b", time("PT10H")), project(6, "walk-A", { ...time("PT2H"), memberships: [member] }),
+        project(7, "walk-c", { memberships: [{ userId: id(9), membershipStatus: "ACTIVE" }] }), project(20, "same-b"), project(21, "same-a", budget(100)), project(22, "same-c"),
         project(14, "deep-p", budget(20000)), project(16, "deep-q", budget(10000)), project(18, "deep-r")],
     entries: [entry(1, 4, null, 60), entry(2, 7, null, 30)], groups: [{ id: id(8), name: "empty", userIds: [] }, { id: id(9), name: "full", userIds: [other] }] };
     const local = twin({ seed }), list = async (name, query) => order(await send(local, "GET", "/projects?name=" + name + "&" + query));
@@ -687,12 +693,16 @@ test("the project list sorts by progress and filters by user status and empty gr
     const cases = [["walk", "sort-column=PROGRESS", [7, 6, 4]], ["walk", "sort-column=PROGRESS&sort-order=DESCENDING", [4, 6, 7]],
         ["deep", "sort-column=PROGRESS&sort-order=ASCENDING", [18, 14, 16]], ["deep", "sort-column=PROGRESS&sort-order=DESCENDING", [14, 16, 18]],
         ["walk", users + "&user-status=ACTIVE", [6]], ["walk", users + "&user-status=INACTIVE", []],
-        ["walk", "user-groups=" + id(8), [6, 4, 7]], ["walk", "user-groups=" + id(8) + "&contains-group=false", [6, 4, 7]]];
+        ["walk", "user-groups=" + id(8), [6, 4, 7]], ["walk", "user-groups=" + id(8) + "&contains-group=false", [6, 4, 7]],
+        ["walk", "user-groups=" + id(9) + "&contains-group=true", [6, 4, 7]], ["walk", "userGroups=" + id(9) + "&contains-group=true", [7]],
+        ["walk", "userGroups=" + id(9) + "&contains-group=false", [6, 4]], ["same", "sort-column=DURATION", [21, 20, 22]],
+        ["same", "sort-column=PROGRESS", [20, 22, 21]], ["same", "sort-column=DURATION&sort-order=DESCENDING", [21, 20, 22]]];
     for (const [name, query, expected] of cases) assert.deepEqual(await list(name, query), expected, query);
-    // What no row decides answers 501: a budget with entries, a status without its user, a group with members.
+    // What no row decides answers 501: a budget with entries, a status without its user, an unknown group, one of the two group parameters alone.
     local.state.entries.push({ ...entry(3, 14, null, 5), userId: local.userId });
     for (const [name, query] of [["deep", "sort-column=PROGRESS"], ["walk", "user-status=ACTIVE"], ["walk", users + "&user-status=ACTIVE&contains-user=false"],
-        ["walk", "users=" + id(999) + "&user-status=ACTIVE"], ["walk", "user-groups=" + id(9)], ["walk", "contains-group=false"]]) {
+        ["walk", "users=" + id(999) + "&user-status=ACTIVE"], ["walk", "user-groups=" + id(999)], ["walk", "contains-group=false"],
+        ["walk", "userGroups=" + id(9)], ["walk", "userGroups=" + id(999) + "&contains-group=true"]]) {
         assert.equal((await list(name, query))[0], 501, query);
     }
 });

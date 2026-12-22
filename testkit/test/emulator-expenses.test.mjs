@@ -227,9 +227,9 @@ test("a receipt denial binds the file to the expense without simulating a succes
 });
 
 test("a receipt uploaded with an expense gets its own file ID and downloads as the uploaded bytes", async () => {
-    const local = createClockifyEmulator({ rateLimit: false });
+    const local = createClockifyEmulator({ rateLimit: false }), content = "%PDF-1.4\n1 0 obj\n<< >>\nendobj\n";
     const body = form(input(local));
-    body.append("file", new globalThis.Blob(["%PDF-1.4 receipt"], { type: "application/pdf" }), "receipt.pdf");
+    body.append("file", new globalThis.Blob([content], { type: "application/pdf" }), "receipt.pdf");
     const response = await local.fetch(route(local), { method: "POST", body });
     assert.equal(response.status, 201);
     const item = await response.json();
@@ -240,12 +240,30 @@ test("a receipt uploaded with an expense gets its own file ID and downloads as t
     const download = await local.fetch(path + "/files/" + item.fileId);
     assert.equal(download.status, 200);
     assert.equal(download.headers.get("Content-Type"), "application/octet-stream");
-    assert.equal(await download.text(), "%PDF-1.4 receipt");
+    assert.equal(await download.text(), content);
     assert.equal((await local.fetch(path + "/files/" + "b".repeat(24))).status, 403);
 });
 
 test("a receipt is replaced, added and removed by a change of FILE, and only its person and the administrators download it", () =>
     sameAnswers("live-expense-receipts", (body, { request }) => /\/expenses(\/[0-9a-f]{24})?$/.test(request.path) ? body : undefined));
+
+test("a downloaded receipt has the recorded type, first bytes and size, except for the PDF that Clockify makes longer", async () => {
+    const { rows, send, twin } = recordedSession("live-expense-receipts"), longer = [];
+    try {
+        for (const [index, row] of rows.entries()) {
+            const { file } = await send(row);
+            if (!row.download) continue;
+            // Clockify writes each file again, so none is the one that was sent.
+            const { sent, sameAsSent, ...recorded } = row.download;
+            assert.equal(sameAsSent, false);
+            if (recorded.bytes > sent) longer.push([index, file.bytes, recorded.bytes]);
+            assert.deepEqual(recorded.bytes > sent ? { ...file, bytes: recorded.bytes } : file, recorded, index + " " + row.case);
+        }
+        assert.deepEqual(longer, [20, 27, 41, 57].map((index) => [index, 327, 473]));
+    } finally {
+        await twin.close();
+    }
+});
 
 test("an empty receipt is known only as a PNG", async () => {
     const local = createClockifyEmulator({ role: "owner", decisions: "model" }), before = local.state.expenses.length;

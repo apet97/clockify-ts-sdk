@@ -79,15 +79,19 @@ function readsStoredStart(action: string, settings: Settings): boolean {
     return EXISTING_ENTRY.has(action) && typeof settings.lockTimeEntries === "string" && settings.lockTimeEntries !== "";
 }
 
+/** The code of Clockify's refusal of a time entry before the lock date. */
+const LOCKED_ENTRY = 1003;
+
 /**
  * The settings that decide this call's role answer. The measured lock-date and force-timer refusals hold only for
  * some inputs: a lock date refuses only entries that start (or, for an update or delete, started) before it, and
  * Force timer only an end time. When the input is outside them, the call is judged as in an unlocked workspace or
- * one without Force timer. `undetermined` is set when a lock date applies but a start or the date cannot be read.
+ * one without Force timer. `lock` says whether the lock date covers the entry: "undetermined" when a start or the
+ * date cannot be read. It is absent for the writes whose entries this cannot tell, such as a bulk update.
  */
 function effectiveSettings(
     action: string, input: OperationInput, settings: Settings, { storedStart, now }: Pick<WriteFacts, "storedStart" | "now">,
-): { settings: Settings; undetermined?: Settings } {
+): { settings: Settings; lock?: "covers" | "undetermined" } {
     if (!ENTRY_WRITES.has(action)) return { settings };
     let effective: Settings = settings;
     const body = record(input.body);
@@ -104,8 +108,8 @@ function effectiveSettings(
         starts.push(body.start === undefined || body.start === null ? (action === "timeEntries.update" ? undefined : now) : instant(body.start));
     }
     if (EXISTING_ENTRY.has(action)) starts.push(instant(storedStart));
-    if (lockMs === undefined || starts.some((start) => start === undefined)) return { settings: effective, undetermined: unlocked };
-    return { settings: starts.every((start) => start! >= lockMs) ? unlocked : effective };
+    if (lockMs === undefined || starts.some((start) => start === undefined)) return { settings: effective, lock: "undetermined" };
+    return starts.every((start) => start! >= lockMs) ? { settings: unlocked } : { settings: effective, lock: "covers" };
 }
 
 const ALLOWED: WriteVerdict = { kind: "allow", warnings: [] };
@@ -129,13 +133,16 @@ export function decideWrite(operation: string, input: OperationInput, facts: Wri
     }
     if (!facts.caller) return ALLOWED;
     const { role } = facts.caller;
-    const { settings, undetermined } = effectiveSettings(found.name, input, facts.caller.settings, facts);
+    const { settings, lock } = effectiveSettings(found.name, input, facts.caller.settings, facts);
     const answer = checkRole(found.name, role, settings);
-    if (answer.ok) return answer.warning ? { kind: "allow", warnings: [answer.warning] } : ALLOWED;
-    if (undetermined && checkRole(found.name, role, undetermined).ok) {
+    // Under a lock date the role table says "varies", with the refusal of a locked entry for the roles that get one.
+    const locked = lock !== undefined && answer.denial?.code === LOCKED_ENTRY;
+    const ok = locked ? lock === "undetermined" && checkRole(found.name, role, { ...settings, lockTimeEntries: null }).ok : answer.ok;
+    if (!ok) return { kind: "refuse", error: new RoleDeniedError(answer.operationId, role, answer.denial, answer.denial?.source ?? answer.source) };
+    if (locked) {
         return { kind: "allow", warnings: [`The lock date refuses ${role} entries that start before it, and this entry's start or the lock date could not be read; the request is sent unchecked for the lock.`] };
     }
-    return { kind: "refuse", error: new RoleDeniedError(answer.operationId, role, answer.denial, answer.source) };
+    return answer.warning ? { kind: "allow", warnings: [answer.warning] } : ALLOWED;
 }
 
 interface IdentifiedWrite {

@@ -2180,6 +2180,12 @@ test("item writes, time-off requests and receipts are known to the rows after th
     }
 });
 
+test("a recording that decides a time-off request without its days replays to the end", async () => {
+    // The replay knows no timeOffPeriod for the request of row 38. An exception in the twin stops the whole gate.
+    const rows = await recordingReplay(await import("../testkit/emulator.mjs"))(folder + "capabilities-sweep-time-off-20261215205531714.json");
+    assert.deepEqual(rows.filter(({ action }) => action === "timeOff.changeTimeOffRequestStatus").map(({ http, transport }) => [http, transport]), [[200, 200]]);
+});
+
 test("the replay gives the twin a number for each invoice and a file for each receipt, unless a number is recorded", async () => {
     const [first, second, expense, receipt, category] = [3, 5, 9, 4, 8].map(digit => String(digit).padStart(24, "0"));
     const made = (id, number) => call("invoices.create", { status: 201, response: { id, ...(number && { number }) } });

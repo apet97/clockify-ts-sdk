@@ -2,7 +2,7 @@ import { inApprovedWeek, recordedChange } from "./emulator-approval-records.mjs"
 import { administers, holdsRole, rosterAssignment } from "./emulator-controls.mjs";
 import { categoryView } from "./emulator-categories.mjs";
 import { seesProject } from "./emulator-entities.mjs";
-import { absent, cents, dated, decimal, denied, first, firstPage, heldByInvoice, invalidChoice, moment, pageRefusal, refusal, required, stamp } from "./emulator-money.mjs";
+import { absent, cents, dated, decimal, denied, first, heldByInvoice, invalidChoice, moment, pageRefusal, refusal, required, stamp } from "./emulator-money.mjs";
 import { find, outside, weekStartOf } from "./emulator-values.mjs";
 
 const nonempty = value => typeof value === "string" && value.trim() !== "";
@@ -145,6 +145,13 @@ function contentType(bytes) {
     if (head.startsWith("%PDF-")) return "application/pdf";
     return bytes.length && bytes.every(byte => byte === 9 || byte === 10 || byte === 13 || (byte >= 32 && byte < 127)) ? "text/plain" : undefined;
 }
+
+/**
+ * What a download gives. Clockify writes each receipt again: a PNG came back with its length and other bytes, a PDF with more bytes, and a PDF without
+ * an object with none (live-expense-receipts.json rows 17, 20 and 47). The twin does not know the new bytes and gives the uploaded ones, but for that
+ * last case.
+ */
+const written = ({ bytes }) => contentType(bytes) === "application/pdf" && !Buffer.from(bytes).includes(" obj") ? [] : [bytes];
 
 // Both the declared type and the content must be a type that Clockify takes; the refusal names the content.
 function receiptRefusal(file) {
@@ -329,7 +336,7 @@ function listed({ query, page, headers }, ctx) {
         .filter(({ row }) => wanted === undefined || row.userId === wanted).sort((a, b) => b.time - a.time || b.order - a.order);
     const unknown = rows.find(({ row, time }) => !Number.isFinite(row.total) || !Number.isFinite(time));
     if (unknown) return outside("The list needs a date and a total in cents for each seed expense. Expense " + unknown.row.id + " has none.", table);
-    const shown = page(rows, false, firstPage(query));
+    const shown = page(rows);
     if (!shown) return;
     const start = Math.max(0, weekdays.indexOf(weekStartOf(userId, state)));
     const weekOf = time => dayOf(time) - (new Date(time).getUTCDay() - start + 7) % 7 * dayMs;
@@ -388,7 +395,7 @@ export function expense({ verb, params, query, body, page, headers }, ctx) {
         case "get": return shown(current);
         case "downloadReceipt": {
             const receipt = state.receipts?.get(params.fileId);
-            return receipt ? new Blob([receipt.bytes], { type: "application/octet-stream" }) :
+            return receipt ? new Blob(written(receipt), { type: "application/octet-stream" }) :
                 outside("The twin holds only the receipts that were uploaded to it, not the file of a seed expense.", "path.fileId");
         }
         case "update": return () => {

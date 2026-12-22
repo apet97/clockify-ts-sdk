@@ -105,11 +105,14 @@ describe("report queries against the multi-currency trial capture", () => {
         first.response = {};
         for (const row of stream) {
             (row.request.body as { amountShown: string }).amountShown = "HIDE_AMOUNT";
-            (row.response as { totals: unknown[] }).totals = [{ entriesCount: 5 }];
+            (row.response as { totals: unknown[] }).totals = [{ entriesCount: 5, totalTime: 14700, totalBillableTime: 0 }];
         }
         const { base } = setup([first, ...stream]);
         const hidden = [];
-        for await (const page of base.where(filters).pages({ pageSize: 2 })) hidden.push(page.amountsHidden);
+        for await (const page of base.where(filters).pages({ pageSize: 2 })) {
+            hidden.push(page.amountsHidden);
+            expect(page.totals).toEqual({ entriesCount: 5, seconds: 14700 });
+        }
         expect(hidden).toEqual([true, true, true]);
     });
 

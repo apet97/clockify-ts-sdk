@@ -84,7 +84,7 @@ export function normalizeWeeklyReport(
         sourceTool: "clockify_reports_weekly",
         kind: "weekly",
         query: reportQuery(input, budget),
-        ...appMoney(data.totals, sourceRows.slice(0, REPORT_ROW_LIMIT), reportTotals(data.totals, budget), budget),
+        ...appMoney(data.totals, sourceRows.slice(0, REPORT_ROW_LIMIT), reportTotals(data.totals, budget, input.amountShown), budget),
         limits: reportLimits(rows.length, sourceRows.length),
         view: {
             kind: "weekly",

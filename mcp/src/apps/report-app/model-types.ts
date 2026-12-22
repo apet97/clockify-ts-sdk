@@ -237,6 +237,8 @@ export interface ReportsAppBaseInput {
     dateRangeEnd: string;
     dateRangeType?: string;
     timeZone?: string;
+    /** The measure of the request that Clockify answered. */
+    amountShown?: string | undefined;
 }
 
 export interface ReportsAppPagedInput extends ReportsAppBaseInput {

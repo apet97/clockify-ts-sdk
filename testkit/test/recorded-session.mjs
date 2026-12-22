@@ -79,13 +79,16 @@ export function recordedSession(name, { scopes } = {}) {
         } else if (body) Object.assign(init, { body: swap(JSON.stringify(body), local), headers: { ...init.headers, "Content-Type": "application/json" } });
         // The recording holds the values of a repeated key as a list.
         const search = new URLSearchParams(Object.entries(query ?? {}).flatMap(([key, value]) => [value].flat().map((item) => [key, item])));
-        const reply = await caller.fetch(swap(path + (search.size ? "?" + search : ""), local), init), text = await reply.text();
+        const reply = await caller.fetch(swap(path + (search.size ? "?" + search : ""), local), init);
+        const bytes = Buffer.from(await reply.arrayBuffer()), text = bytes.toString();
         const table = method === "POST" && reply.status === 501 && status < 300 && tables.find(([route]) => route.test(path))?.[1];
         if (table) {
             twin.state[table].push(ownIds(response));
             return { status, body: response };
         }
         if (method === "GET" && /\/time-entries$/.test(path) && Array.isArray(response)) response.forEach(learn);
+        // The new templates of one request come back as a list, in the order of the request.
+        if (method === "POST" && /\/templates$/.test(path) && reply.status < 300 && status < 300) JSON.parse(text).forEach((template, index) => pair(response[index].id, template.id));
         const made = ["POST", "PUT"].includes(method) && reply.status < 300 && response?.id ? JSON.parse(text) : {};
         // An expense also makes the ID of its receipt.
         for (const key of ["id", "fileId"]) if (response?.[key] && made[key]) pair(response[key], made[key]);
@@ -93,8 +96,10 @@ export function recordedSession(name, { scopes } = {}) {
         if (method === "GET" && /\/payments$/.test(path) && reply.status < 300) JSON.parse(text).forEach((payment, index) => response[index] && pair(response[index].id, payment.id));
         // The company and the item types of the invoice settings are the workspace's own.
         if (method === "GET" && /\/invoices\/settings$/.test(path) && reply.status < 300) for (const [key, ours] of Object.entries(JSON.parse(text).defaults)) if (/Id$/.test(key)) pair(response.defaults[key], ours);
-        // The recorder keeps no file, so the content of a download is null as in the recording.
-        return { status: reply.status, body: text && /json/.test(reply.headers.get("Content-Type")) ? JSON.parse(swap(text, recorded)) : null };
+        // The recorder keeps no file, so the content of a download is null as in the recording. `file` is what it does keep.
+        const file = { contentType: reply.headers.get("Content-Type"), contentDisposition: reply.headers.get("Content-Disposition"),
+            bytes: bytes.length, startsWith: bytes.toString("hex", 0, 8) };
+        return { status: reply.status, file, body: text && /json/.test(file.contentType) ? JSON.parse(swap(text, recorded)) : null };
     } };
 }
 
@@ -130,7 +135,8 @@ export function comparable(value, recorded, key = "") {
     if (recorded === "redacted" && typeof value === "string" && value) return recorded;
     if (/color$/i.test(key) && value) return "(a colour)";
     if (key === "workspaceCurrencies") return currencyForms(value);
-    if (key === "exportFields") return value.toSorted();
+    // A shared report has a list here, and the settings of the invoices an object.
+    if (key === "exportFields" && Array.isArray(value)) return value.toSorted();
     if (Array.isArray(value)) return value.map((item, index) => comparable(item, recorded?.[index]));
     if (value === null || typeof value !== "object") return value;
     return Object.fromEntries(Object.entries(value).filter(([name]) => name !== "customFields" && (key !== "filters" || savedFilters.includes(name))).map(([name, item]) => [name, comparable(item, recorded?.[name], name)]));

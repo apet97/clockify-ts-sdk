@@ -536,6 +536,7 @@ describe("receipts carry only what happened", () => {
             error: {
                 code: "error",
                 message: "project p-1 was marked archived. Delete was not confirmed: boom",
+                stage: "partially_applied",
             },
             recovery: {
                 retryable: false,

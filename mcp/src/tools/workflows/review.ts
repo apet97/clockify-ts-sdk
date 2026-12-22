@@ -65,14 +65,18 @@ export async function reviewPeriod(ctx: Context, action: string, given: AnyRecor
         ...entryListBounds(window),
     };
     const entries: ClockifyApi.TimeEntry[] = [];
-    const coverage: { scan: "complete" | "page_limit" } = { scan: "complete" };
+    const coverage: { scan: "complete" | "page_limit" | "partial_page" } = { scan: "complete" };
     for await (const entry of iterAll<
         ClockifyApi.ListForUserTimeEntriesRequest,
         ClockifyApi.TimeEntry
     >(
         (pageRequest) => ctx.client.timeEntries.listForUser(pageRequest),
         request,
-        { pageSize: MAX_PAGE_SIZE, maxPages: REVIEW_MAX_PAGES, onTruncated: () => { coverage.scan = "page_limit"; } },
+        {
+            pageSize: MAX_PAGE_SIZE, maxPages: REVIEW_MAX_PAGES,
+            onPartialPage: () => { coverage.scan = "partial_page"; },
+            onTruncated: () => { coverage.scan = "page_limit"; },
+        },
     )) {
         if (entryStartsIn(entry, window) && !cursor.skips(entry)) entries.push(entry);
     }
@@ -100,8 +104,10 @@ export async function reviewPeriod(ctx: Context, action: string, given: AnyRecor
         },
     }, {
         entity: "entry_review", ids: { workspaceId: ctx.workspaceId, userId }, next,
-        ...(coverage.scan === "page_limit" && { warnings: [{
-            code: "partial_scan", message: "Totals and issues cover only the scanned pages. Review narrower windows.",
+        ...(coverage.scan !== "complete" && { warnings: [{
+            code: "partial_scan", message: coverage.scan === "page_limit"
+                ? "Totals and issues cover only the scanned pages. Review narrower windows."
+                : "Clockify answered an incomplete page. Totals and issues can miss entries. Run the review again.",
         }] }),
     });
 }
