@@ -12,8 +12,8 @@ const flag = "java.lang.Boolean";
 // list parameters that a recording shows at work, and `types` the JSON types that a recorded write has for each key of its body.
 const kinds = {
     clients: { table: "clients", id: "clientId", label: "Client", flags: { archived: flag }, filters: ["archived"],
-        types: { name: ["string"], email: ["string"], address: ["string", "null"], note: ["string"], ccEmails: ["strings"],
-            currencyId: ["string", "null"], archived: ["boolean"] },
+        types: { name: ["string", "null"], email: ["string", "null"], address: ["string", "null"], note: ["string", "null"], ccEmails: ["strings", "null"],
+            currencyId: ["string", "null"], archived: ["boolean", "null"] },
         creation: ["onlyAdminsCreateProject", "whoCanCreateProjectsAndClients"],
         recording: "directory-clients.json", successes: { create: 0, update: 6, list: 7, get: 53, delete: 80 } },
     tags: { table: "tags", id: "tagId", label: "Tag", flags: { archived: flag, "strict-name-search": "boolean" },
@@ -21,7 +21,7 @@ const kinds = {
         creation: ["onlyAdminsCreateTag", "whoCanCreateTags"],
         recording: "directory-tags.json", successes: { create: 0, update: 7, list: 9, get: 46, delete: 72 } },
     userGroups: { table: "groups", id: "groupId", label: "User group", flags: { includeTeamManagers: "boolean" }, filters: [],
-        types: { name: ["string"], userId: ["string"] },
+        types: { name: ["string", "null"], userId: ["string", "null"] },
         recording: "directory-user-groups.json", successes: { create: 0, addMembers: 13, list: 26, update: 65, removeMember: 79, delete: 85 } },
 };
 
@@ -158,7 +158,7 @@ function memberRefusal(verb, { userId }, body, { seed, role, workspaceId }, grou
     if (!administers(role)) return denied;
     if (!group) return refused("User group doesn't belong to Workspace");
     if (verb === "removeMember") return find(seed.users, userId) ? undefined : refused(`USER with ID '${userId}' not found`, 501, 404);
-    if (body.userId === undefined) return refused("Some users do not belong to workspace with id " + workspaceId);
+    if (body.userId == null) return refused("Some users do not belong to workspace with id " + workspaceId);
     const malformed = malformedId(body.userId, "body.userId");
     if (malformed) return malformed.message ? refused(malformed.message) : malformed;
     return find(seed.users, body.userId) ? undefined : refused("User doesn't belong to Workspace");
@@ -211,6 +211,11 @@ export function entityAnswer({ action, params }, { query, body }, ctx, recorded)
     if (!allowed) return denied;
     if (verb !== "create" && !record) return absent;
     if (verb === "delete") return table === "clients" && record.archived !== true ? refused("Cannot delete an active client") : success;
+    // An empty text is no address, and null is none given (live-empty-texts.json rows 74 to 79).
+    if (table === "clients" && body.email === "") return refused("Provided email address is not valid", 1045);
+    if (table === "clients" && verb === "update" && body.archived === null && record.archived) {
+        return unseen("An update with archived null is recorded only for an active client.", "body.archived");
+    }
     if (table === "clients" && body.currencyId != null) {
         // An update must name a currency of the workspace. A create ignores an unknown one (directory-client-links.json row 6).
         const currency = find(workspace.currencies, body.currencyId);

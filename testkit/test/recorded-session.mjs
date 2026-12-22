@@ -1,6 +1,7 @@
 // Sends the requests of a session that scripts/live/whole-reply-probe.mjs recorded to a twin again.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 
 import { colleagues } from "../../scripts/twin/callers.mjs";
 import { grants } from "../../scripts/twin/replay.mjs";
@@ -185,6 +186,9 @@ const either = (message) => message?.replace(/^(Time entry (?:with ID \S+ )?does
     .replace(/^User doesn't belong to (Project|Workspace)$/, "User doesn't belong to either");
 export const same = (row, { status, body }) => status === row.status &&
     (status < 400 || (body?.code === row.response?.code && either(body?.message) === either(row.response?.message)));
+
+/** Whether the twin's answer is the recorded one, with every field of a reply that `comparable` keeps. */
+export const sameReply = (row, reply) => same(row, reply) && (row.status >= 400 || isDeepStrictEqual(comparable(reply.body, row.response), comparable(row.response)));
 
 /** Sends a session again and lists the judged rows that `right` does not accept, by default those with another status or refusal. */
 export async function differences(name, judged = () => true, right = same) {
