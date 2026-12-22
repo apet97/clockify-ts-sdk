@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {compact,table,citationFindings,checkRoleMatrix,normalPath,recordingState,renderTwin,stateApplies,stateOf,decide,gateOf,PLANNING,ROLES,renderDocs} from "./role-matrix.mjs";
-import {measuredRoleAnswer,roleOperationId} from "../../testkit/emulator-roles.generated.mjs";
+import {measuredRoleAnswer,presumesRefusal,roleOperationId} from "../../testkit/emulator-roles.generated.mjs";
 
 const official=JSON.parse(readFileSync(new URL("../../spec/official/clockify.official.2026-12-18.openapi.json",import.meta.url),"utf8"));
 const officialIds=Object.values(official.paths).flatMap(item=>Object.values(item).map(op=>op?.operationId).filter(Boolean));
@@ -136,6 +136,19 @@ test("the twin's table names an accepted request for what a role may do and the 
         else assert.equal(source!==undefined,decision==="allow",name);
     }
     assert.ok(both>200&&open>0,both+" "+open);
+});
+
+test("the twin knows each refusal that no recording has for the own record", () => {
+    const presumed=action=>staff.filter(role=>presumesRefusal(roleOperationId(action),role));
+    for(const action of ["users.giveRole","users.removeRole","workspaces.updateUserStatus","workspaces.updateUserHourlyRate","workspaces.updateUserCostRate"])assert.deepEqual(presumed(action),staff,action);
+    // A member's own request is recorded.
+    for(const action of ["balanceAssignment.updateBalanceAssignment","balanceAssignment.deleteBalanceAssignment","approvals.submitForUser","approvals.submitForUserWithType"]) {
+        assert.deepEqual(presumed(action),["project_manager","team_manager"],action);
+    }
+    // A team manager who leaves a group is recorded too (recordings/live-own-group.json row 14). For a field the record is a project that the caller manages.
+    for(const action of ["userGroups.removeMember","customFields.updateForProject","customFields.removeFromProject"])assert.deepEqual(presumed(action),["project_manager"],action);
+    // The owner may do it, and two roles at once have the refusal of each.
+    assert.deepEqual(["owner","member+project_manager","member+team_manager"].map(role=>presumesRefusal(roleOperationId("userGroups.removeMember"),role)),[false,true,false]);
 });
 
 test("a lock date refuses the entries before it with 403 code 1003 and settles no role below administrator; admin and owner pass", () => {

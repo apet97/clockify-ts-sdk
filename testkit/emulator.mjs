@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { accountRefusal, matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility, untoldRefusal } from "./emulator-admission.mjs";
+import { accountRefusal, matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility, presumedRefusal, untoldRefusal } from "./emulator-admission.mjs";
 import { administrationDecision } from "./emulator-administration.mjs";
 import { inApprovedWeek, keepSubmissions } from "./emulator-approval-records.mjs";
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
@@ -849,7 +849,15 @@ export function createClockifyEmulator(options = {}, addon) {
         const budget = token === null ? actor.budget : primary.budget;
         const local = token === null ? actor.local : { ...actor.local, addonToken: true };
         const { role, userId, settings } = identity;
-        const finish = (reply, evidence) => logged(reply, { ...request, role, userId, route }, evidence);
+        const finish = (reply, evidence) => {
+            // A plan gate names its evidence itself.
+            if (reply.status === 403 && route && !reply.headers.has("X-Clockify-Emulator-Evidence") &&
+                presumedRefusal(route, bodyCodes.get(reply), { role, userId, seed: state })) {
+                reply.headers.set(marker, "synthetic");
+                reply.headers.set("X-Clockify-Emulator-Evidence", "inferred");
+            }
+            return logged(reply, { ...request, role, userId, route }, evidence);
+        };
         const refuse = (reason, parameter, closest) => unknown(route?.action ?? null, { reason, parameter, closest });
         if (!bytes) return finish(refuse("The request body is larger than " + maxBodyBytes + " bytes, the most that the twin reads.", "body"));
         // A refusal that a measured rule of the twin decides, not a recorded decision: it cites the first recording row

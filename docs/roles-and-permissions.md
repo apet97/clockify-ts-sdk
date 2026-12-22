@@ -413,8 +413,7 @@ and every proof (`rows[].proof`).
 | `userGroups.delete` | start settings (and 2 more) | allow | deny | deny | deny | `recordings/effects-m-gap2#54` |
 | `userGroups.list` | start settings (and 4 more) | allow | allow | allow | allow | `recordings/live-group-members#38` |
 |  | roleProfile=e | = | deny (roleProfile=e) | deny (roleProfile=e) | deny (roleProfile=e) | `role-access-matrix#1080` |
-| `userGroups.removeMember` | start settings | allow | varies: unproven | varies: target, unproven | deny | `recordings/effects-m-gap2#95` |
-|  | start settings; roleProfile=a | = | = | varies: unproven | = | `recordings/directory-user-groups#23` |
+| `userGroups.removeMember` | start settings (and 2 more) | allow | varies: unproven | deny | deny | `recordings/effects-m-gap2#95` |
 | `userGroups.update` | start settings (and 2 more) | allow | deny | deny | deny | `recordings/effects-m-gap2#6` |
 | `users.filterWorkspaceUsers` | start settings (and 3 more) | allow | allow | allow | allow | `recordings/effects-r13-effect#93` |
 | `users.findUserTeamManagers` | start settings (and 12 more) | allow | deny | deny | deny | `recordings/admin-domain-reads#12` |

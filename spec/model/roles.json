@@ -224196,6 +224196,28 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "group.before",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "group.after-leave",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "group.after-remove-another",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "groups.whole",
      "source": "spec/evidence/recordings/live-pages-of-people.json#/rows/90"
     },
@@ -226385,6 +226407,13 @@
      "plan": "ENTERPRISE",
      "case": "group",
      "source": "spec/evidence/recordings/live-manager-attendance.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "group",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/10"
     },
     {
      "status": 201,
@@ -229885,6 +229914,22 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "add.team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/11"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "add.member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "group-one.add",
      "record": "other",
      "source": "spec/evidence/recordings/live-people-filters.json#/rows/7"
@@ -230705,6 +230750,22 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "leave.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "remove-another.as-owner",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "group.remove",
      "record": "other",
      "source": "spec/evidence/recordings/live-project-details.json#/rows/69"
@@ -231113,7 +231174,12 @@
     "timeTrackingMode": "DEFAULT",
     "lockTimeEntries": null
    },
-   "decision": "varies",
+   "decision": "deny",
+   "proof": {
+    "by": "role",
+    "refused": "spec/evidence/recordings/effects-m-gap2.json#/rows/97",
+    "accepted": "spec/evidence/recordings/effects-m-gap2.json#/rows/107"
+   },
    "answers": [
     {
      "status": 403,
@@ -231122,8 +231188,7 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "removeUserFromGroup.97",
-     "source": "spec/evidence/recordings/effects-m-gap2.json#/rows/97",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/effects-m-gap2.json#/rows/97"
     },
     {
      "status": 403,
@@ -231132,8 +231197,7 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "deleteUser.team_manager",
-     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/87",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/effects-r13-effect.json#/rows/87"
     },
     {
      "status": 403,
@@ -231142,8 +231206,7 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "removeUserFromGroup.39",
-     "source": "spec/evidence/recordings/effects-w-e2.json#/rows/39",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/effects-w-e2.json#/rows/39"
     },
     {
      "status": 403,
@@ -231152,8 +231215,7 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "removeUserFromGroup.51",
-     "source": "spec/evidence/recordings/effects-w-e2.json#/rows/51",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/effects-w-e2.json#/rows/51"
     },
     {
      "status": 403,
@@ -231162,8 +231224,7 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "removeUserFromGroup.65",
-     "source": "spec/evidence/recordings/effects-w-e2.json#/rows/65",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/effects-w-e2.json#/rows/65"
     },
     {
      "status": 403,
@@ -231172,8 +231233,7 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "removeUserFromGroup.80",
-     "source": "spec/evidence/recordings/effects-w-e2.json#/rows/80",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/effects-w-e2.json#/rows/80"
     },
     {
      "status": 403,
@@ -231182,8 +231242,7 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "removeUserFromGroup.95",
-     "source": "spec/evidence/recordings/effects-w-e2.json#/rows/95",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/effects-w-e2.json#/rows/95"
     },
     {
      "status": 403,
@@ -231193,8 +231252,7 @@
      "plan": "ENTERPRISE",
      "case": "remove.refused",
      "record": "other",
-     "source": "spec/evidence/recordings/live-group-members.json#/rows/9",
-     "refused": "target"
+     "source": "spec/evidence/recordings/live-group-members.json#/rows/9"
     },
     {
      "status": 403,
@@ -231204,8 +231262,7 @@
      "plan": "ENTERPRISE",
      "case": "remove.never-user",
      "record": "other",
-     "source": "spec/evidence/recordings/live-group-members.json#/rows/22",
-     "refused": "target"
+     "source": "spec/evidence/recordings/live-group-members.json#/rows/22"
     },
     {
      "status": 403,
@@ -231215,8 +231272,27 @@
      "plan": "ENTERPRISE",
      "case": "remove.never-group",
      "record": "other",
-     "source": "spec/evidence/recordings/live-group-members.json#/rows/23",
-     "refused": "target"
+     "source": "spec/evidence/recordings/live-group-members.json#/rows/23"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "leave",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/14"
+    },
+    {
+     "status": 403,
+     "code": 501,
+     "message": "Access Denied",
+     "gate": "denied",
+     "plan": "ENTERPRISE",
+     "case": "remove-another",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/17"
     },
     {
      "status": 403,
@@ -231225,8 +231301,7 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "imported.removeUserFromGroup",
-     "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/17",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/17"
     },
     {
      "status": 403,
@@ -231235,8 +231310,7 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "imported.removeUserFromGroup.refusal repeat 2/5",
-     "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/27",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/27"
     },
     {
      "status": 403,
@@ -231245,8 +231319,7 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "imported.removeUserFromGroup.refusal repeat 3/5",
-     "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/38",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/38"
     },
     {
      "status": 403,
@@ -231255,8 +231328,7 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "imported.removeUserFromGroup.refusal repeat 4/5",
-     "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/50",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/50"
     },
     {
      "status": 403,
@@ -231265,8 +231337,7 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "imported.removeUserFromGroup.refusal repeat 5/5",
-     "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/56",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/reads-effect-e2-team-manager.json#/rows/56"
     },
     {
      "status": 403,
@@ -231275,8 +231346,7 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "missing-id.groupId.team_manager.removeUserFromGroup",
-     "source": "spec/evidence/recordings/write-errors-people.json#/rows/18",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/write-errors-people.json#/rows/18"
     }
    ]
   },
@@ -231289,7 +231359,12 @@
     "onlyAdminsCreateTag": false,
     "onlyAdminsCreateTask": false
    },
-   "decision": "varies",
+   "decision": "deny",
+   "proof": {
+    "by": "role",
+    "refused": "spec/evidence/recordings/directory-user-groups.json#/rows/21",
+    "accepted": "spec/evidence/recordings/directory-client-links.json#/rows/20"
+   },
    "answers": [
     {
      "status": 403,
@@ -231298,8 +231373,7 @@
      "gate": "denied",
      "plan": "ENTERPRISE",
      "case": "remove.role",
-     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/21",
-     "refused": "unproven"
+     "source": "spec/evidence/recordings/directory-user-groups.json#/rows/21"
     }
    ]
   },
@@ -231310,7 +231384,12 @@
    "when": {
     "roleProfile": "a"
    },
-   "decision": "varies",
+   "decision": "deny",
+   "proof": {
+    "by": "role",
+    "refused": "spec/evidence/role-access-matrix.json#/rows/677",
+    "accepted": "spec/evidence/role-access-matrix.json#/rows/145"
+   },
    "answers": [
     {
      "status": 403,
@@ -231318,8 +231397,7 @@
      "gate": "denied",
      "plan": "TRIAL",
      "case": "group.remove_user",
-     "source": "spec/evidence/role-access-matrix.json#/rows/677",
-     "refused": "unproven"
+     "source": "spec/evidence/role-access-matrix.json#/rows/677"
     }
    ]
   },
@@ -259353,6 +259431,86 @@
      "case": "managers.of-person-6",
      "record": "other",
      "source": "spec/evidence/recordings/live-outside-projects.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-own-group.json#/rows/9"
     },
     {
      "status": 200,

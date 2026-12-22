@@ -14,7 +14,7 @@ import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
 import { roleMatrix } from "./fixtures.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
-import { measuredRoleAnswer, roleOperationId } from "./emulator-roles.generated.mjs";
+import { measuredRoleAnswer, presumesRefusal, roleOperationId } from "./emulator-roles.generated.mjs";
 import { assignmentFacts } from "./emulator-assignments.mjs";
 import { categoryFacts } from "./emulator-categories.mjs";
 import { invoiceFacts } from "./emulator-invoices.mjs";
@@ -193,6 +193,13 @@ function measuredForRole(action, role, { settings = {}, entity }) {
     const text = ownText(message);
     return { action, status: "restricted", evidence: "observed", source, http, code, reason: text ?? untoldRefusal, ...(text && { text }) };
 }
+
+/**
+ * Whether the twin concludes a refusal with this code: it refuses the role, the request is about the caller's own record or about a project that the
+ * caller manages, and the recordings have the refusal only for others. A lock has another code than a role (501 or 403).
+ */
+export const presumedRefusal = ({ action, params }, code, { role, userId, seed }) => [501, 403].includes(code) && presumesRefusal(roleOperationId(action), role) &&
+    (params.userId === userId || (params.projectId !== undefined && isManager(role, seed, userId, params.projectId)));
 
 /** Clockify's code for a write to an entry before the lock date. */
 const lockedCode = 1003;
