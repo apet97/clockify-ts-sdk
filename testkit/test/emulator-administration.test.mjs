@@ -465,6 +465,37 @@ test("publish changes the assignments of its period only", async () => {
     assert.deepEqual([inside, outside].map(({ id }) => e.state.assignments.find(row => row.id === id).published), [true, false]);
 });
 
+test("the list of webhooks holds the type that the request names, as recorded", async () => {
+    const rows = recording("live-webhooks"), e = createClockifyEmulator(quiet);
+    const list = (query = "", caller = e) => send(caller, root(e) + "/webhooks" + query);
+    for (const { role, request } of rows.slice(0, 2)) {
+        assert.equal((await send(role === "owner" ? e : e.asRole(role), root(e) + "/webhooks", "POST", request.body)).status, 201);
+    }
+    const names = ({ webhooks }) => webhooks.map(({ name }) => name);
+    const { data: all } = await list();
+    assert.deepEqual(names(all), names(rows[4].response));
+    // Without a type the list holds the webhooks that users created, with the same count (rows 4 and 32).
+    assert.equal(rows[4].response.workspaceWebhookCount, rows[32].response.workspaceWebhookCount);
+    assert.deepEqual(await list("?type=USER_CREATED"), { status: 200, data: all });
+    for (const index of [33, 35]) {
+        const { status, response, request } = rows[index];
+        assert.deepEqual(await list("?type=" + request.query.type), { status, data: response });
+    }
+    assert.equal((await list("?type=ADDON", e.asRole("member"))).status, 403);
+    // The recorded list of add-on webhooks (row 34) is cut.
+    for (const type of ["ADDON", ""]) {
+        const { status, data } = await list("?type=" + type);
+        assert.deepEqual([status, data.parameter], [501, "query.type"]);
+    }
+});
+
+test("a list of webhooks without a type leaves out those of an add-on", async () => {
+    const [{ response: hook }] = recording("live-webhooks");
+    const e = createClockifyEmulator({ ...quiet, seed: { webhooks: [hook, { ...hook, id: "a".repeat(24), addonId: "b".repeat(24) }] } });
+    const { data } = await send(e, root(e) + "/webhooks");
+    assert.deepEqual([data.workspaceWebhookCount, data.webhooks.map(({ id }) => id)], [1, [hook.id]]);
+});
+
 test("the pages of webhook logs and statuses hold more than 200 rows", async () => {
     // Recorded: reads-role-admin-paging.json rows 75, 78, 83 and 86.
     const e = createClockifyEmulator(quiet);

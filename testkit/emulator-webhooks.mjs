@@ -28,6 +28,8 @@ const bodiless = "This request is recorded only without a body.";
 const no = (reason, parameter, closest) => outside(reason, parameter, closest) ?? false;
 /** The shared reason for a key outside `keys`, as the false that this module answers. */
 const unaccepted = (where, value, keys) => unacceptedKey(where, value, keys) ?? false;
+/** The types of webhooks whose list is recorded whole (live-webhooks.json rows 32 and 33). */
+export const listedHookTypes = ["USER_CREATED", "SYSTEM"];
 const isAccepted = statusCode => statusCode >= 200 && statusCode < 300;
 const byAnswer = (a, b) => Date.parse(a.respondedAt) - Date.parse(b.respondedAt);
 
@@ -73,7 +75,11 @@ export function modeledWebhookInput(verb, { query = {}, body }) {
         }
         return true;
     }
-    if (Object.keys(query).length) return unaccepted("query", query, []);
+    const filters = verb === "list" ? ["type"] : [];
+    if (!keysOnly(query, filters)) return unaccepted("query", query, filters);
+    if (query.type !== undefined && !listedHookTypes.includes(query.type)) {
+        return no("The list of webhooks is recorded whole only for the types " + listedHookTypes.join(" and ") + ", or without a type.", "query.type");
+    }
     if (verb !== "create" && verb !== "update") return body === undefined || no(bodiless, "body");
     if (body === undefined) return no("A webhook write is recorded only with a body.", "body");
     const fields = ["name", "url", "triggerSourceType", "triggerSource", "webhookEvent"];
@@ -235,7 +241,11 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
 
     function handle(verb, { webhookId }, body, query, page, callerId = userId) {
         const hooks = state.webhooks;
-        if (verb === "list") return { workspaceWebhookCount: hooks.length, webhooks: [...hooks].reverse() };
+        if (verb === "list") {
+            // Without a type the list and its count hold only what users created (live-webhooks.json rows 4, 32 and 33).
+            const listed = query.type === "SYSTEM" ? [] : hooks.filter(hook => hook.addonId === undefined).reverse();
+            return { workspaceWebhookCount: listed.length, webhooks: listed };
+        }
         const index = hooks.findIndex((hook) => hook.id === webhookId);
         if (verb !== "create" && index < 0) return outside("The twin holds no webhook that this request names.", "path.webhookId");
         const original = hooks[index];
