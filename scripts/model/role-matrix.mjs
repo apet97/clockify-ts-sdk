@@ -5,6 +5,7 @@
 import {readFileSync,writeFileSync,readdirSync} from "node:fs";
 import {join,dirname} from "node:path";
 import {fileURLToPath} from "node:url";
+import {transformSync} from "esbuild";
 import {citableCassettes} from "./measured-refusals.mjs";
 import {loadCapture} from "../spec/official.mjs";
 
@@ -15,8 +16,10 @@ const OUT={
     table:"spec/model/roles.json",
     docs:"docs/roles-and-permissions.md",
     twin:"testkit/emulator-roles.generated.mjs",
+    twinLookup:"testkit/emulator-role-lookup.generated.mjs",
     sdk:"wrapper/internal/role-matrix.generated.ts",
 };
+const LOOKUP="wrapper/internal/role-lookup.ts";
 const read=file=>JSON.parse(readFileSync(join(root,file),"utf8"));
 
 // Recorded files whose rows carry a role (row.role or context.role).
@@ -605,7 +608,7 @@ export function renderDocs(t) {
         "",
         "Find the SDK call in [the table](#measured-answers) to see if a role can make it and what decides a refusal. Each answer was",
         "measured on the public API with one API key per role. The plan check ([plans](../spec/model/plans.json)) runs first: this",
-        "table applies only once the plan allows the operation. In code, use `measuredRoleAnswer`.",
+        "table applies only once the plan allows the operation. In code, use `checkRole`.",
         "",
         `Coverage: ${c.cited} of ${c.cells} operation x role cells have a recorded row (${c.measured} measured for that role, ${c.ownerStated} owner-stated;`+
         ` ${c.citedDecided} where a request reached the role gate, ${c.citedGateNotReached} where none did); ${c.unknown} are unknown.`+
@@ -684,10 +687,8 @@ export function renderDocs(t) {
     return lines.join("\n");
 }
 
-// Compact data for the twin and the SDK: strings live once in tables, rows are small integers.
-// A row is [operation, role, state, decision, denial (-1 none), source file, source row, fields (-1 none)]. The source is the
-// request that Clockify refused with this denial, or an accepted request where there is none. `acceptedOf` gives the accepted request of a
-// row with a denial. Its file and its row stand at the end. "own" and "others" stand only in the SDK's table (a "varies").
+// The data for the twin and the SDK, in the form of `RoleData` in wrapper/internal/role-lookup.ts: each text stands once in a list, and a row
+// holds places in these lists. `acceptedOf` gives the accepted request of a row with a denial.
 const DECISIONS=["allow","deny","varies","own","others"];
 // The state of a refusal to plan that an older recording shows: it has the setting at ADMINS, and does not name it.
 const planned=({operation,role,when},decision)=>PLANNING.includes(operation)&&!ADMINS.includes(role)&&decision==="deny"&&!(PLANNERS in when)?{[PLANNERS]:"ADMINS"}:{};
@@ -717,75 +718,8 @@ export function compact(t,{decisionOf=sdkDecision,whenOf=guarded,acceptedOf=()=>
             denied?at("denials",[denied.status,denied.code??null,denied.message??null]):-1,at("files",cite[0]),Number(cite[1]),fields?at("fields",fields):-1,
             ...(accepted?[at("files",accepted[0]),Number(accepted[1])]:[])]);
     }
-    return {...tables,rows};
+    return {roles:ROLES,decisions:DECISIONS,limitedBy:PLANNERS,...tables,rows};
 }
-
-const LOOKUP=ts=>`
-const applies = (when${ts?": Readonly<Record<string, unknown>>":""}, settings${ts?": Readonly<Record<string, unknown>>":""}) => Object.entries(when).every(([k, v]) => {
-    const have = k === "roleProfile" ? (settings.roleProfile ?? "a") : k.split(".").reduce${ts?"<unknown>":""}((value, key) => (value${ts?" as Readonly<Record<string, unknown>> | undefined":""})?.[key], settings);
-    if (v === "set") return typeof have === "string" && have.length > 0;
-    if (v === null) return have === null || have === undefined;
-    return have === v;
-});
-const DECISIONS = ["allow", "deny", "varies", "varies", "varies"]${ts?" as const":""};
-const PLANNERS = "${PLANNERS}";
-
-/** The official operationId the parity catalog names for an SDK action, or the input unchanged. */
-export function roleOperationId(operation${ts?": string":""})${ts?": string":""} {
-    const i = ROLE_DATA.actions.indexOf(operation);
-    return i < 0 ? operation : ROLE_DATA.operations[i]${ts?"!":""};
-}
-
-/**
- * The measured role answer for an operation under the caller's settings. Rows whose recorded
- * state agrees with the given settings are candidates and the most specific state wins. Returns
- * {decision: "allow" | "deny" | "varies", denial?, fields?, source} (everyState when no state matched but
- * every recorded state agrees) or {decision: "unknown"} when
- * no measured request reached the role gate. Run the plan check first.${ts?"":"\n * `source` names a request that Clockify accepted, and is missing where none was recorded. `denial.source` names a refused one."}
- */
-export function measuredRoleAnswer(operationId${ts?": string":""}, role${ts?": string":""}, settings${ts?": Readonly<Record<string, unknown>>":""} = {})${ts?": MeasuredRoleAnswer":""} {
-    const op = ROLE_DATA.operations.indexOf(operationId);
-    const roles = ${ts?"role":"String(role)"}.split("+").map((name) => ROLE_MATRIX_ROLES.indexOf(name${ts?" as never":""}));
-    let size = -1;
-    let hits${ts?": (typeof ROLE_DATA.rows)[number][]":""} = [];
-    for (const row of ROLE_DATA.rows) {
-        if (row[0] !== op || !roles.includes(row[1])) continue;
-        const when = ROLE_DATA.states[row[2]]${ts?"!":""};
-        if (!applies(when, settings)) continue;
-        const n = Object.keys(when).length - Number(PLANNERS in when);
-        if (n > size) { size = n; hits = [row]; } else if (n === size) hits.push(row);
-    }
-    // Rows that were measured with another value of the setting for who may create assignments.
-    const elsewhere = (row${ts?": (typeof ROLE_DATA.rows)[number]":""}) => {
-        const when${ts?": Readonly<Record<string, unknown>>":""} = ROLE_DATA.states[row[2]]${ts?"!":""};
-        return PLANNERS in when && !applies({ [PLANNERS]: when[PLANNERS] }, settings);
-    };
-    // No measured state matches: answer only when every measured state of this role agrees.
-    let everyState = false;
-    if (!hits.length) {
-        hits = ROLE_DATA.rows.filter((row) => row[0] === op && roles.includes(row[1]) && !elsewhere(row));
-        if (!hits.length || new Set(hits.map((row) => DECISIONS[row[3]])).size !== 1) return { decision: "unknown", operationId, role };
-        everyState = true;
-    }
-    const decisions = new Set(hits.map((row) => DECISIONS[row[3]]${ts?"!":""}));
-    const decision = decisions.size === 1 ? [...decisions][0]${ts?"!":""} : "varies";
-    // Two roles together may do what one of them may. So a refusal does not hold for both when one of them was measured only with another value.
-    if (decision === "deny" && roles.some((index) => !hits.some((row) => row[1] === index) && ROLE_DATA.rows.some((row) => row[0] === op && row[1] === index && elsewhere(row)))) {
-        return { decision: "unknown", operationId, role };
-    }
-    const row = ${ts?`hits.find((r) => DECISIONS[r[3]] === (decision === "varies" ? "deny" : decision)) ?? hits[0]!`:"hits.find((r) => r[4] < 0 || r.length > 8)"};
-    const denied = hits.find((r) => r[4] >= 0);
-    const fieldsRow = hits.find((r) => r[7] >= 0);
-    const source = ${ts?"`${ROLE_DATA.files[row[5]]!}#/rows/${row[6]}`":"row && `${ROLE_DATA.files[row[8] ?? row[5]]}#/rows/${row[9] ?? row[6]}`"};
-    const denial = decision !== "allow" && denied ? (() => {
-        const [status, code, message] = ROLE_DATA.denials[denied[4]]${ts?"!":""};
-        return { status, ...(code === null ? {} : { code }), ...(message === null ? {} : { message }), source: \`\${ROLE_DATA.files[denied[5]]${ts?"!":""}}#/rows/\${denied[6]}\` };
-    })() : undefined;
-    return { decision, operationId, role, ${ts?"source":"...(source ? { source } : {})"}, ...(everyState ? { everyState } : {}), ...(denial ? { denial } : {}),${ts?`
-        ...(hits.every((r) => r[3] === 3) ? { ownOnly: true } : {}), ...(hits.every((r) => r[3] === 4) ? { ownRefused: true } : {}),`:""}
-        ...(decision === "allow" && fieldsRow ? { fields: ROLE_DATA.fields[fieldsRow[7]]${ts?"!":""} } : {}) };
-}
-`;
 
 // The twin answers a request in a recorded state, after its rule model, which knows whose record the request is about and has its rules
 // from the sweeps. So the twin keeps each recorded refusal. The SDK's guard must not take every one of them for a rule.
@@ -806,48 +740,24 @@ function presumed({rows}) {
     return roles;
 }
 
+const generatedFrom=source=>`// Generated by scripts/model/role-matrix.mjs from ${source}. Do not edit by hand.\n`;
+
 export function renderTwin(t) {
-    return `// Generated by scripts/model/role-matrix.mjs from spec/model/roles.json. Do not edit by hand.
-export const ROLE_MATRIX_ROLES = ${JSON.stringify(ROLES)};
-const ROLE_DATA = ${JSON.stringify(compact(t,{decisionOf:recorded,whenOf:r=>({...r.when,...planned(r,recorded(r))}),acceptedOf:r=>unswept(r).find(a=>a.gate==="passed")}))};
-${LOOKUP(false)}
-const PRESUMED = ${JSON.stringify(presumed(t))};
-/** Whether the refusal of this role is a conclusion for the caller's own record ("own") or for a project that the caller manages ("managed"): the recordings have it only for others. */
-export const presumesRefusal = (operationId, role, target) => String(role).split("+").some((name) => PRESUMED[target][operationId]?.includes(name));
-/** Whether no recording has this request of a team manager about a person of the own team. */
-export const teamUnrecorded = (operationId) => ${JSON.stringify(MEMBERS)}.includes(operationId);
-`;
+    const data=compact(t,{decisionOf:recorded,whenOf:r=>({...r.when,...planned(r,recorded(r))}),acceptedOf:r=>unswept(r).find(a=>a.gate==="passed")});
+    return generatedFrom(OUT.table)+Object.entries({ROLE_DATA:data,PRESUMED:presumed(t),TEAM_UNRECORDED:MEMBERS}).map(([name,value])=>`export const ${name} = ${JSON.stringify(value)};\n`).join("");
 }
 
+// The twin also runs from source, on a Node.js that cannot import TypeScript.
+const renderTwinLookup=()=>generatedFrom(LOOKUP)+transformSync(readFileSync(join(root,LOOKUP),"utf8"),{loader:"ts",format:"esm",target:"node22",charset:"utf8"}).code;
+
 export function renderSdk(t) {
-    return `// Generated by scripts/model/role-matrix.mjs from spec/model/roles.json. Do not edit by hand.
-export interface MeasuredRoleAnswer {
-    readonly decision: "allow" | "deny" | "varies" | "unknown";
-    readonly operationId: string;
-    readonly role: string;
-    readonly denial?: { readonly status: number; readonly code?: number; readonly message?: string; readonly source: string };
-    readonly source?: string;
-    readonly fields?: Readonly<Record<string, string>>;
-    /** No recorded state matched the settings; every recorded state of this role gave this answer. */
-    readonly everyState?: boolean;
-    /** With "varies": the role may do this for its own record, and each recorded request for another person was refused. The denial is one of these. */
-    readonly ownOnly?: boolean;
-    /** With "varies": the role is refused its own request, and no recording has one for each kind of other person. The denial is one of these. */
-    readonly ownRefused?: boolean;
-}
-export const ROLE_MATRIX_ROLES = ${JSON.stringify(ROLES)} as const;
-const ROLE_DATA: {
-    readonly operations: readonly string[]; readonly actions: readonly (string | null)[];
-    readonly states: readonly Readonly<Record<string, unknown>>[];
-    readonly denials: readonly (readonly [number, number | null, string | null])[];
-    readonly files: readonly string[]; readonly fields: readonly Readonly<Record<string, string>>[];
-    readonly rows: readonly (readonly [number, number, number, number, number, number, number, number])[];
-} = ${JSON.stringify(compact(t))};
-${LOOKUP(true)}`;
+    return generatedFrom(OUT.table)+`import type { RoleData } from "./role-lookup.js";
+
+export const ROLE_DATA: RoleData = ${JSON.stringify(compact(t))};\n`;
 }
 
 export function outputs(t=table()) {
-    return {[OUT.table]:JSON.stringify(t,null,1)+"\n",[OUT.docs]:renderDocs(t),[OUT.twin]:renderTwin(t),[OUT.sdk]:renderSdk(t)};
+    return {[OUT.table]:JSON.stringify(t,null,1)+"\n",[OUT.docs]:renderDocs(t),[OUT.twin]:renderTwin(t),[OUT.twinLookup]:renderTwinLookup(),[OUT.sdk]:renderSdk(t)};
 }
 
 export function checkRoleMatrix() {
