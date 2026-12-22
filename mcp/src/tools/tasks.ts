@@ -278,7 +278,7 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: (args) =>
-                ratePreview(args, { workspaceId: ctx.workspaceId, projectId: args.projectId, taskId: args.taskId }),
+                ratePreview(ctx, args, { workspaceId: ctx.workspaceId, projectId: args.projectId, taskId: args.taskId }),
             execute: async (preview) => {
                 const updated =
                     preview.rateKind === "COST"

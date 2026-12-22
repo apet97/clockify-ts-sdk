@@ -34,6 +34,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_users_set_member_rate`, `clockify_projects_set_member_rate`, `clockify_tasks_set_rate` and the rates in `clockify_projects_memberships_update` take a plain date in `since`, as their descriptions say. Clockify refused it with 400. The rate then starts with that day in the time zone of your profile. When the time zone cannot be read, the tool asks for a timestamp and sends nothing.
 - `clockify_tasks_update`, `clockify_custom_fields_create` and `clockify_custom_fields_update` return the warning `value_not_kept` when Clockify answers ok and keeps its own value: `billable` of a task while the workspace setting `taskBillableEnabled` is off, and `required` of a custom field in a create or while the field is not `VISIBLE`. For `required`, `next` has the update that sets it.
 - `clockify_expenses_create`, `clockify_expenses_update` and `clockify_record_expense` say what `amount` means in a category with a unit price: the number of units. They called it money in every case, so 120 km at 0.45 could be entered as 54 and be recorded as 54 km. The answer has the units in `quantity` and the total in cents.
 - `clockify_invoices_payments_create` works without `paymentDate`: it records the payment as of now. The description said that Clockify does this, but Clockify refuses such a payment with 400. A plain date is taken as well.
