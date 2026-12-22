@@ -626,6 +626,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changed
 
+- `createClockifyEmulator` names a scenario that it does not have, and the ones that it has. The package page has a table of all creation options with their defaults.
 - The locked, archived and required-custom-fields scenarios now return their recorded settings without extra defaults from the older role matrix. A partial mixture of the two profiles cannot establish permissions with SDK 0.12.
 
 ## [0.4.0] — 2026-12-13

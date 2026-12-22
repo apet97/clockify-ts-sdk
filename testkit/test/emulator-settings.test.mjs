@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 import { createClockifyEmulator, emulatorSettings, predictClockifyRequest, predictClockifyResponse } from "../emulator.mjs";
+import { seedWorkspace } from "../scenarios.mjs";
 
 const capture = name => new URL("../../spec/evidence/cassettes/elevation/capabilities-" + name + ".json", import.meta.url);
 const workspace = file => JSON.parse(readFileSync(file, "utf8")).rows[0].response.workspaceSettings;
@@ -140,4 +141,31 @@ test("a missing member display setting cannot invent duration or default visibil
     delete settings.expensesEnabled;
     const e = createClockifyEmulator({ ...actor, settings });
     assert.equal((await post(e, "/projects", { name: "Unrelated switch", isPublic: true })).status, current ? 201 : 501);
+});
+
+test("a wrong scenario is named, with the ones that the emulator has", () => {
+    const message = scenarios => { try { return String(createClockifyEmulator({ scenarios })); } catch (error) { return error.name + ": " + error.message; } };
+    assert.equal(message(["locked", "lock"]), 'TypeError: The emulator has no scenario "lock". Use locked, approved, archived or required-custom-fields.');
+    for (const name of ["dst", "multiple-currencies"]) {
+        assert.equal(message([name]), `TypeError: The emulator has no scenario "${name}". Only seedWorkspace has it.`);
+        assert.doesNotThrow(() => seedWorkspace({ scenarios: [name] }));
+    }
+    assert.equal(message("locked"), "TypeError: Supply scenarios as an array of names.");
+    assert.doesNotThrow(() => createClockifyEmulator({ scenarios: ["locked", "approved", "archived", "required-custom-fields"] }));
+});
+
+test("the package page has each creation option of the emulator, with its default", () => {
+    const source = readFileSync(new URL("../emulator.mjs", import.meta.url), "utf8"), page = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+    const start = source.indexOf("export function createClockifyEmulator("), body = source.slice(start, source.indexOf("function bind(", start));
+    const [, taken] = /const \{([^}]*(?:\{\}[^}]*)*)\} = options/.exec(body);
+    const defaults = new Map(taken.split(",").map(part => part.trim().split(/\s*=\s*/)).map(([name, value]) => [name.split(":")[0], value]));
+    const options = new Set([...defaults.keys(), ...[...body.matchAll(/\boptions\.(\w+)/g)].map(match => match[1]), "settings", "recordedSettings"]);
+    const table = page.slice(page.indexOf("### Creation options"), page.indexOf("## Test an add-on offline"));
+    const rows = new Map(table.split("\n").filter(line => line.startsWith("| `")).flatMap(line => {
+        const [, names, values] = line.split("|");
+        const list = names.match(/\w+/g), given = list.length > 1 ? values.split(",") : [values];
+        return list.map((name, index) => [name, (given[index] ?? given[0]).trim()]);
+    }));
+    assert.deepEqual([...rows.keys()].sort(), [...options].sort());
+    for (const [name, value] of defaults) if (value !== undefined) assert.equal(rows.get(name), "`" + value + "`", name);
 });

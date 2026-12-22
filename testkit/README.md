@@ -53,10 +53,38 @@ Set `CLOCKIFY_TWIN_PROBE_QUEUE` to a file name to collect these refusals over a 
 
 - `GET /user` answers the bound caller from the local roster: ID, name, email and display settings. `?include-memberships=true` adds memberships. This synthetic reply is no permission evidence.
 - `local.asUser(local.fixtures.otherUserId, { settings: local.settings })` gives the fetch of a second caller on the same records and clock. Each user has its own request budget. See [multiple callers](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md#use-multiple-callers).
-- `emulatorSettings()` returns a fresh copy of the recorded unlocked workspace. Builds with the 0.12 matcher use the full 64-field snapshot. To use the settings of your caller, pass their `workspaceSettings` as `settings`. For a compact SDK 0.11 recording only, also pass `recordedSettings: "0.11"`. The `locked` scenario selects its compact recording when you pass no settings.
+- `emulatorSettings()` returns a fresh copy of the recorded unlocked workspace. Change it and pass it as `settings`. Builds with the 0.12 matcher use the full 64-field snapshot.
 - `local.asRole(role)` returns the `fetch` of a roster member with that role, and adds a member if there is none.
 
 See the [SDK example](https://github.com/apet97/clockify-ts-sdk/blob/main/examples/emulator.mjs) and the [agreement report](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/emulator-agreement.md). The report separates agreement on measured requests from coverage of all recorded attempts. For report endpoints, see [detailed](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md#detailed-reports), [summary](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md#summary-reports), and [weekly, attendance and expense reports](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md#weekly-attendance-and-expense-reports).
+
+### Creation options
+
+All options of `createClockifyEmulator` are optional. `emulateAddon` takes them too, except `region` and `tokenType`.
+
+| Option | Default | Values and effect |
+| --- | --- | --- |
+| `role` | `"owner"` | The role of the primary caller: `owner`, `admin`, `team_manager`, `project_manager`, `member` or `team_manager+project_manager` |
+| `plan` | `"TRIAL"` | A plan name, as in the [switch `plan`](#switch-the-environment) |
+| `settings` | The recorded unlocked workspace, or the recorded lock settings with the `locked` scenario | The `workspaceSettings` of a workspace. They replace the default as a whole. |
+| `recordedSettings` | None | `"0.11"`, only for a compact recording of SDK 0.11 |
+| `seed` | `{}` | Records to add to the built-in ones, by table, for example `{ tags: [{ name: "Support" }] }` |
+| `scenarios` | `[]` | `locked`, `approved`, `archived` and `required-custom-fields`. See [fixtures](#choose-fixtures). |
+| `lockSchedule`, `customFieldType` | None, `"TXT"` | The kind of lock and of required field in these scenarios |
+| `now` | `"2026-12-16T12:00:00Z"` | The start of the clock, as a UTC date or a timestamp with an offset. Only `advance` moves the clock. |
+| `timeZone`, `currency` | `"UTC"`, `"USD"` | The IANA zone of the primary caller and the default currency of the workspace |
+| `workspaceId`, `userId` | Fixed test IDs | The IDs of the workspace and of the primary caller |
+| `region`, `tokenType` | `"global"`, `"apiKey"` | The region of the workspace and the kind of credential, `apiKey` or `addonToken` |
+| `scope` | `{ kiosk: false }` | Rights that the settings do not show, for example `managerEntryVisibility` |
+| `entryReceipt` | None | A recorded read or update of an entry by the primary caller, which some predictions need |
+| `rateLimit` | The quota of the plan, for example 20 requests per second on `TRIAL` | `false` turns the limit off, and `{ limit, windowMs }` sets your own. The clock stands still until you call `advance`, so the default is 20 requests for the whole test, and the next one gets a 429. |
+| `planGates` | `"refuse"` | What a missing plan feature gives. See the [switch `planGates`](#switch-the-environment). |
+| `decisions` | `"recorded"` | How the twin answers a context that no recording has. See the [switch `decisions`](#switch-the-environment). |
+| `visibilityDelayMs` | 0 for each resource | A read lag in milliseconds per resource |
+| `readAfterWrite`, `totalVisibility` | None | A [measured read lag](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md#clock-quotas-and-visibility) in place of your own |
+| `faults` | `[]` | [Faults](#inject-a-fault) that are in the queue from the start |
+| `onWebhook` | None, so each delivery fails | The local receiver of webhook deliveries: a function from a Request to a Response |
+| `webhookRetryMs` | The measured waits of 1, 11 and 31 minutes, then every 31 minutes for a day | The wait before each retry in milliseconds. `[]` turns retries off. |
 
 ## Test an add-on offline
 
@@ -178,7 +206,6 @@ Both emulators accept `faults` at creation, or `local.inject({ kind: "after-writ
 | `timeZone` | The primary caller's IANA zone. Entries it writes carry it in `timeInterval.timeZone`, as recorded replies do. |
 | `lag` | Read lag in milliseconds per resource, for example `{ tags: 500 }`. Zero turns it off. Writes commit immediately. |
 | `token` | `expired` refuses every request with 401 until set back to `valid`. |
-| `rateLimit` | Only a creation option. `false` turns the request limit off. The clock stands still until you call `advance`, so the default of 20 requests per second is 20 for the whole test, and the next one gets a 429. `{ limit, windowMs }` sets your own limit. |
 | `decisions` | `recorded` (default) answers only recorded contexts, else a local 501. `model` also answers others from the behavior model: it takes the observed outcomes for the role and plan that agree with the local records, and answers when the most specific ones agree on a status. Such a reply is `synthetic` with `X-Clockify-Emulator-Decision: model`. Also a creation option. |
 
 ### Plan gates
