@@ -2,13 +2,14 @@ import { isDeepStrictEqual } from "node:util";
 import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility } from "./emulator-admission.mjs";
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
-import { inputRefusal, storedInput } from "./emulator-input-limits.mjs";
+import { inputRefusal, limitForEveryRole, storedInput } from "./emulator-input-limits.mjs";
 import { activeMembership, assertNever } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
 import { bodyRefusal, ownerStatedRefusal, planAnswer, planFeatures, refuseUnavailableSettings } from "./emulator-plans.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
 import { modelDecision, privateEntryFallback, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
+import { assigneeRefusal } from "./emulator-projects.mjs";
 import { rosterAssignment } from "./emulator-controls.mjs";
 import { explained } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
@@ -176,9 +177,18 @@ function templateRefusal(verb, body, templates, id, userId) {
 // The other project writes, measured with each role's API key (write-errors-*.json rows 23 to 27 and 37 to 49). A copy checks its body
 // before the role.
 const projectWrites = ["updateEstimate", "setMembers", "updateMemberships", "updateTemplate"];
-function projectRefusal(verb, input, projects, id, elevated) {
-    if (verb !== "createFromTemplate") return !projectWrites.includes(verb) || projects.some(row => row.id === id) ? undefined :
-        elevated ? refused("Project doesn't belong to Workspace") : Object.assign(verb === "updateTemplate" ? denied() : foreignProject(id) ?? denied(), { [measuredFirst]: true });
+function projectRefusal(verb, input, { projects, users, groups }, id, elevated) {
+    if (verb !== "createFromTemplate") {
+        if (!projectWrites.includes(verb)) return undefined;
+        if (!projects.some(row => row.id === id)) return elevated ? refused("Project doesn't belong to Workspace") :
+            Object.assign(verb === "updateTemplate" ? denied() : foreignProject(id) ?? denied(), { [measuredFirst]: true });
+        // write-errors-admin.json rows 40, 41 and 45.
+        const members = verb === "setMembers" ? input?.userIds : verb === "updateMemberships" ? input?.memberships?.map?.(row => row?.userId) : undefined;
+        const unknown = elevated && Array.isArray(members) && members.find(member => ![...users, ...groups ?? []].some(row => row.id === member));
+        if (!unknown) return undefined;
+        if (verb === "updateMemberships") return refused("User or group not a member of workspace");
+        return wellFormed(unknown) ? refused("User doesn't belong to Workspace") : foreignProject(unknown);
+    }
     const required = input && (!named(input.templateProjectId) ? "Template project id is required." : !named(input.name) && "Project name is required");
     if (required) return Object.assign(refused(required), { [measuredFirst]: true });
     const template = input && projects.find(row => row.id === input.templateProjectId);
@@ -223,7 +233,7 @@ function writeRefusal(route, body, seed, role, { settings, userId }) {
         }
         return undefined;
     }
-    if (table === "projects") return projectRefusal(verb, input, seed.projects, params.projectId, elevated);
+    if (table === "projects") return projectRefusal(verb, input, seed, params.projectId, elevated);
     // Measured with the owner's and the admin's API keys (spec/evidence/recordings/repeats-entries.json,
     // repeats-admin-entries.json): deleting a time entry that is already gone is refused. The other roles' repeated
     // delete answered 404 with no body (repeats-member-entries.json); the twin does not model it.
@@ -241,7 +251,7 @@ function writeRefusal(route, body, seed, role, { settings, userId }) {
     if (table === "tasks" && verb === "create" && input && named(input.status) && !taskStates.includes(input.status) && elevated) {
         return refused(notInSet("status", taskStates, "can't"));
     }
-    if (table === "tasks" && verb === "create" && input && !named(input.name) && find(seed.projects, params.projectId)) {
+    if (table === "tasks" && verb === "create" && input && input.name == null && find(seed.projects, params.projectId)) {
         return first(refused("Task name is required"));
     }
     if (table === "tasks" && ["create", "update", "delete"].includes(verb)) {
@@ -249,6 +259,8 @@ function writeRefusal(route, body, seed, role, { settings, userId }) {
         const tasks = seed.tasks.filter(task => task.projectId === params.projectId), task = find(tasks, params.taskId);
         if (project && verb === "update" && !task) return json(404, null, {}, "observed");
         if (!project) return verb === "update" ? undefined : elevated ? refused("Project doesn't belong to Workspace") : foreignProject(params.projectId);
+        const assigned = elevated && verb !== "delete" && input && assigneeRefusal(input, project, seed, verb === "create");
+        if (assigned) return refused(assigned);
         if (verb === "delete") {
             if (!elevated) return task ? undefined : denied();
             return !task ? refused("Task doesn't belong to Project") : task.status === "ACTIVE" ? refused("Cannot delete an active task") : undefined;
@@ -320,10 +332,15 @@ class CommittedTimeout extends DOMException {
 }
 
 const fullUpdates = new Set(["projects.update", "timeEntries.update"]);
-// Lists that refuse a page-size below 1, and lists whose every query parameter is measured or refused here
-// (probe-project-lists.json).
-const positiveSizes = new Set(["projects.list", "tasks.list"]);
+// Every query parameter of these reads is measured or refused with a 501.
 const strictQueries = new Set(["projects.get", "projects.list", "tasks.list"]);
+// A role that may not read the list is refused first (developer walk, rows 1585 and 2085; probe-project-lists.json rows 26, 32, 35 and 61).
+function listQueryRefusal(action, query) {
+    if (!["projects.list", "tasks.list"].includes(action)) return undefined;
+    const column = action === "projects.list" ? query?.["sort-column"] : undefined;
+    if (column && !projectColumns.includes(column)) return refused(notInSet("sort-column", projectColumns, "can"));
+    return Number(query?.["page-size"]) <= 0 && query["page-size"] !== "" ? refused("Page size must be a positive value") : undefined;
+}
 const entryFieldWrites = new Set(["timeEntries.create", "timeEntries.createForUser", "timeEntries.update"]);
 // Entry times the fallback accepts: whole-second UTC instants, as every recorded update sends.
 const wholeSeconds = body => ["start", "end"].every(key => body?.[key] === undefined || body[key] === null ||
@@ -749,7 +766,11 @@ export function createClockifyEmulator(options = {}, addon) {
         if (refusedMissing) return rule(refusedMissing);
         const missingRead = missingReadRefusal(route, seed, owner ? "owner" : role);
         if (missingRead) return rule(missingRead);
-        const measuredWrite = writeRefusal(route, request.body, seed, owner ? "owner" : role, { settings, userId });
+        const limit = method !== "GET" && limitForEveryRole(route.action, request.body);
+        if (limit) return rule(json(limit.status, { code: limit.code, message: limit.message }, {}, "observed"));
+        // Under model decisions a seed without templates is a workspace without templates.
+        const known = environment.decisions === "model" ? { ...seed, templates: seed.templates ?? [] } : seed;
+        const measuredWrite = writeRefusal(route, request.body, known, owner ? "owner" : role, { settings, userId });
         // A recorded refusal with the same status answers with the measured body instead of a summary; a check Clockify
         // makes before the role answers first.
         const refusedReplace = (prediction.http === null || prediction.http < 400) ?
@@ -796,7 +817,8 @@ export function createClockifyEmulator(options = {}, addon) {
         const modelUpdate = environment.decisions !== "model" && prediction.http === null &&
             ((fullUpdates.has(route.action) && wholeSeconds(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode)) ||
                 privateEntryFallback(route, request, local));
-        const ignored = strictQueries.has(route.action) && prediction.parameter?.startsWith("query.");
+        const refusedQuery = listQueryRefusal(route.action, request.query);
+        const ignored = strictQueries.has(route.action) && prediction.parameter?.startsWith("query.") && !refusedQuery;
         if ((environment.decisions === "model" || modelUpdate) && prediction.http === null && !ignored &&
             !(prediction.status === "restricted" && prediction.requiredPlan)) {
             const facts = { ...stateFacts(route, request, local), ...prediction.entity };
@@ -840,9 +862,7 @@ export function createClockifyEmulator(options = {}, addon) {
         // Above the measured largest page-size, the list's recorded refusal, verbatim.
         const paging = PAGING.operations[route.action];
         const size = Number(request.query?.[paging?.sizeParam ?? "page-size"] ?? request.body?.[paging?.sizeParam]);
-        const column = route.action === "projects.list" && request.query?.["sort-column"];
-        if (status !== "restricted" && column && !projectColumns.includes(column)) return rule(refused(notInSet("sort-column", projectColumns, "can")));
-        if (status !== "restricted" && size <= 0 && positiveSizes.has(route.action)) return rule(refused("Page size must be a positive value"));
+        if (status !== "restricted" && refusedQuery) return rule(refusedQuery);
         if (status !== "restricted" && paging?.aboveMax === "refused" && paging.refusal && Number.isFinite(size) && size > paging.maxPageSize) {
             const { status: refused, code: refusedCode, message } = paging.refusal;
             const reply = json(refused, { code: refusedCode, message }, {}, "observed");

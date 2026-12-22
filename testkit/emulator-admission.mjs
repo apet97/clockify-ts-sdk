@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { entrySecond, fixtureFieldValue, fieldInstant as finiteInstant, utcInstant } from "./entry-shapes.mjs";
 import {
-    administers, assignedTask, conflictingCaller, emulatorRoles, holdsRole, managesWork, outsideTaskControls, rosterAssignment, timerStartAt,
+    administers, assignedTask, conflictingCaller, creationRefused, emulatorRoles, holdsRole, managesWork, outsideTaskControls, rosterAssignment, timerStartAt,
 } from "./emulator-controls.mjs";
 import { compactSettingsKeys, completeManualControl, completeManualPost, entrySettings, isApproved, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
@@ -135,11 +135,11 @@ export function predictClockifyResponse(action, context) {
     return { action, ...decision, http, code, ...(httpSource && { httpSource }) };
 }
 
-// An administrator who is not the owner sets a task's rates when the workspace has them: rows 419 and 420 of two recordings.
-const adminTaskRates = "spec/evidence/cassettes/elevation/capabilities-validation-sweep-admin-heldout-b-20261215233045451.json#/rows/";
+// An administrator has the owner's rights (capability-roles.json), and the owner sets a task's rates when the workspace has them.
+const ownerTaskRates = "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/";
 const taskRates = {
-    "tasks.updateBillableRate": { row: 419, needs: ["taskRateEnabled"] },
-    "tasks.updateCostRate": { row: 420, needs: ["taskRateEnabled", "isCostRateActive"] },
+    "tasks.updateBillableRate": { row: 19, needs: ["taskRateEnabled"] },
+    "tasks.updateCostRate": { row: 18, needs: ["taskRateEnabled", "isCostRateActive"] },
 };
 
 /**
@@ -152,8 +152,9 @@ function measuredForRole(action, role, { settings = {}, entity }) {
     const nested = plain(settings.entityCreationPermissions) ? settings.entityCreationPermissions : {};
     const rate = role === "admin" && taskRates[action];
     if (rate && rate.needs.every(key => settings[key] === true)) {
-        return entity?.archived !== false ? undefined : { action, status: "supported", evidence: "observed",
-            source: adminTaskRates + rate.row, http: 200, code: null, reason: "Measured role answer." };
+        return entity?.archived !== false ? undefined : { action, status: "supported", evidence: "inferred",
+            source: "spec/evidence/capability-roles.json#/admin", httpSource: ownerTaskRates + rate.row, http: 200, code: null,
+            reason: "An administrator has the owner's rights." };
     }
     const answer = measuredRoleAnswer(operationId, role, { ...nested, ...settings });
     if (answer.decision !== "deny" || !answer.denial) return undefined;
@@ -870,8 +871,7 @@ function requestFacts({ action, params }, request, ctx) {
         const grant = creationGrant(action, settings, scope);
         const project = action === "projects.create";
         // A caller who may create no project is refused whatever else the body holds.
-        if (project && settings.onlyAdminsCreateProject === true && (ctx.role === "member" || (ctx.role === "team_manager" &&
-            grant.teamManagerCreation === false))) return grant;
+        if (project && creationRefused(ctx.role, settings, scope, "onlyAdminsCreateProject")) return grant;
         const unrecorded = ["hourlyRate", "costRate", "memberships", "userGroups", "currencyId", "tasks"].find(key => body[key] &&
             !(project && administers(ctx.role) && ["hourlyRate", "costRate"].includes(key)));
         if (unrecorded) return outside("No recording creates this record with " + unrecorded + " in the body.", "body." + unrecorded);

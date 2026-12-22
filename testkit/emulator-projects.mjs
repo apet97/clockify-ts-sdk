@@ -1,6 +1,6 @@
 import { administers } from "./emulator-controls.mjs";
-import { projectDuration } from "./entry-shapes.mjs";
-import { outside } from "./emulator-values.mjs";
+import { formatDuration, projectDuration } from "./entry-shapes.mjs";
+import { find, outside } from "./emulator-values.mjs";
 
 const text = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 const seconds = duration => {
@@ -107,3 +107,40 @@ export function copiedProject(template, body, ctx) {
         return project;
     };
 }
+
+export const durationForm = "a duration such as PT1H30M";
+export const isDuration = value => typeof value === "string" && /^PT(?=\d)(\d+H)?(\d+M)?(\d+S)?$/.test(value);
+
+const assignees = ({ assigneeIds, assigneeId }) => assigneeIds ?? (assigneeId ? [assigneeId] : []);
+
+/**
+ * Why Clockify refuses the assignees of an administrator's task write, or undefined: write-errors-admin.json rows 62 and 63,
+ * probe-project-writes.json rows 3 to 6 and 15. A public project accepts an assignee who is no member of it.
+ */
+export function assigneeRefusal(body, project, { users, groups }, creates) {
+    const people = assignees(body), teams = body.userGroupIds ?? [];
+    if (![people, teams].every(Array.isArray)) return undefined;
+    if (people.includes("z".repeat(24))) return "invalid hexadecimal character: [z]";
+    if ((creates || project.public === true) && !people.every(id => find(users, id))) return "User doesn't belong to Workspace";
+    if (!teams.every(id => find(groups ?? [], id))) return "User group doesn't belong to Workspace";
+    if (project.public === true || !Array.isArray(project.memberships)) return undefined;
+    return [...people, ...teams].every(id => project.memberships.some(row => row.userId === id)) ? undefined : "Assignee is not a member of project";
+}
+
+/**
+ * The assignees and estimates a task write stores (reads-nulls.json rows 12 to 17, probe-project-writes.json rows 7 to 18): an update that
+ * leaves out the assignees removes them, and one that leaves out an estimate keeps it.
+ */
+export const taskPlan = (body, current) => ({
+    assigneeId: null,
+    assigneeIds: assignees(body),
+    userGroupIds: body.userGroupIds ?? [],
+    estimate: body.estimate === undefined ? current?.estimate ?? "PT0S" : formatDuration(seconds(body.estimate)),
+    budgetEstimate: body.budgetEstimate ?? current?.budgetEstimate ?? 0,
+});
+
+/** The time estimate of a project that was created with one: stored, but not active (probe-project-writes.json row 21). */
+export const projectEstimate = ({ estimate }) => {
+    const stored = { estimate: formatDuration(seconds(estimate)), type: "MANUAL" };
+    return { estimate: stored, timeEstimate: { ...stored, resetOption: null, active: false, includeNonBillable: true } };
+};

@@ -8,7 +8,7 @@ import { report } from "./emulator-reports.mjs";
 import { entriesInListWindow } from "./report-rows.mjs";
 import { calendarAction, calendarRequest } from "./emulator-calendar.mjs";
 import { projectControl, projectRateView } from "./emulator-project-controls.mjs";
-import { copiedProject, hydratedProject, projectRows, taskRows, taskTotal } from "./emulator-projects.mjs";
+import { copiedProject, durationForm, hydratedProject, isDuration, projectEstimate, projectRows, taskPlan, taskRows, taskTotal } from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
 import { assignment } from "./emulator-assignments.mjs";
 import { expenseCategory } from "./emulator-categories.mjs";
@@ -45,6 +45,10 @@ const statusUnset = () => outside("A member's project and task replies need only
     "settings.onlyAdminsSeeProjectStatus");
 const badInstants = () => outside("The twin lists time entries only when each seeded entry holds its start and end as UTC instants.", "seed.entries");
 
+// The name filter of these lists ignores the letter case, and strict-name-search does not (probe-project-lists.json rows 38, 39, 59
+// and 60).
+const foldsNames = new Set(["projects", "tasks"]);
+
 function matching(rows, field, needle, table, exact = false) {
     if (needle === undefined) return rows;
     const compare = (text, term) => exact ? text === term : text.includes(term);
@@ -55,6 +59,10 @@ function matching(rows, field, needle, table, exact = false) {
         if (typeof value !== "string" || value === "redacted") return unfiltered(field, table, "text that is not redacted");
         if (compare(value, needle)) matches.push(row);
         else if (compare(value.toLowerCase(), needle.toLowerCase())) {
+            if (foldsNames.has(table)) {
+                if (!exact) matches.push(row);
+                continue;
+            }
             return outside("A seeded " + field + " matches this filter only in another letter case. The twin has no answer for that match.", "query." + field);
         }
     }
@@ -188,24 +196,31 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         }
         if (projects || tasks) {
             const field = projects ? "projectId" : "taskId";
-            if ([state.entries, ...(cascade ? [] : [state.assignments]), state.expenses].some(rows => rows.some(row => row[field] === id))) {
-                return inUse("time entry, assignment or expense", field);
+            if ([...(cascade ? [] : [state.assignments]), state.expenses].some(rows => rows.some(row => row[field] === id))) {
+                return inUse(cascade ? "expense" : "assignment or expense", field);
             }
         }
+        // The entries of a deleted project or task stay and lose it (probe-project-writes.json rows 31 to 35).
+        const release = field => {
+            for (const entry of state.entries.filter(row => row[field] === id)) view.write("entries", entry.id, { ...entry, [field]: null, taskId: null });
+        };
         if (cascade) return () => {
+            release("projectId");
             for (const table of ["tasks", "assignments"]) {
                 for (let i = state[table].length - 1; i >= 0; i--) if (state[table][i].projectId === id) state[table].splice(i, 1);
             }
             view.write(table, id, null);
-            return present(current);
+            return present({ ...current, duration: "PT0S" });
         };
         if (table === "clients" && [state.projects, state.invoices].some(rows => rows.some(row => row.clientId === id))) {
             return inUse("project or invoice", "clientId");
         }
         if (table === "tags" && state.entries.some(row => row.tagIds?.includes(id))) return inUse("time entry", "tagId");
         return () => {
+            const shown = tasks ? taskTotal(current, ctx) : projects ? present(current) : current;
+            if (projects || tasks) release(projects ? "projectId" : "taskId");
             view.write(table, id, null);
-            return tasks ? taskTotal(current, ctx) : projects ? present(current) : current;
+            return shown;
         };
     }
     if (projects && verb === "createFromTemplate") return projectFromTemplate(body, ctx, present);
@@ -216,15 +231,31 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     }
     const fields = tasks ? ["name", "status", "billable"] : projects ? ["name", "isPublic", "archived"] : ["name", "archived"];
     if (projects && administers(role)) fields.push("billable", "clientId", "hourlyRate", "costRate");
-    // A project's rates are an amount in the default currency, from a date; only the amount shows.
+    if (tasks && modeled && administers(role)) {
+        fields.push("assigneeId", "assigneeIds", "userGroupIds", "estimate", "budgetEstimate");
+        for (const key of ["assigneeIds", "userGroupIds"]) if (body[key] !== undefined && !Array.isArray(body[key])) return wants(key, "a list of IDs");
+        if (body.estimate !== undefined && !isDuration(body.estimate)) return wants("estimate", durationForm);
+        if (body.budgetEstimate !== undefined && !Number.isSafeInteger(body.budgetEstimate)) return wants("budgetEstimate", "a whole amount");
+    }
+    if (projects && !current && modeled && administers(role)) {
+        fields.push("estimate", "memberships", "tasks");
+        const rows = (key, keys) => body[key] === undefined || (Array.isArray(body[key]) && body[key].every(row => row && only(row, keys)));
+        if (body.estimate !== undefined && (body.estimate?.type !== "MANUAL" || !isDuration(body.estimate.estimate))) return wants("estimate", "of type MANUAL with " + durationForm);
+        if (!rows("memberships", ["userId", "membershipStatus", "membershipType"]) || body.memberships?.some(row => !find(state.users, row.userId))) {
+            return wants("memberships", "a list of seeded users without rates");
+        }
+        if (!rows("tasks", ["name"]) || body.tasks?.some(row => typeof row.name !== "string" || !row.name.trim())) return wants("tasks", "a list of task names");
+    }
+    // A project's rates are an amount in the default currency, from a date; only the amount shows. A fraction is cut off
+    // (input-limits.json row 41, input-limits-more.json row 8).
     const rate = (value) => value === undefined || (value === null && current) || (value !== null && typeof value === "object" && only(value, ["amount", "since"]) &&
-        Number.isSafeInteger(value.amount) && value.amount >= 0 && (value.since === undefined || Number.isFinite(Date.parse(value.since))));
+        Number.isFinite(value.amount) && value.amount >= 0 && (value.since === undefined || Number.isFinite(Date.parse(value.since))));
     if (projects && !(rate(body.hourlyRate) && rate(body.costRate))) {
-        return wants(rate(body.hourlyRate) ? "costRate" : "hourlyRate", "an object with a whole amount from 0 and an optional since date");
+        return wants(rate(body.hourlyRate) ? "costRate" : "hourlyRate", "an object with an amount from 0 and an optional since date");
     }
     // A project PUT without billable or isPublic sets them to false, and keeps every other field it leaves out. A client
     // must exist (an empty one clears it), a color is a #RRGGBB hex and a note is text.
-    if (projects && current) {
+    if (projects && (current || administers(role))) {
         fields.push("color", "note");
         if (body.billable !== undefined && typeof body.billable !== "boolean") return wants("billable", flag);
         if (body.color !== undefined && !/^#[0-9A-Fa-f]{6}$/.test(body.color)) return wants("color", "a #RRGGBB color");
@@ -263,11 +294,9 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         record.billable ??= find(state.projects, params.projectId)?.billable;
         // An administrator's PUT without billable clears it where tasks have their own; another role's PUT keeps it.
         if (current && ownBilling && administers(role)) record.billable = false;
-        record.userGroupIds ??= [];
         record.hourlyRate ??= null;
         record.costRate ??= null;
-        // Measured (reads-nulls.json): a task without an assignee answers assigneeId null.
-        record.assigneeId ??= null;
+        Object.assign(record, taskPlan(body, current));
     } else if (table === "groups") {
         record.workspaceId = workspaceId;
         record.userIds = [];
@@ -278,11 +307,14 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         if (projects) {
             record.public = visibility;
             const currency = ctx.workspace.currencies?.find(row => row.isDefault)?.code;
-            const amount = value => ({ amount: value?.amount ?? 0, currency });
+            const amount = value => ({ amount: Math.trunc(value?.amount ?? 0), currency });
             // A new project carries unset member rates. An admin's project shows a zero rate in the default
             // currency; recordings of other creators show a null rate, which is stored as seen.
             if (!current) {
-                record.memberships = [{ userId, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null }];
+                // The members of the body come before the creator, and its tasks are ACTIVE (probe-project-writes.json rows 22 to 24).
+                record.memberships = [...new Set([...body.memberships?.map(row => row.userId) ?? [], userId])]
+                    .map(member => ({ userId: member, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null }));
+                if (body.estimate) Object.assign(record, projectEstimate(body.estimate));
                 if (!administers(role) && !modeled) record.hourlyRate = null;
                 else if (currency) record.hourlyRate = amount(body.hourlyRate);
                 record.costRate = body.costRate && currency ? amount(body.costRate) : null;
@@ -305,8 +337,6 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
             if (typeof body.color === "string") record.color = body.color;
             if (body.note !== undefined) record.note = body.note ?? "";
             record.clientId ??= "";
-            // Measured (reads-nulls.json): a new project answers these unset estimates as null.
-
         } else if (table === "clients" && !current) {
             const currency = ctx.workspace.currencies?.find(row => row.isDefault);
             if (currency?.id) record.currencyId = currency.id;
@@ -319,6 +349,9 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         record.id ??= nextId();
         if (projects) record.duration = projectDuration(record.id, state.entries);
         view.write(table, record.id, record);
+        if (projects) for (const task of body.tasks ?? []) {
+            namedRecord({ table: "tasks", verb: "create", params: { projectId: record.id }, body: task, query: {}, modeled }, ctx)();
+        }
         if (table === "tags" && verb === "create") hooks.newTag(record);
         const shown = present(tasks ? taskTotal(record, ctx) : record);
         if (verb !== "create") return shown;
@@ -329,7 +362,7 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     };
 }
 
-/** Member, task and estimate writes from state: the stored rate is the amount in the default currency. */
+/** Member, task, estimate and template writes from state: a stored rate is the amount in the default currency. */
 function rateWrite(action, params, body, ctx) {
     const { state, view } = ctx;
     const project = find(state.projects, params.projectId);
@@ -338,16 +371,39 @@ function rateWrite(action, params, body, ctx) {
     if (!currency) return noCurrency();
     const key = /Cost/.test(action) ? "costRate" : "hourlyRate";
     const total = row => ({ ...row, duration: projectDuration(row.id, view.totals("projects")) });
+    const memberships = Array.isArray(project.memberships) ? project.memberships : [];
+    const store = changes => () => {
+        const updated = { ...project, ...changes };
+        view.write("projects", project.id, updated);
+        // A member who leaves the project loses its tasks (probe-project-writes.json row 20, after updateMemberships).
+        const left = changes.memberships ? memberships.map(row => row.userId).filter(id => !changes.memberships.some(row => row.userId === id)) : [];
+        const stay = ids => ids?.filter(id => !left.includes(id));
+        for (const task of left.length ? state.tasks.filter(row => row.projectId === project.id) : []) {
+            view.write("tasks", task.id, { ...task, assigneeIds: stay(task.assigneeIds) ?? [], userGroupIds: stay(task.userGroupIds) ?? [] });
+        }
+        return projectRateView(total(updated), ctx) ?? total(updated);
+    };
     if (action === "projects.updateEstimate") {
-        return () => {
-            const updated = { ...project, ...(body.timeEstimate && { timeEstimate: body.timeEstimate }),
-                ...(body.budgetEstimate && { budgetEstimate: body.budgetEstimate }) };
-            view.write("projects", project.id, updated);
-            return projectRateView(total(updated), ctx) ?? total(updated);
-        };
+        return store({ ...(body.timeEstimate && { timeEstimate: body.timeEstimate }), ...(body.budgetEstimate && { budgetEstimate: body.budgetEstimate }) });
+    }
+    if (action === "projects.updateTemplate") return store({ template: /^true$/i.test(body.isTemplate) });
+    if (["projects.setMembers", "projects.updateMemberships"].includes(action)) {
+        // reads-effect-e1-admin.json rows 5 to 62: setMembers adds or removes, updateMemberships puts its list in place of the members.
+        // An added group comes before an added user (probe-project-lists.json row 13). In a new list the users come first, and
+        // remove takes groups too (probe-project-writes.json rows 19 and 10).
+        const amount = value => value ? { amount: Math.trunc(value.amount ?? 0), currency } : null;
+        const member = (id, rates = {}) => ({ userId: id, membershipStatus: "ACTIVE", hourlyRate: amount(rates.hourlyRate), costRate: amount(rates.costRate) });
+        const groups = body.userGroups?.ids ?? [];
+        if (action === "projects.updateMemberships") {
+            return store({ memberships: [...body.memberships.map(row => member(row.userId, row)), ...groups.map(id => member(id))] });
+        }
+        const named = [...groups, ...body.userIds ?? []];
+        if (body.remove === true) return store({ memberships: memberships.filter(row => !named.includes(row.userId)) });
+        const added = named.filter(id => !memberships.some(row => row.userId === id));
+        return store({ memberships: [...memberships, ...added.map(id => member(id))] });
     }
     if (typeof body.amount !== "number" || !Number.isFinite(body.amount)) return wants("amount", "a number");
-    const rate = { amount: body.amount, currency };
+    const rate = { amount: Math.trunc(body.amount), currency };
     if (action.startsWith("tasks.")) {
         const task = find(state.tasks, params.taskId);
         if (!task || task.projectId !== project.id) return outside("The seed holds no task with this ID in this project.", "seed.tasks");
@@ -357,7 +413,6 @@ function rateWrite(action, params, body, ctx) {
             return taskTotal(updated, ctx);
         };
     }
-    const memberships = Array.isArray(project.memberships) ? project.memberships : [];
     if (!memberships.some(row => row.userId === params.userId)) return outside("The seeded project has no member with this user ID.", "path.userId");
     return () => {
         const updated = { ...project, memberships: memberships.map(row => row.userId === params.userId ? { ...row, [key]: rate } : row) };
@@ -579,7 +634,9 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         const stated = control ?? (modeled ? fromState() : stateOnly());
         return stated === undefined ? unbuilt() : stated;
     }
-    if (table === "projects" && ["updateTemplate", "setMembers", "updateMemberships"].includes(verb)) return projectControl(action, params, request, ctx);
+    if (table === "projects" && ["updateTemplate", "setMembers", "updateMemberships"].includes(verb)) {
+        return modeled && administers(ctx.role) ? rateWrite(action, params, body, ctx) : projectControl(action, params, request, ctx);
+    }
     if (["timeOff", "balances", "balanceAssignment", "timeOffPolicies"].includes(table) && verb !== "list" || action === "timeOff.list") {
         const control = calendarAction(action) ? calendarRequest(action, params, request, ctx) : undefined;
         return control ?? (modeled ? timeOff(action, { ...request, params }, ctx) : stateOnly());

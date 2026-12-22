@@ -1,7 +1,7 @@
 // Answer a request the strict admission cannot place, from the observed
 // outcomes in the behaviour model and facts read from local state.
 import { OUTCOMES } from "./emulator-behavior.generated.mjs";
-import { administers, holdsRole } from "./emulator-controls.mjs";
+import { administers, creationRefused, holdsRole } from "./emulator-controls.mjs";
 import { find } from "./emulator-values.mjs";
 
 const fallbackRoles = { admin: ["admin", "owner"], "team_manager+project_manager": ["team_manager+project_manager", "team_manager"] };
@@ -61,7 +61,14 @@ export function privateEntryFallback({ action, params }, { body }, { state, user
 export function settledDecision(route, request, local, settings) {
     return entryDecision(route, request, local, settings) ?? holidayDecision(route, request, local) ??
         invoiceDecision(route, local, settings) ?? kioskStopDecision(route, request, local, settings) ??
-        memberCreationDecision(route, local, settings) ?? taskListDecision(route, local);
+        memberCreationDecision(route, local, settings) ?? taskListDecision(route, local) ?? templateDecision(route, request, local);
+}
+
+/** An administrator makes a template of a private project too: 200, as recorded (repeats-misc.json row 47). */
+function templateDecision({ action }, { body }, { state, role }) {
+    if (action !== "templateDeprecated.createMany" || !administers(role) || !body?.[0]?.name) return;
+    const project = find(state.projects, body[0].projectsAndTasks?.[0]?.projectId);
+    if (project?.public === false && project.archived === false) return { status: 200, code: null };
 }
 
 /** Every role lists the tasks of a public project: 200, as recorded. */
@@ -73,13 +80,10 @@ const creationSettings = { "projects.create": "onlyAdminsCreateProject", "client
     "tasks.create": "onlyAdminsCreateTask", "tags.create": "onlyAdminsCreateTag" };
 
 /**
- * A plain member, or a team manager whom Roles & permissions leaves out, creates no project, client, task or tag the
- * workspace reserves for admins: 403, as recorded.
+ * A role that the workspace leaves out creates no project, client, task or tag that is reserved for admins: 403, as recorded.
  */
 function memberCreationDecision({ action }, { role, scope }, settings) {
-    const setting = creationSettings[action];
-    if (!setting || settings[setting] !== true) return;
-    if (role === "member" || (role === "team_manager" && scope?.teamManagerCreation === false)) return { status: 403, code: 501 };
+    if (creationRefused(role, settings, scope, creationSettings[action])) return { status: 403, code: 501 };
 }
 
 /**
