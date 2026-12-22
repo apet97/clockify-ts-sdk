@@ -11169,6 +11169,48 @@
       "feature": "outcomes",
       "pool": "measured",
       "calls": 30
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-day-off-writes.json",
+      "sha256": "13078667183b2a79dc903644001c1cf43f7d86328b7aacdb2e1e921ea977b78f",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 70
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-other-roles.json",
+      "sha256": "0192b71f94968f272b2ba5593326f4898377d4b58fb6948c8534c60ca87a14b5",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 62
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-own-reports.json",
+      "sha256": "82fb6cd11c7512f573b8a15ef0066500814252cda650330ca732811eb8d03d58",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 59
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-plan-lists.json",
+      "sha256": "8243d982cb040ddd1bef68d6b24026350ae91bb16b94dfe38ebe87050c0a4637",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 155
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-renamed-tags.json",
+      "sha256": "0e8c67039398075cf411f75657314258136aedbeedb3d9081fcbc27d341a5c8b",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 102
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-schedule-days.json",
+      "sha256": "efec6696068e82f21c06c6ee649c547a48b44c1da88fb0ce91b5f9173a84625a",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 64
     }
   ]
 }
