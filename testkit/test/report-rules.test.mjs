@@ -352,6 +352,22 @@ test("a group of a summary names no project, client or task that its latest entr
         { ...none, children: [none] }]);
 });
 
+test("an empty list of amounts shows no amounts, as HIDE_AMOUNT does", async () => {
+    // live-null-fields.json rows 153, 185 and 218.
+    const caller = twin({ entries: [entry()] }), none = { totalBillableTime: 0, amounts: [], totalAmount: 0, totalAmountByCurrency: {} };
+    for (const kind of ["detailed", "summary", "weekly"]) {
+        const { status, body } = await ask(caller, kind, { amounts: [] });
+        assert.equal(status, 200, body.message);
+        assert.deepEqual(Object.fromEntries(Object.keys(none).map((key) => [key, body.totals[0][key]])), none, kind);
+        assert.deepEqual(body, (await ask(caller, kind, { amountShown: "HIDE_AMOUNT" })).body, kind);
+    }
+    const { groupOne: [person], totalsByDay } = (await ask(caller, "weekly", { amounts: [] })).body;
+    assert.deepEqual([person.amounts, person.amount, totalsByDay[1].amount], [[], 7200, 7200]);
+    const refused = await ask(twin({ role: "member", settings: { onlyAdminsSeeBillableRates: true }, entries: [entry()] }), "summary", { amounts: [] });
+    assert.equal(refused.status, 501);
+    assert.match(refused.body.message, /empty list of amounts/);
+});
+
 test("an entry that starts exactly on a bound is in the report", async () => {
     const rows = recording("reports"), made = rows.slice(5, 14).map(({ response }) => response), rate = new Map(rows.slice(1, 3).map(({ response }) => [response.id, response]));
     const caller = twin({ projects: [...rate.values()].map(({ id, clientId }) => ({ id, name: id, public: true, clientId: clientId || null })), clients: [{ id: rows[0].response.id, name: "Client" }],

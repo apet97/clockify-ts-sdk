@@ -178,7 +178,7 @@ export function readRequest(body, ctx, written) {
     const unrecorded = unrecordedField(body, written);
     if (unrecorded) return unrecorded;
     const { workspace, role } = ctx, settings = workspace.workspaceSettings, measures = reportMeasures(body);
-    if (body.amounts?.length && body.amountShown != null && body.amountShown !== body.amounts[0]) {
+    if (body.amounts && body.amountShown != null && body.amountShown !== measures[0]) {
         return refused("No recording gives amounts and a different amountShown.", "body.amounts");
     }
     if (measures.some((measure) => !["EARNED", "COST", "PROFIT", "HIDE_AMOUNT"].includes(measure)) ||

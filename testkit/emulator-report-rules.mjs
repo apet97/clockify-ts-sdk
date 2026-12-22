@@ -94,8 +94,8 @@ function filterRefusal(kind, body, from, to) {
     }
 }
 
-/** A report shows amounts unless amountShown is HIDE_AMOUNT. Without amountShown it shows what was earned. */
-export const reportMeasures = (body) => Array.isArray(body.amounts) && body.amounts.length ? body.amounts : [body.amountShown ?? "EARNED"];
+/** A report shows amounts unless amountShown is HIDE_AMOUNT or its list of amounts is empty (live-null-fields.json rows 153, 185 and 218). Without both it shows what was earned. */
+export const reportMeasures = ({ amounts, amountShown }) => !Array.isArray(amounts) ? [amountShown ?? "EARNED"] : amounts.length ? amounts : ["HIDE_AMOUNT"];
 
 const cassettes = "spec/evidence/cassettes/elevation/";
 /** The rows of one role's reports in a recording: without amounts, then with amounts, for the reports that can show them. */
@@ -207,8 +207,9 @@ export function reportRefusal(kind, body, { role, settings = {} }) {
     }
     if (!amountReports.includes(kind)) return;
     const measures = reportMeasures(body);
-    if (measures.some((measure) => measure !== "HIDE_AMOUNT") && settings.onlyAdminsSeeBillableRates === true && !administers(role)) {
-        return refuse(403, "You don't have a permission for that action", 403);
+    if (settings.onlyAdminsSeeBillableRates === true && !administers(role)) {
+        if (measures.some((measure) => measure !== "HIDE_AMOUNT")) return refuse(403, "You don't have a permission for that action", 403);
+        if (body.amounts) return unread("No recording shows an empty list of amounts to a role that may not see the rates.", "body.amounts");
     }
     // cassettes/elevation/capabilities-sweep-cost-rates-off-20261214011217437.json rows 105 and 109. The cassettes keep no text.
     if (settings.isCostRateActive === false && measures.some((measure) => ["COST", "PROFIT"].includes(measure))) {
