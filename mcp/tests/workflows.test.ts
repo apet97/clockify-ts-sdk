@@ -94,7 +94,6 @@ function fakeContext(seed?: Partial<FakeState>): Context & { state: FakeState } 
     return {
         state,
         workspaceId: "ws-1",
-        calendar: async () => ({ timeZone: "UTC", weekStart: "MONDAY" }),
         client: {
             users: {
                 getCurrentUser: async () => fakeUser,
@@ -1138,7 +1137,7 @@ describe("workflow tools", () => {
         // 20:00 on 15 December in Los Angeles. In UTC it is the 16th.
         const evening = (calendar: Partial<Pick<Context, "calendar">>) => {
             vi.useFakeTimers({ now: new Date("2026-12-16T04:00:00Z"), toFake: ["Date"] });
-            return { ...fakeContext(), calendar: undefined, ...calendar } as Context;
+            return { ...fakeContext(), ...calendar };
         };
         afterEach(() => {
             vi.useRealTimers();
@@ -1156,14 +1155,8 @@ describe("workflow tools", () => {
         it.each([
             ["no calendar", {}],
             ["the fallback calendar", { calendar: async () => workspaceCalendar() }],
-        ])("is asked for when the account's time zone is not known: %s", async (_case, calendar) => {
-            const ctx = evening(calendar);
-
-            await expect(recordExpense(ctx, { category_id: "cat-1", amount: 10 })).rejects.toThrow(/^date is required.*time zone/);
-            await expect(invoiceClientWork(ctx, { client_id: "client", currency: "USD" })).rejects.toThrow(/issued_date and due_date are required.*time zone/);
-            expect((await recordExpense(ctx, { category_id: "cat-1", amount: 10, date: "2026-12-15" })).date).toMatch(/^2026-12-15/);
-            const given = { client_id: "client", currency: "USD", number: "7", issued_date: "2026-12-15", due_date: "2026-12-31" };
-            expect(await invoiceClientWork(ctx, given)).toMatchObject({ number: "7" });
+        ])("is the UTC day when the account's time zone is not known: %s", async (_case, calendar) => {
+            expect((await recordExpense(evening(calendar), { category_id: "cat-1", amount: 10 })).date).toMatch(/^2026-12-16/);
         });
     });
 

@@ -4,9 +4,8 @@ import { assertSafeWebhookUrl } from "@apet97/clockify115-sdk/webhooks";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 
 import { dayBound } from "../../arg-shapes.js";
-import { dayIn } from "../../calendar.js";
+import { dayIn, workspaceCalendar } from "../../calendar.js";
 import { dispatchedWrite, createdRefs, successResult } from "../../result.js";
-import { GuidedError } from "../../workspace-diagnostics.js";
 import { totalUnitOf } from "../expenses.js";
 import { redactWebhook } from "../webhooks.js";
 
@@ -44,15 +43,9 @@ function requiredFiniteNumber(value: unknown, name: string): number {
 const INVOICE_DUE_DAYS = 14;
 const INVOICE_NUMBER_CLIENT_CHARS = 6;
 
-/** Today in the account's own time zone. A date that is written must not come from a guessed zone. */
-async function accountToday(ctx: Context, asked: string): Promise<string> {
-    const calendar = await ctx.calendar?.();
-    if (!calendar || (calendar.fallback && calendar.timeZone === "UTC")) {
-        throw new GuidedError("invalid_request", `${asked} required: the account's time zone could not be read (GET /user), so today is not known.`, {
-            hint: "Try again, or pass what is named here; dates as YYYY-MM-DD.",
-            retryable: true,
-        });
-    }
+/** Today in the account's time zone, or in UTC when that is not known. The preview shows the date before it is written. */
+async function accountToday(ctx: Context): Promise<string> {
+    const calendar = (await ctx.calendar?.()) ?? workspaceCalendar();
     return dayIn(new Date(), calendar.timeZone);
 }
 
@@ -67,15 +60,15 @@ export async function invoiceClientWork(ctx: Context, args: AnyRecord) {
         str(args.client_id) ||
         (str(args.client) ? await resolveClientId(ctx, str(args.client)) : "");
     if (!clientId) throw new Error("client or client_id is required");
-    const number = str(args.number), issuedDate = str(args.issued_date), dueDate = str(args.due_date);
-    const today = number && issuedDate && dueDate ? "" : await accountToday(ctx, "number, issued_date and due_date are");
+    const today = await accountToday(ctx);
+    const inTwoWeeks = new Date(Date.parse(today) + INVOICE_DUE_DAYS * 86_400_000).toISOString().slice(0, 10);
     return {
         workspaceId: ctx.workspaceId,
         clientId,
-        number: number || `MCP-${today.replaceAll("-", "")}-${clientId.slice(-INVOICE_NUMBER_CLIENT_CHARS)}`,
+        number: str(args.number) || `MCP-${today.replaceAll("-", "")}-${clientId.slice(-INVOICE_NUMBER_CLIENT_CHARS)}`,
         currency: str(args.currency),
-        issuedDate: normalizeDate(issuedDate || today),
-        dueDate: normalizeDate(dueDate || new Date(Date.parse(today) + INVOICE_DUE_DAYS * 86_400_000).toISOString().slice(0, 10)),
+        issuedDate: normalizeDate(str(args.issued_date) || today),
+        dueDate: normalizeDate(str(args.due_date) || inTwoWeeks),
     } satisfies ClockifyApi.InvoiceCreateRequest;
 }
 
@@ -138,7 +131,7 @@ export async function recordExpense(ctx: Context, args: AnyRecord) {
         workspaceId: ctx.workspaceId,
         amount,
         categoryId,
-        date: normalizeDate(str(args.date) || (await accountToday(ctx, "date is"))),
+        date: normalizeDate(str(args.date) || (await accountToday(ctx))),
         userId,
         ...(projectId ? { projectId } : {}),
         ...(str(args.task_id) ? { taskId: str(args.task_id) } : {}),
