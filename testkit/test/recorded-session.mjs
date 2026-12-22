@@ -6,7 +6,7 @@ import { roleBindings } from "../emulator-environment.mjs";
 import { createClockifyEmulator } from "../index.mjs";
 
 const id = /[0-9a-f]{24}/g, read = (name) => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8"));
-/** The own working time of the person with each role, who is the same one in every session: rows 1 to 4, "of-owner" to "of-member". */
+/** The own working time and week of the person with each role, who is the same one in every session: rows 1 to 4, "of-owner" to "of-member". */
 const profiles = Object.fromEntries(read("live-member-profiles").rows.slice(1, 5).map((row) => [row.case.slice(3), row.response]));
 
 /** Where the twin keeps the record that each of these writes makes. The recorded record takes the place of a write that the twin refuses. */
@@ -39,15 +39,20 @@ export function recordedSession(name, { scopes } = {}) {
     const create = scopes ? options => emulateAddon({ ...options, developer: true, manifest: { key: "example.recorded", scopes }, handler: () => new Response() }) : createClockifyEmulator;
     const twin = create({ role: "owner", userId: callers.owner, workspaceId, plan, decisions: "model", now: recordedAt, settings: workspaceSettings, rateLimit: false, seed: {
         users: [...managed.map((userId) => ({ id: userId, ...people.get(userId), status: "ACTIVE", settings: { timeZone: "Etc/UTC" }, roles: [], memberships: [worker(userId)] })), ...Object.entries(callers).map(([role, userId]) => ({ id: userId, name: people.get(userId)?.name ?? role, email: people.get(userId)?.email ?? role + "@example.invalid", status: "ACTIVE",
-            settings: { timeZone: timeZones[role] },
+            // A profile without a day goes with MONDAY in the settings (live-approval-details.json row 1, live-roles.json row 1).
+            settings: { timeZone: timeZones[role], weekStart: profiles[role].weekStart ?? "MONDAY" },
             // The team manager of the workspace manages two people, and neither of them is a caller (live-roles.json row 8).
             roles: roleBindings(role).map((binding) => binding.role === "TEAM_MANAGER" ? { ...binding, entities: managed.map((item) => ({ id: item, name: people.get(item).name, membershipStatus: "ACTIVE" })) } : binding),
             memberships: [{ ...worker(userId), ...rates[role] }] }))],
-        memberProfiles: Object.entries(callers).map(([role, userId]) => ({ id: userId, workCapacity: profiles[role].workCapacity, workingDays: profiles[role].workingDays })) } });
+        memberProfiles: Object.entries(callers).map(([role, userId]) => ({ id: userId, weekStart: profiles[role].weekStart, workCapacity: profiles[role].workCapacity, workingDays: profiles[role].workingDays })) } });
+    twin.state.entries.length = 0; // Without the two time entries that a twin starts with.
     const local = new Map(), recorded = new Map(), swap = (text, ids) => text.replace(id, (found) => ids.get(found) ?? found), began = Date.parse(recordedAt);
-    const ownIds = (record) => JSON.parse(swap(JSON.stringify(record), local)), same = (a, b) => a.type === b.type && a.userId === b.userId && a.timeInterval.start === b.timeInterval.start;
-    /** Clockify writes the entries of a holiday and of time off by itself. The first reply that shows one brings it to a twin that did not write it. */
-    const bring = (entry) => ["HOLIDAY", "TIME_OFF"].includes(entry?.type) && !twin.state.entries.some((known) => same(known, entry)) && twin.state.entries.push(ownIds(entry));
+    const ownIds = (record) => JSON.parse(swap(JSON.stringify(record), local)), pair = (theirs, ours) => { local.set(theirs, ours); recorded.set(ours, theirs); };
+    /** Clockify and the twin write the entries of a holiday and of time off by themselves. A reply that shows one says which ID it has at Clockify. */
+    const learn = ({ id: theirs, type, userId, timeInterval }) => {
+        const ours = type && type !== "REGULAR" && twin.state.entries.find((entry) => entry.type === type && entry.userId === userId && entry.timeInterval.start === timeInterval.start);
+        if (ours && !recorded.has(ours.id)) pair(theirs, ours.id);
+    };
     return { rows, twin, async send({ role, method, observed, credential, request: { path, query, body }, status, response }) {
         const caller = role === "owner" ? twin : twin.asUser(callers[role], { settings: twin.settings });
         const init = { method, headers: scopes && credential === "installation token" ? { "X-Addon-Token": twin.authToken } : {} };
@@ -70,10 +75,10 @@ export function recordedSession(name, { scopes } = {}) {
             twin.state[table].push(ownIds(response));
             return { status, body: response };
         }
-        if (method === "GET" && Array.isArray(response)) response.forEach(bring);
+        if (method === "GET" && /\/time-entries$/.test(path) && Array.isArray(response)) response.forEach(learn);
         const made = method === "POST" && reply.status < 300 && response?.id ? JSON.parse(text) : {};
         // An expense also makes the ID of its receipt.
-        for (const key of ["id", "fileId"]) if (response?.[key] && made[key]) { local.set(response[key], made[key]); recorded.set(made[key], response[key]); }
+        for (const key of ["id", "fileId"]) if (response?.[key] && made[key]) pair(response[key], made[key]);
         return { status: reply.status, body: text ? JSON.parse(swap(text, recorded)) : null };
     } };
 }

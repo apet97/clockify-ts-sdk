@@ -170,6 +170,17 @@ test("the head of a recording names its callers with their time zones and rates"
     assert.deepEqual((await replay({}))[0], ["member", []]);
 });
 
+test("the callers of a live recording have their own first day of the week", async () => {
+    const ws = "000000000000000000000001", owner = "000000000000000000000002", weeks = [];
+    const send = (name, tail, body, response) => ({ case: name, role: "owner", method: "POST", path: "/workspaces/{workspaceId}" + tail, status: 201, response, request: { path: `/workspaces/${ws}${tail}`, body } });
+    await replaySession("live-weeks.json", { environment: "developer", context: { plan: "ENTERPRISE", callers: { owner }, timeZones: { owner: "Europe/Belgrade" } }, rows: [
+        send("entry", "/time-entries", { start: "2016-08-10T08:00:00Z", end: "2016-08-10T09:00:00Z", billable: true }, {}),
+        send("submit", "/approval-requests", { periodStart: "2016-08-08T00:00:00Z", period: "WEEKLY" }, {})] },
+    new Map(), (score, row, { body }) => weeks.push(body.dateRange));
+    // The owner's week starts on Wednesday (live-approval-weeks.json row 0).
+    assert.deepEqual(weeks[1], { start: "2016-08-09T22:00:00Z", end: "2016-08-16T21:59:59Z" });
+});
+
 test("the callers of a live recording have their recorded names and working time, except in the recording that shows them", async () => {
     const ws = "000000000000000000000001", owner = "000000000000000000000002", member = "000000000000000000000003";
     const row = { case: "profile", role: "owner", method: "GET", path: "/workspaces/{workspaceId}/member-profile/{userId}", status: 200, response: {},

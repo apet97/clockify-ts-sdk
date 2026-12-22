@@ -1060,6 +1060,7 @@ export function createClockifyEmulator(options = {}, addon) {
             if (!modeled) throw error;
             return finish(refuse("A model decision admits this request, and the twin holds no state change for its input."), prediction);
         }
+        if (write) keepSubmissions(state);
         if (response === notVisible) return finish(invisible());
         if (method !== "GET" && route.action.startsWith("timeEntries.")) {
             const touched = changedEntries(route.action, route.params, request, response);

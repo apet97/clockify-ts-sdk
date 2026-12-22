@@ -1,5 +1,6 @@
 // The report replies of the twin, computed from its state. The rules and shapes come from the complete replies in
 // spec/evidence/recordings/report-surface-*.json (row.case names the request) unless a comment names another file.
+import { overdue } from "./emulator-automatic-entries.mjs";
 import { administers, holdsRole } from "./emulator-controls.mjs";
 import { daysOff } from "./emulator-days-off.mjs";
 import { workingTime } from "./emulator-member-profiles.mjs";
@@ -477,6 +478,8 @@ function attendanceReport(body, page, ctx) {
 export function report({ kind, query, body, page }, ctx) {
     if (Object.keys(query).length) return refused("Recorded reports send no query parameters.", "query." + Object.keys(query)[0]);
     if (!plain(body)) return refused("A report needs a body.", "body");
+    const late = kind === "expenses" ? undefined : overdue(ctx.state, ctx.now());
+    if (late) return refused(...late);
     switch (kind) {
         case "detailed": return detailedReport(body, page, ctx);
         case "summary": return summaryReport(body, ctx);

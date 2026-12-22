@@ -625,6 +625,11 @@ PUT accepts, and applies only your change. A record without a field that the liv
   403 instead (`live-time-off-more.json` rows 64 to 75). An ID that names no request answers 403, also for the owner.
 - A request is set to APPROVED or REJECTED through its policy; the field is `status`. An approved request can still be
   rejected, a rejected one cannot be approved (rows 95 to 114). The reply keeps the note of a rejection only.
+- When the policy has `automaticTimeEntryCreation`, Clockify writes a time entry of type `TIME_OFF` for each working day of
+  an approved request (`live-automatic-days.json` rows 13 to 54). It has the name of the policy as its description and starts
+  at 09:00 in the person's time zone, for as long as the person works on a day. Half a day and a request in hours give an
+  entry of these hours. It is there at once, also beside another entry at the same time. A day whose entry would start later
+  than now has none yet. A rejection of the approved request deletes the entries (`live-time-off-entries.json` rows 95 to 99).
 - A balance assignment adds. Create adds to what is there, update applies a difference, delete needs a note, and create
   answers 201 with an empty body. `balances.update` adds too: with a balance of 3, `value: 7` read back 10
   (`effects-m-gap2b.json` row 12), and the same request sent twice changed the balance twice (`repeats-timeoff.json`
@@ -646,6 +651,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
   28 February in another year (`live-holidays.json` rows 64, 70 and 71). The list of holidays keeps the stored date, and
   the reply to a create shows the date in the current year.
 - The list of holidays comes whole, whatever the page, the latest date first. A yearly holiday counts with its next date.
+- A holiday with `automaticTimeEntryCreation` gives each of its people an entry of type `HOLIDAY` at once when it is today,
+  and none when it is another day. Deleting the holiday keeps the entries (`live-time-off-entries.json` rows 3 to 43).
 
 ## Approvals
 
