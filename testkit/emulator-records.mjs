@@ -730,7 +730,11 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (table === "projects" && ["updateTemplate", "setMembers", "updateMemberships"].includes(verb)) {
         return modeled && administers(ctx.role) ? rateWrite(action, params, body, ctx) : projectControl(action, params, request, ctx);
     }
-    if (action === "timeOff.list") return timeOffRequests(request, ctx);
+    if (action === "timeOff.list") {
+        // Page 0 is the first page, and the count is the count of all pages.
+        const rows = timeOffRequests(request, ctx), shown = rows && page(rows, false, { ...body, page: Math.max(1, body.page ?? 1) });
+        return shown && { count: rows.length, requests: shown };
+    }
     if (action === "approvals.list") {
         const rows = approvalRows(request, ctx), items = rows && page(rows)?.map(row => approvalItem(row, ctx));
         return items?.includes(undefined) ? undefined : items;

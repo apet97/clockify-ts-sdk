@@ -995,7 +995,7 @@ export function createClockifyEmulator(options = {}, addon) {
             return finish(json(http, { code, message }, modeled ? { [decisionMarker]: "model" } : {},
                 modeled ? "synthetic" : "observed"), prediction);
         }
-        const page = headers["Last-Page"] ? Number(request.query.page ?? request.body?.detailedFilter?.page ?? 1) : 0;
+        const page = headers["Last-Page"] ? Number(request.query.page ?? request.body?.detailedFilter?.page ?? request.body?.page ?? 1) : 0;
         const fault = faults.take(route.action, prepared, page, role, caller);
         const marked = fault.kind === "none" ? {} : { [faultMarker]: fault.kind };
         const failure = () => json(fault.status, { code: fault.status, message: "Service unavailable." }, marked, "synthetic");
