@@ -256,6 +256,15 @@ test("a detailed row lists the custom field values of its own entry, whatever fi
     }
 });
 
+test("only administrators see the column BILLABLE of the expense report while only they change it", async () => {
+    // live-settings-billable-expense.json row 22 is the owner's report and row 24 the member's. recorded-reports.test.mjs compares both.
+    const columns = async (role) => (await ask(twin({ role, settings: { onlyAdminsCanChangeBillableStatus: true }, expenses: [expense()] }), "expenses/detailed")).body;
+    for (const [role, row] of [["owner", 22], ["member", 24]]) {
+        assert.deepEqual((await columns(role)).exportFields.toSorted(), recording("live-settings-billable-expense")[row].response.exportFields.toSorted(), role);
+    }
+    for (const role of ["team_manager", "project_manager"]) assert.equal((await columns(role)).parameter, "settings.onlyAdminsCanChangeBillableStatus", role);
+});
+
 test("a weekly report reads the date of each entry once", async (t) => {
     const entries = Array.from({ length: 60 }, (_, index) => entry({ id: hex(100 + index) })), caller = twin({ entries });
     const { DateTimeFormat } = Intl;

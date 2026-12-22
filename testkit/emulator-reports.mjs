@@ -309,6 +309,9 @@ function expenseReport(body, page, ctx) {
     if (role === "project_manager" && workspace.workspaceSettings.onlyAdminsSeeAllTimeEntries === true) {
         return refused("No recording shows the expenses that a project manager sees when only admins see all time entries.", "settings.onlyAdminsSeeAllTimeEntries");
     }
+    // While only administrators change the billable status, a member's report has no column for it (live-settings-billable-expense.json rows 22 and 24).
+    const hidesBillable = workspace.workspaceSettings.onlyAdminsCanChangeBillableStatus === true && !administers(role);
+    if (hidesBillable && role !== "member") return refused("No recording shows the columns of a team manager or a project manager while only admins may change the billable status.", "settings.onlyAdminsCanChangeBillableStatus");
     const tests = ["projects", "clients", "tasks", "categories"].map((name) => idFilter(name, body[name])), people = peopleFilter(body, ctx), selected = billableFilter(body.billable);
     const invalid = [...tests, people, selected].find((test) => typeof test === "string");
     if (invalid) return invalid;
@@ -342,7 +345,7 @@ function expenseReport(body, page, ctx) {
     return { totals: rows.length ? { _id: currency, expensesCount: rows.length, totalAmount: all, totalAmountBillable: billable, numOfCurrencies: codes.length,
         totalAmountByCurrency: [{ currency, amount: all }], totalAmountBillableByCurrency: [{ currency, amount: billable }], workspaceCurrencies: currencies } : {},
     expenses: shown.map((row, index) => expenseRow(row, approvals[index], currency, ctx)),
-    reportName: null, exportFields, customFields: [] };
+    reportName: null, exportFields: hidesBillable ? exportFields.filter((name) => name !== "BILLABLE") : exportFields, customFields: [] };
 }
 
 // Attendance report: one row for each person and day, or for each week while overtime is counted by the week. A day belongs to the time zone of
