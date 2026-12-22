@@ -162,8 +162,12 @@ const denied = answer(403, 501, "Access Denied");
 const invalidToken = answer(401, 4017, "Token is not valid");
 const exchangePath = /^\/(api\/)?addon\/user\/([^/]+)\/token$/;
 
-function signer(context, seconds, ttlOf) {
-    const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: rsaBits });
+const newKeyPair = () => generateKeyPairSync("rsa", { modulusLength: rsaBits });
+/** Making an RSA pair is most of the cost of an emulator, so the emulators of a process share one, made for the first of them. */
+let sharedKeyPair;
+
+function signer(context, seconds, ttlOf, ownKeyPair) {
+    const { privateKey, publicKey } = ownKeyPair ? newKeyPair() : sharedKeyPair ??= newKeyPair();
     const credentials = new Map();
     /** `bearer` says who a request with this token acts as; the claims hold no exact role. */
     function jwt(kind, claims, bearer) {
@@ -700,7 +704,7 @@ export function emulateAddon(options) {
     const epoch = local.now();
     const seconds = () => Math.floor((Date.now() + local.now() - epoch) / 1000);
     const ttlOf = kind => tokenTtlSeconds ?? (kind === "installation" ? installationTtlSeconds : viewerTtlSeconds);
-    const tokens = signer(() => ({ ...ids, iss: issuer, sub: key, type: "addon" }), seconds, ttlOf);
+    const tokens = signer(() => ({ ...ids, iss: issuer, sub: key, type: "addon" }), seconds, ttlOf, options.ownKeyPair);
     // The installation token names the add-on's own user, not the person who installed it (measured).
     const addonUserId = randomBytes(idBytes).toString("hex");
     // A request with it acts as the workspace owner all the same (measured, addon-user-tokens.json). The owner had also

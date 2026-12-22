@@ -407,6 +407,29 @@ test("unknown, altered, expired, lifecycle and webhook tokens are distinct from 
     assert.doesNotMatch(JSON.stringify(local.requests), /auth_token|eyJ/);
 });
 
+test("the emulators of a process sign with one key pair, and one with its own pair signs as a stranger", async () => {
+    const { local } = capture(), { local: second } = capture(), { local: stranger } = capture({ ownKeyPair: true });
+    const keysOf = async emulator => (await (await emulator.fetch(emulator.jwksUrl)).json()).keys;
+    assert.equal(second.publicKeyPem, local.publicKeyPem);
+    assert.deepEqual(await keysOf(second), await keysOf(local));
+    assert.notEqual(stranger.publicKeyPem, local.publicKeyPem);
+    assert.notDeepEqual(await keysOf(stranger), await keysOf(local));
+    // Each token holds with the key of its emulator; the stranger's does not hold with the shared one.
+    const holds = (token, pem) => {
+        const [header, body, signature] = token.split(".");
+        return verify("RSA-SHA256", Buffer.from(header + "." + body), pem, Buffer.from(signature, "base64url"));
+    };
+    assert.equal(holds(second.authToken, local.publicKeyPem), true);
+    assert.equal(holds(stranger.authToken, stranger.publicKeyPem), true);
+    assert.equal(holds(stranger.authToken, local.publicKeyPem), false);
+    // An emulator accepts only the tokens that it issued, also when the same key signed them.
+    for (const { authToken } of [second, stranger]) {
+        assert.equal((await call(local, "/tags", { headers: auth(authToken) })).status, 401);
+    }
+    assert.equal((await call(second, "/tags")).status, 200);
+    assert.equal((await call(stranger, "/tags")).status, 200);
+});
+
 test("a committed event uses the installation's RS256 path token and can be replayed byte for byte", async () => {
     const { local, requests } = capture();
     await local.sendLifecycle("INSTALLED");
