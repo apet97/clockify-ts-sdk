@@ -3,7 +3,7 @@
 import { DEVELOPER_WORKSPACE as ws } from "./developer-recording.mjs";
 import { claimsOf } from "./addon-token-probe.mjs";
 import { installation } from "./addon-user-token-probe.mjs";
-import { ALL_ROLES, HOURS, PAGE, READS, UNKNOWN, iso, noNotices, nowPlus, oneOf, pause, reportOf, span, watch } from "./whole-reply-helpers.mjs";
+import { ALL_ROLES, HOURS, PAGE, READS, UNKNOWN, emptyRange, iso, noNotices, nowPlus, oneOf, pause, reportOf, span, watch } from "./whole-reply-helpers.mjs";
 import { scope } from "./whole-reply-leave.mjs";
 
 
@@ -289,6 +289,27 @@ async function dateHeader({ call, claim, name, users }) {
         " fit equal clocks. Header minus the clock before the call: " + least("beforeMs") + " to " + most("beforeMs") + " ms; minus the clock after it: " + least("afterMs") + " to " + most("afterMs") + " ms.";
 }
 
+/** The order of three entries of the member with the same start, before and after an update of the middle one and of the first one, on two days. */
+async function sameStartEntries({ call, quiet, make, name, users }) {
+    await emptyRange(quiet, "2015-04-06", 2, [users.member]);
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true });
+    for (const day of ["2015-04-06", "2015-04-07"]) {
+        const body = (text) => ({ ...span(day + "T09:00:00Z", HOURS), projectId: project.id, description: name(text) }), made = [];
+        for (const text of ["one", "two", "three"]) {
+            made.push(await make("entry", "member", day + ".create." + text, body(text)));
+            await pause(2_100); // Entries that were created within one second can come in the other order.
+        }
+        const read = async (label) => {
+            for (const [form, query] of [["list", {}], ["hydrated", { hydrated: "true" }]]) await call("member", day + "." + label + "." + form, "GET", "/user/" + users.member + "/time-entries", { query: { ...PAGE, start: day + "T00:00:00Z", end: day + "T23:59:59Z", ...query } });
+        };
+        await read("before");
+        for (const [index, text] of [[1, "two"], [0, "one"]]) {
+            await call("member", day + ".update." + text, "PUT", "/time-entries/" + made[index].id, { body: body(text + "-b") });
+            await read("after-" + text);
+        }
+    }
+}
+
 /** Only reads: the deleted invoices of earlier runs, each over a period from just after its creation until the run was over. */
 async function deletedInvoices({ call }) {
     for (const [run, start, end] of [["invoice-parts", "07:28:11", "07:30:00"], ["list-pages", "07:38:36", "07:40:30"], ["page-sizes", "13:17:03", "13:18:20"], ["more-time-forms", "13:18:26", "13:20:30"],
@@ -559,6 +580,7 @@ async function addonWebhooks({ call }) {
 }
 
 export const topics = {
+    "same-start-entries": { run: sameStartEntries, description: "The list of time entries of one member with three entries of the same start, plain and hydrated: before an update, after an update of the entry made second, and after one of the entry made first. The same on a second day. The entries were made two seconds apart." },
     "date-header": { run: dateHeader, description: "The Date header of five replies: a project made and read, the list of people, a list of time entries, and a detailed report. `observed` holds the header (`date`) and this computer's clock right before and after each call (`before`, `after`). The header has whole seconds." },
     "invoice-deletions": { run: deletedInvoices, description: "The list of deleted invoices, over eight periods in which an earlier run deleted its invoices. It answers with the whole invoice, or with 500 for the same period each time. The run only reads." },
     "assignment-changes": { run: assignmentChanges, description: "An assignment with billable: false on a billable project, updated without billable three times by an admin and three times by the owner. Before each of these updates the owner sets the flag to false again, and a read follows each. Then the lists of changes for assignments over the same time, and for invoices over a time in which an earlier run deleted two." },
