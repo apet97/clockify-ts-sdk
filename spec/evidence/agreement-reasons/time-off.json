@@ -1,0 +1,80 @@
+[
+  {
+    "match": {
+      "action": "approvals.resubmitForUser",
+      "metrics": [
+        "http"
+      ],
+      "observed": 400,
+      "predicted": 403
+    },
+    "reason": "The probe left the type out of the body, and Clockify checks the type before the role. A matrix row keeps no body, so the prediction is for a complete request, which Clockify refuses with 403 for this role.",
+    "evidence": "spec/evidence/role-access-matrix.json#rows/314"
+  },
+  {
+    "match": {
+      "action": "balanceAssignment.deleteBalanceAssignment",
+      "metrics": [
+        "transport"
+      ],
+      "observed": 200,
+      "transport": 404
+    },
+    "reason": "The recorder kept neither the reply to the creation nor the list of assignments, so no earlier row shows the ID that this request deletes. A twin without that assignment answers as Clockify answers an unknown ID.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-balances-20261216034932601.json#rows/38"
+  },
+  {
+    "match": {
+      "action": "balanceAssignment.updateBalanceAssignment",
+      "metrics": [
+        "transport"
+      ],
+      "observed": 204,
+      "transport": 404
+    },
+    "reason": "The recorder kept neither the reply to the creation nor the list of assignments, so no earlier row shows the ID that this request changes. A twin without that assignment answers as Clockify answers an unknown ID.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-balances-20261216034932601.json#rows/36"
+  },
+  {
+    "match": {
+      "action": "holidays.delete",
+      "metrics": [
+        "fields"
+      ],
+      "observed": 200,
+      "fields": [
+        "automaticTimeEntryCreation"
+      ]
+    },
+    "reason": "The recorder kept only the field enabled of automaticTimeEntryCreation. Three whole replies also hold defaultEntities (spec/evidence/recordings/reads-effect-e3-admin.json#/rows/133), and the twin gives the whole field.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-calendar-group-holiday-20261213054706377.json#rows/38"
+  },
+  {
+    "match": {
+      "action": "timeOffPolicies.create",
+      "metrics": [
+        "fields"
+      ],
+      "observed": 201,
+      "fields": [
+        "userIds"
+      ]
+    },
+    "reason": "Clockify returns the users of a policy in an order that is neither the order of the request nor the order of the IDs. The recording holds pseudonyms, so it cannot show the rule of that order.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-project-core8-hooks-20261216062159960.json#rows/129"
+  },
+  {
+    "match": {
+      "action": "timeOffPolicies.get",
+      "metrics": [
+        "http",
+        "transport"
+      ],
+      "observed": 404,
+      "predicted": 200,
+      "transport": 200
+    },
+    "reason": "Clockify did not show the policy to the first read after its creation, and accepted a change of the same policy in the next row. The recording keeps no times that would give the length of such a delay.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-administration-20261214130050577.json#rows/165"
+  }
+]
