@@ -14,8 +14,8 @@
     },
     {
       "path": "wrapper/dist/cjs/index.js",
-      "maxBytes": 23500,
-      "rationale": "CJS root import should stay close to ESM size after dual-build emit. Recalibrated from 20500 after the reports/bulk/compose subpath root re-exports plus the ensureClient rename grew the CJS barrel to ~21143 bytes (actual + ~11% headroom)."
+      "maxBytes": 28700,
+      "rationale": "The CJS root file has one getter for each exported name, so it grows with the public names and not with their code. Recalibrated from 23500 on 2026-12-22 at 26095 bytes (actual + ~10% headroom): since 2026-12-20 the root also exports the plan guard and its plan facts (+2447), the readers of report rows (+1103), the write guard (+511) and the role check (+345)."
     },
     {
       "path": "cli/dist/index.js",
