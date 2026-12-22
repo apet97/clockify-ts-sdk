@@ -1,6 +1,7 @@
 // What a report says about the approval of a time entry or an expense. Their own records do not show it: the approval request that holds them
 // decides. Recorded in spec/evidence/recordings/live-approval-columns.json, live-submissions.json (rows 9 to 83, with expenses),
-// live-approved-records.json (rows 0 to 7) and live-approval-details.json (rows 44, 49 and 56, with an entry made after the submission).
+// live-approved-records.json (rows 0 to 7), live-approval-details.json (rows 44, 49 and 56, with an entry made after the submission) and
+// live-resubmitted-expenses.json (rows 15 to 29, with an entry and an expense made after the submission).
 import { approvalRequest, inApprovedWeek, submittedAt } from "./emulator-approval-records.mjs";
 import { instant, refused } from "./emulator-values.mjs";
 import { zonedWallClock } from "./entry-shapes.mjs";
@@ -55,7 +56,8 @@ export function approvalColumns({ request, submitted }, report, held) {
     if (state === "WITHDRAWN_SUBMISSION") return open;
     const decided = decisions.includes(state);
     if (!instant(updatedAt) || (decided && typeof updatedByUserName !== "string")) return unrecorded("needs status.updatedAt and status.updatedByUserName for a report.");
-    if (!submitted) return unrecorded("took a record of this report with a second submission. No recorded report shows the submission time of such a record.");
+    // A second submission can add a time entry, and only a resubmission after it is recorded with a report (live-moved-records.json row 49).
+    if (!submitted) return unrecorded("took a time entry of this report with a second submission. No recorded report shows its submission time before a resubmission.");
     const write = decided || !expense ? writer(report) : undefined;
     if (typeof write === "string") return write;
     const [submission, decision] = [submitted, updatedAt].map((at) => expense ? { date: at, time: at } : write(at));
