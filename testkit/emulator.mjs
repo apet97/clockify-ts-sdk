@@ -19,7 +19,7 @@ import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { assigneeRefusal } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
-import { administers, namedOwner, rosterAssignment } from "./emulator-controls.mjs";
+import { administers, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
 import { explained } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
@@ -97,6 +97,8 @@ const moduleOff = {
     // capabilities-sweep-task-rates-off-20261214010011932.json rows 756 and 757, ...cost-rates-off-20261214011217437.json row 757.
     "tasks.updateBillableRate": s => s.taskRateEnabled === false,
     "tasks.updateCostRate": s => s.taskRateEnabled === false || s.isCostRateActive === false,
+    // Row 762 of the same file. Row 761 stores the hourly rate.
+    "projects.updateUserCostRate": s => s.isCostRateActive === false,
 };
 const lockedRoles = new Set(["member", "team_manager", "project_manager"]);
 const futureSince = "You entered invalid value for field : [since]. Values that represent [since] can be null and can't be empty and " +
@@ -261,7 +263,7 @@ function writeRefusal(route, body, seed, role, { settings, userId }) {
             return !task ? refused("Task doesn't belong to Project") : task.status === "ACTIVE" ? refused("Cannot delete an active task") : undefined;
         }
         // A taken name is refused after the role: only a caller who may write tasks in this project sees it.
-        const writes = elevated || (settings.onlyAdminsCreateTask === false &&
+        const writes = elevated || (settings.onlyAdminsCreateTask === false && !tasksReserved(settings) &&
             (project.public === true || project.memberships?.some(row => row.userId === userId)));
         if (writes && input && named(input.name) && sameName(tasks, input.name, params.taskId)) return refused(`Task with name '${input.name}' already exists`);
         return undefined;
@@ -321,7 +323,11 @@ class CommittedTimeout extends DOMException {
 const fullUpdates = new Set(["projects.update", "timeEntries.update"]);
 // Every query parameter of these reads is measured or refused with a 501.
 const strictQueries = new Set(["projects.get", "projects.list", "tasks.list"]);
-// A role that may not read the list is refused first (developer walk, rows 1585 and 2085; probe-project-lists.json rows 26, 32, 35 and 61).
+// A caller who is no member of a private project cannot see it. Its task list is refused before the query is checked (developer walk, rows
+// 1585, 2085 and 2211). A user group on the project leaves the membership open.
+const closedProject = (project, role, userId) => project?.public === false && !administers(role) && !project.userGroups?.length &&
+    !project.memberships?.some(row => row.userId === userId);
+// probe-project-lists.json rows 26, 32, 35 and 61.
 function listQueryRefusal(action, query) {
     if (!["projects.list", "tasks.list"].includes(action)) return undefined;
     const column = action === "projects.list" ? query?.["sort-column"] : undefined;
@@ -939,8 +945,11 @@ export function createClockifyEmulator(options = {}, addon) {
         // Above the measured largest page-size, the list's recorded refusal, verbatim.
         const paging = PAGING.operations[route.action];
         const size = Number(request.query?.[paging?.sizeParam ?? "page-size"] ?? request.body?.[paging?.sizeParam]);
+        const tooLarge = paging?.aboveMax === "refused" && paging.refusal && Number.isFinite(size) && size > paging.maxPageSize;
+        if (status !== "restricted" && (refusedQuery || tooLarge) && route.action === "tasks.list" &&
+            closedProject(seed.projects.find(row => row.id === route.params.projectId), owner ? "owner" : role, userId)) return rule(denied());
         if (status !== "restricted" && refusedQuery) return rule(refusedQuery);
-        if (status !== "restricted" && paging?.aboveMax === "refused" && paging.refusal && Number.isFinite(size) && size > paging.maxPageSize) {
+        if (status !== "restricted" && tooLarge) {
             const { status: refused, code: refusedCode, message } = paging.refusal;
             const reply = json(refused, { code: refusedCode, message }, {}, "observed");
             return finish(reply, cited(reply));

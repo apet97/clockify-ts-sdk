@@ -1,11 +1,16 @@
 // What the invoice, expense and expense-category modules share: how Clockify reads a number, a flag and a date, the
-// refusals that name them, and the round to a whole cent. The recordings are spec/evidence/recordings/money-*.json.
+// refusals that name them, the round to a whole cent, and which records an invoice holds. The recordings are
+// spec/evidence/recordings/money-*.json.
 import { outside, plain, unaccepted } from "./emulator-values.mjs";
 
 /** A refusal of Clockify, as the twin answers it. */
 export const refusal = (message, status = 400, code = 501) => ({ status, code, message });
 export const denied = refusal("Access Denied", 403);
 export const absent = value => value === undefined || value === null;
+
+/** Whether a line of an invoice holds this time entry or expense: an import puts its ID there. No recording writes to such a record. */
+export const heldByInvoice = ({ invoices = [] }, id) =>
+    invoices.some(row => row.items?.some(line => line.timeEntryIds?.includes(id) || line.expenseIds?.includes(id)));
 
 /** A half cent rounds up, also below zero: 0.5 to 1 and -1.5 to -1 (money-items.json, money-expenses.json). */
 export const cents = value => Math.round(value) || 0;

@@ -1,6 +1,6 @@
 import { administers, holdsRole, rosterAssignment } from "./emulator-controls.mjs";
 import { categoryView } from "./emulator-categories.mjs";
-import { absent, cents, dated, decimal, denied, first, firstPage, invalidChoice, moment, pageRefusal, refusal, required, stamp } from "./emulator-money.mjs";
+import { absent, cents, dated, decimal, denied, first, firstPage, heldByInvoice, invalidChoice, moment, pageRefusal, refusal, required, stamp } from "./emulator-money.mjs";
 import { find, outside } from "./emulator-values.mjs";
 
 const nonempty = value => typeof value === "string" && value.trim() !== "";
@@ -247,6 +247,7 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
     if (current && (current.locked || current.isLocked || current.invoiced || ![undefined, null, "UNSUBMITTED"].includes(current.approvalStatus))) {
         return outside("No recording writes to an expense that is locked, submitted or invoiced.", table);
     }
+    if (current && heldByInvoice(state, current.id)) return outside("No recording writes to an expense that an invoice line holds.", "seed.invoices");
     const holder = (current ?? body).userId;
     if (!own(holder)) {
         return recorded === 200 ? undefined : refused(holder, denied);
