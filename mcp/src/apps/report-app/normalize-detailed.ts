@@ -80,7 +80,7 @@ function detailedRow(entry: ClockifyApi.TimeEntryDto, budget: ReportsAppBudget):
             BUDGET_WARNINGS.descriptions,
         ),
         billable: optionalBoolean(entry.billable),
-        locked: optionalBoolean(entry.isLocked ?? entry.locked),
+        locked: entry.isLocked === undefined ? null : entry.isLocked === true,
         user: {
             id: optionalText(entry.userId, budget),
             name: displayText(entry.userName, budget),
