@@ -127,8 +127,9 @@ export function checkProvenance(records, evidence, policyFiles = [], settingSour
         const { file, row, policy, ...cited } = cite(source);
         // A measured recording is no benchmark recording, so it has no pool. A benchmark recording counts by its pool.
         const observed = cited.observed || (Boolean(source) && !records.has(source.split("#")[0]) && shows(source, prediction, action));
-        requireThat(observed || policy, "prediction cites a missing, invalid or withheld source");
-        requireThat(!cited.observed || shows(source, prediction, action), "prediction cites a row that shows another answer");
+        const named = `: ${action} ${http ?? status} from ${source ?? "no source"}`;
+        requireThat(observed || policy, "prediction cites a missing, invalid or withheld source" + named);
+        requireThat(!cited.observed || shows(source, prediction, action), "prediction cites a row that shows another answer" + named);
         requireThat(httpSource === undefined ? observed || http === null :
             policy && answered && cite(httpSource).observed && shows(httpSource, prediction, action),
         "HTTP prediction needs an observed training reply");
@@ -930,7 +931,10 @@ if (isMainThread && process.argv[1] && import.meta.url === pathToFileURL(process
     try {
         await main(process.argv.slice(2));
     } catch (error) {
-        console.error(error instanceof BenchmarkError ? error.message : "emulator agreement could not be evaluated");
+        // The place of an unexpected error, and not its message: a parser's message can quote a withheld recording.
+        const place = /^\s+at .*$/m.exec(error.stack ?? "")?.[0].trim() ?? "";
+        console.error(error instanceof BenchmarkError ? error.message :
+            `emulator agreement could not be evaluated: ${error.name} ${place}`);
         process.exitCode = 1;
     }
 }
