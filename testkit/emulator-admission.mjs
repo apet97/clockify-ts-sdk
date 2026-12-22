@@ -136,8 +136,9 @@ export function predictClockifyResponse(action, context) {
         const measured = measuredForRole(action, role, context);
         if (measured) return measured;
     }
-    // Clockify gave the same answers in a second workspace, with these settings of its own.
-    const settings = http === null && decision.match?.blockedSettings?.length > 0 ? withoutNeutral(context.settings) : undefined;
+    // Clockify gave the same answers in a second workspace, with these settings of its own. Only the twin asks for them, with `secondWorkspace`: it
+    // also asks the measured rules of the roles, which a bare prediction does not know.
+    const settings = context.secondWorkspace === true && http === null && decision.match?.blockedSettings?.length > 0 ? withoutNeutral(context.settings) : undefined;
     const other = settings && predictClockifyResponse(action, { ...context, settings });
     if (other && other.http !== null) return { ...other, evidence: "inferred" };
     return { action, ...decision, http, code, ...(httpSource && { httpSource }) };
@@ -1054,7 +1055,7 @@ export function predictClockifyRequest(request, options) {
     }
     if (reportKind(action)) return reportDecision(action, request.body, { role, plan, settings });
     if (action.startsWith("sharedReports.")) {
-        return sharedReportDecision(action, params, request, { role, plan, settings, recordedSettings, userId, region, tokenType, seed });
+        return sharedReportDecision(action, params, request, { role, plan, settings, recordedSettings, userId, region, tokenType, seed, secondWorkspace: options.secondWorkspace });
     }
     const running = action === "timeEntries.get" && byId(seed, "entries", params.timeEntryId);
     if (running?.timeInterval?.end === null) {
@@ -1075,7 +1076,7 @@ export function predictClockifyRequest(request, options) {
         }
         const { shape, entity } = control;
         if (!shape) {
-            const decision = predictClockifyResponse(action, { role, plan, settings, recordedSettings, userId, region, tokenType, entity });
+            const decision = predictClockifyResponse(action, { role, plan, settings, recordedSettings, userId, region, tokenType, entity, secondWorkspace: options.secondWorkspace });
             return { ...decision, entity };
         }
         if (administers(role) && plan === "TRIAL" && tokenType === "apiKey" &&
@@ -1110,7 +1111,7 @@ export function predictClockifyRequest(request, options) {
         settings.onlyAdminsCanChangeBillableStatus && typeof scope.managerBillableEdit === "boolean") {
         entity.managerBillableEdit = scope.managerBillableEdit;
     }
-    const decide = entity => predictClockifyResponse(action, { role, plan, settings, recordedSettings, userId, region, tokenType, entity });
+    const decide = entity => predictClockifyResponse(action, { role, plan, settings, recordedSettings, userId, region, tokenType, entity, secondWorkspace: options.secondWorkspace });
     let decision = decide(entity);
     if (decision.status !== "supported" && !decision.requiredPlan && shownToManagers(action) && isManager(role, seed, userId, params.projectId)) {
         const [answer, unshown] = explained(() => managerAnswer(action, entity, { params, body: request.body }, { settings, seed, made: options.madeProject === true }, decide({ ...entity, managed: false }).status === "supported"));

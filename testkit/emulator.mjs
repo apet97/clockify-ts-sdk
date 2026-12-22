@@ -967,7 +967,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const ownSource = token === null && !request.query["include-memberships"] ? ownReads[route.action] : undefined;
         let prediction = self || rate ? { status: "supported", http: 200, ...(ownSource && { source: ownSource }) } :
             predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString(),
-                decisions: environment.decisions, madeProject: makers.get(route.params.projectId) === userId });
+                decisions: environment.decisions, madeProject: makers.get(route.params.projectId) === userId, secondWorkspace: true });
         const owner = role === "owner" || addon?.installation(token);
         // User, workspace, webhook, scheduling and change-list requests follow their recorded rules. A plan gate still
         // comes first.
