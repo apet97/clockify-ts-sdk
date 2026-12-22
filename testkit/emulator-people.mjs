@@ -9,11 +9,12 @@ import { denied } from "./emulator-people-rules.mjs";
 import { outside, plain } from "./emulator-values.mjs";
 
 const families = { approvals, holidays, timeOff, timeOffPolicies: timeOff, balances: timeOff, balanceAssignment: timeOff, memberProfiles: profileAnswer };
-const lists = new Set(["holidays.list", "holidays.listInPeriod", "timeOffPolicies.list"]);
+const lists = new Set(["holidays.list", "holidays.listInPeriod"]);
 
 // With the time-off module off, Clockify refuses these for every role, also for the owner
 // (spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json, settings profile-dac6b47bb429).
-const offReads = new Set(["timeOff.list", "timeOffPolicies.get", "balances.getForUser", "balances.listForPolicy", "balanceAssignment.getBalanceAssignmentsForUserAndPolicy"]);
+const offReads = new Set(["timeOff.list", "timeOffPolicies.list", "timeOffPolicies.get", "balances.getForUser", "balances.listForPolicy",
+    "balanceAssignment.getBalanceAssignmentsForUserAndPolicy"]);
 const moduleOff = (action, request, ctx) => {
     if (offReads.has(action)) return denied;
     // The recorded writes are complete. Clockify answers the owner as it answers a member with the module on.

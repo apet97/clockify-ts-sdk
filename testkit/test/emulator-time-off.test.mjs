@@ -73,3 +73,36 @@ test("the list of time-off requests has Clockify's order, balances, filters, pag
     // The installation token acts as the workspace owner.
     await withRequests(69, { addon: true }).same(69, 70, 78, 79, 82, 89);
 });
+
+/** Checks that the twin has no answer for each of these requests of the owner, and names the parameter that decides. */
+async function unanswered({ local, send }, cases) {
+    for (const [parameter, method, path, more] of cases) {
+        const { status, body } = await send({ role: "owner", method, request: { path: "/workspaces/" + local.workspaceId + path, ...more } });
+        assert.deepEqual([status, body.parameter], [501, parameter], path + JSON.stringify(more));
+    }
+}
+
+test("a policy and the list of policies show each role what Clockify shows it", async () => {
+    for (const options of [{}, { addon: true }]) {
+        const { state, rows, same } = session("live-policy-readers", options);
+        state.policies.splice(0, Infinity, ...made(rows, "createTimeOffPolicy"));
+        // The policies hold everyone, one member and the owner. The last read of each role names a policy that does not exist.
+        await same(...between(3, 22));
+    }
+});
+
+test("the list of policies has Clockify's filters, pages and refusals", async () => {
+    for (const options of [{}, { addon: true }]) {
+        const run = session("live-policies", options), { state, rows, same } = run, path = "/time-off/policies";
+        state.policies.splice(0, Infinity, ...made(rows.slice(0, 2), "createTimeOffPolicy"));
+        // The pages of rows 26 and 27 held policies that the workspace had before.
+        await same(...between(2, 25), ...between(28, 32));
+        await unanswered(run, [["query.page", "GET", path + "?page=-1"], ["query.page", "GET", path + "?page=1&page=2"], ["query.name", "GET", path + "?name="],
+            ["query.page-size", "GET", path + "?page-size=0"], ["query.sort-column", "GET", path + "?sort-column=NAME"], ["query", "GET", path + "?status=ZZ&page=zz"]]);
+        // No recorded workspace with an archived policy was asked for a list without a status.
+        state.policies[0].archived = true;
+        await unanswered(run, [["query.status", "GET", path]]);
+        const names = async status => (await run.send({ role: "member", method: "GET", request: { path: "/workspaces/" + run.local.workspaceId + path, query: { status } } })).body.length;
+        assert.deepEqual([await names("ALL"), await names("ARCHIVED"), await names("ACTIVE")], [2, 1, 1]);
+    }
+});

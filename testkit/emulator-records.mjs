@@ -24,7 +24,7 @@ import { expenseCategory } from "./emulator-categories.mjs";
 import { invoice } from "./emulator-invoices.mjs";
 import { expense } from "./emulator-expenses.mjs";
 import { fieldResult } from "./emulator-fields.mjs";
-import { timeOffRequests } from "./emulator-timeoff.mjs";
+import { readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
 import { approvalItem, approvalRows } from "./emulator-approvals.mjs";
 import { directory } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
@@ -34,8 +34,8 @@ import { outside, refused, unaccepted } from "./emulator-values.mjs";
 const maxPageSize = 200;
 const defaultPageSize = 50;
 const timerSchemaDefault = 10;
-// Lists whose pages 0 and -1 are their first page, as page 1 is.
-const firstPageAlso = new Set(["projects.list", "tasks.list"]);
+// Lists whose pages 0 and -1 are their first page, as page 1 is. The page -1 of a list of policies does not come this far.
+const firstPageAlso = new Set(["projects.list", "tasks.list", "timeOffPolicies.list"]);
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
 const find = (rows, id) => rows.find((row) => row.id === id);
@@ -780,7 +780,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         // Clockify does not page this list: page 2 of size 1 has the one holiday again (reads-holidays-paging.json row 2).
         case "holidays.list": return state.holidays;
         case "timeOffPolicies.list": {
-            let rows = matching(state.policies, "name", query.name, "policies");
+            let rows = matching(readablePolicies(ctx), "name", query.name, "policies");
             if (!rows) return;
             if (query.status && query.status !== "ALL") {
                 if (rows.some(row => typeof row.archived !== "boolean")) return unfiltered("archived", "policies", flag);
