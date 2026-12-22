@@ -29291,6 +29291,7 @@
    "keys": [
     "tags",
     "summary",
+    "description",
     "operationId",
     "security",
     "parameters",
