@@ -204,3 +204,12 @@ test("a record that the owner prepared for a role recording is no answer of that
     assert.equal(cited("member").length,0);
     for(const role of staff)assert.deepEqual(rows.filter(r=>r.role===role).map(r=>r.decision),["deny","deny"],role);
 });
+
+test("the reads that an administrator sent around a write are no answers of the role that wrote", () => {
+    // omissions-gap3-member.json rows 19 to 24: an administrator reads the invoice before and after the member's refused import.
+    const rows=table().rows.filter(r=>r.operation==="getInvoice"&&JSON.stringify(r.when)===JSON.stringify(dev));
+    const cited=(role)=>rows.filter(r=>r.role===role).flatMap(r=>r.answers.map(a=>a.source)).filter(s=>/omissions-gap3-/.test(s));
+    assert.equal(cited("member").length,0);
+    assert.ok(cited("admin").length>0);
+    for(const role of staff)assert.deepEqual(rows.filter(r=>r.role===role).map(r=>r.decision),["deny"],role);
+});

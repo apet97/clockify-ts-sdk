@@ -185,8 +185,9 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
         case "listForUser":
             if (find(state.users, target) || ownUser?.(target)) return undefined;
             if (boundRefusal(query)) return unseen("No recording lists the entries of an unknown person with a page or a bound that is wrong too.", "path.userId");
-            // live-project-details.json rows 87 to 94, for each role. Only the owner sent an ID of another form (live-small-refusals.json rows 36 to 84).
-            return badId(target, "path.userId", role === "owner" ? undefined : null) ??
+            // live-project-details.json rows 87 to 94, for each role. The owner, a team manager and a member sent an ID of another form
+            // (live-small-refusals.json rows 36 to 84, live-mixed-entries.json rows 35 and 62).
+            return badId(target, "path.userId", ["owner", "team_manager", "member"].includes(role) ? undefined : null) ??
                 { ...refusal("User doesn't belong to Workspace"), source: "spec/evidence/recordings/live-project-details.json#/rows/87" };
         case "get": return entry ? undefined : missingEntry;
         case "getMultipleTimeEntries":
