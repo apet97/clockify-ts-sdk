@@ -20,6 +20,9 @@ export function approvalOf(record, at, { state, journal }, held) {
     if ((record.approved || record.approvalRequestId || !["UNSUBMITTED", null, undefined].includes(record.approvalStatus)) && !approved) {
         return unrecorded("says that it is in an approval. A report needs the approval request of that week in seed.approvals.");
     }
+    if (held === "EXPENSE" && submissions.get(request)?.timeOnly) {
+        return unrecorded("belongs to a week whose request was resubmitted for its time alone. No recorded report shows an expense after that.");
+    }
     // A record made after the submission is one without a request, also after a rejection and after a withdrawn approval (live-approval-details.json
     // row 44, live-approval-columns.json row 54). Whether an approval takes it in cannot be measured: an approved request stays for good.
     if (approved && !inside) return unrecorded("was made after the submission of a week that is approved now. No recorded report shows such a record.");

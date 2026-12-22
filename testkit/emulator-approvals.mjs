@@ -183,8 +183,8 @@ function resubmit(action, { params, body }, ctx) {
     const reply = { ...found, status: { ...found.status, updatedByUserName: userName }, creator: { ...found.creator, userName, userEmail } };
     return success(200, forUser ? live + 146 : type === "EXPENSE" ? live + 135 : "effects-r13-effect.json#/rows/106", () => {
         // It now holds what the week got since the submission, and a report shows the time of the resubmission for all of it (live-approval-details.json
-        // rows 44 and 49).
-        submissions.set(found, { at: seconds(now), ids: recordsIn(state, target, window) });
+        // rows 44 and 49). No report shows the expenses of a request for everything after a resubmission for its time.
+        submissions.set(found, { at: seconds(now), ids: recordsIn(state, target, window), timeOnly: typeOf(found) !== type });
         return reply;
     });
 }
