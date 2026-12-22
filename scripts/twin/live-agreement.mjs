@@ -37,9 +37,10 @@ const seconds = value => Date.parse(/^\d\d:\d\d:\d\d/.test(value) ? "1 Jan 2026 
 /**
  * Clockify gives these lists in two orders for one state: live-schedule-days rows 32 and 33, live-settings-order 0 and 1, live-roles 8 and 10.
  * The members of a project: one request after one state, live-project-amounts row 18 and live-settings-rates row 30. The memberships of a
- * person: one read, live-people-filters rows 14 and 31.
+ * person: one read, live-people-filters rows 14 and 31. The features of a workspace: 24 seconds apart, reads-role-owner-nulls row 0 and
+ * reads-role-admin-nulls row 0.
  */
-const withoutOrder = /(?:^|\.)(?:workingDays|totalHoursPerDay|exportFields|approvalRoles|roles|roles\[\]\.entities|memberships)$/;
+const withoutOrder = /(?:^|\.)(?:workingDays|totalHoursPerDay|exportFields|features|approvalRoles|roles|roles\[\]\.entities|memberships)$/;
 const ofPeople = /(?:^|\.)(?:userIds|memberships)$/;
 /** The recorder keeps a person and the workspace whole, or a few chosen fields of them. Only the whole record has this field. */
 const wholeBy = { users: "email", workspaces: "name" };
