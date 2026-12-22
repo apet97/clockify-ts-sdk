@@ -198,11 +198,11 @@ async function leftovers(send) {
     };
     const named = (kind, list, field = "name") => (list ?? []).filter((item) => OURS.test(String(item[field] ?? ""))).map((item) => ({ kind, id: item.id, name: item[field] }));
     const all = { "page-size": "200" };
-    const [users, projects, clients, tags, groups, fields, categories, holidays, policies, webhooks, invoices, expenses, assignments, leave] = await Promise.all([
+    const [users, projects, clients, tags, groups, fields, categories, holidays, policies, webhooks, invoices, assignments, leave] = await Promise.all([
         get("/users", all), get("/projects", { ...all, name: SEARCH }), get("/clients", { ...all, name: SEARCH }), get("/tags", { ...all, name: SEARCH }),
         get("/user-groups", { ...all, name: SEARCH }), get("/custom-fields", [["entity-type", "TIMEENTRY"], ["entity-type", "USER"]]),
         get("/expenses/categories", { ...all, name: SEARCH }), get("/holidays"), get("/time-off/policies", { ...all, status: "ALL" }), get("/webhooks"),
-        get("/invoices", all), get("/expenses", all),
+        get("/invoices", all),
         get("/scheduling/assignments/all", { ...all, start: "2015-01-01T00:00:00Z", end: "2100-01-01T00:00:00Z" }),
         get("/time-off/requests", undefined, { page: 1, pageSize: 200, statuses: ["ALL"], start: "2015-01-01T00:00:00Z", end: "2100-01-01T00:00:00Z" }),
     ]);
@@ -211,8 +211,10 @@ async function leftovers(send) {
     const templates = await ofRoles(async (role) => named("template", await get("/templates", all, undefined, role)));
     const shared = await ofRoles(async (role) => named("sharedReport", (await get("/shared-reports", { pageSize: "200", sharedReportsFilter: "CREATED_BY_ME" }, undefined, role)).reports));
     const entries = (await Promise.all(users.map((user) => get("/user/" + user.id + "/time-entries", { ...all, description: SEARCH })))).flat();
+    // Without user-id the list of expenses holds only those of the caller, also for the owner of the workspace.
+    const expenses = (await Promise.all(users.map(async (user) => (await get("/expenses", { ...all, "user-id": user.id })).expenses.expenses))).flat();
     // Deleting an archived policy also removes its decided requests, which nobody can withdraw.
-    return [...templates, ...named("entry", entries, "description"), ...named("request", leave.requests, "note").map((item) => ({ ...item, policyId: leave.requests.find(({ id }) => id === item.id).policyId })), ...named("expense", expenses.expenses.expenses, "notes"), ...named("invoice", invoices.invoices, "number"),
+    return [...templates, ...named("entry", entries, "description"), ...named("request", leave.requests, "note").map((item) => ({ ...item, policyId: leave.requests.find(({ id }) => id === item.id).policyId })), ...named("expense", expenses, "notes"), ...named("invoice", invoices.invoices, "number"),
         ...named("assignment", assignments, "projectName").map(({ id }) => ({ kind: "assignment", id })), ...shared, ...named("webhook", webhooks.webhooks),
         ...named("policy", policies), ...named("holiday", holidays), ...named("category", categories.categories), ...named("field", fields),
         ...named("group", groups), ...named("tag", tags), ...named("project", projects), ...named("client", clients)];
