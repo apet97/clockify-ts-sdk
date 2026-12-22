@@ -156,7 +156,8 @@ function namedByCaller(row, ctx) {
 
 /**
  * The submission of a week that has pending requests for the same records. Without a type the request takes all new records, and only the person's own
- * submission also changes its type. With a type the person's own submission takes all of them too, and one for another person those of the type.
+ * submission also changes its type. With the type TIMESHEET the person's own submission takes all of them too, and one for another person those of the
+ * type in its path.
  */
 function submittedAgain(action, type, open, period, ctx) {
     const { state } = ctx, [first, second] = open, time = open.find(item => typeOf(item) === "TIMESHEET"), row = time ?? first, own = typeOf(row);
@@ -171,14 +172,14 @@ function submittedAgain(action, type, open, period, ctx) {
         // Also after a new entry (live-running-in-request.json rows 14 to 16), and for a request that somebody else made (live-pending-changes.json row 79).
         if (action === "approvals.submitWithType" && own === type) return refusal(400, 501, "Period already submitted.", live + 90);
         if (action === "approvals.submit" && type === everything && own !== everything) return again(own === "TIMESHEET" ? pending + 25 : records + 72, all, { type });
-        if (action === "approvals.submitForUser" && forOther && own === "TIMESHEET") return again(pending + 67);
+        if (action === "approvals.submitForUser" && forOther && own === "TIMESHEET" && type === everything) return again(pending + 67);
         if (["approvals.submit", "approvals.submitForUser"].includes(action) && (forOther || action === "approvals.submit") && type === everything && own === everything) {
             return again(added.length ? "live-moved-records.json#/rows/43" : repeated[action]);
         }
         if (own === everything && action === "approvals.submitWithType") {
             // Only TIMESHEET is recorded with a new entry, and it takes a new expense as well.
             if (type === "TIMESHEET") return again(all.length ? records + 81 : details + 60, all);
-            return all.length > added.length ? outside("No recording submits the expenses of a week with a new time entry after a request for both.", "seed.approvals") : again(added.length ? records + 83 : details + 61);
+            return all.length ? outside("No recording submits only the expenses of a week that got a new time entry or expense after a request for both.", "seed.approvals") : again(details + 61);
         }
         if (own === everything && action === "approvals.submitForUserWithType" && forOther && type !== everything) return again(records + (type === "TIMESHEET" ? 90 : 92));
     }
