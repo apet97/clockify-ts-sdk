@@ -72,14 +72,15 @@ const second = (value: unknown) => {
 const held = (record: Json, key: string) =>
     (key === "start" || key === "end") && isRecord(record.timeInterval) ? record.timeInterval[key] : record[key];
 const blank = (value: unknown) => value === undefined || value === "" ? null : value;
+const storedName = (name: unknown) => typeof name === "string" ? name.trim().replace(/\s/gu, " ") : "";
 const words = (value: unknown) => blank(typeof value === "string" ? value.trim().replace(/\s+/gu, " ") : value);
 
 /**
  * How to compare a value that a create sent with the one that Clockify stored, where the two can differ. A search that misses the
  * record of a lost create sends the create again, so each rule rather finds too much:
  * - a new entry keeps no part of a second (live-time-forms.json rows 15 to 26, live-same-second.json rows 31 to 63),
- * - a name is trimmed and a line break in it becomes a space (input-limits.json rows 4, 7, 19, 36 and 59). No recording shows a
- *   line break in a description, so white space does not tell two descriptions apart either.
+ * - a name is trimmed and a line break in it becomes a space (input-limits.json rows 4, 7, 19, 36 and 59),
+ * - a description keeps the space around it (row 71), but no recording shows a line break in one, so white space does not count.
  */
 const stored = new Map<string, (value: unknown) => unknown>([
     ["start", second], ["end", second], ["name", words], ["description", words],
@@ -120,25 +121,39 @@ function same(want: unknown, have: unknown): boolean {
     return want === have;
 }
 
+type SentUpdate = Pick<ReadBackItem, "change" | "request" | "before" | "changed">;
+
+function untouched({ change, before, changed }: SentUpdate, observed: Json): boolean {
+    const { previous } = records[resourceOf(change)].update;
+    return before !== null && canonical(previous(observed, changed)) === canonical(previous(before, changed));
+}
+
 /**
- * The fields of a patch that the record does not show, once the update was sent. Clockify trims a name (input-limits-more.json
- * row 4), sorts tag IDs (developer-walk-001-20261221210901542.json row 1389), cuts the part of a second of `end`, and keeps that
- * of `start` only beside an `end` that was sent without one (live-same-second.json rows 66 to 110). The diff that decides whether
- * to send an update stays exact, because a record can hold 09:00:00.750 and a patch correct it to 09:00:00.
+ * The fields of a patch that the record does not show, once the update was sent. What Clockify stores in another form:
+ * - an instant with an offset in UTC (live-time-forms.json rows 28 to 31), a name trimmed (input-limits-more.json row 4), and tag
+ *   IDs in their order (developer-walk-001-20261221210901542.json row 1389),
+ * - `end` without the part of a second, and `start` too when the `end` that was sent has one (live-same-second.json rows 66 to
+ *   110). No recording has a `start` with a part beside no `end` or one written with .000, so there only the value as sent counts.
+ *
+ * An old value can look like such a form, so the form counts only in a record that is no longer the old one, or when Clockify
+ * `answered` the update. The diff that decides whether to send stays exact: a patch can correct 09:00:00.750 to 09:00:00.
  */
-export function notShown({ change, request }: Pick<ReadBackItem, "change" | "request">, observed: Json): string[] {
+export function notShown(item: SentUpdate, observed: Json, answered: boolean): string[] {
+    const { change, request } = item;
     const patch: Json = change.patch ?? {};
+    const differing = records[resourceOf(change)].update.changed(observed, patch as never);
+    if (!answered && untouched(item, observed)) return differing;
     const { end } = request.body ?? {};
-    const startKeepsPart = typeof end === "string" && !/\.\d/u.test(end);
-    return records[resourceOf(change)].update.changed(observed, patch as never).filter((key) => {
+    const cutsStart = typeof end === "string" && /\.\d*[1-9]/u.test(end);
+    return differing.filter((key) => {
         const want = patch[key];
         const have = held(observed, key);
-        const cut = () => second(want) === (instant(have) ?? Number.NaN) / 1000;
         switch (key) {
-            case "name": return words(want) !== have;
+            case "name": return storedName(want) !== have;
             case "tagIds": return !same(want, have);
-            case "end": return !cut();
-            case "start": return startKeepsPart || !cut();
+            case "start":
+            case "end": return !same(want, have)
+                && !((key === "end" || cutsStart) && second(want) === (instant(have) ?? Number.NaN) / 1000);
             default: return true;
         }
     });
@@ -215,7 +230,7 @@ async function searchMatching(
 ): Promise<Search> {
     const body: Json = isRecord(change.body) ? change.body : {};
     // The search counts the space around a name (directory-clients.json row 43), and no stored name has any.
-    const name = typeof body.name === "string" ? body.name.trim().replace(/\s/gu, " ") : "";
+    const name = storedName(body.name);
     const resource = resourceOf(change);
     let rows: Json[];
     try {
@@ -308,14 +323,11 @@ export async function readBackChange(
         if (result.status === "absent") return { outcome: "applied" };
         return result.status === "found" ? { outcome: "not-applied" } : { outcome: "unknown", reason: result.reason };
     }
-    const update = records[resource].update;
-    const landed = (r: ReadbackOutcome<Json>) => r.status === "found" && notShown(item, r.value).length === 0;
+    const landed = (r: ReadbackOutcome<Json>) => r.status === "found" && notShown(item, r.value, false).length === 0;
     const result = await lag.readAgainUnless(await read(), landed, read);
     if (result.status !== "found") {
         return { outcome: "unknown", reason: result.status === "absent" ? "The record no longer exists." : result.reason };
     }
     if (landed(result)) return { outcome: "applied" };
-    const untouched = item.before !== null &&
-        canonical(update.previous(result.value, item.changed)) === canonical(update.previous(item.before, item.changed));
-    return untouched ? { outcome: "not-applied" } : { outcome: "unknown", reason: "Someone else changed the record." };
+    return untouched(item, result.value) ? { outcome: "not-applied" } : { outcome: "unknown", reason: "Someone else changed the record." };
 }

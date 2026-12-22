@@ -125,7 +125,7 @@ export async function reconcilePlan(
         } else if (observed.status === "present") {
             differing = item.kind === "create"
                 ? differences(desired!, observed.value)
-                : notShown(item, observed.value);
+                : notShown(item, observed.value, settled);
             verdict = differing.length === 0 ? "match" : unresolved ? "unknown" : settled ? "drift" : "not-applied";
         } else {
             verdict = unresolved ? "unknown" : settled ? "missing" : item.kind === "create" ? "not-applied" : "missing";

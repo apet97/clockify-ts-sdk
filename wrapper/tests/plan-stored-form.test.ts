@@ -135,6 +135,13 @@ describe("an update whose answer was lost, for values that Clockify stores in an
         expect(sent).toEqual([200]);
     });
 
+    it("reports it as applied when a time has another offset (live-time-forms.json row 28)", async () => {
+        const { local, sent, ws } = lost("PUT");
+        expect(await settle(ws, update(local, { start: "2026-02-01T11:00:00+01:00", end: "2026-02-01T11:00:00Z" }))).toEqual(["applied", "match"]);
+        expect(own(local).timeInterval).toMatchObject({ start: "2026-02-01T10:00:00Z" });
+        expect(sent).toEqual([200]);
+    });
+
     it("reports a trimmed name and tag IDs in another order as applied (input-limits-more.json row 4, developer-walk row 1389)", async () => {
         const tags = lost("PUT", (twin) => { twin.state.tags[0]!.name = "Renamed"; });
         const rename: WorkspaceChange = { key: "fix", action: "tags.update", path: { tagId: tags.local.state.tags[0]!.id }, patch: { name: " Renamed " } };
@@ -143,6 +150,38 @@ describe("an update whose answer was lost, for values that Clockify stores in an
         const ids = [(await other.tags.create({ name: "One" })).id, (await other.tags.create({ name: "Two" })).id];
         expect(await settle(ws, update(local, { tagIds: ids.sort().reverse() }))).toEqual(["applied", "match"]);
         expect([...tags.sent, ...sent]).toEqual([200, 200]);
+    });
+
+    // An old value that looks like the stored form proves nothing. The last two forms are in no recording.
+    it.each<[string, { start?: string; end?: string | null }, { start?: string; end?: string }]>([
+        ["both times have a part", {}, { start: "2026-02-01T10:00:00.750Z", end: "2026-02-01T11:00:00.250Z" }],
+        ["the end is written with .000", {}, { start: "2026-02-01T10:00:00.750Z", end: "2026-02-01T11:00:00.000Z" }],
+        ["there is no end", { end: null }, { start: "2026-02-01T10:00:00.750Z" }],
+    ])("sends an update again that never arrived, also when the old times look like the cut ones: %s", async (_name, before, patch) => {
+        const { local, sent, ws } = lost("PUT", undefined, false);
+        Object.assign(own(local).timeInterval, { start: "2026-02-01T10:00:00Z", end: "2026-02-01T11:00:00Z", ...before });
+        expect(await settle(ws, update(local, patch))).toEqual(["applied", "match"]);
+        expect(sent).toEqual([0, 200]);
+    });
+
+    it.each<[string, { end?: string | null }, { end?: string }]>([
+        ["the end is written with .000", {}, { end: "2026-02-01T11:00:00.000Z" }],
+        ["there is no end", { end: null }, {}],
+    ])("leaves a cut start to the caller in a form that no recording has: %s", async (_name, before, end) => {
+        const { local, sent, ws } = lost("PUT", (twin) => { Object.assign(own(twin).timeInterval, { start: "2026-02-01T10:00:00Z" }); });
+        Object.assign(own(local).timeInterval, { start: "2026-02-01T09:00:00Z", end: "2026-02-01T11:00:00Z", ...before });
+        expect(await settle(ws, update(local, { start: "2026-02-01T10:00:00.750Z", ...end }))).toEqual(["reconcile", "unknown"]);
+        expect(sent).toEqual([200]);
+    });
+
+    it("counts a stored name as shown when Clockify answered the update, and not before it was sent", async () => {
+        const { other: ws, local } = lost("PUT");
+        const tag = local.state.tags[0]!;
+        const plan = await ws.plan([{ key: "fix", action: "tags.update", path: { tagId: tag.id }, patch: { name: ` ${tag.name} ` } }]);
+        const journal = new MemoryPlanJournal();
+        expect((await ws.reconcile(plan, { journal })).items[0]!.verdict).toBe("not-applied");
+        await ws.apply(plan, { budget: 1, lag, journal });
+        expect((await ws.reconcile(plan, { journal })).items[0]!.verdict).toBe("match");
     });
 
     // live-same-second.json rows 90, 93 and 97: a start keeps its part of a second when the end has none, so a patch can take it out.
