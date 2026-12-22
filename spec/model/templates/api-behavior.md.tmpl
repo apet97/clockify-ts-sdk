@@ -718,6 +718,9 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 - `approvals.submitWithType` carries the request type in the path position that the API names `approvalRequestId`.
   `typedApprovalRequest` builds that request.
+- `approvals.submit` and `approvals.submitForUser` without a `type` submit the time and the expenses. The body takes only
+  `TIMESHEET` and `EXPENSE` as a type: `TIMESHEET_AND_EXPENSE` gets 400 `must match "TIMESHEET|EXPENSE"`
+  (`live-type-in-body.json` rows 12 to 25). In the path, only `approvals.submitForUserWithType` takes it.
 - The list takes PENDING, APPROVED and WITHDRAWN_APPROVAL, so rejected requests and withdrawn submissions cannot be listed.
   Without `status` it has the pending requests. The request itself is one level down in each item, in `approvalRequest`,
   beside its `entries` and `expenses`.

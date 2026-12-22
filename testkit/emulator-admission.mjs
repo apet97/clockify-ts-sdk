@@ -1,14 +1,14 @@
 import { isDeepStrictEqual } from "node:util";
 import { entrySecond, fixtureFieldValue, utcInstant } from "./entry-shapes.mjs";
 import {
-    administers, assignedTask, conflictingCaller, creationRefused, emulatorRoles, holdsRole, managesProject, managesWork, rosterAssignment, tasksReserved, timerStartAt,
+    administers, assignedTask, conflictingCaller, creationRefused, emulatorRoles, holdsRole, managesProject, managesWork, rosterAssignment, timerStartAt,
 } from "./emulator-controls.mjs";
 import { inApprovedWeek, isApproved } from "./emulator-approval-records.mjs";
 import { compactSettingsKeys, completeManualControl, completeManualPost, entrySettings, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
 import { storedInput } from "./emulator-input-limits.mjs";
 import { projectControlFacts } from "./emulator-project-controls.mjs";
-import { assigneeRefusal, fullRequestRow, keepsAssignees, partsOf, recordConflict } from "./emulator-projects.mjs";
+import { assigneeRefusal, fullRequestRow, isManager, keepsAssignees, managerAnswer, partsOf, recordConflict, shownToManagers } from "./emulator-projects.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
@@ -161,7 +161,10 @@ function measuredForRole(action, role, { settings = {}, entity }) {
             source: "spec/evidence/capability-roles.json#/admin", httpSource: ownerTaskRates + rate.row, http: 200, code: null,
             reason: "An administrator has the owner's rights." };
     }
-    const answer = measuredRoleAnswer(operationId, role, { ...nested, ...settings });
+    // The table does not know whose record a request names. With canManagerEditUsersTime off, a manager is refused the records of other people only
+    // (repeats-team-manager-entries.json rows 13 and 15).
+    const own = entity?.subject === "self" && { canManagerEditUsersTime: undefined };
+    const answer = measuredRoleAnswer(operationId, role, { ...nested, ...settings, ...own });
     if (!answer.denial) return undefined;
     const { status: http, code = null, message, source } = answer.denial;
     // The table knows only that the workspace has a lock. It holds the refusal of an entry before the date, also where it says "varies". The date decides.
@@ -898,10 +901,6 @@ function requestFacts({ action, params }, request, ctx) {
             if (verb === "create") {
                 const grant = creationGrant(action, settings, scope);
                 if (!nonempty(body.name) || !grant) return outside("A task is recorded only with a nonempty name.", "body.name");
-                if (ctx.role === "project_manager" && facts.managed && tasksReserved(settings)) {
-                    return outside("No recording shows a project manager who creates a task in a project that it manages while whoCanCreateTasks is not EVERYONE.",
-                        "settings.entityCreationPermissions");
-                }
                 return { ...facts, ...grant };
             }
             if (verb === "list") return facts;
@@ -916,11 +915,12 @@ function requestFacts({ action, params }, request, ctx) {
                 if (body.name !== undefined && !nonempty(body.name)) return outside("An update is recorded only without a name or with a nonempty one.", "body.name");
                 if (body.memberships) return outside("No recording updates a project with memberships in the body.", "body.memberships");
             }
-            if (["updateTemplate", "setMembers", "updateMemberships"].includes(verb)) {
+            const recorded = shownToManagers(action) && isManager(ctx.role, seed, userId, project.id);
+            if (["updateTemplate", "setMembers", "updateMemberships"].includes(verb) && !recorded) {
                 return projectControlFacts(action, params, request, ctx, facts);
             }
             if (params.userId) return { ...facts, subject: subject(userId, params.userId) };
-            if (!["get", "update", "delete", "updateEstimate"].includes(verb)) {
+            if (!["get", "update", "delete", "updateEstimate"].includes(verb) && !recorded) {
                 return outside("Of the project operations, the twin holds recorded cases of get, update, delete, updateEstimate, updateTemplate, setMembers and updateMemberships.");
             }
         }
@@ -1086,7 +1086,13 @@ export function predictClockifyRequest(request, options) {
         settings.onlyAdminsCanChangeBillableStatus && typeof scope.managerBillableEdit === "boolean") {
         entity.managerBillableEdit = scope.managerBillableEdit;
     }
-    const decision = predictClockifyResponse(action, { role, plan, settings, recordedSettings, userId, region, tokenType, entity });
+    const decide = entity => predictClockifyResponse(action, { role, plan, settings, recordedSettings, userId, region, tokenType, entity });
+    let decision = decide(entity);
+    if (decision.status !== "supported" && !decision.requiredPlan && shownToManagers(action) && isManager(role, seed, userId, params.projectId)) {
+        const [answer, unshown] = explained(() => managerAnswer(action, entity, { params, body: request.body }, { settings, seed }, decide({ ...entity, managed: false }).status === "supported"));
+        if (!answer) return unexplained(action, unshown);
+        decision = { action, ...answer };
+    }
     // The recorded success is that of a free name, an open client and known assignees.
     const writes = decision.status === "supported" && plain(request.body);
     const stranger = writes && ["tasks.create", "tasks.update"].includes(action) &&

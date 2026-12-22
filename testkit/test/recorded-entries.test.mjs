@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
+import { replaySession } from "../../scripts/twin/measured.mjs";
 import { replay } from "../../scripts/twin/replay.mjs";
 import { createClockifyEmulator, emulatorSettings } from "../emulator.mjs";
 import { differences, recordedSession, same } from "./recorded-session.mjs";
@@ -174,5 +175,20 @@ test("where only administrators change the billable flag, a member's entry has t
 test("an entry on a private project needs a member of it, by itself or through a group, and the form of the request decides the refusal", async () => {
     for (const session of ["live-project-details", "live-outside-projects"]) {
         assert.deepEqual(await differences(session, (row) => /(?:^|\.)entry(?:\.|$)/.test(row.case)), [], session);
+    }
+});
+
+test("each role makes, changes, copies and deletes its own entries in a workspace where no manager edits the time of others", async () => {
+    // The recordings hold the settings: canManagerEditUsersTime is off, and only administrators create projects. A team manager still changes its own entry.
+    // Left out: which of two foreign entries a refusal names (rows 38 and 40), and a timer that the owner started twice within one moment (row 27).
+    const random = { "repeats-admin-entries": [38, 40], "repeats-project-manager-entries": [27] };
+    for (const name of ["repeats-entries", "repeats-admin-entries", "repeats-team-manager-entries", "repeats-project-manager-entries", "repeats-member-entries"]) {
+        const run = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8")), wrong = [];
+        let judged = 0;
+        await replaySession(name + ".json", run, new Map(), (item) => {
+            judged++;
+            if (!item.matched && !random[name]?.includes(item.index)) wrong.push([item.index, item.case, item.recorded, item.twin]);
+        });
+        assert.deepEqual([judged, wrong], [run.rows.length, []], name);
     }
 });
