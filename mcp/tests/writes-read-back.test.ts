@@ -303,3 +303,30 @@ describe("the start of a rate", () => {
         expect(members.text).toContain(`"hourlyRate":{"amount":9000,"since":"${instant}"}`);
     });
 });
+
+describe("a time without a zone", () => {
+    // Clockify refuses it with 400 (docs/api-behavior.md, "Entry, expense and invoice dates"), and only the caller knows which zone it means.
+    const start = "2026-12-15T09:00:00", end = "2026-12-15T10:00:00";
+    it.each([
+        ["clockify_log_work", { start, end: `${end}Z` }],
+        ["clockify_log_work", { start: `${start}Z`, end }],
+        ["clockify_entries_log", { start, end: `${end}Z` }],
+        ["clockify_entries_log", { start: `${start}Z`, end }],
+        ["clockify_fix_entry", { start }],
+        ["clockify_fix_entry", { end }],
+        ["clockify_entries_update", { start }],
+        ["clockify_entries_update", { end }],
+    ])("is refused before anything is sent: %s %j", async (name, args) => {
+        const { client, workspaceId, call, sent } = await session();
+        const entry = await client.timeEntries.create({ workspaceId, body: { start: `${start}Z`, end: `${end}Z` } });
+        sent.length = 0;
+        const more = { clockify_fix_entry: { entry_id: entry.id }, clockify_entries_update: { timeEntryId: entry.id, start: `${start}Z`, dry_run: true } }[name] ?? { description: "Work" };
+
+        const { isError, text } = await call(name, { ...more, ...args });
+
+        expect(isError, text).toBe(true);
+        expect(text).toContain("with Z or an offset");
+        expect(text).not.toContain("may already have been applied");
+        expect(sent).toEqual([]);
+    });
+});

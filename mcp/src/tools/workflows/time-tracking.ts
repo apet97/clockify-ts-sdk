@@ -15,7 +15,7 @@ import {
     type RequiredField,
 } from "../../workspace-diagnostics.js";
 import { confirmNoneRuns, confirmRunning, findRunningEntry, stopObservedTimer, stopRunningTimer, type StopOutcome } from "../timer-stop.js";
-import { workedInterval } from "../worked-interval.js";
+import { checkBounds, workedInterval } from "../worked-interval.js";
 
 import {
     arrayOfStrings,
@@ -339,6 +339,7 @@ export async function switchWork(ctx: Context, args: AnyRecord) {
 }
 
 export async function fixEntry(ctx: Context, args: AnyRecord) {
+    checkBounds({ start: str(args.start), end: str(args.end) });
     const { updated, body, entryId, taskRemoved } = await updateEntry(ctx, await findEntryForFix(ctx, args), args);
     const fallback = { workspaceId: ctx.workspaceId, timeEntryId: entryId, ...body };
     const ids = entryIds(ctx, updated, fallback);
@@ -434,14 +435,11 @@ async function prepareEntryBody(
         throw new Error(
             "start is required for clockify_log_work; use duration_seconds with end or clockify_start_work for a running timer",
         );
-    if (Number.isNaN(Date.parse(start))) throw new Error("invalid start: not a valid ISO 8601 timestamp");
+    checkBounds({ start, end });
     if (requireEnd && !end)
         throw new Error(
             "end or duration_seconds is required for clockify_log_work; use clockify_start_work for a running timer",
         );
-    if (end && Number.isNaN(Date.parse(end))) {
-        throw new Error(`invalid end ${JSON.stringify(end)}: not a valid ISO 8601 timestamp`);
-    }
     const { projectId, taskId, tagIds } = await resolveWorkRefs(ctx, args);
     const request: CreateTimeEntryRequest = {
         workspaceId: ctx.workspaceId,
