@@ -192,9 +192,9 @@ const refusesAmounts=(op,row)=>AMOUNT_REPORTS.includes(op.operationId)&&row.body
 // ADMINS -20261213063218389 rows 15, 27, 28 and 37). Where the policy lets project managers create, one got 201 for a client, a tag and
 // a project (-20261213062936918 rows 34, 37 and 49) and 403 in the developer workspace (role-rows/settings-one.json rows 147 and 149).
 // Such a refusal settles the workspace, not the role.
-const CREATION_POLICY={createClient:"whoCanCreateProjectsAndClients",createNewProject:"whoCanCreateProjectsAndClients",createNewTag:"whoCanCreateTags",addTaskOnProject:"whoCanCreateTasks"};
+const CREATION_POLICY={createClient:"whoCanCreateProjectsAndClients",createNewProject:"whoCanCreateProjectsAndClients",createNewTag:"whoCanCreateTags",createTask:"whoCanCreateTasks"};
 const byGrant=({operationId},{role,when})=>operationId in CREATION_POLICY&&(role==="team_manager"||
-    role==="project_manager"&&operationId!=="addTaskOnProject"&&when[CREATION_POLICY[operationId]]==="ADMINS_AND_PROJECT_MANAGERS");
+    role==="project_manager"&&operationId!=="createTask"&&when[CREATION_POLICY[operationId]]==="ADMINS_AND_PROJECT_MANAGERS");
 
 // Where only administrators change the billable flag, recordings/live-settings-billable.json has one request of each role for these two.
 // A member's expense was refused because the request changed the flag (row 45), and a team manager's entry because its person is not in
