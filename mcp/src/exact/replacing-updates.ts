@@ -1,7 +1,7 @@
+import { mapBounded } from "@apet97/clockify115-sdk/bulk";
 import {
     findAssignment, findCustomField, findExpenseCategory, findHoliday, findProjectCustomField, findSharedReport,
 } from "@apet97/clockify115-sdk/lookup";
-import { mapBounded } from "@apet97/clockify115-sdk/bulk";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import {
     clientUpdate,
