@@ -225,9 +225,11 @@ Measured on 2026-12-20 with the owner's API key ([recording](../spec/evidence/re
 | Entries | An end before the start and an entry over 999 hours are refused. Zero length, over 24 hours, across midnight, overlapping and future entries are accepted. |
 | Bulk | An empty ID list is refused. 1000 unknown IDs are checked one by one. 500 IDs in a bulk delete's query get an HTML 400. |
 
-- Names are trimmed. An empty or a blank one is refused with `... is required`, for a holiday with `must not be blank`
-  and for a task with the message about its length. For a project, a custom field and the currency of a new invoice, the
-  same request gets either of two messages, that it is missing or that it is too short (`live-empty-names.json`).
+- Names are trimmed. In a tag, a client, a project and a task, a run of white space also becomes one space, and each
+  no-break space one more, so a strict search needs the name from the reply (`live-tag-spaces-at-the-end.json`). An
+  empty or a blank name is refused with `... is required`, for a holiday with `must not be blank` and for a task with
+  the message about its length. For a project, a custom field and the currency of a new invoice, the same request gets
+  either of two messages, that it is missing or that it is too short (`live-empty-names.json`).
 - A name with `<`, other characters and then `>`, such as `a<b>`, is refused with 400 in each of these records and
   in a user group, on create and update. `a<b`, `a>b` and `a<>b` are stored (`live-renamed-tags.json`).
 - A second tag, client, project (of one client), task, custom field, category or policy with the same name is refused.
@@ -473,6 +475,8 @@ the PUT accepts, and applies only your change. It refuses a record without a fie
   `projectMembershipsBody(project, body)` keeps every current member and each stored rate; pass `{ replace: true }`
   to send the list as the whole member set. `projectEstimateBody(project, patch)` keeps the estimates that the patch
   does not name.
+- A project's estimate keeps its amount only with `active: true` and `type: "MANUAL"`. With `AUTO` or without a type,
+  Clockify answers 200, drops the amount and takes the estimate from the tasks (`live-estimate-types.json`).
 - The update builders cover time entries, tags, clients, tasks, projects, custom fields, expense categories,
   expenses, time-off policies, holidays, invoices, webhooks, recurring assignments (`recurringAssignmentUpdate`),
   shared reports (`sharedReportUpdate`) and a custom field's default on a project (`projectCustomFieldUpdate`). Each

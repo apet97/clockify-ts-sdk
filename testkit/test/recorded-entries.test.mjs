@@ -24,6 +24,10 @@ test("null and an empty text in a field of an entry, a project or a task count a
     for (const name of ["live-empty-texts", "live-null-fields", "live-settings-no-project"]) assert.deepEqual(await differences(name, mine, whole), [], name);
 });
 
+test("a bulk edit clears the tags and the task that it leaves out, keeps the custom fields, and refuses an archived tag that the entry has", async () => {
+    assert.deepEqual(await differences("live-bulk-update-left-out", (row) => /\/time-entries(?:\/|$)/.test(row.request.path), whole), []);
+});
+
 test("a hydrated entry without a project shows its person to an administrator, and to the member who made it none", async () => {
     assert.deepEqual(await differences("live-settings-no-project", (row) => /^(?:submitted|second-week)\..*(?:hydrated|list)$/.test(row.case), whole), []);
 });
