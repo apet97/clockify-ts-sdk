@@ -11,7 +11,7 @@ import {
     billableFilter, idFilter, localDate, localTime, lockedAt, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval,
     ratesShown, unrecordedField,
 } from "./emulator-report-entries.mjs";
-import { plain, refused, text } from "./emulator-values.mjs";
+import { plain, refused, text, weekStartOf } from "./emulator-values.mjs";
 import { pickColor, projectColor } from "./entry-shapes.mjs";
 import { defaultReportPageSize, maxReportPageSize } from "./report-rows.mjs";
 
@@ -156,7 +156,7 @@ const groupKinds = {
         return { key: date, sort: date, fields: { name: date, color: colorOf(date) } };
     },
     WEEK: (row, { timeZone }, ctx) => {
-        const { dateFormat, ...settings } = profile(ctx), weekStart = ctx.state.memberProfiles.find((row) => row.id === ctx.userId)?.weekStart ?? settings.weekStart;
+        const { dateFormat } = profile(ctx), weekStart = weekStartOf(ctx.userId, ctx.state);
         if (!weekdays.includes(weekStart) || dateFormat !== "DD/MM/YYYY") {
             return refused("A group by week needs the caller's weekStart, and the date format DD/MM/YYYY in the caller's settings.", "seed.users");
         }
@@ -300,8 +300,9 @@ function expenseReport(body, page, ctx) {
     const reason = [range, codes].find((item) => typeof item === "string");
     if (reason) return reason;
     if (!wholePage(window)) return refused("An expense report needs a page and pageSize of 1 or more.", "body.page");
-    if (!administers(role) && workspace.workspaceSettings.onlyAdminsSeeAllTimeEntries === true) {
-        return refused("No recording shows the expenses that this role sees when only admins see all time entries.", "settings.onlyAdminsSeeAllTimeEntries");
+    // The setting hides no expense from a member or a team manager (live-settings-entries.json rows 43, 48, 53, 76, 81 and 86).
+    if (role === "project_manager" && workspace.workspaceSettings.onlyAdminsSeeAllTimeEntries === true) {
+        return refused("No recording shows the expenses that a project manager sees when only admins see all time entries.", "settings.onlyAdminsSeeAllTimeEntries");
     }
     const tests = ["projects", "clients", "tasks", "categories"].map((name) => idFilter(name, body[name])), people = peopleFilter(body, ctx), selected = billableFilter(body.billable);
     const invalid = [...tests, people, selected].find((test) => typeof test === "string");
@@ -435,7 +436,7 @@ function attendanceReport(body, page, ctx) {
     const named = timeFilters.find((name) => body[name] != null), zone = body.timeZone ?? profile(ctx).timeZone;
     if (named) return refused("No recording filters an attendance report by " + named + ".", "body." + named);
     if (!text(zone)) return refused("Without timeZone an attendance report counts days in the time zone of the caller, and the seeded caller has none.", "body.timeZone");
-    if ((settings.overtimeCalculationPeriod ?? "DAILY") !== "DAILY") return refused("Attendance is recorded with overtime counted by day.", "settings.overtimeCalculationPeriod");
+    if ((settings.overtimeCalculationPeriod ?? "DAILY") !== "DAILY") return refused("With overtime counted by the week, an attendance report has a row for each week, and no recording shows the name of such a row.", "settings.overtimeCalculationPeriod");
     const people = attendees(ctx), chosen = peopleFilter(body, ctx), kept = attendanceFilter(filter), unrecorded = unrecordedField(body);
     const invalid = [unrecorded, people, chosen, kept].find((item) => typeof item === "string");
     if (invalid) return invalid;

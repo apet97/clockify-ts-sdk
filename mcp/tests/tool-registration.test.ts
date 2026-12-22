@@ -726,7 +726,7 @@ describe("defineGuardedTool", () => {
             nested: { preserved: "original" },
         });
         expect(execute.mock.calls[0]?.[1]).toEqual({});
-        expect(execute.mock.calls[0]).toHaveLength(2);
+        expect(execute.mock.calls[0]?.[2]).toEqual({ tagId: "tag-1" });
         expect(envelope(confirmed)).toMatchObject({ ok: true });
     });
 

@@ -41,6 +41,12 @@ export function rateLimitRefusal(err: unknown): unknown {
     return (typeof headers === "object" && headers !== null && refusals.get(headers)) || err;
 }
 
+/** Whether the spent budget of this call made the error: the request was not sent, and no later one of the call is. */
+export function refusedByBudget(err: unknown): boolean {
+    const refused = budgets.getStore()?.refused;
+    return refused !== undefined && refused === err;
+}
+
 function refusedRead(refused: RateLimitError): Response {
     const response = new Response(null, { status: 429, headers: { "Retry-After": "0" } });
     refusals.set(response.headers, refused);

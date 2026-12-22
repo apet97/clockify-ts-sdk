@@ -112,8 +112,8 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
 }
 
 /**
- * The saved filter: every field, with Clockify's defaults and the time zone and formats of the author. Its week starts on Monday, also for an
- * author whose own week starts on Wednesday (live rows 13 and 27).
+ * The saved filter: every field, with Clockify's defaults and the time zone and formats of the author. The week starts on MONDAY, which every recorded
+ * author has in the settings, also the one with WEDNESDAY in the member profile (live-shared-reports.json row 13, live-addon-week-starts.json rows 0 to 4).
  */
 function storedFilter(body, ctx) {
     const { filter, type } = body, { timeZone, timeFormat = "HOUR24", dateFormat = "DD/MM/YYYY" } = profile(ctx);
@@ -201,6 +201,9 @@ export function sharedReport(input, ctx) {
     if (verb === "view") return openReport(reports[index], input, ctx);
     const problem = ["create", "update"].includes(verb) ? writeProblem(body, verb === "create") : undefined;
     if (problem) return refused(...problem);
+    if (["create", "update"].includes(verb) && !["MONDAY", undefined].includes(profile(ctx).weekStart)) {
+        return refused("No recording saves a report of an author whose settings name another first day of the week than MONDAY.", "seed.users");
+    }
     if (verb === "create") return () => {
         const { type } = body, row = { id: nextId(), workspaceId, userId, ...envelope(body), type, filter: storedFilter(body, ctx) };
         reports.push(row);

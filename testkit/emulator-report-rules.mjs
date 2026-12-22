@@ -159,6 +159,10 @@ export function reportRefusal(kind, body, { role, settings = {} }) {
             return refuse(501, "dateRangeStart must be at the beginning of a day, and dateRangeEnd must be at the end of a day. " +
                 "Example: [2026-02-02T00:00:00.000Z - 2026-02-05T23:59:59.999Z]");
         }
+        if (settings.overtimeCalculationPeriod === "WEEKLY" && (to + 1 - from) / day % 7) {
+            return { ...refuse(501, "When overtime calculation period is set to WEEKLY, whole week(s) must be selected for date range. " +
+                "Example: [2026-02-02T00:00:00.000Z - 2026-02-08T23:59:59.999Z]"), source: "spec/evidence/recordings/live-settings-overtime.json#/rows/19" };
+        }
         if (body.attendanceFilter.pageSize > maxAttendancePageSize) return refuse(501, "Maximum page size is 201");
         if (settings.adminOnlyPages?.includes?.("REPORTS") && role === "member") {
             return { ...refuse(403, "You don't have a permission for that action", 403), source: cassettes + "capabilities-sweep-member-reports-off-20261214040456452.json#rows/75" };

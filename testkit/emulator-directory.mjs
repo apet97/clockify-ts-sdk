@@ -6,6 +6,7 @@ import { changes } from "./emulator-changes.mjs";
 import { administers, holdsRole, managesProject, managesWork, sharesSchedule } from "./emulator-controls.mjs";
 import { workingTime, workweek } from "./emulator-member-profiles.mjs";
 import { firstPage } from "./emulator-money.mjs";
+import { workspaceMembers } from "./emulator-people-rules.mjs";
 import { find, instant, outside, refused, text, unaccepted } from "./emulator-values.mjs";
 import { personSettings } from "./entry-shapes.mjs";
 
@@ -19,25 +20,18 @@ const whole = "a whole number from 1";
 const wants = (parameter, form) => outside("The twin answers this request only when " + parameter + " is " + form + ".", parameter);
 const period = (input, at) => wants(at + (instant(input.start) ? ".end" : ".start"), "an instant");
 
-/** A person as each read shows one: the caller, a row of a list, a team manager (live-roles.json, rows 0 to 28). */
+/**
+ * A person as each read shows one: the caller, a row of a list, a team manager (live-roles.json, rows 0 to 28). The first day of the week is the
+ * one of the person's settings. The day of the member profile is only in the caller's own read (weekStartOf, live-addon-week-starts.json rows 0 to 4).
+ */
 export function personView({ id, email, name, profilePicture = "", activeWorkspace, defaultWorkspace, settings, status, customFields = [] }, workspaceId) {
     return { id, email, name, memberships: [], profilePicture, activeWorkspace: activeWorkspace ?? workspaceId,
         defaultWorkspace: defaultWorkspace ?? workspaceId, settings: { ...personSettings("UTC"), ...settings }, status, customFields };
 }
 
-/** A person in a list. Every list shows MONDAY, and only the caller's own read shows the person's day (live-roles.json rows 0 and 8 to 13, live-approval-weeks.json rows 0 and 1). */
-export function listedPerson(user, workspaceId) {
-    const { settings, ...person } = personView(user, workspaceId);
-    return { ...person, settings: { ...settings, weekStart: "MONDAY" } };
-}
-
-/** The members that the workspace itself lists. A seed may state the row of a person here or with the person (workspaceMember). */
-export const workspaceMembers = ({ id: workspaceId, memberships: listed = [] }, { users }) => [...listed, ...users.filter(({ id }) => !listed.some(row => row.userId === id))
-    .flatMap(({ id, memberships = [] }) => memberships.filter(row => row.membershipType === "WORKSPACE" && row.targetId === workspaceId).map(row => ({ userId: id, ...row })))];
-
 /** The workspace in the list of the caller's workspaces: every role reads it without the rates of its members (live-roles.json, rows 4 to 7). */
 export const listedWorkspace = (workspace, state) => ({ ...workspace,
-    memberships: workspaceMembers(workspace, state).map(row => ({ ...row, hourlyRate: null, costRate: null })) });
+    memberships: workspaceMembers({ workspace, state }).map(row => ({ ...row, hourlyRate: null, costRate: null })) });
 
 /**
  * The roles of a person as a list shows them (live-roles.json, rows 8 to 15). An administrator's role names the workspace.
@@ -156,7 +150,7 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             const rows = state.users.filter(user => user.id !== params.userId && user.status === "ACTIVE" &&
                 user.roles?.some(binding => binding?.role === "TEAM_MANAGER" &&
                     (!Array.isArray(binding.entities) || binding.entities.some(item => item?.id === params.userId))));
-            return page(rows)?.map(user => listedPerson(user, workspaceId));
+            return page(rows)?.map(user => personView(user, workspaceId));
         }
         case "scheduling.getUserCapacity": {
             const user = find(state.users, params.userId);

@@ -14,7 +14,7 @@ const faults: readonly EmulatorFault[] = [
 ];
 const options: EmulateAddonOptions = {
     manifest: { key: "example" }, role: "team_manager+project_manager", faults, dispatchTimeoutMs: 500,
-    region: "eu", workspaceId: "test", seed: { tags: [{ name: "North" }] },
+    region: "eu", workspaceId: "test", seed: { tags: [{ name: "North" }] }, ownKeyPair: true,
     handler: async request => new Response(request.method),
 };
 const local: AddonEmulator = emulateAddon({ ...options, manifest: {

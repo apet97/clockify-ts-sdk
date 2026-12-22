@@ -418,6 +418,35 @@ describe("recovering uncertain writes in the twin", () => {
         expect((await journal.read(plan.items[0]!.journalKey))?.state).toBe("failed");
     });
 
+    describe.each([
+        ["Clockify refuses it for its rate limit", () => Response.json({ message: "Too many requests!", code: 429 }, { status: 429, headers: { "Retry-After": "0" } })],
+        ["its answer is lost and a read shows that it was not applied", () => Response.json({ message: "Service unavailable." }, { status: 503 })],
+    ] as const)("a write that is sent again because %s", (_name, answer) => {
+        it.each([
+            ["update", { action: "timeEntries.update", patch: { billable: true } }],
+            ["delete", { action: "timeEntries.delete" }],
+        ] as const)("reads the record of the %s again first, and stops when a colleague changed it", async (_kind, change) => {
+            const sent: string[] = [];
+            const { local, ws } = twin((local) => async (input, init) => {
+                const request = new Request(input, init);
+                if (request.method !== "PUT" && request.method !== "DELETE") return local.fetch(request);
+                sent.push(request.method);
+                if (sent.length > 1) return local.fetch(request);
+                row(local).description = "Written by a colleague";
+                return answer();
+            });
+            const row = ({ state }: ClockifyEmulator) => state.entries.find(({ id }) => id === created.id)!;
+            const { body } = entry("ours", String(local.state.projects[2]!.id));
+            const created = await ws.timeEntries.create({ ...body, billable: false });
+            const plan = await ws.plan([{ ...change, key: "edit", path: { timeEntryId: created.id! } }]);
+            const journal = new MemoryPlanJournal();
+            await expect(ws.apply(plan, { budget: 1, lag, journal })).rejects.toMatchObject({ code: "stale", key: "edit" });
+            expect(sent).toHaveLength(1);
+            expect(row(local)).toMatchObject({ description: "Written by a colleague", billable: false });
+            expect((await journal.read(plan.items[0]!.journalKey))?.state).toBe("failed");
+        });
+    });
+
     it("lets two workers share a journal: the second never takes the first one's create as a late match", async () => {
         const { local, ws, writes } = twin();
         const plan = await ws.plan([

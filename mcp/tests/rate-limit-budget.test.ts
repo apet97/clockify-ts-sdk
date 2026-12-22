@@ -1,10 +1,11 @@
-import { ClockifyApiError } from "@apet97/clockify115-sdk";
+import { ClockifyApiClient, ClockifyApiError } from "@apet97/clockify115-sdk";
 import { RateLimitError } from "@apet97/clockify115-sdk/errors";
+import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createContext } from "../src/client.js";
 import { RATE_LIMIT_WAIT_BUDGET_MS, rateLimitBudgetFetch, rateLimitRefusal, withRateLimitBudget } from "../src/rate-limit-budget.js";
-import { errorResult } from "../src/result.js";
+import { defineTool, dispatchedWrite, errorResult, successResult } from "../src/result.js";
 
 const limited = (headers: Record<string, string> = {}) => new Response(JSON.stringify({ message: "Too Many Requests" }), { status: 429, headers });
 const queue = (...responses: Response[]) => {
@@ -90,6 +91,34 @@ describe("the rate-limit wait budget of one tool call", () => {
         expect((await withRateLimitBudget(() => fetch(URL_A, { method: "POST" }))).status).toBe(429);
         expect(refusalOf(await withRateLimitBudget(() => fetch(URL_A)))).toBeInstanceOf(RateLimitError);
         expect((await withRateLimitBudget(() => fetch(URL_A))).status).toBe(200);
+    });
+
+    it.each([
+        ["Clockify's own refusal", "Too many requests!"],
+        ["the refusal of something in front of Clockify", "Slow down."],
+    ])("ends a write at once, unsent and with nothing to verify, when %s of a read used the budget", async (_name, message) => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+        const sent: string[] = [];
+        const budgeted = rateLimitBudgetFetch((async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+            sent.push(new Request(input, init).method);
+            return Response.json({ message, code: 429 }, { status: 429, headers: { "Retry-After": "30" } });
+        }) as typeof fetch);
+        const client = new ClockifyApiClient({ apiKey: "test-key", fetch: budgeted });
+        const write = vi.fn(() => client.tags.create({ workspaceId: "w", name: "one" }));
+        let run: ((args: unknown, extra: unknown) => Promise<CallToolResult>) | undefined;
+        const server = { registerTool: (_name: string, _config: unknown, callback: typeof run) => { run = callback; return {}; } } as unknown as McpServer;
+        defineTool(server, "clockify_tags_create", { title: "Test", description: "Test." }, async () => {
+            await budgeted(URL_A);
+            await dispatchedWrite(write);
+            return successResult("clockify_tags_create", {});
+        });
+        const call = run!({}, {});
+        await vi.advanceTimersByTimeAsync(120_000);
+        expect(write).toHaveBeenCalledTimes(1);
+        expect(sent).toEqual(["GET"]);
+        const reply = (await call).structuredContent;
+        expect(reply).toMatchObject({ error: { code: "rate_limited_retry_after" }, recovery: { retryable: true, retryAfterSeconds: 30 } });
+        expect(JSON.stringify(reply)).not.toContain("may already have been applied");
     });
 
     it("holds parallel lookups, the SDK's retries and later reads of one call to the budget", async () => {

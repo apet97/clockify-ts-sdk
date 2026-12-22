@@ -23,6 +23,11 @@ const covers = (request, record) => inWeekAndType(request, record) && ended(reco
 
 // For each request and kind what it took, in the order of its item: the ID, the time of the submission, and whether a later submission added it.
 const taken = new WeakMap();
+/**
+ * Where each value of a custom field in an entry comes from: TIMEENTRY for one that a request sent, also when it equals the default, and else PROJECT or
+ * WORKSPACE for the default. Only the item of an approval request says it (live-pending-changes.json rows 14 to 21).
+ */
+export const valueSources = new WeakMap();
 const byId = (a, b) => a.id < b.id ? -1 : 1;
 // Clockify lists the latest record of a submission first, and records of one time by their IDs (live-approval-order.json row 28, reads-role-admin-nulls.json row 7).
 const latestFirst = (a, b) => timeOf(b) - timeOf(a) || byId(a, b);

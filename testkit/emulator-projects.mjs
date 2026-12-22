@@ -41,16 +41,17 @@ export function taskFields(row, ctx, inList = false) {
 }
 
 /**
- * A task as a reply shows it to the caller. Below admin the budget is null, also without one, while onlyAdminsSeeBillableRates is on.
- * Undefined where no recording shows the amounts of the task to this role.
+ * A task as a reply shows it to the caller. Below admin the setting onlyAdminsSeeBillableRates decides: on, the rates and the budget are
+ * null, also without one, and off, they are the administrator's (rows 67, 68 and 78 of live-settings-task-rates.json and
+ * live-settings-rates.json). Undefined for a rate without the setting.
  */
 export function taskReply(row, ctx, inList = false) {
-    const full = taskFields(row, ctx, inList);
-    if (administers(ctx.role)) return full;
-    if (full.hourlyRate || full.costRate) return outside("No recording shows a task with a rate to a role below admin.", "seed.tasks");
-    if (ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates !== false) return { ...full, budgetEstimate: null };
-    return full.budgetEstimate ? outside("With onlyAdminsSeeBillableRates off, no recording shows a task with a budget to a role below admin.",
-        "settings.onlyAdminsSeeBillableRates") : full;
+    const full = taskFields(row, ctx, inList), hides = ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates;
+    if (administers(ctx.role) || hides === false) return full;
+    if (hides === undefined && (full.hourlyRate || full.costRate)) {
+        return outside("The twin shows a task with a rate to a role below admin only when onlyAdminsSeeBillableRates is true or false.", "settings.onlyAdminsSeeBillableRates");
+    }
+    return { ...full, hourlyRate: null, costRate: null, budgetEstimate: null };
 }
 
 /** The tasks of one project as a list shows them, the newest first unless the request sorts them, or undefined as for `taskReply`. */
@@ -66,8 +67,9 @@ export const taskNameTaken = ({ tasks }, name, projectId, current) => nameTaken(
 
 /**
  * Clockify's refusal of a write because of another record, or undefined: a client that is unknown or archived, and a taken name
- * (write-errors-*.json, input-limits.json rows 43 to 61, input-limits-admin.json row 9, probe-project-records.json rows 27 to 30). An
- * update and a copy to a name that another project of a client has are not recorded: emulator-records.mjs answers neither.
+ * (write-errors-*.json, input-limits.json rows 43 to 61, input-limits-admin.json row 9, probe-project-records.json rows 27 to 30,
+ * live-project-writes.json rows 165 and 166). Two cases are not recorded, and emulator-records.mjs answers neither: an update to a name that
+ * another project of a client has, and a copy for an archived client.
  */
 export function recordConflict(action, params, body, seed) {
     const { name } = body;
@@ -75,13 +77,14 @@ export function recordConflict(action, params, body, seed) {
         return filled(name) && taskNameTaken(seed, name, params.projectId, find(seed.tasks, params.taskId)) ? `Task with name '${name}' already exists` : undefined;
     }
     if (!["projects.create", "projects.update", "projects.createFromTemplate"].includes(action)) return undefined;
-    const create = action === "projects.create", current = action === "projects.update" ? find(seed.projects, params.projectId) : undefined;
+    const create = action === "projects.create", copy = action === "projects.createFromTemplate", current = action === "projects.update" ? find(seed.projects, params.projectId) : undefined;
     const client = filled(body.clientId) ? find(seed.clients, body.clientId) ?? null : undefined;
-    if (action !== "projects.createFromTemplate" && client !== undefined) {
+    if (client !== undefined) {
         if (!client) return "Client doesn't belong to Workspace";
+        if (copy && client.archived !== false) return undefined;
         if (client.archived === true) return create ? "You can not create entities for archived client." : "Can't set archived client.";
     }
-    if (!filled(name) || (!create && (client !== undefined || current?.clientId))) return undefined;
+    if (!filled(name) || (!create && !copy && (client !== undefined || current?.clientId))) return undefined;
     return projectNameTaken(seed, name, body.clientId, current) ? `${name} project for client ${client?.name ?? ""} already exists.` : undefined;
 }
 
@@ -93,20 +96,21 @@ function projectField({ id, name, type, status, workspaceDefaultValue, projectDe
     return { customFieldId: id, name, type, value: own?.value ?? workspaceDefaultValue ?? null, status: own?.status ?? status };
 }
 
-/** Whether the twin has no answer for a hydrated project: no recording shows a caller who is no administrator a task's rate or an expense. */
+/** Whether the twin has no answer for a hydrated project: no recording shows a caller who is no administrator an expense. */
 export function hydrationUnseen(rows, { role, workspace }) {
     if (!rows.every(Boolean)) return true;
     if (administers(role)) return false;
     const hides = role === "member" && workspace.workspaceSettings.onlyAdminsSeeProjectStatus !== false;
-    if (!rows.some(row => row.expenses.length || row.tasks.some(task => task.hourlyRate || task.costRate || (hides && task.duration)))) return false;
-    outside("No recording shows this role a hydrated project with expenses, task rates or a hidden task total.", "query.hydrated");
+    if (!rows.some(row => row.expenses.length || (hides && row.tasks.some(task => task.duration)))) return false;
+    outside("No recording shows this role a hydrated project with expenses or a hidden task total.", "query.hydrated");
     return true;
 }
 
 /**
  * One project as a request with hydrated=true shows it (spec/evidence/recordings/probe-project-lists.json, rows 31, 48 and 50,
  * probe-project-records.json, rows 9 to 11 and 33). A read shows the time-entry fields unless it asks for the user fields; a
- * list shows both. A task without a budget shows null here, and 0 in a read of the task. Undefined as for `taskReply`.
+ * list shows both. Only a workspace with task rates shows the budget of the tasks here (live-settings-rates.json row 136), the others null,
+ * also to the owner (live-project-amounts.json rows 51 and 65). Undefined as for `taskReply`.
  */
 export function hydratedProject({ clientName, estimateReset, ...row }, ctx, entityType) {
     const { state, workspace } = ctx;
@@ -116,8 +120,8 @@ export function hydratedProject({ clientName, estimateReset, ...row }, ctx, enti
         workspaceId: expense.workspaceId, userId: expense.userId, date: expense.date, projectId: row.id, taskId: expense.taskId ?? null,
         categoryId: expense.categoryId, notes: expense.notes ?? null, quantity: expense.quantity, billable: expense.billable,
         fileId: expense.fileId ?? null, fileUrl: expense.fileUrl ?? "", total: expense.total, locked: expense.locked ?? false }));
-    const tasks = taskRows(row.id, ctx);
-    return tasks && { ...row, client, tasks: ordered(tasks, "ID").map(task => ({ ...task, budgetEstimate: task.budgetEstimate || null, favorite: false })),
+    const tasks = taskRows(row.id, ctx), budgets = workspace.workspaceSettings?.taskRateEnabled === true;
+    return tasks && { ...row, client, tasks: ordered(tasks, "ID").map(task => ({ ...task, budgetEstimate: budgets ? task.budgetEstimate : null, favorite: false })),
         customFields: state.customFields.filter(field => entityType === undefined || field.entityType === entityType).map(field => projectField(field, row.id)),
         ...(currency && { currency: { id: currency.id, code: currency.code } }), expenses, favorite: false };
 }
@@ -168,8 +172,9 @@ export function projectRows(rows, query, ctx) {
 }
 
 /**
- * A new project from a template (probe-project-records.json, rows 23 to 30): it has the template's budget, tasks, all of them
- * ACTIVE, and field values, and only the client and color of the request. `present` makes the reply to the caller.
+ * A new project from a template (probe-project-records.json, rows 23 to 30, live-project-writes.json rows 157 to 159): it has the template's
+ * rates, note, estimates, members with their rates, tasks, all of them ACTIVE, and field values, and only the client and color of the
+ * request. Its budget counts no expenses, also where that of the template does. `present` makes the reply to the caller.
  */
 export function copiedProject(template, body, ctx, present) {
     const { state, workspace, workspaceId, userId, nextId, view } = ctx;
@@ -179,11 +184,13 @@ export function copiedProject(template, body, ctx, present) {
     const currency = workspace.currencies?.find(row => row.isDefault)?.code;
     if (!currency) return outside("The workspace has no default currency.");
     const blank = { hourlyRate: null, costRate: null };
-    const memberships = template.memberships.map(({ userId: member, membershipStatus }) => ({ userId: member, membershipStatus, ...blank }));
+    const memberships = template.memberships.map(({ userId: member, membershipStatus, hourlyRate = null, costRate = null }) =>
+        ({ userId: member, membershipStatus, hourlyRate, costRate }));
     if (!memberships.some(row => row.userId === userId)) memberships.push({ userId, membershipStatus: "ACTIVE", ...blank });
     const project = { name: body.name, workspaceId, archived: false, public: isPublic, memberships,
-        hourlyRate: { amount: 0, currency }, costRate: null, template: false, billable: template.billable, clientId: body.clientId ?? "",
-        ...(template.budgetEstimate && { budgetEstimate: template.budgetEstimate }), duration: "PT0S" };
+        hourlyRate: template.hourlyRate ?? { amount: 0, currency }, costRate: template.costRate ?? null, template: false, billable: template.billable,
+        clientId: body.clientId ?? "", ...(template.note && { note: template.note }), ...(template.timeEstimate && { timeEstimate: template.timeEstimate }),
+        ...(template.budgetEstimate && { budgetEstimate: { ...template.budgetEstimate, includeExpenses: false } }), duration: "PT0S" };
     return present(project) && (() => {
         project.id = nextId();
         project.color = projectColor({ ...body, id: project.id });

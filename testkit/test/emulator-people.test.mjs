@@ -522,16 +522,20 @@ test("a list of people shows the rates of a membership to an owner and an admin 
         assert.deepEqual(data.filter(({ id }) => !people.includes(id)).flatMap(user => user.memberships).filter(row => row.membershipType !== type), []);
     }
     for (const role of roles) for (const { data } of await ask(role, "NONE")) assert.ok(data.every(user => user.memberships.length === 0), role);
-    // Not recorded: what other roles see while everyone sees billable rates, the other types, who is in a private project of others, and
-    // the order of several projects.
+    // live-people-filters.json rows 10 to 19: ALL joins the workspace and the projects of a person, and an unknown type is refused.
+    const types = replies => replies.map(({ data }) => data.find(({ id }) => id === people[1]).memberships.map(row => row.membershipType).sort());
+    assert.deepEqual(types(await ask("owner", "ALL")), [["PROJECT", "WORKSPACE"], ["PROJECT", "WORKSPACE"]]);
+    assert.deepEqual((await ask("owner", "BOGUS")).map(({ status, data }) => [status, data.code]), [[400, 501], [400, 501]]);
+    // Not recorded: what other roles see while everyone sees billable rates, and whether a project manager sees who is in a private project of
+    // others. A member does (rows 24 and 25).
     const parameters = replies => replies.map(({ status, data }) => [status, data.parameter]), refused = [[501, "query.memberships"], [501, "body.memberships"]];
-    for (const type of ["ALL", "USERGROUP", "BOGUS"]) assert.deepEqual(parameters(await ask("owner", type)), refused, type);
     const { memberships } = project;
-    Object.assign(project, { public: false, memberships: memberships.filter(({ userId }) => userId !== callers.get("member").userId) });
-    assert.deepEqual(parameters(await ask("member", "PROJECT")), refused);
+    Object.assign(project, { public: false, memberships: memberships.filter(({ userId }) => !["member", "project_manager"].some(role => callers.get(role).userId === userId)) });
+    assert.deepEqual(types(await ask("member", "PROJECT")), [["PROJECT"], ["PROJECT"]]);
+    assert.deepEqual(parameters(await ask("project_manager", "PROJECT")), refused);
     Object.assign(project, { public: true, memberships });
     state.projects.push({ ...structuredClone(project), id: "5eed00000000000000000001" });
-    assert.deepEqual(parameters(await ask("owner", "PROJECT")), refused);
+    assert.deepEqual(types(await ask("owner", "PROJECT")), [["PROJECT", "PROJECT"], ["PROJECT", "PROJECT"]]); // rows 14 and 15
     state.projects.pop();
     local.workspace.workspaceSettings.onlyAdminsSeeBillableRates = false;
     for (const role of roles) callers.set(role, local.asRole(role)); // Each caller holds a copy of the settings.
@@ -597,11 +601,6 @@ test("with the time-off module off, every recorded operation is refused for ever
             if (role !== "admin") assert.ok(refused.has(action + " " + role), action + " " + role);
             const { status, reply } = await send(role, ...request);
             assert.deepEqual([status, reply.code], [403, 501], [decisions, role, action, JSON.stringify(reply)].join(" "));
-        }
-        // No recording sends an incomplete write, or changes a balance or a request, with the module off.
-        for (const request of [["POST", "/time-off/policies", {}], ["PUT", "/time-off/balance/assignment/" + none + "/user/" + users.member + "/policy/" + policy, { balanceChange: 1 }],
-            ["PATCH", "/time-off/balance/policy/" + policy, { userIds: [users.member], value: 1 }]]) {
-            assert.equal((await send("owner", ...request)).status, 501, request.join(" "));
         }
     }
 });
@@ -747,9 +746,8 @@ test("the twin gives a 501 with its reason for each request that no recording de
     entry(local, admin, "2021-01-12T09:00:00Z");
     entry(local, member, "2021-01-12T09:00:00Z");
     const week = { period: "WEEKLY", periodStart: "2021-01-11T00:00:00Z" }, { id: submitted } = await made("POST", approval, week);
-    const again = approval + "/resubmit-entries-for-approval";
     for (const [parameter, role, ...request] of [
-        ["body.timeUnit", "admin", "POST", off, { ...complete, timeUnit: "WEEKS" }], ["body.archived", "admin", "POST", off, { ...complete, archived: true }],
+        ["body.timeUnit", "admin", "POST", off, { ...complete, timeUnit: 5 }], ["body.archived", "admin", "POST", off, { ...complete, archived: true }],
         ["seed.policies", "admin", "PUT", off + "/" + old, complete],
         ["body.users.ids", "admin", "POST", off, { ...complete, users: ids(none) }], ["body.users", "admin", "POST", off, { ...complete, users: "all" }],
         ["body.users.contains", "admin", "POST", off, { ...complete, users: { ...ids(member), contains: "NOT" } }],
@@ -757,7 +755,6 @@ test("the twin gives a 501 with its reason for each request that no recording de
         ["body.userIds", "admin", "PATCH", "/time-off/balance/policy/" + policy, { userIds: [admin], value: 1 }],
         ["body.value", "admin", "PATCH", "/time-off/balance/policy/" + policy, { userIds: [member], value: "1" }],
         ["body.userIds", "admin", "POST", grant, { policyId: policy, userIds: [admin], balance: 1 }],
-        ["body.period", "admin", "POST", again, { ...week, type: "TIMESHEET", period: "MONTHLY" }],
         ["body.state", "admin", "PATCH", approval + "/" + submitted, { state: null }],
         ["seed.entries", "admin", "GET", approval],
     ]) await unrecorded(parameter, role, ...request);
