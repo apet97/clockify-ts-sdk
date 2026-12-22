@@ -977,8 +977,11 @@ async function approvalOrder(run) {
     await work("member", third, 1, 8, "third");
     await work("admin", second, 1, 8, "of-admin");
     // Submitted: second, first, the admin's second, third. Changed last: second.
-    for (const [role, week, label] of [["member", second, "second"], ["member", first, "first"], ["admin", second, "of-admin"], ["member", third, "third"]]) await post(role, "submit." + label, "", body(week));
-    await pause(1_200);
+    for (const [role, week, label] of [["member", second, "second"], ["member", first, "first"], ["admin", second, "of-admin"], ["member", third, "third"]]) {
+        await post(role, "submit." + label, "", body(week));
+        // The time of a change has whole seconds, and IDs of one second are in no order.
+        await pause(1_200);
+    }
     await post("member", "resubmit.second", "/resubmit-entries-for-approval", { ...body(second), type: "TIMESHEET" });
     const read = (label, more) => list("owner", label, { status: "PENDING", "page-size": "200", ...more });
     await read("no-sort", {});
