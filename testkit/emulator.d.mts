@@ -113,8 +113,8 @@ export interface EmulatorSeed extends WorkspaceSeed {
     readonly expenseCategories?: readonly (EmulatorRow & { id: string; name: string; archived: boolean })[];
     readonly invoices?: readonly (EmulatorRow & { id: string })[];
     readonly webhooks?: readonly (EmulatorRow & { id: string })[];
-    /** Explicitly empty time-entry templates for all local callers. */
-    readonly templates?: readonly [];
+    /** The time-entry templates of all local callers. An empty list says that no caller has one. */
+    readonly templates?: readonly (EmulatorRow & { id: string; name: string; userId: UserId })[];
     readonly holidays?: readonly (EmulatorRow & { id: string; name: string })[];
     readonly policies?: readonly (EmulatorRow & { id: string; name: string; archived: boolean })[];
     readonly groups?: readonly (EmulatorRow & { id: string; name: string; userIds: readonly UserId[] })[];
@@ -342,7 +342,7 @@ export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role"
     readonly scope: EmulatorScope;
     readonly state: SeededWorkspace["state"] & {
         assignments: EmulatorRow[];
-        templates?: [];
+        templates?: EmulatorRow[];
         holidays: EmulatorRow[];
         policies: EmulatorRow[];
         memberProfiles: Array<NonNullable<EmulatorSeed["memberProfiles"]>[number]>;

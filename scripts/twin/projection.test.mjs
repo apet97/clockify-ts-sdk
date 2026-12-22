@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { projection, project, checkRetained } from "./projection.mjs";
+import { asRecorded, projection, project, checkRetained } from "./projection.mjs";
 import { compare, projectedReply, shapeDifference } from "./score.mjs";
 import { baselineSources } from "./sources.mjs";
 
@@ -97,4 +97,16 @@ test("every 2xx summary validates its values even if their projected types are u
         checkRetained("valid",{...row,response:{length:3}},{list:true});
     }
     checkRetained("error",{status:400,response:{code:501}},{...order,...amounts});
+});
+
+test("a reply reduced as recorded keeps its own IDs, and a reply that a probe reduced stays whole",()=>{
+    const record={feature:"capabilities",cassette:"capabilities-sweep-baseline-001.json"};
+    const id=n=>String(n).padStart(24,"0"), row={operationId:"getWorkspaceProjects",request:{query:{}}};
+    const data=[{id:id(9),clientId:id(4),color:"#000000",memberships:[{userId:id(7),targetId:id(9)}]}];
+    assert.deepEqual(asRecorded(record,row,{recordedAt:"2026-12-14T00:00:00Z"})(data),
+        [{id:id(9),clientId:id(4),memberships:[{userId:id(7)}]}]);
+    // The recorder kept no memberships before 05:39 on 2026-12-13.
+    assert.deepEqual(asRecorded(record,row,{recordedAt:"2026-12-13T05:00:00Z"})(data),[{id:id(9),clientId:id(4)}]);
+    const profile={userCustomFieldValues:[{customFieldId:id(3),value:"x"}]};
+    assert.deepEqual(asRecorded(record,{operationId:"getMemberProfile",request:{query:{}}},{recordedAt:"2026-12-14T00:00:00Z"})(profile),profile);
 });

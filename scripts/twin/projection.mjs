@@ -165,3 +165,24 @@ export function checkRetained(file,row,mode) {
         (row.status < 200 || row.status >= 300 || ((!mode.order || groups(raw.groupOne)) && (!mode.amounts || totals(raw.totals))))) return;
     throw new Error("Unrecognised retained shape in " + file + " for " + row.operationId);
 }
+
+const objectId = /^[a-f0-9]{24}$/i;
+
+/** The projector numbers IDs in the order it meets them. This puts each original ID back at its place in the reduced value. */
+function originalIds(raw, reduced) {
+    if (typeof raw === "string") return typeof reduced === "string" && objectId.test(raw) ? raw : reduced;
+    if (raw === null || reduced === null || typeof raw !== "object" || typeof reduced !== "object") return reduced;
+    if (Array.isArray(reduced)) return reduced.map((item, index) => originalIds(raw[index], item));
+    return Object.fromEntries(Object.entries(reduced).map(([key, item]) => [key, originalIds(raw[key], item)]));
+}
+
+/**
+ * What the recorder of this row would have kept of a successful reply with the given data, with the IDs of the data. A
+ * reply that a probe reduced by its own selection is outside the recorder's vocabulary, so its data stays as it is.
+ */
+export function asRecorded(record, row, run) {
+    const mode = projection(record, row, run.settings);
+    if (mode.withhold) return data => data;
+    mode.unretained = unretained(run.recordedAt, mode.reports);
+    return data => originalIds(data, project(data, 200, mode).body);
+}

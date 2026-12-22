@@ -7,40 +7,39 @@ The [offline benchmark](../scripts/emulator-agreement.mjs) scores the [testkit e
 | Recording pool | Rows | HTTP coverage | Exact HTTP | Support or restriction | Numeric error code |
 |---|---:|---:|---:|---:|---:|
 | Historical role matrix | 1,211 | 1,127/1,211 (93.06%) | 1,125/1,127 (99.82%) | 1,125/1,125 (100.00%) | 367/367 (100.00%) |
-| Training pool | 115,325 | 114,759/115,325 (99.51%) | 114,288/114,759 (99.59%) | 113,707/114,147 (99.61%) | 20,859/20,859 (100.00%) |
-| Interrupted training runs | 28,064 | 28,034/28,064 (99.89%) | 27,910/28,034 (99.56%) | 27,713/27,809 (99.65%) | 5,719/5,719 (100.00%) |
-| Held-out recordings | 61,984 | 60,318/61,984 (97.31%) | 60,098/60,318 (99.64%) | 58,888/59,068 (99.70%) | 6,913/6,913 (100.00%) |
-| Timing experiments | 783 | 783/783 (100.00%) | 781/783 (99.74%) | 781/781 (100.00%) | — |
-| Other recordings | 2,068 | 1,973/2,068 (95.41%) | 1,944/1,973 (98.53%) | 1,956/1,972 (99.19%) | 182/183 (99.45%) |
-| **All rows** | 209,435 | 206,994/209,435 (98.83%) | 206,146/206,994 (99.59%) | 204,170/204,902 (99.64%) | 34,040/34,041 (100.00%) |
+| Training pool | 115,325 | 114,360/115,325 (99.16%) | 113,889/114,360 (99.59%) | 113,308/113,748 (99.61%) | 20,859/20,859 (100.00%) |
+| Interrupted training runs | 28,064 | 27,991/28,064 (99.74%) | 27,867/27,991 (99.56%) | 27,670/27,766 (99.65%) | 5,719/5,719 (100.00%) |
+| Held-out recordings | 61,984 | 59,854/61,984 (96.56%) | 59,634/59,854 (99.63%) | 58,424/58,604 (99.69%) | 6,913/6,913 (100.00%) |
+| Timing experiments | 783 | 780/783 (99.62%) | 778/780 (99.74%) | 778/778 (100.00%) | — |
+| Other recordings | 2,068 | 1,936/2,068 (93.62%) | 1,907/1,936 (98.50%) | 1,919/1,935 (99.17%) | 182/183 (99.45%) |
+| **All rows** | 209,435 | 206,048/209,435 (98.38%) | 205,200/206,048 (99.59%) | 203,224/203,956 (99.64%) | 34,040/34,041 (100.00%) |
 
-Across all rows, the model matched HTTP on **206,146/209,435 (98.43%)**. Support was comparable on 204,902/209,435 (97.84%).
+Across all rows, the model matched HTTP on **205,200/209,435 (97.98%)**. Support was comparable on 203,956/209,435 (97.38%).
 
-Of 209,401 recorded HTTP replies, 2,407 had no HTTP prediction. A further 34 rows had no reply or a missing prerequisite.
+Of 209,401 recorded HTTP replies, 3,353 had no HTTP prediction. A further 34 rows had no reply or a missing prerequisite.
 
 | What decided the HTTP status | Exact HTTP |
 |---|---:|
 | A recorded decision covers the request, its settings and its target | 187,691/187,793 (99.95%) |
 | The behaviour model decides from the replayed state (`decisions: "model"`) | 17,509/18,255 (95.91%) |
-| A read without a query, whose every recorded outcome for the role has one status | 946/946 (100.00%) |
 
 The table includes every unscored HTTP row. It identifies one gap per request. More evidence may still be needed after that gap is filled.
 
 | Missing evidence or response | Rows | Example |
 |---|---:|---|
-| Caller that no row identifies | 1,681 | [Row 1](../spec/evidence/cassettes/elevation/capabilities-assignments-20261213022022951.json) |
+| Caller that no row identifies | 1,710 | [Row 1](../spec/evidence/cassettes/elevation/capabilities-assignments-20261213022022951.json) |
+| No earlier workspace read | 918 | [Row 0](../spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json) |
 | The emulator gives no answer | 254 | [Row 44](../spec/evidence/cassettes/elevation/capabilities-access-20261213082625980.json) |
 | Request body that the recorder withheld | 221 | [Row 162](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216010821390.json) |
-| Currency, roster, client or expense that no earlier row shows | 152 | [Row 54](../spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json) |
+| Currency, roster, client, expense or template that no earlier row shows | 152 | [Row 54](../spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json) |
 | Historical case without a measured outcome | 57 | [Row 18](../spec/evidence/role-access-matrix.json) |
 | Missing prerequisite | 27 | [Row 107](../spec/evidence/role-access-matrix.json) |
 | Expense form that the recorder redacted | 20 | [Row 62](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216010821390.json) |
 | Missing or contradictory request facts | 17 | [Row 8](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216011029460.json) |
 | No HTTP reply | 7 | [Row 28](../spec/evidence/cassettes/elevation/capabilities-hook-rotate-20261213063519676.json) |
 | The emulator's answer is inferred, not recorded | 4 | [Row 3](../spec/evidence/cassettes/elevation/capabilities-access-20261213044148188.json) |
-| No earlier workspace read | 1 | [Row 1](../spec/evidence/cassettes/elevation/domain-payment-ids-20261213080907690.json) |
 
-Disagreements affected 848 HTTP predictions, 732 support outcomes, 1 numeric code, 934 in-memory fetches and 1,047 response projections. A row can differ in more than one comparison.
+Disagreements affected 848 HTTP predictions, 732 support outcomes, 1 numeric code, 935 in-memory fetches and 1,047 response projections. A row can differ in more than one comparison.
 
 Of the 848 HTTP differences, 463 had a proven retry: the same caller sent the identical request again in the same recording, received a 2xx reply, and no other write reached the object in between. These rows still count as differences above.
 
@@ -86,7 +85,7 @@ Each line groups requests that differed in the same way. The example links to th
 | `expenses.get` | 1 | 400 | 200 | 200 | http, transport | [Row 1236](../spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-20261214072858001.json) |
 | `customFields.listForProject` | 2 | 200 | — | — | `length` | [Row 37](../spec/evidence/cassettes/elevation/capabilities-sweep-default-billability-off-fields-20261214091130893.json) |
 | `timeEntries.delete` | 1 | 404 | 204 | 204 | http, transport | [Row 13](../spec/evidence/cassettes/elevation/capabilities-sweep-full-baseline-20261214001659088.json) |
-| `templateDeprecated.getTemplate` | 1 | 500 | 200 | — | http | [Row 1642](../spec/evidence/cassettes/elevation/capabilities-sweep-full-task-billability-20261214012438751.json) |
+| `templateDeprecated.getTemplate` | 1 | 500 | 200 | 200 | http, transport | [Row 1642](../spec/evidence/cassettes/elevation/capabilities-sweep-full-task-billability-20261214012438751.json) |
 | `timeEntries.delete` | 1 | 404 | 400 | 400 | http, transport | [Row 516](../spec/evidence/cassettes/elevation/capabilities-sweep-full-task-billability-20261214013304091.json) |
 | `timeEntries.updateForUser` | 1 | 404 | 200 | 200 | http, transport | [Row 701](../spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-core-20261214091329148.json) |
 | `scheduling.list` | 2 | 200 | — | — | `length` | [Row 640](../spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-domains-20261214091821609.json) |
@@ -161,12 +160,12 @@ Each line groups requests that differed in the same way. The example links to th
 | In-memory fetch | HTTP coverage | Exact HTTP | Response fields |
 |---|---:|---:|---:|
 | Historical role matrix | 0/1,211 (0.00%) | — | — |
-| Training pool | 111,193/115,325 (96.42%) | 110,648/111,193 (99.51%) | 41,780/41,977 (99.53%) |
-| Interrupted training runs | 27,554/28,064 (98.18%) | 27,427/27,554 (99.54%) | 10,730/10,780 (99.54%) |
-| Held-out recordings | 57,917/61,984 (93.44%) | 57,686/57,917 (99.60%) | 20,500/21,282 (96.33%) |
+| Training pool | 111,706/115,325 (96.86%) | 111,161/111,706 (99.51%) | 41,780/41,977 (99.53%) |
+| Interrupted training runs | 27,627/28,064 (98.44%) | 27,499/27,627 (99.54%) | 10,730/10,780 (99.54%) |
+| Held-out recordings | 58,031/61,984 (93.62%) | 57,800/58,031 (99.60%) | 20,500/21,282 (96.33%) |
 | Timing experiments | 780/783 (99.62%) | 778/780 (99.74%) | 296/296 (100.00%) |
 | Other recordings | 1,916/2,068 (92.65%) | 1,887/1,916 (98.49%) | 583/601 (97.00%) |
-| **All rows** | 199,360/209,435 (95.19%) | 198,426/199,360 (99.53%) | 73,889/74,936 (98.60%) |
+| **All rows** | 200,060/209,435 (95.52%) | 199,125/200,060 (99.53%) | 73,889/74,936 (98.60%) |
 
 The response comparisons above include these report checks. Weekly reports come from the one-minute controls. Summary and detailed reports also include reports computed from local entries.
 
@@ -178,11 +177,11 @@ The response comparisons above include these report checks. Weekly reports come 
 
 | Validation profile | Files | Rows | HTTP coverage | Exact HTTP | Support or restriction |
 |---|---:|---:|---:|---:|---:|
-| holdout-a | 32 | 10057 | 10,029/10,057 (99.72%) | 10,012/10,029 (99.83%) | 9,813/9,823 (99.90%) |
-| holdout-b | 30 | 9443 | 9,404/9,443 (99.59%) | 9,375/9,404 (99.69%) | 9,118/9,139 (99.77%) |
-| holdout-c | 32 | 10001 | 9,961/10,001 (99.60%) | 9,927/9,961 (99.66%) | 9,695/9,723 (99.71%) |
-| holdout-d | 37 | 10889 | 10,831/10,889 (99.47%) | 10,798/10,831 (99.70%) | 10,534/10,562 (99.73%) |
-| holdout-e | 25 | 8842 | 8,808/8,842 (99.62%) | 8,787/8,808 (99.76%) | 8,593/8,614 (99.76%) |
+| holdout-a | 32 | 10057 | 9,997/10,057 (99.40%) | 9,980/9,997 (99.83%) | 9,781/9,791 (99.90%) |
+| holdout-b | 30 | 9443 | 9,374/9,443 (99.27%) | 9,345/9,374 (99.69%) | 9,088/9,109 (99.77%) |
+| holdout-c | 32 | 10001 | 9,929/10,001 (99.28%) | 9,895/9,929 (99.66%) | 9,663/9,691 (99.71%) |
+| holdout-d | 37 | 10889 | 10,794/10,889 (99.13%) | 10,761/10,794 (99.69%) | 10,497/10,525 (99.73%) |
+| holdout-e | 25 | 8842 | 8,783/8,842 (99.33%) | 8,762/8,783 (99.76%) | 8,568/8,589 (99.76%) |
 
 <details>
 <summary>Agreement by SDK operation (170 recorded)</summary>
@@ -204,12 +203,12 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `balanceAssignment.deleteBalanceAssignment` | 17 | 14/17 (82.35%) | 14/14 (100.00%) | 14/14 (100.00%) | 9/17 (52.94%) | 9/9 (100.00%) | — |
 | `balanceAssignment.getBalanceAssignmentsForUserAndPolicy` | 543 | 543/543 (100.00%) | 542/543 (99.82%) | 543/543 (100.00%) | 536/543 (98.71%) | 531/536 (99.07%) | 391/391 (100.00%) |
 | `balanceAssignment.updateBalanceAssignment` | 11 | 11/11 (100.00%) | 11/11 (100.00%) | 11/11 (100.00%) | 6/11 (54.55%) | 6/6 (100.00%) | — |
-| `balances.getForUser` | 602 | 602/602 (100.00%) | 601/602 (99.83%) | 602/602 (100.00%) | 591/602 (98.17%) | 590/591 (99.83%) | — |
-| `balances.listForPolicy` | 275 | 273/275 (99.27%) | 273/273 (100.00%) | 273/273 (100.00%) | 262/275 (95.27%) | 258/262 (98.47%) | 74/74 (100.00%) |
+| `balances.getForUser` | 602 | 598/602 (99.34%) | 597/598 (99.83%) | 598/598 (100.00%) | 591/602 (98.17%) | 590/591 (99.83%) | — |
+| `balances.listForPolicy` | 275 | 269/275 (97.82%) | 269/269 (100.00%) | 269/269 (100.00%) | 262/275 (95.27%) | 258/262 (98.47%) | 74/74 (100.00%) |
 | `balances.update` | 13 | 9/13 (69.23%) | 9/9 (100.00%) | 9/9 (100.00%) | 5/13 (38.46%) | 5/5 (100.00%) | — |
 | `clients.create` | 831 | 831/831 (100.00%) | 831/831 (100.00%) | 831/831 (100.00%) | 820/831 (98.68%) | 820/820 (100.00%) | 804/804 (100.00%) |
 | `clients.delete` | 1,075 | 1,075/1,075 (100.00%) | 1,074/1,075 (99.91%) | 1,064/1,064 (100.00%) | 1,065/1,075 (99.07%) | 1,064/1,065 (99.91%) | — |
-| `clients.get` | 806 | 806/806 (100.00%) | 805/806 (99.88%) | 805/806 (99.88%) | 788/806 (97.77%) | 787/788 (99.87%) | — |
+| `clients.get` | 806 | 804/806 (99.75%) | 803/804 (99.88%) | 803/804 (99.88%) | 788/806 (97.77%) | 787/788 (99.87%) | — |
 | `clients.list` | 945 | 943/945 (99.79%) | 943/943 (100.00%) | 943/943 (100.00%) | 878/945 (92.91%) | 878/878 (100.00%) | — |
 | `clients.update` | 1,171 | 1,171/1,171 (100.00%) | 1,169/1,171 (99.83%) | 1,169/1,169 (100.00%) | 1,160/1,171 (99.06%) | 1,158/1,160 (99.83%) | 902/902 (100.00%) |
 | `customFields.createForWorkspace` | 1,307 | 1,303/1,307 (99.69%) | 1,303/1,303 (100.00%) | 1,302/1,302 (100.00%) | 1,303/1,307 (99.69%) | 1,303/1,303 (100.00%) | 1,139/1,139 (100.00%) |
@@ -261,7 +260,7 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `projects.create` | 3,571 | 3,562/3,571 (99.75%) | 3,562/3,562 (100.00%) | 3,562/3,562 (100.00%) | 3,544/3,571 (99.24%) | 3,544/3,544 (100.00%) | 3,527/3,527 (100.00%) |
 | `projects.createFromTemplate` | 279 | 273/279 (97.85%) | 273/273 (100.00%) | 273/273 (100.00%) | 258/279 (92.47%) | 258/258 (100.00%) | — |
 | `projects.delete` | 4,117 | 4,099/4,117 (99.56%) | 4,095/4,099 (99.90%) | 4,075/4,075 (100.00%) | 4,063/4,117 (98.69%) | 4,059/4,063 (99.90%) | — |
-| `projects.get` | 9,446 | 9,437/9,446 (99.90%) | 9,426/9,437 (99.88%) | 9,426/9,426 (100.00%) | 9,320/9,446 (98.67%) | 9,309/9,320 (99.88%) | 8,356/8,915 (93.73%) |
+| `projects.get` | 9,446 | 9,433/9,446 (99.86%) | 9,422/9,433 (99.88%) | 9,422/9,422 (100.00%) | 9,320/9,446 (98.67%) | 9,309/9,320 (99.88%) | 8,356/8,915 (93.73%) |
 | `projects.list` | 2,259 | 2,251/2,259 (99.65%) | 2,251/2,251 (100.00%) | 2,251/2,251 (100.00%) | 1,996/2,259 (88.36%) | 1,996/1,996 (100.00%) | — |
 | `projects.setMembers` | 283 | 283/283 (100.00%) | 283/283 (100.00%) | 282/282 (100.00%) | 269/283 (95.05%) | 269/269 (100.00%) | 81/82 (98.78%) |
 | `projects.update` | 4,236 | 4,228/4,236 (99.81%) | 4,227/4,228 (99.98%) | 4,227/4,227 (100.00%) | 4,177/4,236 (98.61%) | 4,176/4,177 (99.98%) | 3,848/3,886 (99.02%) |
@@ -293,21 +292,21 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `sharedReports.view` | 4 | 1/4 (25.00%) | 1/1 (100.00%) | 1/1 (100.00%) | 0/4 (0.00%) | — | — |
 | `tags.create` | 1,236 | 1,236/1,236 (100.00%) | 1,236/1,236 (100.00%) | 1,236/1,236 (100.00%) | 1,224/1,236 (99.03%) | 1,224/1,224 (100.00%) | 1,215/1,215 (100.00%) |
 | `tags.delete` | 1,474 | 1,474/1,474 (100.00%) | 1,472/1,474 (99.86%) | 1,472/1,472 (100.00%) | 1,457/1,474 (98.85%) | 1,455/1,457 (99.86%) | — |
-| `tags.get` | 549 | 549/549 (100.00%) | 548/549 (99.82%) | 548/548 (100.00%) | 533/549 (97.09%) | 532/533 (99.81%) | — |
+| `tags.get` | 549 | 543/549 (98.91%) | 542/543 (99.82%) | 542/542 (100.00%) | 533/549 (97.09%) | 532/533 (99.81%) | — |
 | `tags.list` | 777 | 775/777 (99.74%) | 775/775 (100.00%) | 775/775 (100.00%) | 712/777 (91.63%) | 712/712 (100.00%) | — |
 | `tags.update` | 392 | 392/392 (100.00%) | 391/392 (99.74%) | 391/391 (100.00%) | 388/392 (98.98%) | 387/388 (99.74%) | 136/136 (100.00%) |
 | `tasks.create` | 1,721 | 1,692/1,721 (98.31%) | 1,691/1,692 (99.94%) | 1,692/1,692 (100.00%) | 1,642/1,721 (95.41%) | 1,638/1,642 (99.76%) | 1,581/1,581 (100.00%) |
 | `tasks.delete` | 582 | 582/582 (100.00%) | 582/582 (100.00%) | 540/540 (100.00%) | 573/582 (98.45%) | 571/573 (99.65%) | — |
-| `tasks.get` | 906 | 906/906 (100.00%) | 904/906 (99.78%) | 900/900 (100.00%) | 886/906 (97.79%) | 884/886 (99.77%) | 772/774 (99.74%) |
-| `tasks.list` | 870 | 862/870 (99.08%) | 862/862 (100.00%) | 862/862 (100.00%) | 770/870 (88.51%) | 770/770 (100.00%) | — |
+| `tasks.get` | 906 | 903/906 (99.67%) | 901/903 (99.78%) | 897/897 (100.00%) | 886/906 (97.79%) | 884/886 (99.77%) | 772/774 (99.74%) |
+| `tasks.list` | 870 | 860/870 (98.85%) | 860/860 (100.00%) | 860/860 (100.00%) | 770/870 (88.51%) | 770/770 (100.00%) | — |
 | `tasks.update` | 857 | 857/857 (100.00%) | 857/857 (100.00%) | 857/857 (100.00%) | 839/857 (97.90%) | 839/839 (100.00%) | 711/740 (96.08%) |
 | `tasks.updateBillableRate` | 489 | 489/489 (100.00%) | 482/489 (98.57%) | 487/489 (99.59%) | 479/489 (97.96%) | 474/479 (98.96%) | — |
 | `tasks.updateCostRate` | 490 | 490/490 (100.00%) | 483/490 (98.57%) | 488/490 (99.59%) | 480/490 (97.96%) | 475/480 (98.96%) | — |
 | `templateDeprecated.createMany` | 241 | 237/241 (98.34%) | 237/237 (100.00%) | 230/230 (100.00%) | 234/241 (97.10%) | 234/234 (100.00%) | — |
-| `templateDeprecated.delete1` | 237 | 236/237 (99.58%) | 236/236 (100.00%) | 230/230 (100.00%) | 0/237 (0.00%) | — | — |
-| `templateDeprecated.getTemplate` | 239 | 237/239 (99.16%) | 236/237 (99.58%) | 230/230 (100.00%) | 0/239 (0.00%) | — | — |
+| `templateDeprecated.delete1` | 237 | 236/237 (99.58%) | 236/236 (100.00%) | 230/230 (100.00%) | 233/237 (98.31%) | 233/233 (100.00%) | — |
+| `templateDeprecated.getTemplate` | 239 | 237/239 (99.16%) | 236/237 (99.58%) | 230/230 (100.00%) | 234/239 (97.91%) | 233/234 (99.57%) | — |
 | `templateDeprecated.getTemplates` | 816 | 766/816 (93.87%) | 766/766 (100.00%) | 766/766 (100.00%) | 766/816 (93.87%) | 766/766 (100.00%) | — |
-| `templateDeprecated.update` | 236 | 236/236 (100.00%) | 236/236 (100.00%) | 230/230 (100.00%) | 0/236 (0.00%) | — | — |
+| `templateDeprecated.update` | 236 | 236/236 (100.00%) | 236/236 (100.00%) | 230/230 (100.00%) | 233/236 (98.73%) | 233/233 (100.00%) | — |
 | `timeEntries.create` | 14,197 | 14,043/14,197 (98.92%) | 14,041/14,043 (99.99%) | 13,598/13,598 (100.00%) | 13,596/14,197 (95.77%) | 13,594/13,596 (99.99%) | 12,433/12,471 (99.70%) |
 | `timeEntries.createForUser` | 3,419 | 3,419/3,419 (100.00%) | 3,403/3,419 (99.53%) | 2,988/3,004 (99.47%) | 3,392/3,419 (99.21%) | 3,367/3,392 (99.26%) | 2,498/2,588 (96.52%) |
 | `timeEntries.delete` | 15,471 | 15,452/15,471 (99.88%) | 15,432/15,452 (99.87%) | 15,431/15,437 (99.96%) | 15,438/15,471 (99.79%) | 15,418/15,438 (99.87%) | — |
@@ -354,7 +353,7 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `webhooks.searchLogs` | 698 | 698/698 (100.00%) | 698/698 (100.00%) | 698/698 (100.00%) | 694/698 (99.43%) | 694/694 (100.00%) | — |
 | `webhooks.update` | 234 | 234/234 (100.00%) | 234/234 (100.00%) | 234/234 (100.00%) | 230/234 (98.29%) | 230/230 (100.00%) | 73/73 (100.00%) |
 | `webhooks.updateToken` | 231 | 225/231 (97.40%) | 225/225 (100.00%) | 222/222 (100.00%) | 219/231 (94.81%) | 219/219 (100.00%) | 67/67 (100.00%) |
-| `workspaces.get` | 3,448 | 3,448/3,448 (100.00%) | 3,448/3,448 (100.00%) | 3,448/3,448 (100.00%) | 2,438/3,448 (70.71%) | 2,438/2,438 (100.00%) | — |
+| `workspaces.get` | 3,448 | 2,527/3,448 (73.29%) | 2,527/2,527 (100.00%) | 2,527/2,527 (100.00%) | 2,438/3,448 (70.71%) | 2,438/2,438 (100.00%) | — |
 | `workspaces.list` | 16 | 16/16 (100.00%) | 16/16 (100.00%) | 16/16 (100.00%) | 0/16 (0.00%) | — | — |
 | `workspaces.updateBillableRate` | 114 | 113/114 (99.12%) | 113/113 (100.00%) | 113/113 (100.00%) | 109/114 (95.61%) | 109/109 (100.00%) | — |
 | `workspaces.updateCostRate` | 114 | 113/114 (99.12%) | 113/113 (100.00%) | 113/113 (100.00%) | 109/114 (95.61%) | 109/109 (100.00%) | — |
@@ -394,7 +393,7 @@ The historical matrix and training pool measure consistency with known examples.
 
 The held-out row includes every validation attempt, including interrupted or superseded runs, setup requests and report-subject verification. A labeled sweep profile tests a new settings combination across the primary run, supplements, manager settings and audit checks. The benchmark rejects held-out files in the emulator's declared evidence, compiled settings comparisons or an answer's source.
 
-A cited row must show the answer that cites it: the same operation and the same HTTP status. An answer without an HTTP status needs a refused row for a restriction and an accepted row for a permission.
+A cited row must show the answer that cites it: the same operation and the same HTTP status. An answer without an HTTP status needs a row that shows the same restriction or permission, by the rule of the support score below. A 404, a 429 or a 500 shows neither.
 
 Workspace settings come from an earlier owner read. When the same caller previously read a complete settings response on this profile, the benchmark uses that response for their own requests. Rate visibility can vary by actor. Changing workspace, plan or profile clears all caller overrides.
 
@@ -403,9 +402,13 @@ Workspace settings come from an earlier owner read. When the same caller previou
 The [budget](../spec/evidence/agreement-budget.json) holds the largest allowed value of each count that can get worse: the mismatches of each metric (`mismatches.http`), the number of disagreement groups (`disagreements`) and the rows of each abstention reason (`omitted.http.actor-not-established`). The counts come from the totals, the disagreement table and the abstention counts of the report above.
 
 - `node scripts/emulator-agreement.mjs --check` fails when a count is above its entry, and names the count. It also fails when an entry is above its count.
-- Each entry above zero needs a `reason`: which recorded fact is missing, or which part of the emulator still has to change. `--check` fails for an entry without one.
+- Each entry above zero needs a `reason`: which recorded fact is missing, or where the open work on the emulator is listed. `--check` fails for an entry without one.
 - `--write` lowers an entry when its count fell, and keeps the reason until the count is zero. It never raises an entry.
 - To accept a rise, edit the entry by hand: raise `allowed`, and check that the `reason` is true for the new rows too. Then run `--write`. A new recording adds rows to the abstention counts, so it needs such an edit for each count it raises.
+
+## Requests without an answer
+
+The emulator answers a request outside its model with a local 501. No recording is the limit there, so the budget does not hold these rows. [agreement-abstained.json](../spec/evidence/agreement-abstained.json) lists them as open work: for each operation, the rows of each metric that `transport-abstained` leaves out. `abstained` in the machine-readable results has an example for each operation. `--check` fails when a count is above its line and prints how many rows are open. `--write` lowers a count and never raises one. The list must become empty.
 
 ## Reasons for disagreements
 
@@ -413,27 +416,28 @@ Each line of the disagreement table needs a reason why the recording cannot deci
 
 ```json
 { "match": { "action": "tags.delete", "metrics": ["http"], "observed": 404, "predicted": 200 },
-  "reason": "The next identical request got 200.", "evidence": "spec/evidence/recordings/example.json#rows/4" }
+  "reason": "The next identical request got 200.", "evidence": "spec/evidence/cassettes/elevation/example.json#rows/4" }
 ```
 
-`match` holds the group's own keys, as `disagreements` in the machine-readable results gives them, without `count` and `example`. `evidence` names one row of a registered recording with that operation and that observed status.
+`match` holds the group's own keys, as `disagreements` in the machine-readable results gives them, without `count` and `example`. `evidence` names one recorded row of that group, where the emulator and the recording differ. The `example` of the group is such a row. `--details <recording>` prints the results of each row of a recording.
 
-`--check` fails for a group without a reason, for a reason that matches no group, for an empty reason and for evidence that does not show the answer. `open.json` lists the groups that nobody has explained yet. `--check` prints how many are open. `--write` removes a line from `open.json` when its group is gone or has a reason, and never adds one. The list must become empty.
+`--check` fails for a group without a reason, for a reason that matches no group, for an empty reason and for evidence that is no row of the group. `open.json` lists the groups that nobody has explained yet. `--check` prints how many are open. `--write` removes a line from `open.json` when its group is gone or has a reason, and never adds one. The list must become empty.
 
 ## What the scores measure
 
 - **Exact HTTP** compares the predicted status with the recorded number. Historical rows use the role, original profile and named scenario. Workspace probes use settings, role and the recorded pre-request entity facts. For requests without a labeled target, the emulator derives context from the redacted request and earlier verified state. Dated weekly reports always use the request predictor for HTTP because the permission question omits the date range. The permission answer remains separately scored. A conflicting workspace ID, plan or setting on the owner read invalidates the profile until a new consistent read. Omitted response fields cannot supply missing settings.
-- Three kinds of decision give the exact HTTP prediction, and the report counts each kind separately. A recorded decision comes first. Where no recorded decision covers the request, the emulator answers the same request from the replayed state with [`decisions: "model"`](../testkit/README.md). Where the emulator cannot answer a `GET` request without a query, for example the first workspace read, the prediction is the status that every [outcome claim](../spec/model/derived/) for the role and plan has. Two claims with different statuses give no prediction. A query can be invalid by itself, for example with a date that does not exist, so a request with one gets no prediction from the claims. The last two kinds need a recorded row with that answer to that role, or to the owner for an admin. The row can come from a training, historical, interrupted or measured recording, never from a held-out one. Without such a row, the answer is not scored.
+- Two kinds of decision give the exact HTTP prediction, and the report counts each kind separately. A recorded decision comes first. Where no recorded decision covers the request, the emulator answers the same request from the replayed state with [`decisions: "model"`](../testkit/README.md). An answer of the second kind that equals the recorded status counts only when another recorded row shows that status to that role, or to the owner for an admin. The row can come from a training, historical, interrupted or measured recording, never from a held-out one. Without such a row, the answer is not scored. An answer that differs from the recorded status always counts as a disagreement, because the compared row disproves it. A request that the emulator was not asked, for example the first workspace read, or did not answer has no prediction, even when all recordings of the operation show one status.
 - **Support or restriction** measures whether the operation was accepted. A 2xx reply counts as accepted except for attempts and unconfirmed or unverified probes, including reports whose contents could not be confirmed. A 403 counts as restricted. A 400 needs a named entry refusal, and a 401 needs a controlled audit-log denial. Other failures remain unclassified. A successful list request alone says nothing about which rows were visible.
 - **Numeric error code** compares the application code where both sides provided one. A matching status can still have the wrong code.
 - **In-memory fetch** sends the projected request through a fresh emulator when the actor's identity is established. It measures exact HTTP again through the public transport. The emulator answers from a recorded decision, or else from its behaviour model. A local 501 for an unmodeled request and other synthetic replies are abstentions.
-- **Response fields** compares the [fixed field sets](../scripts/emulator-agreement-recordings.mjs) retained on successful creates, duplicates, updates and bulk entry deletions. All comparable fields on a write must match. These include archive and visibility flags, creator membership, group members, private report audiences, task status, billing flags, entry links, custom field references, duration and interval boundaries. Updates must identify the same target. Lists and bulk replies match existing IDs one to one, regardless of order. Timestamps on writes compare by instant. Redacted placeholders and newly generated IDs are excluded.
+- **Response fields** compares the [fixed field sets](../scripts/emulator-agreement-recordings.mjs) retained on successful creates, duplicates, updates and bulk entry deletions. All comparable fields on a write must match. These include archive and visibility flags, creator membership, group members, private report audiences, task status, billing flags, entry links, custom field references, duration and interval boundaries. Updates must identify the same target. Lists and bulk replies match existing IDs one to one, regardless of order. Timestamps on writes compare by instant. Redacted placeholders and newly generated IDs are excluded. The recorder keeps a fixed vocabulary of keys. Where the gate compares a whole item, it first reduces the emulator's reply by the same vocabulary, with [the projection](../scripts/twin/projection.mjs) of the twin's measured score. A key that the recorder never keeps is so no difference. A wrong value, a missing key and an additional key of the vocabulary still are.
 - For [draft assignments](./testkit.md#unpublished-assignments), compare retained links, hours, dates, publication, repetition and billability. A short list counts as a mismatch even when the HTTP status is correct. The [first read after a draft creation](../spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-domains-20261214091821609.json) at zero-based row 640 returned an empty list. Missing notes or recurrence options prevent replay of the original write. The next request can still use the draft state from the recording.
 - For `projects.get` and `tasks.get`, compare the returned ID and duration. Check projects created earlier in the recording and tasks created on those projects. A previous read of an unrelated project cannot establish its full time history. A hidden duration (`null`) has to match. Masked and missing durations provide no comparison. The operation table reports these checks under response fields.
 - In the [public task controls](../spec/evidence/cassettes/elevation/capabilities-entities-public-active-20261213050304140.json), rows 11, 13 and 15 create, list and read the same untimed task. The list shows `null` while the other two responses show `PT0S`. Replay preserves the known total across that list read. These controls do not establish how quickly a task total changes after logging time.
 - For [expense categories](./testkit.md#expense-categories), check the name, workspace and archive flag, plus existing IDs after a change. When a recording retains the list, compare the count, IDs and category fields. A count without the list cannot establish which categories were present.
 - For [expenses](./testkit.md#expenses), the recorder omits notes and file contents. The transport skips multipart creates and updates. The permission and HTTP comparisons still use the retained facts when possible. A successful create can establish a category and quantity for later requests. For a receipt, the recorder keeps only the name of the file, and the replay needs no more. Individual GETs compare retained IDs, date, billing flag, lock state and links. A missing field contributes no agreement.
 - For draft invoices, many recorded replies leave out the list of items. The replay keeps the lines from the creation of the invoice and each item write after it. The lines of any other invoice stay unknown.
+- For personal time-entry templates, the replay follows each template from its creation to its deletion. After an empty list without a filter it knows every template of that caller. Without such a list, a request for a template that no earlier row shows is not sent to the emulator, because a missing record there means that the template does not exist.
 - For [member profiles](./testkit.md#custom-field-workflows), only an earlier successful field write for the same user and definition can initialize a value. Compare retained field IDs, user IDs and values. Masked names are excluded.
 - Project membership and template edits use the [verified fresh-project shape](./testkit.md#empty-groups-and-private-reports). A masked client ID never establishes a missing client. Only a preceding client-free create in the same recording can supply that fact. A [membership PATCH](../spec/evidence/cassettes/elevation/capabilities-sweep-round-up-core-20261214084419020.json) returned 500 where the emulator expected 200. That counts as an HTTP and transport miss. A 500 cannot identify the role decision.
 - For [calendar controls](./testkit.md#empty-groups-and-private-reports), compare the retained group, enabled flags, dates, archive status, assignments and balance count where present. The policy request recorder omitted the color sent by the live probe. Those creates and updates can still have permission results but cannot be sent through the transport from the recording alone.

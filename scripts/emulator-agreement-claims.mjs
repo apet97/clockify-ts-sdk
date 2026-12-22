@@ -29,15 +29,5 @@ export function outcomeClaims(claimsOf, citable) {
                 }
             }
         },
-        /**
-         * The status that every claim about this role and plan gives, whatever the settings and the target are. Undefined
-         * when two claims differ, or when one claim holds two recorded answers.
-         */
-        always(action, role, plan) {
-            const mine = outcomes(action).filter(({ context }) => context.role === role && (context.plan ?? plan) === plan);
-            const statuses = new Set(mine.map(({ value }) => value?.status));
-            const [status] = statuses;
-            return statuses.size === 1 ? status : undefined;
-        },
     };
 }
