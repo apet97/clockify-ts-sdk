@@ -411,7 +411,7 @@ function wholeDays(from: string, next: string, timeZone: string): LocalPeriod {
 /**
  * The person that an approval request belongs to, with that person's own settings. The workspace's week start and time
  * zone do not count. Read them from `settings` of `users.getCurrentUser` (the caller), or, as an owner, an admin or an
- * add-on, `weekStart` from `memberProfiles.get`. `users.list` and `users.filter` show MONDAY for everybody.
+ * add-on, `weekStart` from `memberProfiles.get`. `users.list` and `users.filterWorkspaceUsers` show MONDAY for everybody.
  */
 export interface ApprovalPerson {
     readonly timeZone: string;

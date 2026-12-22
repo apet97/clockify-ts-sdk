@@ -622,7 +622,21 @@ PUT accepts, and applies only your change. A record without a field that the liv
   (`addon-tokens-approvals.json` row 16), and the request then stays in the list of withdrawn approvals for good: no
   operation deletes it, and the state cannot change again (400 with code 4006, row 31). To take a pending request back, send
   `WITHDRAWN_SUBMISSION`.
-- A submission has the period WEEKLY, SEMI_MONTHLY or MONTHLY.
+- A submission has the period WEEKLY, SEMI_MONTHLY or MONTHLY. A week begins on the person's own `weekStart` and runs from
+  midnight to midnight in the person's time zone. The workspace's week start does not count. Clockify takes the date of
+  `periodStart` in UTC, goes back to the Sunday on or before it, and takes the seven days from the next `weekStart` on.
+  All 60 recorded weeks fit (`live-approval-weeks.json`, `live-approval-week-edges.json`). So for a week from WEDNESDAY,
+  a Sunday, a Monday and a Tuesday name the week that begins after them.
+- Send the first day of the period at 00:00 UTC, such as `2026-03-04T00:00:00Z`. Midnight in the person's time zone can be
+  the day before in UTC. `approvalPeriod(day, { timeZone, weekStart }, period)` from `@apet97/clockify115-sdk/dates` gives
+  this `periodStart` and the two instants between which the request covers the entries. For SEMI_MONTHLY and MONTHLY it
+  takes the days 1 to 15, 16 to the last, and the whole month, which is inferred: no recording has these periods.
+- Read a person's week start from `GET /user` or `GET /workspaces/{workspaceId}/member-profile/{userId}`. The two lists of
+  people, `GET /workspaces/{workspaceId}/users` and `POST /workspaces/{workspaceId}/users/info`, showed MONDAY for a person
+  whose week starts on WEDNESDAY, to every role and with every credential (`live-addon-week-starts.json` rows 0 to 44).
+  Owners, admins and an installation token with the scope USER_READ can read a profile. A team manager and a member get
+  403 for every profile, their own included (`live-member-profiles.json` rows 11 to 20). A profile can say null: for those
+  two people `GET /user` said MONDAY (rows 2 and 3, and `live-addon-week-starts.json` rows 19 and 29).
 - Adding entries or expenses to a submitted period needs `type`, `TIMESHEET` or `EXPENSE`, in the body. Without it
   every role is answered 400 with code 501 and "type is null but nullable is false". The submission itself needs no
   `type`. In an unrecorded live run on 2026-12-18, a resubmit with `type: "TIMESHEET"` answered 200 and added the

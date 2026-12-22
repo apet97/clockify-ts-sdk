@@ -1,9 +1,10 @@
+import { approvalPeriod } from "@apet97/clockify115-sdk/dates";
 import { defined, typedApprovalRequest, type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize } from "../arg-shapes.js";
-import { dayIn } from "../calendar.js";
+import { dayIn, workspaceCalendar } from "../calendar.js";
 import type { Context } from "../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
 import { GuidedError } from "../workspace-diagnostics.js";
@@ -11,20 +12,11 @@ import { GuidedError } from "../workspace-diagnostics.js";
 import { pageWithMeta } from "./paging.js";
 import { validateDatePrefix } from "./workflows/resolve.js";
 
-const WEEK_DAYS = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+/** Clockify takes the UTC date of periodStart, and a later day of a week can name the next week. */
+const PERIOD_START =
+    "First day of the period at 00:00 UTC, such as 2026-03-04T00:00:00Z. A week begins on the person's own week start.";
 
-/** The first day of the approval period that holds the date, at noon UTC so that it is the same day in the account's time zone. */
-export function approvalPeriodStart(period: string, date: string, weekStart = "MONDAY"): string {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new TypeError(`invalid date ${JSON.stringify(date)}; use YYYY-MM-DD`);
-    validateDatePrefix(date);
-    const day = new Date(`${date}T00:00:00Z`);
-    if (period === "MONTHLY") day.setUTCDate(1);
-    else if (period === "SEMI_MONTHLY") day.setUTCDate(day.getUTCDate() <= 15 ? 1 : 16);
-    else day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() - Math.max(WEEK_DAYS.indexOf(weekStart), 0) + 7) % 7));
-    return `${day.toISOString().slice(0, 10)}T12:00:00Z`;
-}
-
-const APPROVAL_PERIODS = [
+export const APPROVAL_PERIODS = [
     "WEEKLY",
     "SEMI_MONTHLY",
     "MONTHLY",
@@ -86,7 +78,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                     .string()
                     .min(1)
                     .optional()
-                    .describe("Period start (RFC3339)."),
+                    .describe(PERIOD_START),
             },
         },
         {
@@ -99,10 +91,12 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                         retryable: false,
                     });
                 }
-                const calendar = args.periodStart ? undefined : await ctx.calendar?.();
-                const periodStart =
-                    args.periodStart ??
-                    approvalPeriodStart(period, args.date ?? dayIn(new Date(), calendar?.timeZone ?? "UTC"), calendar?.weekStart ?? access?.weekStart);
+                let { periodStart } = args;
+                if (!periodStart) {
+                    const calendar = (await ctx.calendar?.()) ?? workspaceCalendar(access);
+                    const date = validateDatePrefix(args.date ?? dayIn(new Date(), calendar.timeZone));
+                    ({ periodStart } = approvalPeriod(date, calendar, period));
+                }
                 return {
                     workspaceId: ctx.workspaceId,
                     body: { period, periodStart },
@@ -174,7 +168,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                 periodStart: z
                     .string()
                     .min(1)
-                    .describe("Period start (RFC3339)."),
+                    .describe(PERIOD_START),
                 type: z.enum(APPROVAL_SELF_TYPES).default("TIMESHEET"),
             },
         },
@@ -212,7 +206,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                 periodStart: z
                     .string()
                     .min(1)
-                    .describe("Period start (RFC3339)."),
+                    .describe(PERIOD_START),
             },
         },
         {
@@ -249,7 +243,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                 periodStart: z
                     .string()
                     .min(1)
-                    .describe("Period start (RFC3339)."),
+                    .describe(PERIOD_START),
             },
         },
         {

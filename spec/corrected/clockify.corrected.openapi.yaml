@@ -12098,6 +12098,7 @@ paths:
       tags:
         - Users
       summary: Find all users on a workspace
+      description: "`settings.weekStart` is MONDAY here also for a person whose week starts on another day. `GET /user` and `GET /workspaces/{workspaceId}/member-profile/{userId}` give the person's own week start."
       operationId: findWorkspaceUsers
       security:
         - ApiKeyAuth: []
@@ -12387,6 +12388,7 @@ paths:
       tags:
         - Users
       summary: Filter workspace users
+      description: "`settings.weekStart` is MONDAY here also for a person whose week starts on another day. `GET /user` and `GET /workspaces/{workspaceId}/member-profile/{userId}` give the person's own week start."
       operationId: filterWorkspaceUsers
       security:
         - ApiKeyAuth: []
@@ -16224,7 +16226,7 @@ components:
           example: MONTHLY
           type: string
         periodStart:
-          description: Specifies an approval period start date in yyyy-MM-ddThh:mm:ssZ format.
+          description: First day of the period at 00:00 UTC, in yyyy-MM-ddThh:mm:ssZ format. Clockify reads only its UTC date. A week begins on the person's own week start, and a later day of a week can name the next week.
           example: 2020-01-01T00:00:00.000Z
           minLength: 1
           type: string
@@ -20567,7 +20569,7 @@ components:
         period:
           $ref: "#/components/schemas/ApprovalPeriod"
         periodStart:
-          description: Approval period start date in yyyy-MM-ddThh:mm:ssZ format.
+          description: First day of the period at 00:00 UTC, in yyyy-MM-ddThh:mm:ssZ format. Clockify reads only its UTC date. A week begins on the person's own week start, and a later day of a week can name the next week.
           example: 2020-01-01T00:00:00.000Z
           minLength: 1
           type: string
@@ -20981,7 +20983,7 @@ components:
         period:
           $ref: "#/components/schemas/ApprovalPeriod"
         periodStart:
-          description: Approval period start date in yyyy-MM-ddThh:mm:ssZ format.
+          description: First day of the period at 00:00 UTC, in yyyy-MM-ddThh:mm:ssZ format. Clockify reads only its UTC date. A week begins on the person's own week start, and a later day of a week can name the next week.
           example: 2020-01-01T00:00:00.000Z
           minLength: 1
           type: string

@@ -3,15 +3,22 @@ import { describe, expect, it, vi } from "vitest";
 import { createCalendarMemo, dayIn } from "../src/calendar.js";
 
 describe("the calendar context", () => {
-    it("reads the account's time zone and the workspace's week start once", async () => {
-        const readUser = vi.fn(async () => ({ settings: { timeZone: "Europe/Belgrade", weekStart: "MONDAY" } }));
-        const calendar = createCalendarMemo(readUser, async () => ({ weekStart: "SUNDAY" }) as never);
-        expect(await calendar()).toMatchObject({ timeZone: "Europe/Belgrade", weekStart: "SUNDAY" });
+    it("reads the account's own time zone and week start once, whatever the workspace's week start is", async () => {
+        const readUser = vi.fn(async () => ({ settings: { timeZone: "Europe/Belgrade", weekStart: "WEDNESDAY" } }));
+        const calendar = createCalendarMemo(readUser, async () => ({ weekStart: "MONDAY" }) as never);
+        expect(await calendar()).toEqual({ timeZone: "Europe/Belgrade", weekStart: "WEDNESDAY" });
         await calendar();
         expect(readUser).toHaveBeenCalledOnce();
     });
 
-    it("falls back to UTC and the account's week start, and reads again after a failure", async () => {
+    it("takes the workspace's week start only while the account's is unknown", async () => {
+        const readUser = vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue({ settings: { weekStart: "SATURDAY" } });
+        const calendar = createCalendarMemo(readUser, async () => ({ weekStart: "SUNDAY" }) as never);
+        expect((await calendar()).weekStart).toBe("SUNDAY");
+        expect((await calendar()).weekStart).toBe("SATURDAY");
+    });
+
+    it("falls back to UTC and MONDAY, and reads again after a failure", async () => {
         const readUser = vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue({ settings: { weekStart: "SATURDAY" } });
         const calendar = createCalendarMemo(readUser, undefined);
         expect(await calendar()).toMatchObject({ timeZone: "UTC", weekStart: "MONDAY" });

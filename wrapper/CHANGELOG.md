@@ -54,6 +54,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Changed
 
+- The type documentation of `periodStart` names the instant to send, the first day of the period at 00:00 UTC, and that of `users.list` and `users.filterWorkspaceUsers` says that `settings.weekStart` in these lists is MONDAY also for a person whose week starts on another day ([`live-addon-week-starts.json`](../spec/evidence/recordings/live-addon-week-starts.json)). Read it from `users.getCurrentUser` or `memberProfiles.get`.
 - `behavior(...)` cites the recordings of the first retired sealed set. In `generated/behavior-data.ts` only the digest of the recording registry changes.
 - `checkRole("downloadFile", "owner")` answers `varies` where it answered `allow`; `ok` stays `true`. New recordings of 2026-12-22 measure this cell: Clockify gives the owner a receipt, and answers 403 "You don't have permission to perform this action." when the expense does not have the requested file.
 - The role table behind `checkRole` has the directory recordings (`spec/evidence/recordings/directory-*.json`) as more sources for clients, tags, user groups and custom fields. Its decisions for a project manager and a member are the same.
