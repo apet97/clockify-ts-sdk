@@ -580,7 +580,7 @@ const holidayScope = (from: string): Field => ({
  */
 const limitedTo = (status: "ALL" | "ACTIVE") => (current: unknown, patch: object): object => {
     const given = Object.fromEntries(definedEntries(patch));
-    const limits = ("users" in given || "userGroups" in given) && !("everyoneIncludingNew" in given);
+    const limits = ("users" in given || "userGroups" in given) && given.everyoneIncludingNew !== true;
     if (!limits || !isRecord(current) || current.everyoneIncludingNew !== true) return patch;
     const nobody = scope(status)([]);
     return { users: nobody, userGroups: nobody, ...given, everyoneIncludingNew: false };

@@ -120,6 +120,23 @@ describe("exact tools for operations an update builder replaces", () => {
         expect(preview.carried).toBeUndefined();
     });
 
+    it("limits a policy that is for everyone to the user that the body names, and does not call the empty group list carried", async () => {
+        const policy = {
+            id: "y1", name: "Leave", allowHalfDay: false, allowNegativeBalance: false, archived: false, everyoneIncludingNew: true,
+            userIds: ["u1", "u2"], userGroupIds: ["g1"], approve: { requiresApproval: false, specificMembers: false, teamManagers: false, userIds: [] },
+            automaticAccrual: null, automaticTimeEntryCreation: null, color: null, icon: null, negativeBalance: null,
+        };
+        const { write, sent } = await session({ "/time-off/policies/y1": policy });
+        const { name, allowHalfDay, allowNegativeBalance, archived, approve } = policy;
+        const users = { contains: "CONTAINS", ids: ["u1"], status: "ACTIVE" };
+        const preview = await write("clockify_api_time_off_policies_update", {
+            path: { policyId: "y1" },
+            body: { name, allowHalfDay, allowNegativeBalance, archived, approve, everyoneIncludingNew: false, hasExpiration: false, users },
+        });
+        expect(sent).toMatchObject([{ method: "PUT", body: { everyoneIncludingNew: false, users, userGroups: { ids: [] } } }]);
+        expect(preview.carried ?? []).not.toContain("userGroups");
+    });
+
     it("sends the caller's body unchanged for an operation no builder replaces", async () => {
         const { write, sent } = await session({});
         await write("clockify_api_tags_create", { body: { name: "Fresh" } });

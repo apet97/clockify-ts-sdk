@@ -207,7 +207,7 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                 }
                 // Beside `everyoneIncludingNew: true` Clockify takes a list, and the holiday stays for everyone.
                 const limited = (assignees.userIds ?? assignees.userGroupIds) !== undefined
-                    && existing.everyoneIncludingNew === true && args.everyoneIncludingNew === undefined;
+                    && existing.everyoneIncludingNew === true && args.everyoneIncludingNew !== true;
                 const target = {
                     ...existing,
                     ...(limited && { everyoneIncludingNew: false, userIds: [], userGroupIds: [] }),

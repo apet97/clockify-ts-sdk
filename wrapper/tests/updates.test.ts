@@ -710,8 +710,10 @@ describe("update details", () => {
 
         it.each(cases)("limits a $entity to them", ({ status, body, record }) => {
             const users = scope(["u"], status), userGroups = scope(["g"], status);
-            expect(body(record, { users })).toMatchObject({ everyoneIncludingNew: false, users, userGroups: { ids: [] } });
-            expect(body(record, { userGroups })).toMatchObject({ everyoneIncludingNew: false, users: { ids: [] }, userGroups });
+            for (const flag of [{}, { everyoneIncludingNew: false }]) {
+                expect(body(record, { ...flag, users })).toMatchObject({ everyoneIncludingNew: false, users, userGroups: { ids: [] } });
+                expect(body(record, { ...flag, userGroups })).toMatchObject({ everyoneIncludingNew: false, users: { ids: [] }, userGroups });
+            }
         });
 
         it.each(cases)("counts it as a change of a $entity when the list names the same people", ({ status, changed, record }) => {

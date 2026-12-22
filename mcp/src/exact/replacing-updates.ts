@@ -22,6 +22,7 @@ import {
     timeOffPolicyUpdate,
     webhookUpdate,
     type ProjectMembershipsBody,
+    type TimeOffPolicyPatch,
     type UpdateBodyOptions,
 } from "@apet97/clockify115-sdk/updates";
 
@@ -104,8 +105,6 @@ const builders: Readonly<Record<string, Build>> = {
         ctx.client.tasks.get({ workspaceId: ref.workspaceId, projectId: param(ref, "projectId"), taskId: param(ref, "taskId") })),
     timeEntryUpdate: entity("time entry", timeEntryUpdate, (ctx, ref) =>
         ctx.client.timeEntries.get({ workspaceId: ref.workspaceId, timeEntryId: param(ref, "timeEntryId") })),
-    timeOffPolicyUpdate: entity("time-off policy", timeOffPolicyUpdate, (ctx, ref) =>
-        ctx.client.timeOffPolicies.get({ workspaceId: ref.workspaceId, policyId: param(ref, "policyId") })),
     webhookUpdate: entity("webhook", webhookUpdate, (ctx, ref) =>
         ctx.client.webhooks.get({ workspaceId: ref.workspaceId, webhookId: param(ref, "webhookId") })),
 };
@@ -148,13 +147,21 @@ async function projectMembers(ctx: Context, ref: Ref, given: Record<string, unkn
     return { body, carried: carried(body, given), removed };
 }
 
-/** A list limits a holiday that is for everyone. The flag and the other list that go with it are then not from the record. */
+/** A list limits what is for everyone. The flag and the other list that go with it are then not from the record. */
+function assignedTo(current: { everyoneIncludingNew?: boolean }, body: { everyoneIncludingNew?: boolean }, given: Record<string, unknown>): ExactBody {
+    const limited = current.everyoneIncludingNew === true && body.everyoneIncludingNew === false && ("users" in given || "userGroups" in given);
+    return { body, carried: carried(body, given).filter((field) => !limited || !["everyoneIncludingNew", "users", "userGroups"].includes(field)) };
+}
+
 async function holiday(ctx: Context, ref: Ref, given: Record<string, unknown>): Promise<ExactBody> {
     const current = await findHoliday(ctx.client, { workspaceId: ref.workspaceId, holidayId: param(ref, "holidayId") });
     if (current === undefined) throw new Error("The holiday was not found.");
-    const body = holidayUpdate.body(current, given);
-    const limited = current.everyoneIncludingNew === true && body.everyoneIncludingNew === false;
-    return { body, carried: carried(body, given).filter((field) => !limited || !["everyoneIncludingNew", "users", "userGroups"].includes(field)) };
+    return assignedTo(current, holidayUpdate.body(current, given), given);
+}
+
+async function timeOffPolicy(ctx: Context, ref: Ref, given: Record<string, unknown>): Promise<ExactBody> {
+    const current = await ctx.client.timeOffPolicies.get({ workspaceId: ref.workspaceId, policyId: param(ref, "policyId") });
+    return assignedTo(current, timeOffPolicyUpdate.body(current, given as TimeOffPolicyPatch), given);
 }
 
 /**
@@ -175,6 +182,7 @@ export async function exactBody(
         if (!isRecord(given)) throw new Error("invalid input: body must be an object");
         if (replacedBy === "projectMembershipsBody") return projectMembers(ctx, ref, given);
         if (replacedBy === "holidayUpdate") return holiday(ctx, ref, given);
+        if (replacedBy === "timeOffPolicyUpdate") return timeOffPolicy(ctx, ref, given);
         const build = builders[replacedBy];
         if (build === undefined) throw new Error(`invalid input: no update builder ${replacedBy} for this operation`);
         body = await build(ctx, ref, given);
