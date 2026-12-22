@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createClockifyEmulator, emulatorSettings } from "../emulator.mjs";
+import { differences, sameReply } from "./recorded-session.mjs";
 
 const read = name => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name, import.meta.url), "utf8"));
 // Clockify gives names that differ only in letter case in no fixed order, and record IDs of one second in no known order.
@@ -281,4 +282,15 @@ test("the recorded neighbours of those requests keep their answers", async () =>
     }
     // directory-custom-fields.json row 121: a time-entry field takes the name of a USER field.
     assert.deepEqual(await statuses({}, "PUT", "/custom-fields/" + id("f1"), { name: "zz-user", type: "TXT" }), [200, 200]);
+});
+
+test("an empty text and null in a field of a client or a group get the recorded answer", async () => {
+    const judged = row => /^(?:client|group)\./.test(row.case);
+    for (const name of ["live-empty-texts", "live-null-fields"]) assert.deepEqual(await differences(name, judged, sameReply), [], name);
+    // Null in these two fields is recorded only for the update of an active client.
+    const seed = { clients: [{ ...client, archived: true }] };
+    for (const [state, method, path, body, field] of [[{ seed }, "PUT", "/clients/" + client.id, { name: "zz-one", archived: null }, "archived"],
+        [{}, "POST", "/clients", { name: "zz-two", archived: null }, "archived"], [{}, "POST", "/clients", { name: "zz-two", ccEmails: null }, "ccEmails"]]) {
+        for (const { status, parameter } of await ask(state, method, path, body)) assert.deepEqual([status, parameter], [501, "body." + field], method + " " + field);
+    }
 });

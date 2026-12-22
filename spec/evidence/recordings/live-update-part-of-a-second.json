@@ -1,0 +1,240 @@
+{
+ "description": "Updates of one entry whose new start has a part of a second: an entry that has ended, with a whole end that is written with milliseconds, with an end that has a part and without an end, and a running timer without an end, which is then stopped. A read of the entry follows each write. Recorded by scripts/live/whole-reply-probe.mjs with one API key for each role; the roster of the same run confirmed the roles. Replies are whole. IDs, people and foreign text are replaced, and a list leaves out the records that the run did not make (dropped, foreignFields). Every record was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-22T14:52:50.456Z",
+ "producer": "scripts/live/whole-reply-probe.mjs update-part-of-a-second",
+ "context": {
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "redacted",
+   "taskLabel": "redacted",
+   "customLabels": {
+    "projectGroupingLabel": "redacted",
+    "projectLabel": "redacted",
+    "taskLabel": "redacted"
+   },
+   "workingDays": [
+    "WEDNESDAY",
+    "THURSDAY",
+    "MONDAY",
+    "FRIDAY",
+    "TUESDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "TEAM_MANAGER",
+     "ADMIN"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  },
+  "callers": {
+   "owner": "000000000000000000000002",
+   "admin": "000000000000000000000003",
+   "team_manager": "000000000000000000000004",
+   "member": "000000000000000000000005"
+  },
+  "timeZones": {
+   "owner": "Europe/Belgrade",
+   "admin": "Etc/UTC",
+   "team_manager": "Etc/UTC",
+   "member": "Etc/UTC"
+  },
+  "idBuckets": {
+   "000000000000000000000006": 2,
+   "000000000000000000000003": 4,
+   "000000000000000000000007": 4,
+   "000000000000000000000008": 15,
+   "000000000000000000000005": 0,
+   "000000000000000000000004": 0,
+   "000000000000000000000009": 0,
+   "000000000000000000000010": 6,
+   "000000000000000000000002": 8,
+   "000000000000000000000011": 2
+  },
+  "rates": {
+   "workspace": {
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "owner": {
+    "hourlyRate": {
+     "amount": 1200,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "admin": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "team_manager": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "member": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   }
+  }
+ },
+ "rows": [
+  {"case":"managers.of-owner","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":0,"receivedMs":175},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000002/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-admin","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":176,"receivedMs":428},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000003/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-team_manager","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":428,"receivedMs":745},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000004/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-member","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":745,"receivedMs":1053},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000005/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-1","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1055,"receivedMs":1357},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000006/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-2","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1357,"receivedMs":1598},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000007/managers","query":{"page-size":"200"}},"response":[{"id":"000000000000000000000004","email":"person-05@example.invalid","name":"Person 05","memberships":[],"profilePicture":"https://example.invalid/image.png","activeWorkspace":"000000000000000000000001","defaultWorkspace":"000000000000000000000001","settings":{"weekStart":"MONDAY","timeZone":"Etc/UTC","timeFormat":"HOUR24","dateFormat":"DD/MM/YYYY","sendNewsletter":false,"weeklyUpdates":false,"longRunning":false,"scheduledReports":false,"approval":false,"pto":false,"alerts":false,"reminders":false,"timeTrackingManual":false,"summaryReportSettings":{"group":"Project","subgroup":"Time Entry"},"isCompactViewOn":false,"dashboardSelection":"ME","dashboardViewType":"PROJECT","dashboardPinToTop":false,"projectListCollapse":50,"collapseAllProjectLists":false,"groupSimilarEntriesDisabled":false,"myStartOfDay":"09:00","projectPickerTaskFilter":false,"lang":"EN","multiFactorEnabled":false,"theme":"DEFAULT","scheduling":false,"onboarding":false,"invoiceReminders":false,"showOnlyWorkingDays":false},"status":"ACTIVE","customFields":[]}],"foreignFields":8},
+  {"case":"managers.of-person-3","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1598,"receivedMs":1774},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000008/managers","query":{"page-size":"200"}},"response":[{"id":"000000000000000000000004","email":"person-05@example.invalid","name":"Person 05","memberships":[],"profilePicture":"https://example.invalid/image.png","activeWorkspace":"000000000000000000000001","defaultWorkspace":"000000000000000000000001","settings":{"weekStart":"MONDAY","timeZone":"Etc/UTC","timeFormat":"HOUR24","dateFormat":"DD/MM/YYYY","sendNewsletter":false,"weeklyUpdates":false,"longRunning":false,"scheduledReports":false,"approval":false,"pto":false,"alerts":false,"reminders":false,"timeTrackingManual":false,"summaryReportSettings":{"group":"Project","subgroup":"Time Entry"},"isCompactViewOn":false,"dashboardSelection":"ME","dashboardViewType":"PROJECT","dashboardPinToTop":false,"projectListCollapse":50,"collapseAllProjectLists":false,"groupSimilarEntriesDisabled":false,"myStartOfDay":"09:00","projectPickerTaskFilter":false,"lang":"EN","multiFactorEnabled":false,"theme":"DEFAULT","scheduling":false,"onboarding":false,"invoiceReminders":false,"showOnlyWorkingDays":false},"status":"ACTIVE","customFields":[]}],"foreignFields":8},
+  {"case":"managers.of-person-4","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1774,"receivedMs":1938},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000009/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-5","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1939,"receivedMs":2132},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000010/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"managers.of-person-6","role":"owner","operationId":"findUserTeamManagers","method":"GET","path":"/workspaces/{workspaceId}/users/{userId}/managers","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":2132,"receivedMs":2298},"request":{"path":"/workspaces/000000000000000000000001/users/000000000000000000000011/managers","query":{"page-size":"200"}},"response":[]},
+  {"case":"project","role":"owner","operationId":"createProject","method":"POST","path":"/workspaces/{workspaceId}/projects","status":201,"observed":{"sentMs":2920,"receivedMs":3118},"request":{"path":"/workspaces/000000000000000000000001/projects","body":{"name":"zz-live-mxytpdw8-project","isPublic":true,"billable":true}},"response":{"id":"000000000000000000000012","name":"zz-live-mxytpdw8-project","hourlyRate":{"amount":0,"currency":"USD"},"clientId":"","workspaceId":"000000000000000000000001","billable":true,"memberships":[{"userId":"000000000000000000000002","hourlyRate":null,"costRate":null,"targetId":"000000000000000000000012","membershipType":"PROJECT","membershipStatus":"ACTIVE"}],"color":"#8D6E63","estimate":{"estimate":"PT0S","type":"AUTO"},"archived":false,"duration":"PT0S","clientName":"","note":"","costRate":null,"timeEstimate":{"estimate":"PT0S","type":"AUTO","resetOption":null,"active":false,"includeNonBillable":true},"budgetEstimate":null,"estimateReset":null,"template":false,"public":true}},
+  {"case":"ended","role":"owner","operationId":"postWorkspacesWorkspaceIdTimeEntries","method":"POST","path":"/workspaces/{workspaceId}/time-entries","status":201,"observed":{"sentMs":3119,"receivedMs":3344},"request":{"path":"/workspaces/000000000000000000000001/time-entries","body":{"description":"zz-live-mxytpdw8-entry","projectId":"000000000000000000000012","billable":true,"start":"2016-01-11T08:00:00Z","end":"2016-01-11T09:00:00Z"}},"response":{"id":"000000000000000000000013","description":"zz-live-mxytpdw8-entry","tagIds":null,"userId":"000000000000000000000002","billable":true,"taskId":null,"projectId":"000000000000000000000012","timeInterval":{"start":"2016-01-11T08:00:00Z","end":"2016-01-11T09:00:00Z","duration":"PT1H","zonedStart":"2016-01-11T09:00:00","zonedEnd":"2016-01-11T10:00:00","timeZone":"Europe/Belgrade"},"workspaceId":"000000000000000000000001","isLocked":false,"customFieldValues":[],"type":"REGULAR","kioskId":null,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},"foreignFields":7},
+  {"case":"ended.whole-end","role":"owner","operationId":"putWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"PUT","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":3345,"receivedMs":3566},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000013","body":{"description":"zz-live-mxytpdw8-entry","projectId":"000000000000000000000012","billable":true,"start":"2016-01-11T08:00:00.500Z","end":"2016-01-11T09:00:00.000Z"}},"response":{"id":"000000000000000000000013","description":"zz-live-mxytpdw8-entry","tagIds":[],"userId":"000000000000000000000002","billable":true,"taskId":null,"projectId":"000000000000000000000012","timeInterval":{"start":"2016-01-11T08:00:00.500Z","end":"2016-01-11T09:00:00Z","duration":"PT59M59S","zonedStart":"2016-01-11T09:00:00.5","zonedEnd":"2016-01-11T10:00:00","timeZone":"Europe/Belgrade"},"workspaceId":"000000000000000000000001","isLocked":false,"customFieldValues":[],"type":"REGULAR","kioskId":null,"approvalStatus":"UNSUBMITTED","detailedApprovalStatus":"UNSUBMITTED","currentApprovalLevel":null},"foreignFields":7},
+  {"case":"ended.whole-end.read","role":"owner","operationId":"getWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"GET","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":3566,"receivedMs":3738},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000013"},"response":{"id":"000000000000000000000013","description":"zz-live-mxytpdw8-entry","tagIds":[],"userId":"000000000000000000000002","billable":true,"taskId":null,"projectId":"000000000000000000000012","workspaceId":"000000000000000000000001","timeInterval":{"start":"2016-01-11T08:00:00.500Z","end":"2016-01-11T09:00:00Z","duration":"PT59M59S","zonedStart":"2016-01-11T09:00:00.5","zonedEnd":"2016-01-11T10:00:00","timeZone":"Europe/Belgrade"},"customFieldValues":[],"type":"REGULAR","kioskId":null,"hourlyRate":{"amount":1200,"currency":"USD"},"costRate":{"amount":0,"currency":"USD"},"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null,"isLocked":false},"foreignFields":7},
+  {"case":"ended.back","role":"owner","operationId":"putWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"PUT","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":3738,"receivedMs":3993},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000013","body":{"description":"zz-live-mxytpdw8-entry","projectId":"000000000000000000000012","billable":true,"start":"2016-01-11T08:00:00Z","end":"2016-01-11T09:00:00Z"}},"response":{"id":"000000000000000000000013","description":"zz-live-mxytpdw8-entry","tagIds":[],"userId":"000000000000000000000002","billable":true,"taskId":null,"projectId":"000000000000000000000012","timeInterval":{"start":"2016-01-11T08:00:00Z","end":"2016-01-11T09:00:00Z","duration":"PT1H","zonedStart":"2016-01-11T09:00:00","zonedEnd":"2016-01-11T10:00:00","timeZone":"Europe/Belgrade"},"workspaceId":"000000000000000000000001","isLocked":false,"customFieldValues":[],"type":"REGULAR","kioskId":null,"approvalStatus":"UNSUBMITTED","detailedApprovalStatus":"UNSUBMITTED","currentApprovalLevel":null},"foreignFields":7},
+  {"case":"ended.back.read","role":"owner","operationId":"getWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"GET","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":4000,"receivedMs":4216},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000013"},"response":{"id":"000000000000000000000013","description":"zz-live-mxytpdw8-entry","tagIds":[],"userId":"000000000000000000000002","billable":true,"taskId":null,"projectId":"000000000000000000000012","workspaceId":"000000000000000000000001","timeInterval":{"start":"2016-01-11T08:00:00Z","end":"2016-01-11T09:00:00Z","duration":"PT1H","zonedStart":"2016-01-11T09:00:00","zonedEnd":"2016-01-11T10:00:00","timeZone":"Europe/Belgrade"},"customFieldValues":[],"type":"REGULAR","kioskId":null,"hourlyRate":{"amount":1200,"currency":"USD"},"costRate":{"amount":0,"currency":"USD"},"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null,"isLocked":false},"foreignFields":7},
+  {"case":"ended.end-with-a-part","role":"owner","operationId":"putWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"PUT","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":4219,"receivedMs":4468},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000013","body":{"description":"zz-live-mxytpdw8-entry","projectId":"000000000000000000000012","billable":true,"start":"2016-01-11T08:00:00.500Z","end":"2016-01-11T09:00:00.300Z"}},"response":{"id":"000000000000000000000013","description":"zz-live-mxytpdw8-entry","tagIds":[],"userId":"000000000000000000000002","billable":true,"taskId":null,"projectId":"000000000000000000000012","timeInterval":{"start":"2016-01-11T08:00:00Z","end":"2016-01-11T09:00:00Z","duration":"PT1H","zonedStart":"2016-01-11T09:00:00","zonedEnd":"2016-01-11T10:00:00","timeZone":"Europe/Belgrade"},"workspaceId":"000000000000000000000001","isLocked":false,"customFieldValues":[],"type":"REGULAR","kioskId":null,"approvalStatus":"UNSUBMITTED","detailedApprovalStatus":"UNSUBMITTED","currentApprovalLevel":null},"foreignFields":7},
+  {"case":"ended.end-with-a-part.read","role":"owner","operationId":"getWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"GET","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":4468,"receivedMs":4638},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000013"},"response":{"id":"000000000000000000000013","description":"zz-live-mxytpdw8-entry","tagIds":[],"userId":"000000000000000000000002","billable":true,"taskId":null,"projectId":"000000000000000000000012","workspaceId":"000000000000000000000001","timeInterval":{"start":"2016-01-11T08:00:00Z","end":"2016-01-11T09:00:00Z","duration":"PT1H","zonedStart":"2016-01-11T09:00:00","zonedEnd":"2016-01-11T10:00:00","timeZone":"Europe/Belgrade"},"customFieldValues":[],"type":"REGULAR","kioskId":null,"hourlyRate":{"amount":1200,"currency":"USD"},"costRate":{"amount":0,"currency":"USD"},"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null,"isLocked":false},"foreignFields":7},
+  {"case":"ended.back","role":"owner","operationId":"putWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"PUT","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":4639,"receivedMs":4892},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000013","body":{"description":"zz-live-mxytpdw8-entry","projectId":"000000000000000000000012","billable":true,"start":"2016-01-11T08:00:00Z","end":"2016-01-11T09:00:00Z"}},"response":{"id":"000000000000000000000013","description":"zz-live-mxytpdw8-entry","tagIds":[],"userId":"000000000000000000000002","billable":true,"taskId":null,"projectId":"000000000000000000000012","timeInterval":{"start":"2016-01-11T08:00:00Z","end":"2016-01-11T09:00:00Z","duration":"PT1H","zonedStart":"2016-01-11T09:00:00","zonedEnd":"2016-01-11T10:00:00","timeZone":"Europe/Belgrade"},"workspaceId":"000000000000000000000001","isLocked":false,"customFieldValues":[],"type":"REGULAR","kioskId":null,"approvalStatus":"UNSUBMITTED","detailedApprovalStatus":"UNSUBMITTED","currentApprovalLevel":null},"foreignFields":7},
+  {"case":"ended.back.read","role":"owner","operationId":"getWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"GET","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":4892,"receivedMs":5064},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000013"},"response":{"id":"000000000000000000000013","description":"zz-live-mxytpdw8-entry","tagIds":[],"userId":"000000000000000000000002","billable":true,"taskId":null,"projectId":"000000000000000000000012","workspaceId":"000000000000000000000001","timeInterval":{"start":"2016-01-11T08:00:00Z","end":"2016-01-11T09:00:00Z","duration":"PT1H","zonedStart":"2016-01-11T09:00:00","zonedEnd":"2016-01-11T10:00:00","timeZone":"Europe/Belgrade"},"customFieldValues":[],"type":"REGULAR","kioskId":null,"hourlyRate":{"amount":1200,"currency":"USD"},"costRate":{"amount":0,"currency":"USD"},"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null,"isLocked":false},"foreignFields":7},
+  {"case":"ended.no-end","role":"owner","operationId":"putWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"PUT","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":5064,"receivedMs":5279},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000013","body":{"description":"zz-live-mxytpdw8-entry","projectId":"000000000000000000000012","billable":true,"start":"2016-01-11T08:00:00.500Z"}},"response":{"id":"000000000000000000000013","description":"zz-live-mxytpdw8-entry","tagIds":[],"userId":"000000000000000000000002","billable":true,"taskId":null,"projectId":"000000000000000000000012","timeInterval":{"start":"2016-01-11T08:00:00.500Z","end":null,"duration":null,"zonedStart":"2016-01-11T09:00:00.5","zonedEnd":null,"timeZone":"Europe/Belgrade"},"workspaceId":"000000000000000000000001","isLocked":false,"customFieldValues":[],"type":"REGULAR","kioskId":null,"approvalStatus":"UNSUBMITTED","detailedApprovalStatus":"UNSUBMITTED","currentApprovalLevel":null},"foreignFields":7},
+  {"case":"ended.no-end.read","role":"owner","operationId":"getWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"GET","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":5280,"receivedMs":5450},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000013"},"response":{"id":"000000000000000000000013","description":"zz-live-mxytpdw8-entry","tagIds":[],"userId":"000000000000000000000002","billable":true,"taskId":null,"projectId":"000000000000000000000012","workspaceId":"000000000000000000000001","timeInterval":{"start":"2016-01-11T08:00:00.500Z","end":null,"duration":null,"zonedStart":"2016-01-11T09:00:00.5","zonedEnd":null,"timeZone":"Europe/Belgrade"},"customFieldValues":[],"type":"REGULAR","kioskId":null,"hourlyRate":{"amount":1200,"currency":"USD"},"costRate":{"amount":0,"currency":"USD"},"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null,"isLocked":false},"foreignFields":7},
+  {"case":"ended.back","role":"owner","operationId":"putWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"PUT","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":5451,"receivedMs":5675},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000013","body":{"description":"zz-live-mxytpdw8-entry","projectId":"000000000000000000000012","billable":true,"start":"2016-01-11T08:00:00Z","end":"2016-01-11T09:00:00Z"}},"response":{"id":"000000000000000000000013","description":"zz-live-mxytpdw8-entry","tagIds":[],"userId":"000000000000000000000002","billable":true,"taskId":null,"projectId":"000000000000000000000012","timeInterval":{"start":"2016-01-11T08:00:00Z","end":"2016-01-11T09:00:00Z","duration":"PT1H","zonedStart":"2016-01-11T09:00:00","zonedEnd":"2016-01-11T10:00:00","timeZone":"Europe/Belgrade"},"workspaceId":"000000000000000000000001","isLocked":false,"customFieldValues":[],"type":"REGULAR","kioskId":null,"approvalStatus":"UNSUBMITTED","detailedApprovalStatus":"UNSUBMITTED","currentApprovalLevel":null},"foreignFields":7},
+  {"case":"ended.back.read","role":"owner","operationId":"getWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"GET","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":5676,"receivedMs":5847},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000013"},"response":{"id":"000000000000000000000013","description":"zz-live-mxytpdw8-entry","tagIds":[],"userId":"000000000000000000000002","billable":true,"taskId":null,"projectId":"000000000000000000000012","workspaceId":"000000000000000000000001","timeInterval":{"start":"2016-01-11T08:00:00Z","end":"2016-01-11T09:00:00Z","duration":"PT1H","zonedStart":"2016-01-11T09:00:00","zonedEnd":"2016-01-11T10:00:00","timeZone":"Europe/Belgrade"},"customFieldValues":[],"type":"REGULAR","kioskId":null,"hourlyRate":{"amount":1200,"currency":"USD"},"costRate":{"amount":0,"currency":"USD"},"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null,"isLocked":false},"foreignFields":7},
+  {"case":"timer","role":"owner","operationId":"postWorkspacesWorkspaceIdTimeEntries","method":"POST","path":"/workspaces/{workspaceId}/time-entries","status":201,"observed":{"sentMs":5847,"receivedMs":6073},"request":{"path":"/workspaces/000000000000000000000001/time-entries","body":{"description":"zz-live-mxytpdw8-entry","projectId":"000000000000000000000012","billable":true,"start":"2016-01-12T08:00:00Z"}},"response":{"id":"000000000000000000000014","description":"zz-live-mxytpdw8-entry","tagIds":null,"userId":"000000000000000000000002","billable":true,"taskId":null,"projectId":"000000000000000000000012","timeInterval":{"start":"2016-01-12T08:00:00Z","end":null,"duration":null,"zonedStart":"2016-01-12T09:00:00","zonedEnd":null,"timeZone":"Europe/Belgrade"},"workspaceId":"000000000000000000000001","isLocked":false,"customFieldValues":[],"type":"REGULAR","kioskId":null,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},"foreignFields":7},
+  {"case":"timer.no-end","role":"owner","operationId":"putWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"PUT","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":6074,"receivedMs":6295},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000014","body":{"description":"zz-live-mxytpdw8-entry","projectId":"000000000000000000000012","billable":true,"start":"2016-01-12T08:00:00.500Z"}},"response":{"id":"000000000000000000000014","description":"zz-live-mxytpdw8-entry","tagIds":[],"userId":"000000000000000000000002","billable":true,"taskId":null,"projectId":"000000000000000000000012","timeInterval":{"start":"2016-01-12T08:00:00.500Z","end":null,"duration":null,"zonedStart":"2016-01-12T09:00:00.5","zonedEnd":null,"timeZone":"Europe/Belgrade"},"workspaceId":"000000000000000000000001","isLocked":false,"customFieldValues":[],"type":"REGULAR","kioskId":null,"approvalStatus":"UNSUBMITTED","detailedApprovalStatus":"UNSUBMITTED","currentApprovalLevel":null},"foreignFields":7},
+  {"case":"timer.no-end.read","role":"owner","operationId":"getWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"GET","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":6296,"receivedMs":6513},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000014"},"response":{"id":"000000000000000000000014","description":"zz-live-mxytpdw8-entry","tagIds":[],"userId":"000000000000000000000002","billable":true,"taskId":null,"projectId":"000000000000000000000012","workspaceId":"000000000000000000000001","timeInterval":{"start":"2016-01-12T08:00:00.500Z","end":null,"duration":null,"zonedStart":"2016-01-12T09:00:00.5","zonedEnd":null,"timeZone":"Europe/Belgrade"},"customFieldValues":[],"type":"REGULAR","kioskId":null,"hourlyRate":{"amount":1200,"currency":"USD"},"costRate":{"amount":0,"currency":"USD"},"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null,"isLocked":false},"foreignFields":7},
+  {"case":"timer.stop","role":"owner","operationId":"patchWorkspacesWorkspaceIdUserUserIdTimeEntries","method":"PATCH","path":"/workspaces/{workspaceId}/user/{userId}/time-entries","status":200,"observed":{"sentMs":6513,"receivedMs":6715},"request":{"path":"/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries","body":{"end":"2016-01-12T09:00:00Z"}},"response":{"id":"000000000000000000000014","description":"zz-live-mxytpdw8-entry","tagIds":[],"userId":"000000000000000000000002","billable":true,"taskId":null,"projectId":"000000000000000000000012","timeInterval":{"start":"2016-01-12T08:00:00Z","end":"2016-01-12T09:00:00Z","duration":"PT1H","zonedStart":"2016-01-12T09:00:00","zonedEnd":"2016-01-12T10:00:00","timeZone":"Europe/Belgrade"},"workspaceId":"000000000000000000000001","isLocked":false,"customFieldValues":[],"type":"REGULAR","kioskId":null,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},"foreignFields":7},
+  {"case":"timer.stop.read","role":"owner","operationId":"getWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"GET","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":6715,"receivedMs":6883},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000014"},"response":{"id":"000000000000000000000014","description":"zz-live-mxytpdw8-entry","tagIds":[],"userId":"000000000000000000000002","billable":true,"taskId":null,"projectId":"000000000000000000000012","workspaceId":"000000000000000000000001","timeInterval":{"start":"2016-01-12T08:00:00Z","end":"2016-01-12T09:00:00Z","duration":"PT1H","zonedStart":"2016-01-12T09:00:00","zonedEnd":"2016-01-12T10:00:00","timeZone":"Europe/Belgrade"},"customFieldValues":[],"type":"REGULAR","kioskId":null,"hourlyRate":{"amount":1200,"currency":"USD"},"costRate":{"amount":0,"currency":"USD"},"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null,"isLocked":false},"foreignFields":7}
+ ]
+}

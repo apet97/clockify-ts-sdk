@@ -20,6 +20,12 @@ export const find = (rows, id) => rows?.find(row => row.id === id);
 export const weekStartOf = (userId, { users, memberProfiles }) => find(memberProfiles, userId)?.weekStart ?? find(users, userId)?.settings?.weekStart ?? "MONDAY";
 /** An entry that Clockify makes itself, for a day off or a holiday. */
 export const automatic = entry => ["TIME_OFF", "HOLIDAY"].includes(entry?.type);
+/**
+ * The name of a tag, a client, a project or a task as Clockify stores it: a run of white space is one space, each no-break space is one more, and none
+ * stays at an end (input-limits.json rows 4 to 36, live-tag-spaces.json rows 10 to 18, live-tag-spaces-at-the-end.json rows 10 to 37). A narrow no-break
+ * space stays as it is (row 30 of the last one). No recording has a figure space or a byte order mark in a name, and they stay too.
+ */
+export const storedName = name => name.replace(/[^\S\u00a0\u2007\u202f\ufeff]+/gu, " ").replace(/\u00a0/gu, " ").replace(/^ +| +$/gu, "");
 /** Whether another record has the name. Clockify compares the whole name in the same letter case (input-limits.json). */
 export const nameTaken = (rows, name, current) =>
     typeof name === "string" && Boolean(rows?.some(row => row.id !== current?.id && row.name === name));
@@ -29,6 +35,21 @@ export const templateProjects = (templates, projects) => {
     const named = templates.flatMap(item => item.projectsAndTasks.map(tuple => find(projects, tuple?.projectId)));
     return named.every(Boolean) ? named : undefined;
 };
+
+/** The reports and the audit log have hosts of their own, and in a region the reports are at /report/v1. The first word of the path after the workspace tells them. */
+const ownBases = new Map([["reports", ["/v1", "/report/v1"]], ["shared-reports", ["/v1", "/report/v1"]], ["audit-log", ["/v1"]]]);
+/** The path of each base URL that Clockify has for the operation with this path. */
+export const basePaths = path => ownBases.get(path.replace(/^\/workspaces\/[^/]+/, "").split("/")[1]) ?? ["/api/v1"];
+/**
+ * The path of an operation in the path of a URL, for the twin and for its add-on part. It cuts off a base path only where Clockify has the operation, so that
+ * a wrong base URL matches nothing. /api/v1 is cut off for all: a client with one base URL, such as the address of `listen()`, sends every request there.
+ * A path stays whole when a second base path follows, or the /api of the token exchange: the add-on part and the twin each call this, and the second call
+ * would cut off the second one.
+ */
+export function operationPath(path) {
+    const [, base, rest] = /^(\/(?:(?:api|report)\/)?v1)(\/.+)$/.exec(path) ?? [];
+    return rest && !/^\/(?:api|v1|report\/v1)\//.test(rest) && (base === "/api/v1" || basePaths(rest).includes(base)) ? rest : path;
+}
 
 let noted;
 /**

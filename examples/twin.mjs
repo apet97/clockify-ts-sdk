@@ -2,7 +2,8 @@
 import { createClockifyClient } from "@apet97/clockify115-sdk";
 import { createClockifyEmulator } from "@apet97/clockify115-testkit/emulator";
 
-const local = createClockifyEmulator();
+// No rate limit: the twin's clock stands still, so 20 requests would be the limit of the whole script.
+const local = createClockifyEmulator({ rateLimit: false });
 const ws = createClockifyClient({ apiKey: "offline", fetch: local.fetch }).workspace(local.workspaceId);
 
 const projects = await ws.projects.list({ archived: false, "page-size": 50 });

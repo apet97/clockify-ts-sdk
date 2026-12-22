@@ -698,7 +698,7 @@ function overrides(fx, time) {
         clockify_invoices_create: { clientId: fx.client.id, number: "SWEEP-1", currency: "USD", issuedDate: time.iso(0), dueDate: time.iso(30) },
         clockify_projects_memberships_update: { projectId: fx.projects.joined.id, memberships: [{ userId: fx.userId }, { userId: fx.otherUserId }] },
         clockify_shared_reports_create: { name: "Sweep report", type: "SUMMARY", filter: { dateRangeStart: time.iso(-7), dateRangeEnd: time.iso(1), exportType: "JSON_V1", summaryFilter: { groups: ["PROJECT"] } } },
-        clockify_shared_reports_update: { shared_report_id: NOWHERE_ID, name: "Sweep report", type: "SUMMARY", filter: { dateRangeStart: time.iso(-7), dateRangeEnd: time.iso(1), exportType: "JSON_V1", summaryFilter: { groups: ["PROJECT"] } } },
+        clockify_shared_reports_update: { shared_report_id: NOWHERE_ID, name: "Sweep report" },
     };
 }
 

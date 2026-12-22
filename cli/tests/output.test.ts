@@ -373,7 +373,7 @@ describe("printError", () => {
         printError("nope", plain);
         expect(errored[0]).toBe("ERR nope");
         expect(errored[1]).toMatch(/^→ /);
-        expect(errored[1]).toContain("classify the failure into a stable code");
+        expect(errored[1]).toContain("report it with the request ID");
     });
 
     it("emits structured JSON in json mode", () => {
@@ -382,8 +382,7 @@ describe("printError", () => {
             ok: false,
             error: "nope",
             code: "error",
-            recovery:
-                "Preserve the message and request ID if available, then classify the failure into a stable code before broadening behavior.",
+            recovery: "Read the message. If it does not help, report it with the request ID.",
             retryable: false,
         });
     });

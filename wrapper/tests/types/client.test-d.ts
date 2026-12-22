@@ -2,6 +2,7 @@ import { expectTypeOf, test } from "vitest";
 
 import { createClockifyClient, type ClockifyClient } from "../../create-client.js";
 import { invoiceUpdateBodyFromExisting } from "../../invoice-body.js";
+import type { ClockifyRequestBody } from "../../requests.js";
 import { wrapResource } from "../../scoped-client.js";
 import type * as ClockifyApi from "../../src/api/index.js";
 
@@ -44,6 +45,13 @@ test("createClockifyClient owns authentication instead of accepting a second pro
         // @ts-expect-error: construct ClockifyApiClient directly for custom/no auth
         auth: false,
     });
+});
+
+test("an update of a shared report needs its name alone, and a call with a type and a filter still compiles", () => {
+    type Body = ClockifyRequestBody<ClockifyApi.UpdateSharedReportsRequest>;
+    expectTypeOf<{ name: string }>().toExtend<Body>();
+    expectTypeOf<{ name: string; type: "SUMMARY"; filter: ClockifyApi.SharedReportFilter }>().toExtend<Body>();
+    expectTypeOf<{ isPublic: boolean }>().not.toExtend<Body>();
 });
 
 test("createClockifyClient accepts enhancement options alongside auth", () => {

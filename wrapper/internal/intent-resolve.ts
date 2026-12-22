@@ -9,6 +9,7 @@ import { brandErrorClass } from "../src/errors/brand.js";
 import type { UnbrandedString } from "./domain-brand.js";
 import type { IdInput } from "./domain-ids.js";
 import { isRecord } from "./is-record.js";
+import { onlyKnownFields } from "./known-fields.js";
 
 const MAX_LOOKUP_PAGES = paging.lookupPages;
 const LOOKUP_PAGE_SIZE = paging.lookupSize;
@@ -75,6 +76,9 @@ function query(ref: IntentRef): Query {
     if (!isRecord(fields) || Object.hasOwn(fields, "name") === Object.hasOwn(fields, "id")) {
         throw new TypeError("Supply either a name or an ID.");
     }
+    onlyKnownFields(fields, { id: true, name: true }, {
+        projectId: "project beside the task", clientId: "resolveIntentRef to find a project of one client, then project: { id }",
+    });
     const by = Object.hasOwn(fields, "id") ? "id" : "name";
     const value = fields[by];
     if (typeof value !== "string" || !value.trim()) throw new TypeError("An entity reference cannot be empty.");

@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { accepted, classify, compareReplies, effectFinder, groupOf, groupsOf, improved, keptBy, main, problems, recordings, replayRecordings, summary, skipped, textsInOneState } from "./live-agreement.mjs";
+import { accepted, classify, compareReplies, effectFinder, fromBefore, groupOf, groupsOf, improved, keptBy, madeFields, main, problems, recordings, replayRecordings, summary, skipped, textsInOneState } from "./live-agreement.mjs";
 import { splitOf } from "./split.mjs";
 
 const id = number => String(number).padStart(24, "0");
-const unbound = "<unbound ID>";
+const unbound = "<unbound ID>", older = "<unbound ID> from before the recording";
 const request = (path, query = {}, body = null) => ({ method: "GET", path: "/workspaces/" + id(1) + path, query, body });
 const listRow = more => ({ method: "GET", status: 200, request: request("/tags"), headers: { "last-page": "true" }, ...more });
 /** The differences of two replies as text: the kind and the field. */
@@ -60,6 +61,11 @@ test("a list that Clockify gives in two orders, and a page of people, have no or
     // The entities of a role have no order, and the people and days of an attendance report have one.
     const role = names => [{ id: id(2), email: "a", roles: [{ role: "TEAM_MANAGER", entities: names.map(number => ({ id: id(number) })) }] }];
     assert.deepEqual(compare(role([5, 6]), role([6, 5]), { action: "users.list" }), []);
+    assert.deepEqual(compare({ visibleZeroFields: ["TAX", "DISCOUNT"] }, { visibleZeroFields: ["DISCOUNT", "TAX"] }), []);
+    // The custom fields of an entry have an order in the entry itself, and none in the detailed report.
+    const fields = (name, numbers) => ({ [name]: numbers.map(number => ({ customFieldId: id(number), value: null })) });
+    assert.deepEqual(compare({ timeentries: [{ id: id(2), ...fields("customFields", [5, 6]) }] }, { timeentries: [{ id: id(2), ...fields("customFields", [6, 5]) }] }, { action: "reports.detailed" }), []);
+    assert.deepEqual(compare(fields("customFieldValues", [5, 6]), fields("customFieldValues", [6, 5]), { action: "timeEntries.create" }), ["order .customFieldValues[]"]);
     const report = days => ({ entities: days.map(date => ({ date })) });
     assert.deepEqual(compare(report(["2026-01-05", "2026-01-06"]), report(["2026-01-06", "2026-01-05"]), { action: "reports.attendance" }), ["order .entities[]"]);
 });
@@ -72,6 +78,8 @@ test("a person whom the recording does not name is in neither list", () => {
     assert.deepEqual(compare([{ id: unbound, name: "a" }], []), ["missing []"], "A record is no person.");
     assert.deepEqual(compare({ tagIds: [unbound] }, { tagIds: [] }), ["missing .tagIds[]"], "A lost tag counts.");
     assert.deepEqual(compare({ tagIds: [unbound] }, { tagIds: [unbound] }), []);
+    // lag-people.json row 242: the recording names the webhook, and nowhere the person who made it.
+    assert.deepEqual(compare([{ id: id(5), name: "a" }], [{ id: id(5), name: "a", userId: unbound }], { chosen: true }), []);
 });
 
 // For each rule: a place that it skips, and the nearest place that it must not skip, with the difference there.
@@ -119,10 +127,24 @@ const cases = {
     "field that an older probe left out": [
         [[{ id: id(5), n: 5 }], [{ ...tag(5), workspaceId: id(1) }], { chosen: true }],
         [[{ id: id(5), n: 5, note: "a" }], [{ ...tag(5), n: 6 }], { chosen: true }, ["value [].n", "missing [].note"]]],
+    // lag-core.json row 51: the list has a client that the probe made before the first row. A record without such a proof counts.
+    "record from before the recording": [
+        [[{ id: older, n: 4 }, tag(5)], [tag(5)]],
+        [[{ id: unbound, n: 4 }, tag(5)], [tag(5)], {}, ["missing []"]]],
+    // report-surface-edges.json: an entry shows the values of all fields of the workspace.
+    "custom field from before the recording": [
+        [[{ id: id(5), values: [{ customFieldId: older, value: null }] }, { id: id(6), values: [{ customFieldId: older, value: null }] }], [{ id: id(5), values: [] }, { id: id(6) }]],
+        [[{ id: id(5), values: [{ customFieldId: unbound, value: null }] }, { id: id(6), values: [] }], [{ id: id(5), values: [] }, { id: id(6) }], {}, ["missing [].values[]", "missing [].values"]]],
+    "count with records from before the recording": [
+        [{ total: 2, tags: [{ id: older, n: 4 }] }, { total: 1, tags: [{ id: unbound, n: 4 }] }],
+        [{ total: 3, tags: [{ id: older, n: 4 }] }, { total: 1, tags: [{ id: unbound, n: 4 }] }, {}, ["value .total"]]],
     // lag-core.json: a read keeps the record that the write changed. When Clockify's list does not have it yet and the twin's has it, they differ.
     "record that an older probe left out": [
         [[tag(5)], [tag(5), tag(6)], { chosen: true, row: listRow({ probe: { id: id(5) } }) }],
         [[], [tag(5), tag(6)], { chosen: true, row: listRow({ probe: { id: id(5) } }) }, ["extra []"]]],
+    "last digit of a sum": [
+        [{ amount: 8841.708333333332 }, { amount: 8841.708333333334 }],
+        [{ amount: 8841.708333333332, total: 5 }, { amount: 8841.7083333, total: 6 }, {}, ["value .amount", "value .total"]]],
     // input-limits.json keeps a long text as its length.
     "length of a long text": [
         [{ name: { length: 3 } }, { name: "abc" }],
@@ -144,6 +166,34 @@ test("the value of a custom field is skipped only where the recorder left values
 });
 
 const members = numbers => numbers.map(number => ({ userId: id(number), costRate: null }));
+
+test("the custom fields of a recording are those that its rows make", () => {
+    // live-user-field-values.json row 20 makes one field, and 31 rows leave out the values of others.
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-user-field-values.json", import.meta.url), "utf8"));
+    assert.deepEqual([...madeFields(rows)], [rows[20].response.id]);
+});
+
+test("a record that the twin could not make is missing in the lists after it too", async () => {
+    // lag-more-admin.json row 360 makes an invoice for a client that the probe made before the first row. Rows 374 and 380 show the invoice in two lists.
+    const { rows } = await replayRecordings(["lag-more-admin.json"]), ruleOf = index => rows.find(row => row.index === index)?.rule;
+    assert.deepEqual([360, 374, 380].map(ruleOf), ["record that the recording did not make", "record from before the recording", "record from before the recording"]);
+});
+
+test("the replay seeds a task, an entry and a client as Clockify shows them, sends the receipt that an answer shows, and finds the caller", async () => {
+    // A task shows no workspace (row 23), and an entry names itself in its custom fields (rows 31 and 48). The reports from row 125 on list three receipts.
+    // A client from the recording has the currency of the twin, so its entries have rates. A new webhook and a new shared report name their caller.
+    const places = { "reads-role-admin-nulls.json": [23, 31, 48], "report-surface-attendance-expenses-shared.json": [122, 123, 124, 125], "probe-project-lists.json": [47, 48],
+        "reads-nulls.json": [24], "reads-effect-e3-admin.json": [45, 89] };
+    const { rows } = await replayRecordings(Object.keys(places));
+    assert.deepEqual(rows.filter(({ recording, index }) => places[recording].includes(index)).map(({ recording, index }) => recording + " " + index), []);
+});
+
+test("the replay sends a bulk update as the person of its path, for an entry and a project that it knows only in part", async () => {
+    // The probe kept four fields of the entry, without its person and its time, and no row shows the project. Clockify accepted each update, and row 8
+    // reads an empty description after an update without one. Row 15 leaves out the billable flag: what the entry gets depends on the project.
+    const { rows } = await replayRecordings(["omissions-gap2-admin.json", "omissions-gap2-member.json"]);
+    assert.deepEqual(rows.filter(({ differences }) => differences).map(({ recording, index, twin }) => [recording, index, twin.status]), [["omissions-gap2-member.json", 15, 501]]);
+});
 
 test("each rule skips what the recorder or Clockify makes, and nothing beside it", () => {
     assert.deepEqual(Object.keys(cases), Object.keys(skipped));
@@ -216,12 +266,89 @@ test("an older recording is compared by what its probe kept of the reply", () =>
     assert.equal(judge({ response: null }, list).class, "different");
 });
 
+test("an older request that the replay cannot send as Clockify got it is not scored", () => {
+    const judge = (row, answer, kept) => classify({ action: "timeEntries.create", row: listRow(row), reply: answer, sent: new Set(), others: false, kept,
+        same: { status: row.status === answer.status, code: true, message: true } });
+    const refused = more => reply({ code: 501, message: "No" }, { status: 400, ...more }), accepted = { status: 200, response: [] };
+    // lag-entries.json row 2 changes an entry that no row shows, and Clockify accepts it.
+    assert.deepEqual(judge(accepted, refused({ unshown: true }), "chosen"), { class: "not scored", rule: "record that the recording did not make" });
+    // A refusal of Clockify does not tell whether the record was there.
+    assert.equal(judge({ status: 403, response: { code: 501, message: "Access Denied" } }, refused({ unshown: true }), "chosen").class, "different");
+    // reads-effect-e1-admin.json row 24 has "redacted" in place of a name, and the twin has a category with that name already.
+    for (const sent of [request("/tags", {}, { name: "redacted" }), request("/tags", { "time-entry-ids": "redacted" })]) {
+        assert.deepEqual(judge({ ...accepted, request: sent }, refused(), "whole"), { class: "not scored", rule: "request with a masked text" });
+        assert.deepEqual(judge({ ...accepted, request: sent }, reply([]), "whole"), { class: "equal" });
+    }
+    // A live recording shows each record, and its recorder masks nothing in a request.
+    assert.equal(judge(accepted, refused({ unshown: true })).class, "different");
+    assert.equal(judge({ ...accepted, request: request("/tags", {}, { name: "redacted" }) }, refused()).class, "different");
+});
+
+test("a record is from before the recording when a reply shows it before the first write, or when a request names it and no row made it", () => {
+    const row = (method, path, response, body = null, status = 200) => ({ method, path: "", status, request: { path: "/workspaces/" + id(1) + path, query: {}, body }, response });
+    const since = fromBefore([
+        row("GET", "/tags", [{ id: id(5), name: "old" }]),
+        row("POST", "/tags", { id: id(6), name: "new" }, { name: "new" }, 201),
+        row("GET", "/tags", [{ id: id(5) }, { id: id(6) }, { id: id(7) }]),
+        row("PUT", "/clients/" + id(8), { id: id(8) }, { name: "changed" }),
+        row("PUT", "/tags/" + id(6), { id: id(6) }, { name: "changed" }),
+        row("GET", "/clients/" + id(9), { code: 501 }, null, 400)]);
+    // Row 2 shows a record after a write. A write can make a second record, such as the entry of a day off, so this proves nothing.
+    assert.deepEqual([5, 6, 7, 8, 9].map(number => since.get(id(number))), [0, undefined, undefined, 3, 5]);
+});
+
+test("what the workspace had before is no difference in an older recording", () => {
+    const field = (number, value) => ({ customFieldId: id(number), value }), recordedIds = new Map([[id(5), id(5)], [id(21), id(21)]]);
+    const judge = (response, answer, more) => classify({ action: "tags.list", row: listRow({ response }), reply: reply(answer, { recordedIds }), same: scored, sent: new Set(), others: false,
+        kept: "whole", fields: new Set([id(21), id(22)]), isOld: one => one === id(8), ...more });
+    const before = { class: "not scored", rule: "record from before the recording" };
+    // The list has a record that a row before it names. The count has that record too.
+    assert.deepEqual(judge([tag(8), tag(5)], [tag(5)]), before);
+    assert.deepEqual(judge({ count: 2, tags: [tag(8), tag(5)] }, { count: 1, tags: [tag(5)] }), before);
+    assert.deepEqual(judge([tag(8), tag(5)], [{ ...tag(5), n: 6 }]).differences.map(({ kind, field: at }) => [kind, at]), [["value", "[].n"]]);
+    // A record that the twin has of its own is that record, such as the currency of the workspace, and it is no record of the recording.
+    assert.deepEqual(judge([tag(8)], [{ ...tag(8), id: "e9".padEnd(24, "0") }]), { class: "equal" });
+    assert.deepEqual(judge([tag(8)], [{ ...tag(8), id: id(5) }]).differences.map(({ kind }) => kind), ["extra"]);
+    // A record that the recording could have made itself stays a difference, and so does each one in a live recording.
+    assert.deepEqual(judge([tag(9), tag(5)], [tag(5)]).differences.map(({ kind }) => kind), ["missing"]);
+    assert.deepEqual(judge([tag(8), tag(5)], [tag(5)], { kept: undefined }).differences.map(({ kind }) => kind), ["missing"]);
+    // The replay seeds an entry with the tags that the recording shows, and tag 8 is from before (reads-role-member-nulls.json row 29).
+    assert.deepEqual(judge({ ...tag(5), tagIds: [id(8)] }, { ...tag(5), tagIds: [id(8)] }), { class: "equal" });
+    assert.deepEqual(judge({ ...tag(5), tagIds: [id(8)] }, { ...tag(5), tagIds: [] }).differences.map(({ kind, field: at }) => [kind, at]), [["missing", ".tagIds[]"]]);
+    // The value of a field that no row makes. Field 22 is made by a row of the recording, so the twin must show its value.
+    const entry = (...values) => ({ ...tag(5), customFieldValues: values });
+    assert.deepEqual(judge(entry(field(20, null), field(21, "a")), entry(field(21, "a"))), { class: "equal" });
+    assert.deepEqual(judge(entry(field(22, "a"), field(21, "a")), entry(field(21, "a"))).differences.map(({ kind, field: at }) => [kind, at]), [["missing", ".customFieldValues[]"]]);
+});
+
+test("a list of invoices or expenses says how many records of others the probe left out", () => {
+    // money-lists.json row 34: "total" is 16, the list has two invoices of the recording, and `others` is 14.
+    const judge = answer => classify({ action: "invoices.filter", row: listRow({ others: 14, response: { total: 16, invoices: [tag(5), tag(6)] } }), same: scored, sent: new Set(), others: true, kept: "whole",
+        reply: reply(answer, { recordedIds: new Map([5, 6].map(number => [id(number), id(number)])) }) });
+    assert.deepEqual(judge({ total: 2, invoices: [tag(5), tag(6)] }), { class: "equal" });
+    assert.deepEqual(judge({ total: 3, invoices: [tag(5), tag(6)] }).differences, [{ kind: "value", field: ".total", recorded: 2, twin: 3 }]);
+    // Row 28 shows 3 of 4 invoices, and none was left out. In row 77 the page of five has five invoices of others, and there are more pages.
+    const page = (own, response, answer) => classify({ action: "invoices.list", row: listRow({ ...own, response }), same: scored, sent: new Set(), others: true, kept: "whole",
+        reply: reply(answer, { recordedIds: new Map([[id(5), id(5)]]) }) });
+    assert.deepEqual(page({}, { total: 4, invoices: [tag(5)] }, { total: 4, invoices: [tag(5)] }), { class: "equal" });
+    assert.deepEqual(page({ others: 5 }, { total: 18, invoices: [] }, { total: 4, invoices: [tag(5)] }), { class: "not scored", rule: "page with other records" });
+});
+
+test("the probe of the entry rules kept some fields of each record, and every record", () => {
+    const judge = (response, answer) => classify({ action: "timeEntries.listForUser", row: listRow({ response }), same: scored, sent: new Set(), others: false, kept: "fields",
+        reply: reply(answer, { recordedIds: new Map([5, 6].map(number => [id(number), id(number)])) }) });
+    assert.deepEqual(judge([tag(5)], [{ ...tag(5), kioskId: null }]), { class: "equal" });
+    assert.deepEqual(judge([{ ...tag(5), isLocked: true }], [tag(5)]).differences.map(({ kind, field }) => [kind, field]), [["missing", "[].isLocked"]]);
+    assert.deepEqual(judge([tag(5)], [tag(5), tag(6)]).differences.map(({ kind }) => kind), ["extra"]);
+});
+
 test("the producer of a recording tells what it kept", () => {
     const kept = (name, producer) => keptBy(name, { producer: "scripts/live/" + producer });
     assert.equal(kept("live-tags.json", "whole-reply-probe.mjs"), undefined);
     assert.equal(kept("money-lists.json", "money-probe.mjs lists"), "whole");
     assert.equal(kept("reads-nulls.json", "reads-probe.mjs"), "whole");
     for (const producer of ["lag-probe.mjs", "repeat-probe.mjs", "report-measure-probe.mjs"]) assert.equal(kept("lag-core.json", producer), "chosen");
+    assert.equal(kept("entry-rules-2026-12-22.json", "entry-rules-probe.mjs"), "fields");
 });
 
 test("a refusal counts by its status, its code and its text", () => {

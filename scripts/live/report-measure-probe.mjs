@@ -20,9 +20,9 @@
 // CLOCKIFY_PROJECT_MANAGER_API_KEY) and are never written.
 import { writeFileSync } from "node:fs";
 import { existsSync } from "node:fs";
-import { homedir } from "node:os";
 import { parseArgs } from "node:util";
 import { redactor } from "./invoice-units-probe.mjs";
+import { LOCK } from "./whole-reply-helpers.mjs";
 
 const BASE = "https://developer.clockify.me/api/v1";
 const REPORTS = "https://developer.clockify.me/report/v1";
@@ -31,7 +31,6 @@ export const RATE = 3333;
 export const COST = 1111;
 export const DAY = { start: "2022-03-15T00:00:00.000Z", end: "2022-03-15T23:59:59.999Z" };
 export const WEEK = { start: "2022-03-14T00:00:00.000Z", end: "2022-03-20T23:59:59.999Z" };
-const LOCK = homedir() + "/clockify-platform/mission/runs/R12/settings.lock";
 // The workspace settings report answers depend on; compared before and after the batch.
 export function settingsSnapshot(info) {
     const { workspaceSettings: s = {}, hourlyRate, costRate, currencies } = info ?? {};

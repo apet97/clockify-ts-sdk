@@ -9,9 +9,9 @@ export const FAILURE_HINTS: Partial<Record<ClockifyErrorCode, string>> = {
     not_found:
         "Workspace or resource not found (HTTP 404). Confirm CLOCKIFY_WORKSPACE_ID is the 24-character workspace id (Clockify > Workspace Settings, or the id in the workspace URL) — a wrong or foreign id reads as not-found.",
     connection_error:
-        "Could not reach Clockify before any HTTP response. Check network, DNS, TLS, and any HTTPS proxy; if CLOCKIFY_BASE_URL is set, confirm it points at a real Clockify host. Retry with backoff.",
+        "No usable HTTP answer came from Clockify. Check network, DNS, TLS, and any HTTPS proxy; if CLOCKIFY_BASE_URL is set, confirm it points at a real Clockify host. Then repeat a read with backoff. A write can have applied: read it back first.",
     clockify_upstream_error:
-        "Clockify returned a server-side error (HTTP 5xx). This is usually transient — retry with backoff; preserve the request id for support if it persists.",
+        "Clockify returned a server-side error (HTTP 5xx), which is usually transient. Repeat a read with backoff. A write can have applied: read it back first. Keep the request ID for support if it persists.",
     aborted:
         "The request was cancelled before completing. Re-run the tool when ready; do not auto-retry a caller cancellation.",
     feature_unavailable:

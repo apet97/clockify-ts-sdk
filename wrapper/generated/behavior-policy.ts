@@ -261,7 +261,7 @@ export const retry = /* @__PURE__ */ deepFreeze({
     "mutationDefault": false,
     /** The outer transport only runs its retry loop with an explicit policy. Unit: enabled. Policy `retry.composedDefault`. */
     "composedDefault": false,
-    /** An explicit retry policy, including false, sets the inner client default to zero. A per-request retry count takes precedence and can multiply outer attempts. Unit: retries. Policy `retry.composedInner`. */
+    /** An explicit retry policy, including false, sets the inner client default to zero. Both layers spend one budget for each call. A per-request retry count fixes that budget, so it cannot multiply the attempts. Unit: retries. Policy `retry.composedInner`. */
     "composedInner": 0,
     /** Send each reserved plan write once: the inner client makes no retries. No layer resends a write after it was answered, including after a 429 (AM-4); an unclear outcome leaves the item to reconcile. Unit: retries. Policy `retry.plan`. */
     "plan": 0,

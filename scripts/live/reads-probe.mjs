@@ -20,10 +20,10 @@
 // Usage: CLOCKIFY_DEV_API_KEY=… node scripts/live/reads-probe.mjs --workspace <id> --out <paging.json> --nulls <nulls.json>
 // The key is read from the environment only and never written.
 import { existsSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { isDeepStrictEqual } from "node:util";
 import { parseArgs } from "node:util";
 import { redactor } from "./invoice-units-probe.mjs";
+import { LOCK } from "./whole-reply-helpers.mjs";
 
 const BASE = "https://developer.clockify.me/api/v1";
 const PREFIX = "zz-measure-reads-";
@@ -32,8 +32,6 @@ export const LARGEST = 5000;
 const SEED = 55;
 const DAY = "2023-10-17";
 const PAGE_HEADERS = ["last-page", "total-count"];
-// Only the settings agent changes workspace settings, and it holds this file while it does.
-const LOCK = `${homedir()}/clockify-platform/mission/runs/R12/settings.lock`;
 
 const ID = /^[a-f0-9]{24}$/;
 const KEEP = [/^zz-measure-reads-/, /^[A-Z][A-Z0-9_]*$/, /^\d{4}-\d{2}-\d{2}(T[\d:.]+Z?)?$/, /^-?P(T?\d|\dD)/,

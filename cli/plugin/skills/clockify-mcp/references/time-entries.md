@@ -10,5 +10,8 @@
 For a read-only export, the command line costs fewer tokens:
 
 ```sh
-clk115 entries list --from 2026-12-01 --to 2026-12-07 --output csv --fields id,description,start
+clk115 entries list --from 2026-12-01 --to 2026-12-07 --limit 200 --output csv --fields id,description,start
 ```
+
+One run reads one page of at most 200 entries. While stderr says that the page is full, read on with `--page 2`, then
+`--page 3`.

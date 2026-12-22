@@ -4797,7 +4797,7 @@ export const DERIVED_MONOTONICITY: Readonly<Partial<Record<string, readonly (boo
     "entityCreationPermissions.whoCanCreateProjectsAndClients": ["EVERYONE","ADMINS_AND_PROJECT_MANAGERS","ADMINS"],
     "entityCreationPermissions.whoCanCreateTasks": ["EVERYONE","ADMINS_AND_PROJECT_MANAGERS","ADMINS"],
     "entityCreationPermissions.whoCanCreateTags": ["EVERYONE","ADMINS_AND_PROJECT_MANAGERS","ADMINS"],
-    "schedulingSettings.whoCanCreateAssignments": ["EVERYONE","ADMINS_AND_PROJECT_MANAGERS","ADMINS"],
+    "schedulingSettings.whoCanCreateAssignments": ["ANYONE","ADMINS_AND_PROJECT_MANAGERS","ADMINS"],
     "timeTrackingMode": ["DEFAULT","STOPWATCH_ONLY"],
     "lockTimeEntries": {"kind":"nullable-present"},
     "automaticLock": {"kind":"nullable-present"},

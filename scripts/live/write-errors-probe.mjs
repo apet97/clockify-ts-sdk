@@ -10,12 +10,12 @@
 // The owner key makes and removes the records; with --role every recorded call is sent with the role's key instead.
 // Keys are read from the environment only and never written.
 import { existsSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { parseArgs } from "node:util";
 import { redactor } from "./invoice-units-probe.mjs";
 import { MISSING, refusal } from "./unknowns-probe.mjs";
 import { malformedIds } from "../model/recorded-path.mjs";
 import catalog from "../../spec/surface/operation-parity.json" with { type: "json" };
+import { LOCK } from "./whole-reply-helpers.mjs";
 
 const BASE = "https://developer.clockify.me/api/v1";
 const WORKSPACE = "69bda6b317a0c5babe34b4ff";
@@ -23,8 +23,6 @@ const BAD = malformedIds[1];
 let PREFIX = "zz-measure-m-errors-";
 const routes = new Map(catalog.operations.map((op) => [op.operationId, op]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-// While another run changes workspace settings it holds this lock; no write is sent until it is gone.
-const SETTINGS_LOCK = homedir() + "/clockify-platform/mission/runs/R12/settings.lock";
 const RATE_HEADERS = ["retry-after", "x-ratelimit-limit", "x-ratelimit-remaining", "x-ratelimit-reset", "ratelimit", "ratelimit-policy"];
 
 async function main() {
@@ -47,7 +45,7 @@ async function main() {
     redact(ws);
     const headers = { "X-Api-Key": key, "Content-Type": "application/json" };
     const roleHeaders = { "X-Api-Key": roleKey, "Content-Type": "application/json" };
-    while (existsSync(SETTINGS_LOCK)) await sleep(2000);
+    while (existsSync(LOCK)) await sleep(2000);
     const info = await fetch(`${BASE}/workspaces/${ws}`, { headers }).then((r) => r.json());
     if (info?.id !== ws) throw new Error("The key does not open the named workspace");
     const plan = String(info.featureSubscriptionType).split("_")[0];
@@ -61,7 +59,7 @@ async function main() {
     // One request. Writes assert the workspace. A 429 is kept whole and waited out (Retry-After, else 1 s doubling to 10 s).
     async function send(method, path, query, body, as = headers) {
         if (method !== "GET" && !path.startsWith(`/workspaces/${WORKSPACE}`)) throw new Error("write outside the developer workspace");
-        while (method !== "GET" && existsSync(SETTINGS_LOCK)) await sleep(2000);
+        while (method !== "GET" && existsSync(LOCK)) await sleep(2000);
         const url = `${BASE}${path}${query ? "?" + new URLSearchParams(query) : ""}`;
         for (let wait = 1000; ; wait = Math.min(wait * 2, 10_000)) {
             const response = await fetch(url, { method, headers: as, body: body === undefined ? undefined : JSON.stringify(body) });

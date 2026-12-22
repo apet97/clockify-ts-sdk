@@ -9,7 +9,7 @@ import { membershipState } from "./emulator-people-rules.mjs";
 import { approvalColumns, approvalOf, inApprovalState, numbered, recordedFormats } from "./emulator-report-approvals.mjs";
 import { weekdays } from "./emulator-report-rules.mjs";
 import {
-    billableFilter, idFilter, localDate, localTime, lockedAt, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval,
+    billableFilter, idFilter, localDate, localTime, lockedAt, namesNoField, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval, withinSecond,
     ratesShown, unrecordedField,
 } from "./emulator-report-entries.mjs";
 import { plain, refused, text, weekStartOf } from "./emulator-values.mjs";
@@ -132,6 +132,7 @@ function detailedReport(body, page, headers, ctx) {
     if (typeof approvals === "string") return approvals;
     // The recorded rows without one of the two lists come from a workspace without any custom field.
     if (ctx.state.customFields.length && (!fieldsOfPeople(ctx).length || shown.some(({ entry }) => !entry.customFieldValues?.length))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
+    if (rows.some(({ start, end }) => withinSecond(start, end)) && (rows.length > 1 || request.timeZone !== "UTC" || request.round)) headers["X-Clockify-Emulator-Evidence"] = "inferred";
     return { totals: [options?.totals === "EXCLUDE" ? null : reportTotals(rows, request)],
         timeentries: shown.map((row, index) => detailRow(row, approvals[index], request, ctx, shown)) };
 }
@@ -154,15 +155,17 @@ const weekName = (week) => week.map((date) => date.split("-").reverse().join("/"
 /** A user without a group sorts after every name: he comes first in the default, descending order. */
 const highest = "\uffff";
 
+// groupLevel gives each group the fields of its latest entry. So the group without a task names the project of that entry, and an entry without a project
+// leaves out every field of a project, also the empty name that the group without a client has otherwise (live-settings-no-project.json rows 37 and 40 to
+// 42, live-group-without-client.json rows 15 to 21).
 const groupKinds = {
     PROJECT: (row, { inClient }) => ({ key: row.project?.id ?? null, sort: row.project ? lower(row.project.name) : null, fields: { currency: row.currency,
-        ...(row.project ? named(row.project.name) : { nameLowerCase: "" }), color: colorOfProject(row.project), clientName: inClient ? null : row.client?.name ?? "" } }),
+        ...(row.project ? named(row.project.name) : { nameLowerCase: "" }), color: colorOfProject(row.project), ...(inClient ? { clientName: null } : row.project && { clientName: row.client?.name ?? "" }) } }),
     CLIENT: (row) => ({ key: row.client?.id ?? "", sort: lower(row.client?.name), fields: { currency: row.currency,
-        ...named(row.client?.name ?? ""), color: row.client ? colorOf(row.client.id) : noColor } }),
-    // The group without a task names the project of its latest entry: groupLevel gives each group the fields of that entry.
+        ...(row.project && named(row.client?.name ?? "")), color: row.client ? colorOf(row.client.id) : noColor } }),
     TASK: (row) => ({ key: row.task?.id ?? null, sort: row.task ? lower(row.task.name) : null, fields: { currency: row.currency,
-        ...(row.task ? named(row.task.name) : { nameLowerCase: "" }), projectName: row.project?.name ?? "", projectColor: colorOfProject(row.project),
-        clientName: row.client?.name ?? "", color: row.task ? colorOf(row.task.id) : noColor } }),
+        ...(row.task ? named(row.task.name) : { nameLowerCase: "" }), ...(row.project && { projectName: row.project.name, projectColor: colorOfProject(row.project), clientName: row.client?.name ?? "" }),
+        color: row.task ? colorOf(row.task.id) : noColor } }),
     USER: (row) => ({ key: row.user.id, sort: lower(row.user.name), fields: { hasMembership: true, ...named(row.user.name),
         sortingField: "1-name", color: colorOf(row.user.id) } }),
     TAG: (row) => {
@@ -206,7 +209,10 @@ function groupLevel(rows, kinds, request, ctx, parents, counts, depth = 0) {
         if (typeof group === "string") return group;
         const id = JSON.stringify(group.key);
         if (!groups.has(id)) groups.set(id, { ...group, rows: [] });
-        groups.get(id).rows.push(row);
+        const items = groups.get(id).rows;
+        items.push(row);
+        // No recording has a group without a client whose latest entry has a project while an older one has none. Its name is inferred.
+        if (kind === "CLIENT" && !row.project && items[0].project) request.headers["X-Clockify-Emulator-Evidence"] = "inferred";
     }
     const list = [...groups.values()].map((group) => ({ ...group, ...groupAmounts(group.rows, request) }));
     const { sortColumn = "GROUP", descending } = request;
@@ -234,7 +240,7 @@ function unnamedDates(body, groups) {
     return key && refused("No recording shows the name of a day, a week or a month with a number for " + key + ".", "body." + key);
 }
 
-function summaryReport(body, ctx) {
+function summaryReport(body, headers, ctx) {
     const request = readRequest(body, ctx);
     if (typeof request === "string") return request;
     const { groups, sortColumn = "GROUP", summaryChartType, ...extra } = body.summaryFilter, unnamed = unnamedDates(body, groups);
@@ -246,7 +252,8 @@ function summaryReport(body, ctx) {
     const rows = reportRows(body, request, ctx, request.hidden ? [] : ratesShown(request));
     if (typeof rows === "string") return rows;
     if (!rows.length) return { totals: [], donutChart: [], groupTotals: {}, groupOne: [] };
-    const counts = [], groupOne = groupLevel(rows, groups, { ...request, sortColumn }, ctx, {}, counts);
+    if (rows.some(({ start, end }) => withinSecond(start, end))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
+    const counts = [], groupOne = groupLevel(rows, groups, { ...request, sortColumn, headers }, ctx, {}, counts);
     if (typeof groupOne === "string") return groupOne;
     const names = ["groupOneTotalCount", "groupTwoTotalCount", "groupThreeTotalCount"];
     return { totals: [reportTotals(rows, request)], donutChart: [], groupTotals: Object.fromEntries(counts.map((count, index) => [names[index], count])), groupOne };
@@ -258,12 +265,13 @@ function summaryReport(body, ctx) {
  * A row per user or project, its projects or users, and seven day cells. A child's cell counts every entry. The cell of
  * a parent and of the totals counts a day only when that day has an amount, or when the request hides amounts.
  */
-function weeklyReport(body, ctx) {
+function weeklyReport(body, headers, ctx) {
     const request = readRequest(body, ctx);
     if (typeof request === "string") return request;
     const { timeZone, from, measures, hidden, visible, codes } = request, measure = measures[0];
     const rows = reportRows(body, request, ctx, visible ? ratesShown(request) : []);
     if (typeof rows === "string") return rows;
+    if (rows.some(({ start, end }) => withinSecond(start, end))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
     const dayOf = new Map(rows.map((row) => [row, localDate(row.start, timeZone)]));
     const first = localDate(from, timeZone), dates = Array.from({ length: 7 }, (_, index) => shift(first, index));
     // The end belongs to the range. An entry that starts at midnight of the eighth day counts in the totals and in its group, and only totalsByDay gets
@@ -314,7 +322,7 @@ function expenseRow({ expense, user, project, client, task, category, invoice, l
     // names its file in fileName.
     const fileName = state.receipts?.get(fileId)?.name ?? expense.fileName;
     return {
-        _id: id, workspaceId, userId, date, projectId: projectId ?? null, taskId: taskId ?? null, categoryId, notes: notes ?? "", billable: billable === true,
+        _id: id, workspaceId, userId, date, projectId: projectId || null, taskId: taskId || null, categoryId, notes: notes ?? "", billable: billable === true,
         fileId: fileId || "", fileUrl: fileId || "", ...(fileId && fileName && { fileName }), quantity, fileNameUrl: "", userName: user.name, userEmail: user.email, userStatus: user.status,
         ...(task && { taskName: task.name }), ...(project && { projectName: project.name, projectColor: colorOfProject(project) }), ...(client && { clientName: client.name }),
         categoryName: category.name, categoryUnit: category.unit ?? "", categoryHasUnitPrice: category.hasUnitPrice === true, amount, isLocked: locked,
@@ -347,8 +355,8 @@ function expenseReport(body, page, ctx) {
         const project = find(projects, expense.projectId), at = Date.parse(expense.date);
         const row = { expense, at, project, client: find(clients, project?.clientId), task: find(tasks, expense.taskId), user: find(state.users, expense.userId),
             category: find(state.expenseCategories, expense.categoryId), invoice: heldByInvoice(state, expense.id) };
-        const kept = at >= range.from && at <= range.to && people(expense.userId) && inProject(expense.projectId ?? null) && inClient(project?.clientId || null) &&
-            inTask(expense.taskId ?? null) && inCategory(expense.categoryId) && lower(expense.notes).includes(note) && (body.withoutNote !== true || !expense.notes) && selected(expense);
+        const kept = at >= range.from && at <= range.to && people(expense.userId) && inProject(expense.projectId || null) && inClient(project?.clientId || null) &&
+            inTask(expense.taskId || null) && inCategory(expense.categoryId) && lower(expense.notes).includes(note) && (body.withoutNote !== true || !expense.notes) && selected(expense);
         if (!kept) continue;
         if (!row.user || !row.category || !Number.isFinite(expense.total)) return refused("Expense " + expense.id + " needs a known user and category, and a total.", "seed.expenses");
         if (expense.invoiced || expense.invoiceId) return refused("Expense " + expense.id + " is marked as invoiced; no recording shows its row.", "seed.expenses");
@@ -440,7 +448,7 @@ function attendanceDay(user, date, { full, off, entries, zone }) {
     const timeOff = off ? full * off.share + off.seconds : 0, written = entries.find((entry) => absences.includes(entry.type));
     if (written && !off) return refused("An entry of type " + written.type + " is recorded in attendance on a day with approved time off or a holiday.", "seed.entries");
     const capacity = full - timeOff, done = entries.filter((entry) => entry.timeInterval.end), at = (entry, key) => Date.parse(entry.timeInterval[key]);
-    const seconds = (rows) => rows.reduce((sum, entry) => sum + (at(entry, "end") - at(entry, "start")) / 1000, 0);
+    const seconds = (rows) => rows.reduce((sum, entry) => sum + Math.floor((at(entry, "end") - at(entry, "start")) / 1000), 0);
     const rests = seconds(done.filter((entry) => entry.type === "BREAK")), work = seconds(done.filter((entry) => !["BREAK", ...absences].includes(entry.type)));
     const edge = (pick, key) => done.length ? localTime(pick(...done.map((entry) => at(entry, key))), zone) : null;
     return { user, date, capacity, totalDuration: work, break: rests, timeOff, toil: 0, ...settled({ capacity, totalDuration: work }),
@@ -494,16 +502,18 @@ function weekGroups(weeks, [kind, ...inner], person = kind === "USER") {
 }
 
 /**
- * The filters that no recording has in this report. Clockify does not read a filter by project here (live-attendance-more.json rows 40 to 45). A flag that is
- * false changed nothing (live-other-types.json rows 236 and 259).
+ * The filters that no recording has in this report. Clockify reads neither a filter by project here (live-attendance-more.json rows 40 to 45) nor one by
+ * billable time (live-attendance-by-billable.json rows 16 to 18).
+ * A flag that is false changed nothing (live-other-types.json rows 236 and 259).
  */
-const timeFilters = ["clients", "tasks", "tags", "billable", "description", "withoutDescription", "archived", "customFields", "approvalState", "invoicingState"];
+const timeFilters = ["clients", "tasks", "tags", "description", "withoutDescription", "archived", "customFields", "approvalState", "invoicingState"];
 
-function attendanceReport(body, page, ctx) {
+function attendanceReport(body, page, headers, ctx) {
     const { view, role, workspace } = ctx, settings = workspace.workspaceSettings, filter = body.attendanceFilter;
     const window = { page: filter.page ?? 1, pageSize: filter.pageSize ?? defaultReportPageSize };
     if (!wholePage(window)) return refused("attendanceFilter needs a page and pageSize of 1 or more.", "body.attendanceFilter");
-    const other = timeFilters.find((name) => body[name] != null && !(body[name] === false && ["archived", "withoutDescription"].includes(name))), zone = body.timeZone ?? profile(ctx).timeZone;
+    const unused = (name) => name === "customFields" ? namesNoField(body[name]) : body[name] == null || (body[name] === false && ["archived", "withoutDescription"].includes(name));
+    const other = timeFilters.find((name) => !unused(name)), zone = body.timeZone ?? profile(ctx).timeZone;
     if (other) return refused("No recording filters an attendance report by " + other + ".", "body." + other);
     if (!text(zone)) return refused("Without timeZone an attendance report counts days in the time zone of the caller, and the seeded caller has none.", "body.timeZone");
     const period = settings.overtimeCalculationPeriod ?? "DAILY", weekly = period === "WEEKLY";
@@ -548,6 +558,7 @@ function attendanceReport(body, page, ctx) {
             if (body.archived === false && entries.some(({ projectId }) => !active.has(projectId))) {
                 return refused("No recording shows whether an attendance report with archived false counts an entry without a project or of an archived one.", "body.archived");
             }
+            if (entries.some(({ timeInterval: { start, end } }) => withinSecond(Date.parse(start), Date.parse(end)))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
             const row = attendanceDay(user, date, { full: capacity(date), off: off.get(date), entries, zone });
             if (typeof row === "string") return row;
             // live-attendance-days.json rows 26 and 27: a Saturday inside an absence has no time off. A group adds the days that are left
@@ -573,9 +584,9 @@ export function report({ kind, query, body, page, headers }, ctx) {
     if (late) return refused(...late);
     switch (kind) {
         case "detailed": return detailedReport(body, page, headers, ctx);
-        case "summary": return summaryReport(body, ctx);
-        case "weekly": return weeklyReport(body, ctx);
-        case "attendance": return attendanceReport(body, page, ctx);
+        case "summary": return summaryReport(body, headers, ctx);
+        case "weekly": return weeklyReport(body, headers, ctx);
+        case "attendance": return attendanceReport(body, page, headers, ctx);
         default: return expenseReport(body, page, ctx);
     }
 }

@@ -474,7 +474,7 @@ export function registerDiscoveryTools(server: McpServer, selection: ToolCategor
                 const operation = tool.startsWith("clockify_api_") ? exactOperations().get(tool) : undefined;
                 const handle = targets.get(tool);
                 const risk = riskForTool(tool);
-                const inputSchema = operation?.schema ?? handle!.inputSchema!["~standard"].jsonSchema.input({
+                const inputSchema = operation?.listed ?? handle!.inputSchema!["~standard"].jsonSchema.input({
                     target: "draft-2020-12",
                 });
                 const size = Buffer.byteLength(JSON.stringify(inputSchema));

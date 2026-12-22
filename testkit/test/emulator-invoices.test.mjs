@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { createClockifyEmulator, emulatorSettings, predictClockifyRequest, predictClockifyResponse } from "../emulator.mjs";
+import { differences, recordedSession, sameAnswers, sameReply } from "./recorded-session.mjs";
 
 const form = local => ({
     clientId: local.state.clients[0].id, currency: "USD", number: "INV-01",
@@ -178,25 +179,32 @@ test("model decisions export a draft as a PDF and import a range without time wi
     assert.equal((await local.fetch(path + "/export?userLocale=en-US")).status, 403);
 });
 
-test("what no recording has in a date or in the number of an invoice is not answered", async () => {
-    const local = createClockifyEmulator({ rateLimit: false, decisions: "model" }), [project] = local.state.projects;
-    const base = url(local), input = { ...form(local), clientId: project.clientId }, nanoseconds = "2026-12-01T09:00:00.123456789Z";
-    const answer = async (method, route, body) => {
-        const response = await local.fetch(route, { method, body: JSON.stringify(body) });
-        const reply = await response.json();
-        return response.ok ? reply.items?.flatMap((line) => line.timeEntryIds) ?? reply.id : [response.status, reply.parameter];
-    };
-    const path = base + "/" + await answer("POST", base, input);
-    // Clockify refuses an empty number. One of spaces only is not recorded.
-    assert.deepEqual([await answer("POST", base, { ...input, number: "  " }), await answer("PUT", path, { ...input, number: "  " })], [[501, "body.number"], [501, "body.number"]]);
-    // The other dates of these requests are recorded with nanoseconds.
-    assert.deepEqual(await answer("POST", path + "/items/import", { from: "2026-12-01T00:00:00Z", to: nanoseconds, importExpenses: false, roundTimeEntryDuration: false,
-        projectFilter: { contains: "CONTAINS", ids: [project.id], status: "ALL" }, timeEntryGroupType: "SINGLE_ITEM" }), [501, "body.to"]);
-    for (const bound of ["issue-date-start", "issue-date-end"]) {
-        const filtered = (value) => answer("POST", base + "/info", { ...filter(project.clientId),
-            issueDate: { "issue-date-start": "2026-01-01T00:00:00Z", "issue-date-end": "2026-12-31T00:00:00Z", [bound]: value } });
-        for (const value of [nanoseconds, "2026-12-01T09:00:00", "2026-12-01T09:00Z", "2026-12-01T10:00:00+0200"]) assert.deepEqual(await filtered(value), [501, "body." + bound], value);
-        // A day is recorded there (money-lists.json row 53).
-        assert.deepEqual(await filtered("2026-12-01"), [400, undefined]);
-    }
+// The invoices of a filtered list. Their amounts follow from imports that other tests compare.
+const listed = (body, { case: name }) => name.startsWith("issued.") ? { total: body.total, numbers: body.invoices.map(({ number }) => number) } : undefined;
+
+test("the filter by issue date reads two bounds as wall-clock times, takes no other form of a time than an instant, and one bound alone filters nothing", async () => {
+    // The refusal of two wrong bounds names either of them (rows 91 to 108).
+    await sameAnswers("live-invoiced-cases", listed, /^(?!issued\.(?!both))/);
+    const { rows, send: repeat, twin } = recordedSession("live-invoiced-cases");
+    for (const row of rows.slice(0, 16)) await repeat(row);
+    const refused = async (row) => (({ status, body }) => [status, body.code, body.message.replaceAll(/issue-date-(start|end)/g, "(a bound)")])(await repeat(row));
+    const both = rows.filter((row) => row.case.startsWith("issued.both."));
+    assert.equal(both.length, 12);
+    for (const row of both) assert.deepEqual(await refused(row), [row.status, row.response.code, row.response.message.replaceAll(/issue-date-(start|end)/g, "(a bound)")], row.case);
+    await twin.close();
+    // Both bounds are included: one time as both of them finds the invoice of that second, and none of another one.
+    const totals = {};
+    assert.deepEqual(await differences("live-invoice-date-bounds", (row) => row.case.startsWith("issued."), (row, reply) => {
+        totals[row.case.slice(7)] = reply.body.total;
+        return sameReply(row, reply);
+    }), []);
+    assert.deepEqual(totals, { "both-at-the-issue": 1, "both-a-second-before": 0, "both-at-midnight": 0, "a-second-around": 1 });
+});
+
+test("an empty text and null in a field of an invoice, a line, a payment or an import get the recorded answer", async () => {
+    // Clockify keeps no order of the entries in a line, the list of payments lost its rows in the recording, and it stores a payment that it answers with 500.
+    const judged = (row) => /^(?:invoice|item|payment|import)\./.test(row.case) && row.case !== "payment.create.amount.null";
+    const lines = (body) => body?.items ? { ...body, items: body.items.map((line) => ({ ...line, timeEntryIds: line.timeEntryIds.toSorted() })) } : body;
+    const right = (row, reply) => sameReply({ ...row, response: lines(row.response) }, { ...reply, body: lines(reply.body) });
+    for (const name of ["live-empty-texts", "live-null-fields"]) assert.deepEqual(await differences(name, judged, right), [], name);
 });

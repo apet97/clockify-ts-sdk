@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 import { parse } from "yaml";
+
+import { isDirectInvocation } from "./lib/direct-invocation.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const COMPOSE_PATH = "deploy/mcp-remote/compose.yaml";
@@ -131,4 +133,4 @@ function main() {
     console.log(`container hardening contract passed (${COMPOSE_PATH}, ${OAUTH_COMPOSE_PATH}, ${DOCKERFILE_PATH})`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (isDirectInvocation(process.argv[1], import.meta.filename)) main();

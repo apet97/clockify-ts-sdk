@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-import { importLiveEvidenceManifest } from "./import-live-evidence-manifest.mjs";
+import { captureInputSnapshot, importLiveEvidenceManifest } from "./import-live-evidence-manifest.mjs";
 import { canonicalJsonBytes, computeHashesFingerprint } from "./live/live-evidence-attestation.mjs";
 import { CLEANUP_ENTITY_ORDER } from "./live/cleanup.mjs";
 
@@ -283,4 +283,18 @@ test("import rejects recursively hidden receipt fields and secret-like leaves", 
     assert.ok(result.errors.some((message) => message.includes("unknown field rawResponse")));
     assert.ok(result.errors.some((message) => message.includes("sensitive data")));
     assert.equal(fs.existsSync(targets.campaignReceiptTargetPath), false);
+});
+
+test("captureInputSnapshot reads each path once and isolates later buffer mutation", () => {
+    const source = Buffer.from("first");
+    let reads = 0;
+    const snapshotRead = captureInputSnapshot(["a", "a"], () => {
+        reads += 1;
+        return source;
+    });
+    source.fill("x");
+
+    assert.equal(snapshotRead("a").toString("utf8"), "first");
+    assert.equal(snapshotRead("a").toString("utf8"), "first");
+    assert.equal(reads, 1);
 });

@@ -13,6 +13,8 @@ clk115 start "WIP refactor" -p "Acme Corp"
 clk115 stop
 ```
 
+Until 1.0.0 is released, npm has SDK 0.14.0, CLI 0.2.0 and MCP 0.2.0, while this page describes `main`: to install `main`, run `npm ci && npm run build && npm pack -w wrapper -w cli -w mcp` in a checkout, then `npm install` the `.tgz` files (with `-g` for the CLI or MCP server, together with the SDK file).
+
 For client setup and Reports App support, see the [MCP host compatibility guide](../docs/mcp-host-compatibility.md).
 
 ## Credentials
@@ -57,8 +59,8 @@ A higher item in this list wins:
 
 `--region` is `global`, `eu`, `us`, `uk`, `au` or `developer`. `--subdomain` selects a workspace subdomain and needs
 `--region` `eu`, `us`, `uk` or `au`. Neither goes with `--base-url` or `CLOCKIFY_BASE_URL`. Each region follows the base
-URLs in Clockify's [API docs](https://docs.clockify.me/#section/API-URLs). Only `global` is checked live, and the CLI
-says so on stderr when you use another one.
+URLs in Clockify's [API docs](https://docs.clockify.me/#section/API-URLs). `global` and `developer` are checked live. For any
+other region the CLI prints a notice on stderr.
 
 Do not set `baseUrl` for normal Clockify use. It is for tests against a mock or a gateway on this machine, for example
 with `make mock-clockify`. The CLI accepts only a Clockify host or a loopback host there.
@@ -102,6 +104,8 @@ with `make mock-clockify`. The CLI accepts only a Clockify host or a loopback ho
   cell that is alone on its line is `""`.
 - `clk115 reports` prints the rows of a report, one entry or group each. Other commands print Clockify's answer, one
   line per record. `reports detailed` reads one page and warns when the page is full.
+- In a report row, a duration is in seconds and money is in minor units: 5 hours is `18000`, 500.00 is `50000`.
+  `reports detailed` has the duration inside `timeInterval`.
 - Color is off when a stream is not a terminal, when `NO_COLOR` is set or `TERM` is `dumb`. `FORCE_COLOR` turns it on.
 - When the output cannot be written, the command exits 1 with `fatal: the output could not be written`. When the reader
   closes the pipe (`| head -1`), the command ends quietly. `batch` and `webhooks listen` stop and exit 1.
@@ -152,10 +156,19 @@ and exits 0, or exits 1 with `--require-complete`. To continue, keep the filters
 also for zero rows. `--select` then applies to the NDJSON rows. A complete scan has `meta.hasMore: false`. Otherwise
 `nextPage`, `nextOffset` (default 0) and `nextMaxPages` are the values to continue with.
 
+### Dates in reports
+
+- `reports` counts days, weeks and months in the time zone of your Clockify profile, and a week starts on your own week
+  start. One extra request reads both before the report.
+- In `--from` and `--to`, a timestamp with `Z` or an offset is that instant. Without one it is the time in your time zone.
+- When your time zone cannot be read, the report runs in UTC and a warning on stderr says so.
+- `reports attendance` covers whole days, so a period that runs until now ends with today.
+
 ### Money units
 
-- `expenses create --amount` and `expenses update --amount` take major currency units: `42.50` is 42.50. An amount above
-  9007199254740991 exits 2, because the number that is sent could differ from yours.
+- `expenses create --amount` and `expenses update --amount` take major currency units: `42.50` is 42.50. In a category
+  with a unit price, amount is the number of units and Clockify computes the total. An amount above 9007199254740991
+  exits 2, because the number that is sent could differ from yours.
 - `expenses list` gives `totalMinor` in minor units (42.50 is `4250` for two decimals) with `amountSource: "total"`.
   Without a total it gives `totalMinor: null`, `amountSource: "unavailable"` and an em dash in the table. The JSON
   `amount` then is the per-unit amount, the quantity or zero.
@@ -246,7 +259,7 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 | `clk115 shared-reports list` | List the workspace's shared (public-link) reports. Read-only. |
 | `clk115 shared-reports view <id> [--export-type JSON_V1\|JSON\|CSV] [--time-view-mode mode]` | View a shared report's text-safe rendered data by ID (not workspace-scoped). XLSX/PDF are rejected before the request until output-file streaming exists. Read-only. |
 | `clk115 shared-reports create --name X --type T --filter json [--public\|--no-public]` | Create a shared (public-link) report. |
-| `clk115 shared-reports update <id> --name X --type T --filter json [--public\|--no-public]` | Replace a shared report by ID (full replace of name, type, and filter). |
+| `clk115 shared-reports update <id> [--name X] [--public\|--no-public] [--fixed-date\|--no-fixed-date] [--visible-to-users ids] [--visible-to-user-groups ids] [--type T] [--filter json]` | Change the name of a shared report, its visibility, its locked dates or who sees it. The rest stays. Another type or filter than the stored one is refused, because Clockify cannot change them. |
 | `clk115 shared-reports delete <id>` | Delete a shared report. |
 | `clk115 users me` | Show the current authenticated user (the API-key owner). Read-only. |
 | `clk115 users list [--limit N] [--page N] [--name text]` | List members of the workspace. Read-only. |
@@ -378,7 +391,7 @@ Each row gets one result line with `index`, `id`, `operation`, `outcome` and `da
 | Outcome | Meaning |
 |---|---|
 | `ok` | Clockify answered with success. |
-| `rejected` | Nothing changed. The write was never sent (for example, the connection was refused, or an earlier delete of a line of the same invoice was not applied), or Clockify refused each send for its rate limit. |
+| `rejected` | Nothing changed. The write was never sent (for example, the connection was refused, or an earlier delete of a line of the same invoice was not applied or is `unknown`), or Clockify refused each send for its rate limit. |
 | `unknown` | The write can have applied. Read the record back before you send the row again. |
 | `failed` | A read failed. |
 | `skipped` | The row was not sent. |

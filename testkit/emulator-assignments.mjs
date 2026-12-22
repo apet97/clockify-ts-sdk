@@ -1,5 +1,5 @@
 import { isDeepStrictEqual as equal } from "node:util";
-import { sharesSchedule } from "./emulator-controls.mjs";
+import { administers, mayManage, planners, sharesSchedule } from "./emulator-controls.mjs";
 import { onWeekdays } from "./emulator-member-profiles.mjs";
 import { inCalendar, membershipState } from "./emulator-people-rules.mjs";
 import { outside, plain, stamp, text, unaccepted } from "./emulator-values.mjs";
@@ -178,12 +178,12 @@ function publication(body, ctx) {
  * the name of the person if the request names no column. Of equal rows those that begin in the period come first, and then those that began before it
  * (live-edges-of-a-period.json row 132), also when the order is descending. Both stand by the text of their start and of their end, in which 08:00:00.750Z
  * is before 08:00:00Z, and then as they were made (live-time-forms.json rows 112 to 120).
- * A role that reads the list because everyone sees all assignments gets no draft (live-settings-all-assignments.json rows 16 and 22).
+ * `sees` picks the assignments that the role gets.
  */
 const sortKeys = { USER: "userName", PROJECT: "projectName", ID: "id" };
-function assignmentList({ start, end, name = "", "sort-column": column = "USER", "sort-order": order }, state, shared) {
+function assignmentList({ start, end, name = "", "sort-column": column = "USER", "sort-order": order }, state, sees) {
     const from = stamp(start), place = ({ period }) => [period.start < from ? 1 : 0, period.start, period.end].join(" ");
-    const rows = state.assignments.filter(row => overlaps(row, { start, end }) && !(shared && row.published === false) && named(row, name, state))
+    const rows = state.assignments.filter(row => overlaps(row, { start, end }) && sees(row) && named(row, name, state))
         .sort((a, b) => place(a) < place(b) ? -1 : place(a) > place(b) ? 1 : 0).map(row => listed(row, state));
     const key = sortKeys[column], turn = order === "DESCENDING" ? -1 : 1;
     return rows.sort((a, b) => turn * alphabetical(a[key], b[key]));
@@ -193,11 +193,18 @@ function assignmentList({ start, end, name = "", "sort-column": column = "USER",
  * Prepare an assignment read or write from state. emulator-administration.mjs decides the status of each request: a request that
  * reaches this function names records of the seed, and its caller may see and change them.
  */
-export function assignment({ verb, params, query, body, page, headers }, { state, workspaceId, nextId, role, workspace }) {
+export function assignment({ verb, params, query, body, page, headers }, { state, workspaceId, nextId, userId, role, workspace }) {
     const rows = state.assignments;
     if (fields[verb] && !only(body, fields[verb])) return unaccepted("body", body, fields[verb]);
     if (verb === "list") {
-        const all = assignmentList(query, state, sharesSchedule(role, workspace.workspaceSettings)), shown = page(all), key = sortKeys[query["sort-column"] ?? "USER"];
+        // A role that reads the list because everyone sees all assignments gets no draft (live-settings-all-assignments.json rows 16 and 22). While everyone
+        // plans, a member and a team manager get only the own ones, also those in a project that they do not see (live-settings-everyone-plans.json rows 59 and 101).
+        const shared = sharesSchedule(role, workspace.workspaceSettings), alone = !shared && planners.includes(role);
+        const all = assignmentList(query, state, row => !(shared || alone) || (row.published !== false && (shared || row.userId === userId)));
+        if (alone && rows.some(row => row.published !== false && row.userId !== userId && overlaps(row, query) && mayManage(userId, row.userId, state))) {
+            return outside("No recording shows whether a team manager gets the assignments of the own team while everyone plans.", "seed.users");
+        }
+        const shown = page(all), key = sortKeys[query["sort-column"] ?? "USER"];
         // The last page has the order of the whole list. Before it, equal rows stand in another order on each page (live-assignments-order.json rows 34 to 42).
         if (headers["Last-Page"] === "false" && shown?.some(row => all.some(other => other !== row && alphabetical(other[key], row[key]) === 0))) {
             return outside("Before the last page, Clockify gives equal assignments in an order that no recording explains, so its pages can repeat one and leave " +
@@ -207,6 +214,9 @@ export function assignment({ verb, params, query, body, page, headers }, { state
     }
     if (verb === "publish") {
         const drafts = publication(body, { state, workspace });
+        // While everyone plans, a team manager gets 200 and the own drafts stay drafts (live-settings-everyone-plans.json rows 96 to 101).
+        if (drafts && !administers(role)) return drafts.some(row => row.published === false && row.userId !== userId) ?
+            outside("No recording shows whether a team manager publishes the drafts of other people while everyone plans.", "body.userFilter") : () => null;
         return drafts && (() => {
             for (const row of drafts) row.published = true;
             return null;

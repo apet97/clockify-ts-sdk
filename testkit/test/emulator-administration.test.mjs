@@ -277,8 +277,8 @@ test("a list of people does not say that a manager manages nobody when the seed 
 
 test("webhooks of any event follow the recorded session", async () => {
     const e = createClockifyEmulator(quiet);
-    // One webhook without a name existed in the recorded workspace. An empty list does not show what a page below 0 means.
-    await replay(e, "admin-domain-webhooks", { skip: ["create.name-null", "logs.page-negative", "statuses.page-negative"] });
+    // An empty list does not show what a page below 0 means.
+    await replay(e, "admin-domain-webhooks", { skip: ["logs.page-negative", "statuses.page-negative"] });
 });
 
 test("the reads and writes of webhooks, their log and their statuses follow the session live-webhooks", async () => {
@@ -679,6 +679,24 @@ test("a webhook with a trigger source that the workspace does not hold is never 
     assert.deepEqual(e.state.webhooks, []);
 });
 
+test("empty, blank and null fields of a tag, a webhook and the search of its log are answered as recorded", async () => {
+    const texts = recording("live-empty-texts"), nulls = recording("live-null-fields"), of = (rows, kind) => rows.filter(row => row.case.startsWith(kind));
+    for (const [name, rows] of [["live-empty-texts", of(texts, "tag.")], ["live-empty-texts", of(texts, "webhook.")], ["live-null-fields", of(nulls, "webhook")]]) {
+        assert.ok(rows.length >= 7, name);
+        await replay(createClockifyEmulator(quiet), name, { rows });
+    }
+});
+
+test("an update without a name takes the name of a webhook away", async () => {
+    const e = createClockifyEmulator(quiet), { id } = e.fixtures.projects.public;
+    const rows = recording("omissions-webhook-owner"), row = name => rows.find(row => row.case === name);
+    const body = name => JSON.parse(JSON.stringify(row(name).request.body).replace(recordedId, id));
+    const { data: hook } = await send(e, root(e) + "/webhooks", "POST", body("fixture.webhook")), at = `${root(e)}/webhooks/${hook.id}`;
+    assert.equal((await send(e, at, "PUT", body("omit.name"))).status, row("omit.name").status);
+    assert.equal((await send(e, at)).data.name, row("after.name").response.name);
+    assert.equal((await send(e, at, "PUT", body("restore.name"))).data.name, row("restore.name").request.body.name);
+});
+
 test("a webhook without its URL, event, source type or source is refused as recorded", async () => {
     const e = createClockifyEmulator(quiet), { id } = e.fixtures.projects.public;
     const own = value => JSON.parse(JSON.stringify(value).replace(recordedId, id));
@@ -867,6 +885,86 @@ test("while everyone sees all assignments, a project manager's list and a member
     const list = `${schedule(e)}all?${new URLSearchParams(span)}`, statusOf = async (role, ...request) => (await send(e.asRole(role), ...request)).status;
     assert.deepEqual([await statusOf("member", list), await statusOf("project_manager", list)], [200, 501]);
     assert.equal(await statusOf("member", schedule(e) + "publish", "PUT", span), 501);
+});
+
+/** Gives the team manager of the twin a team with these people. */
+const lead = (e, ...people) => { e.state.users.find(({ id }) => id === e.asRole("team_manager").userId).roles = [{ role: "TEAM_MANAGER", entities: people.map(id => ({ id })) }]; };
+const planWith = (e, whoCanCreateAssignments, more) => e.configure({ settings: { schedulingSettings: { enabled: true, everyoneCanSeeAllAssignments: false, whoCanCreateAssignments, ...more } } });
+
+for (const [name, value] of [["live-settings-who-plans", "ADMINS_AND_PROJECT_MANAGERS"], ["live-settings-everyone-plans", "ANYONE"]]) {
+    test("a member and a team manager plan as recorded while the setting is " + value, async () => {
+        const { e, ids } = staffed(name), rows = recording(name).filter(row => !/^(managers|settings)\b/.test(row.case)), everyone = value === "ANYONE";
+        assert.equal(evidence(`spec/evidence/recordings/${name}.json`).context.workspaceSettings.schedulingSettings.whoCanCreateAssignments, value);
+        // Rows 5 and 6 of both sessions: these two people are the team.
+        lead(e, "0".repeat(22) + "07", "0".repeat(22) + "08");
+        planWith(e, "ADMINS");
+        // With ANYONE row 98 has drafts of other people in its period, and no later row shows what became of them.
+        await replay(e, name, { ids, rows, compare: listLength, before: { "member.list.before": () => planWith(e, value) }, skip: everyone ? ["team_manager.publish"] : [] });
+        if (everyone) assert.ok(e.requests.some(({ source, role }) => role === "team_manager" && source?.endsWith("live-settings-everyone-plans.json#/rows/96")));
+    });
+}
+
+test("settings that do not say who plans work have ADMINS", async () => {
+    for (const role of ["member", "team_manager"]) {
+        const sources = new Set();
+        for (const settings of [{}, { schedulingSettings: { enabled: true } }, { schedulingSettings: { whoCanCreateAssignments: "ADMINS" } }]) {
+            const e = createClockifyEmulator(quiet);
+            e.configure({ settings });
+            const caller = e.asRole(role), body = { userId: caller.userId, projectId: e.fixtures.projects.public.id, hoursPerDay: 1, ...span };
+            assert.equal((await send(caller, schedule(e) + "recurring", "POST", body)).status, 403);
+            sources.add(e.requests.at(-1).source);
+        }
+        assert.equal(sources.size, 1, role);
+    }
+});
+
+test("while everyone plans, a team manager's publication leaves the own drafts unpublished, and one that reaches the drafts of others has no recorded effect", async () => {
+    const e = createClockifyEmulator(quiet), manager = e.asRole("team_manager");
+    planWith(e, "ANYONE");
+    lead(e);
+    const [draft] = await assigned(e, { userId: manager.userId }), publish = body => send(e.asRole("team_manager"), schedule(e) + "publish", "PUT", { ...span, notifyUsers: false, ...body });
+    const list = async () => (await send(e.asRole("team_manager"), `${schedule(e)}all?${new URLSearchParams(span)}`)).data;
+    assert.deepEqual([(await publish()).status, await list(), draft.published], [200, [], false]);
+    const [other] = await assigned(e), own = { userFilter: { ids: [manager.userId], contains: "CONTAINS", status: "ALL" } };
+    const { status, data } = await publish();
+    assert.deepEqual([status, data.parameter], [501, "body.userFilter"]);
+    assert.equal((await publish(own)).status, 200);
+    assert.deepEqual([draft, other].map(({ id }) => e.state.assignments.find(row => row.id === id).published), [false, false]);
+});
+
+test("what no recording shows of planning below administrator is unanswered, with its reason", async () => {
+    const e = createClockifyEmulator(quiet), { public: open, hidden } = e.fixtures.projects, [member, manager, leader] = ["member", "team_manager", "project_manager"].map(role => e.asRole(role).userId);
+    const create = (role, body) => send(e.asRole(role), schedule(e) + "recurring", "POST", { projectId: open.id, hoursPerDay: 1, ...span, ...body });
+    const [mine] = await assigned(e, { userId: member }), [concealed] = await assigned(e, { userId: member, projectId: hidden.id }), change = (role, { id }) => send(e.asRole(role), schedule(e) + "recurring/" + id, "PATCH", { ...span, hoursPerDay: 2 });
+    const copy = (role, id) => send(e.asRole(role), `${schedule(e)}${id}/copy`, "POST", { userId: member }), asked = async reply => { const { status, data } = await reply; return [status, status === 501 ? data.parameter : data.code]; };
+    // A team manager and somebody who may be in the team: the seed does not say who is, or it names the member.
+    planWith(e, "ANYONE");
+    for (const named of [false, true]) {
+        if (named) lead(e, member);
+        for (const reply of [create("team_manager", { userId: member }), change("team_manager", mine), copy("team_manager", mine.id)]) assert.deepEqual(await asked(reply), [501, "seed.users"]);
+    }
+    e.state.assignments.find(({ id }) => id === mine.id).published = true;
+    assert.deepEqual(await asked(send(e.asRole("team_manager"), `${schedule(e)}all?${new URLSearchParams(span)}`)), [501, "seed.users"]);
+    // Somebody who is not in the team is refused, as recorded.
+    lead(e, leader);
+    for (const reply of [create("team_manager", { userId: member }), change("team_manager", mine), copy("team_manager", mine.id)]) assert.deepEqual(await asked(reply), [403, 501]);
+    // The own work in a private project, an assignment that does not exist, and a project manager.
+    assert.deepEqual(await asked(change("member", concealed)), [501, "seed.projects"]);
+    e.state.projects.find(({ id }) => id === hidden.id).memberships = [{ userId: member, membershipType: "PROJECT", membershipStatus: "ACTIVE", targetId: hidden.id }];
+    assert.deepEqual(await asked(create("member", { userId: member, projectId: hidden.id })), [501, "seed.projects"]);
+    const gone = "1".repeat(24), at = schedule(e) + "recurring/" + gone;
+    for (const reply of [copy("member", gone), change("member", { id: gone }), send(e.asRole("member"), at, "DELETE"),
+        send(e.asRole("team_manager"), schedule(e) + "series/" + gone, "PUT", { repeat: true, weeks: 2 })]) assert.deepEqual(await asked(reply), [501, "path.assignmentId"]);
+    for (const value of ["ANYONE", "ADMINS_AND_PROJECT_MANAGERS"]) {
+        planWith(e, value);
+        assert.deepEqual(await asked(create("project_manager", { userId: leader })), [501, "role"]);
+        // Who plans and who sees everything were changed only one at a time.
+        planWith(e, value, { everyoneCanSeeAllAssignments: true });
+        for (const role of ["member", "team_manager"]) assert.deepEqual(await asked(create(role, { userId: manager })), [501, "settings.schedulingSettings"]);
+    }
+    // The official specification names EVERYONE, and no recording has it.
+    planWith(e, "EVERYONE");
+    assert.deepEqual(await asked(create("member", { userId: member })), [501, "settings.schedulingSettings"]);
 });
 
 test("the days of a person's hours stand in no order, as Clockify gives them", async () => {

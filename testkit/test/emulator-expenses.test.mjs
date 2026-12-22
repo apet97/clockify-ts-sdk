@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import test from "node:test";
 
 import { createClockifyEmulator, predictClockifyRequest } from "../emulator.mjs";
-import { comparable, recordedSession, sameAnswers } from "./recorded-session.mjs";
+import { comparable, differences, recordedSession, sameAnswers, sameReply } from "./recorded-session.mjs";
 
 const full = existsSync(new URL("../../spec/evidence/cassettes/elevation/" +
     "capabilities-sweep-full-baseline-20261214001756817.json", import.meta.url));
@@ -187,7 +187,7 @@ test("a team manager whose seed role does not say whom it covers gets no answer 
         const local = createClockifyEmulator({ seed: { users: [manager(entities)] }, rateLimit: false });
         const item = await create(local, input(local)), path = route(local) + "/" + item.id;
         local.state.expenses[0].fileId = "a".repeat(24);
-        const actor = local.asUser(manager().id, { settings: local.settings });
+        const actor = local.asUser(manager().id, { settings: { ...local.settings, canManagerEditUsersTime: true } });
         assert.equal((await actor.fetch(path + "/files/" + "a".repeat(24))).status, status);
         assert.equal((await actor.fetch(path, { method: "DELETE" })).status, status);
     }
@@ -265,12 +265,22 @@ test("a downloaded receipt has the recorded type, first bytes and size, except f
     }
 });
 
-test("an empty receipt is known only as a PNG", async () => {
+test("an empty receipt is known only as a PNG, a JPEG and a PDF, and no file is stored for it", async () => {
+    assert.deepEqual(await differences("live-invoiced-cases", (row) => row.case.startsWith("empty-"), sameReply), []);
     const local = createClockifyEmulator({ role: "owner", decisions: "model" }), before = local.state.expenses.length;
     const empty = type => send(local, route(local), { ...input(local), file: new globalThis.File([], "zz-empty", { type }) });
     assert.equal((await (await empty("image/png")).json()).fileId, null);
-    assert.equal((await (await empty("application/pdf")).json()).parameter, "body.file");
+    assert.equal((await (await empty("text/plain")).json()).parameter, "body.file");
     assert.equal(local.state.expenses.length, before + 1);
+});
+
+test("a new expense keeps an empty projectId, taskId or note as it was sent", async () => {
+    assert.deepEqual(await differences("live-empty-texts", (row) => row.case.startsWith("expense."), sameReply), []);
+    // The report shows such an expense as one without a project and a task. No recording has it in a report.
+    const local = createClockifyEmulator({ role: "owner", decisions: "model" }), { id } = await create(local, { ...input(local), projectId: "", taskId: "" });
+    const report = await (await local.fetch("/workspaces/" + local.workspaceId + "/reports/expenses/detailed", { method: "POST", body: JSON.stringify({ dateRangeStart: "2026-01-01T00:00:00Z",
+        dateRangeEnd: "2026-12-31T23:59:59Z", exportType: "JSON" }) })).json();
+    assert.deepEqual(report.expenses.filter(({ _id }) => _id === id).map(({ projectId, taskId }) => [projectId, taskId]), [[null, null]]);
 });
 
 test("while only administrators change the billable flag, a member neither changes it in an expense nor sees it", async () => {

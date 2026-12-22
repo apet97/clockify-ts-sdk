@@ -427,9 +427,9 @@ test("an empty and a blank text get an answer that Clockify gave to the same req
     assert.ok(numbers.some(({ code, message }) => code === answer.code && message === answer.message));
     // A short text breaks one rule only (input-limits.json row 35).
     assert.deepEqual(await json(submit(e, "/projects", { name: "z" }), 400), { code: 501, message: "Project name has to be between 2 and 250 characters long" });
-    // No recording has the update of an invoice with such a currency.
+    // The update of an invoice with such a currency has one answer (live-empty-texts.json rows 205 and 206).
     const existing = await make("/invoices", invoice);
-    for (const currency of ["", "  "]) assert.equal((await json(submit(e, existing, { ...invoice, currency }, "PUT"), 501)).parameter, "body.currency");
+    for (const currency of ["", "  "]) assert.deepEqual(await json(submit(e, existing, { ...invoice, currency }, "PUT"), 400), { code: 501, message: "Currency is required" });
 });
 
 test("an owner's write past a measured input limit or with a taken name answers as Clockify did", async () => {
@@ -575,12 +575,11 @@ test("each required control blocks an omitted field without storing an entry", a
     }
 });
 
-test("an unmeasured date or collapsed interval leaves entries and running timers intact", async () => {
+test("an impossible date leaves the entries as they are, and a stop drops the parts of a second", async () => {
     const e = createClockifyEmulator();
     const original = structuredClone(e.state.entries);
     for (const body of [
         { ...minute, start: "2026-02-30T09:00:00Z", end: "2026-02-30T09:01:00Z" },
-        { ...minute, start: "2026-12-01T10:00:00.100Z", end: "2026-12-01T10:00:00.900Z" },
         { ...minute, start: "2026-11-30T24:00:00Z" },
     ]) {
         assert.equal((await submit(e, "/time-entries", body)).status, 501);
@@ -588,30 +587,42 @@ test("an unmeasured date or collapsed interval leaves entries and running timers
     }
     const timer = await json(submit(e, "/time-entries", { start: minute.start, description: minute.description }), 201);
     const user = "/user/" + e.userId + "/time-entries";
-    assert.equal((await submit(e, user, { end: "2026-12-01T10:00:00.900Z" }, "PATCH")).status, 501);
     assert.equal(e.state.entries.find(row => row.id === timer.id).timeInterval.end, null);
     const stopped = await json(submit(e, user, { end: "2026-12-01T10:01:00.665Z" }, "PATCH"), 200);
     assert.equal(stopped.timeInterval.end, minute.end);
     assert.equal(stopped.timeInterval.duration, "PT1M");
 });
 
-test("no recording gives an entry two times of one second with a part of it, so every write of them is unknown", async () => {
-    const [whole, early, late] = ["", ".100", ".900"].map(part => "2026-12-01T10:00:00" + part + "Z");
-    for (const decisions of ["recorded", "model"]) {
-        const e = createClockifyEmulator({ role: "member", decisions });
-        const { id } = await json(submit(e, "/time-entries", minute), 201);
-        const before = structuredClone(e.state.entries);
-        // In the second and the fourth pair the end comes first, but no longer without the parts.
-        for (const [start, end] of [[early, late], [late, early], [whole, late], [late, whole]]) {
-            const body = { ...minute, billable: false, start, end };
-            for (const [path, sent, method] of [["/time-entries", body], ["/time-entries/" + id, body, "PUT"], ["/user/" + e.userId + "/time-entries", [{ ...body, id }], "PUT"]]) {
-                const reply = await submit(e, path, sent, method);
-                assert.equal(reply.status, 501, [decisions, path, start, end].join(" "));
-                assert.match((await reply.json()).message, /two times of one second/);
-            }
+test("a timer can stop in the second of its start, and without model decisions too the entry can then be read, changed and deleted", async () => {
+    const at = part => "2026-12-01T10:00:00" + part + "Z", interval = ({ timeInterval: { start, end, duration } }) => [start, end, duration];
+    for (const decisions of ["recorded", "model"]) for (const role of ["owner", "member"]) {
+        const e = createClockifyEmulator({ role, decisions }), own = "/user/" + e.userId + "/time-entries";
+        // live-same-second.json rows 11 to 30 and 38 to 57.
+        for (const [start, end] of [[".200", ".900"], [".900", ".200"], ["", ""]]) {
+            const { id } = await json(submit(e, "/time-entries", { start: at(start), description: "Short" }), 201);
+            assert.deepEqual(interval(await json(submit(e, own, { end: at(end) }, "PATCH"), 200)), [at(""), at(""), "PT0S"]);
+            assert.deepEqual(interval(await json(get(e, "/time-entries/" + id), 200)), [at(""), at(""), "PT0S"]);
+            assert.deepEqual(interval(await json(submit(e, "/time-entries/" + id, { ...minute, billable: false }, "PUT"), 200)), [minute.start, minute.end, "PT1M"]);
+            assert.equal((await submit(e, "/time-entries/" + id, undefined, "DELETE")).status, 204);
         }
-        assert.deepEqual(e.state.entries, before);
+        // Rows 34, 61, 74 and 78: a start later than its end by a part of a second is refused, and the refusal names both as they were sent.
+        const { id } = await json(submit(e, "/time-entries", minute), 201), late = { ...minute, billable: false, start: at(".900"), end: at(".200") };
+        for (const [path, body, method] of [["/time-entries", late], ["/time-entries/" + id, late, "PUT"], [own, [{ ...late, id }], "PUT"]]) {
+            assert.equal((await json(submit(e, path, body, method), 400)).message, `Start datetime ${at(".900")} is greater than end datetime ${at(".200")}.`);
+        }
     }
+});
+
+test("a stop drops the parts of a second that an update gave the start of its timer, and in the second of that start it is unknown", async () => {
+    const e = createClockifyEmulator({ decisions: "model" }), own = "/user/" + e.userId + "/time-entries";
+    const { id } = await json(submit(e, "/time-entries", { start: minute.start, description: "Open" }), 201), start = "2026-12-01T10:00:00.750Z";
+    assert.equal((await json(submit(e, "/time-entries/" + id, { start, description: "Open" }, "PUT"), 200)).timeInterval.start, start);
+    assert.match((await json(submit(e, own, { end: "2026-12-01T10:00:00.900Z" }, "PATCH"), 501)).message, /in the same second/);
+    assert.equal((await json(submit(e, own, { end: "2026-12-01T10:00:00.200Z" }, "PATCH"), 400)).message,
+        `Start datetime ${start} is greater than end datetime 2026-12-01T10:00:00.200Z.`);
+    // live-update-part-of-a-second.json row 27.
+    const { timeInterval } = await json(submit(e, own, { end: "2026-12-01T10:00:02.200Z" }, "PATCH"), 200);
+    assert.deepEqual([timeInterval.start, timeInterval.end, timeInterval.duration], [minute.start, "2026-12-01T10:00:02Z", "PT2S"]);
 });
 
 test("a required custom value blocks completion, leaves the running entry intact and accepts explicit false", async () => {
@@ -678,14 +689,10 @@ test("a single completed bulk edit replaces the original without starting a time
     const input = { id: original.id, ...minute, description: "Finished", billable: false };
     const own = "/user/" + e.userId + "/time-entries";
     const before = structuredClone(e.state.entries);
-    for (const unmeasured of [[null], [input, input],
-        [{ ...input, end: "2026-12-01T10:00:00.900Z" }], [{ ...input, end: "2027-02-30T10:00:00Z" }]]) {
+    for (const unmeasured of [[null], [input, input], [{ ...input, end: "2027-02-30T10:00:00Z" }]]) {
         assert.equal((await submit(e, own, unmeasured, "PUT")).status, 501);
         assert.deepEqual(e.state.entries, before);
     }
-    const replacement = { ...minute, billable: false, end: "2026-12-01T10:00:00.900Z" };
-    assert.equal((await submit(e, "/time-entries/" + original.id, replacement, "PUT")).status, 501);
-    assert.deepEqual(e.state.entries, before);
     const [updated] = await json(submit(e, own, [input], "PUT"), 200);
     assert.equal(updated.id, original.id);
     assert.equal(updated.description, "Finished");
