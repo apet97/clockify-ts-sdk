@@ -57,7 +57,7 @@ const compareKeys = (a, b) => a.reduce((result, value, index) => result || order
 /** An entry without tags shows the list that it holds: [] in reports.json row 33, null in report-surface-detailed.json. */
 function detailRow(row, request, ctx, shown) {
     const { entry, project, client, task, tags, user, values, rate, cost } = row, { hidden, measures } = request;
-    const fields = (type) => ctx.state.customFields.filter((field) => field.entityType === type);
+    const fields = (type) => ctx.state.customFields.filter((field) => field.entityType === type), own = fields("TIMEENTRY");
     const read = (field) => {
         const value = entry.customFieldValues?.find((item) => item.customFieldId === field.id)?.value ?? field.workspaceDefaultValue ?? null;
         return { customFieldId: field.id, value: typeof value === "number" ? String(value) : value };
@@ -73,7 +73,8 @@ function detailRow(row, request, ctx, shown) {
         ...(shown.some((other) => other.entry.invoiced) && { invoicingInfo: entry.invoiced ? { manuallyInvoiced: true } : {} }),
         ...(shown.some((other) => other.task) && { taskName: task?.name ?? null }),
         ...(project && { projectName: project.name, projectColor: projectColor(project), clientName: client?.name ?? "", clientId: project.clientId ?? "" }),
-        customFields: fields("TIMEENTRY").map(read), userCustomFields: fields("USER").map((field) => ({ customFieldId: field.id, value: null })),
+        // A workspace without a custom field gives no list: capabilities-sweep-baseline-20261213213822215.json row 86.
+        ...(own.length && { customFields: own.map(read) }), userCustomFields: fields("USER").map((field) => ({ customFieldId: field.id, value: null })),
         approvalStatus: "UNAPPROVED", approvalDate: null, approvalTime: null, currentApprovalLevel: null,
     };
 }
@@ -226,8 +227,9 @@ function weeklyReport(body, ctx) {
         return { date, duration: total(inDay, (row) => row.seconds), amount: visible ? Math.round(amount) : 0,
             amountByCurrency: label(byCurrency(inDay, measure, codes, Math.round)) };
     });
-    const fields = { USER: ({ user }) => ({ _id: user.id, ...named(user.name) }), PROJECT: ({ project, client }) => ({ _id: project?.id ?? null,
-        ...named(project?.name ?? ""), color: projectColor(project), clientName: client?.name ?? "" }) };
+    // The group without a project has no fields of its own: reads-uncalled-admin.json row 2.
+    const fields = { USER: ({ user }) => ({ _id: user.id, ...named(user.name) }), PROJECT: ({ project, client }) => project
+        ? { _id: project.id, ...named(project.name), color: projectColor(project), clientName: client?.name ?? "" } : { _id: null } };
     const group = (items, kind, options) => ({ ...fields[kind](items[0]), ...groupAmounts(items, request),
         ...(hidden && visible && { amount: total(items, (row) => row.values[measure]) }), days: cells(items, options) });
     const split = (items, kind) => {
