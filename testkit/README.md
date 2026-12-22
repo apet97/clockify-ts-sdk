@@ -19,7 +19,8 @@ The root module includes `/addon`, `/emulator`, `/scenarios`, `/server` and `/ca
 import assert from "node:assert/strict";
 import { createClockifyEmulator } from "@apet97/clockify115-testkit/emulator";
 
-const local = createClockifyEmulator({ role: "member", visibilityDelayMs: { tags: 250 } });
+// No rate limit: the clock moves only with `advance`, so 20 requests would be the limit of the whole test.
+const local = createClockifyEmulator({ role: "member", rateLimit: false, visibilityDelayMs: { tags: 250 } });
 const url = "/workspaces/" + local.workspaceId + "/tags";
 const created = await local.fetch(url, { method: "POST", body: JSON.stringify({ name: "Research" }) });
 assert.equal(created.status, 201);
@@ -177,6 +178,7 @@ Both emulators accept `faults` at creation, or `local.inject({ kind: "after-writ
 | `timeZone` | The primary caller's IANA zone. Entries it writes carry it in `timeInterval.timeZone`, as recorded replies do. |
 | `lag` | Read lag in milliseconds per resource, for example `{ tags: 500 }`. Zero turns it off. Writes commit immediately. |
 | `token` | `expired` refuses every request with 401 until set back to `valid`. |
+| `rateLimit` | Only a creation option. `false` turns the request limit off. The clock stands still until you call `advance`, so the default of 20 requests per second is 20 for the whole test, and the next one gets a 429. `{ limit, windowMs }` sets your own limit. |
 | `decisions` | `recorded` (default) answers only recorded contexts, else a local 501. `model` also answers others from the behavior model: it takes the observed outcomes for the role and plan that agree with the local records, and answers when the most specific ones agree on a status. Such a reply is `synthetic` with `X-Clockify-Emulator-Decision: model`. Also a creation option. |
 
 ### Plan gates
