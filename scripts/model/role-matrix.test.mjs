@@ -85,6 +85,13 @@ test("a grant that no request shows leaves a team manager's creations open, and 
     assert.deepEqual(statuses("062936918",[34,37,49],"project_manager"),[201,201,201]);
     assert.deepEqual(statuses("063218389",[29,30,38],"project_manager"),[403,403,403]);
     const open={...dev,whoCanCreateProjectsAndClients:"ADMINS_AND_PROJECT_MANAGERS"};
+    // A task: a team manager with and without the grant, and never a project manager (rows 18, 16, 16 and 18).
+    assert.deepEqual(["062936918","063057786","063218389","063328538"].map((name,i)=>statuses(name,[[18],[16],[16],[18]][i],"project_manager")[0]),[403,403,403,403]);
+    const tasks={...dev,onlyAdminsCreateTask:true,whoCanCreateTasks:"ADMINS_AND_PROJECT_MANAGERS"};
+    assert.deepEqual(staff.map(role=>measuredRoleAnswer("createTask",role,tasks).decision),["deny","varies","deny"]);
+    // settings-variation.json row 21, recorded while everybody sees the billable rates.
+    const tags={...dev,onlyAdminsSeeBillableRates:false,onlyAdminsCreateTag:true,whoCanCreateTags:"ADMINS_AND_PROJECT_MANAGERS"};
+    assert.equal(measuredRoleAnswer("createNewTag","project_manager",tags).decision,"varies");
     for(const op of ["createNewProject","createClient"]) {
         const answers=(s)=>["owner","admin",...staff].map(role=>measuredRoleAnswer(op,role,s).decision);
         assert.deepEqual(answers(dev),["allow","allow","deny","varies","deny"],op);
