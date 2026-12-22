@@ -10,7 +10,7 @@ const sessions = ["live-break-reports", "live-submissions", "live-approval-colum
     "live-manager-attendance", "live-attendance-more", "live-resubmitted-expenses", "live-automatic-days", "live-rare-days", "live-automatic-now",
     "live-settings-entries", "live-settings-entry-reports", "live-settings-overtime", "live-settings-overtime-groups", "live-attendance-groups",
     "live-shared-reports", "live-group-shared-report", "live-inactive-field-link", "live-user-field-values", "live-settings-billable-expense",
-    "live-time-off-entries", "live-approval-details", "live-pending-changes", "live-group-without-client"];
+    "live-time-off-entries", "live-approval-details", "live-pending-changes", "live-group-without-client", "live-attendance-by-billable"];
 /** The workspace has older entries, and Clockify shows them on page 0 in place of those of this session. */
 const without = { "live-settings-entries": /^wrong\.page-zero/ };
 

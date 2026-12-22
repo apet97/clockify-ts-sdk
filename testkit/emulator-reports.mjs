@@ -493,8 +493,11 @@ function weekGroups(weeks, [kind, ...inner], person = kind === "USER") {
     });
 }
 
-/** The filters that no recording has in this report. Clockify does not read a filter by project here (live-attendance-more.json rows 40 to 45). */
-const timeFilters = ["clients", "tasks", "tags", "billable", "description", "withoutDescription", "archived", "customFields", "approvalState", "invoicingState"];
+/**
+ * The filters that no recording has in this report. Clockify reads neither a filter by project here (live-attendance-more.json rows 40 to 45) nor one by
+ * billable time (live-attendance-by-billable.json rows 16 to 18).
+ */
+const timeFilters = ["clients", "tasks", "tags", "description", "withoutDescription", "archived", "customFields", "approvalState", "invoicingState"];
 
 function attendanceReport(body, page, headers, ctx) {
     const { view, role, workspace } = ctx, settings = workspace.workspaceSettings, filter = body.attendanceFilter;
