@@ -3,15 +3,22 @@ import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
 import { administers } from "./emulator-controls.mjs";
 import { find, outside, plain } from "./emulator-values.mjs";
 
-const recordings = "spec/evidence/recordings/";
+const recorded = row => row.startsWith("spec/") ? row : "spec/evidence/recordings/" + row;
 
-/** Clockify's refusal: the HTTP status, and the body code and message (or no body). */
-export const refusal = (status, code, message) => ({ status, body: code === undefined ? null : { code, message } });
+/**
+ * Clockify's refusal: the HTTP status, and the body code and message (or no body). `row` is the recording row that shows this one. Without
+ * it the twin cites a row of the operation with the same status and code.
+ */
+export const refusal = (status, code, message, row) => ({ status, ...(row && { source: recorded(row) }), body: code === undefined ? null : { code, message } });
+/** The refusal of a value that the field does not take. The text says whether the field can be empty and can be null (`none`). */
+export const outOfSet = (field, values, { empty = false, none = false }, row) => refusal(400, 501, `You entered invalid value for field: [${field}]. ` +
+    `This field ${empty ? "can" : "can't"} be empty and ${none ? "can" : "can't"} be null. ` +
+    `Make sure that every value representing: [${field}] must be from the following set: ${values.join(", ")}.`, row);
 /** A refusal whose recording keeps the status and the body code, and not the message. */
 export const withoutText = (status, code) => refusal(status, code, "unknown: Clockify's refusal text is not recorded.");
 export const denied = refusal(403, 501, "Access Denied");
 /** A success, the recording row that shows it, and its body or the state change that returns the body. */
-export const success = (status, row, body) => ({ status, source: row.startsWith("spec/") ? row : recordings + row, body });
+export const success = (status, row, body) => ({ status, source: recorded(row), body });
 
 export const objectId = value => /^[0-9a-f]{24}$/.test(value ?? "");
 const dated = /^\d{4}-\d\d-\d\d/;

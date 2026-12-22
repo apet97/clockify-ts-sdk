@@ -318,9 +318,12 @@ test("the list of approval requests has the entries and the sums of each request
     }
     assert.deepEqual(await get("admin"), want);
     assert.deepEqual(await get("owner"), want);
-    // reads-role-team-manager-nulls.json row 7: two of the four requests.
-    assert.deepEqual(await get("team_manager"), want.filter((_, i) => i % 2));
     assert.deepEqual((await get("admin", "?status=APPROVED")).map(item => item.approvalRequest.id), ["a".repeat(24)]);
+    // reads-role-team-manager-nulls.json row 7: two of the four requests. It shows no entry, and in its workspace only administrators see rates.
+    const refused = await callers.team_manager.fetch("/workspaces/" + local.workspaceId + "/approval-requests");
+    assert.deepEqual([refused.status, (await refused.json()).parameter], [501, "settings.onlyAdminsSeeBillableRates"]);
+    callers.team_manager = local.asUser(users.team_manager, { settings: { ...local.settings, onlyAdminsSeeBillableRates: false } });
+    assert.deepEqual(await get("team_manager"), want.filter((_, i) => i % 2));
 });
 
 test("the list of holidays has no pages, and an approved request is not withdrawn", async () => {
@@ -798,9 +801,8 @@ test("the twin gives a 501 with its reason for each request that no recording de
         ["body.periodStart", "admin", "POST", approval, { ...week, periodStart: "2021-01-12T00:00:00Z" }],
         ["path.userId", "admin", "POST", approval + "/users/" + none, week], ["body.type", "admin", "POST", again, { ...week, type: "EXPENSE" }],
         ["body.periodStart", "admin", "POST", again, { type: "TIMESHEET" }], ["body.periodStart", "admin", "POST", again, { ...week, type: "TIMESHEET", periodStart: "2021-01-12T00:00:00Z" }],
-        ["body.state", "admin", "PATCH", approval + "/" + submitted, { note: "Yes" }], ["body.state", "admin", "PATCH", approval + "/" + submitted, { state: "REJECTED" }],
-        ["seed.approvals", "owner", "PATCH", approval + "/" + submitted, { state: "WITHDRAWN_SUBMISSION" }],
-        ["query.status", "admin", "GET", approval + "?status=REJECTED"], ["seed.entries", "admin", "GET", approval],
+        ["body.state", "admin", "PATCH", approval + "/" + submitted, { state: null }],
+        ["seed.entries", "admin", "GET", approval],
     ]) await unrecorded(parameter, role, ...request);
     // The first request takes one of the two days below zero that the policy allows.
     decided.status.statusType = "PENDING";

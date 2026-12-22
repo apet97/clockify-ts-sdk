@@ -1,0 +1,146 @@
+// Approval requests: the twin gets the requests of the live recordings again, from the same callers, and gives Clockify's whole replies.
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { createClockifyEmulator } from "../emulator.mjs";
+import { comparable, recordedSession } from "./recorded-session.mjs";
+
+const between = (first, last) => Array.from({ length: last - first + 1 }, (_, index) => first + index);
+
+/**
+ * Sends the rows of a recording in their order. The rows in `checked` have to give the recorded status and reply. The others only make the
+ * records, so they have to succeed as recorded.
+ */
+async function replay(name, rows, checked, options) {
+    const session = recordedSession(name, options), { state } = session.twin;
+    state.approvals.splice(0);
+    for (const index of rows) {
+        const row = session.rows[index], what = [name, index, row.role, row.case].join(" "), { status, body } = await session.send(row);
+        assert.equal(status, row.status, what + " " + JSON.stringify(body));
+        for (const project of state.projects) project.color ??= "#03A9F4";
+        if (checked.includes(index)) assert.deepEqual(comparable(body, row.response), comparable(row.response), what);
+    }
+    return session;
+}
+
+test("the list of approval requests has Clockify's items, filters, order, pages and refusals", async () => {
+    // Rows 9 and 13 submit for a person whose week starts on Wednesday. Rows 23 and 24 are pages with requests that the recorder left out.
+    // The order by person of rows 38 and 39 follows IDs that the recorder replaced; the test below has it.
+    const lists = [14, 16, 18, ...between(20, 22), ...between(25, 37), ...between(40, 43)];
+    const { twin } = await replay("live-approval-requests", [...between(0, 8), ...between(10, 12), ...lists], lists);
+    for (const query of ["", "?status=ZZ", "?types=ZZ", "?sort-column=ZZ", "?page-size=0"]) {
+        await twin.fetch("/workspaces/" + twin.workspaceId + "/approval-requests" + query);
+        assert.match(twin.requests.at(-1).source, /^spec\/evidence\/recordings\/live-approval-requests\.json#\/rows\/\d+$/, query);
+    }
+});
+
+test("an item has its entries with the latest start first, whole amounts, and a sum that is not rounded", async () => {
+    // Row 93: entries of five minutes at a rate of 50 have the amount 4, and the sum of the request is 366.6666666666667.
+    await replay("live-approval-weeks", [4, ...between(70, 93)], [93]);
+});
+
+test("a status change is checked in Clockify's order: the new state, the ID, the role, and then the state of the request", async () => {
+    // Rows 106 to 117 have the wrong caller, state or ID, rows 118 to 125 a withdrawal, two rejections and what refuses after them.
+    await replay("live-approval-requests", [...between(0, 8), ...between(10, 12), ...between(106, 125)], between(106, 125));
+});
+
+test("each role and credential gets Clockify's reply to a status change, and a withdrawn approval keeps the entries of its decision", async () => {
+    // The pages of five rows counted requests that the recorder left out. Row 178 is an expense.
+    const rows = between(0, 176).filter(row => ![11, 26, 41, 56, 71].includes(row));
+    const { twin, rows: recorded, send } = await replay("addon-tokens-approvals", rows, rows.slice(5), { scopes: ["TIME_TRACKING_READ", "TIME_TRACKING_WRITE", "APPROVAL_READ", "APPROVAL_WRITE"] });
+    // live-approval-again.json rows 1 and 7: the item keeps an entry that is gone, and does not get a new one of the same week.
+    twin.state.entries.splice(0);
+    const { body } = await send(recorded[23]);
+    assert.deepEqual(comparable(body, recorded[23].response), comparable(recorded[23].response));
+});
+
+/** A twin without entries, and its pending requests: `[ID, person, first day, second of the last change, type]`. */
+function seeded(...requests) {
+    const twin = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false, now: "2026-12-21T12:00:00Z" }), { state } = twin;
+    const id = last => String(last).padStart(24, "0");
+    state.entries.splice(0);
+    state.approvals.splice(0, Infinity, ...requests.map(([last, person, day, second, type = "TIMESHEET"]) => ({ id: id(last), workspaceId: twin.workspaceId, type,
+        dateRange: { start: day + "T00:00:00Z", end: new Date(Date.parse(day) + 604_799_000).toISOString().replace(".000Z", "Z") },
+        owner: { userId: id(person), userName: "Person " + person, timeZone: "UTC", startOfWeek: "MONDAY" },
+        status: { state: "PENDING", updatedBy: id(person), updatedByUserName: "Person " + person, updatedAt: "2026-12-21T10:00:" + second + "Z", note: "", currentApprovalLevel: 1 },
+        creator: { userId: id(person), userName: "Person " + person, userEmail: "person@example.invalid" } })));
+    const list = async (query = "", caller = twin) => {
+        const response = await caller.fetch("/workspaces/" + twin.workspaceId + "/approval-requests" + query), reply = await response.json();
+        return response.status === 200 ? reply.map(({ approvalRequest }) => Number(approvalRequest.id)) : [response.status, reply.parameter ?? reply.message];
+    };
+    return { twin, state, id, list };
+}
+
+test("the list sorts by each column, and equal rows keep the order of their IDs in both directions", async () => {
+    // live-approval-requests.json rows 36 to 43. The first and the third request changed in the same second.
+    const { list } = seeded([13, 7, "2026-12-07", "05.900"], [11, 9, "2026-12-14", "07"], [12, 8, "2026-12-14", "05.100"], [14, 8, "2026-11-30", "09"]);
+    const sorted = (column, order) => list("?sort-column=" + column + "&sort-order=" + order);
+    assert.deepEqual(await list(), [11, 12, 13, 14]);
+    assert.deepEqual([await sorted("ID", "ASCENDING"), await sorted("ID", "DESCENDING")], [[11, 12, 13, 14], [14, 13, 12, 11]]);
+    assert.deepEqual([await sorted("USER_ID", "ASCENDING"), await sorted("USER_ID", "DESCENDING")], [[13, 12, 14, 11], [11, 12, 14, 13]]);
+    assert.deepEqual([await sorted("START", "ASCENDING"), await sorted("START", "DESCENDING")], [[14, 13, 11, 12], [11, 12, 13, 14]]);
+    assert.deepEqual([await sorted("UPDATED_AT", "ASCENDING"), await sorted("UPDATED_AT", "DESCENDING")], [[12, 13, 11, 14], [14, 11, 12, 13]]);
+    assert.deepEqual([await list("?page=2&page-size=3"), await list("?page=0&page-size=3")], [[14], [11, 12, 13]]);
+});
+
+test("without types the list leaves out the requests for expenses alone", async () => {
+    // live-approval-requests.json row 105 lacks the pending requests of rows 88 and 99.
+    const { list } = seeded([11, 7, "2026-12-07", "05", "TIMESHEET"], [12, 7, "2026-12-07", "05", "EXPENSE"], [13, 8, "2026-12-07", "05", "TIMESHEET_AND_EXPENSE"]);
+    assert.deepEqual(await list(), [11, 13]);
+    assert.deepEqual([await list("?types=TIMESHEET"), await list("?types=TIMESHEET_AND_EXPENSE")], [[11], [13]]);
+    assert.deepEqual(await list("?types=EXPENSE"), [501, "seed.approvals"]);
+});
+
+test("the list answers 501 with the parameter for each query that no recording shows", async () => {
+    const { twin, list } = seeded([11, 7, "2026-12-07", "05"]);
+    for (const [query, parameter] of [["types=TIMESHEET,EXPENSE", "query.types"], ["types=TIMESHEET&types=EXPENSE", "query.types"], ["status=", "query.status"],
+        ["sort-column=ID", "query.sort-order"], ["sort-order=ASCENDING", "query.sort-column"], ["sort-column=ID&sort-order=ZZ", "query.sort-order"],
+        ["page=-1", "query.page"], ["page-size=-1", "query.page-size"], ["status=ZZ&types=ZZ", "query.status"], ["user=1", "query.user"]]) {
+        assert.deepEqual(await list("?" + query), [501, parameter], query);
+    }
+    twin.configure({ settings: { timeApprovalEnabled: false } });
+    assert.deepEqual([await list(), await list("?status=ZZ")], [[403, "Access Denied"], [403, "Access Denied"]]);
+});
+
+test("a team manager sees the requests of the people that he manages, and not his own", async () => {
+    const { twin, state, list } = seeded([11, 7, "2026-12-07", "05"], [12, 8, "2026-12-07", "05"], [13, 9, "2026-12-07", "05"]);
+    const lead = twin.asRole("team_manager"), other = twin.asRole("project_manager"), person = state.users.find(({ id }) => id === lead.userId);
+    // live-approval-requests.json row 18: his own pending request 16 is not in the list.
+    state.approvals[0].owner.userId = lead.userId;
+    person.roles = [{ role: "TEAM_MANAGER", entities: [{ id: state.approvals[1].owner.userId }] }];
+    const manager = () => twin.asUser(lead.userId, { settings: twin.settings });
+    assert.deepEqual(await list("", manager()), [12]);
+    // Nobody but an administrator approves without the setting approvalRoles (role-access-matrix.json rows 1202 to 1209).
+    assert.deepEqual(await list("", other), [403, "Access Denied"]);
+    twin.settings.approvalSettings.approvalRoles = ["ADMIN", "PROJECT_MANAGER"];
+    assert.deepEqual(await list("", manager()), [403, "Access Denied"]);
+    assert.deepEqual(await list("", twin.asRole("project_manager")), [501, "settings.approvalSettings"]);
+});
+
+test("the twin answers 501 for a change of state that no recording shows", async () => {
+    const { twin, state, id } = seeded([11, 7, "2026-12-07", "05"]), [row] = state.approvals;
+    const change = async (from, body, caller = twin) => {
+        row.status = { ...row.status, state: from };
+        const response = await caller.fetch("/workspaces/" + twin.workspaceId + "/approval-requests/" + id(11), { method: "PATCH", body: JSON.stringify(body) });
+        const reply = await response.json();
+        return response.status === 200 ? reply.status.note : [response.status, reply.parameter ?? reply.message];
+    };
+    for (const [from, to] of [["APPROVED", "APPROVED"], ["APPROVED", "REJECTED"], ["REJECTED", "APPROVED"], ["REJECTED", "WITHDRAWN_APPROVAL"],
+        ["WITHDRAWN_SUBMISSION", "APPROVED"], ["WITHDRAWN_APPROVAL", "APPROVED"]]) {
+        assert.deepEqual(await change(from, { state: to }), [501, "body.state"], from + " to " + to);
+    }
+    // addon-tokens-approvals.json row 16 and reads-effect-e1-admin.json rows 109 and 119: the notes that Clockify keeps. live-submissions.json row 61: a rejection without one.
+    assert.deepEqual([await change("PENDING", { state: "REJECTED", note: "No" }), await change("PENDING", { state: "REJECTED" })], ["No", null]);
+    assert.deepEqual([await change("PENDING", { state: "APPROVED", note: "Yes" }), await change("APPROVED", { state: "WITHDRAWN_APPROVAL" })], ["", null]);
+    assert.deepEqual(await change("APPROVED", { state: "WITHDRAWN_APPROVAL", note: "Again" }), [501, "body.note"]);
+    assert.deepEqual(await change("PENDING", { state: "REJECTED", note: 1 }), [501, "body.note"]);
+    // role-access-matrix.json rows 581, 632, 1206 and 1209: a manager approves for the person, and withdraws the approval. No row rejects.
+    const lead = twin.asRole("team_manager"), other = twin.asRole("project_manager"), manager = () => twin.asUser(lead.userId, { settings: twin.settings });
+    state.users.find(user => user.id === lead.userId).roles = [{ role: "TEAM_MANAGER", entities: [{ id: row.owner.userId }] }];
+    assert.deepEqual([await change("PENDING", { state: "APPROVED", note: "Yes" }, manager()), await change("APPROVED", { state: "WITHDRAWN_APPROVAL" }, manager())], ["", null]);
+    assert.deepEqual(await change("PENDING", { state: "REJECTED" }, manager()), [501, "role"]);
+    assert.deepEqual(await change("PENDING", { state: "APPROVED" }, other), [403, "Access Denied"]);
+    twin.settings.approvalSettings.approvalRoles = ["ADMIN", "PROJECT_MANAGER"];
+    assert.deepEqual(await change("PENDING", { state: "APPROVED" }, manager()), [403, "Access Denied"]);
+    assert.deepEqual(await change("PENDING", { state: "APPROVED" }, twin.asRole("project_manager")), [501, "settings.approvalSettings"]);
+});
