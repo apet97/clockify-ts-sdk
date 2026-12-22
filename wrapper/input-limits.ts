@@ -4,7 +4,9 @@
  * Measured live on the developer workspace with an owner API key (spec/evidence/recordings/input-limits.json and
  * input-limits-more.json, for user groups directory-user-groups.json, for the number of visible custom fields
  * directory-custom-field-limit.json; the behaviour model's `<operation>.input-<case>` claims cite the rows). The SDK checks these
- * before sending (`operationInputProblems`, `callOperation`), and the testkit twin answers them as Clockify does.
+ * before sending (`operationInputProblems`, `callOperation`), and the testkit twin answers them as Clockify does. An empty text breaks two rules
+ * at once, that there is a value and that it is long enough. Clockify then names either one (input-limits-repeats.json rows 3 and 6), so for an
+ * empty text its message can differ from the one here.
  *
  * A limit is here for a route only when a recording of that route or Clockify's document of it states it. A create and
  * its update can differ: Clockify refuses a new holiday that ends before it starts, and stores such an update

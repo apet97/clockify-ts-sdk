@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
-import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
 import { administers, holdsRole } from "./emulator-controls.mjs";
 import { denied, refused, seesProject, unseenProject, unseenRepeat, unseenType } from "./emulator-entities.mjs";
+import { limitForEveryRole } from "./emulator-input-limits.mjs";
 import { find, outside, plain, unaccepted, unseen } from "./emulator-values.mjs";
 
 const entryTypes = new Set(["TXT", "NUMBER", "DROPDOWN_SINGLE", "DROPDOWN_MULTIPLE", "CHECKBOX", "LINK"]);
@@ -326,9 +326,10 @@ export function fieldAnswer({ action, params }, { query, body }, ctx) {
         if (!entryTypes.has(type)) return wrongChoice("type", ["'t", "'t"], [...entryTypes], 3002);
     }
     if (create || update) {
-        if (!body.name) return refused("Name can't be empty");
-        const limit = inputLimitRefusal(action, body);
-        if (limit) return refused(limit.message, limit.code, limit.status);
+        // Recorded for a body without a name (directory-custom-fields.json rows 16 and 124).
+        if (!body.name && body.name !== "") return refused("Name can't be empty");
+        const limit = limitForEveryRole(action, body);
+        if (limit) return limit.why ? limit : refused(limit.message, limit.code, limit.status);
     }
     if (!administers(role)) return denied;
     if (noProject) return noProject;

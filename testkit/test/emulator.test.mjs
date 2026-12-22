@@ -379,6 +379,52 @@ test("an owner's write with an empty body answers the measured refusal, other ro
     assert.deepEqual(await json(submit(member, "/user-groups", {}), 400), { code: 501, message: "User group name is required" });
 });
 
+test("an empty or blank text that has a length range is refused only as recorded, because Clockify names either of the two rules that it breaks", async () => {
+    const recorded = (file, row) => JSON.parse(readFileSync(new URL(`../../spec/evidence/recordings/${file}.json`, import.meta.url), "utf8")).rows[row];
+    const [one, other] = [3, 6].map(row => recorded("input-limits-repeats", row));
+    assert.deepEqual([one.request.body, one.request.body.number], [other.request.body, ""]);
+    const texts = [one, other].map(({ response }) => response.message);
+    assert.deepEqual(texts, ["Invoice ID has to be between 1 and 3000 characters long", "Invoice number is required"]);
+
+    const e = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false }), everybody = { ids: [], contains: "CONTAINS", status: "ALL" };
+    const field = { type: "TXT", onlyAdminCanEdit: false, required: false, status: "VISIBLE", entityType: "TIMEENTRY" };
+    const holiday = { datePeriod: { startDate: "2027-01-04", endDate: "2027-01-04" }, everyoneIncludingNew: true, occursAnnually: false };
+    const policy = { allowHalfDay: false, allowNegativeBalance: true, approve: { requiresApproval: true, specificMembers: false, teamManagers: false, userIds: [] },
+        archived: false, everyoneIncludingNew: true, timeUnit: "DAYS", users: everybody, userGroups: everybody };
+    const make = async (route, body) => {
+        const response = await submit(e, route, body);
+        assert.ok(response.ok, route);
+        return route + "/" + (await response.json()).id;
+    };
+    const project = await make("/projects", { name: "zz-project" }), template = await make("/projects", { name: "zz-template" });
+    assert.equal((await submit(e, template + "/template", { isTemplate: true }, "PATCH")).status, 200);
+    const clientId = (await make("/clients", { name: "zz-client" })).split("/").at(-1), { number: _number, ...invoice } = { ...one.request.body, clientId };
+    // The recorded text for "", with its row. Without one the answer is a 501.
+    for (const [method, route, body, at, text, ...row] of [
+        ["POST", "/projects", {}, "name"],
+        ["PUT", project, {}, "name"],
+        ["POST", "/projects/from-template", { templateProjectId: template.split("/").at(-1) }, "name"],
+        ["POST", project + "/tasks", {}, "name", "Task name has to be between 1 and 1000 characters long", "input-limits", 58],
+        ["PUT", await make(project + "/tasks", { name: "zz-task" }), {}, "name"],
+        ["POST", "/custom-fields", field, "name"],
+        ["PUT", await make("/custom-fields", { ...field, name: "zz-field" }), field, "name"],
+        ["POST", "/holidays", holiday, "name", "must not be blank", "live-holidays", 17],
+        ["PUT", await make("/holidays", { ...holiday, name: "zz-day" }), holiday, "name"],
+        ["POST", "/time-off/policies", policy, "name"],
+        ["PUT", await make("/time-off/policies", { ...policy, name: "zz-leave" }), policy, "name", "Name is required", "live-policies", 47],
+        ["POST", "/invoices", invoice, "number", texts[0], "input-limits-repeats", 3],
+        ["POST", "/invoices", { ...invoice, number: "zz-1" }, "currency"],
+    ]) {
+        if (text) assert.equal(recorded(...row).response.message, text);
+        for (const [value, message] of [["", text], ...(at === "name" ? [["  "]] : [])]) {
+            const response = await submit(e, route, { ...body, [at]: value }, method), answer = await response.json(), label = `${method} ${route} ${at} ${JSON.stringify(value)}`;
+            assert.deepEqual(message ? [response.status, answer.message] : [response.status, answer.parameter], message ? [400, message] : [501, "body." + at], label);
+        }
+    }
+    // A short text breaks one rule, so its answer is clear (input-limits.json row 35).
+    assert.deepEqual(await json(submit(e, "/projects", { name: "z" }), 400), { code: 501, message: "Project name has to be between 2 and 250 characters long" });
+});
+
 test("an owner's write past a measured input limit or with a taken name answers as Clockify did", async () => {
     const e = createClockifyEmulator({ rateLimit: false });
     const project = e.fixtures.projects.public.id;
