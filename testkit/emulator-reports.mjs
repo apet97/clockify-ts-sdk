@@ -312,7 +312,7 @@ function expenseReport(body, page, ctx) {
         if (!kept) continue;
         if (!row.user || !row.category || !Number.isFinite(expense.total)) return refused("Expense " + expense.id + " needs a known user and category, and a total.", "seed.expenses");
         if (expense.locked || expense.invoiced || expense.invoiceId) return refused("Expense " + expense.id + " is locked or invoiced; no recording shows its row.", "seed.expenses");
-        const approval = approvalOf(expense, at, ctx, "EXPENSE");
+        const approval = approvalOf(expense, ctx);
         if (typeof approval === "string") return approval;
         if (!["ALL", undefined, null].includes(body.invoicingState) && Boolean(row.invoice) !== (body.invoicingState === "INVOICED")) continue;
         if (inApprovalState(body.approvalState, approval)) rows.push({ ...row, approval });
@@ -416,7 +416,8 @@ function attendanceGroups(rows, [kind, inner], outer) {
     }));
 }
 
-const timeFilters = ["projects", "clients", "tasks", "tags", "billable", "description", "withoutDescription", "archived", "customFields", "approvalState", "invoicingState"];
+/** The filters that no recording has in this report. Clockify does not read a filter by project here (live-attendance-more.json rows 40 to 45). */
+const timeFilters = ["clients", "tasks", "tags", "billable", "description", "withoutDescription", "archived", "customFields", "approvalState", "invoicingState"];
 
 function attendanceReport(body, page, ctx) {
     const { view, role, workspace } = ctx, settings = workspace.workspaceSettings, filter = body.attendanceFilter;

@@ -7,7 +7,9 @@ import {
     measuredDefaultVisibility, measuredProjectVisibility, membershipStates,
 } from "./emulator-admission.mjs";
 import { administrationReads, administrationWrite } from "./emulator-administration.mjs";
+import { approvalFields, recordedChange } from "./emulator-approval-records.mjs";
 import { administers } from "./emulator-controls.mjs";
+import { changedEntries } from "./emulator-entry-controls.mjs";
 import { heldByInvoice, releaseEntry } from "./emulator-money.mjs";
 import { reportKind } from "./emulator-report-rules.mjs";
 import { report } from "./emulator-reports.mjs";
@@ -29,14 +31,14 @@ import { approvalList } from "./emulator-approval-list.mjs";
 import { directory, personView, rolesView, workspaceMembers } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
-import { outside, refused, unaccepted } from "./emulator-values.mjs";
+import { automatic, outside, refused, unaccepted } from "./emulator-values.mjs";
 
 const maxPageSize = 200;
 const defaultPageSize = 50;
 const timerSchemaDefault = 10;
-// The numbers that ask for the first page of a list, beside 1 (live-other-entries.json rows 48 to 50 for the entries, live-approval-requests.json
+// The numbers that ask for the first page of a list, beside 1 (live-project-details.json rows 80 to 86 for the entries, live-approval-requests.json
 // row 25 and live-approval-details.json row 32 for the approval requests). The page -1 of a list of policies does not come this far.
-const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "timeOffPolicies.list": ["0"], "timeEntries.listForUser": ["0"],
+const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "timeOffPolicies.list": ["0"], "timeEntries.listForUser": ["0", "-1"],
     "approvals.list": ["0", "-1"] };
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
@@ -532,6 +534,17 @@ function fieldValues(timeEntryId, projectId, sent = [], held = [], { customField
                 first(projectDefaultValues, row => row.projectId === projectId) ?? workspaceDefaultValue ?? null, name, type }));
 }
 
+/**
+ * The stored entries that a write changes, each with the person and the start that it gets, or with nothing for a deletion. A bulk edit comes back to
+ * entries() for each of its entries.
+ */
+function changesOf(verb, params, { body, query }, state) {
+    const rows = verb === "updateForUser" ? state.entries.filter(row => row.userId === params.userId && row.timeInterval?.end === null) :
+        ["update", "markInvoiced", "delete", "deleteMany"].includes(verb) ? changedEntries("timeEntries." + verb, params, { body, query }).map(id => find(state.entries, id)) : [];
+    return rows.filter(Boolean).map(row => [row, verb.startsWith("delete") ? undefined :
+        { userId: row.userId, start: (verb === "update" && body.start) || row.timeInterval?.start }]);
+}
+
 function entries({ verb, params, body, query, page, headers, entity, source, fromTimer }, ctx) {
     const { state, view, nextId, workspaceId, userId, notVisible } = ctx;
     const { timeEntryId: id } = params;
@@ -545,8 +558,11 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     // recorded reads, copies and bulk deletes show a string.
     const read = row => row?.description === null ? { ...row, description: "" } : row;
     const shown = row => entryReply(read(masked && row ? { ...row, hourlyRate: null, costRate: null } : row));
+    if (!recordedChange(changesOf(verb, params, { body, query }, state), state)) return;
+    // Clockify calls its own entry for a day off or a holiday locked, except in the plain list (live-time-off-entries.json rows 47, 48 and 53).
+    const closed = reply => automatic(reply) ? { ...reply, isLocked: true } : reply;
     if (verb === "get") {
-        const reply = shown(find(visible, id));
+        const reply = closed(shown(find(visible, id)));
         return reply && query.hydrated === "true" ? hydratedEntry(reply, ctx) : reply ?? notVisible;
     }
     if (verb === "listInProgress") {
@@ -559,12 +575,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return page(timers)?.map(shown);
     }
     if (verb === "listForUser") {
-        // The roster lacks the add-on's own user, whose list is empty (addon-user-tokens.json, a row of `installation`).
-        if (!find(state.users, params.userId) && !ctx.ownUser?.(params.userId)) {
-            return outside("The list of an unknown person's entries is recorded only for a member.", "path.userId");
-        }
         const hydrate = replies => {
-            const full = query.hydrated === "true" ? replies?.map(reply => hydratedEntry(reply, ctx)) : replies;
+            const full = query.hydrated === "true" ? replies?.map(reply => hydratedEntry(closed(reply), ctx)) : replies;
             return full?.every(Boolean) ? full : undefined;
         };
         // get-week-before replaces the page number and every other filter except in-progress=true (probe-entry-list-bounds.json).
@@ -722,15 +734,15 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return outside("No recording shows whether this update keeps the custom field values that it does not send.", "body.customFields");
     }
     const held = unsent ? undefined : current?.customFieldValues;
+    const approval = verb === "update" && !fromTimer ? approvalFields(current, state) : {};
+    if (!approval) return;
     return () => {
         for (const row of stopped) view.write("entries", row.id, row);
         record.id = current?.id ?? nextId();
         record.customFieldValues = fieldValues(record.id, record.projectId, body.customFields, held, state);
         const own = ctx.role === "owner" && verb === "create" && record.userId === ctx.userId;
         view.write("entries", record.id, record, ctx.role, own ? "create" : undefined);
-        // An update reply reports both statuses as UNSUBMITTED; a later read of the same entry reports null.
-        return verb === "update" && !fromTimer ?
-            { ...entryReply(record), approvalStatus: "UNSUBMITTED", detailedApprovalStatus: "UNSUBMITTED" } : entryReply(record);
+        return { ...closed(entryReply(record)), ...approval };
     };
 }
 

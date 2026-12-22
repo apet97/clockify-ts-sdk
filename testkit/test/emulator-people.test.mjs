@@ -758,7 +758,7 @@ test("the twin gives a 501 with its reason for each request that no recording de
     const again = approval + "/resubmit-entries-for-approval";
     for (const [parameter, role, ...request] of [
         ["body.timeUnit", "admin", "POST", off, { ...complete, timeUnit: "WEEKS" }], ["body.archived", "admin", "POST", off, { ...complete, archived: true }],
-        ["path.policyId", "admin", "PUT", off + "/" + none, complete], ["seed.policies", "admin", "PUT", off + "/" + old, complete],
+        ["seed.policies", "admin", "PUT", off + "/" + old, complete],
         ["body.users.ids", "admin", "POST", off, { ...complete, users: ids(none) }], ["body.users", "admin", "POST", off, { ...complete, users: "all" }],
         ["body.users.contains", "admin", "POST", off, { ...complete, users: { ...ids(member), contains: "NOT" } }],
         ["body.users.status", "admin", "POST", off, { ...complete, users: { ...ids(member), status: "ANY" } }],
@@ -772,7 +772,6 @@ test("the twin gives a 501 with its reason for each request that no recording de
         ["body.occursAnnually", "admin", "POST", "/holidays", { ...holiday, occursAnnually: true }], ["body.users.ids", "admin", "POST", "/holidays", { ...holiday, users: ids(none) }],
         ["body.period", "admin", "POST", again, { ...week, type: "TIMESHEET", period: "MONTHLY" }], ["body.periodStart", "admin", "POST", approval, { ...week, periodStart: "2021-01-11T08:00:00Z" }],
         ["body.periodStart", "admin", "POST", approval, { ...week, periodStart: "2021-01-12T00:00:00Z" }],
-        ["seed.approvals", "admin", "POST", again, { ...week, type: "EXPENSE" }],
         ["body.periodStart", "admin", "POST", again, { ...week, type: "TIMESHEET", periodStart: "2021-01-12T00:00:00Z" }],
         ["body.state", "admin", "PATCH", approval + "/" + submitted, { state: null }],
         ["seed.entries", "admin", "GET", approval],

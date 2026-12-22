@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { createClockifyEmulator } from "../emulator.mjs";
 import { sameAnswers } from "./recorded-session.mjs";
 
 const route = e => "/workspaces/" + e.workspaceId + "/expenses/categories";
+const recorded = file => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + file + ".json", import.meta.url), "utf8")).rows;
 const write = (actor, path, method, body) =>
     actor.fetch(path, { method, ...(body && { body: JSON.stringify(body) }) });
 
@@ -94,4 +96,20 @@ test("a category write or a sort that no recording has gets a 501 that names the
     assert.equal((await restored.json()).archived, false);
     const sorted = async order => (await (await local.fetch(path + "?name=el&sort-column=NAME&sort-order=" + order)).json()).categories.map(row => row.name);
     assert.deepEqual([await sorted("ASCENDING"), await sorted("DESCENDING")], [["Hotels", "Mock Travel"], ["Mock Travel", "Hotels"]]);
+});
+
+test("a category is archived twice, restored, and renamed to another one's name in other letter case, as recorded", async () => {
+    const local = createClockifyEmulator({ rateLimit: false }), path = route(local), ids = new Map();
+    /** Sends the recorded request and compares the reply, but for its IDs. */
+    async function replay(row) {
+        const id = row.request.path.split("/")[5], target = path + (id ? "/" + ids.get(id) : "") + (row.path.endsWith("/status") ? "/status" : "");
+        const response = await write(local, target + (row.request.query ? "?" + new URLSearchParams(row.request.query) : ""), row.method, row.request.body);
+        const reply = await response.json(), shown = value => value.id ? { ...value, id: undefined, workspaceId: undefined } : value;
+        const [actual, expected] = [reply, row.response].map(body => body.categories ? { ...body, categories: body.categories.map(shown) } : shown(body));
+        assert.equal(response.status, row.status, row.case);
+        assert.deepEqual(actual, expected, row.case);
+        if (row.method === "POST") ids.set(row.response.id, reply.id);
+    }
+    for (const row of recorded("live-expense-writes").slice(11, 36)) await replay(row);
+    for (const row of recorded("live-small-refusals").slice(4, 11)) await replay(row);
 });

@@ -167,10 +167,10 @@ const checks = {
         duration: nullableText, costRate: nullableRate, hourlyRate: nullableRate, memberships: memberships(nullableRate),
         customFields: records, tasks: records, expenses: records,
         estimate: optional(fields<ClockifyApi.EstimateDtoV1>({ estimate: optionalText, type: estimateType })),
-        estimateReset: optional(resetDate),
+        estimateReset: nullable(resetDate),
         budgetEstimate: nullable(fields<ClockifyApi.EstimateWithOptionsDto>({
-            active: optionalFlag, estimate: optional(numeric), includeExpenses: optionalFlag,
-            type: estimateType, resetOption: optional(reset),
+            active: optionalFlag, estimate: nullable(numeric), includeExpenses: optionalFlag,
+            type: estimateType, resetOption: nullable(reset),
         })),
         timeEstimate: optional(fields<ClockifyApi.TimeEstimateDto>({
             active: optionalFlag, estimate: optionalText, includeNonBillable: optionalFlag,
@@ -184,7 +184,7 @@ const checks = {
     tags: named,
     tasks: {
         id, name: text, projectId: id, billable: flag, duration: nullableText, costRate: nullableRate, hourlyRate: nullableRate,
-        active: optionalFlag, estimate: optionalText, budgetEstimate: optional(numeric),
+        active: optionalFlag, estimate: optionalText, budgetEstimate: nullable(numeric),
         assigneeId: nullableText, assigneeIds: optional(strings), userGroupIds: optional(strings),
         status: oneOf<ClockifyApi.TaskStatus>({ ACTIVE: true, DONE: true, ALL: true }),
     },
@@ -198,7 +198,7 @@ const checks = {
         type: oneOf<ClockifyApi.TimeEntryType>({ REGULAR: true, BREAK: true, HOLIDAY: true, TIME_OFF: true }),
     },
     customFields: {
-        id, name: optionalText, description: nullableText, workspaceId: optionalText, placeholder: optionalText,
+        id, name: optionalText, description: nullableText, workspaceId: optionalText, placeholder: nullableText,
         onlyAdminCanEdit: optionalFlag, required: optionalFlag, allowedValues: optional(strings),
         entityType: optional(oneOf<ClockifyApi.CustomFieldEntityType>({ TIMEENTRY: true, USER: true })),
         status: optional(fieldStatus), type: optional(fieldType), workspaceDefaultValue: fieldValue,

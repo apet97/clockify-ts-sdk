@@ -118,14 +118,14 @@ export function limitOrRole(action, body, allowed) {
  * The IDs that a user or user-group filter of a write assigns. Undefined, with a reason, for a filter without a
  * recording. A filter with status ACTIVE drops inactive users when `active` is set.
  */
-export function assigned(filter, rows, where, active) {
+export function assigned(filter, rows, where, { active = false, drop = false } = {}) {
     if (filter === undefined || filter === null) return [];
     if (!plain(filter) || !Array.isArray(filter.ids)) return outside("A " + where + " filter is recorded only as an object with a list of ids.", "body." + where);
     if (filter.ids.length && filter.contains !== "CONTAINS") {
         return outside("A " + where + " filter is recorded only with contains CONTAINS.", "body." + where + ".contains");
     }
-    const found = filter.ids.map(id => find(rows, id));
-    if (found.includes(undefined)) return outside("No recording assigns an ID that the workspace does not have.", "body." + where + ".ids");
+    const known = filter.ids.map(id => find(rows, id)), found = known.filter(Boolean);
+    if (!drop && known.includes(undefined)) return outside("No recording assigns an ID that the workspace does not have.", "body." + where + ".ids");
     if (filter.ids.length && !["ACTIVE", "ALL"].includes(filter.status)) {
         return outside("A " + where + " filter is recorded only with status ACTIVE or ALL.", "body." + where + ".status");
     }

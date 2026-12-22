@@ -1,6 +1,6 @@
 import { administers } from "./emulator-controls.mjs";
 import { denied, firstPage, refusal } from "./emulator-money.mjs";
-import { find, outside, unaccepted } from "./emulator-values.mjs";
+import { find, nameTaken, outside, unaccepted } from "./emulator-values.mjs";
 
 const maxNameLength = 250;
 const name = value => typeof value === "string" && value.trim() !== "";
@@ -80,8 +80,7 @@ export function categoryRefusal(verb, { categoryId }, { query = {}, body = {} },
     if (!write) return;
     if (current?.archived === true) return refusal("Archived category can not be updated.");
     const wanted = body.name.trim();
-    // A name that differs from another one only in letter case is free (input-limits.json row 112, live-small-refusals.json row 8).
-    if (state.expenseCategories.some(row => row !== current && row.name === wanted)) return refusal("Category with name '" + wanted + "' already exists");
+    if (nameTaken(state.expenseCategories, wanted, current)) return refusal("Category with name '" + wanted + "' already exists");
     if (body.unit || !(body.hasUnitPrice || body.priceInCents)) return;
     if (body.hasUnitPrice && body.priceInCents) {
         return refusal(verb === "create" ? "Cannot create category with price without unit" : "Cannot edit category with price without unit.");
