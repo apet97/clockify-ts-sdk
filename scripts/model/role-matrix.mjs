@@ -6,6 +6,7 @@ import {readFileSync,writeFileSync,readdirSync} from "node:fs";
 import {join,dirname} from "node:path";
 import {fileURLToPath} from "node:url";
 import {citableCassettes} from "./measured-refusals.mjs";
+import {loadCapture} from "../spec/official.mjs";
 
 const root=join(dirname(fileURLToPath(import.meta.url)),"../..");
 export const ROLES=["owner","admin","project_manager","team_manager","member"];
@@ -23,14 +24,13 @@ const ROLE_ACCESS="spec/evidence/role-access-matrix.json";
 const ROW_DIR="spec/evidence/role-rows";
 const RECORDINGS="spec/evidence/recordings";
 
-const OFFICIAL="spec/official/clockify.official.2026-12-18.openapi.json";
 const shape=(method,path)=>method.toUpperCase()+" "+path.replace(/^\/v1(?=\/)/,"").replace(/\{[^}]+\}/g,"{}");
 
 // The official 175 operations, each with the SDK action the parity catalog names for it.
 export function catalog() {
     const actions=new Map(read("spec/surface/operation-parity.json").operations.map(o=>[shape(o.method,o.path),o.sdk.replace(/^client\./,"")]));
     const ops=[];
-    for(const [path,item] of Object.entries(read(OFFICIAL).paths))for(const [method,op] of Object.entries(item)) {
+    for(const [path,item] of Object.entries(loadCapture().doc.paths))for(const [method,op] of Object.entries(item)) {
         if(!op?.operationId)continue;
         const p=path.replace(/^\/v1(?=\/)/,"");
         ops.push({method:method.toUpperCase(),path:p,operationId:op.operationId,action:actions.get(shape(method,path))??null,segments:p.split("/").filter(Boolean)});
@@ -450,7 +450,7 @@ export function table() {
     const profiles=read(ROLE_ACCESS).profiles;
     return {
         schemaVersion:1,
-        catalog:OFFICIAL,
+        catalog:loadCapture().capture.file.path,
         actions:"spec/surface/operation-parity.json",
         generatedBy:"scripts/model/role-matrix.mjs",
         scope:"Role x workspace-setting answers of the public API, built only from measured rows. Every row cites the recording row behind each answer, or is `unknown`. Where the recordings alone would refuse a request that a sweep (cassettes/elevation) shows accepted, the row holds that request too. A `deny` holds its `proof`: the refused request, the accepted one beside it, and whether the role or a workspace setting is the cause. The plan check (spec/model/plans.json) runs first; this table answers only after the plan allows the operation.",

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { createClockifyClient } from "../create-client.js";
 import { INPUT_LIMIT_OPERATIONS, inputLimitProblems, inputLimitRefusal, visibleCustomFieldRefusal } from "../input-limits.js";
 import { callOperation, operationInputProblems, operations } from "../operations.js";
+import { officialDocument } from "./official-document.js";
 
 interface Row {
     case: string;
@@ -55,10 +56,10 @@ const sent = ({ request }: Row): unknown =>
     JSON.parse(JSON.stringify(request && "body" in request ? request.body : request ?? null), (_key, value: unknown) => (value === "redacted" ? undefined : value));
 
 interface Schema { $ref?: string; properties?: Record<string, Schema>; items?: Schema; format?: string; pattern?: string; minLength?: number; maxLength?: number; minimum?: number }
-const official = json("spec/official/clockify.official.2026-12-18.openapi.json") as {
+const official = officialDocument<{
     paths: Record<string, Record<string, { requestBody?: { content: Record<string, { schema: Schema }> } }>>;
     components: { schemas: Record<string, Schema> };
-};
+}>();
 const template = (path: string) => path.replace(/^\/v1/, "").replace(/\{\w+\}/g, "{}");
 /** Whether Clockify's document refuses the value at this place (`body.name`) in the request of this very operation. */
 function documented(name: string, at: string, body: unknown): boolean {
