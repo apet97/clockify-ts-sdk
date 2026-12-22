@@ -96,7 +96,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
-- A change of a member's rate (`workspaces.updateUserHourlyRate`, `workspaces.updateUserCostRate`) works for each person that the membership list of the workspace names. Before, the twin refused a person that only this list named with "User doesn't belong to Workspace".
+- A change of a member's rate (`workspaces.updateUserHourlyRate`, `workspaces.updateUserCostRate`) works for each person that the membership list of the workspace names. Before, the twin refused a person that only this list named with "User doesn't belong to Workspace". A member who is not active gets HTTP 501, because each recorded change is for an active member.
 - Types only: the comment of the emulator option `timeZone` says that a component token carries no time zone claim, as measured. It called the option the default of that claim.
 - Documents only: the README says what an add-on can see of the fault `partial-page` and that it must never report such a list as complete.
 - The time-entry list of one user answers more requests as Clockify answered them on 2026-12-22 (`spec/evidence/recordings/probe-entry-list*.json`). Before, the twin gave 501 to each of these except the order. The mock server has the new order too.

@@ -119,7 +119,14 @@ const amount = message => ({ body }) => !plain(body) ? unrecorded : body.amount 
 const member = ({ params, seed }) => find(seed.users, params.userId) ? undefined : noUser;
 /** The row of a person in the membership list of the workspace. The list can name people that the user table does not hold. */
 const listedMember = (workspace, userId) => workspace.memberships?.find(row => row.userId === userId);
-const ratedMember = input => listedMember(input.workspace, input.params.userId) ? undefined : member(input);
+/** Each recorded rate of a member is one of an active member, so a stated other status gets no answer. */
+function ratedMember(input) {
+    const { workspace, params, seed, workspaceId } = input;
+    const row = listedMember(workspace, params.userId) ?? membershipOf(find(seed.users, params.userId) ?? {}, workspaceId);
+    if (!row) return member(input);
+    return (row.membershipStatus ?? "ACTIVE") === "ACTIVE" ? undefined :
+        unseen("A member's rate is recorded only for an active member. This one is " + row.membershipStatus + ".", "path.userId");
+}
 
 /** Clockify names one wrong field of a webhook, and not always the same one. The rule names the first in this order. */
 function webhookFields({ body, query }) {
