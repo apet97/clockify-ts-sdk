@@ -102,6 +102,10 @@ const fullRequests = {
         owner: { [assigned]: omitted + 36, [grouped]: probe + 14, assigneeIds: writes + 203, assigneeId: probe + 17, userGroupIds: probe + 16, estimate: omitted + 26, budgetEstimate: probe + 16 },
         admin: { [assigned]: omitted + 55, assigneeIds: "reads-effect-e1-admin.json#/rows/11", estimate: "reads-effect-e1-admin.json#/rows/11" },
         project_manager: { [assigned]: omitted + 96, assigneeIds: "reads-effect-e1-project-manager.json#/rows/11", estimate: "reads-effect-e1-project-manager.json#/rows/11" },
+        // The rows cited here for the project manager, the team manager and the member do not show the task before the request, so they may repeat values that it
+        // had already. role-access-matrix.json rows 203 and 552 are of a private project and send the PT3H that the owner's run, the first in its list, had sent
+        // for the same task. So no readable recording shows a change that is accepted here: by a member or a team manager in a private project, by a team
+        // manager in any project that they belong to, or by a project manager. For the refusals see keepsAssignees.
         // Exception: only a held-out recording, reads-effect-e1-team-manager.json, accepts the assignees of a team manager. For a project that they do not
         // belong to see keepsAssignees.
         team_manager: { assigneeIds: "reads-effect-e1-team-manager.json#/rows/9", estimate: "role-access-matrix.json#/rows/552" },
@@ -300,8 +304,9 @@ export function joinedAnswer(action, { visibility, archived, managed, projectMem
  * 36, 55 and 96: the owner, an admin and the project's manager), and a team manager and a member may not do that, not even the assignee: 403,
  * and the task stays as it was (rows 78, 83, 108 and 112; live-project-writes.json rows 204, 205 and 212). Both get the same refusal for the first
  * assignees and for another estimate: a member in every public project (live-member-task-updates.json rows 14, 16, 23 and 25), a team manager in one that
- * they do not belong to, also in a task that they made (live-manager-task-updates.json rows 14, 15, 19 and 20). A member's accepted request with both
- * (reads-effect-e1-member.json row 10) does not show the project or the task before it. Undefined for what no recording shows.
+ * they do not belong to, also in a task that they made (live-manager-task-updates.json rows 14, 15, 19 and 20). The accepted requests of
+ * a member (reads-effect-e1-member.json row 10, role-access-matrix.json row 203) and of a team manager in a private project that they belong to (row 552
+ * there) do not show the task before them and may repeat its values, so they contradict none of this. Undefined for what no recording shows.
  */
 export function keepsAssignees({ projectId, taskId }, body, { role, userId, settings, seed }) {
     const project = find(seed.projects, projectId), task = find(seed.tasks, taskId);
@@ -309,7 +314,8 @@ export function keepsAssignees({ projectId, taskId }, body, { role, userId, sett
         managesProject({ role, users: seed.users, userId }, projectId) !== false) return false;
     if (!assignedTask(task)) {
         const people = [body.assigneeIds ?? []].flat(), assigns = people.length > 0 && people.every(id => find(seed.users, id));
-        // Nobody recorded a team manager who belongs to the project, as a member or perhaps through a user group.
+        // No readable row shows such a change by a team manager who belongs to the project, as a member or perhaps through a user group: it stays accepted.
+        // A member is refused outside and inside the project, so a user group makes no difference for them.
         const refused = role === "member" || (role === "team_manager" && !belongsTo(project, userId) && !project.userGroups?.length);
         return refused && project.public === true && !project.archived && task.status === "ACTIVE" &&
             (assigns || (isDuration(body.estimate) && body.estimate !== (task.estimate ?? zeroParts.estimate)));
