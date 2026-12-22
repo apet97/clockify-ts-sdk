@@ -709,7 +709,7 @@ const listQueries = {
     "tags.list": { ...searchable, archived: flag, "excluded-ids": singleId },
     "userGroups.list": { ...named, includeTeamManagers: flag },
     "timeEntries.listInProgress": page,
-    "timeEntries.listForUser": { ...page, description: nonempty, start: listBound, end: listBound,
+    "timeEntries.listForUser": { ...page, page: value => value === "0" || positive(value), description: nonempty, start: listBound, end: listBound,
         "get-week-before": listBound, project: singleId, task: singleId, tags: singleIds, "project-required": flag, "task-required": flag,
         "in-progress": flag, hydrated: flag,
         timeViewMode: value => value === "TIME_SENSITIVE_VIEW" },

@@ -34,8 +34,8 @@ import { outside, refused, unaccepted } from "./emulator-values.mjs";
 const maxPageSize = 200;
 const defaultPageSize = 50;
 const timerSchemaDefault = 10;
-// Lists whose pages 0 and -1 are their first page, as page 1 is.
-const firstPageAlso = new Set(["projects.list", "tasks.list"]);
+// The numbers that ask for the first page of a list, beside 1 (live-other-entries.json rows 48 to 50 for the entries).
+const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "timeEntries.listForUser": ["0"] };
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
 const find = (rows, id) => rows.find((row) => row.id === id);
@@ -518,6 +518,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return page(timers)?.map(shown);
     }
     if (verb === "listForUser") {
+        if (!find(state.users, params.userId)) return outside("The list of an unknown person's entries is recorded only for a member.", "path.userId");
         const hydrate = replies => {
             const full = query.hydrated === "true" ? replies?.map(reply => hydratedEntry(reply, ctx)) : replies;
             return full?.every(Boolean) ? full : undefined;
@@ -694,7 +695,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     // A measured list keeps its own default and largest page size.
     const measured = PAGING.operations[action];
     function page(rows, zeroBased = false, at = query, limit = measured?.maxPageSize ?? maxPageSize) {
-        const offset = !zeroBased && ["0", "-1"].includes(at.page) && firstPageAlso.has(action) ? 0 : Number(at.page ?? (zeroBased ? 0 : 1)) - (zeroBased ? 0 : 1);
+        const offset = !zeroBased && firstPageAlso[action]?.includes(at.page) ? 0 : Number(at.page ?? (zeroBased ? 0 : 1)) - (zeroBased ? 0 : 1);
         const size = Math.min(limit, Number(at["page-size"] ?? at.pageSize ?? at.size ?? measured?.defaultSize ?? defaultPageSize));
         // Without a row, every page is empty, whatever its number and its size mean (admin-domain-reads.json row 79 has size 0).
         if (Number.isSafeInteger(offset) && Number.isSafeInteger(size) && !rows.length) {

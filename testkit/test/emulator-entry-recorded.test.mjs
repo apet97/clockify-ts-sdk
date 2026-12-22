@@ -33,7 +33,6 @@ function twin({ role = "owner", me = id(9001), settings, plan = "ENTERPRISE", en
 }
 const target = ({ request: { path, query } }) => path + (query && Object.keys(query).length ? "?" + new URLSearchParams(Object.entries(query)
     .flatMap(([key, values]) => [values].flat().map(value => [key, value]))) : "");
-const said = value => value?.replace(/^unknown: .*/, "");
 
 test("a request that Clockify refused gets the recorded status, code and message", async () => {
     const timer = { ...past, end: null, duration: null };
@@ -65,7 +64,9 @@ test("a request that Clockify refused gets the recorded status, code and message
         const state = options.state?.entries ? { ...options.state, entries: options.state.entries.map(row => ({ ...row, userId: me ?? row.userId })) } : options.state;
         const e = twin({ role, settings: recorded.setting, ...options, ...(me && { me }), state });
         const { status, reply } = await e.send(recorded.method, target(recorded), recorded.request.body);
-        assert.deepEqual([status, reply.code, said(reply.message)], [recorded.status, recorded.response.code, recorded.response.message ?? ""], file + "#rows/" + n);
+        // The walk kept no text. live-other-entries.json row 54 has it for the same request.
+        const text = recorded.response.message ?? "Page size must be a positive value";
+        assert.deepEqual([status, reply.code, reply.message], [recorded.status, recorded.response.code, text], file + "#rows/" + n);
     }
     // effects-w-e1.json#rows/30 (administrator) and 68 (team manager) keep the path without its IDs.
     for (const [n, role] of [[30, "admin"], [68, "team_manager"]]) {
@@ -175,7 +176,7 @@ test("a request whose answer no recording shows gets 501 and changes nothing", a
         "no list of entries": [{}, "POST", all + "/batch", { other: 1 }],
         "copy in a locked period without a project": [{ ...locked, settings: { ...locked.settings, forceProjects: true }, ...held }, "POST", bulk + `/${e1}/duplicate`],
         "approved entry with an unknown project": [approved, "PUT", one, { ...complete, projectId: id(77) }],
-        ...Object.fromEntries(["page-size=x", "page-size=-1", "page=-3", "page=x"].map(query => [query, [{ decisions: "model" }, "GET", bulk + "?in-progress=true&" + query]])),
+        ...Object.fromEntries(["page-size=x", "page-size=-1", "page=-3"].map(query => [query, [{ decisions: "model" }, "GET", bulk + "?in-progress=true&" + query]])),
     };
     for (const [name, [options, method, path, body]] of Object.entries(cases)) {
         const e = twin(options), before = structuredClone(e.state.entries);

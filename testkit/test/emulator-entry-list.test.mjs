@@ -60,6 +60,23 @@ test("a time bound in another form gets the recorded refusal, and an empty bound
     assert.equal((await list({ start: "2024-02-30T00:00:00Z" })).status, 501);
 });
 
+test("page 0 is a full page, and a page that is no number, a page size of 0 and an unknown person are refused as recorded", async () => {
+    // live-other-entries.json rows 48 to 57. The reply to page 0 held 50 entries, and it was not the last page.
+    const entries = [{ id: "one", at: "2024-03-04T08:00" }, { id: "two", at: "2024-03-04T09:00" }];
+    for (const { case: name, role, request, status, response, headers } of recording("live-other-entries").rows.slice(48, 58)) {
+        const { caller, list } = twin(entries, role), unknown = name === "other.list.never", label = name + " " + role;
+        const reply = await list({ ...request.query, ...(status === 200 && { "page-size": 1 }) }, unknown ? "f".repeat(24) : name.endsWith(".own") ? caller.userId : undefined);
+        assert.equal(reply.status, status, label);
+        if (status !== 200) assert.deepEqual(reply.body, response, label);
+        else if (name.endsWith(".other")) assert.deepEqual([reply.body.map(row => row.id), reply.lastPage], [["two"], headers["last-page"]], label);
+    }
+    // developer-walk-001-20261221210901542.json rows 1019 and 817 have the same status for the owner and an admin.
+    for (const role of ["owner", "admin"]) assert.deepEqual((await twin(entries, role).list({ "page-size": 0 })).body.message, "Page size must be a positive value");
+    // No recording has page -1, or the list of an unknown person for another role than the member.
+    assert.deepEqual([await twin(entries).list({ page: -1 }), await twin(entries).list({}, "f".repeat(24)), await twin(entries, "team_manager").list({}, "f".repeat(24))]
+        .map(({ status, body }) => [status, body.parameter]), [[501, "query.page"], [501, "path.userId"], [501, "path.userId"]]);
+});
+
 test("tags sent more than once list the entries that have every tag", async () => {
     const { ids } = twin([{ id: "x", at: "2024-03-04T08:00", tagIds: ["x"] }, { id: "both", at: "2024-03-04T09:00", tagIds: ["x", "y"] }, { id: "none", at: "2024-03-04T10:00" }]);
     assert.deepEqual(await ids([["tags", "x"], ["tags", "y"]]), ["both"]);

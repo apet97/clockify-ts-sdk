@@ -1,5 +1,6 @@
 // The time-entry list of one user: the bounds it accepts and its hydrated rows, as the recordings probe-entry-list*.json show them.
 import { administers, holdsRole } from "./emulator-controls.mjs";
+import { numberRefusal, sizeRefusal } from "./emulator-entities.mjs";
 import { projectFields, projectReply } from "./emulator-project-controls.mjs";
 import { find, outside } from "./emulator-values.mjs";
 
@@ -15,6 +16,9 @@ const badBound = field => `You entered invalid value for field : [${field}]. Val
  * bounds in either order for the same request; the twin follows the query.
  */
 export function boundRefusal(query = {}) {
+    // live-other-entries.json rows 51 to 56. No recording has another wrong page size.
+    const paging = numberRefusal({ page: query.page }) ?? (query["page-size"] === "0" ? sizeRefusal(query) : undefined);
+    if (paging) return { code: paging.code, message: paging.message };
     const wrong = Object.entries(query).filter(([key, value]) => bounds.includes(key) && typeof value === "string" && value && !boundForm.test(value));
     if (wrong.length) return { code: 501, message: wrong.map(([key]) => badBound(key)).join(",") };
 }
