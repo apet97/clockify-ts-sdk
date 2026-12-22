@@ -25,6 +25,12 @@ async function differences(name, judged = () => true, right = same) {
     return differ;
 }
 
+test("a request about several entries, or about a deleted one, is refused as Clockify refuses it, for each role", async () => {
+    // The two cases that are left out: who manages whom, and the refusal of the web server, for which 500 IDs make the address too long.
+    assert.deepEqual(await differences("live-timers", (row) => !/^managers\.|^delete-many\.500-ids$/.test(row.case)), []);
+    assert.deepEqual(await differences("live-entry-replacements"), []);
+});
+
 test("an ID that is no 24 hexadecimal digits is refused by its length or its first wrong letter, and a capital letter is none", async () => {
     const malformed = /\.(?:letters-y|words|capital-letter|23-digits|25-digits|letter-at-the-end|a-number)$/;
     assert.deepEqual(await differences("live-small-refusals", (row) => malformed.test(row.case)), []);

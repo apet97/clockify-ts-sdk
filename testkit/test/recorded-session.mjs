@@ -48,7 +48,9 @@ export function recordedSession(name, { scopes } = {}) {
             init.body = new globalThis.FormData();
             for (const [key, value] of Object.entries(body)) init.body.append(key, swap(String(value), local));
         } else if (body) Object.assign(init, { body: swap(JSON.stringify(body), local), headers: { ...init.headers, "Content-Type": "application/json" } });
-        const reply = await caller.fetch(swap(path, local) + (query ? "?" + new URLSearchParams(query) : ""), init), text = await reply.text();
+        // The recording holds the values of a repeated key as a list.
+        const search = new URLSearchParams(Object.entries(query ?? {}).flatMap(([key, value]) => [value].flat().map((item) => [key, item])));
+        const reply = await caller.fetch(swap(path + (search.size ? "?" + search : ""), local), init), text = await reply.text();
         const made = method === "POST" && reply.status < 300 && response?.id && JSON.parse(text).id;
         if (made) { local.set(response.id, made); recorded.set(made, response.id); }
         return { status: reply.status, body: text ? JSON.parse(swap(text, recorded)) : null };

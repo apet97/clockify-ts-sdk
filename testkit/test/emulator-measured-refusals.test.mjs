@@ -110,7 +110,6 @@ test("a malformed ID gets the recorded text for its form, in each request that w
             ["PUT", "/user/" + z + "/time-entries", [{ id: held, ...entry }], "path.userId"],
             ["DELETE", "/user/" + z + "/time-entries?time-entry-ids=" + held, undefined, "path.userId"],
             ["POST", "/user/" + z + "/time-entries/" + held + "/duplicate", undefined, "path.userId"],
-            ["PATCH", "/time-entries/invoiced", { timeEntryIds: [z], invoiced: true }, "body.timeEntryIds"],
         ]) {
             const reply = await send(e, e.workspaceId, method, path, body), answered = await reply.json();
             assert.deepEqual([reply.status, answered.parameter, answered.reason], [501, parameter, no], method + " " + path);
