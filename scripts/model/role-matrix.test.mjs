@@ -209,6 +209,19 @@ test("a row that was sent while a setting was changed answers only for that sett
     assert.deepEqual(recordingState(undefined,dev),{before:dev,now:dev});
 });
 
+test("where only administrators change the billable flag, one refused request settles neither a member's expense update nor a team manager's entry for others", () => {
+    const flag={...dev,onlyAdminsCanChangeBillableStatus:true};
+    const {rows}=table(),cell=(op,role,when)=>rows.find(r=>r.operation===op&&r.role===role&&JSON.stringify(Object.entries(r.when).sort())===JSON.stringify(Object.entries(when).sort()));
+    for(const [op,role,row] of [["updateExpense","member",45],["createForOthers","team_manager",61]]) {
+        const refused=cell(op,role,flag).answers.filter(a=>a.gate==="denied");
+        assert.deepEqual(refused.map(a=>a.source.split("/").pop()),[String(row)],op);
+        // The default settings give the same refusal for some requests and accept others.
+        const usual=cell(op,role,dev).answers;
+        assert.ok(usual.some(a=>a.gate==="passed")&&usual.some(a=>a.status===refused[0].status&&a.code===refused[0].code),op);
+        assert.equal(measuredRoleAnswer(op,role,flag).decision,"varies",op);
+    }
+});
+
 test("a record that the owner prepared for a role recording is no answer of that role", () => {
     // repeats-member-finance.json rows 9 and 22: the owner (actor) creates and deletes the client that the member tries to change.
     const rows=table().rows.filter(r=>["createClient","deleteClient"].includes(r.operation)&&JSON.stringify(r.when)===JSON.stringify(dev));

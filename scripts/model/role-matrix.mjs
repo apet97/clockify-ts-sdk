@@ -196,6 +196,12 @@ const CREATION_POLICY={createClient:"whoCanCreateProjectsAndClients",createNewPr
 const byGrant=({operationId},{role,when})=>operationId in CREATION_POLICY&&(role==="team_manager"||
     role==="project_manager"&&operationId!=="addTaskOnProject"&&when[CREATION_POLICY[operationId]]==="ADMINS_AND_PROJECT_MANAGERS");
 
+// Where only administrators change the billable flag, recordings/live-settings-billable.json has one request of each role for these two.
+// A member's expense was refused because the request changed the flag (row 45), and a team manager's entry because its person is not in
+// the team (row 61). In the default settings the same refusals stand beside accepted requests, so they settle the request, not the role.
+const FLAG_REQUESTS=["updateExpense","createForOthers"];
+const byRequest=({operationId},{when})=>when.onlyAdminsCanChangeBillableStatus===true&&FLAG_REQUESTS.includes(operationId);
+
 const key=(op,role,when)=>op+"\u0000"+role+"\u0000"+JSON.stringify(Object.entries(when).sort());
 
 export function build() {
@@ -213,6 +219,7 @@ export function build() {
         // settles the record, not the role. The SDK's write guard compares the date.
         if(answer.gate==="denied"&&LOCK_CODES.includes(answer.code))answer.refused="locked";
         else if(answer.gate==="denied"&&byGrant(op,row))answer.refused="grant";
+        else if(answer.gate==="denied"&&byRequest(op,row))answer.refused="request";
         if(row.plan)answer.plan=row.plan;
         if(row.case)answer.case=row.case;
         answer.source=row.source;
@@ -263,7 +270,7 @@ function ownerStated(cells) {
 
 // Measured decision for a cell: allow when every request passed the gate, deny when every request that reached the
 // gate was refused, unknown when none reached it, and varies when the answers differ or each refusal has a cause that is not the role
-// (`refused`: the amounts of a report, a locked record or a missing grant).
+// (`refused`: the amounts of a report, a locked record, a missing grant, or the flag or the person of the request).
 export function decide(answers) {
     const reached=answers.filter(a=>a.gate!=="not-reached");
     if(!reached.length)return "unknown";

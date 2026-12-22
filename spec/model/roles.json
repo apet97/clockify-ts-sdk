@@ -45300,13 +45300,14 @@
     "lockTimeEntries": null,
     "onlyAdminsCanChangeBillableStatus": true
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 403,
      "message": "You don't have permission to perform this action.",
      "gate": "denied",
+     "refused": "request",
      "plan": "ENTERPRISE",
      "case": "expense.update.false",
      "source": "spec/evidence/recordings/live-settings-billable.json#/rows/45"
@@ -225535,13 +225536,14 @@
     "lockTimeEntries": null,
     "onlyAdminsCanChangeBillableStatus": true
    },
-   "decision": "deny",
+   "decision": "varies",
    "answers": [
     {
      "status": 403,
      "code": 501,
      "message": "Access Denied",
      "gate": "denied",
+     "refused": "request",
      "plan": "ENTERPRISE",
      "case": "create-for.member.false",
      "source": "spec/evidence/recordings/live-settings-billable.json#/rows/61"
