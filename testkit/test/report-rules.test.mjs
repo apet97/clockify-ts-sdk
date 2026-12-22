@@ -77,15 +77,15 @@ test("every answer about a report cites a recorded row of the same operation wit
     for (const answer of ["attendance 403", "attendance 200", "expenses/detailed 200", "list 200", "create 200", "create 403", "view 200", "update 200", "delete 204", "delete 403"]) assert.ok(seen.has(answer), answer);
 });
 
-const locked = [{ isLocked: true }, { approvalRequestId: hex(5) }, { approvalStatus: "APPROVED" }, { approved: true }];
-const settled = [{ locked: true }, { invoiced: true }, { invoiceId: hex(5) }, { approvalRequestId: hex(5) }];
+const locked = [[{ isLocked: true }, /is locked;/], ...[{ approvalRequestId: hex(5) }, { approvalStatus: "APPROVED" }, { approved: true }].map((state) => [state, /needs the approval request/])];
+const settled = [...[{ locked: true }, { invoiced: true }, { invoiceId: hex(5) }].map((state) => [state, /is locked or invoiced;/]), [{ approvalRequestId: hex(5) }, /needs the approval request/]];
 const only = (ids, contains = "CONTAINS") => ({ ids, contains, status: "ALL" });
 /** What no recording shows: the seed, the kind of report, the change of the request, and the reason. */
 const unanswered = [
-    ...locked.flatMap((state) => ["detailed", "summary", "weekly"].flatMap((kind) => [undefined, "APPROVED", "UNAPPROVED", "ALL"].map((approvalState) =>
-        [{ entries: [entry(state)] }, kind, { approvalState }, /is locked or in an approval/]))),
-    ...settled.flatMap((state) => [{}, { approvalState: "APPROVED" }, { invoicingState: "INVOICED" }, { invoicingState: "UNINVOICED" }].map((changes) =>
-        [{ expenses: [expense(state)] }, "expenses/detailed", changes, /is locked, invoiced or in an approval/])),
+    ...locked.flatMap(([state, reason]) => ["detailed", "summary", "weekly"].flatMap((kind) => [undefined, "APPROVED", "UNAPPROVED", "ALL"].map((approvalState) =>
+        [{ entries: [entry(state)] }, kind, { approvalState }, reason]))),
+    ...settled.flatMap(([state, reason]) => [{}, { approvalState: "APPROVED" }, { invoicingState: "INVOICED" }, { invoicingState: "UNINVOICED" }].map((changes) =>
+        [{ expenses: [expense(state)] }, "expenses/detailed", changes, reason])),
     ...kinds.flatMap((kind) => ["garbage", "2026-13-01T00:00:00Z", "2026-02-30T00:00:00Z", "2026-12-01T25:00:00Z", 5].flatMap((bound) => ["dateRangeStart", "dateRangeEnd"].map((key) =>
         [{}, kind, { [key]: bound }, new RegExp(key + " is not an instant")]))),
     ...kinds.map((kind) => [{}, kind, [], /needs a body/]),

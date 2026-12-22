@@ -60,6 +60,11 @@ const submitted = {
 // The same submission again while the request is pending. approvals.submitWithType refuses it.
 const repeated = { "approvals.submit": live + 15, "approvals.submitForUser": "repeats-approvals.json#/rows/12", "approvals.submitForUserWithType": "repeats-approvals.json#/rows/20" };
 
+/** When each request was submitted, and the entries and expenses that its week had then. A decision replaces the status, and a report still shows both. */
+export const submissions = new WeakMap();
+const recordsIn = (state, userId, { start, end }) => new Set([...state.entries.filter(row => row.timeInterval?.end && within(row.timeInterval.start, start, end)),
+    ...state.expenses.filter(row => within(row.date, start, end))].filter(row => row.userId === userId).map(row => row.id));
+
 /** Clockify's refusals of the values in a submission, by the parameter that is wrong. */
 function wrongValues(action, type, { period = "WEEKLY", periodStart }) {
     const row = first => live + (first + submitting.indexOf(action));
@@ -121,6 +126,7 @@ function submit(action, { params, body }, ctx) {
     return success(201, submitted[action][type], () => {
         const made = record(target, type, period, ctx);
         state.approvals.push(made);
+        submissions.set(made, { at: made.status.updatedAt, ids: recordsIn(state, target, period) });
         return made;
     });
 }

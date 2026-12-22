@@ -3,6 +3,7 @@
 import { administers, holdsRole } from "./emulator-controls.mjs";
 import { workingTime } from "./emulator-member-profiles.mjs";
 import { heldByInvoice } from "./emulator-money.mjs";
+import { approvalColumns, approvalOf, inApprovalState, recordedFormats } from "./emulator-report-approvals.mjs";
 import { weekdays } from "./emulator-report-rules.mjs";
 import {
     idFilter, localDate, localTime, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval,
@@ -57,7 +58,7 @@ const detailOrders = {
 const compareKeys = (a, b) => a.reduce((result, value, index) => result || order(value, b[index]), 0);
 
 /** An entry without tags shows the list that it holds: [] in reports.json row 33, null in report-surface-detailed.json. */
-function detailRow(row, request, ctx, shown) {
+function detailRow(row, approval, request, ctx, shown) {
     const { entry, project, client, task, tags, user, values, rate, cost } = row, { hidden, measures } = request;
     const fields = (type) => ctx.state.customFields.filter((field) => field.entityType === type), own = fields("TIMEENTRY");
     const read = (field) => {
@@ -66,7 +67,7 @@ function detailRow(row, request, ctx, shown) {
     };
     return {
         _id: entry.id, description: entry.description ?? "", userId: entry.userId, timeInterval: rowInterval(row, request.timeZone), billable: row.billable,
-        projectId: entry.projectId ?? null, taskId: entry.taskId ?? null, approvalRequestId: null, type: entry.type ?? "REGULAR", isLocked: false,
+        projectId: entry.projectId ?? null, taskId: entry.taskId ?? null, type: entry.type ?? "REGULAR", isLocked: false,
         currency: row.currency, ...(tags.length ? { tags: tags.map(({ id, name }) => ({ name, _id: id })) } : { tagIds: entry.tagIds ?? null }),
         ...(!hidden && { amount: Math.round(values[measures[0]]), ...(measures[0] !== "PROFIT" && { rate: measures[0] === "COST" ? cost : rate }),
             earnedAmount: values.EARNED, earnedRate: rate, costAmount: values.COST, costRate: cost, profitAmount: values.PROFIT }),
@@ -76,13 +77,18 @@ function detailRow(row, request, ctx, shown) {
         ...(shown.some((other) => other.task) && { taskName: task?.name ?? null }),
         ...(project && { projectName: project.name, projectColor: projectColor(project), clientName: client?.name ?? "", clientId: project.clientId ?? "" }),
         // A workspace without a custom field gives no list: capabilities-sweep-baseline-20261213213822215.json row 86.
-        ...(own.length && { customFields: own.map(read) }), userCustomFields: fields("USER").map((field) => ({ customFieldId: field.id, value: null })),
-        approvalStatus: "UNAPPROVED", approvalDate: null, approvalTime: null, currentApprovalLevel: null,
+        ...(own.length && { customFields: own.map(read) }), userCustomFields: fields("USER").map((field) => ({ customFieldId: field.id, value: null })), ...approval,
     };
 }
 
+/** The approval columns of each row on the page, or the reason why one of them has none. */
+function shownApprovals(shown, timeZone, body, ctx, held) {
+    const columns = shown.map(({ approval }) => approvalColumns(approval, { timeZone, body, settings: profile(ctx) }, held));
+    return columns.find((item) => typeof item === "string") ?? columns;
+}
+
 function detailedReport(body, page, ctx) {
-    const request = readRequest(body, ctx);
+    const request = readRequest(body, ctx, recordedFormats);
     if (typeof request === "string") return request;
     const { page: number = 1, pageSize = defaultReportPageSize, sortColumn = "DATE", options, auditFilter, ...extra } = body.detailedFilter;
     if (Object.keys(extra).length) return refused("No recording covers this key of detailedFilter.", "body.detailedFilter." + Object.keys(extra)[0]);
@@ -99,8 +105,10 @@ function detailedReport(body, page, ctx) {
     rows.sort((a, b) => compareKeys(key(a), key(b)));
     if (request.descending) rows.reverse();
     const shown = page(rows, false, { page: number, pageSize }, maxReportPageSize);
+    const approvals = shownApprovals(shown, request.timeZone, body, ctx, "TIMESHEET");
+    if (typeof approvals === "string") return approvals;
     return { totals: [options?.totals === "EXCLUDE" ? null : reportTotals(rows, request)],
-        timeentries: shown.map((row) => detailRow(row, request, ctx, shown)) };
+        timeentries: shown.map((row, index) => detailRow(row, approvals[index], request, ctx, shown)) };
 }
 
 // Summary report. Each kind of group names its record (key), the text that orders it, and its own fields.
@@ -257,18 +265,17 @@ const expenseOrders = {
     CATEGORY: (row) => [lower(row.category.name), row.at, row.expense.id],
 };
 
-function expenseRow({ expense, user, project, client, task, category, invoice }, currency, { state, workspaceId }) {
+function expenseRow({ expense, user, project, client, task, category, invoice }, approval, currency, { state, workspaceId }) {
     const { id, userId, date, projectId, taskId, categoryId, notes, billable, fileId, quantity, total: amount } = expense;
     // Clockify gives the file ID as the file's address. A seeded expense names its file in fileName.
     const fileName = state.receipts?.get(fileId)?.name ?? expense.fileName;
     return {
         _id: id, workspaceId, userId, date, projectId: projectId ?? null, taskId: taskId ?? null, categoryId, notes: notes ?? "", billable: billable === true,
-        fileId: fileId ?? null, ...(fileId && { fileUrl: fileId, ...(fileName && { fileName }) }), quantity, approvalRequestId: null, fileNameUrl: "", userName: user.name, userEmail: user.email, userStatus: user.status,
+        fileId: fileId ?? null, ...(fileId && { fileUrl: fileId, ...(fileName && { fileName }) }), quantity, fileNameUrl: "", userName: user.name, userEmail: user.email, userStatus: user.status,
         ...(task && { taskName: task.name }), ...(project && { projectName: project.name, projectColor: projectColor(project) }), ...(client && { clientName: client.name }),
         categoryName: category.name, categoryUnit: category.unit ?? "", categoryHasUnitPrice: category.hasUnitPrice === true, amount, isLocked: false,
         // An import calls its expenses invoiced by hand, and its time entries not (live-invoiced.json rows 81 and 83).
-        invoicingInfo: invoice ? { invoiceId: invoice.id, manuallyInvoiced: true, invoiceNumber: invoice.number } : { invoiceId: null, manuallyInvoiced: false }, approvalStatus: "UNAPPROVED", approvalDate: null, approvalTime: null, currentApprovalLevel: null,
-        approved_by: "", currency, userCustomFields: state.customFields.filter((field) => field.entityType === "USER").map((field) => ({ customFieldId: field.id, value: null })),
+        invoicingInfo: invoice ? { invoiceId: invoice.id, manuallyInvoiced: true, invoiceNumber: invoice.number } : { invoiceId: null, manuallyInvoiced: false }, ...approval, currency, userCustomFields: state.customFields.filter((field) => field.entityType === "USER").map((field) => ({ customFieldId: field.id, value: null })),
     };
 }
 
@@ -298,22 +305,23 @@ function expenseReport(body, page, ctx) {
             (body.billable == null || (expense.billable === true) === body.billable);
         if (!kept) continue;
         if (!row.user || !row.category || !Number.isFinite(expense.total)) return refused("Expense " + expense.id + " needs a known user and category, and a total.", "seed.expenses");
-        if (expense.locked || expense.invoiced || expense.invoiceId || expense.approvalRequestId) {
-            return refused("Expense " + expense.id + " is locked, invoiced or in an approval; no recording shows its row.", "seed.expenses");
-        }
+        if (expense.locked || expense.invoiced || expense.invoiceId) return refused("Expense " + expense.id + " is locked or invoiced; no recording shows its row.", "seed.expenses");
+        const approval = approvalOf(expense, at, ctx, "EXPENSE");
+        if (typeof approval === "string") return approval;
         if (!["ALL", undefined, null].includes(body.invoicingState) && Boolean(row.invoice) !== (body.invoicingState === "INVOICED")) continue;
-        // Only now: the recordings of this filter hold no approved expense, so they show an empty report only.
-        if (body.approvalState !== "APPROVED") rows.push(row);
+        if (inApprovalState(body.approvalState, approval)) rows.push({ ...row, approval });
     }
     const key = expenseOrders[body.sortColumn ?? "DATE"];
     if (!key) return refused("Recorded expense reports sort by ID, PROJECT, USER, CATEGORY, DATE or AMOUNT.", "body.sortColumn");
     rows.sort((a, b) => compareKeys(key(a), key(b)));
     if (body.sortOrder !== "ASCENDING") rows.reverse();
     const [currency] = codes, sum = (list) => total(list, (row) => row.expense.total), all = sum(rows), billable = sum(rows.filter((row) => row.expense.billable));
+    const shown = page(rows, false, window, Infinity), approvals = shownApprovals(shown, range.timeZone, body, ctx, "EXPENSE");
+    if (typeof approvals === "string") return approvals;
     // Clockify also gives the parts of each currency's internal ID, which the twin's workspace does not have.
     return { totals: rows.length ? { _id: currency, expensesCount: rows.length, totalAmount: all, totalAmountBillable: billable, numOfCurrencies: codes.length,
         totalAmountByCurrency: [{ currency, amount: all }], totalAmountBillableByCurrency: [{ currency, amount: billable }], workspaceCurrencies: codes.map((code) => ({ code })) } : {},
-    expenses: page(rows, false, window, Infinity).map((row) => expenseRow(row, currency, ctx)),
+    expenses: shown.map((row, index) => expenseRow(row, approvals[index], currency, ctx)),
     reportName: null, exportFields, customFields: [] };
 }
 
