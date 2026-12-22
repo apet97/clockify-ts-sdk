@@ -16,7 +16,7 @@ import { parseArgs } from "node:util";
 import { createClockifyEmulator } from "../../testkit/index.mjs";
 import { coverage } from "./coverage.mjs";
 import { loadModel, plantExpectation } from "./expect.mjs";
-import { PLAN_PARTS } from "./plan-answers.mjs";
+import { PARTS } from "./plan-answers.mjs";
 import { buildReport, EXIT, renderMarkdown } from "./report.mjs";
 import { runSuite } from "./suite.mjs";
 import { DRIFT_TARGETS, DriftRefusal, resolveLiveTarget } from "./targets.mjs";
@@ -40,13 +40,11 @@ function redact(text, secrets) {
 }
 
 /**
- * The part of the suite for a live run on a plan with a small quota (suite.mjs). The weekly run checks the model.
- * Runs that a person starts take turns by their GitHub run number, so successive runs, an hour apart, do every part.
+ * The part of the suite for a live run on a plan with an hourly limit: the whole hours since 1970 modulo the number of
+ * parts. The weekly run is 168 hours after the last one, which 5 does not divide, so it takes another part each week,
+ * and a run that a person starts each hour takes the next one.
  */
-export function livePart(env) {
-    const run = Number(env.GITHUB_RUN_NUMBER);
-    return env.GITHUB_EVENT_NAME === "workflow_dispatch" && Number.isSafeInteger(run) ? run % PLAN_PARTS.length : 0;
-}
+export const partAt = (time) => Math.floor(time / 3_600_000) % PARTS.length;
 
 /** Run once and return { report, markdown, exitCode }. Never throws for a refusal. */
 export async function drift({ mode, env = process.env, plant = [], twinOptions = {}, suiteOptions = {} }) {
@@ -75,7 +73,7 @@ export async function drift({ mode, env = process.env, plant = [], twinOptions =
                 report = buildReport({ mode, planted, inconclusive: resolved.inconclusive, startedAt, finishedAt: new Date().toISOString() });
             } else {
                 secrets = [resolved.apiKey, resolved.workspaceId];
-                const run = await runSuite({ fetch: globalThis.fetch, ...resolved, model, part: livePart(env), ...suiteOptions });
+                const run = await runSuite({ fetch: globalThis.fetch, ...resolved, model, part: partAt(Date.now()), ...suiteOptions });
                 report = buildReport({ mode, target: resolved.target, run, planted, startedAt, finishedAt: new Date().toISOString(), coverage: coverage(model, run) });
             }
         } else if (mode === "twin") {

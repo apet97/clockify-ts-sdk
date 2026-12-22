@@ -28,7 +28,8 @@ export function buildReport({ mode, target, run, planted = [], inconclusive, sta
         totals: { checks: checks.length, pass: count("pass"), drift: count("drift"), inconclusive: count("inconclusive"), excluded: count("excluded"), unavailable: count("unavailable"), requests: run?.requests ?? 0 },
         cleanup: run?.marker ?? null,
         workspace: run?.workspace ?? null,
-        part: run?.part === undefined ? null : run.part + 1,
+        part: run?.part ?? null,
+        rateLimit: run?.rateLimit ?? null,
         planAnswers: run?.planAnswers ?? null,
         coverage,
         steps: run?.steps ?? [],
@@ -44,7 +45,11 @@ export function renderMarkdown(report) {
     lines.push(`- Window: ${report.startedAt} to ${report.finishedAt}`);
     const t = report.totals;
     lines.push(`- Checks: ${t.checks} (pass ${t.pass}, drift ${t.drift}, inconclusive ${t.inconclusive}${t.excluded ? `, excluded ${t.excluded}` : ""}${t.unavailable ? `, not on this plan ${t.unavailable}` : ""}); requests ${t.requests}`);
-    if (report.part) lines.push(`- Part ${report.part} of the suite: the plan allows fewer requests in an hour than the whole suite sends`);
+    if (report.part) {
+        lines.push(`- Part ${report.part.number} of ${report.part.of}, because the plan has an hourly request limit: ${report.part.holds}`);
+        lines.push(`- Not in this run: ${report.part.others.join("; ")}`);
+    }
+    if (report.rateLimit) lines.push(`- First 429 after ${report.rateLimit.afterRequests} requests: ${JSON.stringify(report.rateLimit)}`);
     if (report.reason) lines.push(`- Inconclusive because: ${report.reason}`);
     if (report.planted.length) lines.push(`- Planted expectations: ${report.planted.join(", ")}`);
     if (report.cleanup) {

@@ -4,9 +4,8 @@
 //
 // Safe on a schedule: reads, plus create, change and delete of the run's own
 // marked records (two tags, a project, a task, a time entry and the run user's
-// rate on that project). The only other writes delete marked tags left by an
-// earlier run that crashed more than an hour ago. No probe touches existing
-// data. Besides the model claims each reply is compared with, the run checks
+// rate on that project). The only other writes delete marked records that an
+// earlier run left behind. No probe touches existing data. Besides the model claims each reply is compared with, the run checks
 // the behaviours the SDK acts on (assumptions.mjs).
 //
 // A workspace can lack a paid feature. A refusal for a feature that the workspace
@@ -26,8 +25,8 @@ import { callOperation } from "../../wrapper/dist/esm/operations.js";
 import { workspacePlanFacts } from "../../wrapper/dist/esm/plan-guard.js";
 import { diffOperation, responseSchemaFor } from "../lib/live-differential.mjs";
 import { assumptionCheck, SDK_ASSUMPTIONS, TRANSFERRED_CLAIMS, wallClockMs } from "./assumptions.mjs";
-import { compareReply, indexModel, isTransient, policyValue, refusalSentence } from "./expect.mjs";
-import { lackingFeatures, PLAN_PARTS, planAnswers } from "./plan-answers.mjs";
+import { compareReply, indexModel, isTransient, maskText, policyValue, refusalSentence } from "./expect.mjs";
+import { lackingFeatures, PARTS, planAnswers, UNDO } from "./plan-answers.mjs";
 import { DriftRefusal, guardRequestUrl } from "./targets.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -35,7 +34,10 @@ const CONTRACT = JSON.parse(fs.readFileSync(path.join(root, "spec/evidence/live-
 
 export const MARKER_PREFIX = "clockify-drift-probe-";
 const MARKER = /^clockify-drift-probe-(\d{13})-[0-9a-f]{8}$/;
-const STALE_AFTER_MS = 60 * 60 * 1000;
+// Longer than one run (deadlineMs and its cleanup), so a run never takes the records of another that still runs.
+const STALE_AFTER_MS = 10 * 60 * 1000;
+/** The most requests to the API host in one run on a plan with an hourly limit (FREE allows 30). */
+export const HOURLY_BUDGET = 28;
 
 let specCache;
 function correctedSpec() {
@@ -80,8 +82,8 @@ const MINUTE = 60_000;
  * @param {string} options.workspaceId  already checked against the pin list
  * @param {object} options.target       the pinned target (environment, routing, host)
  * @param {object} options.model        the behaviour model bundle (possibly with a planted expectation)
- * @param {number} [options.part]       the part of the suite (index of PLAN_PARTS) that a run does when the plan allows fewer requests
- *                                      in an hour than the suite sends; undefined runs everything
+ * @param {number} [options.part]       the part of the suite (index of PARTS) that a run does on a plan with an hourly limit;
+ *                                      undefined runs everything
  * @param {object} [options.projectBody] extra create fields for the marked project (billable true makes the clear meaningful)
  */
 export async function runSuite({
@@ -109,21 +111,49 @@ export async function runSuite({
     const unchecked = new Map();
     const headersSeen = new Set();
     let requests = 0;
+    let apiRequests = 0;
     let last = 0;
     let stop;
     let cleaning = false;
+    let rateLimit;
+    let hourly;
 
     const guarded = async (input, init) => {
         const url = input instanceof Request ? input.url : String(input);
         guardRequestUrl(url, { workspaceId, hosts: target.hosts });
         requests += 1;
+        const { host } = new URL(url);
+        if (host === target.hosts[0]) {
+            const method = init?.method ?? (input instanceof Request ? input.method : "GET");
+            // Under an hourly limit the calls that delete the run's records come first, and a create needs room for its own.
+            const kept = cleaning ? 0 : owed() + (method === "POST" ? 2 : 0);
+            const refused = rateLimit?.host === host;
+            if (hourly && (refused || apiRequests + 1 + kept > HOURLY_BUDGET)) {
+                throw new DriftRefusal("hourly_limit", refused ? "the hourly request limit of the workspace is reached (429)" :
+                    `the ${HOURLY_BUDGET} requests that one run sends in an hour are spent`);
+            }
+            apiRequests += 1;
+        }
         if (!cleaning && requests > maxRequests) throw new DriftRefusal("request_budget", `request budget of ${maxRequests} spent`);
         if (!cleaning && now() - started > deadlineMs) throw new DriftRefusal("deadline", `run deadline of ${deadlineMs} ms passed`);
         const wait = last + minIntervalMs - now();
         if (wait > 0) await sleep(wait);
         last = now();
-        return transport(input, init);
+        const response = await transport(input, init);
+        if (response.status === 429 && !rateLimit) {
+            // The first 429, with everything it says: no recording has the refusal of the API-key limit.
+            const text = await response.clone().text();
+            rateLimit = { status: 429, host, afterRequests: apiRequests - 1, body: maskText(text.slice(0, 500)),
+                headers: Object.fromEntries([...response.headers].filter(([name]) => /rate|limit|retry|reset|quota/i.test(name))) };
+        }
+        return response;
     };
+    /** The calls that delete the records which the run holds now. */
+    function owed() {
+        const held = (id, calls) => id && !removed.has(id) ? calls : 0;
+        return created.tags.reduce((sum, id) => sum + held(id, 1), 0) + held(created.project?.id, 2) + held(created.task?.id, 2) +
+            held(created.entry, 1) + planRecords.reduce((sum, calls) => sum + calls.length, 0);
+    }
     const client = createClockifyClient({
         apiKey,
         fetch: guarded,
@@ -185,6 +215,9 @@ export async function runSuite({
         }
     }
 
+    /** One operation by its name, without retries and without checks. */
+    const operate = (action, input) => replyOf((options) => callOperation(client, action, { workspaceId, ...input }, options), { maxRetries: 0 });
+
     /**
      * Send one SDK call and compare the reply with every model claim that applies.
      * `assumption` names the SDK assumption this probe serves, so a twin abstention marks it unchecked.
@@ -226,11 +259,6 @@ export async function runSuite({
         return reply;
     }
 
-    /** A marked record that a crashed run left more than an hour ago. */
-    const stale = (row) => {
-        const made = typeof row?.name === "string" && typeof row.id === "string" && MARKER.exec(row.name);
-        return made && now() - Number(made[1]) > STALE_AFTER_MS;
-    };
     const stamp = now();
     const runPrefix = `${MARKER_PREFIX}${stamp}-`;
     const mark = () => `${runPrefix}${randomBytes(4).toString("hex")}`;
@@ -242,7 +270,6 @@ export async function runSuite({
     let leftovers = 0;
     let plan;
     let facts = workspacePlanFacts({});
-    let quota;
     const removed = new Set();
     let swept = 0;
     let createdId;
@@ -253,22 +280,25 @@ export async function runSuite({
         const info = await call("getWorkspaceInfo", { workspaceId });
         const settings = info.body?.workspaceSettings ?? {};
         facts = workspacePlanFacts(info.body ?? {});
-        quota = model.shared.claims.find((c) => c.id === `rate.apiKey.${facts.plan}`)?.value;
-        // The FREE plan allows fewer requests in an hour than the suite sends, so there a run does one part.
-        if (part === undefined || !(quota?.limit < maxRequests && quota.seconds * 1000 > deadlineMs)) quota = undefined;
-        if (!quota || part === 0) await modelChecks({ userId, timeZone, settings });
-        else {
-            const reason = `this run is part ${part + 1} of ${PLAN_PARTS.length}, and part 1 checks the model (the ${facts.plan} plan allows ${quota.limit} requests in ${quota.seconds} s)`;
+        const limit = model.shared.claims.find((c) => c.id === `rate.apiKey.${facts.plan}`)?.value;
+        // An hourly limit is too small for the whole suite, so the run does one part.
+        hourly = part !== undefined && limit?.seconds >= 3600 ? PARTS[part] : undefined;
+        if (!facts.plan && rateLimit) stop = "the workspace read was refused with 429, so its plan is not known";
+        await sweep(userId);
+        if (!hourly || hourly.model === "tags") await tagChecks();
+        if (!hourly || hourly.model === "project") await projectLifecycle({ userId, timeZone, settings });
+        if (hourly) {
+            const reason = `not in this part of the suite: the ${facts.plan} plan allows ${limit.limit} requests in an hour`;
             for (const { id } of SDK_ASSUMPTIONS) skip(id, reason);
         }
         const names = [info.body?.name, me.body?.name].filter((name) => typeof name === "string" && name);
         plan = await planAnswers({
             facts, userId, mark, now: now(),
-            ...(quota && { part }),
-            // One request of the quota read the workspace. The cases of part 1 go to hosts with a quota of their own.
-            ...(quota && part > 0 && { limit: quota.limit - 1 }),
+            ...(hourly && { part }),
+            // The report and audit log hosts have a limit of their own, so only the other cases count for this one.
+            ...(hourly && hourly.host === "api" && { limit: HOURLY_BUDGET - apiRequests }),
             ...(maxPlanRequests !== undefined && { limit: maxPlanRequests }),
-            send: (action, input) => replyOf((options) => callOperation(client, action, { workspaceId, ...input }, options), { maxRetries: 0 }),
+            send: operate,
             track: (calls) => planRecords.push(calls),
             scrub: (message) => names.reduce((text, name) => text.split(name).join("{name}"), message),
         });
@@ -317,16 +347,40 @@ export async function runSuite({
         steps,
         requests,
         marker: { prefix: MARKER_PREFIX, cleanedUp: leftovers === 0 && mine.every((id) => removed.has(id)), sweptLeftovers: swept },
-        stopped: stop ?? null,
+        stopped: stop ?? (hourly && rateLimit ? "the hourly request limit of the workspace is reached (429)" : null),
         workspace: { plan: facts.supplied, features: facts.features && [...facts.features].sort() },
-        part: quota ? part : undefined,
+        part: hourly && { number: part + 1, of: PARTS.length, holds: hourly.holds,
+            others: PARTS.flatMap((p, index) => p === hourly ? [] : [`part ${index + 1}: ${p.holds}`]) },
+        rateLimit: rateLimit ?? null,
         planAnswers: plan,
         unchecked: [...unchecked].map(([id, reason]) => ({ id, reason })),
         headers: [...headersSeen].sort(),
     };
 
-    /** Every check of a reply against the model: tags, one refusal, clients, and the life of a project, its task and an entry. */
-    async function modelChecks({ userId, timeZone, settings }) {
+    /** Delete the marked records that an earlier run left behind: a run that stopped at a limit cannot delete its own. */
+    async function sweep(userId) {
+        const stale = (text) => {
+            const made = typeof text === "string" && MARKER.exec(text);
+            return made && now() - Number(made[1]) > STALE_AFTER_MS;
+        };
+        const lists = [
+            userId && ["timeEntries.listForUser", { path: { userId }, query: { description: MARKER_PREFIX, "page-size": 10 } }, "description",
+                (row) => [["timeEntries.delete", { path: { timeEntryId: row.id } }]]],
+            ["projects.list", { query: { name: MARKER_PREFIX, "page-size": 10 } }, "name", (row) => UNDO["projects.create"](row.id, row.name)],
+            ["tags.list", { query: { name: MARKER_PREFIX, "page-size": 10 } }, "name", (row) => [["tags.delete", { path: { tagId: row.id } }]]],
+        ].filter(Boolean);
+        for (const [action, input, field, undo] of lists) {
+            const { body } = await operate(action, input);
+            for (const row of Array.isArray(body) ? body.filter((r) => stale(r?.[field]) && typeof r.id === "string") : []) {
+                let reply;
+                for (const [name, request] of undo(row)) reply = await operate(name, request);
+                if (ok(reply)) swept += 1;
+            }
+        }
+    }
+
+    /** Tags, one refusal, clients and the project list against the model. */
+    async function tagChecks() {
         // Tags: create, read-after-write, filters, two-page walk, change and delete.
         const tag = await call("postWorkspacesWorkspaceIdTags", { workspaceId, name: marker }, { body: { name: marker } });
         createdId = idOf(tag);
@@ -349,18 +403,9 @@ export async function runSuite({
                 ...(visible ? {} : { reason: "the model gives no lag bound for tag creation" }),
             });
             // Contains-filter read over marked names, now including this run's tag.
-            // Marked tags of crashed runs older than an hour are removed; nothing else is touched. Under a small quota,
-            // two at most, so that the run stays inside it.
             const prefixQuery = { name: MARKER_PREFIX, "strict-name-search": "false" };
-            const marked = await call("getWorkspacesWorkspaceIdTags", { workspaceId, name: MARKER_PREFIX, "strict-name-search": false }, { query: prefixQuery });
-            if (Array.isArray(marked.body)) {
-                for (const old of marked.body.filter(stale).slice(0, quota ? 2 : 10)) {
-                    await client.tags.delete({ workspaceId, tagId: old.id }).then(() => { swept += 1; }, () => undefined);
-                }
-            }
-            if (quota) {
-                for (const id of ["paging.origin", "paging.last-page"]) skip(id, `the page walk does not fit in ${quota.limit} requests in ${quota.seconds} s`);
-            } else await pageWalk();
+            await call("getWorkspacesWorkspaceIdTags", { workspaceId, name: MARKER_PREFIX, "strict-name-search": false }, { query: prefixQuery });
+            await pageWalk();
             await call("getWorkspacesWorkspaceIdTagsTagId", { workspaceId, tagId: createdId }, { state: { archived: false } });
             await call("putWorkspacesWorkspaceIdTagsTagId", { workspaceId, tagId: createdId, name: marker, archived: true },
                 { state: { archived: false }, body: { name: marker, archived: true } });
@@ -380,8 +425,6 @@ export async function runSuite({
                 observed: projects.failure ?? (ok(projects) ? `${Array.isArray(projects.body) ? projects.body.length : "no"} rows` : `status ${projects.status}`),
             }));
         }
-
-        await projectLifecycle({ userId, timeZone, settings });
     }
 
     /** Two marked tags walked one row per page from the model's first page number. */
