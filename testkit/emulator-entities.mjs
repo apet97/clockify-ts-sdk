@@ -180,7 +180,7 @@ export function entityAnswer({ action, params }, { query, body }, ctx, recorded)
     const success = { status: verb === "create" ? 201 : 200, source: `spec/evidence/recordings/${kind.recording}#/rows/${kind.successes[verb]}` };
     const absent = refused(`${label} doesn't belong to Workspace`);
     const record = find(seed[table], params[kind.id]);
-    // Only the list of tags is recorded with a repeated parameter (directory-tags.json row 33).
+    // Only the list of tags is recorded with a repeated parameter (live-five-gaps.json rows 13 and 14).
     const repeat = unseenRepeat(query, action === "tags.list" ? ["excluded-ids"] : []);
     if (repeat) return repeat;
     if (table === "groups" && verb === "list" && role === "member") {

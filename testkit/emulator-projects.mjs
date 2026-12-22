@@ -88,7 +88,7 @@ export function recordConflict(action, params, body, seed) {
     return projectNameTaken(seed, name, body.clientId, current) ? `${name} project for client ${client?.name ?? ""} already exists.` : undefined;
 }
 
-const probe = "probe-project-writes.json#/rows/", writes = "live-project-writes.json#/rows/", omitted = "omit-defaults-roles.json#/rows/", effects = "effects-w-e1.json#/rows/";
+const probe = "probe-project-writes.json#/rows/", writes = "live-project-writes.json#/rows/", omitted = "omit-defaults-roles.json#/rows/";
 const lists = "live-task-empty-lists.json#/rows/", emptied = "live-empty-texts.json#/rows/", nulled = "live-null-fields.json#/rows/";
 const nulls = "reads-nulls.json#/rows/", manager = "reads-role-project-manager-nulls.json#/rows/", assigned = "has assignees", grouped = "has user groups";
 /**
@@ -100,11 +100,11 @@ const fullRequests = {
     "tasks.create": { owner: { assigneeIds: probe + 6, assigneeId: probe + 18, userGroupIds: probe + 12, estimate: probe + 7, budgetEstimate: probe + 8 } },
     "tasks.update": {
         owner: { [assigned]: omitted + 36, [grouped]: probe + 14, assigneeIds: writes + 203, assigneeId: probe + 17, userGroupIds: probe + 16, estimate: omitted + 26, budgetEstimate: probe + 16 },
-        admin: { [assigned]: omitted + 55, assigneeIds: "reads-effect-e1-admin.json#/rows/11", estimate: effects + 16 },
-        project_manager: { [assigned]: omitted + 96, assigneeIds: "reads-effect-e1-project-manager.json#/rows/11", estimate: effects + 76 },
-        // An update of a task with assignees that does not name them: see keepsAssignees.
-        team_manager: { assigneeIds: "reads-effect-e1-team-manager.json#/rows/9", estimate: effects + 51 },
-        member: { assigneeIds: "reads-effect-e1-member.json#/rows/10", estimate: effects + 94 },
+        admin: { [assigned]: omitted + 55, assigneeIds: "reads-effect-e1-admin.json#/rows/11", estimate: "reads-effect-e1-admin.json#/rows/11" },
+        project_manager: { [assigned]: omitted + 96, assigneeIds: "reads-effect-e1-project-manager.json#/rows/11", estimate: "reads-effect-e1-project-manager.json#/rows/11" },
+        // Only in a project that the team manager belongs to. For the others see keepsAssignees.
+        team_manager: { estimate: "role-access-matrix.json#/rows/552" },
+        member: { assigneeIds: "reads-effect-e1-member.json#/rows/10", estimate: "reads-effect-e1-member.json#/rows/10" },
     },
     "tasks.delete": { owner: { [assigned]: "live-task-delete-assigned.json#/rows/13" }, admin: { [assigned]: "live-task-delete-assigned.json#/rows/17" } },
     "tasks.get": { owner: { [assigned]: omitted + 30, [grouped]: probe + 13 }, admin: { [assigned]: lists + 46 }, project_manager: { [assigned]: manager + 23 } },
@@ -113,6 +113,7 @@ const fullRequests = {
     "timeEntries.create": { owner: { [assigned]: nulls + 22 } },
     "timeEntries.get": { owner: { [assigned]: nulls + 24 }, project_manager: { [assigned]: manager + 29 } },
 };
+const belongsTo = (project, userId) => Boolean(project?.memberships?.some(member => member.userId === userId));
 /** What a task has without people, an estimate and a budget, and the lists of a new project without other members and without tasks. */
 const zeroParts = { assigneeIds: [], userGroupIds: [], estimate: "PT0S", budgetEstimate: 0, memberships: [], tasks: [] };
 /**
@@ -139,10 +140,11 @@ function partRow(action, role, part, body, task) {
 
 /**
  * The parts of this body that a recording shows for the role. A model decision takes an admin for the owner, and every value of a part that a recording of
- * the role has. Its reply says that the model decided.
+ * the role has. For a team manager it takes an empty list for a missing one, which leaves a task without assignees as it is (live-manager-task-updates.json
+ * row 17). Its reply says that the model decided.
  */
-export const shownParts = (action, role, modeled, body, task) => partsOf(action).filter(key => modeled ? fullRequests[action]?.[administers(role) ? "owner" : role]?.[key] :
-    partRow(action, role, key, body, task));
+export const shownParts = (action, role, modeled, body, task) => partsOf(action).filter(key => modeled ? fullRequests[action]?.[administers(role) ? "owner" : role]?.[key] ||
+    (action === "tasks.update" && role === "team_manager" && key === "assigneeIds" && isZero(key, body?.[key])) : partRow(action, role, key, body, task));
 
 /** Gives the reason why no recording shows this part of a request: from nobody, or only from the roles in `closest`. */
 export function unshownPart(action, part, role, body, task) {
@@ -159,7 +161,8 @@ export function unshownPart(action, part, role, body, task) {
  * The recording of a request with one of these parts: its row, false for a request without them, or undefined with the reason. The answer to a plain
  * request says nothing about one with, for example, assignees.
  */
-export function fullRequestRow(action, params, { body, query }, { role, userId, seed: { tasks = [], entries = [] } }) {
+export function fullRequestRow(action, params, { body, query }, { role, userId, seed }) {
+    const { tasks = [], entries = [] } = seed;
     const inputs = [body].flat().filter(plain), ofTasks = action.startsWith("tasks."), parts = partsOf(action).filter(key => body?.[key] !== undefined);
     const ids = new Set([params.timeEntryId, ...inputs.map(item => item.id), ...[body?.timeEntryIds, query?.["time-entry-ids"]].flat()].filter(Boolean));
     const linked = !action.startsWith("timeEntries.") ? [] : [...inputs, ...entries.filter(entry => ids.has(entry.id) ||
@@ -170,6 +173,10 @@ export function fullRequestRow(action, params, { body, query }, { role, userId, 
     if (!parts.length) return false;
     const task = action === "tasks.update" ? concerned[0] : undefined, missing = parts.find(part => !partRow(action, role, part, body, task));
     if (missing) return unshownPart(action, missing, role, body, task);
+    const project = action === "tasks.update" && role === "team_manager" && parts.includes("estimate") && find(seed.projects, params.projectId);
+    if (project && !belongsTo(project, userId) && seesProject(project, seed, userId)) {
+        return outside("No recording accepts the estimate of a team manager who does not belong to the project.", "body.estimate");
+    }
     if (action === "timeEntries.create" && !concerned.every(task => task.assigneeIds?.includes(userId))) {
         return outside("No recording creates an entry on a task that only other people are assigned to.", "body.taskId");
     }
@@ -179,7 +186,8 @@ export function fullRequestRow(action, params, { body, query }, { role, userId, 
         const unlike = [body.memberships ?? []].flat().some(member => member?.userId === userId || member?.membershipStatus !== "ACTIVE" || member?.membershipType !== "PROJECT");
         if (unlike) return outside("No recording creates a project with a membership of the caller, or with one that is not ACTIVE and PROJECT.", "body.memberships");
     }
-    return "spec/evidence/recordings/" + partRow(action, role, parts[0], body, task);
+    const row = partRow(action, role, parts[0], body, task);
+    return "spec/evidence/" + (row.startsWith("role-") ? "" : "recordings/") + row;
 }
 
 const granted = "recordings/repeats-project-manager-r13.json#/rows/", kept = "recordings/clears-project-manager.json#/rows/", matrix = "role-access-matrix.json#/rows/";
@@ -295,12 +303,19 @@ export function joinedAnswer(action, { visibility, archived, managed, projectMem
 /**
  * Whether the assignees of a task forbid this update of it. An update without `assigneeIds` takes them away (omit-defaults-roles.json rows
  * 36, 55 and 96: the owner, an admin and the project's manager), and a team manager and a member may not do that, not even the assignee: 403,
- * and the task stays as it was (rows 78, 83, 108 and 112; live-project-writes.json rows 204, 205 and 212). Undefined for what no recording shows.
+ * and the task stays as it was (rows 78, 83, 108 and 112; live-project-writes.json rows 204, 205 and 212). A team manager gets the same refusal for the first
+ * assignees and for another estimate in a project that they do not belong to, also in a task that they made (live-manager-task-updates.json rows 14, 15, 19 and 20; live-five-gaps.json rows 17 and
+ * 19). Undefined for what no recording shows.
  */
 export function keepsAssignees({ projectId, taskId }, body, { role, userId, settings, seed }) {
     const project = find(seed.projects, projectId), task = find(seed.tasks, taskId);
-    if (!project || !assignedTask(task) || !seesProject(project, seed, userId) || tasksReserved(settings) ||
+    if (!project || !task || !seesProject(project, seed, userId) || tasksReserved(settings) ||
         managesProject({ role, users: seed.users, userId }, projectId) !== false) return false;
+    if (!assignedTask(task)) {
+        const people = [body.assigneeIds ?? []].flat(), assigns = people.length > 0 && people.every(id => find(seed.users, id));
+        return role === "team_manager" && project.public === true && !belongsTo(project, userId) && !project.archived && task.status === "ACTIVE" &&
+            (assigns || (isDuration(body.estimate) && body.estimate !== (task.estimate ?? zeroParts.estimate)));
+    }
     const named = ["assigneeIds", "assigneeId", "userGroupIds"].find(key => body[key] !== undefined);
     if (named) return outside("No recording shows whether this role may name the assignees of a task that has some.", "body." + named);
     if (!["team_manager", "member"].includes(role)) return outside("No recording shows this update of a task with assignees by a project manager of other projects.", "role");

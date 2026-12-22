@@ -182,8 +182,9 @@ test("without model decisions too, a request about a task with assignees is answ
         // A team manager and a member may not take the assignees away, and the project manager of the recording manages the project.
         [["PUT", one, { name }], mine, [200, 200, 501, 403, 403], 0],
         [["PUT", one, { name, ...mine }], mine, [200, 200, 501, 501, 501], 1],
-        [["PUT", one, { name, ...mine }], none, [200, 200, 200, 200, 200], 1],
-        [["PUT", one, { name, estimate: "PT3H" }], none, [200, 200, 200, 200, 200], 0],
+        // A team manager changes neither in a project of the owner (live-manager-task-updates.json rows 14, 15, 19 and 20).
+        [["PUT", one, { name, ...mine }], none, [200, 200, 200, 403, 200], 1],
+        [["PUT", one, { name, estimate: "PT3H" }], none, [200, 200, 200, 403, 200], 0],
         // An empty list and a zero are recorded for an owner and an admin, the zeros for a task that has them already.
         [["PUT", one, { name, assigneeIds: [] }], none, [200, 200, 501, 501, 501], 0],
         [["PUT", one, { name, assigneeIds: [], userGroupIds: [] }], mine, [200, 200, 501, 501, 501], 0],
@@ -497,4 +498,28 @@ test("without model decisions too, the settings that the workspace of the live r
     for (const role of ["owner", "admin", "team_manager", "member"]) for (const table of ["projects", "tasks", "time-entries"]) assert.ok(seen.has(["GET", table, role, 200].join(" ")), role + " " + table);
     for (const kind of ["POST tasks owner 201", "PUT tasks owner 200", "DELETE tasks owner 200", "DELETE projects owner 200", "PATCH projects owner 200", "POST tasks admin 201", "PUT tasks admin 200",
         "DELETE tasks admin 200", "POST tasks member 403", "PUT tasks member 403", "POST tasks team_manager 403", "PUT tasks team_manager 403"]) assert.ok(seen.has(kind), kind);
+});
+
+test("in a public project of the owner, a team manager renames a task without assignees and changes neither its assignees nor its estimate, as recorded", async () => {
+    for (const name of ["live-manager-task-updates", "live-five-gaps"]) {
+        const seen = [];
+        assert.deepEqual(await differences(name, ({ path }) => path.includes("/tasks"), (row, reply) => {
+            if (row.role === "team_manager" && row.method === "PUT") seen.push(reply.status);
+            return sameReply(row, reply);
+        }), []);
+        assert.deepEqual(seen, name === "live-five-gaps" ? [403, 403] : [200, 403, 403, 200, 403, 403]);
+    }
+    // No recording shows either for a project that the team manager manages, or assignees for one that they belong to.
+    const project = { id: "c".repeat(24), name: "zz project", public: true }, task = { id: "d".repeat(24), projectId: project.id, name: "zz task", status: "ACTIVE" }, boss = "6".repeat(24);
+    const member = { userId: boss, membershipType: "PROJECT", membershipStatus: "ACTIVE" }, manages = { role: "PROJECT_MANAGER", entities: [{ id: project.id }] };
+    for (const [own, roles, statuses] of [[{}, [], [403, 403]], [{ memberships: [member] }, [], [501, 200]], [{}, [manages], [501, 501]]]) {
+        for (const [index, change] of [{ assigneeIds: [boss] }, { estimate: "PT1H" }].entries()) {
+            const twin = createClockifyEmulator({ plan: "ENTERPRISE", rateLimit: false, seed: { projects: [{ ...project, ...own }], tasks: [task],
+                users: [{ id: boss, name: "Boss", status: "ACTIVE", roles: [{ role: "TEAM_MANAGER", entities: [] }, ...roles] }] } });
+            const reply = await twin.asUser(boss, { settings: twin.settings }).fetch(`/workspaces/${twin.workspaceId}/projects/${project.id}/tasks/${task.id}`,
+                { method: "PUT", body: JSON.stringify({ name: "zz new", ...change }) });
+            assert.equal(reply.status, statuses[index], JSON.stringify([own, roles, change, await reply.json()]));
+            await twin.close();
+        }
+    }
 });

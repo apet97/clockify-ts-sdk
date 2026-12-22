@@ -279,7 +279,7 @@ test("an expense request that no recording decides for the caller is not answere
         if (manages.entities?.length === 0) assert.equal((await send(local, editor, method, path, body)).status, 403, name);
         else assert.equal(await parameter(local, editor, method, path, body), "scope.managedUser", name);
     }
-    // A manager of nobody is refused (money-expense-lists.json#/rows/23 and 24), and so is a project that is not shown (money-roles.json#/rows/92).
+    // A manager of nobody is refused (live-manager-expenses.json row 29), and so is a project that is not shown (live-five-gaps.json row 24).
     const [local, nobody] = as(ids.manager, { entities: [] });
     assert.equal((await send(local, nobody, "GET", "/expenses?user-id=" + ids.user)).status, 403);
     const [hidden, member] = as(ids.user, { project: secret });

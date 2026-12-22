@@ -171,8 +171,7 @@ test("a task's billable follows its project unless tasks have their own", async 
         assert.equal(status, method === "POST" ? 201 : 200, JSON.stringify(data));
         assert.deepEqual(pick(data, Object.keys(expected)), expected, path + JSON.stringify(body));
     }
-    // With taskBillableEnabled, capabilities-validation-sweep-holdout-b-entities-20261214115016695.json row 134 (owner: true, then false)
-    // and row 250 (team manager: still true). No recording sends billable there.
+    // With taskBillableEnabled, the owner's update without billable clears the flag, and a team manager's keeps it. No recording sends billable there.
     const own = twin({ seed, settings: { taskBillableEnabled: true } });
     const body = { name: "kept", status: "ACTIVE" }, path = "/projects/" + id(20) + "/tasks/" + id(28);
     assert.equal((await send(own, "PUT", path, body, own.asRole("team_manager"))).data.billable, true);
@@ -645,8 +644,7 @@ test("template requests are refused as recorded, for every role", async () => {
 });
 
 test("an administrator sets a task's rates when the workspace has them", async () => {
-    // Task rates on: capabilities-validation-sweep-admin-reference-20261215230322364.json rows 419 and 420. Off:
-    // capabilities-validation-sweep-admin-heldout-a-20261215231929980.json rows 419 and 420.
+    // Task rates on: live-settings-task-rates.json rows 38 and 40, and live-settings-rates.json row 38.
     for (const [taskRateEnabled, status] of [[true, 200], [false, 403]]) {
         const local = twin({ decisions: taskRateEnabled ? "recorded" : "model", plan: "TRIAL", settings: { taskRateEnabled }, seed: { projects: [project(24, "open", { billable: false })], tasks: [task(65, 24, "one")] } });
         const admin = local.asRole("admin"), path = "/projects/" + id(24) + "/tasks/" + id(65);
