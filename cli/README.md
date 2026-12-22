@@ -378,7 +378,7 @@ Each row gets one result line with `index`, `id`, `operation`, `outcome` and `da
 | Outcome | Meaning |
 |---|---|
 | `ok` | Clockify answered with success. |
-| `rejected` | Nothing changed. The write was never sent (for example, the connection was refused, or an earlier delete of a line of the same invoice was not applied), or Clockify refused each send for its rate limit. |
+| `rejected` | Nothing changed. The write was never sent (for example, the connection was refused, or an earlier delete of a line of the same invoice was not applied or is `unknown`), or Clockify refused each send for its rate limit. |
 | `unknown` | The write can have applied. Read the record back before you send the row again. |
 | `failed` | A read failed. |
 | `skipped` | The row was not sent. |

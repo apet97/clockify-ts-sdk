@@ -46405,21 +46405,6 @@
   },
   {
    "op": "remove",
-   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/customFields",
-   "was": "db02a3d044763d62"
-  },
-  {
-   "op": "remove",
-   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/tagIds",
-   "was": "88fa6ee5b3c4300c"
-  },
-  {
-   "op": "remove",
-   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/type",
-   "was": "bbd6a609b5796d58"
-  },
-  {
-   "op": "remove",
    "path": "/components/schemas/BulkEditTimeEntryRequest/properties/billable/description",
    "was": "c12832cb7f1e5fe9"
   },
@@ -46430,6 +46415,58 @@
   },
   {
    "op": "remove",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/customFields/maxItems",
+   "was": "1a6562590ef19d10"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/customFields/minItems",
+   "was": "5feceb66ffc86f38"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/customFields/default",
+   "was": "74234e98afe7498f"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/customFields/items/$ref",
+   "was": "4af12362526efbfb"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/customFields/items/properties",
+   "value": {
+    "customFieldId": {
+     "type": "string"
+    },
+    "sourceType": {
+     "enum": [
+      "WORKSPACE",
+      "PROJECT"
+     ],
+     "type": "string"
+    },
+    "value": {
+     "description": "Polymorphic — string/number/array depending on custom-field type"
+    }
+   }
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/customFields/items/type",
+   "value": "object"
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/customFields",
+   "keys": [
+    "items",
+    "type"
+   ]
+  },
+  {
+   "op": "remove",
    "path": "/components/schemas/BulkEditTimeEntryRequest/properties/description/maxLength",
    "was": "a176eeb31e601c38"
   },
@@ -46437,11 +46474,6 @@
    "op": "remove",
    "path": "/components/schemas/BulkEditTimeEntryRequest/properties/description/minLength",
    "was": "5feceb66ffc86f38"
-  },
-  {
-   "op": "remove",
-   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/description/description",
-   "was": "fdf4901aba5829e1"
   },
   {
    "op": "remove",
@@ -46457,6 +46489,21 @@
    "op": "add",
    "path": "/components/schemas/BulkEditTimeEntryRequest/properties/description/nullable",
    "value": true
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/description/description",
+   "was": "fdf4901aba5829e1",
+   "value": "Clockify clears the description of an entry that is sent without one."
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/description",
+   "keys": [
+    "description",
+    "nullable",
+    "type"
+   ]
   },
   {
    "op": "remove",
@@ -46531,8 +46578,43 @@
   },
   {
    "op": "remove",
-   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/taskId/description",
-   "was": "9e896001e7759248"
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/tagIds/example",
+   "was": "3f87efd2cfc04428"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/tagIds/default",
+   "was": "74234e98afe7498f"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/tagIds/description",
+   "was": "97a24f2ae3639976",
+   "value": "Clockify removes the tags of an entry that is sent without this field."
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/tagIds/items/description",
+   "was": "97a24f2ae3639976"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/tagIds/items/example",
+   "was": "a68d3f07e8bdd56b"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/tagIds/items/default",
+   "was": "12ae32cb1ec02d01"
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/tagIds",
+   "keys": [
+    "description",
+    "items",
+    "type"
+   ]
   },
   {
    "op": "remove",
@@ -46548,6 +46630,34 @@
    "op": "add",
    "path": "/components/schemas/BulkEditTimeEntryRequest/properties/taskId/nullable",
    "value": true
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/taskId/description",
+   "was": "9e896001e7759248",
+   "value": "Clockify clears the task of an entry that is sent without this field."
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/taskId",
+   "keys": [
+    "description",
+    "nullable",
+    "type"
+   ]
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/type/default",
+   "was": "12ae32cb1ec02d01"
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/type",
+   "keys": [
+    "enum",
+    "type"
+   ]
   },
   {
    "op": "replace",
