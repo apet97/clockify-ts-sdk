@@ -3,8 +3,8 @@
 // would refuse it. decideWrite is the decision, a pure function. writeGuard reads the facts at the edge and keeps them.
 import { findOperation, operations, type Operation, type OperationInput } from "./operations.js";
 import {
-    checkPlan, checkSettings, planGuard, PlanUnavailableError, readRequiredFields, readsRequiredFields, SettingsConflictError,
-    type RequiredFieldFacts, type WorkspacePlanFacts,
+    checkSettings, judgePlan, planGuard, readRequiredFields, readsRequiredFields, SettingsConflictError,
+    type PlanUnavailableError, type RequiredFieldFacts, type TimerWarning, type WorkspacePlanFacts,
 } from "./plan-guard.js";
 import { checkRole, type RoleCheck } from "./role-guard.js";
 import type { WritePolicy, WriteRequest } from "./src/core/index.js";
@@ -57,8 +57,8 @@ export interface WriteFacts extends WorkspaceWriteFacts {
 }
 
 export type WriteVerdict =
-    /** The write is sent. Each warning names a check that could not be made. */
-    | { readonly kind: "allow"; readonly warnings: readonly string[] }
+    /** The write is sent. Each warning names a check that could not be made. `timer` says why Clockify will refuse to stop the timer that this write starts. */
+    | { readonly kind: "allow"; readonly warnings: readonly string[]; readonly timer?: readonly TimerWarning[] }
     | { readonly kind: "refuse"; readonly error: PlanUnavailableError | SettingsConflictError | RoleDeniedError };
 
 const record = (value: unknown): Settings =>
@@ -87,15 +87,17 @@ const LOCKED_ENTRY = 1003;
  * some inputs: a lock date refuses only entries that start (or, for an update or delete, started) before it, and
  * Force timer only an end time. When the input is outside them, the call is judged as in an unlocked workspace or
  * one without Force timer. `lock` says whether the lock date covers the entry: "undetermined" when a start or the
- * date cannot be read. It is absent for the writes whose entries this cannot tell, such as a bulk update.
+ * date cannot be read, and "timer" for a new timer that starts before the date, which Clockify starts and does not
+ * stop. It is absent for the writes whose entries this cannot tell, such as a bulk update.
  */
 function effectiveSettings(
     action: string, input: OperationInput, settings: Settings, { storedStart, now }: Pick<WriteFacts, "storedStart" | "now">,
-): { settings: Settings; lock?: "covers" | "undetermined" } {
+): { settings: Settings; lock?: "covers" | "undetermined" | "timer" } {
     if (!ENTRY_WRITES.has(action)) return { settings };
     let effective: Settings = settings;
     const body = record(input.body);
-    if (settings.timeTrackingMode === "STOPWATCH_ONLY" && action !== "timeEntries.delete" && (body.end === undefined || body.end === null)) {
+    const open = body.end === undefined || body.end === null;
+    if (settings.timeTrackingMode === "STOPWATCH_ONLY" && action !== "timeEntries.delete" && open) {
         effective = { ...effective, timeTrackingMode: "DEFAULT" };
     }
     const lock = settings.lockTimeEntries;
@@ -109,40 +111,51 @@ function effectiveSettings(
     }
     if (EXISTING_ENTRY.has(action)) starts.push(instant(storedStart));
     if (lockMs === undefined || starts.some((start) => start === undefined)) return { settings: effective, lock: "undetermined" };
-    return starts.every((start) => start! >= lockMs) ? { settings: unlocked } : { settings: effective, lock: "covers" };
+    if (starts.every((start) => start! >= lockMs)) return { settings: unlocked };
+    return { settings: effective, lock: open && !EXISTING_ENTRY.has(action) ? "timer" : "covers" };
 }
 
-const ALLOWED: WriteVerdict = { kind: "allow", warnings: [] };
+/** Why a write is sent although the role table holds a refusal for the lock date. */
+const LOCK_TEXTS = {
+    undetermined: (role: string) => `The lock date refuses ${role} entries that start before it, and this entry's start or the lock date could not be read; the request is sent unchecked for the lock.`,
+    timer: (role: string) => `This timer starts before the lock date. Clockify accepts such a start from the ${role} role and then refuses to stop the timer (403 code ${LOCKED_ENTRY}). The lock date does not bind an owner or an administrator.`,
+};
 
 /**
  * The verdict for one write (SDK action name or operationId) on the facts given: the plan and settings checks, then
  * the measured role table. A lock-date or Force timer refusal applies only to the inputs it covers (see
- * effectiveSettings). A read, an unknown operation, an undefined fact and an unmeasured role cell allow the write.
+ * effectiveSettings). A read, an unknown operation, an undefined fact and an unmeasured role cell allow the write, and
+ * so does every other case that the recordings do not show as refused: a wrong refusal here blocks valid work, and a
+ * missing one costs a request that Clockify answers with its own refusal.
  */
 export function decideWrite(operation: string, input: OperationInput, facts: WriteFacts): WriteVerdict {
     const found = findOperation(operation);
-    if (!found || found.effect === "read") return ALLOWED;
+    if (!found || found.effect === "read") return { kind: "allow", warnings: [] };
+    const warnings: string[] = [], timer: TimerWarning[] = [];
     if (facts.plan) {
+        const { refusal, unrecorded } = judgePlan(found.name, facts.plan, input);
+        if (refusal) return { kind: "refuse", error: refusal };
+        if (unrecorded) warnings.push(`The ${String(unrecorded.plan)} plan does not have ${[...unrecorded.features].sort().join(" and ")}, and no recording shows whether Clockify refuses a time entry with them; the request is sent unchecked for the plan.`);
         try {
-            checkPlan(found.name, facts.plan, input);
-            checkSettings(found.name, facts.plan.settings, input, facts.customFields);
+            const later = checkSettings(found.name, facts.plan.settings, input, facts.customFields);
+            if (later) timer.push(later);
         } catch (error) {
-            if (error instanceof PlanUnavailableError || error instanceof SettingsConflictError) return { kind: "refuse", error };
+            if (error instanceof SettingsConflictError) return { kind: "refuse", error };
             throw error;
         }
     }
-    if (!facts.caller) return ALLOWED;
+    if (!facts.caller) return { kind: "allow", warnings, ...(timer.length > 0 && { timer }) };
     const { role } = facts.caller;
     const { settings, lock } = effectiveSettings(found.name, input, facts.caller.settings, facts);
     const answer = checkRole(found.name, role, settings);
     // Under a lock date the role table says "varies", with the refusal of a locked entry for the roles that get one.
     const locked = lock !== undefined && answer.denial?.code === LOCKED_ENTRY;
-    const ok = locked ? lock === "undetermined" && checkRole(found.name, role, { ...settings, lockTimeEntries: null }).ok : answer.ok;
+    const ok = locked ? lock !== "covers" && checkRole(found.name, role, { ...settings, lockTimeEntries: null }).ok : answer.ok;
     if (!ok) return { kind: "refuse", error: new RoleDeniedError(answer.operationId, role, answer.denial, answer.denial?.source ?? answer.source) };
-    if (locked) {
-        return { kind: "allow", warnings: [`The lock date refuses ${role} entries that start before it, and this entry's start or the lock date could not be read; the request is sent unchecked for the lock.`] };
-    }
-    return answer.warning ? { kind: "allow", warnings: [answer.warning] } : ALLOWED;
+    if (locked && lock === "timer") timer.push({ reason: "lock-date", missing: [], text: LOCK_TEXTS.timer(role) });
+    else if (locked) warnings.push(LOCK_TEXTS.undetermined(role));
+    else if (answer.warning) warnings.push(answer.warning);
+    return { kind: "allow", warnings, ...(timer.length > 0 && { timer }) };
 }
 
 interface IdentifiedWrite {
@@ -224,15 +237,18 @@ async function readWorkspace(client: ClockifyApiClient, workspaceId: string): Pr
 }
 
 export interface WriteGuardOptions {
-    /** Called once for each distinct check that could not be made, such as an unmeasured role cell. The write is sent. */
-    readonly onWarning?: (warning: string) => void;
+    /**
+     * Called with a text for a write that is sent: once for each distinct check that could not be made, such as an
+     * unmeasured role cell, and for every timer that Clockify starts and then refuses to stop (`timer`).
+     */
+    readonly onWarning?: (warning: string, timer?: TimerWarning) => void;
 }
 
 /**
  * The write policy for `createClockifyClient({ writePolicy })`. It throws PlanUnavailableError or SettingsConflictError
- * for a write that the plan or the settings refuse or would strand, and RoleDeniedError for one that the measured role
- * table refuses. `reader` gives the client that reads the facts; it is called at the first write, so it can give the
- * guarded client itself.
+ * for a write that the plan or the settings refuse, and RoleDeniedError for one that the measured role table refuses.
+ * `reader` gives the client that reads the facts; it is called at the first write, so it can give the guarded client
+ * itself.
  *
  * The facts (plan, settings, the caller's role, custom fields) are read once for each workspace and kept for 60
  * seconds, or until this client changes a custom field or a role. A refusal is made only on facts that were read for
@@ -273,6 +289,7 @@ export function writeGuard(reader: () => ClockifyApiClient, options: WriteGuardO
         if (verdict.kind === "refuse" && earlier) verdict = await judge(read(workspaceId), workspaceId, call);
         if (verdict.kind === "refuse") throw verdict.error;
         if (CHANGES_KEPT_FACTS.test(call.operation.name)) kept.delete(workspaceId);
+        for (const timer of verdict.timer ?? []) options.onWarning?.(timer.text, timer);
         for (const warning of verdict.warnings) {
             if (warned.has(warning)) continue;
             warned.add(warning);

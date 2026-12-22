@@ -1246,17 +1246,20 @@ sent, and `call(action, input)` checks and sends:
   lacks two features; undefined when no recording shows it. Billable rates have
   a reply of their own for each kind of request, so another request has none.
 - `SettingsConflictError` (`code: "settings_conflict"`) when a workspace setting
-  refuses the call: a switched-off feature, an end time under Force timer, or a
-  timer started without a project, task, tag or description the workspace
-  requires. Clockify starts such a timer but refuses to stop it until the field
-  is set. The same holds for a required time-entry custom field: before a
-  `timeEntries.create` or `timeEntries.createForUser`, the guard reads the
-  workspace custom fields once (on a plan that has them) and refuses with
-  `reason: "required-custom-field"` and `setting: "customFields.<id>.required"`
-  unless `body.customFields` carries a value for each required field. Fields
-  that are inactive, inactive on the entry's project, or have a default value
-  are not checked. If the custom-field read is refused (401 or 403, such as an
-  add-on token without `CUSTOM_FIELDS_READ`), only this check is skipped.
+  refuses the call: a switched-off feature, an end time on a new entry of the
+  caller under Force timer, or a finished entry without a project, task, tag,
+  description or custom field the workspace requires. For the custom fields the
+  guard reads the workspace custom fields once, before a `timeEntries.create` or
+  `timeEntries.createForUser` on a plan that has them. The error then has
+  `reason: "required-custom-field"` and `setting: "customFields.<id>.required"`.
+  Fields that are inactive, inactive on the entry's project, or have a default
+  value are not checked. If the custom-field read is refused (401 or 403, such as
+  an add-on token without `CUSTOM_FIELDS_READ`), only this check is skipped.
+
+Clockify starts a timer without a required field, and then refuses to stop it
+until the field is set. So `check` does not refuse this start. It returns a
+`TimerWarning`: `missing` lists the fields, and `text` says what Clockify will
+refuse. Set the fields with `timeEntries.update` before you stop the timer.
 
 ```typescript
 import { PlanUnavailableError, SettingsConflictError, planGuard } from "@apet97/clockify115-sdk";
@@ -1278,9 +1281,11 @@ as the fourth argument of `checkSettings` to check required ones. The plan matri
 
 `checkRole(operation, role, settings)` returns the measured answer for a role
 without a request: `allow`, `deny`, `varies` or `unknown`, with the recorded
-refusal and its source. An `unknown` cell has `ok: true` and a `warning`; the
-SDK does not block it. Run the plan check first. Owner and admin get the same
-answers, except that an admin cannot deactivate other admins or the owner.
+refusal and its source. `deny` needs a recording that shows the role or a
+setting as the cause. A refusal without one gives `varies`, which has `ok: true`.
+An `unknown` cell has `ok: true` and a `warning`; the SDK does not block it. Run
+the plan check first. Owner and admin get the same answers, except that an admin
+cannot deactivate other admins or the owner.
 
 ```typescript
 import { checkRole } from "@apet97/clockify115-sdk";
@@ -1324,6 +1329,10 @@ await client.invoices.create({ workspaceId, body });
 - A fact that cannot be read does not refuse a write. This holds for a failed
   read (kept for the same 60 seconds), a hidden or unmeasured role, two roles
   at once and an unmeasured role cell. `onWarning` gets each such cell once.
+- A timer that Clockify starts and then refuses to stop is sent, and `onWarning`
+  gets a text for each one. This is a timer without a field the workspace
+  requires, or one from before a lock date that binds the caller. The second
+  argument is the `TimerWarning`, with the fields to set in `missing`.
 - A `client.fetch` write is judged as the operation whose method and path it
   matches. It is sent unchecked when it matches no operation or its body is not
   JSON text or a form.

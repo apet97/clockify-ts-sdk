@@ -226,7 +226,7 @@ Five operations are `unverified`. Their answers left the scope requirement open.
   `call(action, input)` throws `PlanUnavailableError` (`code: "plan_feature_unavailable"`, `requiredPlan`,
   `features`, and `answer`, what Clockify would reply). A call a workspace setting refuses throws
   `SettingsConflictError` (`code: "settings_conflict"`): a switched-off feature (403 code 501 `Access Denied`), an end
-  time under Force timer, or a timer start without a project, task, tag or description the workspace requires.
+  time on a new entry of the caller under Force timer, or a finished entry without a field the workspace requires.
   The plan matrix is [`spec/model/plans.json`](../spec/model/plans.json) ([summary](../spec/model/plans.md)).
 
 ## Write outcomes
@@ -495,9 +495,13 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - `timeViewMode=AGGREGATED_TIME_VIEW` and the type BREAK need their workspace settings, otherwise 400 with code 501.
 - A required description applies to API updates: updating an entry that has none answers 400 with code 501 and
   "Description is required field". Entries saved before the requirement keep their empty description.
-- A timer started without a project, task, tag or description that the workspace requires runs, but Clockify refuses to
-  stop it until the field is set. `planGuard(...).check("timeEntries.create", { body })` throws `SettingsConflictError`
-  (reason `required-project`, `required-task`, `required-tags` or `required-description`) before such a start is sent.
+- A timer started without a project, task, tag, description or custom field that the workspace requires runs, but
+  Clockify refuses to stop it (400 code 501) until the field is set. An update of the running timer sets it, and then the
+  stop succeeds ([recorded for a project and a custom field](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216110759524.json),
+  rows 63 to 66 and 33 to 36). So the SDK sends the start and warns: `planGuard(...).check("timeEntries.create", { body })`
+  returns the missing fields, and `writeGuard` gives the same warning to `onWarning`. A finished entry without such a
+  field throws `SettingsConflictError` before it is sent (reason `required-project`, `required-task`, `required-tags`,
+  `required-description` or `required-custom-field`).
 
 ## Dates and time zones
 
