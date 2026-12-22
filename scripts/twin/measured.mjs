@@ -12,15 +12,15 @@
 //   twin's workspace before this row runs (the latest earlier copy, with IDs the replay already bound translated);
 // - absent: the probe named this ID as missing when it built the request (row.entity.missingId, field = the path
 //   parameter), or an earlier row already did; the twin gets an ID it holds no record for;
-// - caller or member: a user ID. It is a caller when the head of the recording says so (context.callers), or when an
-//   entry that the caller created earlier names it. For an owner or an admin, any other user that no probe named as missing is an active member without a role, whom the twin gets
-//   before this row runs. For a lower role the user stays unbound: the caller and another user get different answers.
+// - caller or member: a user ID. It is a caller when the head of the recording says so, or when the rows show it (callersOf). For an owner or an admin,
+//   any other user that no probe named as missing is an active member without a role, whom the twin gets before this row runs. For a lower role the user
+//   stays unbound: the caller and another user get different answers.
 // An ID in a query or a body is bound to a record or a user in the same way.
 // A row with `existing` shows records that the workspace had before the recording. It is replayed and not scored.
 // A row with `settings: "baseline"` ran before the setting was changed that the recording is about (context.baseline).
-// Nothing reads the row's own answer or a later row to bind it. Every file is one session. Files whose name hashes
-// into the held-out split are reported apart, in two lines: those that a hand-written rule of the emulator cites, and
-// the others. split.mjs says what each line proves.
+// Nothing reads the row's own answer or a later row to bind it. Only the callers are known before the first row, because a key belongs to one person for
+// the whole session. Every file is one session. Files whose name hashes into the held-out split are reported apart, in two lines: those that a
+// hand-written rule of the emulator cites, and the others. split.mjs says what each line proves.
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isDirectInvocation, writeFileAtomic } from "../live/live-evidence-attestation.mjs";
@@ -29,7 +29,7 @@ import { inSetOrder } from "../../testkit/emulator-people-rules.mjs";
 import { activeMembership } from "../../testkit/entry-shapes.mjs";
 import { citedByHand, splitOf } from "./split.mjs";
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
-import { colleagues, twinOfCallers } from "./callers.mjs";
+import { colleagues, namedCallers, twinOfCallers } from "./callers.mjs";
 import { grants } from "./replay.mjs";
 import { sentBody, sentForm } from "./sent-body.mjs";
 
@@ -250,26 +250,45 @@ function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
     return [...how];
 }
 
-// The workspace settings the recording ran under, when it states them: directly, or as the first settings snapshot, which stands after
-// the results of two checks in the recordings of repeated requests.
-function settingsOf(context) {
+/** All settings of the developer workspace, as one recording has them. */
+const developerSettings = read("spec/evidence/recordings/admin-domain-webhooks.json").context.workspaceSettings;
+/**
+ * The workspace settings the recording ran under. It states them directly, or as the first settings snapshot, which stands after the results of two
+ * checks in the recordings of repeated requests. Some recordings of the developer workspace state none or only a few: the others are those of
+ * developerSettings. A recording with snapshots names the changed setting in each row, so it gets none here.
+ */
+function settingsOf({ environment, snapshots, context = {} }) {
     const plain = value => value && typeof value === "object" && !Array.isArray(value) ? value : undefined;
     const first = plain(context.settings) && Object.values(context.settings).find(plain);
-    const settings = plain(context.workspaceSettings) ?? plain(first?.workspaceSettings) ?? first;
-    return settings && Object.hasOwn(settings, "onlyAdminsCreateProject") ? settings : undefined;
+    const stated = plain(context.workspaceSettings?.workspaceSettings) ?? plain(context.workspaceSettings) ?? plain(first?.workspaceSettings) ?? first;
+    const settings = stated && Object.hasOwn(stated, "onlyAdminsCreateProject") ? stated : undefined;
+    return environment === "developer" && !snapshots ? { ...developerSettings, ...settings } : settings;
 }
 
+/** A new entry without a user belongs to the caller. */
+const ownEntry = row => row.method === "POST" && row.status === 201 && /\/workspaces\/[^/]+\/time-entries$/.test(row.request?.path ?? row.path);
+/** The time zones of the callers, by role: from the head of the recording, or from the first entry that each one creates. */
+const zonesOf = ({ rows, context = {} }) => context.timeZones ?? Object.fromEntries(rows.filter(ownEntry).map(row => [roleOf(row, context), row.response?.timeInterval?.timeZone])
+    .filter(([, zone]) => /^\w+\/\w+/.test(zone)).toReversed());
+
 /**
- * The people whose keys sent the rows, by role. The head of a recording names them. The recordings of repeated requests do not: there each caller asks
- * for no entries but its own (scripts/live/repeat-batches.mjs), and a project manager is the person who gets the role.
+ * The people whose keys sent the rows, by role. The head of a recording names them, or namedCallers. For the other older recordings the accepted rows show
+ * them: a caller reads its own profile, or creates an entry without a user. The probes of repeated requests, of input limits and of left-out fields put
+ * nobody but the caller into a request that Clockify accepts, except for the person who gets a role or joins a group. A project manager is the person who
+ * gets that role. A role for which this finds several people stays without a name.
  */
-function callersOf(file, { rows, context = {} }) {
-    if (context.callers || !/(?:^|\/)repeats-/.test(file)) return context.callers ?? {};
-    const own = rows.flatMap(({ request, ...row }) => {
-        const [, id, part] = /\/users?\/([0-9a-f]{24})\/(time-entries|roles)$/.exec(request?.path) ?? [];
-        if (part === "roles") return context.role === "project_manager" && request.body?.role === "PROJECT_MANAGER" ? [[context.role, id]] : [];
-        return part ? [[roleOf(row, context), id]] : [];
-    });
+function callersOf(file, { producer, rows, context = {} }) {
+    const named = context.callers ?? namedCallers[file.split("/").at(-1)];
+    if (named) return named;
+    const alone = /scripts\/live\/(?:repeat|input-limits|update-omission)[\w-]*\.mjs/.test(producer), ofRole = context.role?.replaceAll("-", "_") ?? "owner";
+    const own = rows.filter(({ status }) => status < 300).flatMap(row => {
+        const { path = "", body } = row.request ?? {}, role = roleOf(row, context);
+        if (row.method === "GET" && /\/user$/.test(path)) return [[role, row.response?.id]];
+        if (ownEntry(row)) return [[role, row.response?.userId]];
+        if (!alone || role !== ofRole) return [];
+        const [, id, part] = /(?<!\/user-groups\/[0-9a-f]{24})\/users?\/([0-9a-f]{24})(?:\/(roles)$)?/.exec(path) ?? [, /\/expenses$/.test(path) ? body?.userId : undefined];
+        return part && !(role === "project_manager" && body?.role === "PROJECT_MANAGER") ? [] : [[role, id]];
+    }).filter(([, id]) => objectId.test(id));
     const people = Map.groupBy(own, ([role]) => role);
     return Object.fromEntries([...people].filter(([, found]) => new Set(found.map(([, id]) => id)).size === 1).map(([, [pair]]) => pair));
 }
@@ -295,12 +314,12 @@ function orderHolidays(recorded, { state: { holidays } }, known) {
  */
 export async function replaySession(file, run, messages, accept) {
     if (!Array.isArray(run.rows)) return;
-    const context = run.context ?? {}, { plan = "ENTERPRISE" } = context;
+    const context = run.context ?? {}, { plan = "ENTERPRISE" } = context, settings = settingsOf(run);
     // The recorder leaves the billing period out of the plan. The developer workspace shows ENTERPRISE_YEAR_2021 (plan-workspace-20261220.json).
     const planName = run.environment === "developer" && plan === "ENTERPRISE" ? "ENTERPRISE_YEAR_2021" : plan;
     const options = { role: "owner", plan: planName, workspaceId, rateLimit: false, decisions: run.decisions ?? "model",
         now: run.recordedAt ?? "2026-12-20T12:00:00Z",
-        ...(settingsOf(context) && { settings: settingsOf(context) }) };
+        ...(settings && { settings }) };
     const twin = run.environment === "developer" && context.callers ? twinOfCallers(createClockifyEmulator, options) : createClockifyEmulator(options);
     // The twin starts with records of its own: a tag, three projects, a policy and more. No recorded workspace has them, and each list and
     // each total would show them. Its people stay, because the callers of the recording take their places.
@@ -317,11 +336,12 @@ export async function replaySession(file, run, messages, accept) {
         return actors.get(role);
     };
     Object.assign(twin.workspace, structuredClone(context.rates?.workspace));
+    const zones = zonesOf(run);
     for (const [role, id] of Object.entries(callersOf(file, run))) {
         const local = actor(role).userId, person = twin.state.users.find(user => user.id === local);
         const choices = (file.endsWith(choicesFile) ? third : people).choices[role], profile = (file.endsWith(profileFile) ? third : people).profiles[role];
         if (run.environment === "developer") Object.assign(person.settings, structuredClone(choices));
-        if (context.timeZones?.[role]) person.settings.timeZone = context.timeZones[role];
+        if (zones[role]) person.settings.timeZone = zones[role];
         Object.assign(person.memberships.find(({ membershipType }) => membershipType === "WORKSPACE"), structuredClone(context.rates?.[role]));
         if (run.environment === "developer" && profile) {
             const { name, email, workCapacity, workingDays, weekStart } = profile;
@@ -344,7 +364,7 @@ export async function replaySession(file, run, messages, accept) {
         before = baseline;
         for (const [path, value] of Object.entries(context.baseline)) {
             const keys = path.split("."), last = keys.pop(), at = (settings) => keys.reduce((item, key) => item[key], settings);
-            at(twin.workspace.workspaceSettings)[last] = structuredClone(baseline ? value : at(settingsOf(context))[last]);
+            at(twin.workspace.workspaceSettings)[last] = structuredClone(baseline ? value : at(settings)[last]);
         }
         actors.clear(); // Each caller holds a copy of the settings.
     };
@@ -454,8 +474,7 @@ export async function replaySession(file, run, messages, accept) {
                 known.set(record.id, own.id);
                 origin.set(record.id, "created");
             }
-            // An entry that a caller creates without naming a user belongs to the caller.
-            if (row.status === 201 && /\/workspaces\/[^/]+\/time-entries$/.test(row.path) && objectId.test(answer?.userId)) callers.set(role, answer.userId);
+            if (ownEntry(row) && objectId.test(answer?.userId)) callers.set(role, answer.userId);
             const recordedCode = codeOf(row.response), recordedMessage = messageOf(row.response);
             // A message that quotes an ID quotes the twin's; read it back as the recorded ID it stands for. An ID that the replay
             // never bound (the caller's own) has no counterpart to compare with.

@@ -20,6 +20,20 @@ export function twinOfCallers(create, options) {
     return twin;
 }
 
+const person = place => String(place).padStart(24, "0");
+/**
+ * The callers of five older recordings, whose rows do not show them by a rule. The refusals in effects-r13-effect.json rows 19, 23, 27 and 31 name the person
+ * who sends the row. In the others the owner gives a policy or a project to these people, and the rows after it read that with their keys. The two people of
+ * directory-clients.json and of omit-defaults-roles.json get the same, so nothing changes when they are the other way round.
+ */
+export const namedCallers = {
+    "effects-r13-effect.json": { admin: person(7), team_manager: person(8), project_manager: person(9), member: person(10) },
+    "probe-reads-by-id.json": { member: person(4) },
+    "directory-client-links.json": { member: person(11) },
+    "directory-clients.json": { team_manager: person(11), member: person(12) },
+    "omit-defaults-roles.json": { team_manager: person(11), member: person(13) },
+};
+
 const recording = name => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8"));
 const { context: { callers }, rows: { 8: { response: people } } } = recording("live-roles"), [{ response: memberships }] = recording("live-inactive-members").rows;
 /**

@@ -87,13 +87,12 @@ function people(dir, role) {
     return file;
 }
 
-test("a user ID is the caller after an entry of the caller names it, and else a member that only an administrator can name", async () => {
+test("a user ID is the caller when an entry of the caller names it, and else a member that only an administrator can name", async () => {
     const dir = mkdtempSync(join(tmpdir(), "measured-"));
     try {
         const bindings = async role => (await measureRecorded([people(dir, role)])).map(row => row.unbound ? "unbound" : row.binding.join());
-        assert.deepEqual(await bindings("member"), ["unbound", "", "caller", "unbound"]);
-        // The owner's first row comes before the entry, so its user is a member; the entry does not change that.
-        assert.deepEqual(await bindings("owner"), ["member", "", "member", "member"]);
+        assert.deepEqual(await bindings("member"), ["caller", "", "caller", "unbound"]);
+        assert.deepEqual(await bindings("owner"), ["caller", "", "caller", "member"]);
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }
@@ -273,9 +272,47 @@ test("a recording of repeated requests is replayed with its settings, and its pa
     // Only administrators create projects with the recorded settings, and everyone with those of the twin.
     for (const [settings, status] of [[context.settings, 403], [undefined, 201]]) {
         const shown = [];
-        await replaySession("repeats-example.json", { context: { ...context, settings }, rows }, new Map(), ({ binding }, recorded, answer) => shown.push(binding.join(), answer.status));
+        await replaySession("repeats-example.json", { producer: "scripts/live/repeat-probe.mjs", context: { ...context, settings }, rows }, new Map(), ({ binding }, recorded, answer) => shown.push(binding.join(), answer.status));
         assert.deepEqual(shown, ["caller", 200, "", status]);
     }
+});
+
+test("the rows of an older recording show whose keys sent them", async () => {
+    // Clockify accepts each of these rows because the caller names itself. The heads of the recordings do not name the callers.
+    const shown = {
+        "reads-nulls.json": [13], // GET /user
+        "entry-rules-2026-12-22.json": [290, 318], // a new entry without a user
+        "repeats-approvals.json": [10, 12, 18, 20], "repeats-projects.json": [12, 14, 16, 18], "input-limits.json": [68],
+        "omissions-balances-member.json": [17, 19], "omissions-expense-member.json": [5, 10], // the only person in the accepted requests of a probe
+        "probe-reads-by-id.json": [18, 21, 29], "directory-clients.json": [63, 66], "directory-client-links.json": [17],
+        "omit-defaults-roles.json": [82, 111], "effects-r13-effect.json": [79], // named in callers.mjs
+    };
+    assert.deepEqual(await wrongRows(shown), []);
+});
+
+/** The rows with these places in each recording whose status, code or text the twin does not give, or that it cannot judge. */
+async function wrongRows(places) {
+    const results = await measureRecorded(Object.keys(places).map(name => "spec/evidence/recordings/" + name)), nameOf = file => file.split("/").at(-1);
+    return results.filter(({ file, index, matched, unbound }) => places[nameOf(file)].includes(index) && (!matched || unbound))
+        .map(({ file, index, recorded, twin }) => [nameOf(file), index, recorded.status, twin.status]);
+}
+
+test("a recording that states no settings of the developer workspace, or only a part, has the others from another recording", async () => {
+    // The first one states none: the rates of tasks are off, and an entry needs a project. The other two state six settings: neither the page of the kiosk
+    // nor the default for new projects is among them.
+    assert.deepEqual(await wrongRows({ "omit-defaults.json": [21, 24, 30, 67], "directory-custom-field-required.json": [0, 5, 6, 8, 16, 18], "directory-clients.json": [50, 53, 56, 59] }), []);
+});
+
+test("the first entry of a caller shows its time zone", async () => {
+    const zones = async timeZone => {
+        const start = "2026-12-19T08:00:00Z", end = "2026-12-19T09:00:00Z", shown = [];
+        const entry = { case: "entry", role: "member", method: "POST", path: "/workspaces/{workspaceId}/time-entries", status: 201, request: { path: "/workspaces/000000000000000000000001/time-entries", body: { start, end } },
+            response: { id: "000000000000000000000073", userId: "000000000000000000000071", timeInterval: { start, end, timeZone } } };
+        await replaySession("reports-example.json", { context: { plan: "ENTERPRISE" }, rows: [entry] }, new Map(), (score, row, { body }) => shown.push(body.timeInterval.timeZone, body.timeInterval.zonedStart));
+        return shown;
+    };
+    assert.deepEqual(await zones("Asia/Tokyo"), ["Asia/Tokyo", "2026-12-19T17:00:00"]);
+    assert.deepEqual(await zones("redacted"), await zones(undefined), "The recorder hid the time zone in some recordings.");
 });
 
 test("the callers of a live recording have their own first day of the week", async () => {
