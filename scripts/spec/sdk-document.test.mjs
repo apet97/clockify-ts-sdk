@@ -54,6 +54,20 @@ test("each time entry type names one list of values, and a write takes the recor
     assert.ok([...recorded].every(type => entryType.includes(type)));
 });
 
+test("the entry of a detailed report declares the names that Clockify sends", () => {
+    // Clockify's own document says get_id and locked. The answers say _id and isLocked, for example live-approval-columns.json row 9.
+    const { properties } = schemas.TimeEntryDto, sent = rows(tuning).flatMap(row => row.response?.timeentries ?? []);
+    for (const [name, type] of [["_id", "string"], ["isLocked", "boolean"]]) {
+        const values = sent.map(entry => entry[name]).filter(value => value !== undefined);
+        assert.ok(values.length > 1000 && values.every(value => typeof value === type), name + ": " + values.length);
+        assert.equal(properties[name]?.type, type, name);
+    }
+    for (const name of ["id", "get_id", "locked"]) {
+        assert.ok(!sent.some(entry => name in entry), name);
+        assert.match(properties[name].description, /not in any recorded answer/i, name);
+    }
+});
+
 test("the role of a listed user takes the values that the recordings show", () => {
     const role = deref(schemas.UserDtoV1.properties.roles.items);
     const recorded = new Set(rows().filter(row => row.operationId === "findWorkspaceUsers" && Array.isArray(row.response))

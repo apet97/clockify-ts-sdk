@@ -66945,7 +66945,7 @@
    "op": "replace",
    "path": "/components/schemas/TimeEntryDto/properties/get_id/description",
    "was": "0b1f570264348f16",
-   "value": "Time entry identifier as shown in the source documentation."
+   "value": "Only in Clockify's own document, not in any recorded answer: Clockify sends the identifier as `_id`."
   },
   {
    "op": "order",
@@ -66959,14 +66959,14 @@
    "op": "add",
    "path": "/components/schemas/TimeEntryDto/properties/id",
    "value": {
-    "description": "Time entry identifier.",
+    "description": "Not in any recorded answer: Clockify sends the identifier as `_id`.",
     "type": "string"
    }
   },
   {
    "op": "add",
    "path": "/components/schemas/TimeEntryDto/properties/locked/description",
-   "value": "Indicates whether the time entry is locked."
+   "value": "Only in Clockify's own document, not in any recorded answer: Clockify sends `isLocked`."
   },
   {
    "op": "order",
@@ -67169,9 +67169,26 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryDto/properties/_id",
+   "value": {
+    "description": "Time entry identifier.",
+    "type": "string"
+   }
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryDto/properties/isLocked",
+   "value": {
+    "description": "Whether the time entry is locked.",
+    "type": "boolean"
+   }
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TimeEntryDto/properties",
    "keys": [
+    "_id",
     "approvalRequestId",
     "billable",
     "clientId",
@@ -67179,6 +67196,7 @@
     "description",
     "get_id",
     "id",
+    "isLocked",
     "locked",
     "projectColor",
     "projectId",
