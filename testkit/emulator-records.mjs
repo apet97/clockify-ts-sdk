@@ -439,9 +439,8 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
         view.write(table, record.id, record);
         // An archived project keeps its totals (developer-walk-001-20261221210901542.json rows 1172 to 1182).
         if (projects && current && !record.archived) {
-            const rated = body.hourlyRate !== undefined && record.hourlyRate?.amount !== current.hourlyRate?.amount;
             const shown = body.isPublic !== undefined && body.isPublic !== current.public;
-            if (shown || body.hourlyRate !== undefined || record.billable !== current.billable) view.countAnew(record.id, shown || rated);
+            if (shown || body.hourlyRate !== undefined || record.billable !== current.billable) view.countAnew(record.id, shown);
         }
         if (projects) for (const key of ["hourlyRate", "costRate"]) {
             if (body[key]) newRate(PROJECT_RATE, key, body[key].since, ctx, entry => entry.projectId === record.id);

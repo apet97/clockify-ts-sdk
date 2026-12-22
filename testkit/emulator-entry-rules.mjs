@@ -381,7 +381,6 @@ export function storedEntry(route, sent, ctx) {
     return body;
 }
 
-// The status of each accepted request, with a row of entry-rules-2026-12-22.json that shows it.
 /**
  * Whether a project manager reads another person's running entry. The twin answers as for a member, a team manager and an administrator
  * (live-settings-entries.json rows 34, 67 and 100, live-settings-lock.json rows 43, 74 and 109). A project manager is recorded only with finished ones.
@@ -391,6 +390,7 @@ export function assumedRead({ action, params }, { body }, { state, userId, role 
     return [params.timeEntryId ?? body?.timeEntryIds].flat().map(id => find(state.entries, id)).some(row => row && row.userId !== userId && row.timeInterval?.end === null);
 }
 
+// The status of each accepted request, with a row of entry-rules-2026-12-22.json that shows it.
 const accepted = { create: [201, 0], createForUser: [201, 76], update: [200, 25], startTimer: [200, 53], updateForUser: [200, 28],
     delete: [204, 83], deleteMany: [200, 85], duplicate: [201, 64], markInvoiced: [200, 71], get: [200, 24],
     getMultipleTimeEntries: [200, 63], listInProgress: [200, 82] };

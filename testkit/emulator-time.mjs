@@ -184,8 +184,8 @@ export function replica(clock, state, visibilityDelayMs = {}, samples = [], tota
     /**
      * An update of a project can count its tasks anew: a list then shows null again for a task without entries. In developer-walk-001-20261221210901542.json
      * an update with another hourly rate and another visibility did so (rows 379, 389 and 402), and one with another visibility alone (rows 744, 747 and 812).
-     * One with another hourly rate alone corrected the total of its project (rows 954 and 955), and one that sent neither changed nothing (rows 2216, 2261 and
-     * 2268). The others are not recorded: `known` is false, and the lists say that they are inferred.
+     * One that sent neither changed nothing (rows 2216, 2261 and 2268). One with another hourly rate alone corrected the total of its project (rows 954 and
+     * 955), but no task without entries is recorded there. For that one and the others `known` is false, and the lists say that they are inferred.
      */
     function countAnew(projectId, known) {
         for (const { id } of state.tasks.filter(task => task.projectId === projectId && emptied(task.id))) if (known) timed.delete(id); else timed.set(id, "inferred");

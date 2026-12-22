@@ -269,7 +269,7 @@ test("a task shows the total of its completed entries, and a list shows null for
     assert.equal((await send(local, "GET", at)).data.duration, "PT24M");
 });
 
-test("a list shows PT0S for a task whose entries are gone, and null again after an update that gives the project another rate or visibility", async () => {
+test("a list shows PT0S for a task whose entries are gone, and null again after an update that gives the project another visibility", async () => {
     const at = "/projects/" + id(20), times = { start: "2026-12-08T11:00:00Z", end: "2026-12-08T11:07:00Z", description: "work", projectId: id(20), billable: false };
     const totals = async (local, path = at + "/tasks") => {
         const reply = await local.fetch("/workspaces/" + local.workspaceId + path), [first, ...rest] = await reply.json();
@@ -292,9 +292,10 @@ test("a list shows PT0S for a task whose entries are gone, and null again after 
         assert.deepEqual(await totals(local, "/projects?hydrated=true"), ["PT0S", "PT15M"]);
     }
     const same = { hourlyRate: { amount: 1890 }, isPublic: true, billable: true };
-    // Rows 389 to 402, 747 to 812, and 2216 to 2268. No recording sends the rate and the visibility again that the project has, or only another billable.
+    // Rows 389 to 402, 747 to 812, and 2216 to 2268. No recording shows such a task after another rate alone, the same rate and visibility, or another billable alone.
     for (const [body, ...expected] of [[{ hourlyRate: { amount: 375 }, isPublic: false }, null], [{ billable: true, isPublic: false }, null],
-        [{ billable: true, costRate: { amount: 1475 } }, "PT0S"], [same, "PT0S", "inferred"], [{ billable: false }, "PT0S", "inferred"]]) {
+        [{ billable: true, costRate: { amount: 1475 } }, "PT0S"], [same, "PT0S", "inferred"], [{ billable: false }, "PT0S", "inferred"],
+        [{ billable: true, hourlyRate: { amount: 375 } }, "PT0S", "inferred"]]) {
         const local = await emptied(deleted), [total, ...label] = expected, wanted = [total, "PT15M", ...label];
         assert.equal((await send(local, "PUT", at, { name: "one", ...body })).status, 200);
         assert.deepEqual(await totals(local), wanted, JSON.stringify(body));
