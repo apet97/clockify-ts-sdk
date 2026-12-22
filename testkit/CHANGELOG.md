@@ -111,7 +111,7 @@ Each item below is also listed, in context, with the change that made it. A test
   - `count` is 0 for a page after the last one. The `Last-Page` header is there. Page 0 is the first page.
   - An unknown person or policy gives an owner or an administrator 200 with no rows, and the others 403.
   - `id` has 24 hexadecimal digits and stays the same for a policy and a person. Before, it was the two IDs in one word.
-- `balances.update` leaves out a user that the workspace does not have. A negative `value` lowers the balance to 0 at the least (`spec/evidence/recordings/live-balance-changes.json`). `balanceAssignment.getBalanceAssignmentsForUserAndPolicy` does not show an assignment that gives nothing (`accrued` 0); when it gives something again, it is back with the same ID.
+- `balances.update` leaves out a user that the workspace does not have. A negative `value` lowers the balance to 0 at the least (`spec/evidence/recordings/live-balance-changes.json`), also when it takes time that a request uses: the request stays, and `negativeBalanceUsed` shows what is missing (`spec/evidence/recordings/live-used-balances.json`). `balanceAssignment.getBalanceAssignmentsForUserAndPolicy` does not show an assignment that gives nothing (`accrued` 0); when it gives something again, it is back with the same ID.
 - `balanceAssignment.*` answers each request of the same recording as recorded, for each role. What was wrong before, or had no answer:
   - A policy whose balances expire (`hasExpiration: true`) needs `dateRange`, another policy refuses it, and the end lies after the start. Before, the twin accepted each of these.
   - A deletion needs a `note`. Before, `{}` deleted the assignment.
