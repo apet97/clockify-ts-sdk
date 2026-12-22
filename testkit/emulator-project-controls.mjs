@@ -22,7 +22,8 @@ function one(rows, id) {
 
 /** Whether the caller may not read amounts of money, such as the budget of a project or of a task. */
 export const amountsHidden = ctx => !administers(ctx.role) && ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates !== false;
-const unset = { estimate: "PT0S", type: "AUTO", resetOption: null, active: false, includeNonBillable: true };
+/** The time estimate of a project that never got one. */
+export const noTimeEstimate = { estimate: "PT0S", type: "AUTO", resetOption: null, active: false, includeNonBillable: true };
 
 /**
  * A project with every field of the recorded replies (live-task-rates.json, rows 13 to 32). What the stored project leaves out
@@ -31,7 +32,7 @@ const unset = { estimate: "PT0S", type: "AUTO", resetOption: null, active: false
  */
 export function projectFields(row, ctx) {
     const { state, workspace } = ctx, hidden = amountsHidden(ctx), rates = { hourlyRate: null, costRate: null };
-    const timeEstimate = { ...unset, ...row.estimate, ...row.timeEstimate }, { estimate, type } = timeEstimate;
+    const timeEstimate = { ...noTimeEstimate, ...row.estimate, ...row.timeEstimate }, { estimate, type } = timeEstimate;
     const currency = workspace?.currencies?.find(item => item.isDefault)?.code;
     return { ...rates, ...(!hidden && currency && { hourlyRate: { amount: 0, currency } }), clientId: "", ...row, color: projectColor(row),
         estimate: { estimate, type }, clientName: find(state.clients, row.clientId)?.name ?? row.clientName ?? "", note: row.note ?? "", timeEstimate,

@@ -96,6 +96,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- `projects.updateEstimate` stores what Clockify stores. A project has one active estimate: the one that the request turns on. The other one, also when the request leaves it out, becomes inactive and keeps its amount. Until now both stayed active, and a body with only `active: false` lost the amount. An amount of money loses its fraction. Two active estimates in one request, an active one without an amount or without the type `MANUAL`, and other values in an inactive one are answered with 501, because no recording shows them.
 - Every reply with a project has the fields that Clockify sends: `color`, `clientName`, `note`, `estimate`, `timeEstimate`, `budgetEstimate`, `estimateReset`, and `targetId` and `membershipType` in each membership. Until now a project without them in the seed or the request was shown without them. A new project gets one of the nine recorded colors, and the reports show the same one. A role below admin reads the amount of a budget as null where only admins see billable rates.
 - A time entry holds its `tagIds` in ascending order, whatever the order in the request, as recorded.
 - An update of a time entry and a bulk edit keep the time zone of the entry (`timeInterval.timeZone`), and a copy takes the zone of its caller, as recorded. The twin did the opposite: an owner who corrected a member's entry moved it into the owner's zone.

@@ -681,14 +681,20 @@ test("an administrator clears rates and renames to a taken name in another lette
     assert.deepEqual(await send(local, "PUT", "/projects/" + id(6), { name: "list-b" }), { status: 400, data: { code: 501, message: "list-b project for client  already exists." } });
 });
 
-test("an estimate write stores the budget and the time estimate", async () => {
-    // probe-project-lists.json row 11 and probe-project-records.json row 12.
-    const local = twin({ seed: { projects: [project(4, "deep-p")] } }), path = "/projects/" + id(4);
-    const budgetEstimate = { active: true, estimate: 20000, type: "MANUAL" }, timeEstimate = { active: true, estimate: "PT10H", type: "MANUAL" };
-    for (const body of [{ budgetEstimate }, { timeEstimate }]) assert.equal((await send(local, "PATCH", path + "/estimate", body)).status, 200);
-    const { data } = await send(local, "GET", path);
-    assert.deepEqual([data.budgetEstimate, data.timeEstimate], [{ ...budgetEstimate, resetOption: null, includeExpenses: false },
-        { ...timeEstimate, resetOption: null, includeNonBillable: true }]);
+test("an estimate write stores the active estimate and keeps the other one inactive", async () => {
+    // Each session in its order: the estimates in the reply to a write, or in the read after it.
+    for (const [file, first, last] of [["clears-owner", 54, 81], ["reads-effect-e3-admin", 108, 110], ["input-limits", 53, 53], ["probe-project-lists", 11, 11]]) {
+        const local = twin({ seed: { projects: [project(4, "deep-p")] } }), path = "/projects/" + id(4);
+        const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + file + ".json", import.meta.url), "utf8"));
+        for (const [index, { method, request, response }] of rows.slice(first, last + 1).entries()) {
+            const { status, data } = await send(local, method, path + (method === "PATCH" ? "/estimate" : ""), request.body ?? undefined);
+            const at = file + "#rows/" + (first + index), keys = ["timeEstimate", "budgetEstimate"].filter(key => key in response);
+            assert.equal(status, 200, at + " " + JSON.stringify(data));
+            assert.deepEqual(pick(data, keys), pick(response, keys), at);
+        }
+    }
+    const local = twin({ seed: { projects: [project(4, "deep-p")] } }), active = { type: "MANUAL", active: true };
+    assert.equal((await send(local, "PATCH", "/projects/" + id(4) + "/estimate", { timeEstimate: { ...active, estimate: "PT1H" }, budgetEstimate: { ...active, estimate: 1 } })).status, 501);
 });
 
 test("a workspace without cost rates refuses a task's cost rate and stores its hourly rate", async () => {

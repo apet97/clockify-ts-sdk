@@ -1,5 +1,6 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
 import { seesProject } from "./emulator-entities.mjs";
+import { noTimeEstimate } from "./emulator-project-controls.mjs";
 import { formatDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
 import { find, outside } from "./emulator-values.mjs";
 
@@ -187,5 +188,30 @@ export const taskPlan = (body, current) => ({
 /** The time estimate of a project that was created with one: stored, but not active (probe-project-writes.json row 21). */
 export const projectEstimate = ({ estimate }) => {
     const stored = { estimate: formatDuration(seconds(estimate)), type: "MANUAL" };
-    return { estimate: stored, timeEstimate: { ...stored, resetOption: null, active: false, includeNonBillable: true } };
+    return { estimate: stored, timeEstimate: { ...noTimeEstimate, ...stored } };
 };
+
+/**
+ * The two estimates of a project after a write (clears-owner.json rows 54 to 81, reads-effect-e3-admin.json rows 108 to 110).
+ * The active one takes the values of the request, an amount without its fraction (input-limits.json row 53). The other one turns
+ * inactive with the values it has, and loses its reset unless the active one comes with a reset. An inactive budget in the
+ * request makes none on a project without a budget.
+ */
+export function estimatesAfter(project, body) {
+    const held = { timeEstimate: { ...noTimeEstimate, ...project.estimate, ...project.timeEstimate }, budgetEstimate: project.budgetEstimate ?? null };
+    const [on, second] = Object.keys(held).filter(key => body[key]?.active);
+    if (second) return outside("No recorded request has two active estimates.", "body." + second);
+    const { estimate, type, resetOption = null, includeNonBillable = held.timeEstimate.includeNonBillable, includeExpenses = false } = body[on] ?? {};
+    if (on && (type !== "MANUAL" || estimate == null)) return outside("An active estimate is recorded only with an amount and the type MANUAL.", "body." + on);
+    const next = on === "timeEstimate" ? { [on]: { estimate: formatDuration(seconds(estimate)), type, resetOption, active: true, includeNonBillable } } :
+        on ? { [on]: { estimate: Math.trunc(estimate), type, resetOption, active: true, includeExpenses } } : {};
+    for (const [key, old] of Object.entries(held).filter(([name, row]) => name !== on && row)) {
+        const { active, ...given } = body[key] ?? {}, stays = Boolean(resetOption && body[key]);
+        if (Object.entries(given).some(([name, value]) => (value ?? null) !== (old[name] ?? null)) ||
+            (old.resetOption && !stays && (resetOption || given.resetOption))) {
+            return outside("No recording shows whether an inactive estimate takes other values or keeps its reset.", "body." + key);
+        }
+        next[key] = { ...old, active: false, resetOption: stays ? old.resetOption ?? null : null };
+    }
+    return next;
+}
