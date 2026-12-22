@@ -13,7 +13,7 @@ import {
     sweep, twoDays, unkept,
 } from "./write-sweep.mjs";
 
-const { projects: { joined: project, public: otherProject }, tasks: { joined: task, public: otherTask }, tag, client, policy } = seeded;
+const { projects: { joined: project, public: otherProject }, tasks: { joined: task, public: otherTask }, tag, client, group, policy } = seeded;
 const { expenseCategory: category, entries: { own: entry } } = seeded;
 const week = midnight(day(-5));
 
@@ -84,7 +84,7 @@ const rows = {
     "clients create": { table: "clients", all: { name: "Sweep client", note: "CN" } },
     "clients delete": {
         given: archive(`/clients/${client.id}`, { name: client.name }), table: "clients", gone: true,
-        all: { id: client.id }, also: () => ({ [`projects/${project.id}`]: { clientId: "" } }),
+        all: { id: client.id }, also: () => ({ [`projects/${project.id}`]: { clientId: "", clientName: "" } }),
     },
     "clients update": {
         table: "clients", all: { id: client.id, name: "Renamed", note: "CN", address: "Street 1", archived: true },
@@ -109,7 +109,7 @@ const rows = {
         table: "invoices", as: { client: "clientId", issued: ["issuedDate", midnight], due: ["dueDate", midnight] },
         all: { client: client.id, number: "S-9", currency: "USD", issued: day(-2), due: day(20) },
         more: { "a time view": { client: client.id, number: "S-9", currency: "USD", issued: day(-2), due: day(20), timeViewMode: "AGGREGATED_TIME_VIEW" } },
-        but: { "a time view": { refused: /No recording creates an invoice with timeViewMode/ } },
+        but: { "a time view": { refused: /No recording creates an invoice with a timeViewMode/ } },
     },
     log: {
         table: "entries", as: entryInputs, says: entryAnswer, otherwise: { "timeInterval.end": now }, stored: () => ({ "timeInterval.duration": "PT1H30M" }),
@@ -156,9 +156,11 @@ const rows = {
     },
     "shared-reports delete": { given: aSharedReport, table: "sharedReports", gone: true, all: ({ id }) => ({ id }) },
     "shared-reports update": {
-        given: aSharedReport, table: "sharedReports", as: { public: "isPublic", filter: keptFilter }, otherwise: { isPublic: true }, follows: ["visibleToUsers", "visibleToUserGroups"],
-        all: ({ id }) => ({ id, name: "Second report", type: "SUMMARY", filter: summary, public: false }),
-        more: { public: ({ id }) => ({ id, name: "Second report", type: "SUMMARY", filter: summary, public: true }) },
+        // Clockify writes the empty lists and the kind of the date range into the record at the first update.
+        given: aSharedReport, table: "sharedReports", as: { public: "isPublic", filter: keptFilter }, follows: ["visibleToUsers", "visibleToUserGroups", "filter.dateRangeType"],
+        all: ({ id }) => ({ id, name: "Second report", type: "SUMMARY", filter: summary, public: false, fixedDate: true, visibleToUsers: [me], visibleToUserGroups: [group.id] }),
+        more: { "public, with open dates": ({ id }) => ({ id, name: "Second report", public: true, fixedDate: false }) },
+        but: { required: { refused: /needs a change/ } },
     },
     start: {
         table: "entries", as: entryInputs, says: entryAnswer, otherwise: { "timeInterval.start": now, "timeInterval.end": null },
@@ -188,7 +190,7 @@ const rows = {
         table: "tasks", as: { assignee: "assigneeIds" }, follows: ["assigneeId"],
         all: { projectId: project.id, id: task.id, name: "Renamed", status: "DONE", estimate: "PT3H", billable: true, assignee: [me] },
         more: { "not billable": { projectId: project.id, id: task.id, name: "Renamed", billable: false } },
-        but: { required: nothingToChange, all: { model: true, warns: /billable/, stored: () => ({ billable: false }) }, "not billable": { model: true } },
+        but: { required: nothingToChange, all: { warns: /billable/, stored: () => ({ billable: false }) } },
     },
     "timeoff balance-assignment create": {
         table: "balanceAssignments", as: balanceInputs, all: { policy: policy.id, user: me, balance: 4, note: "BA" },

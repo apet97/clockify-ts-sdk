@@ -124,7 +124,7 @@ const rows = {
         given: archive(`/clients/${client.id}`, { name: client.name }),
         table: "clients", as: { clientId: "id" }, gone: true,
         all: { clientId: client.id },
-        also: () => ({ [`projects/${project.id}`]: { clientId: "" } }),
+        also: () => ({ [`projects/${project.id}`]: { clientId: "", clientName: "" } }),
     },
     clockify_clients_update: {
         table: "clients", as: { clientId: "id" },
@@ -315,7 +315,7 @@ const rows = {
             "a subject": { clientId: client.id, number: "S-9", currency: "USD", issuedDate: day(-2), dueDate: day(20), subject: "IS" },
         },
         but: {
-            "a time view": { refused: /No recording creates an invoice with timeViewMode/ },
+            "a time view": { refused: /No recording creates an invoice with a timeViewMode/ },
             "a note": { refused: /drops note and subject/ },
             "a subject": { refused: /drops note and subject/ },
         },
@@ -592,8 +592,14 @@ const rows = {
         given: aSharedReport, table: "sharedReports", as: { shared_report_id: "id" }, gone: true, all: ({ id }) => ({ shared_report_id: id }),
     },
     clockify_shared_reports_update: {
-        given: aSharedReport, table: "sharedReports", as: { shared_report_id: "id", public: "isPublic", filter: keptFilter }, follows: ["visibleToUsers", "visibleToUserGroups"],
-        all: ({ id }) => ({ shared_report_id: id, name: "Second", type: "SUMMARY", public: true, filter: summary }),
+        // Clockify writes the empty lists and the kind of the date range into the record at the first update.
+        given: aSharedReport, table: "sharedReports", follows: ["visibleToUsers", "visibleToUserGroups", "filter.dateRangeType"],
+        as: { shared_report_id: "id", public: "isPublic", filter: keptFilter, fixed_date: "fixedDate", visible_to_users: "visibleToUsers", visible_to_user_groups: "visibleToUserGroups" },
+        all: ({ id }) => ({
+            shared_report_id: id, name: "Second", type: "SUMMARY", public: false, filter: summary, fixed_date: true, visible_to_users: [me], visible_to_user_groups: [group.id],
+        }),
+        more: { public: ({ id }) => ({ shared_report_id: id, name: "Second", public: true }) },
+        but: { required: nothingToChange },
     },
     clockify_start_work: {
         table: "entries", as: entryInputs, otherwise: { "timeInterval.start": now, "timeInterval.end": null },
@@ -630,7 +636,7 @@ const rows = {
         table: "tasks", as: { taskId: "id" }, follows: ["assigneeId"],
         all: { projectId: project.id, taskId: task.id, name: "Renamed", billable: true, estimate: "PT3H", status: "DONE", assigneeIds: [me] },
         // The workspace setting taskBillableEnabled is off, so the task follows its project.
-        but: { required: { refused: /no-op/ }, all: { model: true, warns: /billable/, stored: () => ({ billable: false }) } },
+        but: { required: { refused: /no-op/ }, all: { warns: /billable/, stored: () => ({ billable: false }) } },
     },
     clockify_time_off_balance_assignments_create: {
         table: "balanceAssignments", as: { userIds: ["userId", ([id]) => id], ...unkept("note", "start", "end") },
