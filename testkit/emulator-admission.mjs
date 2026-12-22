@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { fixtureFieldValue, utcInstant } from "./entry-shapes.mjs";
 import {
-    administers, assignedTask, conflictingCaller, creationRefused, creationRow, emulatorRoles, holdsRole, managesProject, managesWork, rosterAssignment, timerStartAt,
+    administers, assignedTask, conflictingCaller, coversPerson, creationRefused, creationRow, emulatorRoles, holdsRole, managesProject, managesWork, rosterAssignment, timerStartAt,
 } from "./emulator-controls.mjs";
 import { inApprovedWeek, isApproved } from "./emulator-approval-records.mjs";
 import { compactSettingsKeys, completeManualControl, completeManualPost, entrySettings, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
@@ -14,7 +14,7 @@ import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
 import { roleMatrix } from "./fixtures.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
-import { measuredRoleAnswer, roleOperationId } from "./emulator-roles.generated.mjs";
+import { measuredRoleAnswer, presumesRefusal, roleOperationId, teamUnrecorded } from "./emulator-roles.generated.mjs";
 import { assignmentFacts } from "./emulator-assignments.mjs";
 import { categoryFacts } from "./emulator-categories.mjs";
 import { invoiceFacts } from "./emulator-invoices.mjs";
@@ -186,13 +186,29 @@ function measuredForRole(action, role, { settings = {}, entity }) {
     // The table does not know whose record a request names. With canManagerEditUsersTime off, a manager is refused the records of other people only
     // (repeats-team-manager-entries.json rows 13 and 15).
     const own = entity?.subject === "self" && { canManagerEditUsersTime: undefined };
-    const answer = measuredRoleAnswer(operationId, role, { ...nested, ...settings, ...own });
+    // Settings that do not say who plans work have ADMINS, as in emulator-administration.mjs.
+    const schedulingSettings = { whoCanCreateAssignments: "ADMINS", ...settings.schedulingSettings };
+    const answer = measuredRoleAnswer(operationId, role, { ...nested, ...settings, ...own, schedulingSettings });
     if (!answer.denial) return undefined;
     const { status: http, code = null, message, source } = answer.denial;
     // The table knows only that the workspace has a lock. It holds the refusal of an entry before the date, also where it says "varies". The date decides.
     if (code === lockedCode ? entity?.locked !== true : answer.decision !== "deny") return undefined;
     const text = ownText(message);
     return { action, status: "restricted", evidence: "observed", source, http, code, reason: text ?? untoldRefusal, ...(text && { text }) };
+}
+
+/**
+ * Whether the twin concludes a refusal with this code: it refuses the role, the request is about the caller's own record or about a project that the
+ * caller manages, and the recordings have the refusal only for others. The same for a person whom the seed puts into the team of a team manager,
+ * where no recording has one. A lock has another code than a role (501 or 403).
+ */
+export function presumedRefusal({ action, params }, code, { role, userId, seed, body }) {
+    if (![501, 403].includes(code)) return false;
+    const operationId = roleOperationId(action), members = teamUnrecorded(operationId), person = params.userId ?? (members ? body?.userId : undefined);
+    const team = members && person !== undefined && person !== userId && byId(seed, "users", userId)?.roles?.some(({ role: name, entities }) =>
+        name === "TEAM_MANAGER" && entities && coversPerson(entities, person, seed.groups) !== false);
+    return team || (person !== undefined && person === userId && presumesRefusal(operationId, role, "own")) ||
+        (params.projectId !== undefined && presumesRefusal(operationId, role, "managed") && isManager(role, seed, userId, params.projectId));
 }
 
 /** Clockify's code for a write to an entry before the lock date. */

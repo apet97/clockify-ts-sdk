@@ -5,6 +5,7 @@
 import { HTTP_METHODS } from "../official-openapi-report.mjs";
 import { sha256Hex } from "../live/live-evidence-attestation.mjs";
 import { formatPointer, get, parsePointer } from "./patch.mjs";
+import { purposeOf } from "./offer.mjs";
 
 export const HANDOVER={
     markdown:"spec/handover/CORRECTIONS.md",
@@ -42,6 +43,7 @@ function fieldExcerpt(evidence,row) {
     if (facet==="nullable") return field+": null";
     if (facet==="type") return field+": <a value of another JSON type>";
     if (facet==="enum") return field+": <a value outside the published enum>";
+    if (facet==="oneOf") return field+": <a value that no published form allows>";
     return field+": <"+facet+">";
 }
 
@@ -50,9 +52,9 @@ function excerpts(entry,index,corpus) {
     for (const evidence of (entry.evidence ?? []).filter(e=>e.kind==="recording")) {
         for (const location of evidence.rows ?? []) {
             if (out.length===3) return out;
-            const {record,row}=corpus.cite(location,/^\/responses\/\d{3}$/.test(evidence.wire)?"outcome":"presence");
+            const {record,run,row}=corpus.cite(location,purposeOf(evidence));
             out.push({method:row.method ?? "",path:index.get(evidence.official)?.path ?? "",status:row.status,
-                field:fieldExcerpt(evidence,row),recorded:day(record.cassette),context:contextOf(row)});
+                field:fieldExcerpt(evidence,row),recorded:record.pool==="measured"?run.recordedAt.slice(0,10):day(record.cassette),context:contextOf(row)});
         }
     }
     return out;
@@ -92,7 +94,8 @@ export function limits(f) {
         "Of the "+f.rows+" citable rows, "+f.elevationRows+" are the original Trial elevation corpus (one API key, Trial workspace, global region), "+
             "and "+f.developerRows+" come from developer-workspace sessions (one API key, Enterprise workspace, global region). The other "+
             (f.rows-f.elevationRows-f.developerRows)+" are historical status-only, interrupted and timing rows from the Trial setup. "+
-            "Supplemental add-on scope recordings are not cited here.",
+            "Supplemental add-on scope recordings are not cited here. The corrections also cite "+f.liveRows+
+            " rows of live recordings from the developer workspace, which these counts leave out.",
         "The recorder keeps a fixed list of field names from the earlier SDK spec. These recordings cannot show a field that is not on the list.",
         "The SDK's own client built the recorded requests. They show what Clockify accepted ("+f.accepted+" accepted requests), "+
             "not what else it accepts or refuses. So the recording check is strong for replies and weak for requests.",
