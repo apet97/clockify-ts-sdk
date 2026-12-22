@@ -152,7 +152,7 @@ function* measuredRows() {
         if(!Array.isArray(doc.rows))continue;
         const {before,now}=recordingState(doc.context,developer);
         for(const [i,r] of doc.rows.entries()) {
-            const role=r.role??doc.context?.role;
+            const role=r.role??r.actor??doc.context?.role; // the owner prepares and removes the records of a role recording (actor)
             if(!ROLES.includes(role)||typeof r.status!=="number"||gateOf(r.status)==="not-reached")continue;
             if(r.credential!==undefined&&r.credential!=="API key")continue; // an add-on's token has rights of its own
             yield {method:r.method,path:r.path,operationId:r.operationId,role,status:r.status,response:r.response,body:r.request?.body,

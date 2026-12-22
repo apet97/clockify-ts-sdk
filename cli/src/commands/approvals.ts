@@ -41,6 +41,10 @@ function approvalReceiptData(created: ClockifyApi.ApprovalRequestDtoV1): {
     };
 }
 
+/** Clockify takes the UTC date of periodStart, and a later day of a week can name the next week. */
+const PERIOD_START =
+    "First day of the period at 00:00 UTC, such as 2026-03-04T00:00:00Z. A week begins on the person's own week start.";
+
 export const registerApprovalsCommand: Registrar = (program, services) => {
     const approvals = program.command("approvals").description("Approval requests.");
 
@@ -52,7 +56,7 @@ export const registerApprovalsCommand: Registrar = (program, services) => {
                 "  $ clk115 approvals submit-with-type --type TIMESHEET --period-start 2026-06-01T00:00:00Z\n",
         )
         .requiredOption("--type <type>", "Approval request type: TIMESHEET or EXPENSE.")
-        .requiredOption("--period-start <date>", "Approval period start (RFC3339).")
+        .requiredOption("--period-start <date>", PERIOD_START)
         .option("--period <period>", "Approval period: WEEKLY, SEMI_MONTHLY, or MONTHLY.")
         .action(async function (this: Command, opts) {
             const type = requireEnum(opts.type, SELF_TYPES, "type");
@@ -93,7 +97,7 @@ export const registerApprovalsCommand: Registrar = (program, services) => {
             "--type <type>",
             "Approval request type: TIMESHEET, EXPENSE, or TIMESHEET_AND_EXPENSE.",
         )
-        .requiredOption("--period-start <date>", "Approval period start (RFC3339).")
+        .requiredOption("--period-start <date>", PERIOD_START)
         .option("--period <period>", "Approval period: WEEKLY, SEMI_MONTHLY, or MONTHLY.")
         .action(async function (this: Command, opts) {
             const type = requireEnum(opts.type, OTHER_TYPES, "type");

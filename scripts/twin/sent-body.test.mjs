@@ -36,6 +36,13 @@ test("a needed field that the recorder dropped or masked gets a valid value, als
     assert.notEqual(sentBody(row("/invoices", invoice), {}, 1).body.number, sentBody(row("/invoices", invoice), {}, 2).body.number);
 });
 
+test("the part for automatic entries gets the default entities that the recorder dropped", () => {
+    const part = (automaticTimeEntryCreation, status) => sentBody(row("/holidays", { name: "Example", automaticTimeEntryCreation }, status)).body.automaticTimeEntryCreation;
+    for (const status of [201, 403]) assert.deepEqual(part({ enabled: false }, status), { enabled: false, defaultEntities: {} });
+    assert.deepEqual(part({ enabled: false }, 400), { enabled: false });
+    assert.equal(part(null, 201), null);
+});
+
 test("only a dropdown gets choices", () => {
     const field = { name: "Example", type: "DROPDOWN_SINGLE", status: "VISIBLE", required: true };
     for (const item of [row("/custom-fields", field, 201), row("/custom-fields/" + id, field, 200, "PUT")]) {
@@ -99,7 +106,7 @@ test("the recordings hold exactly these completed bodies", () => {
         "invoicePayments.create paymentDate": 8, "invoiceSettings.update labels": 3,
         "customFields.createForWorkspace allowedValues": 22, "customFields.updateForWorkspace allowedValues": 38,
         "sharedReports.create filter type": 2, "sharedReports.update type": 1, "reports.attendance attendanceFilter": 1,
-        "holidays.create datePeriod": 7, "holidays.update datePeriod": 4,
+        "holidays.create automaticTimeEntryCreation datePeriod": 7, "holidays.update automaticTimeEntryCreation datePeriod": 4,
         "balanceAssignment.createBalanceAssignment balance": 15,
         "webhooks.create triggerSource url": 633, "webhooks.update triggerSource url": 234,
     });

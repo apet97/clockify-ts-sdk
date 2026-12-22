@@ -830,13 +830,8 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
             return only(body, known) ? listedUsers(asListQuery(body), "body", page, ctx, modeled) : unaccepted("body", body, known);
         }
         case "timeOffPolicies.list": {
-            let rows = matching(readablePolicies(ctx), "name", query.name, "policies");
-            if (!rows) return;
-            if (query.status && query.status !== "ALL") {
-                if (rows.some(row => typeof row.archived !== "boolean")) return unfiltered("archived", "policies", flag);
-                rows = rows.filter(row => row.archived === (query.status === "ARCHIVED"));
-            }
-            return page(rows);
+            const rows = matching(readablePolicies(ctx, query.status), "name", query.name, "policies");
+            return rows && page(rows);
         }
     }
     return unbuilt();
