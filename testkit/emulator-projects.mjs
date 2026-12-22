@@ -500,8 +500,7 @@ export function estimateRefusal({ timeEstimate, budgetEstimate }) {
 }
 
 /**
- * The two estimates of a project after a write (live-project-writes.json rows 15 to 33, live-project-details.json rows 11 to 28,
- * clears-owner.json rows 54 to 81). The active one takes the values of the request, an amount without its fraction (input-limits.json
+ * The two estimates of a project after a write (live-project-writes.json rows 15 to 33, live-project-details.json rows 11 to 28). The active one takes the values of the request, an amount without its fraction (input-limits.json
  * row 53). The other one turns inactive and keeps its values and its reset, whatever the request says about them and also when it
  * leaves the estimate out (live-estimate-left-out.json rows 11 to 28). Without an active one both lose their reset. An inactive
  * budget in the request makes none on a project without a budget.

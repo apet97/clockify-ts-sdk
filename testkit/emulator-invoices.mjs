@@ -483,7 +483,7 @@ export function invoiceRefusal(action, params, { query = {}, body = {} }, ctx) {
                 return shownStatus(row, now()) === "OVERDUE" ? outside("No recording updates an overdue invoice that has a payment.", stored) :
                     refusal("Invoice with this status cannot be updated.");
             }
-            // An update without clientId, or with null, keeps the client (omissions-invoice-owner.json#/rows/8, live-null-fields.json#/rows/286).
+            // An update without clientId, or with null, keeps the client (omissions-invoice-admin.json#/rows/8, live-null-fields.json#/rows/286).
             if (!absent(body.clientId) && !find(state.clients, body.clientId)) return unknownClient(body.clientId);
             if (absent(body.companyId) || body.companyId === settingsOf(ctx).defaults.companyId) return;
             // An empty ID is refused for its length (live-empty-texts.json row 220).

@@ -44,7 +44,8 @@ export function categoryFacts(verb, categoryId, query, body, seed) {
     return { archived: current.archived };
 }
 
-// The answers below come from spec/evidence/recordings/money-expense-lists.json and write-errors-expenses.json.
+// Readable recordings of the answers below: live-category-forms.json, live-expense-writes.json, live-empty-texts.json and write-errors-expenses-roles.json in
+// spec/evidence/recordings.
 const missing = refusal("Category doesn't belong to Workspace");
 const fields = { name: "text", hasUnitPrice: "flag", priceInCents: "number", unit: "text" };
 /** The fields of the bodies that the recordings have, and their JSON types. */

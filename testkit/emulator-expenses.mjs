@@ -129,8 +129,8 @@ export function expenseFacts(verb, params, request, { seed, settings, role }, re
     return { userId: target.userId, facts };
 }
 
-// The answers below come from spec/evidence/recordings/money-expenses.json, money-expense-lists.json and money-roles.json,
-// and from write-errors-expenses.json for the names of the refusals.
+// Readable recordings of the answers below: money-expenses.json, live-expense-writes.json and live-manager-expenses.json in spec/evidence/recordings, and
+// write-errors-expenses-roles.json for the refusals of an empty body.
 const flags = { true: true, false: false };
 const changes = ["USER", "DATE", "PROJECT", "TASK", "CATEGORY", "NOTES", "AMOUNT", "BILLABLE", "FILE"];
 const receipts = ["image/png", "application/pdf"];
@@ -214,7 +214,7 @@ function visible(project, state, userId) {
 /**
  * The refusal of an expense request. Undefined admits it, unless the check gave a reason through `outside`. Every role reads
  * each expense; a member or a team manager writes only their own, and only on a project that they see. A project manager
- * gets an answer only where a recording has one: money-roles.json and money-expense-lists.json have no project manager.
+ * gets an answer only where a recording has one: live-expense-writes.json and live-manager-expenses.json have no project manager.
  */
 export function expenseRefusal(verb, params, { query = {}, body = {} }, { state, workspaceId, userId, role, settings, scope, recorded }) {
     const own = id => administers(role) || id === userId;
