@@ -41,6 +41,16 @@ export interface ClockifyWebhookTimeOffStatus {
     note: string | null;
 }
 
+/**
+ * A day that an assignment or a time-off request leaves out. No recorded delivery has one. The form is inferred from
+ * the API's answers about assignments. No answer about a time-off request has `excludeDays`: there it is taken over.
+ */
+export interface WebhookExcludedDay {
+    date: string;
+    /** `WEEKEND` in each recorded answer of the API. */
+    type: string;
+}
+
 export interface WebhookPayloadEmbeddedProject {
     id?: string | undefined;
     name?: string | undefined;
@@ -144,6 +154,7 @@ export interface WebhookPayloadProject extends WebhookPayloadEmbeddedProject {
               amount: number;
               currency?: string | undefined;
           }
+        | null
         | undefined;
 }
 
@@ -240,11 +251,11 @@ export interface WebhookPayloadInvoice {
     tax2Amount: number;
     amount: number;
     currency: string;
-    subject: string;
-    note: string;
-    clientId: string;
-    clientName?: string | undefined;
-    clientAddress?: string | undefined;
+    subject: string | null;
+    note: string | null;
+    clientId: string | null;
+    clientName?: string | null | undefined;
+    clientAddress?: string | null | undefined;
     userId: string;
     items: WebhookInvoiceItem[];
 }
@@ -338,14 +349,18 @@ export interface WebhookPayloadTimeOff {
         };
         halfDay?: boolean | undefined;
         halfDayPeriod?: string | undefined;
-        halfDayHours?: number | null | undefined;
+        /**
+         * The start and end of a half day, `null` for a whole day. No recorded delivery is about a half day: the
+         * form is inferred from the API, which answers each half-day request with `{ start, end }`.
+         */
+        halfDayHours?: { start: string; end: string } | number | null | undefined;
     };
     note: string | null;
     status: ClockifyWebhookTimeOffStatus;
     balanceDiff: number;
     createdAt: string;
     requesterUserId: string;
-    excludeDays: string[];
+    excludeDays: (string | WebhookExcludedDay)[];
     negativeBalanceUsed: number;
     balanceValueAtRequest: number;
 }
@@ -388,10 +403,10 @@ export interface WebhookPayloadExpenseCreatedRestored {
     workspaceId: string;
     userId: string;
     date: string;
-    projectId: string;
+    projectId: string | null;
     taskId?: string | null | undefined;
     categoryId: string;
-    notes: string;
+    notes: string | null;
     quantity: number;
     billable: boolean;
     fileId: string;
@@ -430,10 +445,10 @@ export interface WebhookPayloadAssignment {
     projectId: string;
     taskId?: string | null | undefined;
     period?: { start: string; end: string } | undefined;
-    hoursPerDay?: number | undefined;
+    hoursPerDay?: number | null | undefined;
     startTime?: string | null | undefined;
     note?: string | null | undefined;
-    excludeDays?: string[] | undefined;
+    excludeDays?: (string | WebhookExcludedDay)[] | undefined;
     includeNonWorkingDays?: boolean | undefined;
     published?: boolean | undefined;
     billable?: boolean | undefined;
