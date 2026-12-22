@@ -217,7 +217,57 @@ async function invoicedChanges({ call, make, until, quiet, name, users }) {
     }
 }
 
+/** An import of a project's entries and expenses into an invoice, one line for each. */
+const importOf = (project, from, to) => ({ from: from + "T00:00:00Z", to: to + "T23:59:59Z", importExpenses: true, roundTimeEntryDuration: false, projectFilter: oneOf(project.id), timeEntryGroupType: "DETAILED",
+    timeEntryFieldsForDetailedGroup: ["DESCRIPTION"], expensesGroupType: "DETAILED", expenseFieldsForDetailedGroup: ["NOTE"] });
+
+/** Requests about an entry that an invoice holds: a copy, the same values once more, the mark of an invoiced entry, another project, and a delete in a list. */
+async function invoicedEntry({ call, make, claim, name, users }) {
+    const client = await make("client", "owner", "client", { name: name("client") }), project = await make("project", "owner", "project", { name: name("project"), clientId: client.id, isPublic: true, billable: true, hourlyRate: { amount: 5000, since: "2016-01-01T00:00:00Z" } });
+    const other = await make("project", "owner", "project.other", { name: name("other"), isPublic: true, billable: true }), body = { ...span("2016-06-28T08:00:00Z", HOURS), projectId: project.id, description: name("work"), billable: true };
+    const entry = await make("entry", "owner", "entry", body), invoice = await make("invoice", "owner", "invoice", { clientId: client.id, currency: "USD", number: name("invoice"), issuedDate: "2016-06-30T00:00:00Z", dueDate: "2016-07-30T00:00:00Z" });
+    const at = "/invoices/" + invoice.id, many = "/user/" + users.owner + "/time-entries", one = "/time-entries/" + entry.id;
+    const step = async (label, method, tail, options) => {
+        const { data } = await call("owner", label, method, tail, options);
+        await call("owner", label + ".invoice", "GET", at);
+        await call("owner", label + ".entry", "GET", one);
+        return data;
+    };
+    await step("import", "POST", at + "/items/import", { body: importOf(project, "2016-06-28", "2016-06-28") });
+    const copy = await step("copy", "POST", many + "/" + entry.id + "/duplicate");
+    if (copy?.id) {
+        claim("entry", copy.id, copy.description);
+        await step("copy.delete", "DELETE", "/time-entries/" + copy.id);
+    }
+    await step("same-values", "PUT", many, { body: [{ id: entry.id, ...body }] });
+    for (const invoiced of [true, false]) await step("invoiced-" + invoiced, "PATCH", "/time-entries/invoiced", { body: { timeEntryIds: [entry.id], invoiced } });
+    await step("other-project", "PUT", one, { body: { ...body, projectId: other.id } });
+    await step("not-billable", "PUT", one, { body: { ...body, billable: false } });
+    await step("import-again", "POST", at + "/items/import", { body: importOf(project, "2016-06-28", "2016-06-28") });
+    await step("delete-in-a-list", "DELETE", many, { query: { "time-entry-ids": entry.id } });
+}
+
+/** An invoice with two imported entries and two imported expenses, while one after the other is deleted. */
+async function importedExpenses({ call, make, name, users }) {
+    const client = await make("client", "owner", "client", { name: name("client") }), category = await make("category", "owner", "category", { name: name("category") });
+    const project = await make("project", "owner", "project", { name: name("project"), clientId: client.id, isPublic: true, billable: true, hourlyRate: { amount: 5000, since: "2016-01-01T00:00:00Z" } });
+    const parts = [];
+    for (const [kind, text] of [["expense", "first"], ["expense", "second"], ["entry", "first"], ["entry", "second"]]) {
+        const body = kind === "entry" ? { ...span(text === "first" ? "2016-06-21T08:00:00Z" : "2016-06-22T08:00:00Z", HOURS), description: name(text) } : { amount: 20, date: "2016-06-21T00:00:00Z", notes: name(text), userId: users.owner, categoryId: category.id };
+        parts.push([kind + "." + text, (kind === "entry" ? "/time-entries/" : "/expenses/") + (await make(kind, "owner", kind + "." + text, { ...body, projectId: project.id, billable: true })).id]);
+    }
+    const invoice = await make("invoice", "owner", "invoice", { clientId: client.id, currency: "USD", number: name("invoice"), issuedDate: "2016-06-30T00:00:00Z", dueDate: "2016-07-30T00:00:00Z" }), at = "/invoices/" + invoice.id;
+    await call("owner", "import", "POST", at + "/items/import", { body: importOf(project, "2016-06-20", "2016-06-26") });
+    await call("owner", "import.invoice", "GET", at);
+    for (const [label, tail] of parts) {
+        await call("owner", label + ".delete", "DELETE", tail);
+        await call("owner", label + ".delete.invoice", "GET", at);
+    }
+}
+
 export const topics = {
+    "invoice-entry-writes": { description: "An entry on an invoice: a copy, the same values once more, the mark of an invoiced entry, another project, and a delete in a list, each with the invoice and the entry after it.", run: invoicedEntry },
+    "imported-expenses": { description: "An invoice with two imported entries and two imported expenses, read after each of the four is deleted.", run: importedExpenses },
     "expense-receipts": { description: "Receipts of expenses: a file for each role, who downloads whose file, unknown files and expenses, another file in the place of the first one, and an update without a file.", run: receipts },
     "invoiced-changes": { description: "Whether the list of updated records shows a time entry that was only marked as invoiced, and one that was unmarked. A second entry, changed in the same period, shows that the list is up to date.", run: invoicedChanges },
     "invoiced-records": { description: "An invoice with an imported entry and an imported expense, after each change of the two and after their deletion.", run: invoicedRecords },
