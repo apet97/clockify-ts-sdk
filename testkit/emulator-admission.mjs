@@ -238,7 +238,10 @@ function projectFacts(project, { userId, role, seed }, management = true) {
             facts.managed = manager.entities.some(item => item.id === project.id);
         } else facts.managed = false;
     }
-    if (!project.public) {
+    // Membership changes nothing for an administrator (developer-walk-001-20261221210901542.json rows 454 to 459, 488 and 569,
+    // directory-clients.json rows 84 to 87): it gets the answers of an owner who is a member.
+    if (!project.public && administers(role)) facts.projectMember = true;
+    else if (!project.public) {
         if (!userId || !Array.isArray(project.memberships) || project.userGroups?.length ||
             !project.memberships.every(item => nonempty(item?.userId) && item.membershipStatus === "ACTIVE")) {
             return outside("A private project is recorded only with a memberships list of ACTIVE users and no user groups.", "seed.projects");
