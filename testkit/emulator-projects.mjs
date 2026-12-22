@@ -30,16 +30,32 @@ function ordered(rows, column, order, compare = columns[column]) {
     return [...rows].sort((a, b) => sign * compare(a, b) || text(a.id, b.id));
 }
 
-/** A task with the total of its completed entries. Without any, a list shows null and a single reply shows PT0S. */
-export function taskTotal(row, { view }, inList = false) {
-    const duration = projectDuration(row.projectId, view.totals("tasks"), row.id);
-    return { ...row, duration: inList && duration === "PT0S" ? null : duration };
+/**
+ * A task with every field of the recorded replies (live-task-rates.json rows 11 to 29), as an administrator reads it. What the stored
+ * task leaves out reads as Clockify's value for a task without it.
+ */
+export const taskFields = (row, { state }) => ({ assigneeIds: [], assigneeId: null, userGroupIds: [], estimate: "PT0S", status: "ACTIVE",
+    billable: find(state.projects, row.projectId)?.billable, hourlyRate: null, costRate: null, ...row, budgetEstimate: row.budgetEstimate ?? 0 });
+
+/**
+ * A task as a reply shows it to the caller, with the total of its completed entries. Without any, a list shows null and a single reply
+ * shows PT0S. Below admin the budget is null, also without one, while onlyAdminsSeeBillableRates is on. Undefined where no recording
+ * shows the amounts of the task to this role.
+ */
+export function taskReply(row, ctx, inList = false) {
+    const total = projectDuration(row.projectId, ctx.view.totals("tasks"), row.id);
+    const full = { ...taskFields(row, ctx), duration: inList && total === "PT0S" ? null : total };
+    if (administers(ctx.role)) return full;
+    if (full.hourlyRate || full.costRate) return outside("No recording shows a task with a rate to a role below admin.", "seed.tasks");
+    if (ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates !== false) return { ...full, budgetEstimate: null };
+    return full.budgetEstimate ? outside("With onlyAdminsSeeBillableRates off, no recording shows a task with a budget to a role below admin.",
+        "settings.onlyAdminsSeeBillableRates") : full;
 }
 
-/** The tasks of one project as a list shows them, the newest first unless the request sorts them. */
+/** The tasks of one project as a list shows them, the newest first unless the request sorts them, or undefined as for `taskReply`. */
 export function taskRows(projectId, ctx, query = {}) {
-    const rows = ctx.view.read("tasks").filter(task => task.projectId === projectId).map(task => taskTotal(task, ctx, true));
-    return ordered(rows, query["sort-column"] ?? "ID", query["sort-order"] ?? "DESCENDING");
+    const rows = ctx.view.read("tasks").filter(task => task.projectId === projectId).map(task => taskReply(task, ctx, true));
+    return rows.every(Boolean) ? ordered(rows, query["sort-column"] ?? "ID", query["sort-order"] ?? "DESCENDING") : undefined;
 }
 
 const many = value => value === undefined ? undefined : [].concat(value);
@@ -52,6 +68,7 @@ function projectField({ id, name, type, status, workspaceDefaultValue, projectDe
 
 /** Whether the twin has no answer for a hydrated project: no recording shows a caller who is no administrator a task's rate or an expense. */
 export function hydrationUnseen(rows, { role, workspace }) {
+    if (!rows.every(Boolean)) return true;
     if (administers(role)) return false;
     const hides = role === "member" && workspace.workspaceSettings.onlyAdminsSeeProjectStatus !== false;
     if (!rows.some(row => row.expenses.length || row.tasks.some(task => task.hourlyRate || task.costRate || (hides && task.duration)))) return false;
@@ -62,7 +79,7 @@ export function hydrationUnseen(rows, { role, workspace }) {
 /**
  * One project as a request with hydrated=true shows it (spec/evidence/recordings/probe-project-lists.json, rows 31, 48 and 50,
  * probe-project-records.json, rows 9 to 11 and 33). A read shows the time-entry fields unless it asks for the user fields; a
- * list shows both. A task without a budget shows null here, and 0 in a read of the task.
+ * list shows both. A task without a budget shows null here, and 0 in a read of the task. Undefined as for `taskReply`.
  */
 export function hydratedProject({ clientName, estimateReset, ...row }, ctx, entityType) {
     const { state, workspace } = ctx;
@@ -72,7 +89,8 @@ export function hydratedProject({ clientName, estimateReset, ...row }, ctx, enti
         workspaceId: expense.workspaceId, userId: expense.userId, date: expense.date, projectId: row.id, taskId: expense.taskId ?? null,
         categoryId: expense.categoryId, notes: expense.notes ?? null, quantity: expense.quantity, billable: expense.billable,
         fileId: expense.fileId ?? null, fileUrl: expense.fileUrl ?? "", total: expense.total, locked: expense.locked ?? false }));
-    return { ...row, client, tasks: ordered(taskRows(row.id, ctx), "ID").map(task => ({ ...task, budgetEstimate: task.budgetEstimate || null, favorite: false })),
+    const tasks = taskRows(row.id, ctx);
+    return tasks && { ...row, client, tasks: ordered(tasks, "ID").map(task => ({ ...task, budgetEstimate: task.budgetEstimate || null, favorite: false })),
         customFields: state.customFields.filter(field => entityType === undefined || field.entityType === entityType).map(field => projectField(field, row.id)),
         ...(currency && { currency: { id: currency.id, code: currency.code } }), expenses, favorite: false };
 }

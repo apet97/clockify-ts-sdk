@@ -336,7 +336,7 @@ const taskTime = (row, entries) => projectDuration(row.projectId, entries, row.i
 
 const clientPayload = (local, row) => ({ ...clientDocument(row, local), sourceType: "PRODUCTION" });
 
-/** The part of a project that its own deliveries and those of its rate share. */
+/** The part of a project that its own deliveries and those of its rate share: what an administrator reads. */
 const projectPayload = (local, row) => ({ ...projectDocument(row, local), duration: "PT0S", currency: null, sourceType: "PRODUCTION" });
 
 function projectEvent(local, event, row) {
@@ -520,8 +520,10 @@ const published = (row, { start, end } = {}) =>
     Date.parse(row.period?.start) <= Date.parse(end) && Date.parse(row.period?.end) >= Date.parse(start);
 
 /** The events of one change in the order Clockify sends them, each with the record it is about. */
-function raised(local, { action, params }, response, body, before) {
-    const event = events[action];
+function raised(local, { action, params }, reply, body, before) {
+    const event = events[action], [table] = action.split(".");
+    // A reply hides amounts from a role below admin. A delivery has them (webhook-log/entries.json steps 13, 18 and 24).
+    const response = ["projects", "tasks"].includes(table) ? byId(local.state[table], reply.id) ?? byId(before[table], reply.id) : reply;
     const one = [response].flat();
     switch (action) {
         case "timeEntries.create":

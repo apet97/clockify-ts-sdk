@@ -128,6 +128,10 @@ test("a changed seeded record is older than any period, and a change list that n
     const { data } = await list("updated", { type: "PROJECTS", ...period });
     assert.deepEqual(data.map(row => [row.id, row.name, row.auditMetadata]),
         [[id, "Changed", { updatedAt: "2026-12-16T12:00:00Z", createdAt: "1970-01-01T00:00:00Z" }]]);
+    // A seeded project without a colour has the same one in the list and in its own reply, and the other fields that the seed leaves out.
+    for (const key of ["color", "timeEstimate", "budgetEstimate", "note"]) delete e.state.projects.find(row => row.id === id)[key];
+    const [listed] = (await list("updated", { type: "PROJECTS", ...period })).data, read = (await send(e, `${root(e)}/projects/${id}`)).data;
+    for (const key of ["color", "estimate", "timeEstimate", "budgetEstimate", "note", "clientName"]) assert.deepEqual(listed[key], read[key], key);
 
     e.state.tasks[0].estimate = "PT2H";
     await add("/time-entries", { start: "2026-12-16T11:00:00Z" });

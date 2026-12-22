@@ -16,7 +16,7 @@ import { hydratedEntry } from "./emulator-entry-list.mjs";
 import { sharedReport } from "./emulator-shared-reports.mjs";
 import { entriesInListWindow } from "./report-rows.mjs";
 import { projectControl, projectReply } from "./emulator-project-controls.mjs";
-import { copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, projectEstimate, projectRows, taskPlan, taskRows, taskTotal, visibleProjects } from "./emulator-projects.mjs";
+import { copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, projectEstimate, projectRows, taskPlan, taskReply, taskRows, visibleProjects } from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
 import { workspaceMember } from "./emulator-people-rules.mjs";
 import { assignment } from "./emulator-assignments.mjs";
@@ -197,16 +197,17 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     const tasks = table === "tasks";
     const projects = table === "projects";
     const id = params.taskId ?? params.projectId;
-    const withDuration = (row) => tasks ? taskTotal(row, ctx) : ({ ...row, duration: projectDuration(row.id, view.totals("projects")) });
+    const withDuration = (row) => tasks ? row : ({ ...row, duration: projectDuration(row.id, view.totals("projects")) });
     const statusSetting = ctx.workspace.workspaceSettings.onlyAdminsSeeProjectStatus;
     const hidden = role === "member" && statusSetting === true;
     const missingStatus = role === "member" && typeof statusSetting !== "boolean";
     const present = (row) => {
-        const visible = projects ? projectReply(row, ctx) : row;
+        const visible = projects ? projectReply(row, ctx) : tasks ? taskReply(row, ctx) : row;
         return visible && hidden ? { ...visible, duration: null } : visible;
     };
     if (verb === "list") {
         let rows = tasks ? taskRows(params.projectId, ctx, query) : view.read(table);
+        if (!rows) return;
         if (projects) {
             rows = visibleProjects(rows, ctx).map(withDuration);
             if (!rows.every(present)) return;
@@ -241,7 +242,7 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         return full ?? ctx.notVisible;
     }
     const current = !tasks || params.taskId ? find(state[table], id) : undefined;
-    if (projects && current && !present(current)) return;
+    if (current && !present(current)) return;
     if (verb === "delete" && current) {
         // Recorded deletes of an archived project succeed and take its tasks and assignments with it.
         const cascade = projects && current.archived === true;
@@ -265,7 +266,7 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
             return present({ ...current, duration: "PT0S" });
         };
         return () => {
-            const shown = tasks ? taskTotal(current, ctx) : present(current);
+            const shown = present(current);
             release(field);
             view.write(table, id, null);
             return shown;
@@ -382,9 +383,9 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
             if (typeof body.color === "string") record.color = body.color;
             if (body.note !== undefined) record.note = body.note ?? "";
             record.clientId ??= "";
-            if (!present(record)) return;
         }
     }
+    if (!present(record)) return;
     return () => {
         record.id ??= nextId();
         if (projects) Object.assign(record, { color: projectColor(record), duration: projectDuration(record.id, state.entries) });
@@ -392,7 +393,7 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         if (projects) for (const task of body.tasks ?? []) {
             namedRecord({ table: "tasks", verb: "create", params: { projectId: record.id }, body: task, query: {}, modeled }, ctx)();
         }
-        return present(tasks ? taskTotal(record, ctx) : record);
+        return present(record);
     };
 }
 
@@ -450,11 +451,11 @@ function rateWrite(action, params, body, ctx) {
     if (action.startsWith("tasks.")) {
         const task = find(state.tasks, params.taskId);
         if (!task || task.projectId !== project.id) return outside("The seed holds no task with this ID in this project.", "seed.tasks");
-        return () => {
-            const updated = { ...task, [key]: rate };
+        const updated = { ...task, [key]: rate }, reply = taskReply(updated, ctx);
+        return reply && (() => {
             view.write("tasks", task.id, updated);
-            return taskTotal(updated, ctx);
-        };
+            return reply;
+        });
     }
     if (!memberships.some(row => row.userId === params.userId)) return outside("The seeded project has no member with this user ID.", "path.userId");
     return store({ memberships: memberships.map(row => row.userId === params.userId ? { ...row, [key]: rate } : row) });
@@ -559,7 +560,10 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return page(timers)?.map(shown);
     }
     if (verb === "listForUser") {
-        if (!find(state.users, params.userId)) return outside("The list of an unknown person's entries is recorded only for a member.", "path.userId");
+        // The roster lacks the add-on's own user, whose list is empty (addon-user-tokens.json, a row of `installation`).
+        if (!find(state.users, params.userId) && !ctx.ownUser?.(params.userId)) {
+            return outside("The list of an unknown person's entries is recorded only for a member.", "path.userId");
+        }
         const hydrate = replies => {
             const full = query.hydrated === "true" ? replies?.map(reply => hydratedEntry(reply, ctx)) : replies;
             return full?.every(Boolean) ? full : undefined;

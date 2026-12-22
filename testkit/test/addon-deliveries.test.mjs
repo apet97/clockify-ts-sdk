@@ -569,6 +569,19 @@ test("a caller that was bound before a member got a rate is delivered with that 
     await local.close();
 });
 
+test("a delivery has the amounts of a project and a task that the reply hides from a member", async () => {
+    // webhook-log/entries.json steps 13, 18 and 24: what a member changes is delivered with the task's budget and the project's rate.
+    const settings = { onlyAdminsSeeBillableRates: true, onlyAdminsSeeProjectStatus: false, onlyAdminsCreateProject: false, onlyAdminsCreateTask: false };
+    const { local, call, take } = workspace(["NEW_PROJECT", "NEW_TASK", "TASK_UPDATED"], settings, { at: "2026-12-16T12:00:00Z" });
+    const project = (await call("member", "POST", "/projects", { name: "zz-project", isPublic: true })).data;
+    const path = "/projects/" + project.id + "/tasks", task = (await call("owner", "POST", path, { name: "zz-task", budgetEstimate: 900 })).data;
+    const updated = (await call("member", "PUT", path + "/" + task.id, { name: "zz-other" })).data;
+    assert.deepEqual([project.hourlyRate, task.budgetEstimate, updated.name, updated.budgetEstimate], [null, 900, "zz-other", null]);
+    assert.deepEqual(take().map(({ event, body }) => [event, body.name, body.hourlyRate, body.budgetEstimate]),
+        [["NEW_PROJECT", "zz-project", { amount: 0 }, null], ["NEW_TASK", "zz-task", null, 900], ["TASK_UPDATED", "zz-other", null, 900]]);
+    await local.close();
+});
+
 test("a delivery lists only the active time-entry fields", async () => {
     const { local, call, take } = workspace(["TIME_ENTRY_UPDATED"], { forceProjects: false }, { at: "2026-12-16T12:00:00Z" });
     const { id } = (await call("owner", "POST", "/time-entries", { start: "2026-12-01T10:00:00Z", end: "2026-12-01T11:00:00Z", description: "Review" })).data;

@@ -279,7 +279,8 @@ test("a hydrated project shows its client, tasks, custom fields, currency and ex
         taskId: null, categoryId: id(10), notes: null, quantity: 1, billable: false, fileId: null, fileUrl: "", total: 1200, locked: false }]);
     assert.deepEqual([whole.client.name, whole.favorite, whole.tasks[0].favorite, (await read(11)).client], ["open", false, false, null]);
     // The whole task, as probe-project-lists.json row 31 shows it: an unset budget is null here and 0 in a plain read.
-    assert.deepEqual(whole.tasks[1], { ...task(32, 12, "walk-a", { status: "DONE" }), budgetEstimate: null, duration: null, favorite: false });
+    assert.deepEqual(whole.tasks[1], { ...task(32, 12, "walk-a", { status: "DONE" }), assigneeIds: [], assigneeId: null, estimate: "PT0S",
+        budgetEstimate: null, duration: null, favorite: false });
     const [, row] = (await send(local, "GET", "/projects?name=walk&hydrated=true")).data;
     assert.deepEqual(row.tasks.map(item => [Number(item.id), item.status, item.duration]), [[31, "ACTIVE", "PT2M"], [32, "DONE", null], [33, "ACTIVE", null]]);
     assert.deepEqual(row.customFields.map(item => item.customFieldId), local.state.customFields.map(field => field.id));
@@ -678,6 +679,35 @@ test("an administrator clears rates and renames to a taken name in another lette
         assert.deepEqual([status, pick(data, Object.keys(expected))], [200, expected], JSON.stringify(body));
     }
     assert.deepEqual(await send(local, "PUT", "/projects/" + id(6), { name: "list-b" }), { status: 400, data: { code: 501, message: "list-b project for client  already exists." } });
+});
+
+test("every reply with a task has the fields that Clockify sends, and below admin no budget", async () => {
+    const read = name => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8")).rows;
+    const live = read("live-task-rates"), path = "/projects/" + id(2) + "/tasks", hour = { start: "2016-07-05T08:00:00Z", end: "2016-07-05T09:00:00Z" };
+    // The names of the seeded tasks and nothing else. Two entries of an hour are on the first one.
+    const seed = () => ({ projects: [project(2, "rates")], tasks: [4, 5].map(number => ({ id: id(number), projectId: id(2), name: live[number - 3].response.name })),
+        entries: [1, 2].map(number => ({ ...entry(number, 2, 4, 0), timeInterval: hour })) });
+    for (const [one, all] of [[11, 12], [18, 19], [23, 24], [28, 29]]) {
+        const local = twin({ role: live[one].role, seed: seed() });
+        assert.deepEqual((await send(local, "GET", path + "/" + id(4))).data, live[one].response, "live-task-rates.json#rows/" + one);
+        assert.deepEqual((await send(local, "GET", path)).data, live[all].response, "live-task-rates.json#rows/" + all);
+    }
+    // The replies to a create, an update and a deletion are the same but for the IDs and the name.
+    for (const [role, file] of [["owner", "reads-writes"], ["member", "reads-writes-member"], ["team_manager", "reads-writes-team-manager"]]) {
+        const rows = read(file), local = twin({ role, seed: seed() }), bare = path + "/" + id(5);
+        for (const [name, method, target, body] of [["setup.task", "POST", path, { name: "new" }], ["task.done", "PUT", bare, { name: "done", status: "DONE" }], ["task.delete", "DELETE", bare]]) {
+            const recorded = rows.find(row => row.case === name), { status, data } = await send(local, method, target, body);
+            assert.equal(status, recorded.status, file + ".json " + name);
+            if (status < 300) assert.deepEqual({ ...data, ...pick(recorded.response, ["id", "name", "projectId"]) }, recorded.response, file + ".json " + name);
+        }
+    }
+    // No recording shows a task with a rate to a role below admin, or one with a budget while everyone sees amounts.
+    for (const [extra, onlyAdminsSeeBillableRates, parameter] of [[{ hourlyRate: usd(7000) }, true, "seed.tasks"], [{ costRate: usd(1) }, false, "seed.tasks"],
+        [{ budgetEstimate: 900 }, false, "settings.onlyAdminsSeeBillableRates"]]) {
+        const local = twin({ role: "member", settings: { onlyAdminsSeeBillableRates }, seed: { projects: [project(2, "p")], tasks: [task(4, 2, "t", extra)] } });
+        for (const tail of ["", "/" + id(4)]) assert.deepEqual(pick((await send(local, "GET", path + tail)).data, ["code", "parameter"]), { code: "emulator_unknown", parameter });
+        assert.equal((await send(local, "GET", "/projects/" + id(2) + "?hydrated=true")).status, 501);
+    }
 });
 
 test("below admin the setting onlyAdminsSeeBillableRates decides about every amount of a project", async () => {

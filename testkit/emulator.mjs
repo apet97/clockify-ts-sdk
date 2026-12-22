@@ -621,7 +621,7 @@ export function createClockifyEmulator(options = {}, addon) {
     // An add-on emulator delivers the webhooks of the changes it makes outside the REST API.
     addon?.connect?.(hooks.committed, holder);
     const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings, environment, journal, now: clock.now,
-        addonInstalled: Boolean(addon) };
+        addonInstalled: Boolean(addon), ownUser: addon?.ownUser };
     const scope = { kiosk: false, ...options.scope };
     const identity = { role, userId, workspaceId, plan, tokenType, region, settings, recordedSettings, scope };
     local.scope = scope;
@@ -832,7 +832,7 @@ export function createClockifyEmulator(options = {}, addon) {
             entryReceipts.clear();
             actor.receiptSettings = undefined;
         }
-        const entryRules = { ...local, state: seed, settings, now: clock.now(), ownUser: addon?.ownUser,
+        const entryRules = { ...local, state: seed, settings, now: clock.now(),
             role: role === "owner" || addon?.installation(token) ? "owner" : role };
         request.body = storedEntry(route, request.body, entryRules);
         const entryReceipt = entryReceipts.get(route.params.timeEntryId);
