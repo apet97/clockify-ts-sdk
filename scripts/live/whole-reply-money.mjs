@@ -3,7 +3,7 @@
 import { mkdirSync, rmdirSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 
-import { ALL_ROLES, HOURS, LOCK, PAGE, UNKNOWN, emptyRange, iso, nowPlus, oneOf, pause, span } from "./whole-reply-helpers.mjs";
+import { ALL_ROLES, HOURS, LOCK, PAGE, UNKNOWN, emptyRange, iso, noTimers, nowPlus, oneOf, pause, span } from "./whole-reply-helpers.mjs";
 
 const LOWER_ROLES = ["team_manager", "member"];
 
@@ -392,7 +392,74 @@ async function ratesOnEntries({ call, make, quiet, name, users, undo }) {
     await everything("project-again");
 }
 
+/**
+ * Which updates give an entry the rate that its project has now. Each change has an entry of its own from before the new rate. Then cases about the rate of
+ * a member: an older own rate, a rate in the list of members, and a rate of 0. No rate outside the two projects changes.
+ */
+async function ratesAfterUpdates({ call, make, claim, quiet, name, users }) {
+    const day = "2015-11-23", next = "2015-11-24", before = "2015-11-01T00:00:00Z", at = (clock, date = day) => date + "T" + clock + "Z", entries = "/time-entries", own = "/user/" + users.owner + entries;
+    await emptyRange(quiet, day, 5, [users.owner, users.member]);
+    await noTimers(quiet, users);
+    const shape = (label) => ({ name: name(label), isPublic: true, billable: true });
+    const project = await make("project", "owner", "project", { ...shape("project"), hourlyRate: { amount: 1000 }, costRate: { amount: 600 } }), other = await make("project", "owner", "other", { ...shape("other"), hourlyRate: { amount: 3000 }, costRate: { amount: 1300 } });
+    const task = await make("task", "owner", "task", { name: name("task") }, { tail: "/projects/" + project.id + "/tasks" }), tag = await make("tag", "owner", "tag", { name: name("tag") });
+    const work = (label, more) => ({ start: at("08:00:00"), end: at("09:00:00"), projectId: project.id, description: name(label), billable: true, ...more });
+    const get = (label, id) => call("owner", label + ".get", "GET", entries + "/" + id);
+    const changes = {
+        description: { description: name("changed") }, "start-same-day": { start: at("08:10:00") }, "start-other-day": { start: at("08:00:00", next), end: at("09:00:00", next) }, end: { end: at("09:30:00") }, "to-the-future": { start: "2033-06-01T08:00:00Z", end: "2033-06-01T09:00:00Z" },
+        tag: { tagIds: [tag.id] }, task: { taskId: task.id }, "not-billable": { billable: false }, project: { projectId: other.id },
+    };
+    const made = {};
+    for (const label of [...Object.keys(changes), "bulk-description", "bulk-start", "duplicated"]) made[label] = (await make("entry", "owner", "before." + label, work(label))).id;
+    const { data: timer } = await call("owner", "timer.start", "POST", entries, { body: { start: nowPlus(-60_000), projectId: project.id, description: name("timer"), billable: true } });
+    claim("entry", timer.id);
+    await call("owner", "new-rate", "PUT", "/projects/" + project.id, { body: { ...shape("project"), hourlyRate: { amount: 2000 }, costRate: { amount: 900 } } });
+    await get("timer.running", timer.id);
+    for (const [label, change] of Object.entries(changes)) {
+        await call("owner", "update." + label, "PUT", entries + "/" + made[label], { body: work(label, change) });
+        await get("update." + label, made[label]);
+    }
+    for (const [label, change] of [["not-billable", {}], ["project", {}], ["description", { start: at("08:20:00"), end: at("09:20:00") }]]) {
+        await call("owner", "update-back." + label, "PUT", entries + "/" + made[label], { body: work(label, change) });
+        await get("update-back." + label, made[label]);
+    }
+    await call("owner", "bulk-update", "PUT", own, { body: [{ id: made["bulk-description"], ...work("bulk-changed") }, { id: made["bulk-start"], ...work("bulk-start", { start: at("08:10:00") }) }] });
+    for (const label of ["bulk-description", "bulk-start"]) await get(label, made[label]);
+    const { data: copy } = await call("owner", "duplicate", "POST", own + "/" + made.duplicated + "/duplicate");
+    if (copy?.id) {
+        claim("entry", copy.id);
+        await get("duplicate", copy.id);
+    }
+    await call("owner", "timer.stop", "PATCH", own, { body: { end: nowPlus(0) } });
+    await get("timer.stopped", timer.id);
+
+    const second = await make("project", "owner", "second", { ...shape("second"), hourlyRate: { amount: 1000 }, costRate: { amount: 600 } }), path = "/projects/" + second.id;
+    await call("owner", "second.add-member", "POST", path + "/memberships", { body: { userIds: [users.member], remove: false } });
+    const show = (label) => call("owner", label + ".list", "GET", "/user/" + users.member + entries, { query: { ...PAGE, project: second.id } });
+    const add = (label, clock) => make("entry", "member", label, { ...span(at(clock, next), 600), projectId: second.id, description: name(label), billable: true });
+    const step = async (label, method, tail, body) => {
+        await call("owner", label, method, path + tail, { body });
+        await show(label);
+    };
+    const members = (more) => ({ memberships: [{ userId: users.owner }, { userId: users.member, ...more }] }), rates = (hourly, cost) => ({ ...shape("second"), hourlyRate: { amount: hourly, since: before }, costRate: { amount: cost, since: before } });
+    await add("under-project", "08:00:00");
+    await step("member-2000", "PUT", "/users/" + users.member + "/hourly-rate", { amount: 2000 });
+    await add("under-2000", "09:00:00");
+    await step("member-2500", "PUT", "/users/" + users.member + "/hourly-rate", { amount: 2500 });
+    await step("project-with-since", "PUT", "", rates(1700, 800));
+    await step("list-of-members", "PATCH", "/memberships", members({ hourlyRate: { amount: 2600 } }));
+    await step("list-of-members-with-since", "PATCH", "/memberships", members({ hourlyRate: { amount: 2700, since: before } }));
+    await step("member-without-rate", "PATCH", "/memberships", members({ hourlyRate: null, costRate: null }));
+    await add("under-project-again", "10:00:00");
+    await step("project-with-since-again", "PUT", "", rates(1800, 850));
+    await step("project-zero", "PUT", "", rates(0, 0));
+    await add("under-zero", "11:00:00");
+    await show("new-under-zero");
+}
+
 export const topics = {
+    "rates-after-updates": { description: "Which updates give an entry the rate that its project has now: another description, start, end, day, tag, task, billable flag or project, in one update and in the update of a list, a duplicate, and a timer that runs while the rate changes. Then an older own rate of a member, a rate in the list of members with and without a moment from which it holds, and a rate of 0.",
+        run: ratesAfterUpdates },
     "rates-on-entries": { description: "What a new rate inside one project does to entries that exist already: the billing rate and the cost rate of the project and of one member of it, with and without a moment from which it holds, and taken away again. The entries lie in 2015, around the last midnight in UTC and in 2033; two are marked as invoiced until near the end, and one is not billable at first. Reads by ID, in the lists, and in a detailed and a summary report. Also an update without a new rate, the rate of new entries between the changes, and the rate of a task, which is refused while the workspace has the rates of tasks switched off.",
         run: ratesOnEntries },
     "invoice-entry-writes": { description: "An entry on an invoice: a copy, the same values once more, the mark of an invoiced entry, another project, and a delete in a list, each with the invoice and the entry after it.", run: invoicedEntry },
