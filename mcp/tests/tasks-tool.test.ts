@@ -329,12 +329,10 @@ describe("clockify_tasks_update", () => {
             taskId: "t-1",
             body: {
                 name: "Renamed",
-                assigneeId: "legacy-user",
                 billable: false,
                 estimate: "PT2H",
                 status: "DONE",
                 assigneeIds: ["u-1"],
-                userGroupIds: [],
                 budgetEstimate: 0,
             },
         });
