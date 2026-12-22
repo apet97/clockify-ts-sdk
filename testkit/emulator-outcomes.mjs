@@ -16,7 +16,8 @@ export function modelDecision(action, { role, plan, facts = {} }) {
     if (!rows) return;
     for (const actor of fallbackRoles[role] ?? [role]) {
         let mine = rows.filter(row => row[0] === actor && (row[1] === null || row[1] === plan));
-        if (!mine.length) mine = rows.filter(row => row[0] === actor);
+        // TRIAL's 401 for the audit log comes from the plan, which lacks it (planRefusal), so it says nothing about a plan that has it.
+        if (!mine.length && action !== "auditLogReport.search") mine = rows.filter(row => row[0] === actor);
         if (!mine.length) continue;
         let best = -1, chosen = [];
         for (const row of mine) {

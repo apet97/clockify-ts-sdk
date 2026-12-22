@@ -31,7 +31,7 @@ Then:
 | [`troubleshooting.md`](./troubleshooting.md) | The meaning and recovery of each error code |
 | [`error-codes.md`](./error-codes.md) | HTTP status, retry hint and surfaces of each code |
 | [`openapi-operations.md`](./openapi-operations.md) | All 175 operations with method, path and SDK call |
-| [`migration-1.0.md`](./migration-1.0.md) | The breaking changes of SDK 1.0.0, CLI and testkit |
+| [`migration-1.0.md`](./migration-1.0.md) | The breaking changes of SDK 1.0.0, CLI, MCP server and testkit |
 | [`mcp-host-compatibility.md`](./mcp-host-compatibility.md) | MCP setup in Claude, Cursor, VS Code, Codex and other hosts |
 | [`mcp-remote-operations.md`](./mcp-remote-operations.md) | Run the MCP server as a shared HTTP service |
 | [`maintainers/twin-and-spec.md`](./maintainers/twin-and-spec.md) | For maintainers: the twin baseline and `spec:decompose` |

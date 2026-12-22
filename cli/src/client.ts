@@ -37,10 +37,10 @@ export async function buildRoutingOptions(
 export function unconfirmedRegionNotice(
     routing: ClockifyRoutingOptions | undefined,
 ): string | undefined {
-    if (routing === undefined || routing.profile === "global") return undefined;
+    if (routing === undefined || routing.profile === "global" || routing.profile === "developer") return undefined;
     const host =
         routing.profile === "subdomain" ? `${routing.subdomain} (${routing.region})` : routing.profile;
-    return `clk115: using the documented "${host}" Clockify profile (https://docs.clockify.me/#section/API-URLs). Only the global profile has been checked live; drop --region/--subdomain (and CLOCKIFY_REGION/CLOCKIFY_SUBDOMAIN or the rc-file entry) to route to api.clockify.me.`;
+    return `clk115: using the documented "${host}" Clockify profile (https://docs.clockify.me/#section/API-URLs). Only the global and developer profiles have been checked live; drop --region/--subdomain (and CLOCKIFY_REGION/CLOCKIFY_SUBDOMAIN or the rc-file entry) to route to api.clockify.me.`;
 }
 
 async function profileApiKey(config: CliConfig, store: (() => CredentialStore) | undefined): Promise<string | undefined> {
@@ -85,7 +85,7 @@ function timerRepair(missing: TimerWarning["missing"]): string {
     const it = missing.length > 1 ? "them" : "it";
     return missing.every(isStopField)
         ? ` For your own timer, \`${stopCommand(missing)}\` sets ${it} and stops the timer in one step.`
-        : ` Set ${it} with \`clk115 operations call timeEntries.update\`.`;
+        : ` Set ${it} with \`clk115 operations call timeEntries.update\`. Send the other fields of the timer too: Clockify clears those that the body leaves out.`;
 }
 
 async function createRoutedClient(

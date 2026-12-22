@@ -883,7 +883,25 @@ const bodyLinks = new WeakMap<object, readonly unknown[]>();
 function keepAbortable<T extends Response | null | undefined>(response: T, ...links: (Request | AbortSignal | null | undefined)[]): T {
     const body: unknown = response?.body;
     if (typeof body === "object" && body !== null) bodyLinks.set(body, [...(bodyLinks.get(body) ?? []), ...links]);
+    if (response) keepClones(response);
     return response;
+}
+
+const lastClone = new WeakMap<Response, Response>();
+
+// Node before 22.21, and 23.0 to 24.6, cancels the body of an answer when its last clone is garbage-collected. The answer
+// then reads as empty. So each answer keeps its last clone, also one that a hook or the caller makes. The cost is memory:
+// a clone that nobody reads stays as long as its answer. The key is the answer and not its body: an open connection
+// holds the body, so the clone of a dropped answer would keep that connection open.
+function keepClones(response: Response): void {
+    if (typeof response.clone !== "function" || Object.hasOwn(response, "clone")) return;
+    const clone = response.clone.bind(response);
+    Reflect.defineProperty(response, "clone", { configurable: true, writable: true, value: () => {
+        const copy = clone();
+        keepClones(copy);
+        lastClone.set(response, copy);
+        return copy;
+    } });
 }
 
 async function dispatchTemplate<T>(
@@ -1375,7 +1393,20 @@ function fileSource(apiImportPath, declarations) {
 const typeFileSource = (declaration) => fileSource("../index.js", `${declaration}\n`);
 const requestFileSource = (declarations) => fileSource("../../../../index.js", declarations);
 
-function methodSource(model, operation, className) {
+/**
+ * What an editor shows for a method. An update with a builder on `/updates` also says what it does with a field that the
+ * request leaves out. The other descriptions are notes on the route, and the operation catalog has them.
+ */
+function methodComment({ summary, description, replacedBy, requestType }, className) {
+    const text = [summary, ...(replacedBy ? [
+        description,
+        `Clockify can clear or reset what the request leaves out. \`${replacedBy}\` from \`@apet97/clockify115-sdk/updates\` keeps it.`,
+    ] : [])].filter(Boolean).map((line) => line.replace(/\s+/g, " ").replace(/\*\//g, "* /"));
+    const param = requestType ? `@param {ClockifyApi.${requestType}} request` : `@param {${className}.RequestOptions} requestOptions`;
+    return `/**\n${[...text.flatMap((line) => [line, ""]), param].map((line) => ` * ${line}`.trimEnd()).join("\n")}\n */`;
+}
+
+export function methodSource(model, operation, className) {
     const responseType = responseTypeFromOperation(model, operation);
     const fields = operation.requestType ? requestFields(model, operation) : [];
     const requestOptional = operation.requestType != null && fields.every((field) => !field.required);
@@ -1383,7 +1414,7 @@ function methodSource(model, operation, className) {
         ? `request${requestOptional ? "?" : ""}: ClockifyApi.${operation.requestType},\n        requestOptions?: ${className}.RequestOptions`
         : `requestOptions?: ${className}.RequestOptions`;
     const requestArg = operation.requestType ? (requestOptional ? "(request ?? {})" : "request") : "{}";
-    return `/**\n * @param {${operation.requestType ? `ClockifyApi.${operation.requestType}` : `${className}.RequestOptions`}} ${operation.requestType ? "request" : "requestOptions"}\n */\npublic ${operation.methodName}(\n    ${requestParameter},\n): core.HttpResponsePromise<${responseType}> {\n    return core.HttpResponsePromise.fromPromise(\n        core.request<${responseType}>(this._options, ${operationSpecSource(model, operation, requestArg)}, requestOptions),\n    );\n}`;
+    return `${methodComment(operation, className)}\npublic ${operation.methodName}(\n    ${requestParameter},\n): core.HttpResponsePromise<${responseType}> {\n    return core.HttpResponsePromise.fromPromise(\n        core.request<${responseType}>(this._options, ${operationSpecSource(model, operation, requestArg)}, requestOptions),\n    );\n}`;
 }
 
 function operationSpecSource(model, operation, requestVar) {

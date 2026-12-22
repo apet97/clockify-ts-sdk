@@ -16,6 +16,8 @@ const reportTypes = "DETAILED, WEEKLY, SUMMARY, SCHEDULED, EXPENSE_DETAILED, EXP
     "INVOICE_TIME, PROJECT, TEAM_FULL, TEAM_LIMITED, TEAM_GROUPS, INVOICES, KIOSK_PIN_LIST, KIOSK_ASSIGNEES, USER_DATA_EXPORT";
 const typeRefusal = "saveSharedReportV1.arg0.type: You entered invalid value for field : 'type'. Value must be from the following set: [" + reportTypes + "]";
 const refuse = (code, message, http = 400) => ({ http, code, message });
+/** Clockify saves a name of two characters, also two spaces (live-empty-texts.json row 177), although its refusal of an empty one asks for more than two. */
+const sized = (name) => typeof name === "string" && name.length >= 2, unsized = "Recorded names are texts of two or more characters.";
 const forbidden = refuse(403, "You don't have a permission for that action", 403), missing = refuse(404, "NOT FOUND", 404);
 const failed = refuse(500, "Error occurred while generating report", 500);
 const audiences = ["visibleToUsers", "visibleToUserGroups"];
@@ -75,14 +77,14 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
         const { filter, name, type } = body;
         if (filter == null) return refuse(400, 'Cannot invoke "com.clockify.adapter.http.requests.v1.ReportFilterV1.getExportType()" because "this.filter" is null');
         if (name === "") return refuse(400, "saveSharedReportV1.arg0.name: Name must contain more than 2 characters");
-        if (type === undefined || (text(type) && !reportTypes.split(", ").includes(type))) return refuse(400, typeRefusal);
+        if (type == null || (text(type) && !reportTypes.split(", ").includes(type))) return refuse(400, typeRefusal);
         // live row 24, which has the two sentences in the other order in its first recording
         if (plain(filter) && bounds.every((key) => filter[key] == null)) {
             return refuse(400, bounds.toReversed().map((key) => "saveSharedReportV1.arg0.filter." + key + ": Field " + key + " is required").join(", "));
         }
         if (type === "ATTENDANCE" && administers(role)) return failed;
         if (!Object.hasOwn(kinds, type) || !plain(filter)) return unknown("Shared reports are recorded for " + Object.keys(kinds).join(", ") + ".", "body.type");
-        if (name != null && (!text(name) || name.length < 3)) return unknown("Recorded names have three or more characters.", "body.name");
+        if (name != null && !sized(name)) return unknown(unsized, "body.name");
         // write-errors-config.json rows 45 to 49 give the refusals above to every role, before the check of the amounts that a filter asks for.
         const refusal = reportRefusal(kinds[type], filter, { role, settings });
         if (refusal === null) return null;
@@ -95,15 +97,21 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
         const problem = writeProblem(body, true);
         return problem && unknown(...problem);
     }
-    if (verb === "update" && (body.name === undefined || body.name === "")) return refuse(400, "updateSharedReportV1.arg0.name: Name can't be empty.");
-    if (verb === "view" && query.exportType !== undefined && !exportTypes.includes(query.exportType)) {
+    if (verb === "update" && (body.name == null || body.name === "")) {
+        return refuse(400, "updateSharedReportV1.arg0.name: Name " + (body.name === "" ? "must contains more than 2 characters" : "can't be empty."));
+    }
+    if (verb === "view" && query.exportType && !exportTypes.includes(query.exportType)) {
         return refuse(400, "generateSharedReportV1.arg5: You entered invalid value for field : 'exportType'. Value must be from the following set: [" + exportTypes.join(", ") + "]");
     }
     if (!target) return missing;
     if (verb === "view") {
         if (strayQuery(query, ["exportType", "page", "pageSize", ...bounds, ...order])) return null;
         // Without exportType the reply is JSON too (live row 58).
-        if (!["JSON", undefined].includes(query.exportType)) return unknown("Opening a shared report is recorded only as JSON.", "query.exportType");
+        if (!["JSON", undefined].includes(query.exportType)) {
+            // live-empty-filters.json row 217
+            return unknown(query.exportType === "" ? "With an empty exportType a shared report opens with a chart of its days and a donut chart, and that is recorded only for one entry." :
+                "Opening a shared report is recorded only as JSON.", "query.exportType");
+        }
         // A public report opens for everybody (reads-uncalled-*.json), a private one for its author and those whom it names, and for no one else, the
         // owner of the workspace included (live rows 27 to 45).
         if (target.isPublic !== true && !own && !names(target, userId, seed.groups)) {
@@ -112,19 +120,21 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
             return role === "project_manager" ? unknown("No recording shows a project manager who opens a private shared report.", "role") : forbidden;
         }
         if (bounds.every((key) => query[key] === undefined)) return undefined;
-        if (target.fixedDate === true) return refuse(501, "Can't edit range when dates are locked.");
         if (bounds.some((key) => query[key] === undefined)) return unknown("No recording opens a shared report with one bound of a range.", "query.dateRangeStart");
         // Unlike a report, a link takes an offset, and refuses a time without a zone (live-more-time-forms.json rows 179 to 185).
-        const { dateRangeStart: start, dateRangeEnd: end } = query;
+        const { dateRangeStart: start, dateRangeEnd: end } = query, locked = target.fixedDate === true;
         if (!end.endsWith("Z") || !realInstant(end)) return unknown("Recorded links have the end of a range in UTC, such as 2026-12-31T23:59:59.999Z.", "query.dateRangeEnd");
-        if (/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(Z|:\d{2}([+-]\d{4})?))?$/.test(start)) return refuse(501, invalidDate);
+        if (/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(Z|:\d{2}([+-]\d{4})?))?$/.test(start)) {
+            return locked ? unknown("The link has locked dates, and it refuses this form of a time. No recording shows which refusal comes first.", "query.dateRangeStart") : refuse(501, invalidDate);
+        }
         const inZone = start.replace(/[+-]\d{2}:\d{2}$/, "Z");
-        return inZone.endsWith("Z") && realInstant(inZone) ? undefined : unknown("No recording opens a link with this form of a time.", "query.dateRangeStart");
+        if (!inZone.endsWith("Z") || !realInstant(inZone)) return unknown("No recording opens a link with this form of a time.", "query.dateRangeStart");
+        return locked ? refuse(501, "Can't edit range when dates are locked.") : undefined;
     }
     if (!text(target.userId)) return unknown("The seeded shared report needs the user who made it.", "seed.sharedReports");
     if (!own && (verb === "delete" || !administers(role))) return forbidden;
     if (verb === "delete") return undefined;
-    if (!text(body.name) || body.name.length < 3) return unknown("Recorded names have three or more characters.", "body.name");
+    if (!sized(body.name)) return unknown(unsized, "body.name");
     if (nameTaken(seed.sharedReports, body.name, target)) return refuse(501, "Report with name " + body.name + " already exists.");
     const problem = writeProblem(body, false);
     return problem && unknown(...problem);

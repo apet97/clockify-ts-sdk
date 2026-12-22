@@ -1,6 +1,6 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
 import { absent, cents, dated, decimal, denied, first, heldByInvoice, invalidChoice, moment, pageRefusal, refusal, required, takeEntry, whole } from "./emulator-money.mjs";
-import { find, outside, stamp, unaccepted } from "./emulator-values.mjs";
+import { find, malformedId, outside, stamp, unaccepted } from "./emulator-values.mjs";
 import { zonedWallClock } from "./entry-shapes.mjs";
 import { entriesInListWindow, reportRounder } from "./report-rows.mjs";
 
@@ -145,6 +145,7 @@ export function invoiceFacts(action, { workspaceId, invoiceId }, { body, query =
 const statuses = ["UNSENT", "SENT", "PAID", "PARTIALLY_PAID", "VOID", "OVERDUE"];
 const taxTypes = ["NONE", "SIMPLE", "COMPOUND"];
 const zeroFields = ["TAX", "TAX_2", "DISCOUNT"];
+const viewModes = ["TIME_SENSITIVE_VIEW", "AGGREGATED_TIME_VIEW"];
 const itemTaxes = ["TAX1", "TAX2", "TAX1TAX2", "NONE"];
 const columns = ["ID", "CLIENT", "DUE_ON", "ISSUE_DATE", "AMOUNT", "BALANCE"];
 const orders = ["ASCENDING", "DESCENDING"];
@@ -266,11 +267,10 @@ const count = (value, field) => () => {
 /** The checks of a header, in one fixed order. Only a creation needs the client and compares the two dates. */
 function headerRefusal(verb, body) {
     return first(
-        verb === "create" ? required(body.clientId, "Client id is required") :
-            () => body.clientId === null ? outside("No recording updates an invoice with clientId null.", "body.clientId") : undefined,
+        verb === "create" ? required(body.clientId, "Client id is required") : () => undefined,
         required(body.currency, "Currency is required"),
-        required(body.number, "Invoice number is required"),
-        () => text(body.number) || typeof body.number !== "string" ? undefined : outside("No recording has an invoice number of spaces only.", "body.number"),
+        // A number of spaces only is none (live-empty-texts.json rows 198 and 203).
+        required(typeof body.number === "string" ? body.number.trim() : body.number, "Invoice number is required"),
         dated(body.issuedDate, "issuedDate"), dated(body.dueDate, "dueDate"),
         () => String(body.currency).length > 100 ? refusal("Currency has to be between 1 and 100 characters long.") : undefined,
         () => String(body.number).length > 3000 ? refusal("Invoice ID has to be between 1 and 3000 characters long") : undefined,
@@ -278,12 +278,20 @@ function headerRefusal(verb, body) {
             refusal("Start datetime " + stamp(body.issuedDate) + " is greater than end datetime " + stamp(body.dueDate) + ".") : undefined);
 }
 
+const unreadable = what => refusal("JSON parse error: Cannot deserialize value of type " + what, 400, 3002);
+
 function updateRefusal(body) {
-    const { visibleZeroFields: shown } = body;
+    const { taxType, visibleZeroFields: shown } = body;
     return first(
         percent(body.discountPercent, "Discount", "discountPercent"), percent(body.taxPercent, "Tax", "taxPercent"), percent(body.tax2Percent, "Tax", "tax2Percent"),
-        () => enumValue(body.taxType, taxTypes) ? undefined : refusal("JSON parse error: Cannot deserialize value of type `TaxType` from String \"" + body.taxType +
-            "\": not one of the values accepted for Enum class: [NONE, SIMPLE, COMPOUND]", 400, 3002),
+        () => {
+            if (enumValue(taxType, taxTypes)) return;
+            if (typeof taxType === "string") return unreadable("`TaxType` from String \"" + taxType + "\": not one of the values accepted for Enum class: [NONE, SIMPLE, COMPOUND]");
+            // live-other-types.json row 315. Clockify's text names the numbers of the three tax types, and no recording sends one of those.
+            return Number.isInteger(taxType) && taxType >= taxTypes.length ? unreadable("`TaxType` from number " + taxType + ": index value outside legal index range [0..2]") :
+                unclear("taxType", "text or a whole number above 2");
+        },
+        () => Number.isInteger(shown) ? unreadable("`java.util.HashSet<java.lang.String>` from Integer value (token `JsonToken.VALUE_NUMBER_INT`)") : undefined, // row 316
         () => typeof shown === "string" ? refusal("JSON parse error: Cannot construct instance of `java.util.HashSet` (although at least one Creator exists): " +
             "no String-argument constructor/factory method to deserialize from String value ('" + shown + "')", 400, 3002) : undefined,
         () => !absent(shown) && !Array.isArray(shown) ? unclear("visibleZeroFields", "a list") : absent(shown) || shown.every(field => zeroFields.includes(field)) ? undefined : invalidChoice("visibleZeroFields", zeroFields, true),
@@ -296,11 +304,15 @@ function itemRefusal(body) {
         () => absent(body.description) ? refusal("Description is required.") : undefined,
         required(body.itemType, "Item type is required and cannot be empty."),
         () => absent(body.itemType) || typeof body.itemType === "string" ? undefined : unclear("itemType", "text"),
+        // live-null-fields.json rows 295 and 296.
+        () => absent(body.quantity) ? refusal("Quantity is required.") : undefined, () => absent(body.unitPrice) ? refusal("Unit price is required.") : undefined,
         count(body.quantity, "quantity"), count(body.unitPrice, "unitPrice"),
         () => itemTaxes.includes(body.applyTaxes) ? undefined : invalidChoice("applyTaxes", itemTaxes));
 }
 
 function paymentRefusal(body) {
+    // The payment is in the list afterwards, with the amount null (money-payments.json rows 22 and 28), and the invoice keeps its status and what was
+    // paid (live-null-fields.json rows 310 and 313). An answer of the twin that is a refusal changes nothing, so it cannot give this one.
     if (absent(body.amount) && moment(body.paymentDate) !== undefined) {
         return outside("Clockify answers 500 to a payment without an amount, and stores a payment without one.", "body.amount");
     }
@@ -311,11 +323,18 @@ function paymentRefusal(body) {
 }
 
 const groupTypes = ["SINGLE_ITEM", "GROUPED", "DETAILED"];
+/** The other choices of an import, also where its group type does not read them (live-other-types.json rows 326, 327, 336 and 337). */
+const groupings = {
+    timeEntryPrimaryGroupBy: ["PROJECT", "USER", "DATE"], timeEntrySecondaryGroupBy: ["PROJECT", "USER", "TASK", "DATE", "DESCRIPTION", "NONE"],
+    expensesGroupType: ["GROUPED", "DETAILED"], expensesGroupBy: ["CATEGORY", "PROJECT", "USER"],
+};
 function importRefusal(body) {
     return first(
         required(body.projectFilter, "Project filter is required."), required(body.importExpenses, "Import expenses is required."),
-        dated(body.from, "from"), dated(body.to, "to", { nanoseconds: false }),
-        () => groupTypes.includes(body.timeEntryGroupType) ? undefined : invalidChoice("timeEntryGroupType", groupTypes));
+        dated(body.from, "from"), dated(body.to, "to"),
+        () => groupTypes.includes(body.timeEntryGroupType) ? undefined : invalidChoice("timeEntryGroupType", groupTypes),
+        ...Object.entries(groupings).map(([field, choices]) => () => absent(body[field]) || choices.includes(body[field]) ? undefined : refusal(
+            `You entered invalid value for field: [${field}]. This field can't be empty and can be null. Make sure that every value representing: [${field}] must be from the following set: ${choices.join(", ")}.`)));
 }
 
 function listRefusal(query) {
@@ -338,7 +357,7 @@ function filterRefusal(body) {
                 "provided with: [statuses] must be from the following set: " + statuses.join(", ") + "."),
         () => enumValue(body.sortColumn, columns) ? undefined : invalidChoice("sortColumn", columns, true),
         () => enumValue(body.sortOrder, orders) ? undefined : invalidChoice("sortOrder", orders, true),
-        ...["issue-date-end", "issue-date-start"].map(bound => dated(issueDate?.[bound], bound, { optional: true, nanoseconds: false })));
+        ...["issue-date-end", "issue-date-start"].map(bound => dated(issueDate?.[bound], bound, { optional: true })));
 }
 
 const named = value => absent(value) || value === "" ? [] : [value].flat().flatMap(part => part.split(","));
@@ -384,7 +403,7 @@ const headerShape = shapeOf(header, "text");
 /** The JSON types of the bodies that the recordings have. `true` after a shape: the recordings have no other field. */
 export const invoiceShapes = {
     "invoices.create": [headerShape],
-    "invoices.update": [{ ...headerShape, ...shapeOf(["subject", "note", "companyId", "taxType"], "text"), ...shapeOf(["discountPercent", "taxPercent", "tax2Percent"], "percent") }],
+    "invoices.update": [{ ...headerShape, ...shapeOf(["subject", "note", "companyId"], "text"), ...shapeOf(["discountPercent", "taxPercent", "tax2Percent"], "percent") }],
     "invoices.updateStatus": [{ invoiceStatus: "text" }],
     "invoices.filter": [{ page: "number", pageSize: "number", clients: { contains: "text", ids: "list", status: "text" }, companies: { contains: "text", ids: "list", status: "text" },
         statuses: "list", issueDate: { "issue-date-start": "text", "issue-date-end": "text" }, invoiceNumber: "text", strictSearch: "flag", sortColumn: "text", sortOrder: "text",
@@ -428,7 +447,9 @@ export function invoiceRefusal(action, params, { query = {}, body = {} }, ctx) {
         return missing && outside("A seed invoice has no " + missing + ", and the answer needs it.", stored);
     };
     if (action === "invoices.create") {
-        if (body.timeViewMode !== undefined) return outside("No recording creates an invoice with timeViewMode.", "body.timeViewMode");
+        // live-other-types.json row 301.
+        if (body.timeViewMode && !viewModes.includes(body.timeViewMode)) return invalidChoice("timeViewMode", viewModes, true);
+        if (!absent(body.timeViewMode)) return outside("No recording creates an invoice with a timeViewMode other than null.", "body.timeViewMode");
         return find(state.clients, body.clientId) ? undefined : unknownClient(body.clientId);
     }
     if (action === "invoiceSettings.update") return void recordedSettings(body, ctx);
@@ -444,19 +465,20 @@ export function invoiceRefusal(action, params, { query = {}, body = {} }, ctx) {
     }
     const { status = "UNSENT" } = row;
     switch (action) {
-        case "invoices.update":
+        case "invoices.update": {
             if (["PAID", "PARTIALLY_PAID", "VOID"].includes(status)) {
                 return shownStatus(row, now()) === "OVERDUE" ? outside("No recording updates an overdue invoice that has a payment.", stored) :
                     refusal("Invoice with this status cannot be updated.");
             }
-            // An update without clientId keeps the client (omissions-invoice-owner.json#/rows/8).
+            // An update without clientId, or with null, keeps the client (omissions-invoice-owner.json#/rows/8, live-null-fields.json#/rows/286).
             if (!absent(body.clientId) && !find(state.clients, body.clientId)) return unknownClient(body.clientId);
-            return absent(body.companyId) || body.companyId === settingsOf(ctx).defaults.companyId ? undefined : refusal("Company doesn't belong to Workspace");
+            if (absent(body.companyId) || body.companyId === settingsOf(ctx).defaults.companyId) return;
+            // An empty ID is refused for its length (live-empty-texts.json row 220).
+            const malformed = malformedId(body.companyId, "body.companyId");
+            return malformed?.why ? outside(malformed.why.reason, malformed.why.parameter) : refusal(malformed?.message ?? "Company doesn't belong to Workspace");
+        }
         case "invoices.updateStatus":
             // Only an invoice with nothing to pay becomes paid without a payment.
-            if (body.invoiceStatus.toUpperCase() === "VOID" && row.items?.some(line => line.expenseIds?.length)) {
-                return outside("No recording shows an imported expense after its invoice became void.", stored);
-            }
             return ["PAID", "PARTIALLY_PAID"].includes(body.invoiceStatus.toUpperCase()) && !(body.invoiceStatus.toUpperCase() === "PAID" && !row.amount) ?
                 refusal("Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.") : undefined;
         case "invoiceItems.create":
@@ -502,21 +524,24 @@ function list({ query, page }, ctx) {
 const bounds = { exactAmount: (row, value) => row.amount === value, greaterThanAmount: (row, value) => row.amount > value, lessThanAmount: (row, value) => row.amount < value,
     exactBalance: (row, value) => balance(row) === value, greaterThanBalance: (row, value) => balance(row) > value, lessThanBalance: (row, value) => balance(row) < value };
 
+/** A bound of the filter as Clockify reads it, without its offset and its parts of a second (live-invoiced-cases.json rows 73 to 81). */
+const wallClock = bound => absent(bound) ? undefined : moment(bound.slice(0, 19) + "Z");
+
 /** POST /invoices/info. */
 function filter({ body, page }, ctx) {
     const { state, now } = ctx, { clients, statuses: wanted, issueDate, invoiceNumber, strictSearch, sortColumn, sortOrder } = body;
     if (body.pageSize === 0) return outside("The filter with a page size of 0 is recorded without its paging.", "body.pageSize");
     if (clients?.contains === "CONTAINS_ONLY") return unclear("clients.contains", "CONTAINS or DOES_NOT_CONTAIN");
-    const from = moment(issueDate?.["issue-date-start"]), to = moment(issueDate?.["issue-date-end"]);
-    if (from === undefined && to !== undefined) return unclear("issueDate", "a start, or a start and an end");
+    const from = wallClock(issueDate?.["issue-date-start"]), to = wallClock(issueDate?.["issue-date-end"]);
     const needle = strictSearch ? invoiceNumber : invoiceNumber?.toLowerCase();
     const rows = state.invoices.filter(row => {
         const client = find(state.clients, row.clientId);
         return (!clients || (clients.ids.includes(row.clientId) === (clients.contains === "CONTAINS") &&
             (clients.status === "ALL" || (client?.archived === true) === (clients.status === "ARCHIVED")))) &&
             (!wanted?.length || wanted.includes(shownStatus(row, now()))) &&
-            // A start without an end filters nothing.
-            (to === undefined || (moment(row.issuedDate) >= from && moment(row.issuedDate) <= to)) &&
+            // One bound alone filters nothing, and neither does a start after the end (live-invoiced-cases.json rows 82 to 88). Both bounds are included
+            // (live-invoice-date-bounds.json rows 12 to 15).
+            (!(from <= to) || (moment(row.issuedDate) >= from && moment(row.issuedDate) <= to)) &&
             (!needle || (strictSearch ? row.number === needle : row.number?.toLowerCase().includes(needle))) &&
             Object.entries(bounds).every(([key, holds]) => absent(body[key]) || holds(row, body[key]));
     });
@@ -536,8 +561,9 @@ function grouped(rows, label, price) {
 
 /**
  * What an import takes: billable time and expenses of everybody, on the client's projects that the filter names, that no
- * invoice holds yet. Clockify reads both bounds as wall-clock times of the caller (money-import-ranges.json), without their
- * parts of a second (live-time-forms.json rows 185 and 188, live-more-time-forms.json row 256).
+ * invoice holds yet, and no time that is marked as invoiced (live-invoiced-cases.json rows 45 to 53). Clockify reads both bounds
+ * as wall-clock times of the caller (money-import-ranges.json), without their parts of a second (live-time-forms.json rows 185
+ * and 188, live-more-time-forms.json row 256, live-invoiced-cases.json rows 57 to 71).
  */
 function importable(body, current, { state, userId }) {
     const { projectFilter: { contains: mode, ids = [], status = "ALL" } } = body;
@@ -551,11 +577,10 @@ function importable(body, current, { state, userId }) {
     };
     const second = date => stamp(Math.floor(moment(date) / 1000) * 1000), zone = find(state.users, userId)?.settings?.timeZone;
     const window = { start: second(body.from), end: second(body.to) };
-    const entries = entriesInListWindow(state.entries.filter(row => row.timeInterval?.end && free(row)), window, zone);
+    const entries = entriesInListWindow(state.entries.filter(row => row.timeInterval?.end && !row.invoiced && free(row)), window, zone);
     const expenses = entriesInListWindow(body.importExpenses ? state.expenses.filter(free).map(row => ({ row, timeInterval: { start: row.date } })) : [], window, zone);
     const refused = entries.refused ?? expenses.refused;
     if (refused) return outside(...refused);
-    if (entries.rows.some(row => row.invoiced)) return outside("No recording imports time that is marked as invoiced.", "seed.entries");
     if (entries.rows.some(row => !Number.isFinite(row.hourlyRate?.amount))) {
         return outside("The import needs the hourly rate of each time entry, and the twin does not know one of them.", "seed.entries");
     }
@@ -576,7 +601,6 @@ function importedLines(body, current, ctx) {
     if (dateFormat !== "DD/MM/YYYY" && [primary, secondary, ...fields, ...expenseFields].includes("DATE")) {
         return outside("The dates of the lines are recorded only for a caller with the date format DD/MM/YYYY.", "seed.users");
     }
-    if (type === "GROUPED" && !["NONE", ...entryParts].includes(secondary)) return unclear("timeEntrySecondaryGroupBy", entryParts.join(", ") + " or NONE");
     if (type === "DETAILED" && fields.some(field => ![...entryParts, "TAGS"].includes(field))) return unclear("timeEntryFieldsForDetailedGroup", [...entryParts, "TAGS"].join(", "));
     if (body.importExpenses && (body.expensesGroupType === "GROUPED" ? !["CATEGORY", "PROJECT", "USER"].includes(expensesGroupBy) :
         ![undefined, "DETAILED"].includes(body.expensesGroupType) || expenseFields.some(field => ![...expenseParts, "TASK"].includes(field)))) {
@@ -725,12 +749,12 @@ export function invoice({ table, verb, params, query, body, page }, ctx) {
         delete current[ledger];
         current.status = wanted === "OVERDUE" ? "SENT" : wanted;
         current.paid = wanted === "PAID" ? 0 : null;
-        // A void invoice keeps its lines and lets go of its time (live-invoice-parts.json row 122).
-        if (wanted === "VOID") Object.assign(current, { items: (current.items ?? []).map(loose), containsImportedTimes: false });
+        // A void invoice keeps its lines and lets go of its time and its expenses (live-invoice-parts.json row 122, live-invoiced-cases.json rows 29 to 37).
+        if (wanted === "VOID") Object.assign(current, { items: (current.items ?? []).map(loose), containsImportedTimes: false, containsImportedExpenses: false });
     });
     if (table === "invoices") return change(() => {
         // An update replaces the whole header: a field that the body leaves out goes back to its default, except the tax type.
-        const { clientId = current.clientId, currency, number, issuedDate, dueDate, taxType, companyId } = body;
+        const { currency, number, issuedDate, dueDate, taxType, companyId } = body, clientId = body.clientId ?? current.clientId;
         const hundredths = value => absent(value) ? 0 : decimal(value) * 100;
         Object.assign(current, { clientId, currency, number, issuedDate: stamp(issuedDate), dueDate: stamp(dueDate),
             subject: body.subject ?? null, note: body.note ?? null, companyId: companyId ?? null, taxType: taxType ?? current.taxType,

@@ -3,6 +3,8 @@ import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-ev
 import { assertSafeWebhookUrl } from "@apet97/clockify115-sdk/webhooks";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 
+import { dayBound } from "../../arg-shapes.js";
+import { dayIn, workspaceCalendar } from "../../calendar.js";
 import { dispatchedWrite, createdRefs, successResult } from "../../result.js";
 import { totalUnitOf } from "../expenses.js";
 import { redactWebhook } from "../webhooks.js";
@@ -40,7 +42,12 @@ function requiredFiniteNumber(value: unknown, name: string): number {
 
 const INVOICE_DUE_DAYS = 14;
 const INVOICE_NUMBER_CLIENT_CHARS = 6;
-const dayBound = (value: string, time: string) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}${time}` : value);
+
+/** Today in the account's time zone, or in UTC when that is not known. The preview shows the date before it is written. */
+async function accountToday(ctx: Context): Promise<string> {
+    const calendar = (await ctx.calendar?.()) ?? workspaceCalendar();
+    return dayIn(new Date(), calendar.timeZone);
+}
 
 function webhookEvent(value: string): ClockifyApi.WebhookEventType {
     const matched = CLOCKIFY_WEBHOOK_EVENT_NAMES.find((candidate) => candidate === value);
@@ -53,21 +60,15 @@ export async function invoiceClientWork(ctx: Context, args: AnyRecord) {
         str(args.client_id) ||
         (str(args.client) ? await resolveClientId(ctx, str(args.client)) : "");
     if (!clientId) throw new Error("client or client_id is required");
-    const today = new Date();
-    const todayDate = today.toISOString().slice(0, 10);
-    const due = new Date(
-        Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + INVOICE_DUE_DAYS),
-    );
-    const dueDate = due.toISOString().slice(0, 10);
+    const today = await accountToday(ctx);
+    const inTwoWeeks = new Date(Date.parse(today) + INVOICE_DUE_DAYS * 86_400_000).toISOString().slice(0, 10);
     return {
         workspaceId: ctx.workspaceId,
         clientId,
-        number:
-            str(args.number) ||
-            `MCP-${today.toISOString().slice(0, 10).replaceAll("-", "")}-${clientId.slice(-INVOICE_NUMBER_CLIENT_CHARS)}`,
+        number: str(args.number) || `MCP-${today.replaceAll("-", "")}-${clientId.slice(-INVOICE_NUMBER_CLIENT_CHARS)}`,
         currency: str(args.currency),
-        issuedDate: normalizeDate(str(args.issued_date) || todayDate),
-        dueDate: normalizeDate(str(args.due_date) || dueDate),
+        issuedDate: normalizeDate(str(args.issued_date) || today),
+        dueDate: normalizeDate(str(args.due_date) || inTwoWeeks),
     } satisfies ClockifyApi.InvoiceCreateRequest;
 }
 
@@ -130,7 +131,7 @@ export async function recordExpense(ctx: Context, args: AnyRecord) {
         workspaceId: ctx.workspaceId,
         amount,
         categoryId,
-        date: normalizeDate(str(args.date) || new Date().toISOString().slice(0, 10)),
+        date: normalizeDate(str(args.date) || (await accountToday(ctx))),
         userId,
         ...(projectId ? { projectId } : {}),
         ...(str(args.task_id) ? { taskId: str(args.task_id) } : {}),
@@ -194,16 +195,12 @@ export async function requestTimeOff(
         ...(validatedEnd ? { end: validatedEnd } : {}),
         ...(days !== undefined ? { days } : {}),
     };
-    const halfDayPeriod: ClockifyApi.HalfDayPeriod = args.half_day
-        ? str(args.half_day_period) === "SECOND_HALF"
-            ? "SECOND_HALF"
-            : "FIRST_HALF"
-        : "NOT_DEFINED";
+    const half = str(args.half_day_period) === "SECOND_HALF" ? "SECOND_HALF" : "FIRST_HALF";
     const body: ClockifyRequestBody<ClockifyApi.SubmitTimeOffRequest> = {
         note: str(args.note),
         timeOffPeriod: {
             isHalfDay: args.half_day === true,
-            halfDayPeriod,
+            ...(args.half_day === true && { halfDayPeriod: half }),
             period,
         },
     };
@@ -294,7 +291,7 @@ export async function executeScheduleWork(
             next: [
                 {
                     tool: "clockify_scheduling_assignments_list",
-                    args: { start: dayBound(preview.start, "T00:00:00Z"), end: dayBound(preview.end, "T23:59:59Z") },
+                    args: { start: dayBound(preview.start), end: dayBound(preview.end, "T23:59:59Z") },
                     reason: "Verify the scheduled assignment.",
                 },
             ],

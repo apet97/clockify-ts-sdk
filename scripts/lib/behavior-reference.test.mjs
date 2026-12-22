@@ -159,7 +159,7 @@ test("audit denials link each trial credential to its own response without claim
 test("bulk tag refusals point to the single-entry update that accepts tags", () => {
     const bulk = lookup("timeEntries.startTimer");
     const note = bulk.quirks.find(item => item.text.includes("timeEntries.update"));
-    assert.match(note.text, /bulk PUT has no tagIds field/);
+    assert.match(note.text, /this bulk PUT had none\. Send tagIds for each entry/);
     const row = follow(note.url, bulk);
     assert.equal(row.observed, "required-tag");
     assert.equal(row.status, 400);

@@ -190,15 +190,16 @@ describe("MCP routing (ROUTE-002/P02-08)", () => {
         });
     });
 
-    it("records a startup notice for a documented, not live-checked region and stays silent for global", () => {
+    it("records a startup notice for a region that was not checked live, and stays silent for global and developer", () => {
         expect(loadContext({ ...goodEnv, CLOCKIFY_REGION: "eu" }).startupNotices).toEqual([
-            expect.stringContaining('documented "eu"'),
+            expect.stringMatching(/documented "eu".* Only the global and developer profiles have been checked live;/),
         ]);
         expect(
             loadContext({ ...goodEnv, CLOCKIFY_REGION: "eu", CLOCKIFY_SUBDOMAIN: "acme" })
                 .startupNotices?.[0],
         ).toContain("acme (eu)");
         expect(loadContext({ ...goodEnv, CLOCKIFY_REGION: "global" }).startupNotices).toBeUndefined();
+        expect(loadContext({ ...goodEnv, CLOCKIFY_REGION: "developer" }).startupNotices).toBeUndefined();
         expect(loadContext({ ...goodEnv }).startupNotices).toBeUndefined();
     });
 

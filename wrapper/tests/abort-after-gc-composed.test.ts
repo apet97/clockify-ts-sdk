@@ -25,6 +25,17 @@ it.each(clientNames)("a response dropped unread closes its connection, with %s",
     await expect.poll(() => { gc(); return open.size; }, { timeout: 5_000 }).toBe(0);
 }, 10_000);
 
+it.each<[string, (response: Response) => void]>([
+    ["dropped unread", () => undefined],
+    ["cancelled", (response) => { void response.body!.cancel().catch(() => undefined); }],
+])("a response %s closes its connection, also when a hook left a clone of it unread", async (_, end) => {
+    const client = build("default options", { hooks: { afterResponse: ({ response }) => { response.clone(); } } });
+    const before = requests;
+    await client.fetch("/v1/user").then(end);
+    expect(requests).toBeGreaterThan(before);
+    await expect.poll(() => { gc(); return open.size; }, { timeout: 5_000 }).toBe(0);
+}, 10_000);
+
 it.each(["a timeout", "a retry policy", "retries and a timeout"])("releases a long-lived signal once the bodies it covers are collected, with %s", async (options) => {
     const controller = new AbortController();
     const { signal } = controller;

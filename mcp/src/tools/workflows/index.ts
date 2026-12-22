@@ -6,6 +6,7 @@ import { timeOffPeriodInput, zNumberLike, zStringList } from "../../arg-shapes.j
 import type { Context } from "../../client.js";
 import { offeredActions, offeredTools } from "../../read-only.js";
 import { defineGuardedTool, defineTool, successResult } from "../../result.js";
+import { expenseAmount } from "../expenses.js";
 
 import {
     executeInvoiceClientWork,
@@ -144,7 +145,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Create work package",
             description:
-                "Create or reuse a client, project, task, and tags from names or IDs. With upsert:false every named entity is created anew, so repeating the call creates duplicates.",
+                "Create or reuse a client, project, task, and tags from names or IDs. With upsert:false every named entity is created anew, so repeating the call fails.",
             inputSchema: {
                 client: z.string().optional(),
                 client_id: z.string().optional(),
@@ -172,7 +173,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Log finished work",
             description:
-                "Log a finished time entry from names or IDs; accepts start/end or duration_seconds plus end.",
+                "Log a finished time entry from names or IDs and two of start, end and duration_seconds.",
             inputSchema: timeEntryInputSchema({ finished: true }),
         },
         async (args) => runWorkflow("clockify_log_work", args, () => logWork(ctx, args)),
@@ -315,15 +316,9 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Record expense",
             description:
-                "Record an expense with category and project names or IDs. The amount is in MAJOR currency units (19.99 = $19.99), not cents.",
+                "Record an expense with category and project names or IDs. Amount in MAJOR units, or in units of a priced category.",
             inputSchema: {
-                amount: zNumberLike(
-                    z
-                        .number()
-                        .describe(
-                            "Amount in MAJOR currency units (19.99 = $19.99). Expense amounts are NOT cents, unlike invoice and rate fields.",
-                        ),
-                ),
+                amount: expenseAmount,
                 date: z.string().optional(),
                 category: z.string().optional(),
                 category_id: z.string().optional(),
@@ -385,7 +380,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
                 user_id: z.string().optional(),
                 project: z.string().optional(),
                 project_id: z.string().optional(),
-                start: z.string().min(1),
+                start: z.string().min(1).describe("start and end need a time and zone."),
                 end: z.string().min(1),
                 hours_per_day: zNumberLike(z.number().min(0.5).max(24)),
                 billable: z.boolean().optional(),

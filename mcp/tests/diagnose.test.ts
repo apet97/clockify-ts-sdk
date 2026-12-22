@@ -60,6 +60,10 @@ describe("failureHint", () => {
         expect(failureHint(http(500)).hint).toBe(FAILURE_HINTS.clockify_upstream_error);
     });
 
+    it.each(["connection_error", "clockify_upstream_error"] as const)("does not tell a caller to repeat a write after %s", (code) => {
+        expect(failureHint(undefined, code).hint).toMatch(/repeat a read with backoff\. A write can have applied: read it back first\./iu);
+    });
+
     it("falls back to the registry recovery for a code without a custom hint", () => {
         const out = failureHint(http(409));
         expect(out.hint).not.toBe("");

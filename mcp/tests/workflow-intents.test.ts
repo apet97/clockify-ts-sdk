@@ -31,15 +31,20 @@ describe("work package names", () => {
         expect(create).not.toHaveBeenCalled();
     });
 
-    it("never attaches work to a namesake project when the requested client could not be created", async () => {
-        const create = vi.fn();
-        const createClient = vi.fn(async () => { throw new Error("Could not confirm creation"); });
+    it.each([
+        ["finds a project of the same name", [{ id: "other", clientId: "different", name: "Launch" }], true],
+        ["finds no project", [], true],
+        ["is asked to create everything anew", [], false],
+    ])("fails, and writes no project, when the named client could not be created and it %s", async (_case, projects, upsert) => {
+        const create = vi.fn(async () => ({ id: "p", name: "Launch", clientId: "" }));
+        const createClient = vi.fn(async () => { throw new Error("Client with name 'Acme' already exists"); });
         const result = await workPackage({
             clients: { list: async () => [], create: createClient },
-            projects: { list: async () => [{ id: "other", clientId: "different", name: "Launch" }], create },
+            projects: { list: async () => projects, create },
             tasks: { list: async () => [], create },
-        }, { client: "Acme", project: "Launch", task: "QA" });
-        expect(result).toMatchObject({ ok: false, error: { message: expect.stringContaining("verify the requested client") } });
+        }, { client: "Acme", project: "Launch", task: "QA", upsert });
+        expect(result).toMatchObject({ ok: false, error: { message: expect.stringMatching(/failed at client: .*already exists/) } });
+        expect(result).not.toHaveProperty("next.0");
         expect(createClient).toHaveBeenCalledTimes(1);
         expect(create).not.toHaveBeenCalled();
     });

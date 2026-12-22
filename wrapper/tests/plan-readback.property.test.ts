@@ -9,8 +9,8 @@ import { MemoryPlanJournal, type WorkspaceChange } from "../plan.js";
 type Fault = "none" | "503-before" | "429" | "lost-after-commit";
 const lag = createClockifyLag({ scale: 0 });
 
-/** Same-body creates, identical records made before the plan, and a fault per POST attempt. */
-async function run(pre: number, creates: number, faults: readonly Fault[]) {
+/** Same-body creates, identical records made before the plan, and a fault per POST attempt. `part` is the part of a second in both times. */
+async function run(pre: number, creates: number, faults: readonly Fault[], part: string) {
     const local = createClockifyEmulator({ rateLimit: false });
     let attempt = 0;
     const fetch: typeof globalThis.fetch = async (input, init) => {
@@ -28,7 +28,7 @@ async function run(pre: number, creates: number, faults: readonly Fault[]) {
     const client = createClockifyClient({ apiKey: "offline", fetch, retryPolicy: false });
     const ws = client.workspace(local.workspaceId).withContext({ userId: local.userId });
     const body = {
-        start: "2026-02-01T10:00:00Z", end: "2026-02-01T11:00:00Z", description: "standup", projectId: String(local.state.projects[2]!.id),
+        start: `2026-02-01T10:00:00${part}Z`, end: `2026-02-01T11:00:00${part}Z`, description: "standup", projectId: String(local.state.projects[2]!.id),
     };
     const old = new Set<string>();
     const setup = createClockifyClient({ apiKey: "offline", fetch: local.fetch, retryPolicy: false }).workspace(local.workspaceId);
@@ -48,9 +48,9 @@ describe("create read-back over fault orderings", () => {
     it("never adopts a pre-existing or sibling record and never makes more records than creates", async () => {
         const fault = fc.constantFrom<Fault>("none", "503-before", "429", "lost-after-commit");
         await fc.assert(fc.asyncProperty(
-            fc.integer({ min: 0, max: 2 }), fc.integer({ min: 1, max: 3 }), fc.array(fault, { maxLength: 8 }),
-            async (pre, creates, faults) => {
-                const { result, rows, old } = await run(pre, creates, faults);
+            fc.integer({ min: 0, max: 2 }), fc.integer({ min: 1, max: 3 }), fc.array(fault, { maxLength: 8 }), fc.constantFrom("", ".000", ".500", ".999"),
+            async (pre, creates, faults, part) => {
+                const { result, rows, old } = await run(pre, creates, faults, part);
                 const ids = result.results.flatMap((row) => row.entityId === undefined ? [] : [String(row.entityId)]);
                 expect(ids.filter((id) => old.has(id))).toEqual([]);
                 expect(new Set(ids).size).toBe(ids.length);

@@ -51,7 +51,7 @@ if (!result.complete) console.log(result.results.at(-1)?.status);
 
 - **Budget.** Choose it yourself. Each planned write counts one, committed changes on resume included; unchanged items and reads count zero. A plan over budget, or with a known restriction, stops before the first write.
 - **Stale records.** Before each write, `apply` reads the record again and stops with `stale` if it changed since the review. Only fields that the update can write count: a project's `duration`, for example, changes when the plan's own earlier step adds an entry. `apply` also checks workspace, bound user, digest, journal and settings. An outdated plan raises `MutationPlanError` with code `stale`: review a new plan.
-- **Not atomic.** Another writer can change a record between the read and the write. Changes run in order, and a partial run keeps its completed writes. The result stops at the first failed or uncertain write, with key, state and error. Only a definite rejection lets the next apply try again.
+- **Not atomic.** Another writer can change a record between the read and the write. Changes run in order, and a partial run keeps its completed writes. The result stops at the first failed or uncertain write, with key, state and error. The next apply sends a rejected write again. For an uncertain one, see [Recovery](#recovery).
 - A progress callback can throw after a durable outcome to stop. A storage error throws `PlanJournalError`.
 
 ### Permissions in a plan
@@ -77,7 +77,11 @@ The default `ws.planJournal` is in the memory of that client. To survive a resta
 
 A journal belongs to one principal. Keys are hashed with the workspace ID and the bound user ID; a key with other content is refused. Keep committed records while an import can resume. A custom adapter needs an atomic `compareAndSet` across workers, acknowledges only durable changes, uses an absent revision for a new key and raises the revision on each record.
 
-A reservation is saved before the request. A crash or an uncertain response leaves a `pending` or `reconcile` record, and **the SDK does not repeat that create**:
+A reservation is saved before the request. A crash or an uncertain response leaves a `pending` or `reconcile` record.
+
+By default `apply` reads Clockify after an uncertain answer (`readBack`). For a create: if a settled, complete search finds no new match, it sends the create one more time. If it finds one or more, or cannot read, it does not send again. An update that still shows its old values, or a delete whose record is still there, is also sent once more. With `readBack: false` it neither reads nor sends.
+
+To settle an item yourself:
 
 1. Check that no sender is still active. A worker sends a pending item only within the 30 s write deadline of its reservation, so `ws.apply(plan, { recoverPending: true })` reads back only an item older than that plus the 5 s lag wait.
 2. Compare Clockify with the original request.
@@ -100,7 +104,7 @@ Use `{ outcome: "not-applied" }` only after you confirmed that the write did not
 
 ## Evidence
 
-- `make workflow-parity` [compares the three clients](../scripts/check-workflow-parity.mjs) on one local emulator: complete permission answers, two plan IDs (one project with fields in another order), an MCP preview and confirmation, and a separate plan applied through the CLI. A new CLI process reopens the journal and writes nothing.
+- `make workflow-parity` [compares the three clients](../scripts/check-workflow-parity.mjs) on one local emulator: complete permission answers, two plan IDs (one project with fields in another order), an MCP preview and confirmation, and a separate plan applied through the CLI. A new CLI process reopens the journal and writes nothing. A tool and a command also rename, finish and delete tasks as owner, admin and project manager.
 - [All roles enabled](../spec/evidence/cassettes/elevation/capabilities-validation-billable-everyone-20261213082450108.json), [member edits off](../spec/evidence/cassettes/elevation/capabilities-validation-billable-managers-20261213082326614.json), [owner only](../spec/evidence/cassettes/elevation/capabilities-validation-billable-admins-only-20261213082216657.json) and [billable entries at the start](../spec/evidence/cassettes/elevation/capabilities-validation-billable-from-true-20261213091401505.json) matched all 32 billable edit predictions. The [plan tests](../wrapper/tests/testkit-plan-billable.test.ts) replay the 28 accepted replacements and check that the four restricted plans stop before a request. A read of an entry without tags can change `tagIds` from `null` to `[]`; the tests check both.
 - A [live import](../spec/evidence/cassettes/elevation/plan-resume-20261213030117276.json) refused a budget of 51, paused after 17 of 52 entries, reopened the SQLite journal and wrote 52 distinct entries. A second apply sent no request. A [mixed run](../spec/evidence/cassettes/elevation/plan-mixed-20261213030408880.json) verified one update, one deletion and one unchanged entry.
 - [Child-process tests](../scripts/plan-recovery.test.mjs) exit the process after a commit, and after the server accepted but before the SDK got the response.

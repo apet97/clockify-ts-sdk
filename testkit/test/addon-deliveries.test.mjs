@@ -709,6 +709,16 @@ test("unrecorded() names what no recording shows of an approval request: expense
     await local.close();
 });
 
+test("unrecorded() names the delivery of an approval request that has an entry without a project", async () => {
+    const { local, call, take } = workspace(approvalEvents, { forceProjects: false }, { at: "2026-12-16T12:00:00Z", now: "2026-12-16T12:00:00Z" });
+    local.state.entries.splice(0);
+    assert.equal((await call("member", "POST", "/time-entries", hour(14, 10))).status, 201);
+    assert.equal((await call("member", "POST", "/approval-requests", { period: "WEEKLY", periodStart: "2026-12-14T00:00:00Z" })).status, 201);
+    assert.deepEqual(take().map(({ body }) => body.timeEntries.map(({ projectId }) => projectId)), [[null]]);
+    assert.deepEqual(local.unrecorded().map(({ event, change, reason }) => [event, change, /an entry without a project/.test(reason)]), [[approvalEvents[0], "approvals.submit", true]]);
+    await local.close();
+});
+
 test("unrecorded() names the delivery of an entry in the week of an approval request", async () => {
     const { local, call } = workspace(["TIME_ENTRY_UPDATED"], { forceProjects: false }, { at: "2026-12-16T12:00:00Z", now: "2026-12-16T12:00:00Z" });
     local.state.entries.splice(0);
@@ -779,10 +789,9 @@ test("act() splits and restores in the week of an approval request, and unrecord
     await send("member", "POST", "/approval-requests", week);
     const all = [[[second, "PT1H"], [first, "PT30M"], [part.id, "PT30M"], expense]];
     assert.deepEqual(await held("PENDING"), all);
-    // Also in an approved week, and as often as an owner deletes the entry.
-    await local.act("approvals.updateStatus", { approvalRequestId: local.state.approvals[0].id, state: "APPROVED" });
-    for (const id of [first, second, first]) await restore("owner", id);
-    assert.deepEqual(await held("APPROVED"), all);
+    // As often as the person deletes an entry. In an approved week nobody is recorded with a delete that Clockify accepts.
+    for (const id of [first, second, first]) await restore("member", id);
+    assert.deepEqual(await held("PENDING"), all);
     assert.deepEqual(notes(), ["timeEntries.split", "timeEntries.restore", "expenses.restore"].map(change => [null, change]));
     await local.close();
 });

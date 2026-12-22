@@ -32,7 +32,7 @@ interface Recording {
     readonly snapshots?: Record<string, Fields>;
     readonly snapshot?: { readonly settings?: Fields };
     readonly workspace?: { readonly features?: readonly string[] };
-    readonly context?: { readonly role?: string; readonly plan?: string; readonly workspaceSettings?: Fields; readonly baseline?: Fields; readonly features?: readonly string[] };
+    readonly context?: { readonly role?: string; readonly plan?: string; readonly workspaceSettings?: Fields; readonly baseline?: Fields; readonly features?: readonly string[]; readonly callers?: Readonly<Record<string, string>> };
 }
 
 export interface RecordedWrite {
@@ -118,14 +118,14 @@ export function* recordedWrites(): Generator<RecordedWrite> {
             if (!operation || operation.effect === "read") continue;
             const settings = settingsOf(recording, row), named = row.role ?? row.actor ?? context?.role;
             // An add-on's token has rights of its own, and the guard judges no caller with two roles.
-            const role = roles.has(named ?? "") && (row.credential ?? "API key") === "API key" ? named : undefined;
+            const role = roles.has(named ?? "") && (row.credential ?? "API key") === "API key" ? named : undefined, userId = context?.callers?.[role ?? ""];
             const body = request?.body ?? row.body;
             const verdict = decideWrite(operation.name, { path: { timeEntryId }, query: request?.query ?? {}, body } as OperationInput, {
                 plan: workspacePlanFacts({
                     featureSubscriptionType: row.plan ?? context?.plan ?? null, workspaceSettings: settings,
                     features: recording.workspace?.features ?? context?.features ?? null,
                 } as Parameters<typeof workspacePlanFacts>[0]),
-                caller: role === undefined ? undefined : { role, settings },
+                caller: role === undefined ? undefined : { role, settings, ...(userId !== undefined && { userId }) },
                 customFields: [], storedStart, now: Date.parse(recording.recordedAt ?? "") || Date.parse("2026-12-20T12:00:00Z"),
             });
             yield { source: `${file}#/rows/${index}`, operation, role, status, verdict };

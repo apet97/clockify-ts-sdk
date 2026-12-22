@@ -175,7 +175,7 @@ export function provenTotals({ billableSeconds, ...totals }: ReportTimeTotals, a
     return proven ? { ...totals, billableSeconds } : totals;
 }
 
-type Report = ReportResult<{ amountShown?: string; rounding?: boolean }, unknown>;
+type Report = ReportResult<{ amountShown?: string | null; rounding?: boolean | null }, unknown>;
 
 function selectedMeasure({ request, amounts }: Report): Measure | undefined {
     const measure = request.amountShown ?? "EARNED";

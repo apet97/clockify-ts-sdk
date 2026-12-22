@@ -127,11 +127,12 @@ describe("buildClient routing (ROUTE-002/P02-08)", () => {
         });
     });
 
-    it("names an unconfirmed resolved profile and stays silent for global", () => {
+    it("names a profile that was not checked live, and stays silent for global and developer", () => {
         expect(unconfirmedRegionNotice(undefined)).toBeUndefined();
         expect(unconfirmedRegionNotice({ profile: "global" })).toBeUndefined();
+        expect(unconfirmedRegionNotice({ profile: "developer" })).toBeUndefined();
         expect(unconfirmedRegionNotice({ profile: "eu", acknowledgeUnconfirmedRegion: true })).toMatch(
-            /documented "eu"/,
+            /documented "eu".* Only the global and developer profiles have been checked live;/,
         );
         expect(
             unconfirmedRegionNotice({
@@ -147,6 +148,8 @@ describe("buildClient routing (ROUTE-002/P02-08)", () => {
         const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
         const stdout = vi.spyOn(process.stdout, "write").mockReturnValue(true);
         try {
+            await buildClient({ ...base, region: "developer" });
+            expect(stderr).not.toHaveBeenCalled();
             await buildClient({ ...base, region: "eu" });
             expect(stderr).toHaveBeenCalledWith(expect.stringContaining('documented "eu"'));
             expect(stdout).not.toHaveBeenCalled();

@@ -324,11 +324,11 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
     if (projects && current && verb === "update" && body.name === undefined && typeof current.name === "string") {
         body = { ...body, name: current.name };
     }
-    const write = table + "." + verb, fields = [...(tasks ? ["name", "status", "billable"] : ["name", "isPublic", "archived"]), ...shownParts(write, role, modeled)];
+    const write = table + "." + verb, fields = [...(tasks ? ["name", "status", "billable"] : ["name", "isPublic", "archived"]), ...shownParts(write, role, modeled, body, tasks ? current : undefined)];
     if (projects && administers(role)) fields.push("billable", "clientId", "hourlyRate", "costRate");
     else if (projects && current && isManager(role, state, userId, id)) fields.push("billable");
     const unshown = Object.keys(body).find(key => partsOf(write).includes(key) && !fields.includes(key));
-    if (unshown) return unshownPart(write, unshown);
+    if (unshown) return unshownPart(write, unshown, role, body, tasks ? current : undefined);
     if (tasks) {
         for (const key of ["assigneeIds", "userGroupIds"]) if (body[key] !== undefined && !Array.isArray(body[key])) return wants(key, "a list of IDs");
         if (body.estimate !== undefined && !isDuration(body.estimate)) return wants("estimate", durationForm);
@@ -384,6 +384,9 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
             return outside("Without isPublic, the twin needs a recording of the default visibility for this isProjectPublicByDefault value.",
                 "settings.isProjectPublicByDefault");
         }
+        // An update without it makes a public project private for the owner and an administrator (developer-walk-001-20261221210901542.json rows 1745 to 1748
+        // and 312 to 315). No recording shows the project afterwards for its manager, and the twin takes the result of every measured role.
+        if (current?.public && isManager(role, state, userId, id)) headers["X-Clockify-Emulator-Evidence"] = "inferred";
     }
     const record = { ...current, name: body.name };
     if (tasks) {
@@ -659,9 +662,9 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
             if (filters[key] === undefined && filters[key + "-required"] !== "true") continue;
             const field = key + "Id";
             if (rows.some(row => row[field] !== null && typeof row[field] !== "string")) return unfiltered(field, "entries", "text or null");
-            rows = rows.filter(row => filters[key] ? row[field] === filters[key] : Boolean(row[field]));
+            rows = rows.filter(row => filters[key] === undefined ? Boolean(row[field]) : row[field] === filters[key]);
         }
-        if (filters.tags) {
+        if (filters.tags !== undefined) {
             if (rows.some(row => row.tagIds !== null && !Array.isArray(row.tagIds))) return unfiltered("tagIds", "entries", "a list or null");
             // An entry is listed only with every tag of the request (probe-entry-list.json).
             rows = rows.filter(row => [filters.tags].flat().every(id => row.tagIds?.includes(id)));
@@ -875,7 +878,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         const rows = balanceRows(action, { params, query }, ctx), shown = rows && page(rows);
         return shown && { count: shown.length && rows.length, balances: shown };
     }
-    if (action === "approvals.list") return approvalList(request, page, ctx);
+    if (action === "approvals.list") return approvalList(request, page, { ...ctx, headers });
     const stated = fromState();
     if (stated !== undefined) return stated;
     if (/^(projects\.updateUser(Hourly|Cost)Rate|tasks\.update(Billable|Cost)Rate|projects\.updateEstimate)$/.test(action)) {

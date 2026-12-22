@@ -63,6 +63,6 @@ Runs whose observed class is completed. Result bytes are the text content of eve
 
 - The server source (`mcp/src`, `wrapper`) and the role matrix are those of 5bfec061: `git diff 5bfec061 fa7baa2f -- mcp/src wrapper spec/evidence/role-access-matrix.json` is empty. The mock differs only in exposing its expenses to the grader.
 - Regenerate with `make mcp-agent-qualification`, which writes `output/agent-qualification/receipt.json` and `summary.md` (`node mcp/scripts/agent-qualification-summary.mjs <receipt>` renders this table).
-- It lives next to the corpus and runner, not under `spec/evidence/`: that tree holds what live Clockify answered and is governed by the live-evidence manifest and currentness gates, while this receipt is mock-derived and changes whenever the corpus or the server changes.
+- It lives next to the corpus and runner, not under `spec/evidence/`: that tree holds what live Clockify answered and is governed by the live-evidence manifest, while this receipt is mock-derived and changes whenever the corpus or the server changes.
 - The tool results are the same bytes over stdio: a run with `AGENT_QUALIFICATION_TRANSPORT=stdio` matched this one in every metric except the random invoice ids in two labels (now replaced by `<id>`) and 2 bytes of a duration measured against the clock (T3).
 - text and structuredContent bytes are equal because every result carries the same envelope twice (D10); what a client feeds its model decides which of the two it pays for.

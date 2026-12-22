@@ -7,6 +7,8 @@ export interface ExactOperation extends Omit<Operation, "name" | "effect" | "inp
     readonly curatedTool: string | null;
     readonly risk: Operation["effect"];
     readonly schema: JsonSchemaType;
+    /** The schema that the tool listing and the search show. */
+    readonly listed: JsonSchemaType;
 }
 
 const UPLOADED_FILE: OperationSchema = {
@@ -34,13 +36,28 @@ function toolSchema({ operationId, effect, input }: Operation): JsonSchemaType {
     };
 }
 
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** A field that can be null is written as its form beside `{ type: "null" }`. This leaves the form. */
+function withoutNull(node: unknown): unknown {
+    if (Array.isArray(node)) return node.map(withoutNull);
+    if (!isObject(node)) return node;
+    const { anyOf, ...rest } = Object.fromEntries(Object.entries(node).map(([key, value]) => [key, withoutNull(value)]));
+    if (!Array.isArray(anyOf)) return anyOf === undefined ? rest : { ...rest, anyOf };
+    const forms = anyOf.filter((form) => !isObject(form) || form.type !== "null");
+    return forms.length === 1 && isObject(forms[0]) ? { ...rest, ...forms[0] } : { ...rest, anyOf: forms };
+}
+
 let catalog: ReadonlyMap<string, ExactOperation> | undefined;
 export function exactOperations(): ReadonlyMap<string, ExactOperation> {
     catalog ??= new Map(
         Array.from(operations().values(), (operation): [ExactName, ExactOperation] => {
             const { mcp, effect: risk, input: _input, ...rest } = operation;
             const { exact: name, curated: curatedTool = null } = mcp;
-            return [name, { ...rest, name, curatedTool, risk, schema: toolSchema(operation) }];
+            const schema = toolSchema(operation);
+            // A POST has nothing to clear: null says the same there as leaving the field out, so the listing does not offer it.
+            const listed = operation.method === "POST" ? (withoutNull(schema) as JsonSchemaType) : schema;
+            return [name, { ...rest, name, curatedTool, risk, schema, listed }];
         }),
     );
     return catalog;

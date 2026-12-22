@@ -41,6 +41,10 @@ test("a read counts the lines anew after the delete of one, and a void invoice l
     // Clockify names either missing field of an empty line.
     sameAnswers("live-invoice-parts", invoiceReply, /^line\.empty/));
 
+// The cases "pair" take one of two entries off an invoice, and the report of an entry that is marked twice is part of report-rules.test.mjs.
+test("a void invoice lets go of its expenses too, and no import takes time that is marked as invoiced", () =>
+    sameAnswers("live-invoiced-cases", invoiceReply, /^(?:pair\.|issued\.|marked\.report-once-more$)/));
+
 /**
  * The date of an expense, the dates of an invoice or of its payments, and the lines of the invoice. The entries of a line have no constant order, and
  * payments of one date stand by an ID that the recorder replaced, so both are compared as sets.
