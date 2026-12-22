@@ -101,10 +101,10 @@ const services: Services = {
                 if (!url.pathname.endsWith("/statuses")) return Response.json(webhook);
                 queries.push(url.search);
                 listed();
-                const page = Number(url.searchParams.get("page"));
-                const rows = pages[page];
+                const page = Math.max(1, Number(url.searchParams.get("page"))); // Page 0 answers the first page too.
+                const rows = pages[page - 1];
                 if (rows === undefined) return Response.json({ message: "no such page" }, { status: 500 });
-                return Response.json(rows, { headers: { "Last-Page": String(page === pages.length - 1) } });
+                return Response.json(rows, { headers: { "Last-Page": String(page === pages.length) } });
             },
         }),
 };
@@ -573,7 +573,7 @@ describe("webhooks recover", () => {
             { id: "d2", event: "NEW_TAG", status: "FAILED", statusCode: 500, retryCount: 3, payload: "not json" },
             { id: "d3", event: "NEW_TAG", status: "FAILED", payload: null },
         ]);
-        expect(queries).toEqual(["?page=0&size=50&statuses=FAILED"]);
+        expect(queries).toEqual(["?page=1&size=50&statuses=FAILED"]);
     });
 
     it("reads every page", async () => {

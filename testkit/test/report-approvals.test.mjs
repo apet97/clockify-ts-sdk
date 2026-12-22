@@ -132,14 +132,14 @@ test("a record made after the submission or the decision is not in the request",
         assert.deepEqual(await statuses(ask), [["06", "UNAPPROVED", null, false]], state);
         await local.close();
     }
-    // live-approval-details.json rows 44 and 49: a resubmission takes the record in, and all of them show its time.
+    // live-approval-details.json rows 44 and 49: a resubmission for the time takes the record in, and all of them show its time.
     const period = { period: "WEEKLY", periodStart: "2026-10-05T00:00:00Z" }, { local, ask, send } = twin({ entries: [entry(3, "2026-10-06")] });
     const made = await send("POST", "/approval-requests", period), times = async () => (await ask("detailed")).body.timeentries.map((row) => row.approvalSubmissionTime);
     await local.advance(5000);
     assert.equal((await send("POST", "/time-entries", add("2026-10-07"))).status, 201);
     assert.deepEqual(await statuses(ask), [["07", "UNAPPROVED", null, false], ["06", "UNAPPROVED", 1, true]]);
     assert.deepEqual(await times(), [undefined, "12:00:00"]);
-    assert.equal((await send("POST", "/approval-requests/resubmit-entries-for-approval", { ...period, type: "TIMESHEET_AND_EXPENSE" })).status, 200);
+    assert.equal((await send("POST", "/approval-requests/resubmit-entries-for-approval", { ...period, type: "TIMESHEET" })).status, 200);
     assert.deepEqual(await statuses(ask), [["07", "UNAPPROVED", 1, true], ["06", "UNAPPROVED", 1, true]]);
     assert.deepEqual(await times(), ["12:00:05", "12:00:05"]);
     // Nobody can measure whether an approval takes in a record that no submission held: an approved request stays in the workspace for good.

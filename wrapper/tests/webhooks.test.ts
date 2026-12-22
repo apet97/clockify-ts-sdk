@@ -562,12 +562,13 @@ describe("undeliveredWebhookEvents", () => {
         requestBody: PAYLOAD,
     });
 
+    /** Answers as Clockify does: the first page is page 1, and page 0 gets it too (live-webhooks.json rows 58 and 59). */
     function client(pages: ReturnType<typeof row>[][], webhookEvent = "NEW_TAG") {
         return {
             webhooks: {
                 get: vi.fn().mockResolvedValue({ id: "hook", webhookEvent }),
                 getWebhookEventStatusesWithLatestLog: vi.fn(({ page }: { page: number }) =>
-                    Promise.resolve(pages[page] ?? []),
+                    Promise.resolve(pages[Math.max(1, page) - 1] ?? []),
                 ),
             },
         };
@@ -604,7 +605,7 @@ describe("undeliveredWebhookEvents", () => {
             },
         ]);
         expect(source.webhooks.getWebhookEventStatusesWithLatestLog).toHaveBeenCalledWith(
-            { workspaceId: "ws-1", webhookId: "hook", page: 0, size: 50, statuses: "FAILED" },
+            { workspaceId: "ws-1", webhookId: "hook", page: 1, size: 50, statuses: "FAILED" },
             {},
         );
     });
@@ -615,7 +616,7 @@ describe("undeliveredWebhookEvents", () => {
         const events = await collect(source, { pageSize: 2, status: "RETRYING", signal });
         expect(events.map((event) => event.id)).toEqual(["1", "2", "3", "4"]);
         const calls = source.webhooks.getWebhookEventStatusesWithLatestLog.mock.calls as unknown[][];
-        expect(calls.map(([request]) => (request as { page: number }).page)).toEqual([0, 1, 2]);
+        expect(calls.map(([request]) => (request as { page: number }).page)).toEqual([1, 2, 3]);
         expect(calls[0]).toEqual([
             expect.objectContaining({ statuses: "RETRYING", size: 2 }),
             { abortSignal: signal },
@@ -623,9 +624,9 @@ describe("undeliveredWebhookEvents", () => {
         expect(source.webhooks.get).toHaveBeenCalledWith({ workspaceId: "ws-1", webhookId: "hook" }, { abortSignal: signal });
     });
 
-    it("keeps rows without an id", async () => {
+    it("yields each delivery once, also the rows without an id", async () => {
         const anonymous = { ...row("x"), id: undefined } as unknown as ReturnType<typeof row>;
-        expect(await collect(client([[anonymous, anonymous]]))).toHaveLength(2);
+        expect(await collect(client([[anonymous, anonymous], [anonymous]]), { pageSize: 2 })).toHaveLength(3);
     });
 
     it("fails instead of ending early when maxPages stops it", async () => {
@@ -644,10 +645,10 @@ describe("undeliveredWebhookEvents", () => {
     });
 
     it.each([
-        ["reads on after a short page that is not the last", { 0: [["1"], "false"], 1: [["2"], "true"] }, ["1", "2"]],
-        ["stops at a full page that is the last", { 0: [["1", "2"], "true"], 1: [["3"], "true"] }, ["1", "2"]],
-        ["stops at an empty page whatever the header says", { 0: [["1", "2"], "false"], 1: [[], "false"], 2: [["3"], "true"] }, ["1", "2"]],
-        ["reads on after a full page without the header", { 0: [["1", "2"], null], 1: [["3"], null], 2: [["4"], null] }, ["1", "2", "3"]],
+        ["reads on after a short page that is not the last", { 1: [["1"], "false"], 2: [["2"], "true"] }, ["1", "2"]],
+        ["stops at a full page that is the last", { 1: [["1", "2"], "true"], 2: [["3"], "true"] }, ["1", "2"]],
+        ["stops at an empty page whatever the header says", { 1: [["1", "2"], "false"], 2: [[], "false"], 3: [["3"], "true"] }, ["1", "2"]],
+        ["reads on after a full page without the header", { 1: [["1", "2"], null], 2: [["3"], null], 3: [["4"], null] }, ["1", "2", "3"]],
     ] as [string, Record<number, [string[], string | null]>, string[]][])("%s", async (_name, pages, expected) => {
         const source = createClockifyClient({
             apiKey: "k",

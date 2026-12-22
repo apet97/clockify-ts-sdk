@@ -455,7 +455,7 @@ Every WorkspaceSettingsDtoV1 property and the feature it belongs to. feature nul
 
 ## Answers when a feature is unavailable
 
-What Clockify answers when a feature is unavailable. onPlan: recorded on the FREE plan, one request for each case; a refusal has its own status, code and sentence for each group of operations. An operation without a recording takes the recorded answer of the same feature, labelled inferred; a feature without a recording has no answer. featureOff: recorded on Enterprise with the feature's switch off; every role gets 403 code 501 Access Denied, but request validation (400) runs before that gate (spec/evidence/plan-unavailable-20261220.json#/rows/9). settingOn: recorded with a restricting setting on.
+What Clockify answers when a feature is unavailable. onPlan: recorded on the FREE plan, one request for each case; a refusal has its own status, code and sentence for each group of operations. An operation without a recording takes the answer that every recorded request of the feature got, labelled inferred; it has no answer when the feature has no recording or when its recorded requests got different answers (billable-rates). featureOff: recorded on Enterprise with the feature's switch off; every role gets 403 code 501 Access Denied, but request validation (400) runs before that gate (spec/evidence/plan-unavailable-20261220.json#/rows/9). settingOn: recorded with a restricting setting on.
 
 | Feature | Switch | Recorded answer with the switch off or the setting on | Evidence |
 | --- | --- | --- | --- |

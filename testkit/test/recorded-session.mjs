@@ -1,7 +1,7 @@
 // Sends the requests of a session that scripts/live/whole-reply-probe.mjs recorded to a twin again.
 import { readFileSync } from "node:fs";
 
-import { submissions } from "../emulator-approvals.mjs";
+import { emulateAddon } from "../addon.mjs";
 import { roleBindings } from "../emulator-environment.mjs";
 import { createClockifyEmulator } from "../index.mjs";
 
@@ -25,47 +25,49 @@ function peopleOf(rows) {
     return people;
 }
 
-/** A twin with the people, settings and rates of the session. `send` sends a recorded row as its caller, and the answer has the recorded IDs. */
-export function recordedSession(name) {
+/**
+ * A twin with the people, settings and rates of the session. `send` sends a recorded row as its caller, and the answer has the recorded IDs.
+ * With the `scopes` of an add-on, a row that was sent with an installation token is sent with one again.
+ */
+export function recordedSession(name, { scopes } = {}) {
     const { context, recordedAt, rows } = read(name);
-    const workspaceId = rows[0].request.path.split("/")[2], { callers, rates, timeZones, plan, workspaceSettings } = context, people = peopleOf(rows);
-    const twin = createClockifyEmulator({ role: "owner", userId: callers.owner, workspaceId, plan, decisions: "model", now: recordedAt, settings: workspaceSettings, rateLimit: false, seed: {
+    const workspaceId = rows.find(({ request }) => request.path.startsWith("/workspaces/")).request.path.split("/")[2], { callers, rates, timeZones, plan, workspaceSettings } = context, people = peopleOf(rows);
+    const create = scopes ? options => emulateAddon({ ...options, developer: true, manifest: { key: "example.recorded", scopes }, handler: () => new Response() }) : createClockifyEmulator;
+    const twin = create({ role: "owner", userId: callers.owner, workspaceId, plan, decisions: "model", now: recordedAt, settings: workspaceSettings, rateLimit: false, seed: {
         users: Object.entries(callers).map(([role, userId]) => ({ id: userId, name: people.get(userId)?.name ?? role, email: people.get(userId)?.email ?? role + "@example.invalid", status: "ACTIVE",
-            settings: { timeZone: timeZones[role] }, roles: roleBindings(role),
+            settings: { timeZone: timeZones[role] },
+            // The team manager of the workspace manages two people, and neither of them is a caller (live-roles.json row 8).
+            roles: roleBindings(role).map((binding) => binding.role === "TEAM_MANAGER" ? { ...binding, entities: [] } : binding),
             memberships: [{ userId, targetId: workspaceId, membershipType: "WORKSPACE", membershipStatus: "ACTIVE", ...rates[role] }] })),
         memberProfiles: Object.entries(callers).map(([role, userId]) => ({ id: userId, workCapacity: profiles[role].workCapacity, workingDays: profiles[role].workingDays })) } });
     const local = new Map(), recorded = new Map(), swap = (text, ids) => text.replace(id, (found) => ids.get(found) ?? found), began = Date.parse(recordedAt);
     const ownIds = (record) => JSON.parse(swap(JSON.stringify(record), local)), same = (a, b) => a.type === b.type && a.userId === b.userId && a.timeInterval.start === b.timeInterval.start;
     /** Clockify writes the entries of a holiday and of time off by itself. The first reply that shows one brings it to a twin that did not write it. */
     const bring = (entry) => ["HOLIDAY", "TIME_OFF"].includes(entry?.type) && !twin.state.entries.some((known) => same(known, entry)) && twin.state.entries.push(ownIds(entry));
-    return { rows, twin, async send({ role, method, observed, request: { path, query, body }, status, response }) {
-        const caller = role === "owner" ? twin : twin.asUser(callers[role], { settings: twin.settings }), init = { method };
-        // A reply that states its own time is more exact than the time at which it arrived.
-        if (observed) await twin.advance(Math.max(0, (Date.parse(response?.status?.updatedAt) || began + observed.receivedMs) - twin.now()));
+    return { rows, twin, async send({ role, method, observed, credential, request: { path, query, body }, status, response }) {
+        const caller = role === "owner" ? twin : twin.asUser(callers[role], { settings: twin.settings });
+        const init = { method, headers: scopes && credential === "installation token" ? { "X-Addon-Token": twin.authToken } : {} };
+        // A request for approval says when it changed. The clock of Clockify and the one of the recorder differ by some tenths of a second.
+        const changed = Date.parse(response?.status?.updatedAt);
+        if (observed) await twin.advance(Math.max(0, (changed || began + observed.receivedMs) - twin.now()));
         if (/\/expenses(\/[0-9a-f]{24})?$/.test(path) && body) {
             init.body = new globalThis.FormData();
-            for (const [key, value] of Object.entries(body)) init.body.append(key, swap(String(value), local));
-        } else if (body) Object.assign(init, { body: swap(JSON.stringify(body), local), headers: { "Content-Type": "application/json" } });
-        const reply = await caller.fetch(swap(path, local) + (query ? "?" + new URLSearchParams(query) : ""), init), text = await reply.text();
-        // The twin does not submit expenses alone and does not reject a request: the recorded request takes the place of its refusal.
-        if (reply.status === 501 && /\/approval-requests/.test(path) && response?.status?.state) {
-            const known = twin.state.approvals.find((row) => row.id === (local.get(response.id) ?? response.id));
-            if (known) known.status = structuredClone(response.status);
-            else {
-                const request = structuredClone(response), { state } = twin;
-                state.approvals.push(request);
-                submissions.set(request, { at: response.status.updatedAt, ids: new Set([...state.entries, ...state.expenses].map((record) => record.id)) });
+            for (const [key, value] of Object.entries(body)) {
+                if (value?.base64) init.body.append(key, new globalThis.File([Buffer.from(value.base64, "base64")], value.name, { type: value.type }));
+                else init.body.append(key, swap(String(value), local));
             }
-            return { status, body: response };
-        }
+        } else if (body) Object.assign(init, { body: swap(JSON.stringify(body), local), headers: { ...init.headers, "Content-Type": "application/json" } });
+        const keys = Object.entries(query ?? {}).flatMap(([key, value]) => [value].flat().map((item) => [key, item]));
+        const reply = await caller.fetch(swap(path, local) + (keys.length ? "?" + new URLSearchParams(keys) : ""), init), text = await reply.text();
         const table = method === "POST" && reply.status === 501 && status < 300 && tables.find(([route]) => route.test(path))?.[1];
         if (table) {
             twin.state[table].push(ownIds(response));
             return { status, body: response };
         }
         if (method === "GET" && Array.isArray(response)) response.forEach(bring);
-        const made = method === "POST" && reply.status < 300 && response?.id && JSON.parse(text).id;
-        if (made) { local.set(response.id, made); recorded.set(made, response.id); }
+        const made = method === "POST" && reply.status < 300 && response?.id ? JSON.parse(text) : {};
+        // An expense also makes the ID of its receipt.
+        for (const key of ["id", "fileId"]) if (response?.[key] && made[key]) { local.set(response[key], made[key]); recorded.set(made[key], response[key]); }
         return { status: reply.status, body: text ? JSON.parse(swap(text, recorded)) : null };
     } };
 }

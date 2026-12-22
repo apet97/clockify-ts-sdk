@@ -11,6 +11,7 @@ import {
     ratesShown, unrecordedField,
 } from "./emulator-report-entries.mjs";
 import { plain, refused, text } from "./emulator-values.mjs";
+import { pickColor, projectColor } from "./entry-shapes.mjs";
 import { defaultReportPageSize, maxReportPageSize } from "./report-rows.mjs";
 
 const day = 86_400_000;
@@ -23,8 +24,8 @@ const instantOf = (date) => date + "T00:00:00.000Z";
 /** Clockify gives a group without a colour of its own one of these. No recording shows how it picks; the twin picks by ID. */
 const palette = ["#F44336", "#FF9800", "#FBC02D", "#8BC34A", "#009688", "#03A9F4", "#536DFE", "#AA00FF", "#F48FB1", "#8D6E63"];
 const noColor = "#C6D2D9";
-const colorOf = (id) => palette[[...String(id)].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 0) % palette.length];
-const projectColor = (project) => project ? project.color ?? colorOf(project.id) : noColor;
+const colorOf = (id) => pickColor(id, palette);
+const colorOfProject = (project) => project ? projectColor(project) : noColor;
 
 /** Amounts per currency in workspace order. Each currency is added separately and never converted. */
 const byCurrency = (rows, measure, codes, round = (value) => value) => codes.filter((code) => rows.some((row) => row.currency === code))
@@ -76,7 +77,7 @@ function detailRow(row, approval, request, ctx, shown) {
         // Clockify adds these two to every row as soon as one row of the reply has a value for them.
         ...(shown.some((other) => other.invoicing) && { invoicingInfo: row.invoicing ?? {} }),
         ...(shown.some((other) => other.task) && { taskName: task?.name ?? null }),
-        ...(project && { projectName: project.name, projectColor: projectColor(project), clientName: client?.name ?? "", clientId: project.clientId ?? "" }),
+        ...(project && { projectName: project.name, projectColor: colorOfProject(project), clientName: client?.name ?? "", clientId: project.clientId ?? "" }),
         // A workspace without a custom field gives no list: capabilities-sweep-baseline-20261213213822215.json row 86.
         ...(own.length && { customFields: own.map(read) }), userCustomFields: fields("USER").map((field) => ({ customFieldId: field.id, value: null })), ...approval,
     };
@@ -131,12 +132,12 @@ const highest = "\uffff";
 
 const groupKinds = {
     PROJECT: (row, { inClient }) => ({ key: row.project?.id ?? null, sort: row.project ? lower(row.project.name) : null, fields: { currency: row.currency,
-        ...(row.project ? named(row.project.name) : { nameLowerCase: "" }), color: projectColor(row.project), clientName: inClient ? null : row.client?.name ?? "" } }),
+        ...(row.project ? named(row.project.name) : { nameLowerCase: "" }), color: colorOfProject(row.project), clientName: inClient ? null : row.client?.name ?? "" } }),
     CLIENT: (row) => ({ key: row.client?.id ?? "", sort: lower(row.client?.name), fields: { currency: row.currency,
         ...named(row.client?.name ?? ""), color: row.client ? colorOf(row.client.id) : noColor } }),
     // The group without a task names the project of its latest entry: groupLevel gives each group the fields of that entry.
     TASK: (row) => ({ key: row.task?.id ?? null, sort: row.task ? lower(row.task.name) : null, fields: { currency: row.currency,
-        ...(row.task ? named(row.task.name) : { nameLowerCase: "" }), projectName: row.project?.name ?? "", projectColor: projectColor(row.project),
+        ...(row.task ? named(row.task.name) : { nameLowerCase: "" }), projectName: row.project?.name ?? "", projectColor: colorOfProject(row.project),
         clientName: row.client?.name ?? "", color: row.task ? colorOf(row.task.id) : noColor } }),
     USER: (row) => ({ key: row.user.id, sort: lower(row.user.name), fields: { hasMembership: true, ...named(row.user.name),
         sortingField: "1-name", color: colorOf(row.user.id) } }),
@@ -246,7 +247,7 @@ function weeklyReport(body, ctx) {
     });
     // The group without a project has no fields of its own: reads-uncalled-admin.json row 2.
     const fields = { USER: ({ user }) => ({ _id: user.id, ...named(user.name) }), PROJECT: ({ project, client }) => project
-        ? { _id: project.id, ...named(project.name), color: projectColor(project), clientName: client?.name ?? "" } : { _id: null } };
+        ? { _id: project.id, ...named(project.name), color: colorOfProject(project), clientName: client?.name ?? "" } : { _id: null } };
     const group = (items, kind, options) => ({ ...fields[kind](items[0]), ...groupAmounts(items, request),
         ...(hidden && visible && { amount: total(items, (row) => row.values[measure]) }), days: cells(items, options) });
     const split = (items, kind) => {
@@ -279,7 +280,7 @@ function expenseRow({ expense, user, project, client, task, category, invoice },
     return {
         _id: id, workspaceId, userId, date, projectId: projectId ?? null, taskId: taskId ?? null, categoryId, notes: notes ?? "", billable: billable === true,
         fileId: fileId || "", fileUrl: fileId || "", ...(fileId && fileName && { fileName }), quantity, fileNameUrl: "", userName: user.name, userEmail: user.email, userStatus: user.status,
-        ...(task && { taskName: task.name }), ...(project && { projectName: project.name, projectColor: projectColor(project) }), ...(client && { clientName: client.name }),
+        ...(task && { taskName: task.name }), ...(project && { projectName: project.name, projectColor: colorOfProject(project) }), ...(client && { clientName: client.name }),
         categoryName: category.name, categoryUnit: category.unit ?? "", categoryHasUnitPrice: category.hasUnitPrice === true, amount, isLocked: false,
         // An import calls its expenses invoiced by hand, and its time entries not (live-invoiced.json rows 81 and 83).
         invoicingInfo: invoice ? { invoiceId: invoice.id, manuallyInvoiced: true, invoiceNumber: invoice.number } : { invoiceId: null, manuallyInvoiced: false }, ...approval, currency, userCustomFields: state.customFields.filter((field) => field.entityType === "USER").map((field) => ({ customFieldId: field.id, value: null })),

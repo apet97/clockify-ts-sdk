@@ -35,11 +35,13 @@ test("roster searches combine status, name and email before pagination and prese
     const [summary] = await list(local, filter + "&include-roles=false", false);
     assert.equal(summary.id, first.id);
     assert.equal(Object.hasOwn(summary, "roles"), false);
-    assert.equal(Object.hasOwn(summary, "memberships"), false);
+    assert.deepEqual(summary.memberships, []);
     const detail = "&include-roles=true&memberships=WORKSPACE";
-    assert.deepEqual(await list(local, filter + "&page=2" + detail), [second]);
-    assert.deepEqual(await list(local, "/users?status=INACTIVE&name=Brook" + detail), [first]);
-    assert.deepEqual(await list(local, "/users?status=INACTIVE&account-statuses=LIMITED" + detail), [limited]);
+    /** The seeded fields of the listed people. */
+    const people = async path => (await list(local, path + detail)).map(row => Object.fromEntries(Object.keys(first).map(key => [key, row[key]])));
+    assert.deepEqual(await people(filter + "&page=2"), [second]);
+    assert.deepEqual(await people("/users?status=INACTIVE&name=Brook"), [first]);
+    assert.deepEqual(await people("/users?status=INACTIVE&account-statuses=LIMITED"), [limited]);
     assert.deepEqual(await list(local, "/users?status=ACTIVE&name=Alex Brook"), []);
     assert.deepEqual(await list(local, "/users?email=unknown.example"), []);
     const all = await list(local, "/users?status=ALL&include-roles=true&page-size=200");

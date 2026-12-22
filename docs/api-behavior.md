@@ -326,11 +326,11 @@ waits, readbacks and selective rate corrections. `lag.confirmProjectMemberRates`
 - Unknown: No recording shows a short page before the last one, so nothing says whether such a page lost rows. `iterAll`
   follows the header: it reads the next page and reports nothing. To notice such a page, walk with `iterPages` and check
   for `hasNextPage` with fewer `items` than `pageSize`. Do not report that list as complete.
-- Page numbers start at 1, with one exception that starts at 0: a webhook's delivery log. For the entity changes, page 0
-  answers the same as page 1 (`live-entity-changes.json` rows 19 to 30), so a walk that starts at 0 reads the first page
-  twice. The page size has other names too: `limit` for the entity changes, `size` for the delivery log, `pageSize` for shared
-  reports. The web app reads the first rows of the log as page 0. `undeliveredWebhookEvents` and
-  `clk115 api --all` allow for all of it, and the first refuses a `pageSize` above 200.
+- Page numbers start at 1. For the entity changes and a webhook's delivery log the official document gives 0 as the default,
+  but page 0 answers the same as page 1 (`live-entity-changes.json` rows 19 to 30, `live-webhooks.json` rows 47, 48, 58 and
+  59): a walk that starts at 0 reads the first page twice. The page size has other names too: `limit` for the entity changes,
+  `size` for the delivery log, `pageSize` for shared reports. `clk115 api --all` allows for all of it, and
+  `undeliveredWebhookEvents` refuses a `pageSize` above 200.
 - The holidays and the custom fields come as one list, whatever `page-size` says, without `Last-Page`
   (holidays: `reads-holidays-paging.json`).
 - Without `archived`, a list returns archived and active rows. Only `archived=false` leaves the archived ones out.
