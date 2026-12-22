@@ -138,8 +138,9 @@ function write(verb, { params, body }, ctx) {
     if (incomplete) return incomplete;
     if (entry !== undefined && !plain(entry)) return outside("This part of a holiday is recorded only as an object, or as null.", part);
     const { startDate, endDate } = body.datePeriod;
-    // Rows 28, 29 and 92: neither value is a date. An update then fails with a server error, for a word at least.
-    const noDates = text(startDate) && text(endDate) && !day(startDate) && !day(endDate) && (create || !/^\d/.test(startDate));
+    // Rows 28, 29 and 92: neither value is a date. An update then fails with a server error, for a word and for a date with a time
+    // (live-more-time-forms.json rows 310 to 313).
+    const noDates = text(startDate) && text(endDate) && !day(startDate) && !day(endDate) && (create || /^(?:\D|\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)/.test(startDate));
     if (!noDates && !(day(startDate) && day(endDate))) return outside("No recording of this request has such a date.", "body.datePeriod");
     // live-holiday-parts.json rows 1, 3, 6 and 8: the part needs defaultEntities, also when it switches the entries off.
     const incompletePart = entry !== undefined && !plain(entry.defaultEntities), noId = !create && !objectId(params.holidayId);

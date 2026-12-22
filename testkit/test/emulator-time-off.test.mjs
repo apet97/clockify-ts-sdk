@@ -180,8 +180,10 @@ test("a time-off request, a decision or a withdrawal that no recording shows get
         ["body.timeOffPeriod.halfDayPeriod", "member", "POST", days, inDays("2027-06-16", {}, { halfDayPeriod: "NOT_DEFINED" })],
         ["body.timeOffPeriod.isHalfDay", "member", "POST", days, inDays("2027-06-16", {}, { isHalfDay: "yes" })],
         ["body.timeOffPeriod.halfDayHours", "member", "POST", days, inDays("2027-06-16", {}, { halfDayHours: {} })],
-        [period, "member", "POST", hours, inHours("16T08:00:00", "16T10:00:00")], [period, "member", "POST", hours, inHours("16T08:00:00Z", "16T10:00:30Z")],
+        [period, "member", "POST", hours, inHours("16T08:00:00Z", "16T10:00:00")], [period, "member", "POST", hours, inHours("16T08:00:00Z", "16T10:00:30Z")],
         [period, "member", "POST", hours, inHours("16T08:00:00Z", "16T10:00:00.500Z")],
+        [period, "member", "POST", hours, inHours("16T08:00:00Z", "16T10:00Z")],
+        [period, "member", "POST", hours, inHours("16T08Z", "16T10:00:00Z")],
         [period, "member", "POST", hours, inHours("17T08:00:00Z", "16T10:00:00Z")],
         [period, "member", "POST", hours, inHours("18T08:00:00Z", "19T10:20:00Z")], [period, "member", "POST", hours, inHours("21T08:00:00Z", "19T10:00:00Z")],
         // Two reasons to refuse, and no recording that shows which one Clockify names.
@@ -370,6 +372,15 @@ test("a holiday is made, changed and deleted with Clockify's replies and refusal
         // Two reasons to refuse, and no recording that shows which one Clockify names.
         ["body", "owner", "POST", holidays, { ...body, users: undefined }], ["body", "owner", "PUT", holidays + "/" + "7".repeat(24), { ...body, users: undefined }],
     ]);
+});
+
+test("a request for another person takes a time with an offset, and an incomplete time or a time in the dates of a holiday is refused", async () => {
+    for (const options of [{}, { addon: true }]) {
+        const { state, rows, users, same } = session("live-more-time-forms", options);
+        for (const table of [state.policies, state.timeOffRequests, state.holidays]) table.length = 0;
+        state.users.find(({ id }) => id === users.owner).name = rows[295].response.requesterUserName;
+        await same(...between(294, 313));
+    }
 });
 
 test("the lists of holidays have Clockify's order, years, people and refusals for each role", async () => {

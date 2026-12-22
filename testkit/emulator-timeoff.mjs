@@ -192,7 +192,7 @@ function balanceRow(policy, userId, { state, workspaceId }) {
         negativeBalanceUsed: Math.max(used - total, 0), used, total };
 }
 
-const HOUR = 3_600_000, wholePeriod = "body.timeOffPeriod.period";
+const HOUR = 3_600_000, wholePeriod = "body.timeOffPeriod.period", fullTime = /T\d\d:\d\d:\d\d(?:\.\d{3})?(?:Z|[+-]\d\d:\d\d)$/;
 const weekend = date => [0, 6].includes(new Date(date).getUTCDay());
 const iso = time => new Date(time).toISOString().replace(".000Z", "Z");
 const instantOf = (date, time, zone) => iso(wallClockInstant(date + "T" + time, zone));
@@ -238,8 +238,10 @@ function inDays({ start, end, days }, user, state) {
  */
 function inHours({ start, end }, user, state) {
     const times = [start, end], [from, to] = times.map(Date.parse);
-    if (times.every(day)) return { refused: noTime };
-    if (!times.every(time => /T\d\d:\d\d:\d\d(?:\.\d{3})?(?:Z|[+-]\d\d:\d\d)$/.test(time) && instant(time) && inCalendar(time))) {
+    // live-more-time-forms.json rows 301 to 304: a start without seconds, without a zone, with +0200 or without a time. The refusal does not name the field.
+    const cut = times.map(time => /^\d{4}-\d\d-\d\d(?:T\d\d:\d\d(?:Z|:\d\d(?:[+-]\d{4})?))?$/.test(time) && inCalendar(time));
+    if (cut[0] && (cut[1] || (instant(end) && fullTime.test(end)))) return { refused: noTime };
+    if (!times.every(time => fullTime.test(time) && instant(time) && inCalendar(time))) {
         return outside("A request in hours is recorded only with a start and an end such as 2027-06-10T08:00:00Z.", wholePeriod);
     }
     const [first, last] = [from, to].map(time => localTime(time, zoneOf(user))), clock = time => Date.parse("1970-01-01T" + time.slice(11) + "Z");
