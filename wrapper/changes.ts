@@ -32,16 +32,15 @@ type ListedWorkspace = ReplaceFields<NullableFields<ClockifyApi.Workspace, "cost
 }>;
 type ListedProject = ReplaceFields<ClockifyApi.Project, {
     memberships: NullableFields<ClockifyApi.MembershipDtoV1, RateFields>[];
-    timeEstimate: NullableFields<ClockifyApi.TimeEstimateDto, "resetOption">;
 }>;
 
 interface Collections {
     workspace: ListedWorkspace;
     users: Projected<Omit<ClockifyApi.UserDtoV1, "activeWorkspace" | "defaultWorkspace">, "email">;
-    projects: NullableFields<Projected<ListedProject, "color" | "template">, "duration" | "budgetEstimate" | RateFields>;
+    projects: NullableFields<Projected<ListedProject, "color" | "template">, "duration" | RateFields>;
     clients: ClockifyApi.Client;
     tags: ClockifyApi.Tag;
-    tasks: NullableFields<ClockifyApi.Task, "duration" | "assigneeId" | RateFields>;
+    tasks: NullableFields<ClockifyApi.Task, "duration" | RateFields>;
     timeEntries: NullableFields<ClockifyApi.TimeEntry, "description">;
     customFields: NullableFields<ClockifyApi.CustomField, "description">;
 }
