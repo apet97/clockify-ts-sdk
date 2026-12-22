@@ -238,6 +238,13 @@ test("a group without a reason, a reason without a row and a new recording fail"
     assert.deepEqual(problems(state(count(9, []), entry(statusMatch, 3)), result(count(9, [])), false), [], "One recording alone does not show that a reason has no row.");
 });
 
+test("groups with the same rows have one cause, and the check asks for one reason", () => {
+    const both = [3, 4].map(index => value(index, ".name", { differences: [".name", ".note"].map(field => ({ kind: "value", field, recorded: "a", twin: "b" })) }));
+    const found = problems(state(count(8, [3, 4, 5])), result(count(8, [3, 4, 5]), ...both, value(5, ".color")));
+    assert.deepEqual(found.map(text => JSON.parse(text.split("\n").at(-1)).match), [{ ...valueMatch, field: [".name", ".note"] }, { ...valueMatch, field: ".color" }]);
+    assert.match(found[0], /^2 rows differ .*\n {2}live-a\.json row 3 .*, value at \.name, \.note\n/);
+});
+
 test("an effect and a held-out recording need no reason, but they count", () => {
     const rows = [value(5, ".name", { follows: 3 }), wrong(6, { heldOut: true })];
     assert.deepEqual(groupsOf(rows), []);
