@@ -1,6 +1,7 @@
 // The recorded rules of the user, workspace, webhook, scheduling and entity change operations.
 // Clockify checks a request in one order, whatever the operation: first its fields (the same answer for every role),
 // then the role of the caller, then the records that the request names, then the change. Each rule below follows that order.
+import { listedAccounts } from "./emulator-admission.mjs";
 import { administers, managesProject } from "./emulator-controls.mjs";
 import { EMPTY_BODY_REFUSALS } from "./emulator-write-refusals.mjs";
 import { workspaceMember } from "./emulator-people-rules.mjs";
@@ -32,9 +33,8 @@ const memberStates = ["PENDING", "ACTIVE", "DECLINED", "INACTIVE", "ALL"];
 const memberState = value => text(value) && !memberStates.includes(value) ?
     invalid(fromSet("status", memberStates).replace("can't be empty and can't be null", "can be empty and can be null")) : undefined;
 
-const accountStates = ["ACTIVE", "PENDING_EMAIL_VERIFICATION", "NOT_REGISTERED", "LIMITED"];
-const accountState = values => Array.isArray(values) && values.some(value => !accountStates.includes(value)) ?
-    invalid(fromSet("accountStatuses", accountStates).replace("can't be empty", "can be empty")) : undefined;
+const accountState = (field, values) => Array.isArray(values) && values.some(value => !listedAccounts.includes(value)) ?
+    invalid(fromSet(field, listedAccounts).replace("can't be empty", "can be empty")) : undefined;
 
 /**
  * A check of the optional fields of a body against the forms that the recordings show: { field: [test, words for it] }.
@@ -51,7 +51,7 @@ const peopleRoles = ["WORKSPACE_ADMIN", "OWNER", "TEAM_MANAGER", "PROJECT_MANAGE
 const peopleForms = recordedForms({
     name: [text, "text"], email: [text, "text"], includeRoles: [flag, "true or false"],
     roles: [listOf(peopleRoles), "a list of " + peopleRoles.join(", ")],
-    accountStatuses: [listOf(accountStates), "a list of " + accountStates.join(", ")],
+    accountStatuses: [listOf(listedAccounts), "a list of " + listedAccounts.join(", ")],
 });
 
 /** The person's binding of one role, as the roster holds it. */
@@ -224,9 +224,10 @@ const rules = {
     "users.list": { http: 200, source: "reads-role-member-nulls.json#/rows/5", role: teamPage, fields: ({ query, entity }) => first(
         text(query["page-size"]) && !/^-?\d+$/.test(query["page-size"]) ? refusal(400, "Method parameter 'page-size': Failed to convert value of " +
             `type 'java.lang.String' to required type 'java.lang.Integer'; For input string: "${query["page-size"]}"`, 3000) : undefined,
-        pageSize(query["page-size"], "query.page-size"), memberState(query.status), entity ? undefined : unrecorded) },
+        pageSize(query["page-size"], "query.page-size"), memberState(query.status),
+        accountState("account-statuses", text(query["account-statuses"]) && [query["account-statuses"]]), entity ? undefined : unrecorded) },
     "users.filterWorkspaceUsers": { http: 200, source: "reads-role-admin-nulls.json#/rows/44", role: teamPage,
-        fields: ({ body = {} }) => first(pageSize(body.pageSize, "body.pageSize"), memberState(body.status), accountState(body.accountStatuses),
+        fields: ({ body = {} }) => first(pageSize(body.pageSize, "body.pageSize"), memberState(body.status), accountState("accountStatuses", body.accountStatuses),
             peopleForms({ body })) },
     "users.findUserTeamManagers": { http: 200, source: "reads-role-admin-nulls.json#/rows/35", state: ({ query }) => pageSize(query["page-size"], "query.page-size") },
     "users.giveRole": { http: 201, source: "repeats-fixes3.json#/rows/2", fields: roleFields, state: input => roleRequest(input, "give") },

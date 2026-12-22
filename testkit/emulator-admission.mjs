@@ -682,7 +682,9 @@ const listBound = value => value === "" || utcInstant(value) || (typeof value ==
     utcInstant(value.slice(0, -6) + "Z") && Number.isFinite(Date.parse(value)));
 export const membershipStates = ["PENDING", "ACTIVE", "DECLINED", "INACTIVE"];
 export const defaultAccounts = ["ACTIVE", "PENDING_EMAIL_VERIFICATION", "NOT_REGISTERED"];
-export const accountStates = [...defaultAccounts, "LIMITED", "DELETED", "LIMITED_DELETED"];
+/** The account statuses that the list and the filter of people take. A person in the seed can also have that of a deleted account. */
+export const listedAccounts = [...defaultAccounts, "LIMITED"];
+export const accountStates = [...listedAccounts, "DELETED", "LIMITED_DELETED"];
 /** One ID, or a list of them when the request sends the parameter more than once. */
 const singleIds = value => [].concat(value).every(singleId);
 const listQueries = {
@@ -692,7 +694,7 @@ const listQueries = {
         "page-size": value => positive(value) && Number(value) <= PAGING.operations["users.list"].maxPageSize, email: nonempty, "include-roles": flag,
         status: value => value === "ALL" || membershipStates.includes(value),
         memberships: oneOf("NONE", "WORKSPACE", "PROJECT"),
-        "account-statuses": value => accountStates.includes(value) },
+        "account-statuses": value => listedAccounts.includes(value) },
     "tasks.list": { ...searchable, page: fromMinusOne, "page-size": positive, "is-active": flag, "sort-column": oneOf("ID", "NAME"), "sort-order": direction },
     "projects.list": { ...searchable, page: fromMinusOne, "page-size": positive, archived: value => value === "" || flag(value), "is-template": flag, billable: flag,
         access: oneOf("PUBLIC", "PRIVATE"), hydrated: flag, "sort-column": oneOf("ID", "NAME", "CLIENT_NAME", "DURATION", "BUDGET", "PROGRESS"), "sort-order": direction,
