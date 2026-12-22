@@ -4,7 +4,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { heldRecords, recordedOrder, valueSources } from "./emulator-approval-records.mjs";
 import { administers } from "./emulator-controls.mjs";
-import { expenseRow } from "./emulator-expenses.mjs";
+import { expenseRow, lockedOn } from "./emulator-expenses.mjs";
 import { denied, manages, onlyQuery, outOfSet, refusal, success, workspaceMember } from "./emulator-people-rules.mjs";
 import { explained, find, outside } from "./emulator-values.mjs";
 import { formatDuration, zonedWallClock } from "./entry-shapes.mjs";
@@ -121,7 +121,9 @@ function entryView(entry, row, ctx) {
     // Clockify keeps the zone of an entry with the entry: the one of the person who made it.
     const timeZone = entry.timeInterval.timeZone ?? row.owner?.timeZone ?? "UTC", [zonedStart, zonedEnd] = [start, end].map(time => zonedWallClock(time, timeZone));
     const offset = (local, time) => (Date.parse(local + "Z") - Date.parse(time)) / 1000;
-    return { id: entry.id, description: entry.description ?? "", billable, type, isLocked: entry.isLocked === true, approvalRequestId: decided ? row.id : null,
+    // An entry that is older than the lock shows as locked, also one from before the lock was set (live-settings-lock.json row 218).
+    const isLocked = entry.isLocked === true || lockedOn(start, workspace.workspaceSettings) === true;
+    return { id: entry.id, description: entry.description ?? "", billable, type, isLocked, approvalRequestId: decided ? row.id : null,
         tags: tags.map(({ id, name, workspaceId = ctx.workspaceId, archived = false }) => ({ id, name, workspaceId, archived })), task: task && { id: task.id, name: task.name },
         project: { id: project.id, name: project.name, color: project.color, clientId: project.clientId ?? "", clientName: find(state.clients, project.clientId)?.name ?? "" },
         timeInterval: { start, end, duration: duration([entry]), timeZone, offsetStart: offset(zonedStart, start), offsetEnd: offset(zonedEnd, end), zonedStart, zonedEnd },
