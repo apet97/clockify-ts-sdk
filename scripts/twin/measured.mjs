@@ -156,9 +156,15 @@ function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
         }
         if (!table || !record || !Array.isArray(twin.state[table])) return;
         const local = { ...translate(structuredClone(record), known), id: fresh("5eed"), workspaceId };
-        // The create of a balance assignment answers without its ID. A person has one for a policy, so a later read shows the ID of that one.
-        const made = table === "balanceAssignments" && twin.state[table].find(item => item.userId === local.userId && item.policyId === local.policyId);
-        if (made) return keep(made.id, "created");
+        // Some records come without an answer that shows their ID, so a later read shows the ID of the one that the twin made: a person has one balance
+        // assignment for a policy, and one entry that Clockify made for a day off or a holiday from the same start.
+        const bound = new Set(known.values()), made = {
+            balanceAssignments: item => item.userId === local.userId && item.policyId === local.policyId,
+            entries: item => ["TIME_OFF", "HOLIDAY"].includes(local.type) && item.type === local.type && item.userId === local.userId &&
+                item.timeInterval.start === local.timeInterval.start && !bound.has(item.id),
+        }[table];
+        const own = made && twin.state[table].find(made);
+        if (own) return keep(own.id, "created");
         twin.state[table].push(local);
         keep(local.id, "seeded");
     };
