@@ -75,17 +75,17 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
     if (["create", "update"].includes(verb) && !plain(body)) return unknown("A shared report write needs a JSON object.", "body");
     if (verb === "create") {
         const { filter, name, type } = body;
-        if (filter == null) return refuse(400, 'Cannot invoke "com.clockify.adapter.http.requests.v1.ReportFilterV1.getExportType()" because "this.filter" is null');
-        if (name === "") return refuse(400, "saveSharedReportV1.arg0.name: Name must contain more than 2 characters");
-        if (type == null || (text(type) && !reportTypes.split(", ").includes(type))) return refuse(400, typeRefusal);
-        // live row 24, which has the two sentences in the other order in its first recording
-        if (plain(filter) && bounds.every((key) => filter[key] == null)) {
-            return refuse(400, bounds.toReversed().map((key) => "saveSharedReportV1.arg0.filter." + key + ": Field " + key + " is required").join(", "));
-        }
+        const broken = filter == null ? 'Cannot invoke "com.clockify.adapter.http.requests.v1.ReportFilterV1.getExportType()" because "this.filter" is null' :
+            name === "" ? "saveSharedReportV1.arg0.name: Name must contain more than 2 characters" :
+            type == null || (text(type) && !reportTypes.split(", ").includes(type)) ? typeRefusal :
+            // live row 24, which has the two sentences in the other order in its first recording
+            plain(filter) && bounds.every((key) => filter[key] == null) ? bounds.toReversed().map((key) => "saveSharedReportV1.arg0.filter." + key + ": Field " + key + " is required").join(", ") : undefined;
+        // The owner gets these refusals in live-shared-reports.json rows 20 to 24, and for an empty name in live-empty-texts.json row 175. An admin gets the same
+        // ones here, which is inferred. For a role below administrator the twin does not know whether the refusal of the role comes first.
+        if (broken) return administers(role) ? refuse(400, broken) : unknown("The twin has no rule for what a role below administrator gets for a shared report with this body.", "body");
         if (type === "ATTENDANCE" && administers(role)) return failed;
         if (!Object.hasOwn(kinds, type) || !plain(filter)) return unknown("Shared reports are recorded for " + Object.keys(kinds).join(", ") + ".", "body.type");
         if (name != null && !sized(name)) return unknown(unsized, "body.name");
-        // write-errors-config.json rows 45 to 49 give the refusals above to every role, before the check of the amounts that a filter asks for.
         const refusal = reportRefusal(kinds[type], filter, { role, settings });
         if (refusal === null) return null;
         if (refusal && ![403, 501].includes(refusal.code)) return unknown("No recording shows this filter in a shared report.", "body.filter");
@@ -256,7 +256,7 @@ function workspaceCopy({ id, name, imageUrl, currencies, workspaceSettings: sett
 }
 
 /**
- * The report behind a link, computed as its author sees it: reads-uncalled-member.json row 5 shows amounts to a role that may not see them itself.
+ * The report behind a link, computed as its author sees it: live-shared-reports.json rows 39, 43 and 44 show amounts to roles that may not see them.
  * A range, a page and an order in the query replace the saved ones for this reply (live rows 60 to 64). In filters the first day of the week and the time
  * zone are those of the author, whoever opens the link (live rows 27, 33, 34, 39 and 44).
  */
