@@ -13,8 +13,8 @@
 //       Reads the queue that the twin writes when CLOCKIFY_TWIN_PROBE_QUEUE names a file. For each line it prints what
 //       the twin lacks, and the recorded rows that send the same form as the same role. A line without such a row gets a
 //       question to complete: replace each "?" and put it into a question file. Offline.
-//   node scripts/live/probe-queue.mjs --register
-//       Adds every probe-*.json to the ledger and to the twin's pinned inputs. The maintainer runs it on the merged tree.
+//   npm run evidence:register, then npm run regenerate
+//       Registers the new recording and writes the files that follow from it (scripts/model/register.mjs).
 //
 // A question is one line of JSON. Blank lines and lines that start with // are skipped.
 //   {"id":"member-lists-other","operation":"timeEntries.listForUser","role":"member",
@@ -47,7 +47,6 @@
 // The script refuses a write that invites or changes a person, touches an approval or the workspace itself, a write
 // that names a record that the run did not make, and a create whose record it cannot remove. Free text of the answers is
 // stored as "redacted".
-import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { setTimeout as wait } from "node:timers/promises";
@@ -344,30 +343,11 @@ function reportQueue(file) {
     console.log(lines.length + " questions, " + recorded + " with a recording of the same form");
 }
 
-function register() {
-    const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
-    const ledgerPath = "spec/evidence/live-probe-ledger.json", pinnedPath = "scripts/twin/baseline-inputs.json";
-    const [ledger, pinned] = [ledgerPath, pinnedPath].map((path) => JSON.parse(readFileSync(new URL(path, root), "utf8")));
-    const files = readdirSync(new URL(RECORDINGS, root)).filter((name) => /^probe-.*\.json$/.test(name)).sort().map((name) => RECORDINGS + name);
-    const entries = files.map((cassette) => {
-        const bytes = readFileSync(new URL(cassette, root));
-        pinned[cassette] = sha(bytes);
-        return { cassette, sha256: sha(bytes), feature: "outcomes", pool: "measured", calls: JSON.parse(bytes).rows.length };
-    });
-    ledger.additional = [...ledger.additional.filter((item) => !item.cassette.startsWith(RECORDINGS + "probe-")), ...entries];
-    const text = JSON.stringify(ledger, null, 2) + "\n";
-    pinned[ledgerPath] = sha(text);
-    writeFileSync(new URL(ledgerPath, root), text);
-    writeFileSync(new URL(pinnedPath, root), JSON.stringify(Object.fromEntries(Object.entries(pinned).sort(([a], [b]) => a.localeCompare(b))), null, 2) + "\n");
-    console.log(files.length + " probe recordings registered");
-}
-
 async function main() {
-    const { values, positionals: [input] } = parseArgs({ allowPositionals: true, options: { twin: { type: "boolean" }, register: { type: "boolean" },
+    const { values, positionals: [input] } = parseArgs({ allowPositionals: true, options: { twin: { type: "boolean" },
         replace: { type: "boolean" }, "dry-run": { type: "boolean" }, queue: { type: "boolean" } } });
-    if (values.register) return register();
     if (values.queue && input) return reportQueue(input);
-    if (!input?.endsWith(".jsonl")) throw new Error("usage: probe-queue.mjs <topic>.jsonl [--twin | --dry-run | --replace | --queue], or --register. The top of the file explains it.");
+    if (!input?.endsWith(".jsonl")) throw new Error("usage: probe-queue.mjs <topic>.jsonl [--twin | --dry-run | --replace | --queue]. The top of the file explains it.");
     const file = input.replace(/^.*(?=scripts\/live\/questions\/)/, "");
     const questions = parseQuestions(readFileSync(input, "utf8"));
     if (values["dry-run"]) return console.log(questions.length + " questions, roles " + rolesOf(questions).join(", "));

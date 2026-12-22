@@ -37,8 +37,11 @@ test("every assignment agrees with the pre-migration partition by file",()=>{
         pair[0]++;
         pair[1]+=calls;
     }
-    assert.deepEqual(tally,{derive:[390,118050],heldOut:[446,61984],timing:[3,783],
-        historical:[2,2086],other:[36,2068],interrupted:[43,28064],supplemental:[13,487],synthetic:[10,0],measured:[433,41998]});
+    // A registration adds to the last two, and register.test.mjs compares their entries with the files. The others are frozen.
+    const {supplemental,measured,...frozen}=tally;
+    assert.ok(supplemental[0] && measured[0]);
+    assert.deepEqual(frozen,{derive:[390,118050],heldOut:[446,61984],timing:[3,783],
+        historical:[2,2086],other:[36,2068],interrupted:[43,28064],synthetic:[10,0]});
     const path="spec/evidence/live-probe-ledger.json";
     assert.equal(createHash("sha256").update(readFileSync(new URL("../../"+path,import.meta.url))).digest("hex"),pinned[path]);
 });

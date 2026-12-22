@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Turns the rows of write-errors recordings (scripts/live/write-refusals-probe.mjs) into observed errors claims: one
-// outcome claim (status and code) and, for a refusal with a message, one message claim per probe row. Registers each
-// recording in the ledger and the twin's pinned inputs. Rerunning replaces the claims it wrote before.
+// outcome claim (status and code) and, for a refusal with a message, one message claim per probe row. Registers the
+// recordings (scripts/model/register.mjs). Rerunning replaces the claims it wrote before.
 //
 // Usage: node scripts/live/write-errors-claims.mjs spec/evidence/recordings/write-errors-<area>.json …
-import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { probeStatements } from "../model/measured.mjs";
+import { registerRecordings } from "../model/register.mjs";
 import { splitOf } from "../twin/split.mjs";
 
 const root = new URL("../../", import.meta.url);
@@ -14,7 +14,6 @@ const read = (path) => readFileSync(new URL(path, root), "utf8");
 const write = (path, data) => writeFileSync(new URL(path, root), JSON.stringify(data, null, 2) + "\n");
 const catalog = JSON.parse(read("spec/surface/operation-parity.json")).operations;
 const routes = new Map(catalog.map((op) => [op.method + " " + op.path, op.operationId]));
-const sha = (text) => createHash("sha256").update(text).digest("hex");
 const slug = (text) => text.replace(/[^A-Za-z0-9_-]+/g, "-");
 
 // Clockify picks one violation at random when a body breaks several rules. Five sends per role and probe
@@ -157,26 +156,9 @@ export function writeTwinTable() {
 }
 
 function main(files) {
-    const ledger = JSON.parse(read("spec/evidence/live-probe-ledger.json"));
-    const pins = JSON.parse(read("scripts/twin/baseline-inputs.json"));
-    for (const file of SAMPLE_FILES) {
-        const text = read(file);
-        const entry = { cassette: file, sha256: sha(text), feature: "outcomes", pool: "measured", calls: JSON.parse(text).rows.length };
-        ledger.additional = [...ledger.additional.filter((r) => r.cassette !== file), entry].sort((a, b) => a.cassette.localeCompare(b.cassette));
-        pins[file] = sha(text);
-    }
+    registerRecordings();
     for (const file of files) {
-        const text = read(file);
-        const data = JSON.parse(text);
-        const entry = { cassette: file, sha256: sha(text), feature: "outcomes", pool: "measured", calls: data.rows.length };
-        const at = ledger.additional.findIndex((r) => r.cassette === file);
-        if (at >= 0) ledger.additional[at] = entry;
-        else {
-            ledger.additional.push(entry);
-            ledger.additional.sort((a, b) => a.cassette.localeCompare(b.cassette));
-        }
-        pins[file] = sha(text);
-        for (const [operationId, claims] of claimsFor(file, data)) {
+        for (const [operationId, claims] of claimsFor(file, JSON.parse(read(file)))) {
             const path = `spec/model/operations/${operationId}.json`;
             const model = JSON.parse(read(path));
             const ids = new Set(claims.map((c) => c.id));
@@ -205,9 +187,6 @@ function main(files) {
         }
     }
     writeTwinTable();
-    write("spec/evidence/live-probe-ledger.json", ledger);
-    pins["spec/evidence/live-probe-ledger.json"] = sha(read("spec/evidence/live-probe-ledger.json"));
-    write("scripts/twin/baseline-inputs.json", Object.fromEntries(Object.entries(pins).sort(([a], [b]) => a.localeCompare(b))));
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main(process.argv.slice(2));

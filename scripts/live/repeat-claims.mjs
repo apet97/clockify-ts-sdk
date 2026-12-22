@@ -1,17 +1,16 @@
 #!/usr/bin/env node
-// Registers the repeat recordings (spec/evidence/recordings/repeats-*.json) in the ledger and the twin's pinned
-// inputs, and writes each measured operation's observed repeatSafe claim in place of its unknown one.
+// Registers the recordings (scripts/model/register.mjs). Then it writes each operation's observed repeatSafe claim from the
+// repeat recordings (spec/evidence/recordings/repeats-*.json) in place of its unknown one.
 // A repeat counts only when its first request succeeded; scripts/model/measured.mjs checks every claim again.
 //
 // Usage: node scripts/live/repeat-claims.mjs
-import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { repeatStatement, repeatValue } from "../model/measured.mjs";
+import { registerRecordings } from "../model/register.mjs";
 
 const root = new URL("../../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root));
 const write = (path, text) => writeFileSync(new URL(path, root), text);
-const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const parity = JSON.parse(read("spec/surface/operation-parity.json"));
 const opOf = new Map(parity.operations.map((op) => [op.method + " " + op.path, op.operationId]));
 
@@ -20,23 +19,7 @@ const files = readdirSync(new URL("spec/evidence/recordings/", root)).filter((na
     .sort((a, b) => Number(a.includes("fixes")) - Number(b.includes("fixes")) || a.localeCompare(b))
     .map((name) => "spec/evidence/recordings/" + name);
 
-// Ledger and pinned inputs.
-const ledgerPath = "spec/evidence/live-probe-ledger.json";
-const ledger = JSON.parse(read(ledgerPath));
-const list = ledger.additional;
-for (const file of files) {
-    const bytes = read(file);
-    const entry = { cassette: file, sha256: sha(bytes), feature: "repeats", pool: "measured", calls: JSON.parse(bytes).rows.length };
-    const at = list.findIndex((item) => item.cassette === file);
-    if (at >= 0) list[at] = entry;
-    else list.push(entry);
-}
-write(ledgerPath, JSON.stringify(ledger, null, 2) + "\n");
-const pinnedPath = "scripts/twin/baseline-inputs.json";
-const pinned = JSON.parse(read(pinnedPath));
-pinned[ledgerPath] = sha(read(ledgerPath));
-for (const file of files) pinned[file] = sha(read(file));
-write(pinnedPath, JSON.stringify(Object.fromEntries(Object.entries(pinned).sort(([a], [b]) => a.localeCompare(b))), null, 2) + "\n");
+registerRecordings();
 
 // Claims.
 const done = new Map();

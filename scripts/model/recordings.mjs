@@ -18,6 +18,7 @@ const root=new URL("../../",import.meta.url);
 const read=path=>readFileSync(new URL(path,root));
 const digest=bytes=>createHash("sha256").update(bytes).digest("hex");
 const path="spec/evidence/live-probe-ledger.json";
+const elevationFolder="spec/evidence/cassettes/elevation/";
 const routes=new Map(catalog.operations.map(op=>[op.method+" "+op.path,op]));
 const route=row=>{
     const op=routes.get(row.method+" "+(row.route??row.path).split("?")[0]);
@@ -30,42 +31,56 @@ const WINDOW_RECORDINGS=["spec/evidence/drift/time-entry-list-caller-zone-2026-1
     "spec/evidence/drift/time-entry-list-bound-edges-2026-12-21.json"];
 
 export function checkLedger(bytes) {
-    if(digest(bytes)!==pinned[path]) throw new Error("Unexpected recording ledger digest");
+    if(digest(bytes)!==pinned[path]) throw new Error("Unexpected recording ledger digest: "+path+" is not the file that scripts/twin/baseline-inputs.json pins. "+
+        "Review the change of the ledger, then run "+registrar);
 }
 
 export function registry(bytes=read(path)) {
     checkLedger(bytes);
     const {elevation,additional}=JSON.parse(bytes);
     verifyPools(elevation);
+    return checkMembership([...elevation.runs,...additional],evidenceFiles());
+}
+
+// Every file that needs an entry in the ledger.
+export function evidenceFiles() {
     const files=new Set();
-    for(const folder of ["spec/evidence/cassettes/elevation/","spec/evidence/recordings/","spec/evidence/cassettes/",
+    for(const folder of [elevationFolder,"spec/evidence/recordings/","spec/evidence/cassettes/",
         "spec/evidence/fixtures/","spec/evidence/samples/","wrapper/tests/fixtures/webhook-events/"]) {
         for(const item of readdirSync(new URL(folder,root),{withFileTypes:true})) {
             // Tool and OS dotfiles (.DS_Store, .claude) are not evidence.
             if(item.name.startsWith("."))continue;
             if(folder+item.name==="spec/evidence/cassettes/elevation" && item.isDirectory()) continue;
-            if(!item.isFile()) throw new Error("Unexpected entry in recording folder");
+            if(!item.isFile()) throw new Error("Unexpected entry in recording folder: "+folder+item.name);
             files.add(folder+item.name);
         }
     }
     files.add("spec/evidence/role-access-matrix.json");
     files.add("spec/evidence/role-access-matrix-developer.json");
     for(const file of WINDOW_RECORDINGS)files.add(file);
-    return checkMembership([...elevation.runs,...additional],files);
+    return files;
 }
+
+// The next step for each finding. A registered capture of the sandbox is frozen, and who registers a new one chooses its pool.
+const registrar="npm run evidence:register";
+const restore=(file,otherwise)=>"Restore it"+(file.startsWith(elevationFolder)?"":". "+otherwise+", run "+registrar);
+const unregistered=files=>files.slice(0,5).join(", ")+(files.length>5?" and "+(files.length-5)+" more":"")+". Run "+
+    (files.some(file=>file.startsWith(elevationFolder))?"node scripts/live/elevation-evidence.mjs --register <pool>, then ":"")+registrar;
 
 export function checkMembership(records,paths) {
     const all=new Map(),files=new Set(paths);
     for (const record of records) {
-        if(all.has(record.cassette)) throw new Error("Duplicate ledger source");
-        if(!files.delete(record.cassette)) throw new Error("Missing ledger source");
+        if(all.has(record.cassette)) throw new Error("Duplicate ledger source: "+record.cassette+" has two entries in "+path+". Delete one");
+        if(!files.delete(record.cassette)) throw new Error("Missing ledger source: "+path+" names "+record.cassette+", and there is no such file. "+
+            restore(record.cassette,"If it is gone on purpose"));
         all.set(record.cassette,Object.freeze({...record}));
     }
-    if(files.size) throw new Error("Unregistered source outside ledger");
+    if(files.size) throw new Error("Unregistered source outside ledger: "+unregistered([...files]));
     return all;
 }
 
-function supplement(feature,data) {
+// The rows of a file that is no capture of the sandbox, as the model reads them. A file that the model cannot read throws.
+export function supplement(feature,data) {
     // token: add-on token claims and request-rate runs, cited by documents and report evidence, not by rows.
     if(feature==="control" || feature==="token") return [];
     if(["units","outcomes","redelivery","clears","paging","nulls","repeats","lag","omissions","effects"].includes(feature)) return measuredUnits(data,feature);
@@ -197,7 +212,7 @@ function identityRole(pool,rows,index) {
 }
 
 export function decode(record,bytes) {
-    if(digest(bytes)!==record.sha256) throw new Error("Recording digest mismatch");
+    if(digest(bytes)!==record.sha256) throw new Error("Recording digest mismatch: "+record.cassette+" changed after its registration. "+restore(record.cassette,"If it was recorded again"));
     const data=JSON.parse(bytes);
     // These formats predate elevation metadata. Their complete bytes and
     // counts are pinned, including any dates present in the original file.
