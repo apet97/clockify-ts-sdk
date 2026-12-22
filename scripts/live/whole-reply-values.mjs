@@ -1331,6 +1331,19 @@ async function tagSpacesAtTheEnd(run) {
     await create("entry", "all.entry", "/time-entries", { start: "2026-12-21T08:00:00Z", end: "2026-12-21T09:00:00Z", projectId: project.id, description: name("entry\tb\u00a0c  d\ne\t") }, name("entry"));
 }
 
+/** The team manager updates a task that he made himself, and one that the owner made, in a public project of the owner. */
+async function managerTasks({ call, make, name, users, roster }) {
+    noNotices(roster); // so nobody gets an email about a task
+    const project = await make("project", "owner", "project", { name: name("of-owner"), isPublic: true }), tasks = "/projects/" + project.id + "/tasks";
+    for (const maker of ["team_manager", "owner"]) {
+        const task = await make("task", maker, "task.of-" + maker, { name: name("task-of-" + maker) }, { tail: tasks });
+        for (const [label, change] of [["name", {}], ["assignee", { assigneeIds: [users.team_manager] }], ["estimate", { estimate: "PT1H" }]]) {
+            const { status } = await call("team_manager", "of-" + maker + "." + label, "PUT", tasks + "/" + task.id, { body: { name: task.name, ...change } });
+            if (status === 200) await call("team_manager", "of-" + maker + "." + label + ".read", "GET", tasks + "/" + task.id);
+        }
+    }
+}
+
 /** Two excluded tags, a team manager's update of a task in a project of the owner, and a member's expense on a private project. */
 async function fiveGaps({ call, quiet, make, claim, name, users, roster }) {
     noNotices(roster); // so nobody gets an email about a task
@@ -1406,6 +1419,8 @@ async function smallGaps(run) {
 }
 
 export const topics = {
+    "manager-task-updates": { description: "A team manager's updates of a task that he made himself and of one that the owner made, both in a public project of the owner: the name alone, with himself as assignee, and with an estimate. A read follows each update that Clockify accepts.",
+        run: managerTasks },
     "five-gaps": { description: "The list of tags with one and with two excluded-ids. A team manager's update of a task with an assignee and with an estimate, in a public project of the owner; the owner sends each request again. A member's expense on a private project that the member does not see. `found` counts the tags of a reply and says whether each of the two is in it.",
         run: fiveGaps },
     "manager-expenses": { description: managerExpenses.description, run: async (run) => managerExpenses.cases(run, await managerExpenses.prepare(run)) },
