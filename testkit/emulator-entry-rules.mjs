@@ -167,8 +167,17 @@ export const sealed = (entry, { state, role, settings }) => inApprovedWeek(entry
     (settings.lockTimeEntries == null ? settings.automaticLock != null :
         !(Date.parse(entry.start ?? entry.timeInterval?.start) >= Date.parse(settings.lockTimeEntries))));
 
-/** Clockify's recorded refusal of a time-entry request, or undefined. */
-export function entryRefusal({ action, params }, { body, query }, ctx) {
+/** The start of the timer that a stop ends. */
+const timerStart = ({ action, params }, { state }) => action === "timeEntries.updateForUser" ? runningOf(state, params.userId)?.timeInterval.start : undefined;
+
+/** Clockify's recorded refusal of a time-entry request, the reason why no recording answers it, or undefined. */
+export function entryRefusal(route, request, ctx) {
+    const split = item => plain(item) && splitSecond(item.start ?? timerStart(route, ctx), item.end);
+    return recordedRefusal(route, request, ctx) ?? (route.action.startsWith("timeEntries.") && [request.body].flat().some(split) ?
+        unseen("No recording gives an entry two times of one second with a part of it.", "body.end") : undefined);
+}
+
+function recordedRefusal({ action, params }, { body, query }, ctx) {
     const { state, userId, role, settings, ownUser } = ctx;
     const [table, verb] = action.split(".");
     if (table !== "timeEntries") return;
@@ -333,7 +342,7 @@ function usableEntry(input, ctx) {
  * Two times of one second stay as they are, because Clockify may compare them before it drops the parts.
  */
 const keptParts = { "timeEntries.update": ["start"], "timeEntries.startTimer": ["start", "end"] };
-const withTimes = (action, item) => plain(item) && !splitSecond(item.start, item.end) ? { ...item, ...Object.fromEntries(["start", "end"].map(key => [key, entryTime(item[key], keptParts[action]?.includes(key))])
+const withTimes = (action, item, timer) => plain(item) && !splitSecond(item.start ?? timer, item.end) ? { ...item, ...Object.fromEntries(["start", "end"].map(key => [key, entryTime(item[key], keptParts[action]?.includes(key))])
     .filter(([, time]) => time !== undefined)) } : item;
 
 /**
@@ -341,11 +350,12 @@ const withTimes = (action, item) => plain(item) && !splitSecond(item.start, item
  * its clock, and no recording sends another form of a time there: that start stays as it is. A new entry without a start starts now. A timer start and a bulk edit by a
  * role below administrator drop the project and the task that role cannot use, and its update drops archived tags.
  */
-export function storedEntry({ action }, sent, ctx) {
+export function storedEntry(route, sent, ctx) {
+    const { action } = route;
     if (!action?.startsWith("timeEntries.")) return sent;
     const starts = ["timeEntries.create", "timeEntries.createForUser"].includes(action) && !given(sent?.end);
     const clocked = starts && ![undefined, "DEFAULT"].includes(ctx.settings.timeTrackingMode);
-    const body = clocked ? sent : Array.isArray(sent) ? sent.map(item => withTimes(action, item)) : withTimes(action, sent);
+    const body = clocked ? sent : Array.isArray(sent) ? sent.map(item => withTimes(action, item)) : withTimes(action, sent, timerStart(route, ctx));
     if (action === "timeEntries.startTimer" && Array.isArray(body) && body.every(plain)) return body.map(item => usableEntry(item, ctx));
     if (!plain(body)) return body;
     if (starts) {
@@ -411,7 +421,6 @@ function admits(verb, params, { body, query }, ctx) {
     if (writes.some(item => assignedTask(find(state.tasks, item.taskId)) ||
         (item.tagIds && new Set(item.tagIds).size !== item.tagIds.length) ||
         [item.start, item.end].some(time => given(time) && !listInstant(time)))) return;
-    if (writes.some(item => splitSecond(verb === "updateForUser" ? runningOf(state, [...owners][0])?.timeInterval.start : item.start, item.end))) return;
     const projects = new Set([...entries, ...writes].map(item => item.projectId));
     if ((state.customFields ?? []).some(row => row.status === "INACTIVE" && row.projectDefaultValues?.some(item => projects.has(item.projectId)))) return;
     // Where only administrators change the billable flag, a new entry without it is recorded for a member (emulator-records.mjs).
