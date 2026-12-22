@@ -406,9 +406,10 @@ export function renderDocs(t) {
 }
 
 // Compact data for the twin and the SDK: strings live once in tables, rows are small integers.
-// A row is [operation, role, state, decision, denial (-1 none), source file, source row, fields (-1 none)].
+// A row is [operation, role, state, decision, denial (-1 none), source file, source row, fields (-1 none)]. The source is the
+// request that Clockify refused with this denial, or an accepted request where there is none.
 const DECISIONS=["allow","deny","varies"];
-function compact(t) {
+export function compact(t) {
     const tables={operations:[],actions:[],states:[],denials:[],files:[],fields:[]},index=new Map();
     const at=(name,value)=>{const k=name+JSON.stringify(value);if(!index.has(k)){index.set(k,tables[name].length);tables[name].push(value);}return index.get(k);};
     const rows=[];
@@ -418,7 +419,7 @@ function compact(t) {
         if(tables.actions.length<=op)tables.actions[op]=r.action;
         // The refusal of a lock comes first: the SDK's write guard looks for it.
         const denied=r.answers.find(a=>a.refused==="locked")??r.answers.find(a=>a.gate==="denied"),passed=r.answers.find(a=>a.gate==="passed");
-        const cite=(r.decision==="deny"?denied:passed??denied).source.split("#/rows/");
+        const cite=(denied??passed).source.split("#/rows/");
         const fields=r.answers.find(a=>a.fields)?.fields;
         rows.push([op,ROLES.indexOf(r.role),at("states",r.when),DECISIONS.indexOf(r.decision),
             denied?at("denials",[denied.status,denied.code??null,denied.message??null]):-1,at("files",cite[0]),Number(cite[1]),fields?at("fields",fields):-1]);

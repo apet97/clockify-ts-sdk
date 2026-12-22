@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createClockifyClient, type ClockifyClient } from "../create-client.js";
@@ -138,7 +140,11 @@ describe("the write guard under a lock date", () => {
         const { call } = workspace({ settings: locked });
         const refusal = await call("timeEntries.create", entry("2026-12-19T09:00:00Z")).catch((error: unknown) => error);
         expect(refusal).toMatchObject({ role: "member", denial: { status: 403, code: 1003 } });
-        expect((refusal as RoleDeniedError).source).toBe((refusal as RoleDeniedError).denial!.source);
+        const { source, denial } = refusal as RoleDeniedError;
+        expect(denial!.source).toBe(source);
+        const [file = "", row = ""] = source!.split("#/rows/");
+        const cited = JSON.parse(readFileSync(new URL("../../" + file, import.meta.url), "utf8")).rows[Number(row)];
+        expect([cited.role, cited.status, cited.response.code]).toEqual(["member", 403, 1003]);
     });
 
     it("never refuses an exempt role", async () => {
