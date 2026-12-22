@@ -8,7 +8,7 @@ import { compactSettingsKeys, completeManualControl, completeManualPost, entrySe
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
 import { storedInput } from "./emulator-input-limits.mjs";
 import { projectControlFacts } from "./emulator-project-controls.mjs";
-import { assigneeRefusal, fullRequestRow, isManager, keepsAssignees, managerAnswer, partsOf, recordConflict, shownToManagers } from "./emulator-projects.mjs";
+import { assigneeRefusal, fullRequestRow, isManager, joinedAnswer, keepsAssignees, managerAnswer, partsOf, recordConflict, shownToManagers } from "./emulator-projects.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
@@ -1093,6 +1093,8 @@ export function predictClockifyRequest(request, options) {
         if (!answer) return unexplained(action, unshown);
         decision = { action, ...answer };
     }
+    const joined = decision.status === "unknown" && joinedAnswer(action, entity, request.body, { role, settings, scope });
+    if (joined) decision = { action, ...joined };
     // The recorded success is that of a free name, an open client and known assignees.
     const writes = decision.status === "supported" && plain(request.body);
     const stranger = writes && ["tasks.create", "tasks.update"].includes(action) &&
@@ -1135,6 +1137,6 @@ export function predictClockifyRequest(request, options) {
         }
     }
     // The decision says that the role may do this, and this row shows it for a request with assignees, an estimate or another part of its own.
-    const source = decision.status === "supported" && fullRequestRow(action, params, request, { role, userId, seed });
+    const source = decision.status === "supported" && !joined && fullRequestRow(action, params, request, { role, userId, seed });
     return { ...decision, entity, ...(source && { source, evidence: "observed", httpSource: undefined }) };
 }

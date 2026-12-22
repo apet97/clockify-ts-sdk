@@ -159,6 +159,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- A member and a team manager write a task of a private project that they belong to: 201 and 200, and 403 while `whoCanCreateTasks` keeps the creation of tasks from their role (`spec/evidence/role-access-matrix.json` rows 199, 203, 548, 552, 877, 881, 931 and 935). The twin said 501 for each.
 - A project manager manages the project that it makes. It deletes a task of it, replaces its members and deletes it, as recorded (`spec/evidence/role-access-matrix.json` rows 456, 462 and 467), and its role lists the project. These requests got a 403. Whether a member or a team manager manages a project of its own is not recorded, so where the twin refused such a caller with 403 there, it answers 501 now.
 - A team manager changes its own time entry also while `canManagerEditUsersTime` is off in a workspace where only administrators create projects. The emulator answered 403 with "Access Denied", which Clockify gives for the entry of another person (`spec/evidence/recordings/repeats-team-manager-entries.json`).
 - With `decisions: "model"` a person renames and deletes its own time-entry template also when its project is private or archived (`repeats-misc.json`). Both requests answered 501.

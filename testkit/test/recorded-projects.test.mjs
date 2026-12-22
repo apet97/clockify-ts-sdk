@@ -368,3 +368,38 @@ test("a project manager manages the project that it makes, and of another role n
         }
     }
 });
+
+test("a member and a team manager write the tasks of a private project that they belong to, until the workspace reserves that", async () => {
+    // The walk of the roles made the project and its task with the owner's key. In its state c the three roles had no right to create a task.
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/role-access-matrix.json", import.meta.url), "utf8"));
+    const project = "c".repeat(24), task = "d".repeat(24), create = ["POST", "", { name: "zz new" }], taken = ["POST", "", { name: "zz task" }];
+    const update = ["PUT", "/" + task, { name: "zz task", estimate: "PT3H", status: "ACTIVE" }];
+    const reserved = (whoCanCreateTasks) => ({ onlyAdminsCreateTask: true, entityCreationPermissions: { whoCanCreateTasks, whoCanCreateProjectsAndClients: "EVERYONE", whoCanCreateTags: "EVERYONE" } });
+    async function answer(role, decisions, [method, path, body], { settings, scope, archived = false, status = "ACTIVE", joined = true } = {}) {
+        const { userId, ...base } = createClockifyEmulator({ role }), people = base.state.users.map(({ id }) => id).filter((id) => id !== userId || joined);
+        const twin = createClockifyEmulator({ role, decisions, rateLimit: false, settings: { ...base.settings, ...settings }, scope: { ...base.scope, ...scope }, seed: {
+            projects: [{ id: project, name: "zz private", public: false, archived, billable: false, memberships: people.map((id) => ({ userId: id, membershipStatus: "ACTIVE" })) }],
+            tasks: [{ id: task, projectId: project, name: "zz task", status }] } });
+        const reply = await twin.fetch(`/workspaces/${twin.workspaceId}/projects/${project}/tasks${path}`, { method, body: JSON.stringify(body) });
+        return { status: reply.status, code: (await reply.json()).code ?? null, source: twin.requests.at(-1).source };
+    }
+    for (const decisions of ["recorded", "model"]) for (const [role, [created, repeated, updated, refusedCreation, refusedUpdate]] of [["member", [199, 200, 203, 877, 881]], ["team_manager", [548, 549, 552, 931, 935]]]) {
+        const inState = (who) => ({ settings: reserved(who), scope: { teamManagerCreation: false } });
+        for (const [request, row, name, state] of [
+            [create, created, "task.create_joined"], [update, updated, "task.update_joined"], [taken, repeated, "task.create_duplicate_name"],
+            [create, refusedCreation, "task.create_joined", inState("ADMINS")], [update, refusedUpdate, "task.update_joined", inState("ADMINS")],
+            [create, refusedCreation, "task.create_joined", inState("ADMINS_AND_PROJECT_MANAGERS")],
+        ]) {
+            const recorded = rows[row], label = [decisions, role, name, JSON.stringify(state)].join(" "), reply = await answer(role, decisions, request, state);
+            assert.deepEqual([recorded.role, recorded.case, recorded.profile], [role, name, state ? "c" : "a"], label);
+            assert.deepEqual([reply.status, reply.code], [recorded.status, recorded.code], label);
+            // The refusal of a taken name cites the owner's row, which holds the text.
+            if (request !== taken) assert.equal(reply.source, "spec/evidence/role-access-matrix.json#/rows/" + row, label);
+        }
+        for (const request of [create, update]) assert.equal((await answer(role, decisions, request, { joined: false })).status, 403, role);
+    }
+    // The walk had an active project and an active task, and no team manager with the right while the workspace reserves the creation.
+    for (const [role, request, state] of [["member", create, { archived: true }], ["member", update, { status: "DONE" }], ["team_manager", create, { settings: reserved("ADMINS"), scope: { teamManagerCreation: true } }]]) {
+        assert.equal((await answer(role, "recorded", request, state)).status, 501, role + JSON.stringify(state));
+    }
+});

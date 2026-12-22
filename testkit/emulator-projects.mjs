@@ -241,6 +241,26 @@ export function managerAnswer(action, { visibility, archived, projectMember, tas
 }
 
 /**
+ * What the walk of the roles shows of an active task in an active private project that the caller belongs to without managing it, and of the same request
+ * while whoCanCreateTasks is ADMINS. The role of the team manager may create tasks in the first row and not in the second. `fields` are those of its bodies.
+ */
+const joinedRows = {
+    "tasks.create": { http: 201, fields: ["name"], member: [199, 877], team_manager: [548, 931] },
+    "tasks.update": { http: 200, fields: ["name", "estimate", "status"], member: [203, 881], team_manager: [552, 935] },
+};
+/** The recorded answer to a member or a team manager who writes a task of such a project. Undefined where the walk shows none. */
+export function joinedAnswer(action, { visibility, archived, managed, projectMember, taskStatus = "ACTIVE" }, body, { role, settings, scope }) {
+    const shown = joinedRows[action], rows = shown?.[role], reserved = tasksReserved(settings);
+    if (!rows || visibility !== "private" || archived || managed || !projectMember || taskStatus !== "ACTIVE") return undefined;
+    if (reserved && role === "team_manager" && scope.teamManagerCreation !== false) return undefined;
+    // In a public project the roles are refused too where project managers may create tasks (capabilities-creation-20261213063057786.json rows 15 and 17),
+    // and may send the other fields.
+    const seen = reserved ? settings.entityCreationPermissions?.whoCanCreateTasks === "ADMINS" : Object.keys(body ?? {}).every(key => shown.fields.includes(key));
+    return { evidence: seen ? "observed" : "inferred", source: "spec/evidence/" + matrix + rows[Number(reserved)],
+        ...(reserved ? { status: "restricted", http: 403, code: 501, reason: denied, text: denied } : { status: "supported", http: shown.http, code: null }) };
+}
+
+/**
  * Whether the assignees of a task forbid this update of it. An update without `assigneeIds` takes them away (omit-defaults-roles.json rows
  * 36, 55 and 96: the owner, an admin and the project's manager), and a team manager and a member may not do that, not even the assignee: 403,
  * and the task stays as it was (rows 78, 83, 108 and 112; live-project-writes.json rows 204, 205 and 212). Undefined for what no recording shows.
