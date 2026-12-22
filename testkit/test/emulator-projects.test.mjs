@@ -710,6 +710,29 @@ test("every reply with a task has the fields that Clockify sends, and below admi
     }
 });
 
+test("an administrator reads and changes a private project that it does not belong to", async () => {
+    // Recorded: an admin on two such projects of the owner, and the owner on projects of a team manager and of a member.
+    const read = file => JSON.parse(readFileSync(new URL("../../spec/evidence/" + file + ".json", import.meta.url), "utf8")).rows;
+    const walk = "cassettes/elevation/developer-walk-001-20261221210901542", own = "cassettes/elevation/capabilities-sweep-visibility-default-20261214045730389", clients = "recordings/directory-clients";
+    const path = "/projects/" + id(2), at = path + "/tasks/" + id(4), span = { start: "2026-12-01T08:00:00Z", end: "2026-12-01T09:00:00Z", description: "w", projectId: id(2) };
+    const steps = [["admin", walk, 456, "GET", path + "/tasks"], ["admin", walk, 455, "GET", at], ["admin", walk, 454, "POST", path + "/tasks", { name: "new" }],
+        ["admin", walk, 457, "PUT", at, { name: "done", status: "DONE" }], ["admin", walk, 459, "DELETE", at], ["admin", walk, 569, "POST", "/time-entries", span],
+        ["admin", walk, 488, "GET", path], ["admin", walk, 489, "PUT", path, { name: "other" }],
+        ["owner", clients, 84, "POST", path + "/tasks", { name: "new" }], ["owner", clients, 87, "GET", at], ["owner", own, 40, "GET", path],
+        ["owner", own, 41, "PUT", path, { name: "zz-archived", archived: true, isPublic: false }], ["owner", own, 42, "DELETE", path]];
+    for (const decisions of ["recorded", "model"]) {
+        const as = role => createClockifyEmulator({ role, decisions, rateLimit: false, plan: "ENTERPRISE", seed: { entries: [], tasks: [task(4, 2, "old", {})],
+            projects: [project(2, "p", { public: false, memberships: [{ userId: id(8), membershipStatus: "ACTIVE" }] })] } });
+        const callers = { admin: as("admin"), owner: as("owner") };
+        for (const [role, file, row, method, target, body] of steps) {
+            const recorded = read(file)[row], { status, data } = await send(callers[role], method, target, body);
+            assert.deepEqual([recorded.role, recorded.method, status], [role, method, recorded.status], decisions + ", " + file + "#rows/" + row + " " + JSON.stringify(data));
+        }
+        // walk rows 588, 1741 and 2010: another role is refused.
+        for (const target of [path + "/tasks", at, path]) assert.equal((await send(as("member"), "GET", target)).status, 403, decisions + " " + target);
+    }
+});
+
 test("below admin the setting onlyAdminsSeeBillableRates decides about every amount of a project", async () => {
     // The list of the owner first, then the same list for a team manager, a project manager and a member.
     const read = file => JSON.parse(readFileSync(new URL("../../spec/evidence/cassettes/elevation/capabilities-sweep-" + file + ".json", import.meta.url), "utf8")).rows;
