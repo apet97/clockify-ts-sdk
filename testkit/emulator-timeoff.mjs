@@ -7,7 +7,7 @@ import { entriesOfApproval, entriesOfRejection } from "./emulator-automatic-entr
 import { administers, holdsRole, namedOwner } from "./emulator-controls.mjs";
 import { dated, datesBetween, holidaysOf } from "./emulator-holidays.mjs";
 import { workingTime, workweek } from "./emulator-member-profiles.mjs";
-import { actsFor, assigned, day, denied, inCalendar, limitOrRole, manages, nameTaken, noSuchDay, objectId, onlyQuery, pageRefusals,
+import { actsFor, assigned, day, deactivated, denied, inCalendar, limitOrRole, manages, nameTaken, noSuchDay, objectId, onlyQuery, pageRefusals,
     refusal, success, unless, withoutText } from "./emulator-people-rules.mjs";
 import { localDate, localTime } from "./emulator-report-entries.mjs";
 import { find, instant, outside, plain, text, unaccepted } from "./emulator-values.mjs";
@@ -321,7 +321,7 @@ function submit({ params, body }, ctx) {
         policy.archived && refusal(400, 400, "Policy is archived."),
         !members(policy, state).includes(target) && denied,
         // reads-effect-e2-admin.json rows 113 to 116: the days and the date are checked before the person.
-        user.status === "INACTIVE" && ![noDays, noDate].includes(request.refused) && refusal(400, 400, "Can't request time off for inactive user."),
+        deactivated(target, ctx) && ![noDays, noDate].includes(request.refused) && refusal(400, 400, "Can't request time off for inactive user."),
         wrong,
         noHalves && refusal(400, 400, "Half day time off is only available for policies with Days as time unit"),
         balance < -limit && refusal(400, 400, "Insufficient time off balance"),
@@ -445,9 +445,9 @@ const amount = (value, name) => value === undefined ? 0 : typeof value === "numb
     outside("A balance is recorded only as a number.", "body." + name);
 
 /** The users of a balance write, or undefined with the reason. Clockify leaves out an ID that the workspace does not have (live-balances.json rows 22 and 119). */
-function balanceUsers(ids, policy, state) {
-    const known = members(policy, state), found = ids.filter(id => find(state.users, id));
-    if (ids.every(objectId) && found.every(id => known.includes(id) && find(state.users, id).status !== "INACTIVE")) return found;
+function balanceUsers(ids, policy, ctx) {
+    const { state } = ctx, known = members(policy, state), found = ids.filter(id => find(state.users, id));
+    if (ids.every(objectId) && found.every(id => known.includes(id) && !deactivated(id, ctx))) return found;
     return outside("A balance is recorded only for active users of the policy.", "body.userIds");
 }
 
@@ -463,7 +463,7 @@ function updateBalances({ params, body }, ctx) {
     if (refused) return refused === "unknown" ? undefined : refused;
     const policy = find(state.policies, params.policyId), value = amount(body.value, "value");
     if (!policy) return objectId(params.policyId) ? noPolicy(params.policyId) : unknownPolicy();
-    const users = balanceUsers(body.userIds, policy, state), ending = expires(policy);
+    const users = balanceUsers(body.userIds, policy, ctx), ending = expires(policy);
     if (value === undefined || !users || ending === undefined) return;
     if (ending) return outside("No recording updates the balances of a policy whose balances expire.", "seed.policies");
     const usesMore = id => { const { total, used } = balanceOf(policy, id, state); return used > Math.max(total + value, 0); };
@@ -495,7 +495,7 @@ function balancesOf(action, { policyId, userId: person }, ctx) {
         pairs = state.policies.filter(item => members(item, state).includes(person)).map(item => [item, person]);
     } else {
         if (!policy && role === "project_manager") return outside("An unknown policy in this request is not recorded for this role.", "path.policyId");
-        const people = policy ? members(policy, state).filter(id => find(state.users, id)?.status !== "INACTIVE") : [];
+        const people = policy ? members(policy, state).filter(id => !deactivated(id, ctx)) : [];
         if (!administers(role) && !people.includes(userId)) return { refused: denied };
         pairs = (administers(role) ? people : [userId]).map(id => [policy, id]);
     }
@@ -587,7 +587,7 @@ const assignments = {
         const refused = limitOrRole("balanceAssignment.createBalanceAssignment", body, administers(role));
         if (refused) return refused === "unknown" ? undefined : refused;
         if (!objectId(policyId)) return outside("No recording assigns a balance of a policy with a malformed ID.", "body.policyId");
-        const policy = find(state.policies, policyId), users = policy ? balanceUsers(userIds, policy, state) : [], range = rangeRefusals(body.dateRange, policy, true);
+        const policy = find(state.policies, policyId), users = policy ? balanceUsers(userIds, policy, ctx) : [], range = rangeRefusals(body.dateRange, policy, true);
         if (!users || !range) return;
         const refusals = [!policy && noPolicy(policyId), ...range], again = id => state.balanceAssignments.some(row => row.policyId === policyId && row.userId === id);
         if (policy?.hasExpiration && !refusals.some(Boolean) && users.some(again)) {

@@ -2,7 +2,7 @@
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
 import { entryReply, isoDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
 import {
-    accountStates, defaultAccounts, listInstant, measuredEntryBillable, measuredProjectBillable,
+    accountRefusal, defaultAccounts, listInstant, measuredEntryBillable, measuredProjectBillable,
     measuredDefaultVisibility, measuredProjectVisibility, membershipStates,
 } from "./emulator-admission.mjs";
 import { administrationReads, administrationWrite } from "./emulator-administration.mjs";
@@ -145,7 +145,8 @@ function listedUsers(query, at, paged, ctx, modeled, headers) {
     const page = rows => paged(rows, false, query);
     const kinds = query.memberships === "ALL" ? ["WORKSPACE", "PROJECT", "USERGROUP"] : [query.memberships || "NONE"];
     let rows = state.users;
-    if (rows.some(row => !accountStates.includes(row.status))) return unfiltered("status", "users", "one of " + accountStates.join(", "));
+    const wrong = rows.find(row => accountRefusal(row, workspaceId));
+    if (wrong) return refused(accountRefusal(wrong, workspaceId), at + ".status");
     rows = rows.filter(row => accounts.includes(row.status));
     if (query.roles) {
         if (rows.some(row => !Array.isArray(row.roles))) return unfiltered("roles", "users", "a list");

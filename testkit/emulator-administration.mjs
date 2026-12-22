@@ -4,7 +4,7 @@
 import { joinedKinds, listedAccounts, peopleColumns } from "./emulator-admission.mjs";
 import { administers, holdsRole, managesProject, sharesSchedule } from "./emulator-controls.mjs";
 import { EMPTY_BODY_REFUSALS } from "./emulator-write-refusals.mjs";
-import { workspaceMember, workspaceMembers } from "./emulator-people-rules.mjs";
+import { setMembershipStatus, workspaceMember, workspaceMembers } from "./emulator-people-rules.mjs";
 import { costRatesOff, find, instant, nameTaken, outside, plain, text, unseen } from "./emulator-values.mjs";
 import { listedHookTypes } from "./emulator-webhooks.mjs";
 
@@ -395,10 +395,8 @@ export function administrationWrite(action, { userId }, body, ctx) {
         case "workspaces.updateUserStatus": return () => {
             // The reply still has the old status, and the next read has the new one (row 2 of capabilities-new-actions-target-restore-20261216035229926.json,
             // and row 0 of the recording in the rule above, one minute later).
-            const reply = workspaceReply(ctx), own = membershipOf(user, workspaceId), listed = workspace.memberships?.find(row => row.userId === userId);
-            if (own) own.membershipStatus = body.status;
-            else user.status = body.status;
-            if (listed) listed.membershipStatus = body.status;
+            const reply = workspaceReply(ctx);
+            setMembershipStatus(user, body.status, ctx);
             return reply;
         };
         case "workspaces.updateBillableRate":

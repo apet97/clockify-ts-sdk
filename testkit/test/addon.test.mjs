@@ -1189,6 +1189,8 @@ test("app-only changes and time-off writes deliver decodable payloads in the rec
         const { record: [invited] } = await local.act("workspaces.addUser", { emails: ["new@example.com"] });
         await local.act("workspaces.joinUser", { userId: invited.id });
         await local.act("workspaces.updateUserStatus", { userId: invited.id, status: "INACTIVE" });
+        const people = await rest("/users?status=INACTIVE&memberships=WORKSPACE");
+        assert.deepEqual(people.map(row => [row.id, row.status, row.memberships[0].membershipStatus]), [[invited.id, "ACTIVE", "INACTIVE"]]);
         await local.act("workspaces.updateUserStatus", { userId: invited.id, status: "ACTIVE" });
         await local.act("workspaces.changeUserEmail", { userId: invited.id, email: "renamed@example.com" });
         await local.act("workspaces.removeMember", { userId: invited.id });

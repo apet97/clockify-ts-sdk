@@ -71,6 +71,19 @@ export const workspaceMember = (userId, { workspace, state }) => [workspace.memb
 export const workspaceMembers = context => [...new Set([...(context.workspace.memberships ?? []).map(row => row.userId), ...context.state.users.map(user => user.id)])]
     .flatMap(userId => workspaceMember(userId, context).slice(0, 1).map(row => ({ userId, ...row })));
 
+/** Whether the workspace deactivated the person. The account stays ACTIVE, and only the membership changes (live-inactive-members.json row 0). */
+export const deactivated = (userId, context) => workspaceMember(userId, context).some(row => row.membershipStatus === "INACTIVE");
+
+/** Gives the membership a new state in each place that has it, and on the person if neither has it. */
+export function setMembershipStatus(user, membershipStatus, context) {
+    const rows = workspaceMember(user.id, context);
+    if (!rows.length) {
+        rows.push({ userId: user.id, targetId: context.workspace.id, membershipType: "WORKSPACE" });
+        user.memberships = [...user.memberships ?? [], ...rows];
+    }
+    for (const row of rows) row.membershipStatus = membershipStatus;
+}
+
 const rateSet = rate => rate != null && rate.amount !== 0;
 
 /** For each state the date (`since`) of the task rates that requests wrote, null without one. The rate of a seeded task holds for every entry. */
@@ -147,10 +160,10 @@ export function limitOrRole(action, body, allowed) {
 
 /**
  * The IDs that a user or user-group filter of a write assigns. Undefined, with a reason, for a filter without a
- * recording. A filter with status ACTIVE drops inactive users when `active` is set, and `drop` leaves out the IDs that
- * the workspace does not have.
+ * recording. A filter with status ACTIVE keeps only the rows for which `active` is true, and `drop` leaves out the IDs
+ * that the workspace does not have.
  */
-export function assigned(filter, rows, where, { active = false, drop = false } = {}) {
+export function assigned(filter, rows, where, { active = () => true, drop = false } = {}) {
     if (filter === undefined || filter === null) return [];
     if (!plain(filter) || !Array.isArray(filter.ids)) return outside("A " + where + " filter is recorded only as an object with a list of ids.", "body." + where);
     if (filter.ids.length && filter.contains !== "CONTAINS") {
@@ -162,7 +175,7 @@ export function assigned(filter, rows, where, { active = false, drop = false } =
     if (filter.ids.length && !["ACTIVE", "ALL"].includes(filter.status)) {
         return outside("A " + where + " filter is recorded only with status ACTIVE or ALL.", "body." + where + ".status");
     }
-    return found.filter(row => !active || filter.status !== "ACTIVE" || row.status !== "INACTIVE").map(row => row.id);
+    return found.filter(row => filter.status !== "ACTIVE" || active(row)).map(row => row.id);
 }
 
 export { nameTaken } from "./emulator-values.mjs";

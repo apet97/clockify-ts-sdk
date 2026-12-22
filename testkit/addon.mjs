@@ -7,7 +7,7 @@ import { createClockifyEmulator } from "./emulator.mjs";
 import { keepSubmissions } from "./emulator-approval-records.mjs";
 import { approvalPerson, weekly } from "./emulator-approvals.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
-import { levelAmount, rateLevels, workspaceMember } from "./emulator-people-rules.mjs";
+import { levelAmount, rateLevels, setMembershipStatus, workspaceMember } from "./emulator-people-rules.mjs";
 import { explained } from "./emulator-values.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
 import { amountOf, clientDocument, money, projectDocument, taskDocument } from "./emulator-changes.mjs";
@@ -1002,11 +1002,14 @@ export function emulateAddon(options) {
                 break;
             }
             case "workspaces.joinUser":
-            case "workspaces.updateUserStatus":
+            case "workspaces.updateUserStatus": {
+                const joins = change === "workspaces.joinUser";
                 row = member(input.userId);
                 if (row.id === userId) throw new TypeError("Choose another member than the caller.");
-                row.status = change === "workspaces.joinUser" ? "ACTIVE" : one(input.status, ["ACTIVE", "INACTIVE"], "a status");
+                if (joins) row.status = "ACTIVE";
+                setMembershipStatus(row, joins ? "ACTIVE" : one(input.status, ["ACTIVE", "INACTIVE"], "a status"), local);
                 break;
+            }
             case "workspaces.changeUserEmail":
                 row = member(input.userId ?? userId);
                 row.oldEmail = row.email;
