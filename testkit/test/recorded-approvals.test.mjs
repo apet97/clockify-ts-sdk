@@ -39,6 +39,36 @@ test("an item has its entries with the latest start first, whole amounts, and a 
     await replay("live-approval-weeks", [4, ...between(70, 93)], [93]);
 });
 
+test("an item shows breaks, the source of a field's value, and expenses with a unit price or a receipt", async () => {
+    // Rows 19 to 25: amounts of 2666.67 and 1333.33 are rounded, and the request for expenses has the latest day first.
+    const lists = [...between(19, 21), ...between(23, 25)];
+    await replay("live-approval-details", [...between(5, 18), 22, ...lists].sort((a, b) => a - b), lists);
+});
+
+test("an approved item names the currency of a rate, and links its expenses", async () => {
+    // live-approved-form.json row 4: an entry with a cost rate, and one without any rate beside an expense.
+    const { twin, state, id } = seeded([11, 7, "2026-12-07", "05"], [12, 7, "2026-12-14", "05", "TIMESHEET_AND_EXPENSE"]), userId = id(7), { workspaceId } = twin;
+    const [project] = state.projects, [category] = state.expenseCategories, { rows } = recordedSession("live-approved-form");
+    Object.assign(category, { hasUnitPrice: false, priceInCents: 0, unit: "" });
+    const entry = (last, day, rates) => ({ id: id(last), userId, workspaceId, projectId: project.id, billable: false, type: "REGULAR", tagIds: [], customFieldValues: [],
+        timeInterval: { start: day + "T09:00:00Z", end: day + "T10:00:00Z" }, ...rates });
+    state.entries.push(entry(21, "2026-12-08", { hourlyRate: { amount: 0, currency: "USD" }, costRate: { amount: 3000, currency: "USD" } }),
+        entry(22, "2026-12-15", { hourlyRate: { amount: 0, currency: "USD" }, costRate: { amount: 0, currency: "USD" } }));
+    state.expenses.splice(0, Infinity, { id: id(31), userId, workspaceId, date: "2026-12-15T00:00:00Z", projectId: project.id, taskId: null, categoryId: category.id, notes: "zz", quantity: 1,
+        billable: true, fileId: null, total: 1250, locked: false });
+    for (const row of state.approvals) row.status.state = "APPROVED";
+    const response = await twin.fetch("/workspaces/" + workspaceId + "/approval-requests?status=APPROVED"), items = await response.json();
+    assert.equal(response.status, 200, JSON.stringify(items));
+    const [paid, costly] = items, [first, second] = rows[4].response, rates = ({ entries: [item] }) => [item.hourlyRate, item.costRate, item.approvalRequestId !== null];
+    assert.deepEqual(rates(costly), [{ amount: 0, currency: "USD" }, { amount: 3000, currency: "USD" }, true]);
+    assert.deepEqual(rates(paid), rates(second));
+    const fields = ({ approvalStatus, detailedApprovalStatus, currency, currentApprovalLevel, fileUrl }) => ({ approvalStatus, detailedApprovalStatus, currency, currentApprovalLevel, fileUrl });
+    assert.deepEqual(fields(paid.expenses[0]), fields(second.expenses[0]));
+    assert.equal(paid.expenses[0].approvalRequestId, paid.approvalRequest.id);
+    assert.deepEqual([costly.pendingTime, costly.approvedTime, Object.keys(paid), Object.keys(paid.entries[0]).toSorted(), Object.keys(paid.expenses[0]).toSorted()],
+        [first.pendingTime, "PT1H", Object.keys(second), Object.keys(second.entries[0]).toSorted(), Object.keys(second.expenses[0]).toSorted()]);
+});
+
 test("a status change is checked in Clockify's order: the new state, the ID, the role, and then the state of the request", async () => {
     // Rows 106 to 117 have the wrong caller, state or ID, rows 118 to 125 a withdrawal, two rejections and what refuses after them.
     await replay("live-approval-requests", [...between(0, 8), ...between(10, 12), ...between(106, 125)], between(106, 125));
@@ -118,7 +148,7 @@ test("without types the list leaves out the requests for expenses alone", async 
     const { list } = seeded([11, 7, "2026-12-07", "05", "TIMESHEET"], [12, 7, "2026-12-07", "05", "EXPENSE"], [13, 8, "2026-12-07", "05", "TIMESHEET_AND_EXPENSE"]);
     assert.deepEqual(await list(), [11, 13]);
     assert.deepEqual([await list("?types=TIMESHEET"), await list("?types=TIMESHEET_AND_EXPENSE")], [[11], [13]]);
-    assert.deepEqual(await list("?types=EXPENSE"), [501, "seed.approvals"]);
+    assert.deepEqual(await list("?types=EXPENSE"), [12]);
 });
 
 test("the list answers 501 with the parameter for each query that no recording shows", async () => {
@@ -130,6 +160,30 @@ test("the list answers 501 with the parameter for each query that no recording s
     }
     twin.configure({ settings: { timeApprovalEnabled: false } });
     assert.deepEqual([await list(), await list("?status=ZZ")], [[403, "Access Denied"], [403, "Access Denied"]]);
+});
+
+test("an item answers 501 for a half amount, a project's default value, the order of expenses, and the expenses of a withdrawn approval", async () => {
+    const { twin, state, id, list } = seeded([11, 7, "2026-12-07", "05", "TIMESHEET_AND_EXPENSE"]), userId = id(7), { workspaceId } = twin, [request] = state.approvals;
+    const [project] = state.projects, [category] = state.expenseCategories, rates = amount => ({ hourlyRate: { amount, currency: "USD" }, costRate: { amount: 0, currency: "USD" } });
+    const entry = (amount, more) => ({ id: id(21), userId, workspaceId, projectId: project.id, billable: true, type: "REGULAR", tagIds: [], customFieldValues: [], ...rates(amount),
+        timeInterval: { start: "2026-12-08T09:00:00Z", end: "2026-12-08T09:15:00Z" }, ...more });
+    const expense = (last, day) => ({ id: id(last), userId, workspaceId, date: day + "T00:00:00Z", projectId: project.id, categoryId: category.id, quantity: 1, total: 100, billable: true });
+    const fill = (entries, expenses = []) => { state.entries.splice(0, Infinity, ...entries); state.expenses.splice(0, Infinity, ...expenses); };
+    fill([entry(4550)]);
+    assert.deepEqual(await list(), [501, "seed.entries"]);
+    const field = { id: id(41), workspaceId, name: "Field", type: "TXT", entityType: "TIMEENTRY", status: "VISIBLE", projectDefaultValues: [{ projectId: project.id, value: "zz", status: "VISIBLE" }] };
+    state.customFields.splice(0, Infinity, field);
+    fill([entry(4000, { customFieldValues: [{ customFieldId: field.id, value: "zz" }] })]);
+    assert.deepEqual(await list(), [501, "seed.customFields"]);
+    for (const days of [["2026-12-08", "2026-12-08"], ["2026-12-09", "2026-12-08"]]) {
+        fill([entry(4000)], days.map((day, index) => expense(31 + index, day)));
+        assert.deepEqual(await list(), [501, "seed.expenses"], days.join());
+    }
+    fill([entry(4000)], [expense(31, "2026-12-08"), expense(32, "2026-12-09")]);
+    assert.deepEqual(await list(), [11]);
+    fill([], [expense(31, "2026-12-08")]);
+    request.status.state = "WITHDRAWN_APPROVAL";
+    assert.deepEqual(await list("?status=WITHDRAWN_APPROVAL"), [501, "seed.expenses"]);
 });
 
 test("a team manager sees the requests of the people that he manages, and not his own", async () => {

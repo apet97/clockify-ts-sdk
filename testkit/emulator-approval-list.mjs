@@ -1,5 +1,7 @@
 // The list of approval requests: who reads it, its filters, its order and what an item shows.
-// Measured in live-approval-requests.json, live-approval-weeks.json and addon-tokens-approvals.json (spec/evidence/recordings/).
+// Measured in live-approval-requests.json, live-approval-weeks.json, live-approval-details.json, live-approval-types.json,
+// live-approved-form.json and addon-tokens-approvals.json (spec/evidence/recordings/).
+import { isDeepStrictEqual } from "node:util";
 import { administers } from "./emulator-controls.mjs";
 import { expenseRow } from "./emulator-expenses.mjs";
 import { denied, manages, onlyQuery, outOfSet, refusal, success, workspaceMember } from "./emulator-people-rules.mjs";
@@ -87,12 +89,12 @@ const duration = entries => formatDuration(sum(entries.map(seconds)));
 
 /** An entry as the item of a request shows it, or undefined for one that no recording shows. */
 function entryView(entry, row, ctx) {
-    const { state, workspace } = ctx, { timeInterval: { start, end }, customFieldValues = [], tagIds, billable = false } = entry;
+    const { state, workspace } = ctx, { timeInterval: { start, end }, customFieldValues = [], tagIds, billable = false, type = "REGULAR" } = entry;
     const project = find(state.projects, entry.projectId), task = entry.taskId ? find(state.tasks, entry.taskId) : null;
     const tags = (tagIds ?? []).map(id => find(state.tags, id));
-    if (!end || (entry.type ?? "REGULAR") !== "REGULAR" || !project || task === undefined || tags.includes(undefined)) {
-        return outside("An approval request is recorded only with regular entries that have ended and have a project. The seed needs the project, " +
-            "the task and the tags of each entry.", "seed.entries");
+    if (!end || !["REGULAR", "BREAK"].includes(type) || !project || task === undefined || tags.includes(undefined)) {
+        return outside("An approval request is recorded only with regular entries and breaks that have ended and have a project. The seed needs the " +
+            "project, the task and the tags of each entry.", "seed.entries");
     }
     if (!entry.hourlyRate && [workspace, project, task, ...workspaceMember(entry.userId, ctx)].some(level => level?.hourlyRate?.amount || level?.costRate?.amount)) {
         return outside("This entry does not say its rates, and its workspace, person, project or task has one.", "seed.entries");
@@ -101,45 +103,54 @@ function entryView(entry, row, ctx) {
     if (rates.some(rate => rate?.currency && rate.currency !== home)) {
         return outside("An approval request is recorded only with rates in the default currency of the workspace.", "seed.entries");
     }
-    // The recorded values are empty ones and one that may be the default of the workspace (reads-role-admin-nulls.json row 7).
-    const known = ({ customFieldId, value = null }) => value === null || find(state.customFields, customFieldId)?.workspaceDefaultValue === value;
-    if (!customFieldValues.every(known)) return outside("No recording shows the sourceType of a custom field value that somebody set.", "seed.entries");
-    // Clockify links an entry to the request and gives its rates a currency once the request is decided (live-approval-again.json row 1).
-    const decided = row.status.state !== "PENDING", [earning, cost] = rates.map(rate => ({ amount: rate?.amount ?? 0, ...(decided && { currency: home }) }));
-    const hourlyRate = { ...earning, amount: billable ? earning.amount : 0 }, amount = earned(entry, hourlyRate);
-    // live-approval-weeks.json row 93: 4.17 shows as 4.
-    if (amount % 1 >= 0.5) return outside("No recording shows whether Clockify rounds the amount of an entry in an approval request up or cuts it.", "seed.entries");
+    const field = ({ customFieldId }) => find(state.customFields, customFieldId);
+    if (customFieldValues.some(item => field(item)?.projectDefaultValues?.some(({ projectId }) => projectId === project.id))) {
+        return outside("No recording shows the sourceType of a custom field that has a default value in the project.", "seed.customFields");
+    }
+    // An own value of the entry is from the TIMEENTRY (live-approval-details.json row 19). An empty one is from the WORKSPACE, and so is the one of
+    // reads-role-admin-nulls.json row 7, which may be the default of the workspace.
+    const inherited = item => (item.value ?? null) === null || isDeepStrictEqual(field(item)?.workspaceDefaultValue, item.value);
+    // Clockify links an entry to the request once it is decided. The rates name their currency then, but not when both are 0 (live-approved-form.json row 4).
+    const decided = row.status.state !== "PENDING", amounts = [billable ? entry.hourlyRate?.amount ?? 0 : 0, entry.costRate?.amount ?? 0];
+    const [hourlyRate, costRate] = amounts.map(amount => ({ amount, ...(decided && amounts.some(Boolean) && { currency: home }) })), amount = earned(entry, hourlyRate);
+    // live-approval-details.json row 19: 2666.67 shows as 2667, and 1333.33 as 1333.
+    if (amount % 1 === 0.5) return outside("No recording shows how an approval request rounds the amount of an entry that is exactly between two whole ones.", "seed.entries");
     // Clockify keeps the zone of an entry with the entry: the one of the person who made it.
     const timeZone = entry.timeInterval.timeZone ?? row.owner?.timeZone ?? "UTC", [zonedStart, zonedEnd] = [start, end].map(time => zonedWallClock(time, timeZone));
     const offset = (local, time) => (Date.parse(local + "Z") - Date.parse(time)) / 1000;
-    return { id: entry.id, description: entry.description ?? "", billable, type: "REGULAR", isLocked: entry.isLocked === true, approvalRequestId: decided ? row.id : null,
+    return { id: entry.id, description: entry.description ?? "", billable, type, isLocked: entry.isLocked === true, approvalRequestId: decided ? row.id : null,
         tags: tags.map(({ id, name, workspaceId = ctx.workspaceId, archived = false }) => ({ id, name, workspaceId, archived })), task: task && { id: task.id, name: task.name },
         project: { id: project.id, name: project.name, color: project.color, clientId: project.clientId ?? "", clientName: find(state.clients, project.clientId)?.name ?? "" },
         timeInterval: { start, end, duration: duration([entry]), timeZone, offsetStart: offset(zonedStart, start), offsetEnd: offset(zonedEnd, end), zonedStart, zonedEnd },
-        customFieldValues: customFieldValues.map(({ customFieldId, value = null }) => ({ customFieldId, timeEntryId: entry.id, value, sourceType: "WORKSPACE" })),
-        hourlyRate, costRate: cost, amount: Math.floor(amount) };
+        customFieldValues: customFieldValues.map(item => ({ customFieldId: item.customFieldId, timeEntryId: entry.id, value: item.value ?? null,
+            sourceType: inherited(item) ? "WORKSPACE" : "TIMEENTRY" })),
+        hourlyRate, costRate, amount: Math.round(amount) };
 }
 
-/** An expense as the item of a request shows it (row 14), or undefined for one that no recording shows. */
+/**
+ * An expense as the item of a pending request (live-approval-details.json row 25) or an approved one (live-approved-form.json row 4) shows it, or
+ * undefined for one that no recording shows.
+ */
 function expenseView(expense, row, { state, workspace }) {
-    const currency = workspace.currencies?.find(item => item.isDefault)?.code, { fileId, category, ...shown } = expenseRow(expense, state);
-    if (row.status.state !== "PENDING") return outside("No recording shows the expense of a request that is not pending.", "seed.expenses");
-    if (fileId || !category || category.hasUnitPrice || !currency) {
-        return outside("An approval request is recorded only with an expense that has a category without a unit price and no receipt.", "seed.expenses");
-    }
-    return { ...shown, category, fileId, fileUrl: "", currency, approvalRequestId: null, approvalStatus: "UNSUBMITTED", detailedApprovalStatus: null, currentApprovalLevel: null };
+    const currency = workspace.currencies?.find(item => item.isDefault)?.code, shown = expenseRow(expense, state), approved = row.status.state === "APPROVED";
+    if (!approved && row.status.state !== "PENDING") return outside("No recording shows the expense of a request whose approval was withdrawn.", "seed.expenses");
+    if (!shown.category || !currency) return outside("An approval request is recorded only with an expense that has a category, in a workspace with a default currency.", "seed.expenses");
+    return { ...shown, fileUrl: shown.fileId ?? "", currency: approved ? null : currency, approvalRequestId: approved ? row.id : null,
+        approvalStatus: approved ? "APPROVED" : "UNSUBMITTED", detailedApprovalStatus: null, currentApprovalLevel: null };
 }
 
 /** The entries and the expenses that the request covers now, as its item shows them, or undefined for one that no recording shows. */
 function covered(row, ctx) {
     const { state } = ctx, { type, owner, dateRange } = requestView(row, ctx), [from, to] = [dateRange?.start, dateRange?.end].map(Date.parse);
-    if (type === "EXPENSE") return outside("No recording lists a request for expenses alone.", "seed.approvals");
     const covers = (userId, time) => userId === owner?.userId && Date.parse(time) >= from && Date.parse(time) <= to;
-    const entries = state.entries.filter(({ userId, timeInterval }) => covers(userId, timeInterval?.start))
+    const entries = type === "EXPENSE" ? [] : state.entries.filter(({ userId, timeInterval }) => covers(userId, timeInterval?.start))
         .sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
     // Rows 8, 87 and 105: a request for time alone does not show the expense of its week.
-    const expenses = type === "TIMESHEET" ? [] : state.expenses.filter(({ userId, date }) => covers(userId, date));
-    if (expenses.length > 1) return outside("No recording shows the order of more than one expense in a request.", "seed.expenses");
+    const expenses = type === "TIMESHEET" ? [] : state.expenses.filter(({ userId, date }) => covers(userId, date)).reverse();
+    // The two expenses of live-approval-details.json row 25 have the latest day first, and the later one was also made last.
+    if (expenses.some(({ date }, index) => index && Date.parse(date) >= Date.parse(expenses[index - 1].date))) {
+        return outside("The order of expenses in a request is recorded only for expenses of different days that were made in the order of their days.", "seed.expenses");
+    }
     const shown = { entries: entries.map(entry => entryView(entry, row, ctx)), expenses: expenses.map(expense => expenseView(expense, row, ctx)) };
     return shown.entries.includes(undefined) || shown.expenses.includes(undefined) ? undefined : shown;
 }
@@ -166,8 +177,9 @@ function approvalItem(row, ctx) {
         return outside("No recording shows whether a team manager sees the rates of an approval request when only administrators see rates.",
             "settings.onlyAdminsSeeBillableRates");
     }
-    return { approvalRequest: requestView(row, ctx), entries, trackedTime: tracked, pendingTime: pending ? tracked : none, approvedTime: pending ? none : tracked, breakTime: none,
-        billableTime: duration(entries.filter(({ billable }) => billable)), billableAmount: sum(entries.map(entry => earned(entry, entry.hourlyRate))),
+    return { approvalRequest: requestView(row, ctx), entries, trackedTime: tracked, pendingTime: pending ? tracked : none, approvedTime: pending ? none : tracked,
+        billableTime: duration(entries.filter(({ billable }) => billable)), breakTime: duration(entries.filter(({ type }) => type === "BREAK")),
+        billableAmount: sum(entries.map(entry => earned(entry, entry.hourlyRate))),
         costAmount: sum(entries.map(entry => earned(entry, entry.costRate))), expenses, expenseTotal: sum(expenses.map(({ total }) => total)) };
 }
 
