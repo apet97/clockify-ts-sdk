@@ -39,6 +39,16 @@ const reportFields = words(
     "totalAmountByCurrency amountByCurrency numOfCurrencies hourlyRate costRate rate isDefault withoutDescription " +
     "costAmount profitAmount children totalsByDay days date since exportType weekStart billableAmount",
 );
+// Only a recording of the maintainers' own test workspace keeps these. In a user's workspace they are real prices and
+// invoice numbers, so createRecorder drops them.
+const testWorkspaceFields = words(
+    "categoryId notes changeFields hasUnitPrice priceInCents unit number issuedDate dueDate subject discountPercent taxPercent tax2Percent " +
+    "taxType applyTaxes itemType quantity unitPrice invoiceNumber strictSearch paymentDate allowedValues datePeriod startDate endDate " +
+    "occursAnnually includeNonWorkingDays recurringAssignment search userFilter filter",
+);
+const testWorkspaceValues = words(
+    "SUMMARY DETAILED SENT PAID PARTIALLY_PAID VOID OVERDUE SIMPLE COMPOUND NONE TAX1 TAX2 TAX1TAX2 HOURS CATEGORY NOTES BILLABLE Service Product",
+);
 const queryFields = words(
     "seriesUpdateOption " +
     "page page-size pageSize limit size archived name description billable in-progress is-active include-roles " +
@@ -81,7 +91,9 @@ function knownText(value, key) {
 }
 
 /** A fresh projector assigns stable, synthetic IDs in first-seen order across one run. */
-export function projectEvidence(workspaceId, { reports = false } = {}) {
+const testText = /^zz-sdk-test-[a-z0-9-]+$/i;
+/** `testWorkspace` is for a recording of the pinned developer workspace only: it also keeps prices, dates and numbers of money records. */
+export function projectEvidence(workspaceId, { reports = false, testWorkspace = false } = {}) {
     checkWorkspace(workspaceId);
     const ids = new Map();
     const id = (value) => {
@@ -106,7 +118,7 @@ export function projectEvidence(workspaceId, { reports = false } = {}) {
         if (Array.isArray(value)) return value.map((v) => clean(v, key));
         if (object(value)) {
             return Object.fromEntries(Object.entries(value)
-                .filter(([k, v]) => fields.has(k) ||
+                .filter(([k, v]) => fields.has(k) || (testWorkspace && testWorkspaceFields.has(k)) ||
                     (k === "users" && value.everyoneIncludingNew === false &&
                         (v === null || isDeepStrictEqual(v, { contains: "CONTAINS", ids: [], status: "ACTIVE" }))) ||
                     (k === "value" && ["whoCanCreateTasks", "whoCanCreateTags", "whoCanCreateProjectsAndClients"].includes(key) &&
@@ -116,8 +128,10 @@ export function projectEvidence(workspaceId, { reports = false } = {}) {
         }
         if (typeof value !== "string") return null;
         if (identifier.test(value) || (key === "fileId" && value.length > 0)) return id(value);
+        // A name that a test gave holds nothing private, in any field.
+        if (testWorkspace && (testWorkspaceValues.has(value) || (testText.test(value) && !/[a-f0-9]{24}/i.test(value)))) return value;
         if (key === "name" || key === "description" || key === "defaultValue") {
-            return /^zz-sdk-test-[a-z0-9-]+$/i.test(value) && !/[a-f0-9]{24}/i.test(value) ? value : "Example";
+            return testText.test(value) && !/[a-f0-9]{24}/i.test(value) ? value : "Example";
         }
         return knownText(value, key) ? value : "redacted";
     }

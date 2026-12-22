@@ -26,6 +26,13 @@ const hosts = new Map([
     ["https://developer.clockify.me/report/v1", "https://reports.api.clockify.me/v1"],
 ]);
 const sha = (text) => createHash("sha256").update(text).digest("hex");
+// Clockify takes an expense as a form. The recording keeps its fields as an object, like a JSON body.
+const forms = new Set(["createExpense", "updateExpense"]);
+function formOf(body) {
+    const form = new FormData();
+    for (const [key, item] of Object.entries(body)) for (const value of [item].flat()) form.append(key, String(value));
+    return form;
+}
 
 export function developerPin() {
     const pin = JSON.parse(readFileSync(new URL("developer-workspace-fingerprint.json", evidence), "utf8"));
@@ -50,7 +57,7 @@ export function checkTarget(url, workspaceId = DEVELOPER_WORKSPACE) {
 
 export function createSession({ key, feature, quiet = false }) {
     const ws = DEVELOPER_WORKSPACE;
-    const { clean, path, query } = projectEvidence(ws, { reports: true });
+    const { clean, path, query } = projectEvidence(ws, { reports: true, testWorkspace: true });
     const rows = [];
     const settings = {};
     let plan = "unknown", profile = "unknown", observation = "workspace";
@@ -65,9 +72,10 @@ export function createSession({ key, feature, quiet = false }) {
             status: null, response: null, case: observation, region: "global", tokenType: "apiKey", ...extra };
         rows.push(row);
         await wait(350);
+        const form = body instanceof FormData || (body !== undefined && forms.has(op.operationId));
         const response = await fetch(url, { method, redirect: "error",
-            headers: { "X-Api-Key": key, ...(body === undefined || body instanceof FormData ? {} : { "Content-Type": "application/json" }) },
-            body: body === undefined || body instanceof FormData ? body : JSON.stringify(body) });
+            headers: { "X-Api-Key": key, ...(body === undefined || form ? {} : { "Content-Type": "application/json" }) },
+            body: body === undefined || body instanceof FormData ? body : form ? formOf(body) : JSON.stringify(body) });
         const text = await response.text();
         let data = null;
         try { data = text ? JSON.parse(text) : null; } catch { data = null; }
@@ -82,16 +90,20 @@ export function createSession({ key, feature, quiet = false }) {
             row.settings = profile = "profile-" + sha(JSON.stringify(projected)).slice(0, 12);
             settings[profile] = projected;
         }
-        if (response.ok) row.response = data === null ? null : clean(data);
+        // A payment ID is not always hexadecimal. The recorded path of a payment names the same digest (elevation.mjs).
+        const shown = op.operationId === "getInvoicePayments" && Array.isArray(data)
+            ? data.map((item) => (/^[a-f0-9]{24}$/.test(item?.id) ? item : { ...item, id: sha(String(item?.id)).slice(0, 24) })) : data;
+        if (response.ok) row.response = shown === null ? null : clean(shown);
         else if (Number.isSafeInteger(data?.code)) row.response = { code: row.code = data.code };
         if (!quiet) console.info(op.operationId, row.status, row.code ?? "");
         if ([401, 402, 429].includes(response.status)) throw new Error("live_run_stopped " + response.status);
         return { status: response.status, data, headers: response.headers };
     }
     const api = "https://developer.clockify.me/api/v1", reports = "https://developer.clockify.me/report/v1";
+    const hostOf = (tail) => (/^\/(?:shared-)?reports\b/.test(tail) ? reports : api);
     const as = (role, key) => ({
-        get: (tail, extra) => call(role, key, "GET", api, tail, undefined, extra),
-        send: (method, tail, body, extra) => call(role, key, method, /^\/(shared-)?reports\b/.test(tail) ? reports : api, tail, body, extra),
+        get: (tail, extra) => call(role, key, "GET", hostOf(tail), tail, undefined, extra),
+        send: (method, tail, body, extra) => call(role, key, method, hostOf(tail), tail, body, extra),
         report: (tail, body, extra) => call(role, key, "POST", reports, tail, body, extra),
     });
     return {

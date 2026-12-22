@@ -50,3 +50,28 @@ test("a role's request carries that role's key and is recorded under that role",
     assert.equal(new Set(rows.map(row => row.settings)).size, 1);
     assert.deepEqual(rows.map(row => row.plan), ["TRIAL", "TRIAL", "TRIAL"]);
 });
+
+test("an expense goes out as a form, a report goes to the report host, and a payment keeps one ID in its list and its path", async (t) => {
+    const ws = "69bda6b317a0c5babe34b4ff", category = "a".repeat(24), invoice = "b".repeat(24), payment = "0ZyXwVuTsRqPoNmLkJiHgFeD";
+    const sent = [];
+    t.mock.method(globalThis, "fetch", async (url, init) => {
+        sent.push({ url: String(url), init });
+        return Response.json(String(url).endsWith("/payments") ? [{ id: payment, amount: 5 }] : {});
+    });
+    const session = createSession({ key: "owner-key", feature: "developer-walk", quiet: true });
+    await session.send("POST", "/expenses", { categoryId: category, amount: 250, notes: "zz-sdk-test-notes", changeFields: ["AMOUNT", "NOTES"] });
+    await session.send("POST", "/reports/summary", { exportType: "JSON_V1" });
+    await session.get("/invoices/" + invoice + "/payments");
+    await session.send("DELETE", "/invoices/" + invoice + "/payments/" + payment);
+    const [expense, report, , remove] = sent;
+    assert.deepEqual([...expense.init.body], [["categoryId", category], ["amount", "250"], ["notes", "zz-sdk-test-notes"],
+        ["changeFields", "AMOUNT"], ["changeFields", "NOTES"]]);
+    assert.equal(expense.init.headers["Content-Type"], undefined);
+    assert.equal(report.url, "https://developer.clockify.me/report/v1/workspaces/" + ws + "/reports/summary");
+    assert.ok(remove.url.endsWith("/payments/" + payment));
+    const { rows } = session.cassette();
+    // The recording shows the form as an object, and the same stand-in ID for the listed and the deleted payment.
+    assert.deepEqual(rows[0].request.body, { categoryId: "000000000000000000000002", amount: 250, notes: "zz-sdk-test-notes", changeFields: ["AMOUNT", "NOTES"] });
+    assert.ok(rows[3].request.path.endsWith("/payments/" + rows[2].response[0].id));
+    assert.ok(!JSON.stringify(rows).includes(payment));
+});

@@ -57,9 +57,9 @@ test("count the potential ceiling, pin pool sizes and reject unknown groups", as
     assert.equal(result.pools.derive.families.tags.rows,3);
     assert.throws(()=>checkPools(result),/inventory/);
     const counts={historical:[1211,27,1],heldOut:[61984,1,446],other:[2068,1,36],timing:[783,0,3],
-        derive:[115325,2,389],interrupted:[28064,3,43]};
+        derive:[118050,2,390],interrupted:[28064,3,43]};
     const pools=Object.fromEntries(Object.entries(counts).map(([p,[rows,missing,files]])=>[p,{rows,http:rows-missing,files}]));
-    const report={pools,totals:{rows:209435,http:209401}};
+    const report={pools,totals:{rows:212160,http:212126}};
     checkPools(report);
     assert.throws(()=>checkPools({...report,pools:{...pools,external:{rows:0}}}),/inventory/);
     pools.heldOut.rows++;

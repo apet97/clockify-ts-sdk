@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -35,37 +36,66 @@ test("the generator runs when it may read only itself, the YAML parser and the O
     assert.deepEqual(imports, ["node:crypto", "node:fs", "yaml"]);
 });
 
-test("a walk stays inside its limits: five resources, five roles, the zz- prefix and dates in 2033", () => {
-    const walk = generateWalk({ seed: "limits", steps: 1500 });
-    const routes = new Set(["/clients", "/clients/{clientId}", "/projects", "/projects/{projectId}", "/projects/{projectId}/tasks",
-        "/projects/{projectId}/tasks/{taskId}", "/tags", "/tags/{tagId}", "/time-entries", "/time-entries/{timeEntryId}", "/user/{userId}/time-entries"]);
-    const seen = { roles: new Set(), methods: new Set(), refusals: 0 };
+test("the first half of a walk is the walk that recorded set 1", () => {
+    // The digest comes from the generator that recorded set 1 (seed "one", 150 steps). A change here, or in the OpenAPI
+    // file for these families, means that the subtotal of a new set no longer compares with set 1.
+    const { steps } = generateWalk({ seed: "one", steps: 300 });
+    assert.equal(createHash("sha256").update(JSON.stringify(steps.slice(0, 150))).digest("hex"),
+        "b9c4569f195c84b8d6302c976d7a87dab04ddd9d183d00cd3646164a7f0e28d9");
+    const core = /^\/workspaces\/\{workspaceId\}\/(clients|projects|tags|time-entries|user\/\{userId\}\/time-entries)(\/|$)/;
+    assert.ok(steps.slice(0, 150).every((step) => core.test(step.path)));
+});
+
+test("a walk stays inside its limits: the zz- prefix, dates in 2033, and nothing that reaches a person or the workspace", () => {
+    const walk = generateWalk({ seed: "limits", steps: 4000 });
+    const seen = { roles: new Set(), families: new Set(), refusals: 0 };
+    const people = new Set(["memberships", "assigneeIds", "userGroupIds", "email", "ccEmails"]);
     const check = (value, key) => {
         if (Array.isArray(value)) return value.forEach((item) => check(item, key));
         if (value && typeof value === "object") {
-            assert.ok(!["memberships", "userIds", "assigneeIds", "userGroupIds", "email", "ccEmails"].includes(key), "no field names a person");
+            assert.ok(!people.has(key), "no field names a person");
             return Object.entries(value).forEach(([name, item]) => check(item, name));
         }
-        if (["name", "description"].includes(key)) assert.ok(value.startsWith(walk.prefix), key + " carries the prefix");
-        if (["start", "end"].includes(key)) assert.match(value, /^2033-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+        assert.ok(!["required", "automaticTimeEntryCreation", "automaticAccrual"].includes(key), key + " acts on others");
+        if (["name", "description", "number", "notes", "unit", "subject", "invoiceNumber", "allowedValues"].includes(key)) {
+            assert.ok(value.startsWith(walk.prefix), key + " carries the prefix");
+        }
+        // Clockify adds an item of a type that the workspace has. Every workspace has these two.
+        if (key === "itemType") assert.ok(["Service", "Product"].includes(value) || value.startsWith(walk.prefix));
+        if (["start", "end", "date", "startDate", "endDate", "dueDate", "issuedDate", "paymentDate", "dateRangeStart", "dateRangeEnd"].includes(key)) {
+            assert.match(value, /^2033-\d\d-\d\d(T\d\d:\d\d:\d\d(\.999)?Z)?$/);
+        }
     };
+    // The only writes outside these collections would change a user, a setting or another record.
+    const writes = ["clients", "projects", "tags", "time-entries", "user/{userId}/time-entries", "custom-fields", "user-groups", "expenses",
+        "invoices", "holidays", "time-off/policies", "scheduling/assignments", "shared-reports", "reports"];
+    const readsByPost = new Set(["/invoices/info", "/time-off/requests"]);
     assert.match(walk.prefix, /^zz-sdk-test-[a-z0-9]+-$/);
     for (const step of walk.steps) {
-        assert.ok(step.path.startsWith(ROOT) && routes.has(step.path.slice(ROOT.length)), step.path);
-        assert.ok(ROLES.includes(step.role));
+        const path = step.path.slice(ROOT.length + 1);
+        assert.ok(step.path.startsWith(ROOT + "/") && ROLES.includes(step.role), step.path);
+        if (step.method !== "GET") assert.ok(readsByPost.has("/" + path) || writes.some((root) => path === root || path.startsWith(root + "/")), path);
+        if (step.method !== "GET") assert.doesNotMatch(path, /publish|import|duplicate|-rate|requests\/|approval|groupId}\/users|memberships|template|invoiced/);
+        if (path === "invoices/settings" || /^(webhooks|member-profile)/.test(path)) assert.equal(step.method, "GET");
         check(step.body, "");
         check(step.query, "");
         // An entry is never made without a start: Clockify would start a timer at the present time.
-        if (step.method === "POST" && step.path.endsWith("/time-entries")) assert.ok(step.body.start && step.body.description);
-        // A list shows the walk's own records only.
-        if (step.method === "GET" && /\/(clients|projects|tags|time-entries)$/.test(step.path)) assert.ok(step.scope.length > 0);
+        if (step.method === "POST" && path === "time-entries") assert.ok(step.body.start && step.body.description);
+        if (path.startsWith("shared-reports") && step.body) assert.equal(step.body.isPublic ?? false, false);
+        if (path.startsWith("time-off/policies") && step.body?.approve) assert.equal(step.body.approve.requiresApproval, false);
+        if (step.body?.users && step.body.users.ids) assert.ok(step.body.users.ids.every((item) => item.user));
+        // A list shows the walk's own records only: a filter confines it, or the runner checks that the kind is empty.
+        if (step.method === "GET" && /^(clients|projects|tags|user\/\{userId\}\/time-entries|custom-fields|user-groups|expenses|expenses\/categories|invoices|holidays|time-off\/policies|scheduling\/assignments\/all|shared-reports)$/.test(path)) {
+            assert.ok(step.whole || step.scope.length > 0, path);
+        }
         seen.roles.add(step.role);
-        seen.methods.add(step.method);
+        seen.families.add(path.split("/").slice(0, path.startsWith("expenses/categories") ? 2 : 1).join("/"));
         if (step.intent.startsWith("refuse")) seen.refusals++;
     }
     assert.deepEqual([...seen.roles].sort(), [...ROLES].sort());
-    assert.deepEqual([...seen.methods].sort(), ["DELETE", "GET", "PATCH", "POST", "PUT"]);
-    assert.ok(seen.refusals > 50);
+    assert.deepEqual([...seen.families].sort(), ["clients", "custom-fields", "expenses", "expenses/categories", "holidays", "invoices", "member-profile",
+        "projects", "reports", "scheduling", "shared-reports", "tags", "time-entries", "time-off", "user", "user-groups", "webhooks"]);
+    assert.ok(seen.refusals > 100);
     for (const name of ["start", "end", "project", "task", "tags", "description", "in-progress", "page", "page-size"]) {
         assert.ok(walk.steps.some((step) => step.path.endsWith("/user/{userId}/time-entries") && Object.hasOwn(step.query, name)), name);
     }
@@ -79,7 +109,7 @@ const ROSTER = [{ id: USERS.owner, roles: [{ role: "WORKSPACE_OWN" }] }, { id: U
     // The key named "admin" belongs to a user without that role.
     { id: USERS.admin, roles: [] }];
 
-function workspace({ failAt } = {}) {
+function workspace({ failAt, broken } = {}) {
     const records = new Map(), sent = [];
     let ids = 100, recorded = 0;
     const answer = (status, data) => ({ status, data });
@@ -97,21 +127,27 @@ function workspace({ failAt } = {}) {
             if (path === "") return answer(200, { id: hex(0) });
             if (path === "/users") return answer(200, ROSTER);
             if (path === "/custom-fields") return answer(200, []);
-            const kind = parts[0] === "user" ? "time-entries" : parts[0], id = parts[0] === "user" ? undefined : parts[1];
+            const COLLECTIONS = ["expenses/categories", "time-off/policies", "scheduling/assignments/recurring", "scheduling/assignments/all"];
+            const kind = parts[0] === "user" ? "time-entries" : COLLECTIONS.find((name) => path.startsWith("/" + name))?.replace(/all$/, "recurring") ?? parts[0];
+            const id = parts[0] === "user" ? undefined : path.split("/").slice(1 + kind.split("/").length)[0];
+            if (broken === kind && method === "GET") return answer(500, null);
+            if (kind === "expenses/categories" && path.endsWith("/status")) return answer(200, Object.assign(records.get(id), body));
             if (method === "POST") {
-                const record = { ...body, id: hex(ids++), kind, ...(kind === "time-entries" && { userId: USERS[role] }) };
+                const record = { ...body, id: hex(ids++), kind, ...(kind === "time-entries" && { userId: USERS[role] }),
+                    ...(body.projectId && records.has(body.projectId) && { projectName: records.get(body.projectId).name }) };
                 records.set(record.id, record);
                 return answer(201, record);
             }
             if (!id) {
-                const text = query.get("name") ?? "";
+                const text = kind.startsWith("scheduling") ? "" : query.get("name") ?? "";
                 return answer(200, [...records.values()].filter((record) => record.kind === kind &&
-                    (kind === "time-entries" ? record.userId === parts[1] : record.name.includes(text) && String(Boolean(record.archived)) === (query.get("archived") ?? "false"))));
+                    (kind === "time-entries" ? record.userId === parts[1] : (record.name ?? "").includes(text) && String(Boolean(record.archived)) === (query.get("archived") ?? "false"))));
             }
             if (!records.has(id)) return answer(404, { code: 404 });
             if (method === "GET") return answer(200, records.get(id));
-            if (method === "PUT") return answer(200, Object.assign(records.get(id), body));
-            if (kind === "projects" && !records.get(id).archived) return answer(400, { code: 501 });
+            if (method === "PUT" || method === "PATCH") return answer(200, Object.assign(records.get(id), body));
+            if (["projects", "expenses/categories"].includes(kind) && !records.get(id).archived) return answer(400, { code: 501 });
+            if (kind === "time-off/policies" && records.get(id).status !== "ARCHIVED") return answer(400, { code: 501 });
             records.delete(id);
             return answer(204, null);
         };
@@ -160,6 +196,43 @@ test("every record the walk made is removed, also when the run fails", async () 
     }
 });
 
+test("the records of the wider families are removed too, and a search that fails leaves the cleanup incomplete", async () => {
+    const prefix = "zz-sdk-test-fake-", name = (label) => ({ name: prefix + label });
+    const walk = walkOf([
+        step("owner", "POST", "/projects", { body: name("project"), bind: "project" }),
+        step("owner", "POST", "/expenses/categories", { body: name("category"), bind: "category" }),
+        step("owner", "POST", "/expenses", { body: { notes: prefix + "notes", amount: 5 } }),
+        step("owner", "POST", "/invoices", { body: { number: prefix + "number" } }),
+        step("owner", "POST", "/holidays", { body: name("holiday") }),
+        step("owner", "POST", "/time-off/policies", { body: name("policy") }),
+        step("owner", "POST", "/scheduling/assignments/recurring", { body: { projectId: { ref: "project" } } }),
+        step("owner", "POST", "/shared-reports", { body: name("report") }),
+        step("owner", "POST", "/user-groups", { body: name("group") }),
+        step("owner", "POST", "/custom-fields", { body: name("field"), bind: "field" }),
+        // This request takes the field from the project. The field itself stays, and the cleanup must remove it.
+        step("owner", "DELETE", "/projects/{projectId}/custom-fields/{customFieldId}", { params: { projectId: { ref: "project" }, customFieldId: { ref: "field" } } }),
+    ]);
+    const live = workspace();
+    const result = await runWalk({ walk, keys: KEYS, feature: "developer-walk", open: live.open });
+    assert.equal(live.records.size, 0);
+    assert.equal(result.cleanup.left, 0);
+    const blind = workspace({ broken: "holidays" });
+    assert.ok((await runWalk({ walk, keys: KEYS, feature: "developer-walk", open: blind.open })).cleanup.left > 0);
+});
+
+test("a list without a filter is sent only when the workspace holds no other record of that kind", async () => {
+    const list = step("member", "GET", "/invoices", { whole: true });
+    const empty = workspace();
+    await runWalk({ walk: walkOf([list]), keys: KEYS, feature: "developer-walk", open: empty.open });
+    assert.deepEqual(empty.sent.filter((call) => call.tail === "/invoices").map((call) => call.role), ["owner", "member"]);
+    const crowded = workspace();
+    crowded.records.set(hex(90), { id: hex(90), kind: "invoices", number: "INV-1" });
+    const result = await runWalk({ walk: walkOf([list]), keys: KEYS, feature: "developer-walk", open: crowded.open });
+    assert.deepEqual(crowded.sent.filter((call) => call.tail === "/invoices").map((call) => call.role), ["owner"]);
+    assert.equal(result.skipped.crowded, 1);
+    assert.ok(crowded.records.has(hex(90)));
+});
+
 test("a request is sent as the recording retains it", () => {
     const sent = requestFor(step("owner", "POST", "/projects", {
         body: { name: "zz-sdk-test-fake-project", color: "#a9673f", isPublic: true },
@@ -204,6 +277,7 @@ function sealedSet(folder, name = MARK + "-tag") {
         // The answers of these two rows are invented: no twin gives this status or this code.
         row("owner", "GET", "/tags", "/tags", { request: { path: ws + "/tags", query: { name } }, status: 418, response: null }),
         row("member", "DELETE", "/tags/{tagId}", "/tags/" + tag, { status: 418, code: 90919, response: { code: 90919 } }),
+        row("owner", "GET", "/webhooks/{webhookId}", "/webhooks/" + tag, { status: 418, response: null }),
     ] };
     mkdirSync(folder, { recursive: true });
     writeFileSync(join(folder, "rows.json"), JSON.stringify(run, null, 2) + "\n");
@@ -219,7 +293,12 @@ test("the scorer shows counts and no row content", async () => {
     const shown = (await scoring(folder, scores)).join("\n") + readFileSync(scores, "utf8");
     assert.match(shown, /tags\.list +1 +0\/1 /);
     assert.match(shown, /tags\.delete +1 +0\/1 +0\/1 /);
-    assert.match(shown, /all walk rows +4 +\d\/4 +0\/1 /);
+    assert.match(shown, /all walk rows +5 +\d\/5 +0\/1 /);
+    // Each family has its counts. The families of set 1 have a subtotal of their own, so two sets can be compared.
+    assert.match(shown, /^family tags: rows 4, status \d\/4, code 0\/1, /m);
+    assert.match(shown, /^family webhooks: rows 1, status 0\/1, code -, /m);
+    assert.match(shown, /^families of set 1 \(clients, projects, tags, tasks, timeEntries\): rows 4, status \d\/4, code 0\/1, /m);
+    assert.match(shown, /^other families: rows 1, status 0\/1, code -, /m);
     for (const secret of [MARK, id, "90919"]) assert.ok(!shown.toLowerCase().includes(secret), secret);
     // A set that cannot be read shows nothing of it either. A JSON error quotes the start of the text.
     writeFileSync(join(folder, "rows.json"), "zz-marked");
@@ -238,7 +317,7 @@ test("the first score of a set is its first contact, and a later score is a repe
     assert.equal(stored.sets.length, 1);
     assert.match(stored.sets[0].sha256, /^[0-9a-f]{64}$/);
     assert.equal(stored.sets[0].repeats, 0);
-    assert.equal(stored.sets[0].firstContact.totals.status.compared, 4);
+    assert.equal(stored.sets[0].firstContact.totals.status.compared, 5);
     assert.deepEqual(stored.sets[0].inSample.byOperation["tags.create"].status, agreement.byAction["tags.create"].transport);
 
     const again = await scoring(folder, scores);

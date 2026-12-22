@@ -24,9 +24,9 @@ lists whose responses say whether more pages follow.
 | POST | `/workspaces/{workspaceId}/approval-requests/{approvalRequestId}` | `createApprrovalRequest_1` | Approvals | approvals | submitWithType | - | yes | 201 |
 | PATCH | `/workspaces/{workspaceId}/approval-requests/{approvalRequestId}` | `updateApprovalRequest` | Approvals | approvals | updateStatus | - | yes | 200, 403 |
 | POST | `/workspaces/{workspaceId}/audit-log` | `searchAuditLogs` | Audit Log Report | auditLogReport | search | - | yes | 200, 401 |
-| GET | `/workspaces/{workspaceId}/clients` | `getWorkspacesWorkspaceIdClients` | Clients | clients | list | yes | - | 200 |
-| POST | `/workspaces/{workspaceId}/clients` | `postWorkspacesWorkspaceIdClients` | Clients | clients | create | - | yes | 201, 403 |
-| GET | `/workspaces/{workspaceId}/clients/{clientId}` | `getWorkspacesWorkspaceIdClientsClientId` | Clients | clients | get | - | - | 200, 403 |
+| GET | `/workspaces/{workspaceId}/clients` | `getWorkspacesWorkspaceIdClients` | Clients | clients | list | yes | - | 200, 400 |
+| POST | `/workspaces/{workspaceId}/clients` | `postWorkspacesWorkspaceIdClients` | Clients | clients | create | - | yes | 201, 400, 403 |
+| GET | `/workspaces/{workspaceId}/clients/{clientId}` | `getWorkspacesWorkspaceIdClientsClientId` | Clients | clients | get | - | - | 200, 400, 403 |
 | PUT | `/workspaces/{workspaceId}/clients/{clientId}` | `putWorkspacesWorkspaceIdClientsClientId` | Clients | clients | update | - | yes | 200, 403 |
 | DELETE | `/workspaces/{workspaceId}/clients/{clientId}` | `deleteWorkspacesWorkspaceIdClientsClientId` | Clients | clients | delete | - | - | 200, 400, 403 |
 | PUT | `/workspaces/{workspaceId}/cost-rate` | `updateWorkspaceCostRate` | Workspaces | workspaces | updateCostRate | - | yes | 200, 403 |
@@ -74,8 +74,8 @@ lists whose responses say whether more pages follow.
 | POST | `/workspaces/{workspaceId}/limited-users` | `addLimitedUsersWithInfo` | Workspaces | - | - | - | yes | 200 |
 | GET | `/workspaces/{workspaceId}/member-profile/{userId}` | `getMemberProfile` | Member profiles | memberProfiles | get | - | - | 200, 403 |
 | PATCH | `/workspaces/{workspaceId}/member-profile/{userId}` | `updateMemberProfile` | Member profiles | memberProfiles | update | - | yes | 200, 403 |
-| GET | `/workspaces/{workspaceId}/projects` | `getWorkspaceProjects` | Projects | projects | list | yes | - | 200 |
-| POST | `/workspaces/{workspaceId}/projects` | `createProject` | Projects | projects | create | - | yes | 201, 403 |
+| GET | `/workspaces/{workspaceId}/projects` | `getWorkspaceProjects` | Projects | projects | list | yes | - | 200, 400 |
+| POST | `/workspaces/{workspaceId}/projects` | `createProject` | Projects | projects | create | - | yes | 201, 400, 403 |
 | POST | `/workspaces/{workspaceId}/projects/from-template` | `createProjectFromTemplate` | Projects | projects | createFromTemplate | - | yes | 200, 400, 403 |
 | GET | `/workspaces/{workspaceId}/projects/{projectId}` | `getProjectById` | Projects | projects | get | - | - | 200, 400, 403, 404 |
 | PUT | `/workspaces/{workspaceId}/projects/{projectId}` | `updateProject` | Projects | projects | update | - | yes | 200, 400, 403 |
@@ -86,10 +86,10 @@ lists whose responses say whether more pages follow.
 | PATCH | `/workspaces/{workspaceId}/projects/{projectId}/estimate` | `updateProjectEstimate` | Projects | projects | updateEstimate | - | yes | 200, 403 |
 | POST | `/workspaces/{workspaceId}/projects/{projectId}/memberships` | `assignOrRemoveProjectUsers` | Projects | projects | setMembers | - | yes | 200, 403 |
 | PATCH | `/workspaces/{workspaceId}/projects/{projectId}/memberships` | `updateProjectMemberships` | Projects | projects | updateMemberships | - | yes | 200, 403, 500 |
-| GET | `/workspaces/{workspaceId}/projects/{projectId}/tasks` | `findTasksOnProject` | Tasks | tasks | list | yes | - | 200, 403 |
+| GET | `/workspaces/{workspaceId}/projects/{projectId}/tasks` | `findTasksOnProject` | Tasks | tasks | list | yes | - | 200, 400, 403, 404 |
 | POST | `/workspaces/{workspaceId}/projects/{projectId}/tasks` | `addTaskOnProject` | Tasks | tasks | create | - | yes | 201, 400, 403 |
-| GET | `/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}` | `getTaskById` | Tasks | tasks | get | - | - | 200, 403 |
-| PUT | `/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}` | `updateTaskOnProject` | Tasks | tasks | update | - | yes | 200, 403 |
+| GET | `/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}` | `getTaskById` | Tasks | tasks | get | - | - | 200, 400, 403 |
+| PUT | `/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}` | `updateTaskOnProject` | Tasks | tasks | update | - | yes | 200, 403, 404 |
 | DELETE | `/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}` | `deleteTaskFromProject` | Tasks | tasks | delete | - | - | 200, 400, 403 |
 | PUT | `/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/cost-rate` | `updateTaskCostRate` | Tasks | tasks | updateCostRate | - | yes | 200, 403 |
 | PUT | `/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/hourly-rate` | `updateTaskBillableRate` | Tasks | tasks | updateBillableRate | - | yes | 200, 403 |
@@ -117,11 +117,11 @@ lists whose responses say whether more pages follow.
 | POST | `/workspaces/{workspaceId}/shared-reports` | `postWorkspacesWorkspaceIdSharedReports` | Shared Reports | sharedReports | create | - | yes | 200, 403 |
 | PUT | `/workspaces/{workspaceId}/shared-reports/{sharedReportId}` | `putWorkspacesWorkspaceIdSharedReportsSharedReportId` | Shared Reports | sharedReports | update | - | yes | 200, 403 |
 | DELETE | `/workspaces/{workspaceId}/shared-reports/{sharedReportId}` | `deleteWorkspacesWorkspaceIdSharedReportsSharedReportId` | Shared Reports | sharedReports | delete | - | - | 204, 403 |
-| GET | `/workspaces/{workspaceId}/tags` | `getWorkspacesWorkspaceIdTags` | Tags | tags | list | yes | - | 200 |
-| POST | `/workspaces/{workspaceId}/tags` | `postWorkspacesWorkspaceIdTags` | Tags | tags | create | - | yes | 201, 403 |
-| GET | `/workspaces/{workspaceId}/tags/{tagId}` | `getWorkspacesWorkspaceIdTagsTagId` | Tags | tags | get | - | - | 200, 500 |
-| PUT | `/workspaces/{workspaceId}/tags/{tagId}` | `putWorkspacesWorkspaceIdTagsTagId` | Tags | tags | update | - | yes | 200, 403 |
-| DELETE | `/workspaces/{workspaceId}/tags/{tagId}` | `deleteWorkspacesWorkspaceIdTagsTagId` | Tags | tags | delete | - | - | 200, 403, 404 |
+| GET | `/workspaces/{workspaceId}/tags` | `getWorkspacesWorkspaceIdTags` | Tags | tags | list | yes | - | 200, 400 |
+| POST | `/workspaces/{workspaceId}/tags` | `postWorkspacesWorkspaceIdTags` | Tags | tags | create | - | yes | 201, 400, 403 |
+| GET | `/workspaces/{workspaceId}/tags/{tagId}` | `getWorkspacesWorkspaceIdTagsTagId` | Tags | tags | get | - | - | 200, 400, 500 |
+| PUT | `/workspaces/{workspaceId}/tags/{tagId}` | `putWorkspacesWorkspaceIdTagsTagId` | Tags | tags | update | - | yes | 200, 400, 403 |
+| DELETE | `/workspaces/{workspaceId}/tags/{tagId}` | `deleteWorkspacesWorkspaceIdTagsTagId` | Tags | tags | delete | - | - | 200, 400, 403, 404 |
 | GET | `/workspaces/{workspaceId}/templates` | `getTemplates` | Template (Deprecated) | - | - | - | - | 200 |
 | POST | `/workspaces/{workspaceId}/templates` | `createMany` | Template (Deprecated) | - | - | - | yes | 200, 400 |
 | GET | `/workspaces/{workspaceId}/templates/{templateId}` | `getTemplate` | Template (Deprecated) | - | - | - | - | 200, 500 |
@@ -132,7 +132,7 @@ lists whose responses say whether more pages follow.
 | PATCH | `/workspaces/{workspaceId}/time-entries/invoiced` | `patchWorkspacesWorkspaceIdTimeEntriesInvoiced` | Time Entries | timeEntries | markInvoiced | - | yes | 200, 403 |
 | GET | `/workspaces/{workspaceId}/time-entries/status/in-progress` | `getWorkspacesWorkspaceIdTimeEntriesStatusInProgress` | Time Entries | timeEntries | listInProgress | yes | - | 200, 403 |
 | GET | `/workspaces/{workspaceId}/time-entries/{timeEntryId}` | `getWorkspacesWorkspaceIdTimeEntriesTimeEntryId` | Time Entries | timeEntries | get | - | - | 200, 400, 403 |
-| PUT | `/workspaces/{workspaceId}/time-entries/{timeEntryId}` | `putWorkspacesWorkspaceIdTimeEntriesTimeEntryId` | Time Entries | timeEntries | update | - | yes | 200, 400, 403 |
+| PUT | `/workspaces/{workspaceId}/time-entries/{timeEntryId}` | `putWorkspacesWorkspaceIdTimeEntriesTimeEntryId` | Time Entries | timeEntries | update | - | yes | 200, 400, 403, 404 |
 | DELETE | `/workspaces/{workspaceId}/time-entries/{timeEntryId}` | `deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId` | Time Entries | timeEntries | delete | - | - | 204, 400, 403, 404 |
 | POST | `/workspaces/{workspaceId}/time-off/balance/assignment` | `createBalanceAssignment` | Balance Assignment | - | - | - | yes | 201, 403 |
 | GET | `/workspaces/{workspaceId}/time-off/balance/assignment/user/{userId}/policy/{policyId}` | `getBalanceAssignmentsForUserAndPolicy` | Balance Assignment | - | - | - | - | 200, 403 |
@@ -158,7 +158,7 @@ lists whose responses say whether more pages follow.
 | DELETE | `/workspaces/{workspaceId}/user-groups/{groupId}` | `deleteGroup` | User Groups | userGroups | delete | - | - | 200, 403 |
 | POST | `/workspaces/{workspaceId}/user-groups/{groupId}/users` | `addUsersToGroup` | User Groups | userGroups | addMembers | - | yes | 200, 403 |
 | DELETE | `/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}` | `removeUserFromGroup` | User Groups | userGroups | removeMember | - | - | 200, 403 |
-| GET | `/workspaces/{workspaceId}/user/{userId}/time-entries` | `getWorkspacesWorkspaceIdUserUserIdTimeEntries` | Time Entries | timeEntries | listForUser | yes | - | 200, 403 |
+| GET | `/workspaces/{workspaceId}/user/{userId}/time-entries` | `getWorkspacesWorkspaceIdUserUserIdTimeEntries` | Time Entries | timeEntries | listForUser | yes | - | 200, 400, 403 |
 | POST | `/workspaces/{workspaceId}/user/{userId}/time-entries` | `postWorkspacesWorkspaceIdUserUserIdTimeEntries` | Time Entries | timeEntries | createForUser | - | yes | 201, 400, 403 |
 | PUT | `/workspaces/{workspaceId}/user/{userId}/time-entries` | `putWorkspacesWorkspaceIdUserUserIdTimeEntries` | Time Entries | timeEntries | startTimer | - | yes | 200, 400, 403 |
 | PATCH | `/workspaces/{workspaceId}/user/{userId}/time-entries` | `patchWorkspacesWorkspaceIdUserUserIdTimeEntries` | Time Entries | timeEntries | updateForUser | - | yes | 200, 400, 403, 404 |
