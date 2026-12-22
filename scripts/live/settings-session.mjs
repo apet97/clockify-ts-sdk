@@ -102,7 +102,7 @@ async function main() {
             await wait(1_000);
         }
     }
-    const topic = { description: state.description, async run(run) {
+    const topic = { description: state.description, prefix: state.prefix, async run(run) {
         run.always({ settings: "baseline" });
         const kit = await state.prepare?.(run);
         const cases = (settings) => {

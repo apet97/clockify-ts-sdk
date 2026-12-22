@@ -5,7 +5,7 @@
 //       Runs one topic of a whole-reply-*.mjs file beside this one: it makes its own records, sends its requests
 //       and stops. The script then removes every record that it made, also after an error, and reads back that they are gone.
 //   ~/clockify-platform/.local/live.sh node scripts/live/whole-reply-probe.mjs --leftovers
-//       Lists the records of an interrupted run by their prefix. --sweep also removes them.
+//       Lists the records of an interrupted run by their prefix. --sweep also removes them. --holds-lock: whoever holds the settings lock runs it.
 //
 // A row keeps the request as it was sent and the reply with every field. Private text gets a stand-in:
 //   - an ID becomes an ordinal, in the order of the file. The workspace is the first;
@@ -34,6 +34,8 @@ import { personMask } from "./report-surface-probe.mjs";
 import { LOCK, UNKNOWN } from "./whole-reply-helpers.mjs";
 
 export const PREFIX = "zz-live-";
+/** A topic can ask for the other prefix. The search for leftovers finds both. */
+const OURS = /^zz-(?:live|sdk-test)-/, SEARCH = "zz-";
 const API = "https://developer.clockify.me/api/v1", REPORTS = "https://developer.clockify.me/report/v1";
 const ROLES = ["owner", "admin", "team_manager", "member"];
 const spacingMs = 12; // under 100 requests a second for all agents together
@@ -194,12 +196,12 @@ async function leftovers(send) {
         if (!ok(status)) throw new Error("the list " + tail + " answered " + status);
         return data;
     };
-    const named = (kind, list, field = "name") => (list ?? []).filter((item) => String(item[field] ?? "").startsWith(PREFIX)).map((item) => ({ kind, id: item.id, name: item[field] }));
+    const named = (kind, list, field = "name") => (list ?? []).filter((item) => OURS.test(String(item[field] ?? ""))).map((item) => ({ kind, id: item.id, name: item[field] }));
     const all = { "page-size": "200" };
     const [users, projects, clients, tags, groups, fields, categories, holidays, policies, webhooks, invoices, expenses, assignments, leave] = await Promise.all([
-        get("/users", all), get("/projects", { ...all, name: PREFIX }), get("/clients", { ...all, name: PREFIX }), get("/tags", { ...all, name: PREFIX }),
-        get("/user-groups", { ...all, name: PREFIX }), get("/custom-fields", [["entity-type", "TIMEENTRY"], ["entity-type", "USER"]]),
-        get("/expenses/categories", { ...all, name: PREFIX }), get("/holidays"), get("/time-off/policies", { ...all, status: "ALL" }), get("/webhooks"),
+        get("/users", all), get("/projects", { ...all, name: SEARCH }), get("/clients", { ...all, name: SEARCH }), get("/tags", { ...all, name: SEARCH }),
+        get("/user-groups", { ...all, name: SEARCH }), get("/custom-fields", [["entity-type", "TIMEENTRY"], ["entity-type", "USER"]]),
+        get("/expenses/categories", { ...all, name: SEARCH }), get("/holidays"), get("/time-off/policies", { ...all, status: "ALL" }), get("/webhooks"),
         get("/invoices", all), get("/expenses", all),
         get("/scheduling/assignments/all", { ...all, start: "2015-01-01T00:00:00Z", end: "2100-01-01T00:00:00Z" }),
         get("/time-off/requests", undefined, { page: 1, pageSize: 200, statuses: ["ALL"], start: "2015-01-01T00:00:00Z", end: "2100-01-01T00:00:00Z" }),
@@ -208,7 +210,7 @@ async function leftovers(send) {
     const ofRoles = async (find) => (await Promise.all(ROLES.map(async (role) => (await find(role)).map((item) => ({ ...item, role }))))).flat();
     const templates = await ofRoles(async (role) => named("template", await get("/templates", all, undefined, role)));
     const shared = await ofRoles(async (role) => named("sharedReport", (await get("/shared-reports", { pageSize: "200", sharedReportsFilter: "CREATED_BY_ME" }, undefined, role)).reports));
-    const entries = (await Promise.all(users.map((user) => get("/user/" + user.id + "/time-entries", { ...all, description: PREFIX })))).flat();
+    const entries = (await Promise.all(users.map((user) => get("/user/" + user.id + "/time-entries", { ...all, description: SEARCH })))).flat();
     // Deleting an archived policy also removes its decided requests, which nobody can withdraw.
     return [...templates, ...named("entry", entries, "description"), ...named("request", leave.requests, "note").map((item) => ({ ...item, policyId: leave.requests.find(({ id }) => id === item.id).policyId })), ...named("expense", expenses.expenses.expenses, "notes"), ...named("invoice", invoices.invoices, "number"),
         ...named("assignment", assignments, "projectName").map(({ id }) => ({ kind: "assignment", id })), ...shared, ...named("webhook", webhooks.webhooks),
@@ -226,7 +228,7 @@ async function remove(send, records) {
 }
 
 /** What a topic works with. `rows` keep the raw replies until finish() masks them. */
-function session({ send, users, zones, stamp, journal, roster, existing = false, tokenOf }) {
+function session({ send, users, zones, stamp, journal, roster, existing = false, prefix = PREFIX, tokenOf }) {
     const started = Date.now(), rows = [], others = [], made = [], undo = [], own = new Set(), sent = new Set();
     let always = {};
     const note = (value) => {
@@ -235,7 +237,7 @@ function session({ send, users, zones, stamp, journal, roster, existing = false,
     };
     const isOwn = (item) => {
         const text = JSON.stringify(item);
-        return text.includes(PREFIX) || [...own].some((id) => text.includes(id));
+        return text.includes(prefix) || [...own].some((id) => text.includes(id));
     };
     /** The script removes a claimed record at the end: as the owner, or as the `role` of `more`. */
     const claim = (kind, id, name, more) => {
@@ -276,7 +278,7 @@ function session({ send, users, zones, stamp, journal, roster, existing = false,
     }
     return {
         rows, users, zones, stamp, undo, call, claim, roster,
-        name: (text) => PREFIX + stamp + "-" + text,
+        name: (text) => prefix + stamp + "-" + text,
         /** Adds these fields to every row from now on. */
         always: (fields) => { always = fields; },
         /** Clockify's own text, such as the name of a week: it stays readable, like the text of a request. */
@@ -361,7 +363,7 @@ export async function record(topic, name, out, { keys, send, producer = "scripts
     }
     const zones = Object.fromEntries(ROLES.map((role) => [role, roster.find((user) => user.id === users[role]).settings.timeZone]));
     const journal = out + ".made", addon = topic.addon ? await topic.addon(users) : undefined;
-    const run = session({ send, users, zones, stamp: Date.now().toString(36), journal, roster, existing: topic.existing, tokenOf: addon?.tokenOf });
+    const run = session({ send, users, zones, stamp: Date.now().toString(36), journal, roster, existing: topic.existing, prefix: topic.prefix, tokenOf: addon?.tokenOf });
     let failure;
     try {
         // What a team manager may do and see depends on whom they manage, so each recording starts with the managers of every person.
@@ -399,8 +401,8 @@ export async function record(topic, name, out, { keys, send, producer = "scripts
 }
 
 async function main() {
-    const { values, positionals: [name] } = parseArgs({ allowPositionals: true, options: { out: { type: "string" }, leftovers: { type: "boolean" }, sweep: { type: "boolean" } } });
-    const keys = roleKeys(), send = sender(keys);
+    const { values, positionals: [name] } = parseArgs({ allowPositionals: true, options: { out: { type: "string" }, leftovers: { type: "boolean" }, sweep: { type: "boolean" }, "holds-lock": { type: "boolean" } } });
+    const keys = roleKeys(), send = sender(keys, { ownChange: values["holds-lock"] });
     if (values.leftovers || values.sweep) {
         const found = await leftovers(send);
         if (values.sweep) await remove(send, found);
