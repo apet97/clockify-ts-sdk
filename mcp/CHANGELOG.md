@@ -20,6 +20,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
+- Ten parameter texts are shorter. They no longer repeat that a field is required, which the input schema says, or that the other kind of time off policy takes another field.
 - `error.message` of a refused call is Clockify's sentence alone, such as `Can't edit locked time entry.`, without the error class and the status line before it. The status stays in `error.status`.
 - The exact tools (`clockify_api_*`) leave out a parameter text that only repeats the parameter's name, such as "Page number." for `page` or "User identifier across the system." for `userId`. With `CLOCKIFY_MCP_TOOLS=full,group:api` the tool listing is about 9 KB and 1,500 tokens shorter. Every other text is the same.
 - `clockify_entity_changes_list` takes `page` and `limit` as numbers, as the other list tools do. A number sent as text still works; other text is refused before the call.

@@ -34,7 +34,7 @@ export const zPageSize = zNumberLike(z.number().int().min(1).max(MAX_PAGE_SIZE).
 export const zTimeViewMode = z
     .enum(["TIME_SENSITIVE_VIEW", "AGGREGATED_TIME_VIEW"])
     .describe(
-        "Server default TIME_SENSITIVE_VIEW when omitted; AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace (else 400 code 501).",
+        "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace, else 400.",
     );
 
 /** Clockify refuses a plain date where it takes a timestamp, so a day is sent as one of its times. */
@@ -75,7 +75,7 @@ export async function ratePreview<Ids extends object>(
 /** The period of a time-off request: DAYS-unit policies take a date and days, HOURS-unit ones an RFC3339 range. */
 export const timeOffPeriodInput = {
     start: z.string().min(1).describe("yyyy-MM-dd for DAYS-unit policies; RFC3339 datetime for HOURS-unit policies."),
-    end: z.string().min(1).optional().describe("RFC3339 end, for HOURS-unit policies. DAYS-unit policies pass days instead."),
-    days: zNumberLike(z.number().int()).optional().describe("Day count, for DAYS-unit policies. HOURS-unit policies pass end instead."),
+    end: z.string().min(1).optional().describe("RFC3339 end, for HOURS-unit policies only."),
+    days: zNumberLike(z.number().int()).optional().describe("Day count, for DAYS-unit policies only."),
     note: z.string().optional(),
 };

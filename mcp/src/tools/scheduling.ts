@@ -134,12 +134,12 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 start: z
                     .string()
                     .describe(
-                        "Range start, ISO-8601 datetime (yyyy-MM-ddThh:mm:ssZ). Required — the endpoint 400s (code 3001) without it.",
+                        "As yyyy-MM-ddThh:mm:ssZ.",
                     ),
                 end: z
                     .string()
                     .describe(
-                        "Range end, ISO-8601 datetime (yyyy-MM-ddThh:mm:ssZ). Required — the endpoint 400s without it.",
+                        "As yyyy-MM-ddThh:mm:ssZ.",
                     ),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zPageSize,
@@ -177,17 +177,17 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                     .string()
                     .optional()
                     .describe(
-                        "One project's totals. Uses the GET .../projects/totals/{projectId} endpoint (also requires start/end).",
+                        "One project's totals.",
                     ),
                 start: z
                     .string()
                     .describe(
-                        "Range start, ISO-8601 datetime (yyyy-MM-ddThh:mm:ssZ). Required for both the single-project GET and the all-projects search.",
+                        "As yyyy-MM-ddThh:mm:ssZ.",
                     ),
                 end: z
                     .string()
                     .describe(
-                        "Range end, ISO-8601 datetime (yyyy-MM-ddThh:mm:ssZ). Required for both the single-project GET and the all-projects search.",
+                        "As yyyy-MM-ddThh:mm:ssZ.",
                     ),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zPageSize,
@@ -233,7 +233,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
             inputSchema: {
                 userId: z.string().min(1),
                 projectId: z.string().min(1),
-                start: z.string().min(1).describe("start and end need a time and zone, as in 2026-12-01T09:00:00Z."),
+                start: z.string().min(1).describe("start and end need a time and zone."),
                 end: z.string().min(1),
                 hoursPerDay: zNumberLike(z.number()),
                 taskId: z.string().optional(),

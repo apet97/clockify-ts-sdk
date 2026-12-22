@@ -344,7 +344,7 @@ describe("zTimeViewMode", () => {
 
         expect(zTimeViewMode.options).toEqual(["TIME_SENSITIVE_VIEW", "AGGREGATED_TIME_VIEW"]);
         expect(zTimeViewMode.description).toBe(
-            "Server default TIME_SENSITIVE_VIEW when omitted; AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace (else 400 code 501).",
+            "Default TIME_SENSITIVE_VIEW. AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace, else 400.",
         );
     });
 });
