@@ -7,10 +7,10 @@ import { roleBindings } from "../emulator-environment.mjs";
 import { createClockifyEmulator } from "../index.mjs";
 
 const id = /[0-9a-f]{24}/g;
-const { context, rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-invoiced.json", import.meta.url), "utf8"));
+const recording = name => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8"));
 
 /** A twin with the people of the session. `send` sends a recorded row as its caller, and the answer has the recorded IDs. */
-function session() {
+function session({ context, rows }) {
     const workspaceId = rows[0].request.path.split("/")[2], { callers, rates, timeZones, plan, workspaceSettings } = context;
     const twin = createClockifyEmulator({ role: "owner", userId: callers.owner, workspaceId, plan, decisions: "model", settings: workspaceSettings, rateLimit: false, seed: {
         users: Object.entries(callers).map(([role, userId]) => ({ id: userId, name: role, email: role + "@example.invalid", status: "ACTIVE",
@@ -35,14 +35,30 @@ const invoicing = body => ({ totals: [body.totals].flat().map(total => total && 
     rows: (body.timeentries ?? body.expenses ?? body.groupOne).map(({ _id, invoicingInfo, duration }) => [_id, invoicingInfo ?? duration]) });
 
 test("reports show marked time, and the time and expenses of an invoice, until the mark or the invoice is gone", async () => {
-    const { send, close } = session();
+    const recorded = recording("live-invoiced"), { send, close } = session(recorded);
     try {
-        for (const [index, row] of rows.entries()) {
+        for (const [index, row] of recorded.rows.entries()) {
             const { status, body } = await send(row), at = index + " " + row.case;
             assert.equal(status, row.status, at + " " + JSON.stringify(body)?.slice(0, 300));
             if (status === 200 && row.request.path.includes("/reports/")) assert.deepEqual(invoicing(body), invoicing(row.response), at);
             // Only a report tells whether an entry is invoiced.
             if (row.request.path.includes("/time-entries")) assert.doesNotMatch(JSON.stringify(body), /"invoic/, at);
+        }
+    } finally {
+        await close();
+    }
+});
+
+test("an invoice keeps its lines and its amount when one of its entries changes or is deleted", async () => {
+    // The rows that change the expense are left out: they change a flag of the invoice, not its lines.
+    const recorded = recording("live-invoiced-records"), { send, close } = session(recorded);
+    const lines = ({ items, amount, containsImportedTimes }) => ({ items, amount, containsImportedTimes });
+    try {
+        for (const [index, row] of recorded.rows.entries()) {
+            if (row.case.startsWith("expense.") || row.case.endsWith(".expense")) continue;
+            const { status, body } = await send(row), at = index + " " + row.case;
+            assert.equal(status, row.status, at + " " + JSON.stringify(body)?.slice(0, 300));
+            if (row.case.endsWith(".invoice")) assert.deepEqual(lines(body), lines(row.response), at);
         }
     } finally {
         await close();
