@@ -3,7 +3,7 @@ import { formatDuration, projectDuration } from "./entry-shapes.mjs";
 import { find, outside } from "./emulator-values.mjs";
 
 const text = (a, b) => a < b ? -1 : a > b ? 1 : 0;
-const seconds = duration => {
+export const seconds = duration => {
     const [, hours = 0, minutes = 0, rest = 0] = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(duration ?? "PT0S") ?? [];
     return Number(hours) * 3600 + Number(minutes) * 60 + Number(rest);
 };

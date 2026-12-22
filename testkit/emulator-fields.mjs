@@ -423,7 +423,8 @@ export function fieldResult(verb, params, request, ctx) {
         // the field at that time, and the answer to this request still shows null.
         const links = verb === "removeFromProject" || status === "INACTIVE" ? [] : [link];
         return () => {
-            view.write("customFields", field.id, { ...field, projectDefaultValues: [...others, ...links.map(row => ({ ...row, status: status ?? field.status }))] });
+            // A value for one project is no update of the field (live-change-order.json row 50).
+            view.writeUnlisted("customFields", field.id, { ...field, projectDefaultValues: [...others, ...links.map(row => ({ ...row, status: status ?? field.status }))] });
             return { ...field, projectDefaultValues: links };
         };
     }
