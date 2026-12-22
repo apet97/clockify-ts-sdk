@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
-import { entryReply, isoDuration, projectDuration } from "./entry-shapes.mjs";
+import { entryReply, isoDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
 import {
     accountStates, defaultAccounts, listInstant, measuredEntryBillable, measuredProjectBillable,
     measuredDefaultVisibility, measuredProjectVisibility, membershipStates,
@@ -15,7 +15,7 @@ import { report } from "./emulator-reports.mjs";
 import { hydratedEntry } from "./emulator-entry-list.mjs";
 import { sharedReport } from "./emulator-shared-reports.mjs";
 import { entriesInListWindow } from "./report-rows.mjs";
-import { projectControl, projectRateView } from "./emulator-project-controls.mjs";
+import { projectControl, projectFields, projectReply } from "./emulator-project-controls.mjs";
 import { copiedProject, durationForm, hydratedProject, hydrationUnseen, isDuration, projectEstimate, projectRows, taskPlan, taskRows, taskTotal, visibleProjects } from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
 import { assignment } from "./emulator-assignments.mjs";
@@ -164,7 +164,7 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     const hidden = role === "member" && statusSetting === true;
     const missingStatus = role === "member" && typeof statusSetting !== "boolean";
     const present = (row) => {
-        const visible = projects ? projectRateView(row, ctx) : row;
+        const visible = projects ? projectReply(row, ctx) : row;
         return visible && hidden ? { ...visible, duration: null } : visible;
     };
     if (verb === "list") {
@@ -182,23 +182,25 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         if (projects && rows) rows = projectRows(rows, query, ctx);
         if (!rows) return;
         let shown = page(rows);
+        if (projects) shown = shown?.map(present);
         if (projects && shown && query.hydrated === "true") {
             shown = shown.map(row => hydratedProject(row, ctx));
             if (hydrationUnseen(shown, ctx)) return;
         }
-        return projects ? shown?.map(present) : shown;
+        return shown;
     }
     if (missingStatus) return statusUnset();
     if (verb === "get") {
         const row = find(view.read(table), id);
-        const shown = row && withDuration(row);
+        const shown = row && present(withDuration(row));
+        if (row && !shown) return ratesUnseen();
         const hydrated = projects && row && query?.hydrated === "true";
         const full = hydrated ? hydratedProject(shown, ctx, query["custom-field-entity-type"] ?? "TIMEENTRY") : shown;
         if (hydrated && hydrationUnseen([full], ctx)) return;
         // The limits 0 and 5 were sent for a project with one expense and with none: both changed nothing.
         if (hydrated && full.expenses.length > Math.max(1, Number(query["expense-limit"] ?? Infinity))) return outside(
             "expense-limit is recorded only for a project with no more expenses than the limit. Record it for a project with more.", "query.expense-limit");
-        return row ? present(full) ?? ratesUnseen() : ctx.notVisible;
+        return full ?? ctx.notVisible;
     }
     const current = !tasks || params.taskId ? find(state[table], id) : undefined;
     if (projects && current && !present(current)) return ratesUnseen();
@@ -347,16 +349,12 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     }
     return () => {
         record.id ??= nextId();
-        if (projects) record.duration = projectDuration(record.id, state.entries);
+        if (projects) Object.assign(record, { color: projectColor(record), duration: projectDuration(record.id, state.entries) });
         view.write(table, record.id, record);
         if (projects) for (const task of body.tasks ?? []) {
             namedRecord({ table: "tasks", verb: "create", params: { projectId: record.id }, body: task, query: {}, modeled }, ctx)();
         }
-        const reply = present(tasks ? taskTotal(record, ctx) : record);
-        if (verb !== "create") return reply;
-        // Measured (reads-nulls.json): a new project answers its unset estimates as null.
-        return projects && reply ? { timeEstimate: { estimate: "PT0S", type: "AUTO", resetOption: null, active: false, includeNonBillable: true },
-            budgetEstimate: null, estimateReset: null, ...reply } : reply;
+        return present(tasks ? taskTotal(record, ctx) : record);
     };
 }
 
@@ -379,7 +377,7 @@ function rateWrite(action, params, body, ctx) {
         for (const task of left.length ? state.tasks.filter(row => row.projectId === project.id) : []) {
             view.write("tasks", task.id, { ...task, assigneeIds: stay(task.assigneeIds) ?? [], userGroupIds: stay(task.userGroupIds) ?? [] });
         }
-        return projectRateView(total(updated), ctx) ?? total(updated);
+        return projectReply(total(updated), ctx) ?? projectFields(total(updated), ctx);
     };
     if (action === "projects.updateEstimate") {
         return store({ ...(body.timeEstimate && { timeEstimate: body.timeEstimate }), ...(body.budgetEstimate && { budgetEstimate: body.budgetEstimate }) });

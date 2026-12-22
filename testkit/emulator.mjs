@@ -8,7 +8,7 @@ import { fieldAnswer } from "./emulator-fields.mjs";
 import { entityAnswer, seesProject } from "./emulator-entities.mjs";
 import { moneyDecision } from "./emulator-finance.mjs";
 import { limitForEveryRole, storedInput, takenNameRefusal } from "./emulator-input-limits.mjs";
-import { activeMembership, assertNever } from "./entry-shapes.mjs";
+import { activeMembership, assertNever, projectColor } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
 import { bodyRefusal, planFeatures, planRefusal, refuseUnavailableSettings } from "./emulator-plans.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
@@ -549,6 +549,7 @@ export function createClockifyEmulator(options = {}, addon) {
     // under this workspace's isProjectPublicByDefault. Without such a measurement it stays unknown.
     const visibility = measuredDefaultVisibility(settings.isProjectPublicByDefault);
     if (visibility !== undefined) for (const row of mock.state.projects) row.public ??= visibility;
+    for (const row of mock.state.projects) row.color = projectColor(row);
     const state = dataTables(mock, extra, scenarios);
     if (currency !== undefined) defaultCurrency(workspace, state, currency);
     const blank = new Set(entries?.filter(entry => entry.id && entry.description === null).map(entry => entry.id));

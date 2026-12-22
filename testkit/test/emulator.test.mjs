@@ -236,7 +236,8 @@ test("project visibility follows the recorded request variant and the caller's w
                 assert.equal(record.billable, row.response.billable);
                 assert.equal(record.archived, row.response.archived);
                 if (row.response.memberships?.length === 1) {
-                    assert.deepEqual(record.memberships, [{ userId: e.userId, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null }]);
+                    assert.deepEqual(record.memberships, [{ userId: e.userId, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null,
+                        targetId: record.id, membershipType: "PROJECT" }]);
                 }
                 assert.equal(e.state.projects.find((p) => p.id === record.id).public, record.public);
             }

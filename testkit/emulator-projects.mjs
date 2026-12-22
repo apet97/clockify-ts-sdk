@@ -1,6 +1,6 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
 import { seesProject } from "./emulator-entities.mjs";
-import { formatDuration, projectDuration } from "./entry-shapes.mjs";
+import { formatDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
 import { find, outside } from "./emulator-values.mjs";
 
 const text = (a, b) => a < b ? -1 : a > b ? 1 : 0;
@@ -138,8 +138,8 @@ export function copiedProject(template, body, ctx) {
     return () => {
         const project = { name: body.name, workspaceId, archived: false, public: isPublic, memberships,
             hourlyRate: { amount: 0, currency }, costRate: null, template: false, billable: template.billable, clientId: body.clientId ?? "",
-            ...(body.color && { color: body.color }), ...(template.budgetEstimate && { budgetEstimate: template.budgetEstimate }),
-            id: nextId(), duration: "PT0S" };
+            ...(template.budgetEstimate && { budgetEstimate: template.budgetEstimate }), id: nextId(), duration: "PT0S" };
+        project.color = projectColor({ ...body, id: project.id });
         view.write("projects", project.id, project);
         for (const { id, ...task } of state.tasks.filter(row => row.projectId === template.id)) {
             const copy = { ...task, ...blank, id: nextId(), projectId: project.id, status: "ACTIVE" };

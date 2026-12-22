@@ -1,6 +1,6 @@
 // The time-entry list of one user: the bounds it accepts and its hydrated rows, as the recordings probe-entry-list*.json show them.
 import { administers, holdsRole } from "./emulator-controls.mjs";
-import { projectRateView } from "./emulator-project-controls.mjs";
+import { projectFields, projectReply } from "./emulator-project-controls.mjs";
 import { find, outside } from "./emulator-values.mjs";
 
 const bounds = ["start", "end", "get-week-before"];
@@ -47,7 +47,7 @@ export function hydratedEntry(reply, ctx) {
     }
     let shownProject = null;
     if (project) {
-        const full = { clientId: "", ...(open ? projectRateView(project, ctx) : project), clientName: find(state.clients, project.clientId)?.name ?? "", duration: "PT0S" };
+        const full = { ...(open ? projectReply : projectFields)(project, ctx), duration: "PT0S" };
         if (!full.id) return outside("The twin cannot show the rates of a seeded project to this role.", "seed.projects");
         shownProject = open ? full : only(full, ["id", "name", "clientId", "workspaceId", "color", "clientName"]);
     }

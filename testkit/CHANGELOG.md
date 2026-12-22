@@ -96,6 +96,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- Every reply with a project has the fields that Clockify sends: `color`, `clientName`, `note`, `estimate`, `timeEstimate`, `budgetEstimate`, `estimateReset`, and `targetId` and `membershipType` in each membership. Until now a project without them in the seed or the request was shown without them. A new project gets one of the nine recorded colors, and the reports show the same one. A role below admin reads the amount of a budget as null where only admins see billable rates.
 - A time entry holds its `tagIds` in ascending order, whatever the order in the request, as recorded.
 - An update of a time entry and a bulk edit keep the time zone of the entry (`timeInterval.timeZone`), and a copy takes the zone of its caller, as recorded. The twin did the opposite: an owner who corrected a member's entry moved it into the owner's zone.
 - A member and a team manager read an active private project that they belong to, its tasks and one task, as recorded. The twin answered 501.
