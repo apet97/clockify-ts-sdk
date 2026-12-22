@@ -137,8 +137,12 @@ function partRow(action, role, part, body, task) {
     return value === null || value?.length === 0 ? undefined : fullRequests[action]?.[role]?.[part];
 }
 
-/** The parts of this body that a recording shows for the role. A model decision takes an admin for the owner. */
-export const shownParts = (action, role, modeled, body, task) => partsOf(action).filter(key => partRow(action, modeled && administers(role) ? "owner" : role, key, body, task));
+/**
+ * The parts of this body that a recording shows for the role. A model decision takes an admin for the owner, and every value of a part that a recording of
+ * the role has. Its reply says that the model decided.
+ */
+export const shownParts = (action, role, modeled, body, task) => partsOf(action).filter(key => modeled ? fullRequests[action]?.[administers(role) ? "owner" : role]?.[key] :
+    partRow(action, role, key, body, task));
 
 /** Gives the reason why no recording shows this part of a request: from nobody, or only from the roles in `closest`. */
 export function unshownPart(action, part, role, body, task) {

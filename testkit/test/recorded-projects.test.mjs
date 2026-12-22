@@ -141,8 +141,8 @@ test("without model decisions too, a request about a task with assignees is answ
     const project = { id: "c".repeat(24), name: "zz project", public: true, billable: true }, task = { id: "d".repeat(24), projectId: project.id, name: "zz task", status: "ACTIVE", billable: true };
     const tasks = "/projects/" + project.id + "/tasks", one = tasks + "/" + task.id, times = { start: "2026-12-21T10:00:00Z", end: "2026-12-21T11:00:00Z" };
     const entry = { id: "9".repeat(24), description: "zz entry", projectId: project.id, taskId: task.id, tagIds: [], billable: true, type: "REGULAR", timeInterval: { ...times, duration: "PT1H" } };
-    async function send(role, [method, tail, body], own) {
-        const twin = createClockifyEmulator({ role, plan: "ENTERPRISE", rateLimit: false, now: "2026-12-22T07:30:00Z",
+    async function send(role, [method, tail, body], own, decisions) {
+        const twin = createClockifyEmulator({ role, plan: "ENTERPRISE", rateLimit: false, now: "2026-12-22T07:30:00Z", ...(decisions && { decisions }),
             seed: { projects: [project], tasks: [{ ...task, ...own }], groups: [{ id: group, name: "zz group", userIds: [] }] } });
         twin.state.entries.push({ ...entry, workspaceId: twin.workspaceId, userId: twin.userId });
         const stored = twin.state.tasks.find((item) => item.id === task.id), me = (value) => JSON.parse(JSON.stringify(value).replaceAll('"me"', JSON.stringify(twin.userId)));
@@ -192,6 +192,11 @@ test("without model decisions too, a request about a task with assignees is answ
         const part = Object.keys(request[2] ?? {}).find((key) => /^(?:assignee|userGroup|estimate)/.test(key));
         if (part) assert.ok(seen.request.body[part], what + " " + source);
         else if (request[0] === "GET") assert.ok([seen.response].flat().some((item) => item.assigneeIds.length || item.userGroupIds?.length), what + " " + source);
+    }
+    // A model decision also takes the empty lists that no recording of the role has.
+    for (const [role, body, own] of [...roles.map((role) => [role, { name, assigneeIds: [] }, none]), ["owner", { name, userGroupIds: [] }, { userGroupIds: [group] }]]) {
+        const { status, answer } = await send(role, ["PUT", one, body], own, "model");
+        assert.deepEqual([status, answer.assigneeIds, answer.userGroupIds], [200, [], []], role + " " + JSON.stringify(answer));
     }
     // A rule about the read of every entry answers the other roles.
     for (const [role, row] of [["owner", "reads-nulls.json#/rows/24"], ["project_manager", "reads-role-project-manager-nulls.json#/rows/29"]]) {
