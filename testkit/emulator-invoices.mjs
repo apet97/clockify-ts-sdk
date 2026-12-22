@@ -243,10 +243,19 @@ const item = (description, quantity, unitPrice, itemType, applyTaxes, rest = {})
 /** A line that does not hold its records any more. */
 const loose = line => ({ ...line, importType: "NOT_IMPORTED", timeEntryIds: [], expenseIds: [] });
 
-/** A payment decides the status anew. Without payments the invoice has the status from before the first one. */
+/** The payment that a request adds. Clockify stores one without an amount too. */
+const paymentOf = (body, { state, userId, nextId }) => ({ id: nextId(), amount: absent(body.amount) ? null : whole(body.amount), date: stamp(body.paymentDate),
+    note: body.note ?? null, author: find(state.users, userId)?.name });
+/** The payments of an invoice and its status before the first one, to write them again. */
+const ledgerOf = row => ({ before: row.status ?? "UNSENT", payments: [], ...row[ledger] });
+
+/**
+ * A payment decides the status anew, and one without an amount counts nothing (money-payments.json rows 22 to 27). Without payments the invoice has the status
+ * from before the first one.
+ */
 function settle(row, before, payments) {
     row[ledger] = { before, payments };
-    row.paid = payments.length ? payments.reduce((sum, payment) => sum + payment.amount, 0) : null;
+    row.paid = payments.length ? payments.reduce((sum, payment) => sum + (payment.amount ?? 0), 0) : null;
     row.status = !payments.length ? before : row.paid >= (row.amount ?? 0) ? "PAID" : "PARTIALLY_PAID";
 }
 
@@ -310,12 +319,16 @@ function itemRefusal(body) {
         () => itemTaxes.includes(body.applyTaxes) ? undefined : invalidChoice("applyTaxes", itemTaxes));
 }
 
+/**
+ * The answer to a payment without an amount: Clockify stores it and still answers 500. The payment is in the list afterwards, with the amount null
+ * (money-payments.json rows 22 and 28), and the invoice keeps its status and what was paid (live-null-fields.json rows 310 and 313).
+ */
+const withoutAmount = (row, body, ctx) => ({ ...refusal("Internal server error.", 500, 500), source: "spec/evidence/recordings/money-payments.json#/rows/22", store() {
+    const { before, payments } = ledgerOf(row);
+    row[ledger] = { before, payments: [...payments, paymentOf(body, ctx)] };
+} });
+
 function paymentRefusal(body) {
-    // The payment is in the list afterwards, with the amount null (money-payments.json rows 22 and 28), and the invoice keeps its status and what was
-    // paid (live-null-fields.json rows 310 and 313). An answer of the twin that is a refusal changes nothing, so it cannot give this one.
-    if (absent(body.amount) && moment(body.paymentDate) !== undefined) {
-        return outside("Clockify answers 500 to a payment without an amount, and stores a payment without one.", "body.amount");
-    }
     return first(
         dated(body.paymentDate, "paymentDate"), count(body.amount, "amount"),
         () => whole(body.amount) < 1 ? atLeastOne : undefined,
@@ -470,7 +483,7 @@ export function invoiceRefusal(action, params, { query = {}, body = {} }, ctx) {
                 return shownStatus(row, now()) === "OVERDUE" ? outside("No recording updates an overdue invoice that has a payment.", stored) :
                     refusal("Invoice with this status cannot be updated.");
             }
-            // An update without clientId, or with null, keeps the client (omissions-invoice-owner.json#/rows/8, live-null-fields.json#/rows/286).
+            // An update without clientId, or with null, keeps the client (omissions-invoice-admin.json#/rows/8, live-null-fields.json#/rows/286).
             if (!absent(body.clientId) && !find(state.clients, body.clientId)) return unknownClient(body.clientId);
             if (absent(body.companyId) || body.companyId === settingsOf(ctx).defaults.companyId) return;
             // An empty ID is refused for its length (live-empty-texts.json row 220).
@@ -489,11 +502,15 @@ export function invoiceRefusal(action, params, { query = {}, body = {} }, ctx) {
                 return refusal("Only 'USER', 'PROJECT', 'DATE' is allowed primary grouping option!");
             }
             return status === "VOID" ? refusal("Not possible to import time and expenses on invoice with status Void") : undefined;
-        case "invoicePayments.create": return status === "VOID" ? refusal("Payments cannot be added to Void invoice") : paymentsOf(row) ? undefined : unknownPayments();
+        case "invoicePayments.create":
+            return status === "VOID" ? refusal("Payments cannot be added to Void invoice") : !paymentsOf(row) ? unknownPayments() :
+                absent(body.amount) ? withoutAmount(row, body, ctx) : undefined;
         case "invoicePayments.list": return paymentsOf(row) ? undefined : unknownPayments();
         case "invoicePayments.delete":
-            return !paymentsOf(row) ? unknownPayments() : find(paymentsOf(row), params.paymentId) ? undefined :
-                refusal("Payment id " + params.paymentId + " related to invoice id " + params.invoiceId + " not found");
+            if (!paymentsOf(row)) return unknownPayments();
+            if (!find(paymentsOf(row), params.paymentId)) return refusal("Payment id " + params.paymentId + " related to invoice id " + params.invoiceId + " not found");
+            return paymentsOf(row).some(payment => payment.amount === null) ?
+                outside("No recording deletes a payment of an invoice that has a payment without an amount.", "path.paymentId") : undefined;
     }
 }
 
@@ -739,9 +756,8 @@ export function invoice({ table, verb, params, query, body, page }, ctx) {
         return verb === "updateStatus" ? null : view(current, ctx);
     };
     if (table === "invoicePayments") {
-        const { before = current.status ?? "UNSENT", payments = [] } = current[ledger] ?? {};
-        return change(() => settle(current, before, verb === "delete" ? payments.filter(payment => payment.id !== params.paymentId) :
-            [...payments, { id: nextId(), amount: whole(body.amount), date: stamp(body.paymentDate), note: body.note ?? null, author: find(state.users, userId)?.name }]));
+        const { before, payments } = ledgerOf(current);
+        return change(() => settle(current, before, verb === "delete" ? payments.filter(payment => payment.id !== params.paymentId) : [...payments, paymentOf(body, ctx)]));
     }
     if (verb === "updateStatus") return change(() => {
         const wanted = body.invoiceStatus.toUpperCase();

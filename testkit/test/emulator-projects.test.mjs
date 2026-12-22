@@ -171,8 +171,8 @@ test("a task's billable follows its project unless tasks have their own", async 
         assert.equal(status, method === "POST" ? 201 : 200, JSON.stringify(data));
         assert.deepEqual(pick(data, Object.keys(expected)), expected, path + JSON.stringify(body));
     }
-    // With taskBillableEnabled, capabilities-validation-sweep-holdout-a-entities-20261214101933105.json rows 131 and 132 (owner: true, then
-    // false) and row 238 (team manager: still true). No recording sends billable there.
+    // With taskBillableEnabled, the owner's update without billable clears the flag, and a team manager's keeps it. No recording sends billable there.
+    // The owner's case comes only from validation sessions of the model, so they are no independent check of it.
     const own = twin({ seed, settings: { taskBillableEnabled: true } });
     const body = { name: "kept", status: "ACTIVE" }, path = "/projects/" + id(20) + "/tasks/" + id(28);
     assert.equal((await send(own, "PUT", path, body, own.asRole("team_manager"))).data.billable, true);
@@ -461,7 +461,7 @@ test("project and task requests are refused as recorded", async () => {
         ["project.template-flag", "member", "PATCH", open + "/template", { isTemplate: "yes" }, 400,
             'JSON parse error: Cannot deserialize value of type `boolean` from String "yes": only "true"/"True"/"TRUE" or "false"/"False"/"FALSE" recognized'],
         ["1088", "team_manager", "POST", "/projects", { costRate: { amount: 3277 }, hourlyRate: { amount: 3229 }, isPublic: true, name: "xx" }, 403, "Access Denied"],
-        // write-errors-member.json and write-errors-team-manager.json rows 58 and 68: the role is refused before the taken name.
+        // write-errors-member.json rows 58 and 68: the role is refused before the taken name. A team manager gets the same refusal for a task (live-outside-projects.json row 46).
         ["task.create.duplicate", "team_manager", "POST", closed + "/tasks", { name: "kept" }, 403, "Access Denied"],
         ["task.delete.missing", "member", "DELETE", open + "/tasks/" + gone, undefined, 403, "Access Denied"],
         // The developer walk refuses the role before the page size, and probe-project-lists.json row 72 the status.
@@ -611,7 +611,7 @@ test("an administrator changes the members and the template mark of any project"
         ["PATCH", "/memberships", { memberships: [{ userId: other, hourlyRate: { amount: 1500 }, costRate: { amount: 900 } }, { userId }] }, "memberships",
             [row(other, usd(1500), usd(900)), row(userId)]],
         ["PATCH", "/memberships", { memberships: [] }, "memberships", []],
-        // reads-writes-admin.json rows 17 and 18, reads-effect-e2-admin.json rows 29 and 35.
+        // reads-writes-admin.json rows 17 and 18, and live-project-writes.json row 173 for the empty body.
         ["PATCH", "/template", { isTemplate: true }, "template", true],
         ["PATCH", "/template", { isTemplate: false }, "template", false],
         ["PATCH", "/template", { isTemplate: true }, "template", true],
@@ -628,7 +628,7 @@ test("an administrator changes the members and the template mark of any project"
 });
 
 test("template requests are refused as recorded, for every role", async () => {
-    // spec/evidence/recordings/write-errors-*.json rows 76 to 81, repeats-*-misc.json, omissions-gap2-*.json, effects-w-e1.json row 173,
+    // spec/evidence/recordings/write-errors-*.json rows 76 to 81, repeats-*-misc.json, omissions-gap2-*.json,
     // probe-project-lists.json rows 73 and 74.
     // A seed without templates is a workspace without templates.
     assert.deepEqual(await send(twin(), "GET", "/templates/" + id(999)), { status: 400, data: { code: 501, message: "Template doesn't belong to User" } });
@@ -671,8 +671,7 @@ test("template requests are refused as recorded, for every role", async () => {
 });
 
 test("an administrator sets a task's rates when the workspace has them", async () => {
-    // Task rates on: capabilities-validation-sweep-admin-reference-20261215230322364.json rows 419 and 420. Off:
-    // capabilities-validation-sweep-admin-heldout-a-20261215231929980.json rows 419 and 420.
+    // Task rates on: live-settings-task-rates.json rows 38 and 40, and live-settings-rates.json row 38.
     for (const [taskRateEnabled, status] of [[true, 200], [false, 403]]) {
         const local = twin({ decisions: taskRateEnabled ? "recorded" : "model", plan: "TRIAL", settings: { taskRateEnabled }, seed: { projects: [project(24, "open", { billable: false })], tasks: [task(65, 24, "one")] } });
         const admin = local.asRole("admin"), path = "/projects/" + id(24) + "/tasks/" + id(65);
@@ -1008,7 +1007,7 @@ test("a caller who may not write tasks reads no taken name", async () => {
 });
 
 test("a project manager creates no task in a project that it does not manage once tasks are reserved", async () => {
-    // Refused: capabilities-creation-20261213062936918.json row 18 and ...063218389.json row 16. In capabilities-sweep-member-tasks-off-20261214031741139.json
+    // Refused: capabilities-creation-20261213063218389.json row 16. In capabilities-sweep-member-tasks-off-20261214031741139.json
     // its own workspace read (row 51) shows onlyAdminsCreateTask false, and row 802 refuses the task all the same. Without the setting row 38 of capabilities-measure-20261213022107426.json is 201.
     const views = [[true, "ADMINS_AND_PROJECT_MANAGERS"], [true, "ADMINS"], [false, "ADMINS_AND_PROJECT_MANAGERS"], [false, "EVERYONE"]];
     const manager = { id: id(7), name: "Manager", email: "manager@example.invalid", status: "ACTIVE", roles: [{ role: "PROJECT_MANAGER", entities: [{ id: id(25) }] }] };

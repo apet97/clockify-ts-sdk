@@ -456,7 +456,7 @@
       {
         "id": "updateTaskOnProject.omit.billable.owner.taskBillableEnabled",
         "family": "clears",
-        "statement": "No recording that this model cites shows whether an update keeps an omitted billable while taskBillableEnabled is true. The claims that it is kept do not name this setting.",
+        "statement": "No recording that this model cites shows whether an update keeps an omitted billable while taskBillableEnabled is true. The claims that it is kept do not name this setting. Validation sessions of 14 December 2026 suggested this limit, so they are no independent check of it.",
         "context": {
           "role": "owner",
           "settings": {

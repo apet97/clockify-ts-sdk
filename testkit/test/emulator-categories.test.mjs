@@ -64,7 +64,7 @@ test("a category request outside the recordings is not answered, and an exhauste
     const local = createClockifyEmulator({ seed: { expenseCategories: [category] }, rateLimit: { limit: 1, windowMs: 5000 } });
     const path = route(local), item = path + "/" + id;
     for (const [target, method, body, parameter] of [[path, "POST", { name: "Meals", priceInCents: true, unit: "km" }, "body.priceInCents"],
-        [path, "POST", { name: "Meals", hasUnitPrice: true }, "body.unit"], [path, "POST", { name: "Meals", priceInCents: 5 }, "body.unit"], [path + "?sort-column=UNIT", "GET", undefined, "query.sort-column"], [path + "?status=x", "GET", undefined, "query.status"]]) {
+        [path, "POST", { name: "Meals", hasUnitPrice: true }, "body.unit"], [item, "PUT", { name: "Meals", priceInCents: 5 }, "body.unit"], [path + "?sort-column=UNIT", "GET", undefined, "query.sort-column"], [path + "?status=x", "GET", undefined, "query.status"]]) {
         const response = await write(local, target, method, body);
         assert.equal(response.status, 501, target);
         assert.equal((await response.json()).parameter, parameter);
@@ -102,7 +102,10 @@ test("a category write or a sort that no recording has gets a 501 that names the
 test("a category with a price needs a unit only when it has a unit price, and an order without a column sorts the list by name", async () => {
     const seen = [], observed = (row, reply) => seen.push(row.case) && sameReply(row, reply);
     assert.deepEqual(await differences("live-category-forms", ({ request }) => request.path.includes("/expenses/categories"), observed), []);
-    assert.deepEqual(seen, ["price-without-unit", "price-without-unit.update", "category.c", "category.a", "list.no-sort", "list.only-order.DESCENDING", "list.only-order.ASCENDING", "list.name.DESCENDING"]);
+    // A new category with a price and without the flag.
+    assert.deepEqual(await differences("live-small-gaps", ({ request }) => request.path.includes("/expenses/categories"), observed), []);
+    assert.deepEqual(seen, ["price-without-unit", "price-without-unit.update", "category.c", "category.a", "list.no-sort", "list.only-order.DESCENDING", "list.only-order.ASCENDING", "list.name.DESCENDING",
+        "category.create", "category.read"]);
 });
 
 test("a category is archived twice, restored, and renamed to another one's name in other letter case, as recorded", async () => {

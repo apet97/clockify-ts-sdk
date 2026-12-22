@@ -8,7 +8,7 @@ import { compactSettingsKeys, completeManualControl, completeManualPost, entrySe
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
 import { storedInput } from "./emulator-input-limits.mjs";
 import { projectControlFacts } from "./emulator-project-controls.mjs";
-import { assigneeRefusal, fullRequestRow, isManager, joinedAnswer, keepsAssignees, managerAnswer, partsOf, recordConflict, shownToManagers } from "./emulator-projects.mjs";
+import { assigneeRefusal, fullRequestRow, isManager, joinedAnswer, keepsAssignees, managerAnswer, onlyByGroup, partsOf, recordConflict, shownToManagers } from "./emulator-projects.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
@@ -200,13 +200,14 @@ function measuredForRole(action, role, { settings = {}, entity }) {
 /**
  * Whether the twin concludes a refusal with this code: it refuses the role, the request is about the caller's own record or about a project that the
  * caller manages, and the recordings have the refusal only for others. The same for a person whom the seed puts into the team of a team manager,
- * where no recording has one. A lock has another code than a role (501 or 403).
+ * where no recording has one, and for a task update by a person who can belong to the project only through a user group. A lock has another code than a role (501 or 403).
  */
 export function presumedRefusal({ action, params }, code, { role, userId, seed, body }) {
     if (![501, 403].includes(code)) return false;
     const operationId = roleOperationId(action), members = teamUnrecorded(operationId), person = params.userId ?? (members ? body?.userId : undefined);
     const team = members && person !== undefined && person !== userId && byId(seed, "users", userId)?.roles?.some(({ role: name, entities }) =>
         name === "TEAM_MANAGER" && entities && coversPerson(entities, person, seed.groups) !== false);
+    if (action === "tasks.update" && code === 403 && onlyByGroup(byId(seed, "projects", params.projectId), userId)) return true;
     return team || (person !== undefined && person === userId && presumesRefusal(operationId, role, "own")) ||
         (params.projectId !== undefined && presumesRefusal(operationId, role, "managed") && isManager(role, seed, userId, params.projectId));
 }
@@ -890,7 +891,10 @@ function requestFacts({ action, params }, request, ctx) {
     }
     // A caller who may create no such record is refused whatever else the body holds (write-errors-member.json rows 62 and 63).
     const reserved = { "tasks.create": "onlyAdminsCreateTask", "projects.create": "onlyAdminsCreateProject" }[action];
-    const refused = reserved && creationRefused(ctx.role, settings, scope, reserved, managesProject({ role: ctx.role, users: seed.users, userId }, params.projectId));
+    const manages = managesProject({ role: ctx.role, users: seed.users, userId }, params.projectId);
+    // A member and a team manager who delete a task are refused whatever the task holds: also in a project without this task, where an administrator reads
+    // "Task doesn't belong to Project" (live-project-writes.json rows 219, 227 and 235).
+    const refused = reserved ? creationRefused(ctx.role, settings, scope, reserved, manages) : action === "tasks.delete" && ["member", "team_manager"].includes(ctx.role) && !manages;
     if (!refused && fullRequestRow(action, params, request, ctx) === undefined) return;
     const filters = listQueries[action];
     if (filters) {
@@ -1144,7 +1148,7 @@ export function predictClockifyRequest(request, options) {
     }
     if (action === "tasks.update" && plain(request.body) && explained(() => keepsAssignees(params, request.body, { role, userId, settings, seed }))[0]) {
         const reason = "You don't have permission to perform this action.";
-        return { action, status: "restricted", evidence: "observed", source: measuredRefusal(action, 403, 403), http: 403, code: 403, reason, text: reason };
+        return { action, status: "restricted", evidence: onlyByGroup(byId(seed, "projects", params.projectId), userId) ? "inferred" : "observed", source: measuredRefusal(action, 403, 403), http: 403, code: 403, reason, text: reason };
     }
     const [entity, why] = explained(() => requestFacts(route, request, { role, userId, workspaceId, settings, recordedSettings, seed, scope,
         now: options.now, decisions: options.decisions }));

@@ -88,7 +88,7 @@ export function recordConflict(action, params, body, seed) {
     return projectNameTaken(seed, name, body.clientId, current) ? `${name} project for client ${client?.name ?? ""} already exists.` : undefined;
 }
 
-const probe = "probe-project-writes.json#/rows/", writes = "live-project-writes.json#/rows/", omitted = "omit-defaults-roles.json#/rows/", effects = "effects-w-e1.json#/rows/";
+const probe = "probe-project-writes.json#/rows/", writes = "live-project-writes.json#/rows/", omitted = "omit-defaults-roles.json#/rows/";
 const lists = "live-task-empty-lists.json#/rows/", emptied = "live-empty-texts.json#/rows/", nulled = "live-null-fields.json#/rows/";
 const nulls = "reads-nulls.json#/rows/", manager = "reads-role-project-manager-nulls.json#/rows/", assigned = "has assignees", grouped = "has user groups";
 /**
@@ -100,11 +100,13 @@ const fullRequests = {
     "tasks.create": { owner: { assigneeIds: probe + 6, assigneeId: probe + 18, userGroupIds: probe + 12, estimate: probe + 7, budgetEstimate: probe + 8 } },
     "tasks.update": {
         owner: { [assigned]: omitted + 36, [grouped]: probe + 14, assigneeIds: writes + 203, assigneeId: probe + 17, userGroupIds: probe + 16, estimate: omitted + 26, budgetEstimate: probe + 16 },
-        admin: { [assigned]: omitted + 55, assigneeIds: "reads-effect-e1-admin.json#/rows/11", estimate: effects + 16 },
-        project_manager: { [assigned]: omitted + 96, assigneeIds: "reads-effect-e1-project-manager.json#/rows/11", estimate: effects + 76 },
-        // An update of a task with assignees that does not name them: see keepsAssignees.
-        team_manager: { assigneeIds: "reads-effect-e1-team-manager.json#/rows/9", estimate: effects + 51 },
-        member: { assigneeIds: "reads-effect-e1-member.json#/rows/10", estimate: effects + 94 },
+        admin: { [assigned]: omitted + 55, assigneeIds: "reads-effect-e1-admin.json#/rows/11", estimate: "reads-effect-e1-admin.json#/rows/11" },
+        project_manager: { [assigned]: omitted + 96, assigneeIds: "reads-effect-e1-project-manager.json#/rows/11", estimate: "reads-effect-e1-project-manager.json#/rows/11" },
+        // The rows cited here for the project manager, the team manager and the member do not show the task before the request. A member and a team manager may
+        // only repeat its values: see keepsAssignees. For a project manager no readable recording shows a change, and nobody held that role to measure it.
+        // Exception: for a team manager's list of assignees, which only an empty one still reaches, the source is held out: reads-effect-e1-team-manager.json.
+        team_manager: { assigneeIds: "reads-effect-e1-team-manager.json#/rows/9", estimate: "role-access-matrix.json#/rows/552" },
+        member: { assigneeIds: "reads-effect-e1-member.json#/rows/10", estimate: "reads-effect-e1-member.json#/rows/10" },
     },
     "tasks.delete": { owner: { [assigned]: "live-task-delete-assigned.json#/rows/13" }, admin: { [assigned]: "live-task-delete-assigned.json#/rows/17" } },
     "tasks.get": { owner: { [assigned]: omitted + 30, [grouped]: probe + 13 }, admin: { [assigned]: lists + 46 }, project_manager: { [assigned]: manager + 23 } },
@@ -113,6 +115,8 @@ const fullRequests = {
     "timeEntries.create": { owner: { [assigned]: nulls + 22 } },
     "timeEntries.get": { owner: { [assigned]: nulls + 24 }, project_manager: { [assigned]: manager + 29 } },
 };
+/** Whether a person can belong to the project only through a user group, which no recording of a refused task update has. */
+export const onlyByGroup = (project, userId) => Boolean(project?.userGroups?.length) && !project.memberships?.some(member => member.userId === userId);
 /** What a task has without people, an estimate and a budget, and the lists of a new project without other members and without tasks. */
 const zeroParts = { assigneeIds: [], userGroupIds: [], estimate: "PT0S", budgetEstimate: 0, memberships: [], tasks: [] };
 /**
@@ -179,7 +183,8 @@ export function fullRequestRow(action, params, { body, query }, { role, userId, 
         const unlike = [body.memberships ?? []].flat().some(member => member?.userId === userId || member?.membershipStatus !== "ACTIVE" || member?.membershipType !== "PROJECT");
         if (unlike) return outside("No recording creates a project with a membership of the caller, or with one that is not ACTIVE and PROJECT.", "body.memberships");
     }
-    return "spec/evidence/recordings/" + partRow(action, role, parts[0], body, task);
+    const row = partRow(action, role, parts[0], body, task);
+    return "spec/evidence/" + (row.startsWith("role-") ? "" : "recordings/") + row;
 }
 
 const granted = "recordings/repeats-project-manager-r13.json#/rows/", kept = "recordings/clears-project-manager.json#/rows/", matrix = "role-access-matrix.json#/rows/";
@@ -295,12 +300,22 @@ export function joinedAnswer(action, { visibility, archived, managed, projectMem
 /**
  * Whether the assignees of a task forbid this update of it. An update without `assigneeIds` takes them away (omit-defaults-roles.json rows
  * 36, 55 and 96: the owner, an admin and the project's manager), and a team manager and a member may not do that, not even the assignee: 403,
- * and the task stays as it was (rows 78, 83, 108 and 112; live-project-writes.json rows 204, 205 and 212). Undefined for what no recording shows.
+ * and the task stays as it was (rows 78, 83, 108 and 112; live-project-writes.json rows 204, 205 and 212). Both get the same refusal for the first
+ * assignees and for another estimate, whether they belong to the project or not, in a public project (live-manager-in-project.json rows 15 and 17,
+ * live-manager-task-updates.json rows 14, 15, 19 and 20, live-member-task-updates.json rows 14, 16, 23 and 25) and in a private one (live-manager-in-project.json
+ * rows 29, 31, 35 and 37). The estimate that the task has already is accepted (rows 20 and 22 there). Not measured: somebody who belongs to the project only
+ * through a user group, whose refusal here is inferred because membership changes nothing, and assignees that the task has already. Undefined for what no recording shows.
  */
 export function keepsAssignees({ projectId, taskId }, body, { role, userId, settings, seed }) {
     const project = find(seed.projects, projectId), task = find(seed.tasks, taskId);
-    if (!project || !assignedTask(task) || !seesProject(project, seed, userId) || tasksReserved(settings) ||
+    if (!project || !task || !seesProject(project, seed, userId) || tasksReserved(settings) ||
         managesProject({ role, users: seed.users, userId }, projectId) !== false) return false;
+    if (!assignedTask(task)) {
+        const people = [body.assigneeIds ?? []].flat(), assigns = people.length > 0 && people.every(id => find(seed.users, id));
+        if (!["team_manager", "member"].includes(role) || !(assigns || (isDuration(body.estimate) && body.estimate !== (task.estimate ?? zeroParts.estimate)))) return false;
+        if (project.archived || task.status !== "ACTIVE") return outside("No recording shows whether this role may change the assignees or the estimate of a finished task or in an archived project.", "seed.tasks");
+        return true;
+    }
     const named = ["assigneeIds", "assigneeId", "userGroupIds"].find(key => body[key] !== undefined);
     if (named) return outside("No recording shows whether this role may name the assignees of a task that has some.", "body." + named);
     if (!["team_manager", "member"].includes(role)) return outside("No recording shows this update of a task with assignees by a project manager of other projects.", "role");
@@ -500,8 +515,7 @@ export function estimateRefusal({ timeEstimate, budgetEstimate }) {
 }
 
 /**
- * The two estimates of a project after a write (live-project-writes.json rows 15 to 33, live-project-details.json rows 11 to 28,
- * clears-owner.json rows 54 to 81). The active one takes the values of the request, an amount without its fraction (input-limits.json
+ * The two estimates of a project after a write (live-project-writes.json rows 15 to 33, live-project-details.json rows 11 to 28). The active one takes the values of the request, an amount without its fraction (input-limits.json
  * row 53). The other one turns inactive and keeps its values and its reset, whatever the request says about them and also when it
  * leaves the estimate out (live-estimate-left-out.json rows 11 to 28). Without an active one both lose their reset. An inactive
  * budget in the request makes none on a project without a budget.

@@ -107,12 +107,33 @@ test("an invoice request outside the recordings is not answered and changes noth
         ["POST", base, { ...input, issuedDate: "2026-02-31T12:00:00Z" }, "body.issuedDate"], ["POST", base, { ...input, timeViewMode: "TIME_SENSITIVE_VIEW" }, "body.timeViewMode"],
         ["POST", base, [input], "body"], ["POST", base + "/info", { ...filter(input.clientId), companies: {} }, "body.companies"],
         ["POST", base + "/info", { clients: { contains: "CONTAINS", status: "ALL" } }, "body.clients.ids"],
-        ["PUT", path, { ...input, visibleZeroFields: {} }, "body.visibleZeroFields"], ["POST", path + "/payments", { paymentDate: input.dueDate }, "body.amount"],
+        ["PUT", path, { ...input, visibleZeroFields: {} }, "body.visibleZeroFields"],
         ["POST", path + "/items", { description: "Line", itemType: "service", quantity: 100, unitPrice: 1, applyTaxes: "NONE" }, "body.itemType"],
         ["DELETE", path + "?notify=true", undefined, "query.notify"], ["DELETE", path, { extra: true }, "body"],
     ]) assert.equal((await send(local, 501, method, route, data)).parameter, parameter, method + " " + route);
     assert.deepEqual(local.state.invoices, original);
     assert.equal(local.events.length, 0);
+});
+
+test("a payment without an amount is stored although its answer is 500, and it counts nothing", async () => {
+    // money-payments.json: row 22 is the answer 500, and the list in row 28 shows that Clockify stored this payment, with the amount null. The payments of rows 25
+    // to 27 are counted without it. The invoice keeps its status and what was paid (live-null-fields.json rows 310 and 313).
+    const local = createClockifyEmulator({ rateLimit: false }), base = url(local), input = form(local), paymentDate = input.dueDate;
+    const { id } = await send(local, 201, "POST", base, input), path = base + "/" + id, before = await send(local, 200, "GET", path);
+    for (const amount of [undefined, null]) {
+        const response = await local.fetch(path + "/payments", { method: "POST", body: JSON.stringify({ amount, paymentDate, note: "None" }) });
+        assert.deepEqual([response.status, await response.json()], [500, { code: 500, message: "Internal server error." }]);
+    }
+    const [first, second] = await send(local, 200, "GET", path + payments);
+    assert.deepEqual([first.amount, first.note, second.amount], [null, "None", null]);
+    assert.deepEqual(await send(local, 200, "GET", path), before);
+    await send(local, 201, "POST", path + "/payments", { amount: 100, paymentDate });
+    const { paid, status } = await send(local, 200, "GET", path);
+    assert.deepEqual([paid, status], [100, "PAID"]);
+    // No recording shows what a deletion does then.
+    const listed = await send(local, 200, "GET", path + payments);
+    assert.equal((await send(local, 501, "DELETE", path + "/payments/" + first.id)).parameter, "path.paymentId");
+    assert.deepEqual(await send(local, 200, "GET", path + payments), listed);
 });
 
 test("a seed invoice may leave fields out, and what the twin cannot know about it is not answered", async () => {
@@ -202,8 +223,8 @@ test("the filter by issue date reads two bounds as wall-clock times, takes no ot
 });
 
 test("an empty text and null in a field of an invoice, a line, a payment or an import get the recorded answer", async () => {
-    // Clockify keeps no order of the entries in a line, the list of payments lost its rows in the recording, and it stores a payment that it answers with 500.
-    const judged = (row) => /^(?:invoice|item|payment|import)\./.test(row.case) && row.case !== "payment.create.amount.null";
+    // Clockify keeps no order of the entries in a line, and the list of payments lost its rows in the recording.
+    const judged = (row) => /^(?:invoice|item|payment|import)\./.test(row.case);
     const lines = (body) => body?.items ? { ...body, items: body.items.map((line) => ({ ...line, timeEntryIds: line.timeEntryIds.toSorted() })) } : body;
     const right = (row, reply) => sameReply({ ...row, response: lines(row.response) }, { ...reply, body: lines(reply.body) });
     for (const name of ["live-empty-texts", "live-null-fields"]) assert.deepEqual(await differences(name, judged, right), [], name);

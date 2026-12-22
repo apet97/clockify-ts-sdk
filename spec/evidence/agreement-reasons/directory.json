@@ -24,7 +24,7 @@
       "predicted": 200,
       "transport": 200
     },
-    "reason": "The owner created the client two requests earlier with status 201, and the update answers 400 as for a client that does not exist. The recording cannot say when a new client becomes visible to the next request.",
+    "reason": "The owner created the client two requests earlier with status 201, and the update answers 400 as for a client that does not exist. The recording cannot say when a new client becomes visible to the next request. It is a validation session of the model and no readable recording shows the same, so this reason is no independent check.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-entities-20261214154159073.json#rows/515"
   },
   {
@@ -52,7 +52,7 @@
         "length"
       ]
     },
-    "reason": "In 65 of these 67 rows the list is the first request that shows the field: the workspace had it before the recording began, so the replay does not hold it (for example capabilities-entry-field-measure-20261213070151779.json row 1). In the other two, this row and capabilities-validation-sweep-holdout-b-fields-20261214112900750.json row 195, the request before deleted the field and answered 204, and the list still shows it. The recordings cannot say how long the list reads the earlier state.",
+    "reason": "In 65 of these 67 rows the list is the first request that shows the field: the workspace had it before the recording began, so the replay does not hold it (for example capabilities-entry-field-cleanup-20261213070811443.json row 1). In the other two, this row and capabilities-validation-sweep-holdout-b-fields-20261214112900750.json row 195, the request before deleted the field and answered 204, and the list still shows it. The recordings cannot say how long the list reads the earlier state. For these two rows the sources are held out: this one from the twin's rules, the other as a validation session of the model. No readable recording shows the same, so this part is no independent check.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005442032.json#rows/375"
   },
   {
@@ -94,7 +94,7 @@
       "predicted": 200,
       "transport": 200
     },
-    "reason": "The request before this one created the tag with status 201, and the update answers 400 as for a tag that does not exist. The recording cannot say when a new tag becomes visible to the next request.",
+    "reason": "The request before this one created the tag with status 201, and the update answers 400 as for a tag that does not exist. The recording cannot say when a new tag becomes visible to the next request. It is a validation session of the model and no readable recording shows the same, so this reason is no independent check.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entities-20261214114554526.json#rows/472"
   }
 ]

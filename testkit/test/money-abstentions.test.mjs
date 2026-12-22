@@ -38,14 +38,14 @@ const settingsPath = "/invoices/settings", item = "/invoices/" + ids.invoice;
 
 test("the settings take back the body of a read, and refuse the callers that Clockify refuses", async () => {
     const files = { owner: "repeats-finance.json", admin: "repeats-admin-finance.json", team_manager: "repeats-team-manager-finance.json",
-        project_manager: "repeats-project-manager-finance.json", member: "repeats-member-finance.json" };
+        project_manager: "repeats-project-manager-finance.json", member: "live-invoice-parts.json" };
     const roles = { admin: "WORKSPACE_ADMIN", team_manager: "TEAM_MANAGER", project_manager: "PROJECT_MANAGER" };
     let compared = 0;
     for (const [role, file] of Object.entries(files)) {
         const local = twin({ users: [{ id: ids.user, name: "Caller", status: "ACTIVE", roles: roles[role] ? [{ role: roles[role] }] : [] }] });
         const actor = role === "owner" ? local : local.asUser(ids.user, { settings: local.settings });
         const { body: before } = await send(local, local, "GET", settingsPath);
-        for (const row of recorded(file).rows.filter(({ method, path }) => method === "PUT" && path.endsWith(settingsPath))) {
+        for (const row of recorded(file).rows.filter((item) => item.method === "PUT" && item.path.endsWith(settingsPath) && (item.role ?? role) === role)) {
             const { labels, exportFields, defaults } = row.request.body;
             // The recorded body, with the IDs that the twin has for the company and the item types.
             const own = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, /Id$/.test(key) ? before.defaults[key] : value]));
@@ -56,7 +56,7 @@ test("the settings take back the body of a read, and refuse the callers that Clo
         }
         assert.deepEqual((await send(local, local, "GET", settingsPath)).body, before);
     }
-    assert.equal(compared, 10);
+    assert.equal(compared, 9);
 });
 
 test("a category list with an empty archived filter holds active and archived categories", async () => {
@@ -279,7 +279,7 @@ test("an expense request that no recording decides for the caller is not answere
         if (manages.entities?.length === 0) assert.equal((await send(local, editor, method, path, body)).status, 403, name);
         else assert.equal(await parameter(local, editor, method, path, body), "scope.managedUser", name);
     }
-    // A manager of nobody is refused (money-expense-lists.json#/rows/23 and 24), and so is a project that is not shown (money-roles.json#/rows/92).
+    // A manager of nobody is refused (live-manager-expenses.json row 29), and so is a project that is not shown (live-five-gaps.json row 24).
     const [local, nobody] = as(ids.manager, { entities: [] });
     assert.equal((await send(local, nobody, "GET", "/expenses?user-id=" + ids.user)).status, 403);
     const [hidden, member] = as(ids.user, { project: secret });

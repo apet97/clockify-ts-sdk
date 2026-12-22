@@ -44,7 +44,8 @@ export function categoryFacts(verb, categoryId, query, body, seed) {
     return { archived: current.archived };
 }
 
-// The answers below come from spec/evidence/recordings/money-expense-lists.json and write-errors-expenses.json.
+// Readable recordings of the answers below: live-category-forms.json, live-expense-writes.json, live-empty-texts.json and write-errors-expenses-roles.json in
+// spec/evidence/recordings.
 const missing = refusal("Category doesn't belong to Workspace");
 const fields = { name: "text", hasUnitPrice: "flag", priceInCents: "number", unit: "text" };
 /** The fields of the bodies that the recordings have, and their JSON types. */
@@ -81,12 +82,15 @@ export function categoryRefusal(verb, { categoryId }, { query = {}, body = {} },
     if (current?.archived === true) return refusal("Archived category can not be updated.");
     const wanted = body.name.trim();
     if (nameTaken(state.expenseCategories, wanted, current)) return refusal("Category with name '" + wanted + "' already exists");
-    // With hasUnitPrice false a price is stored without a unit (live-category-forms.json rows 10 and 11). No recording leaves the flag out beside a price.
-    if (body.unit || body.hasUnitPrice === false || !(body.hasUnitPrice || body.priceInCents)) return;
+    // A price is stored without a unit when hasUnitPrice is false (live-category-forms.json rows 10 and 11), also when a new category leaves the flag out
+    // (live-small-gaps.json row 27). No recording leaves it out in an update with a price.
+    const flat = body.hasUnitPrice === false || (verb === "create" && body.hasUnitPrice === undefined);
+    if (body.unit || flat || !(body.hasUnitPrice || body.priceInCents)) return;
     if (body.hasUnitPrice && body.priceInCents) {
         return refusal(verb === "create" ? "Cannot create category with price without unit" : "Cannot edit category with price without unit.");
     }
-    return outside("A category without a unit is recorded only without a unit price, with hasUnitPrice false, or with hasUnitPrice true and a price.", "body.unit");
+    return outside("A category without a unit is recorded only without a unit price, with hasUnitPrice false, with hasUnitPrice true and a price, or as a new one with " +
+        "a price alone.", "body.unit");
 }
 
 const byName = new Intl.Collator("en", { sensitivity: "base" }).compare;

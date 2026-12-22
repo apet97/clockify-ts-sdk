@@ -1,6 +1,6 @@
 // Clients, tags and user groups: Clockify's measured answer to each request, and the state change behind it.
 // Measured in the developer workspace for the owner, admin, team manager and member (spec/evidence/recordings/directory-clients.json,
-// directory-tags.json, directory-user-groups.json, write-errors-*.json). No one is a project manager there: that role's answers come
+// repeats-core.json, directory-user-groups.json, write-errors-*.json). No one is a project manager there: that role's answers come
 // from the elevation cassettes. Two workspace settings change these answers: who creates clients or tags, and whether only admins
 // open the team page (capabilities-sweep-member-team-off-*.json).
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
@@ -19,7 +19,7 @@ const kinds = {
     tags: { table: "tags", id: "tagId", label: "Tag", flags: { archived: flag, "strict-name-search": "boolean" },
         filters: ["archived", "strict-name-search", "excluded-ids"], types: { name: ["string", "null"], archived: ["boolean", "null"] },
         creation: ["onlyAdminsCreateTag", "whoCanCreateTags"],
-        recording: "directory-tags.json", successes: { create: 0, update: 7, list: 9, get: 46, delete: 72 } },
+        recording: "repeats-core.json", successes: { create: 0, update: 4, list: 1, get: 5, delete: 8 } },
     userGroups: { table: "groups", id: "groupId", label: "User group", flags: { includeTeamManagers: "boolean" }, filters: [],
         types: { name: ["string", "null"], userId: ["string", "null"] },
         recording: "directory-user-groups.json", successes: { create: 0, addMembers: 13, list: 26, update: 65, removeMember: 79, delete: 85 } },
@@ -73,7 +73,7 @@ export const unseenProject = (project, seed, userId) => project.public !== true 
 
 /**
  * Whether the caller reads every client. A caller that may create clients does. A project manager without that right was not
- * measured, and one with it was (capabilities-sweep-member-projects-off-20261214024724146.json rows 57 and 246).
+ * measured, and one with it was (capabilities-sweep-member-projects-off-20261214030447839.json rows 57 and 246).
  */
 function readsAll(kind, ctx) {
     const may = kind.table !== "clients" || mayCreate(kind, ctx);
@@ -180,7 +180,7 @@ export function entityAnswer({ action, params }, { query, body }, ctx, recorded)
     const success = { status: verb === "create" ? 201 : 200, source: `spec/evidence/recordings/${kind.recording}#/rows/${kind.successes[verb]}` };
     const absent = refused(`${label} doesn't belong to Workspace`);
     const record = find(seed[table], params[kind.id]);
-    // Only the list of tags is recorded with a repeated parameter (directory-tags.json row 33).
+    // Only the list of tags is recorded with a repeated parameter (live-five-gaps.json rows 13 and 14).
     const repeat = unseenRepeat(query, action === "tags.list" ? ["excluded-ids"] : []);
     if (repeat) return repeat;
     if (table === "groups" && verb === "list" && role === "member") {

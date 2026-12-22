@@ -37,9 +37,10 @@ export function coversPerson(entities, personId, groups) {
     if (named.every(({ id }) => groups?.find(group => group.id === id)?.userIds?.includes(personId) === false)) return false;
     return outside(...roleForGroup);
 }
-/** Whether a team manager may manage the user: the role in the seed covers the user, or does not say whom it covers. */
-export const mayManage = (userId, target, { users, groups }) =>
-    (find(users, userId)?.roles ?? []).some(binding => binding.role === "TEAM_MANAGER" && (!binding.entities || coversPerson(binding.entities, target, groups) !== false));
+/** Whether a team manager may manage the user: the scope or the role in the seed says so, or neither says whom the manager covers. */
+export const mayManage = (userId, target, { users, groups }, scope) => scope?.managedUser === true ||
+    (find(users, userId)?.roles ?? []).some(binding => binding.role === "TEAM_MANAGER" &&
+        (binding.entities ? coversPerson(binding.entities, target, groups) !== false : scope?.managedUser !== false || scope.userId !== target));
 
 /** The two roles below administrator that every recording about who may plan has. A list of rows about them stands in this order. */
 export const planners = ["member", "team_manager"];

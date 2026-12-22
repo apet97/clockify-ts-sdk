@@ -56,7 +56,7 @@ console.log(prediction.http);
 - Put separate role controls in `scope`: `teamManagerCreation`, `managerBillableEdit`, `managerEntryVisibility`, `managedUser`. Never infer a missing manager grant from a role name.
 - The fixture starts with `kiosk: false`, an active public project with a task, two completed entries without projects and no visible custom fields.
 - A time entry for another user needs an active roster record. A deleted account, inactive membership or a target ID of another workspace has no control, and the entry list stays unchanged.
-- For a team manager who writes another person's time or expense, bind the relationship with `scope: { userId: targetId, managedUser: true }` (`false` for a confirmed unassigned target). An expense needs it only while `canManagerEditUsersTime` is true. While it is false, the answer is 403 for the expense of every other person. The outer `userId` still names the caller. The binding is checked against the requested user or the saved entry or expense; a supplied assignment list must agree and name active users directly. Another target, a conflicting roster or an ambiguous group assignment gives the unknown result.
+- For a team manager who writes another person's time or expense, bind the relationship with `scope: { userId: targetId, managedUser: true }` (`false` for a confirmed unassigned target). A write to an expense needs it only while `canManagerEditUsersTime` is true. While it is false, the answer is 403 for the expense of every other person. For a person whom they do not manage, the setting changes nothing: a team manager reads one expense by its ID, and gets 403 for the list and for every write. The outer `userId` still names the caller. The binding is checked against the requested user or the saved entry or expense; a supplied assignment list must agree and name active users directly. Another target, a conflicting roster or an ambiguous group assignment gives the unknown result.
 - Set `forceProjects`, `forceTasks`, `forceTags` and `forceDescription` on the settings copy. The [field controls](./capabilities.md) tested required tasks together with required projects. For one visible field use `scenarios: ["required-custom-fields"]` and a `customFieldType`. A timer can start with a missing value and fail at stop; the original timer keeps running.
 - `scenarios: ["locked"], lockSchedule: "weekly"` (or another [lock schedule](#select-a-workspace)) applies the cutoff to the original entries, `seed.entries` and new writes. An entry that starts at the cutoff is unlocked. An advance of the local clock does not recompute a historical cutoff.
 - With `scenarios: ["approved"]`, read `local.fixtures.entries.other.id`. All four roles could read the [approved billable project task entry](../spec/evidence/cassettes/elevation/capabilities-approved-entry-20261213052620101.json), and an unchanged PUT was refused. In an approved week the twin refuses a member's PUT and DELETE of an own entry and the owner's PUT with 403, code 4005, "Can't edit approved time entry.", as measured on 2026-12-10 (`role-access-matrix.json` rows 163, 347 and 348) and, without a recording, on 2026-12-18. A member can add a finished entry (row 349). Every other write there gets a 501, also the owner's DELETE: more cannot be measured, because it needs an approval and Clockify keeps an approved request for good.
@@ -193,6 +193,7 @@ The recordings show behaviour that an add-on must expect:
 
 - **Update.** A PUT replaces the header: an omitted field such as `subject` or `companyId` is removed. Only the client stays.
 - **Status.** A payment moves the invoice to `PARTIALLY_PAID` or `PAID`. A status change removes every payment. A later added line does not change the status, so a `PAID` invoice can have a balance. A `SENT` invoice is `OVERDUE` from the UTC day after its due date. A `VOID` invoice takes no update, payment or import.
+- **Payment without an amount.** Clockify answers 500 and stores the payment all the same, with the amount `null`. The invoice does not change.
 - **Copies.** A copy takes the number after the newest invoice of the workspace, not after the copied one. Two invoices can have the same number.
 - **Lists.** Both lists order by invoice number, as text in any case; this is also the order of column `ID`. The filter reads the two bounds of `issueDate` as wall-clock times, without their offset, and includes both. One bound alone, or a start after the end, filters nothing.
 - **Import.** Bounds are wall-clock times in the caller's time zone: `Z` is ignored and the upper bound is exclusive. An empty `ids` list filters nothing.
@@ -203,8 +204,8 @@ The recordings show behaviour that an add-on must expect:
 
 Seeded invoices can omit fields. The payments of a seeded invoice with a `paid` amount are unknown, so its payment list, new payments and deletions are unknown. A seeded invoice whose `amount` differs from its lines and discount can be read and paid, but takes no header or line write. These are also unknown:
 
-- `companies` or an unknown filter field, `timeViewMode` in a create, a payment without
-  an amount
+- `companies` or an unknown filter field, `timeViewMode` in a create, the deletion of a payment
+  while the invoice has one without an amount
 - a value of another JSON type than recorded, such as `1` for a flag
 - a percentage such as 8.2, whose hundredths have no exact binary value
 - a copy when the newest invoice has no number or a number that ends in more than three digits

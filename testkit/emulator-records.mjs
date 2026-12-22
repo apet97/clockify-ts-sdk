@@ -394,7 +394,9 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
         // A new task sent as ALL is ACTIVE; an update stores ALL.
         record.status = (!current && body.status === "ALL" ? undefined : body.status) ?? current?.status ?? "ACTIVE";
         record.billable ??= find(state.projects, params.projectId)?.billable;
-        // An administrator's PUT without billable clears it where tasks have their own; another role's PUT keeps it.
+        // An administrator's PUT without billable clears it where tasks have their own; another role's PUT keeps it. The owner's case is known only from validation
+        // sessions of the model, such as capabilities-validation-sweep-holdout-b-entities-20261214115016695.json row 134, so they are no independent check of this
+        // rule. No recording shows an admin.
         if (current && ownBilling && administers(role)) record.billable = false;
         record.hourlyRate ??= null;
         record.costRate ??= null;
