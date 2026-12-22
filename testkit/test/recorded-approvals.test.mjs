@@ -427,8 +427,8 @@ test("the twin answers 501 for a submission that no recording shows", async () =
 
 test("a second submission takes the new records that Clockify takes, or is refused as Clockify refuses it", async () => {
     // Everybody submits a week whose request waits: the member for himself, and the owner for the member. A list, and at the end the two reports, follow.
-    // The replay knows the start of a recording to the second. In the reports of rows 41 and 97 its clock is therefore one second behind.
-    for (const [name, last, behind] of [["live-pending-one-type", 117, 41], ["live-submitted-again", 154, 97]]) await replay(name, between(10, last), between(10, last).filter(index => index !== behind));
+    // The replay knows the start of a recording to the second. In the reports of rows 41, 97 and 56 its clock is therefore one second behind.
+    for (const [name, last, behind] of [["live-pending-one-type", 117, 41], ["live-submitted-again", 154, 97], ["live-submitted-unchanged", 123, 56]]) await replay(name, between(10, last), between(10, last).filter(index => index !== behind));
 });
 
 test("a second submission cites a row with the same call, the same type and the same answer, and else it is a 501", async () => {
@@ -463,25 +463,7 @@ test("a second submission cites a row with the same call, the same type and the 
     // With the caller's own ID in the path, two calls are recorded, each sent twice with nothing new between them.
     assert.deepEqual(open.filter(line => line.startsWith("with the own ID") && !line.endsWith("any week")),
         ["with the own ID, no type, after TIMESHEET_AND_EXPENSE: entry, expense, entry+expense", "with the own ID, /TIMESHEET, after TIMESHEET: entry, expense, entry+expense"]);
-    // Of these calls the recordings have only a week with new records of the type, or only one without them, or none at all ("any week").
-    assert.deepEqual(open.filter(line => !line.startsWith("with the own ID")), [
-        "own, no type, after TIMESHEET: nothing",
-        "own, no type, after EXPENSE: nothing",
-        "own, body TIMESHEET, after TIMESHEET_AND_EXPENSE: nothing",
-        "own, body EXPENSE, after EXPENSE: any week",
-        "own, body EXPENSE, after TIMESHEET_AND_EXPENSE: entry, expense, entry+expense",
-        "own, /EXPENSE, after EXPENSE: nothing",
-        "for the member, no type, after TIMESHEET: nothing",
-        "for the member, no type, after EXPENSE: nothing",
-        "for the member, no type, after TIMESHEET_AND_EXPENSE: nothing",
-        "for the member, body TIMESHEET, after TIMESHEET_AND_EXPENSE: nothing, expense",
-        "for the member, body EXPENSE, after TIMESHEET_AND_EXPENSE: nothing, entry",
-        "for the member, /TIMESHEET, after TIMESHEET_AND_EXPENSE: nothing, expense",
-        "for the member, /EXPENSE, after TIMESHEET_AND_EXPENSE: nothing, entry",
-        "for the member, /TIMESHEET_AND_EXPENSE, after TIMESHEET: any week",
-        "for the member, /TIMESHEET_AND_EXPENSE, after EXPENSE: any week",
-        "for the member, /TIMESHEET_AND_EXPENSE, after TIMESHEET_AND_EXPENSE: nothing",
-    ]);
+    assert.deepEqual(open.filter(line => !line.startsWith("with the own ID")), ["own, body EXPENSE, after EXPENSE: entry, expense, entry+expense"]);
 });
 
 test("a request for one type takes records of the other one from a submission without a type, and then no recording decides about it", async () => {
@@ -515,12 +497,12 @@ test("the twin answers 501 for a resubmission that no recording shows", async ()
         assert.deepEqual(await send(body), [501, parameter], JSON.stringify(body));
     }
     assert.equal(await send(), id(11));
-    // For another person: one type after a request for the other one, and the expenses after a request for them.
+    // For another person, only a week without a new expense is recorded after a request for the expenses.
     row.owner.userId = other.userId;
-    for (const [pending, type] of [["TIMESHEET", "EXPENSE"], ["EXPENSE", "TIMESHEET"], ["EXPENSE", "EXPENSE"]]) {
-        row.type = pending;
-        assert.deepEqual(await send({ type }, twin, "/users/" + other.userId), [501, "seed.approvals"], [pending, type].join(" "));
-    }
+    row.type = "EXPENSE";
+    assert.equal(await send({ type: "EXPENSE" }, twin, "/users/" + other.userId), id(11));
+    state.expenses.push({ id: id(42), userId: other.userId, workspaceId: twin.workspaceId, date: "2026-12-08T00:00:00Z", quantity: 1, total: 1 });
+    assert.deepEqual(await send({ type: "EXPENSE" }, twin, "/users/" + other.userId), [501, "seed.approvals"]);
     row.owner.userId = twin.userId;
     // An approved request, also one of the other type.
     row.type = "EXPENSE";

@@ -12,7 +12,7 @@ import { find, outside, text, weekStartOf } from "./emulator-values.mjs";
 const seconds = time => new Date(time).toISOString().replace(/\.\d+Z$/, "Z");
 const within = (time, start, end) => Date.parse(time) >= start && Date.parse(time) < end;
 const live = "live-approval-requests.json#/rows/", details = "live-approval-details.json#/rows/", pending = "live-pending-changes.json#/rows/", records = "live-pending-records.json#/rows/", moved = "live-moved-records.json#/rows/", expenses = "live-resubmitted-expenses.json#/rows/",
-    oneType = "live-pending-one-type.json#/rows/", twice = "live-submitted-again.json#/rows/", running = "live-running-in-request.json#/rows/", bodyTypes = "live-type-in-body.json#/rows/", forms = "live-submission-forms.json#/rows/", personForms = "live-person-submission-forms.json#/rows/", tokens = "addon-tokens-approvals.json#/rows/", matrix = "spec/evidence/role-access-matrix.json#/rows/";
+    oneType = "live-pending-one-type.json#/rows/", twice = "live-submitted-again.json#/rows/", waiting = "live-submitted-unchanged.json#/rows/", running = "live-running-in-request.json#/rows/", bodyTypes = "live-type-in-body.json#/rows/", forms = "live-submission-forms.json#/rows/", personForms = "live-person-submission-forms.json#/rows/", tokens = "addon-tokens-approvals.json#/rows/", matrix = "spec/evidence/role-access-matrix.json#/rows/";
 
 const firstDays = weekdays.slice(0, -1);
 
@@ -78,18 +78,20 @@ const submitted = {
  * request. In the first row of a pair the request takes no record, and in the second one it takes new ones. Without a row the twin gives no answer.
  */
 const repeated = {
-    "approvals.submit": { TIMESHEET: { TIMESHEET: [twice + 15, twice + 24], [everything]: [null, twice + 35] }, EXPENSE: { [everything]: [twice + 37] },
-        [everything]: { TIMESHEET: [null, pending + 25], EXPENSE: [null, records + 72], [everything]: [live + 15, moved + 43] } },
+    "approvals.submit": { TIMESHEET: { TIMESHEET: [twice + 15, twice + 24], [everything]: [waiting + 40, twice + 35] }, EXPENSE: { EXPENSE: [waiting + 76], [everything]: [twice + 37, waiting + 119] },
+        [everything]: { TIMESHEET: [waiting + 66, pending + 25], EXPENSE: [waiting + 84, records + 72], [everything]: [live + 15, moved + 43] } },
     "approvals.submitWithType": { TIMESHEET: { TIMESHEET: [live + 90, running + 15], [everything]: [details + 60, records + 81] },
-        EXPENSE: { EXPENSE: [null, twice + 46], [everything]: [details + 61, oneType + 92] } },
-    "approvals.submitForUser": { TIMESHEET: { TIMESHEET: [twice + 128, oneType + 16], [everything]: [null, twice + 117] }, EXPENSE: { EXPENSE: [oneType + 112, oneType + 48], [everything]: [null, twice + 119] },
-        [everything]: { TIMESHEET: [null, twice + 66], EXPENSE: [null, twice + 75], [everything]: [null, twice + 57] } },
-    "approvals.submitForUserWithType": { TIMESHEET: { TIMESHEET: [pending + 69, twice + 95], [everything]: [null, records + 90] },
-        EXPENSE: { EXPENSE: [twice + 103, twice + 106], [everything]: [null, records + 92] }, [everything]: { [everything]: [null, twice + 86] } },
+        EXPENSE: { EXPENSE: [waiting + 74, twice + 46], [everything]: [details + 61, oneType + 92] } },
+    "approvals.submitForUser": { TIMESHEET: { TIMESHEET: [twice + 128, oneType + 16], [everything]: [waiting + 42, twice + 117] },
+        EXPENSE: { EXPENSE: [oneType + 112, oneType + 48], [everything]: [waiting + 44, twice + 119] },
+        [everything]: { TIMESHEET: [waiting + 62, twice + 66], EXPENSE: [waiting + 78, twice + 75], [everything]: [waiting + 52, twice + 57] } },
+    "approvals.submitForUserWithType": { TIMESHEET: { TIMESHEET: [pending + 69, twice + 95], [everything]: [waiting + 46, records + 90] },
+        EXPENSE: { EXPENSE: [twice + 103, twice + 106], [everything]: [waiting + 48, records + 92] },
+        [everything]: { TIMESHEET: [waiting + 92, waiting + 96], EXPENSE: [waiting + 104, waiting + 108], [everything]: [waiting + 50, twice + 86] } },
     "approvals.resubmit": { TIMESHEET: { TIMESHEET: [running + 24, moved + 63], [everything]: [moved + 45, expenses + 23] },
         EXPENSE: { EXPENSE: [live + 135, records + 63], [everything]: [moved + 47, expenses + 27] } },
     "approvals.resubmitForUser": { TIMESHEET: { TIMESHEET: ["reads-effect-e2-admin.json#/rows/77", "repeats-approvals3.json#/rows/11"], [everything]: [live + 146, twice + 139] },
-        EXPENSE: { [everything]: [null, twice + 141] } },
+        EXPENSE: { EXPENSE: [waiting + 80], [everything]: [waiting + 54, twice + 141] } },
 };
 // With the caller's own ID in the path, each of these was sent twice, and nothing was new.
 const repeatedForOneself = { "approvals.submitForUser": [everything, "repeats-approvals.json#/rows/12"], "approvals.submitForUserWithType": ["TIMESHEET", "repeats-approvals.json#/rows/20"] };
@@ -266,12 +268,13 @@ function resubmit(action, { params, body }, ctx) {
     if (!open.every(item => item.status.state === "PENDING" && sameWeek(item, window))) {
         return outside("A resubmission is recorded only for a week with a pending request, or without a pending or an approved one.", "seed.approvals");
     }
-    // Both types also find a request for everything (rows 146 and 147, live-resubmitted-expenses.json row 27), and none finds one for the other type alone.
+    // Both types also find a request for everything (rows 146 and 147, live-resubmitted-expenses.json row 27), and none finds one for the other type alone,
+    // whether the week has other records (live-pending-records.json rows 98 and 104) or not (live-submitted-unchanged.json rows 64 and 82).
     const found = open.find(item => typeOf(item) === type) ?? open.find(item => typeOf(item) === everything);
     if (!found) {
-        if (forUser && open.length) return outside("No recording resubmits one type for another person whose pending request is for the other type alone.", "seed.approvals");
+        const other = forUser ? waiting + (type === "EXPENSE" ? 64 : 82) : records + (type === "EXPENSE" ? 98 : 104);
         return refusal(400, 501, `Cannot resubmit entries for user ${target}, workspace ${workspaceId}, period ${seconds(window.start)} - ${seconds(window.end - 1000)}`,
-            forUser ? live + 154 : open.length ? records + (type === "EXPENSE" ? 98 : 104) : live + 134);
+            open.length ? other : live + (forUser ? 154 : 134));
     }
     const added = newRecords(found, state, type).length, source = repeated[action][type][typeOf(found)]?.[added ? 1 : 0];
     if (!source) return outside(`No recording has this resubmission of ${type} for a week that has a pending request for ${typeOf(found)} and ${added ? "" : "no "}new records for it.`, "seed.approvals");

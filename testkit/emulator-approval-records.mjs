@@ -119,7 +119,8 @@ export function resubmitRecords(request, state, type, at) {
 
 /**
  * The request that decides about a record: an approved one that holds it, else the last one that does. A request for one type can hold records of the other
- * type, and it does not decide about those: a report shows them as never submitted (live-submitted-again.json rows 75 to 77).
+ * type, and it does not decide about those: a report shows them as never submitted (live-submitted-again.json rows 75 to 77, live-submitted-unchanged.json
+ * rows 19 and 29), and so does the reply to an update of the entry (row 31 there).
  */
 export function approvalRequest(record, state) {
     const holders = (state.approvals ?? []).filter(request => inWeekAndType(request, record) && holds(request, record));

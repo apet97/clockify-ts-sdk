@@ -753,14 +753,15 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - A request holds the records that the week had when it was submitted. An entry or an expense that is made later is not in it
   until the week is sent again: with a resubmission, or with a second submission, which answers 201 with the same request
   (`live-moved-records.json` rows 38 to 48). What a second submission takes depends on who sends it
-  (`live-submitted-again.json`, `live-pending-one-type.json`):
+  (`live-submitted-again.json`, `live-submitted-unchanged.json`, `live-pending-one-type.json`):
   - The person's own one takes all new records, also when it names one type. Without a type it turns a request for one type
     into a request for both.
   - The person's own one with the type of the pending request, in the path or in the body, answers 400 with code 501 and
     "Period already submitted.", also when the week has a new entry or expense. A resubmission takes the new record.
   - One for another person takes the new records of the type that it names, or of both types when it names none. It is not
-    refused, and the type of the request stays. So a request for `EXPENSE` can hold a time entry, and a report shows that
-    entry as one that was never submitted (`live-submitted-again.json` rows 75 to 77).
+    refused, and the type of the request stays. So a request for `EXPENSE` can hold a time entry, and one for `TIMESHEET` an
+    expense. A report shows such a record as one that was never submitted (`live-submitted-unchanged.json` rows 17 to 19 and
+    28 to 31).
 - A request holds no running timer. A week with nothing but a timer can be submitted, and the request is then empty (rows 12
   and 13 there). The stopped entry joins with a resubmission (rows 18 to 21).
 - A resubmission needs `type`, `TIMESHEET` or `EXPENSE`, in the body. Without it every role is answered 400 with code 501
@@ -768,8 +769,9 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - A resubmission works only while the request is PENDING, and it finds no request for the other type alone. After a rejection,
   a withdrawn submission or a withdrawn approval it answers 400 with code 501 and
   `Cannot resubmit entries for user <userId>, workspace <workspaceId>, period <start> - <end>` (`live-approval-requests.json`
-  rows 127 to 130, `live-pending-records.json` rows 98 and 104). An APPROVED period got the same answer in an unrecorded live
-  run on 2026-12-18. After a rejection, submit again: that makes a new request with a new ID.
+  rows 127 to 130, `live-pending-records.json` rows 98 and 104, `live-submitted-unchanged.json` rows 64 and 82). An APPROVED
+  period got the same answer in an unrecorded live run on 2026-12-18. After a rejection, submit again: that makes a new
+  request with a new ID.
 - When the last record of a pending request is deleted or moves to another week, Clockify withdraws the request by itself. It
   is gone from the list, and a withdrawal answers 400 with code 4006 (`live-moved-records.json` rows 13 to 34,
   `live-pending-records.json` rows 42 to 51).
