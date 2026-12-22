@@ -72,7 +72,7 @@ function session(file, { addon = false } = {}) {
             assert.deepEqual(reply.body ?? null, row.response, at);
         }
     }
-    return { local, state: local.state, rows, users, same, send };
+    return { local, state: local.state, rows, users, senders, same, send };
 }
 const made = (rows, operationId) => rows.filter(row => row.operationId === operationId && row.status < 300).map(({ response }) => response);
 const between = (first, last) => Array.from({ length: last - first + 1 }, (_, index) => first + index);
@@ -185,6 +185,25 @@ test("a time-off request, a decision or a withdrawal that no recording shows get
         ["body.userGroups", "team_manager", "POST", "/time-off/requests", { statuses: ["ALL"], userGroups: ["7".repeat(24)] }],
         ["seed.timeOffRequests", "owner", "PATCH", days + "/" + "3".repeat(24), { status: "REJECTED" }], ["body.note", "owner", "PATCH", now, { status: "REJECTED", note: 5 }],
         ["path.requestId", "member", "PATCH", days + "/zz", { status: "APPROVED" }]]);
+});
+
+test("a person whom the policy names decides about its requests, also a plain member", async () => {
+    const run = session("live-other-roles"), { local, state, rows, users, same } = run;
+    // Clockify gives the people of a new policy an order of its own.
+    for (const { request, response } of [rows[46], rows[54]]) request.body.users.ids = response.userIds;
+    state.policies.length = state.timeOffRequests.length = 0;
+    await same(...between(46, 61));
+    // The second policy names the member. Here the member asks for time off too.
+    const [, policy] = state.policies, [, , approved] = state.timeOffRequests, own = { ...structuredClone(approved), id: "7".repeat(24), userId: users.member };
+    state.timeOffRequests.push(own);
+    const rejection = ({ id }) => ["PATCH", "/time-off/policies/" + policy.id + "/requests/" + id, { status: "REJECTED" }];
+    await unanswered(run, [["seed.timeOffRequests", "member", ...rejection(own)]]);
+    policy.approve.specificMembers = false;
+    await unanswered(run, [["seed.policies", "member", ...rejection(approved)]]);
+    const lead = local.asRole("project_manager"), [method, path, body] = rejection(approved);
+    Object.assign(policy.approve, { specificMembers: true, userIds: [lead.userId] });
+    const reply = await lead.fetch("/workspaces/" + local.workspaceId + path, { method, body: JSON.stringify(body) });
+    assert.deepEqual([reply.status, (await reply.json()).parameter], [501, "seed.policies"]);
 });
 
 test("a policy and the list of policies show each role what Clockify shows it", async () => {
@@ -369,4 +388,45 @@ test("a value below 0 lowers a balance to 0 at the least, and no list shows an a
     state.timeOffRequests.push({ id: "9".repeat(24), policyId, userId: userIds[0], balanceDiff: 3, status: { statusType: "PENDING" } });
     assert.deepEqual([await change(5), await change(-2)], [204, 204]);
     await unanswered(run, [["body.value", "owner", "PATCH", policy, { userIds, value: -1 }]]);
+});
+
+test("a balance assignment shows what the requests of its user leave of it", async () => {
+    const run = withBalances(), { local, state, users, send } = run, [{ id: policyId }] = state.policies, userId = users.member;
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/reads-role-team-manager-nulls.json", import.meta.url), "utf8"));
+    // The same person and policy: 2 of 14 days are used.
+    const [recorded] = rows[27].response, { used } = rows[37].response.balances.find(row => row.policyId === recorded.policyId);
+    state.balanceAssignments.splice(0, Infinity, { ...recorded, balance: recorded.accrued, userId, policyId });
+    state.timeOffRequests.push({ id: "9".repeat(24), policyId, userId, balanceDiff: used, status: { statusType: "APPROVED" } });
+    const path = "/time-off/balance/assignment/user/" + userId + "/policy/" + policyId;
+    const { body } = await send({ role: "owner", method: "GET", request: { path: "/workspaces/" + local.workspaceId + path } });
+    assert.deepEqual(body, [{ ...recorded, userId, policyId }]);
+    state.balanceAssignments[0].dateRange = { start: "2027-01-01T00:00:00Z", end: "2027-12-31T23:59:59.999Z" };
+    await unanswered(run, [["seed.timeOffRequests", "owner", "GET", path]]);
+});
+
+test("with time off switched off, each role gets Clockify's refusals, and the lists of holidays stay", async () => {
+    const run = session("live-settings-time-off"), { local, state, rows, users, senders, same, send } = run;
+    const switched = active => {
+        local.configure({ settings: { ...local.settings, timeOff: { ...local.settings.timeOff, active } } });
+        for (const role of ["admin", "team_manager", "member"]) senders[role] = local.asUser(users[role], { settings: local.settings });
+    };
+    state.policies.length = state.holidays.length = state.timeOffRequests.length = 0;
+    // Clockify gives the people of a new policy an order of its own.
+    for (const { request, response } of rows.slice(10, 13)) request.body.users.ids = response.userIds;
+    switched(true);
+    // Row 26: the balance is 0 after a grant of 2 to a person who asked for 5 days.
+    await same(...between(10, 26));
+    switched(false);
+    // Clockify names any one of the missing fields of an empty create.
+    const empty = [119, 121, 122, 128, 130, 131];
+    for (const decisions of ["recorded", "model"]) {
+        local.configure({ decisions });
+        await same(...between(27, 133).filter(row => !empty.includes(row)));
+        for (const row of empty) {
+            const { status, body } = await send(rows[row]);
+            assert.deepEqual([status, body.code], [rows[row].status, rows[row].response.code], row + " " + JSON.stringify(body));
+        }
+        await unanswered(run, [["body", "owner", "PUT", "/time-off/policies/" + state.policies[0].id, { ...rows[96].request.body, approve: null }],
+            ["body", "owner", "POST", "/holidays", { ...rows[112].request.body, automaticTimeEntryCreation: true }]]);
+    }
 });

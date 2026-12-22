@@ -216,6 +216,8 @@ export async function replaySession(file, run, messages, accept) {
         now: run.recordedAt ?? "2026-12-20T12:00:00Z",
         ...(settingsOf(context) && { settings: settingsOf(context) }) };
     const twin = createClockifyEmulator(options);
+    // The twin starts with a time-off request of its own. No recorded workspace has it, and each list of requests would show it.
+    twin.state.timeOffRequests.length = 0;
     const known = new Map([[workspaceId, workspaceId]]);
     const seen = new Map(), absent = new Set(), origin = new Map();
     let counter = 0;

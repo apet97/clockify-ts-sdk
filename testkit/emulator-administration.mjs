@@ -1,7 +1,7 @@
 // The recorded rules of the user, workspace, webhook, scheduling and entity change operations.
 // Clockify checks a request in one order, whatever the operation: first its fields (the same answer for every role),
 // then the role of the caller, then the records that the request names, then the change. Each rule below follows that order.
-import { listedAccounts } from "./emulator-admission.mjs";
+import { joinedKinds, listedAccounts, peopleColumns } from "./emulator-admission.mjs";
 import { administers, managesProject } from "./emulator-controls.mjs";
 import { EMPTY_BODY_REFUSALS } from "./emulator-write-refusals.mjs";
 import { workspaceMember, workspaceMembers } from "./emulator-people-rules.mjs";
@@ -49,12 +49,18 @@ const recordedForms = forms => ({ body }) => {
 const flag = value => typeof value === "boolean";
 const listOf = values => value => Array.isArray(value) && value.length > 0 && value.every(item => values.includes(item));
 
+const emptyOr = test => value => Array.isArray(value) && value.length === 0 || test(value);
+
 const peopleRoles = ["WORKSPACE_ADMIN", "OWNER", "TEAM_MANAGER", "PROJECT_MANAGER"];
 const peopleForms = recordedForms({
     name: [text, "text"], email: [text, "text"], includeRoles: [flag, "true or false"],
-    roles: [listOf(peopleRoles), "a list of " + peopleRoles.join(", ")],
-    accountStatuses: [listOf(listedAccounts), "a list of " + listedAccounts.join(", ")],
+    roles: [emptyOr(listOf(peopleRoles)), "a list of " + peopleRoles.join(", ")],
+    accountStatuses: [emptyOr(listOf(listedAccounts)), "a list of " + listedAccounts.join(", ")],
+    userGroups: [emptyOr(() => false), "an empty list"], memberships: [value => joinedKinds.includes(value), "one of " + joinedKinds.join(", ")],
+    sortColumn: [value => peopleColumns.includes(value), "one of " + peopleColumns.join(", ")],
+    sortOrder: [value => ["ASCENDING", "DESCENDING"].includes(value), "ASCENDING or DESCENDING"],
 });
+const joinedKind = value => text(value) && !joinedKinds.includes(value) ? invalid(fromSet("memberships", joinedKinds, "can be empty and can be null")) : undefined;
 
 /** The person's binding of one role, as the roster holds it. */
 const roleBinding = (user, role) => user.roles?.find(row => row?.role === role);
@@ -243,10 +249,10 @@ const rules = {
     "users.list": { http: 200, source: "reads-role-member-nulls.json#/rows/5", role: teamPage, fields: ({ query, entity }) => first(
         text(query["page-size"]) && !/^-?\d+$/.test(query["page-size"]) ? refusal(400, "Method parameter 'page-size': Failed to convert value of " +
             `type 'java.lang.String' to required type 'java.lang.Integer'; For input string: "${query["page-size"]}"`, 3000) : undefined,
-        pageSize(query["page-size"], "query.page-size"), memberState(query.status),
+        pageSize(query["page-size"], "query.page-size"), memberState(query.status), joinedKind(query.memberships),
         accountState("account-statuses", text(query["account-statuses"]) && [query["account-statuses"]]), entity ? undefined : unrecorded) },
     "users.filterWorkspaceUsers": { http: 200, source: "reads-role-admin-nulls.json#/rows/44", role: teamPage,
-        fields: ({ body = {} }) => first(pageSize(body.pageSize, "body.pageSize"), memberState(body.status), accountState("accountStatuses", body.accountStatuses),
+        fields: ({ body = {} }) => first(pageSize(body.pageSize, "body.pageSize"), memberState(body.status), joinedKind(body.memberships), accountState("accountStatuses", body.accountStatuses),
             peopleForms({ body })) },
     "users.findUserTeamManagers": { http: 200, source: "reads-role-admin-nulls.json#/rows/35", state: ({ query }) => pageSize(query["page-size"], "query.page-size") },
     "users.giveRole": { http: 201, source: "repeats-fixes3.json#/rows/2", fields: roleFields, state: input => roleRequest(input, "give") },

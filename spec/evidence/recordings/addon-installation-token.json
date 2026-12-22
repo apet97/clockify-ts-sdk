@@ -1,0 +1,870 @@
+{
+  "description": "The installation token during the life of an add-on on developer.clockify.me, and the answers to the three kinds of add-on tokens without a scope. `lifecycle`: each event of a test add-on that was installed twice, with the calls that its hook sent before its answer (GET /v1/workspaces/{workspaceId} with the installation token) and after it; `afterMs` counts from the event, and after the answer from the answer. `scopes`: the same add-on, whose manifest names only WORKSPACE_READ, with the installation token and with the user tokens of the owner and a member. No ID, token or name is kept.",
+  "environment": "developer",
+  "recordedAt": "2026-12-22T08:38:00.000Z",
+  "producer": "a test add-on in the test workspace, session of 2026-12-22",
+  "lifecycle": [
+    {
+      "event": "INSTALLED",
+      "payloadKeys": [
+        "addonId",
+        "addonUserId",
+        "apiUrl",
+        "asUser",
+        "authToken",
+        "webhooks",
+        "workspaceId"
+      ],
+      "headers": [
+        "x-addon-lifecycle-token"
+      ],
+      "calls": [
+        {
+          "when": "before the answer",
+          "afterMs": 0,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "before the answer",
+          "afterMs": 1011,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "before the answer",
+          "afterMs": 2176,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "before the answer",
+          "afterMs": 3844,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 1,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 304,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 530,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 783,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 1082,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 1478,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 2075,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 3121,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 5048,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 8907,
+          "status": 200
+        }
+      ],
+      "answer": {
+        "status": 204,
+        "afterMs": 4122
+      }
+    },
+    {
+      "event": "SETTINGS_UPDATED",
+      "payloadKeys": [
+        "addonId",
+        "settings",
+        "workspaceId"
+      ],
+      "headers": [
+        "x-addon-lifecycle-token"
+      ],
+      "calls": [
+        {
+          "when": "before the answer",
+          "afterMs": 1,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 2,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 223,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 508,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 798,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 1191,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 1611,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 2228,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 3222,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 5012,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 8420,
+          "status": 200
+        }
+      ],
+      "answer": {
+        "status": 204,
+        "afterMs": 505
+      }
+    },
+    {
+      "event": "STATUS_CHANGED",
+      "newStatus": "INACTIVE",
+      "payloadKeys": [
+        "addonId",
+        "status",
+        "workspaceId"
+      ],
+      "headers": [
+        "x-addon-lifecycle-token"
+      ],
+      "calls": [
+        {
+          "when": "before the answer",
+          "afterMs": 1,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 1,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 183,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 363,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 569,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 817,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 1174,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 1733,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 2680,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 4429,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 7778,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        }
+      ],
+      "answer": {
+        "status": 204,
+        "afterMs": 491
+      }
+    },
+    {
+      "event": "STATUS_CHANGED",
+      "newStatus": "ACTIVE",
+      "payloadKeys": [
+        "addonId",
+        "status",
+        "workspaceId"
+      ],
+      "headers": [
+        "x-addon-lifecycle-token"
+      ],
+      "calls": [
+        {
+          "when": "before the answer",
+          "afterMs": 2,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 0,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 236,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 533,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 777,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 1075,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 1476,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 2075,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 3074,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 4870,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 8266,
+          "status": 200
+        }
+      ],
+      "answer": {
+        "status": 204,
+        "afterMs": 524
+      }
+    },
+    {
+      "event": "DELETED",
+      "payloadKeys": [
+        "addonId",
+        "asUser",
+        "workspaceId"
+      ],
+      "headers": [
+        "x-addon-lifecycle-token"
+      ],
+      "calls": [
+        {
+          "when": "before the answer",
+          "afterMs": 1,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 1,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 203,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 410,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 623,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 886,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 1275,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 1861,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 2826,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 4597,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 8099,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        }
+      ],
+      "answer": {
+        "status": 204,
+        "afterMs": 569
+      }
+    },
+    {
+      "event": "INSTALLED",
+      "payloadKeys": [
+        "addonId",
+        "addonUserId",
+        "apiUrl",
+        "asUser",
+        "authToken",
+        "webhooks",
+        "workspaceId"
+      ],
+      "headers": [
+        "x-addon-lifecycle-token"
+      ],
+      "calls": [
+        {
+          "when": "before the answer",
+          "afterMs": 4,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 2,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 665,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 1027,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 1344,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 1802,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 2285,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 2889,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 3888,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 5682,
+          "status": 200
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 9193,
+          "status": 200
+        }
+      ],
+      "answer": {
+        "status": 204,
+        "afterMs": 879
+      }
+    },
+    {
+      "event": "DELETED",
+      "payloadKeys": [
+        "addonId",
+        "asUser",
+        "workspaceId"
+      ],
+      "headers": [
+        "x-addon-lifecycle-token"
+      ],
+      "calls": [
+        {
+          "when": "before the answer",
+          "afterMs": 1,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 3,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 194,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 381,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 591,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 853,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 1218,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 1777,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 2732,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 4488,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        },
+        {
+          "when": "after the answer",
+          "afterMs": 7855,
+          "status": 401,
+          "code": 4017,
+          "message": "Token is not valid"
+        }
+      ],
+      "answer": {
+        "status": 204,
+        "afterMs": 529
+      }
+    }
+  ],
+  "scopes": [
+    {
+      "token": "owner",
+      "method": "POST",
+      "path": "/addon/user/{userId}/token",
+      "status": 200
+    },
+    {
+      "token": "member",
+      "method": "POST",
+      "path": "/addon/user/{userId}/token",
+      "status": 200
+    },
+    {
+      "token": "installation",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200
+    },
+    {
+      "token": "installation",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission PROJECT_READ.\""
+    },
+    {
+      "token": "installation",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission CLIENT_READ.\""
+    },
+    {
+      "token": "installation",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/tags",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission TAG_READ.\""
+    },
+    {
+      "token": "installation",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/users",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission USER_READ.\""
+    },
+    {
+      "token": "installation",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/status/in-progress",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission TIME_ENTRY_READ.\""
+    },
+    {
+      "token": "installation",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission CUSTOM_FIELDS_READ.\""
+    },
+    {
+      "token": "installation",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/holidays",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission TIME_OFF_READ.\""
+    },
+    {
+      "token": "installation",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission INVOICE_READ.\""
+    },
+    {
+      "token": "installation",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission EXPENSE_READ.\""
+    },
+    {
+      "token": "owner",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200
+    },
+    {
+      "token": "owner",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission PROJECT_READ.\""
+    },
+    {
+      "token": "owner",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission CLIENT_READ.\""
+    },
+    {
+      "token": "owner",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/tags",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission TAG_READ.\""
+    },
+    {
+      "token": "owner",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/users",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission USER_READ.\""
+    },
+    {
+      "token": "owner",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/status/in-progress",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission TIME_ENTRY_READ.\""
+    },
+    {
+      "token": "owner",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission CUSTOM_FIELDS_READ.\""
+    },
+    {
+      "token": "owner",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/holidays",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission TIME_OFF_READ.\""
+    },
+    {
+      "token": "owner",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission INVOICE_READ.\""
+    },
+    {
+      "token": "owner",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission EXPENSE_READ.\""
+    },
+    {
+      "token": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200
+    },
+    {
+      "token": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission PROJECT_READ.\""
+    },
+    {
+      "token": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission CLIENT_READ.\""
+    },
+    {
+      "token": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/tags",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission TAG_READ.\""
+    },
+    {
+      "token": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/users",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission USER_READ.\""
+    },
+    {
+      "token": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/status/in-progress",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission TIME_ENTRY_READ.\""
+    },
+    {
+      "token": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission CUSTOM_FIELDS_READ.\""
+    },
+    {
+      "token": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/holidays",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission TIME_OFF_READ.\""
+    },
+    {
+      "token": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "status": 403,
+      "code": 501,
+      "message": "Access Denied"
+    },
+    {
+      "token": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "status": 401,
+      "code": 401,
+      "message": "\"Addon with id <id> does not have permission EXPENSE_READ.\""
+    },
+    {
+      "token": "installation",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/tags",
+      "body": "an empty object",
+      "status": 400,
+      "message": "Tag name is required",
+      "code": 501
+    }
+  ]
+}

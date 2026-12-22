@@ -9,21 +9,21 @@ import { denied } from "./emulator-people-rules.mjs";
 import { outside, plain } from "./emulator-values.mjs";
 
 const families = { approvals, holidays, timeOff, timeOffPolicies: timeOff, balances: timeOff, balanceAssignment: timeOff, memberProfiles: profileAnswer };
-// With the time-off module off, Clockify refuses these for every role, also for the owner
-// (spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json, settings profile-dac6b47bb429).
 const offReads = new Set(["timeOff.list", "timeOffPolicies.list", "timeOffPolicies.get", "balances.getForUser", "balances.listForPolicy",
     "balanceAssignment.getBalanceAssignmentsForUserAndPolicy"]);
+const emptyCreates = new Set(["timeOffPolicies.create", "timeOff.submit", "balanceAssignment.createBalanceAssignment", "holidays.create"]);
+/**
+ * With the time-off module off, Clockify refuses every role, also the owner, and also for an unknown record. Only what it checks before the role
+ * comes first (live-settings-time-off.json rows 27 to 133). So each write gets the answer of a person who may do nothing.
+ */
 const moduleOff = (action, request, ctx) => {
     if (offReads.has(action)) return denied;
-    // The recorded writes are complete. Clockify answers the owner as it answers a member with the module on.
-    const answer = action.startsWith("timeOffPolicies.") ? timeOff(action, request, { ...ctx, role: "member" }) :
-        action === "holidays.create" ? holidays(action, request, { ...ctx, role: "member" }) : undefined;
-    if (answer === denied) return denied;
-    if (answer) return outside("With the time-off module switched off, this write is recorded only with a complete body.", "body");
-    return outside("No recording of this operation has the time-off module switched off.", "settings.timeOff");
+    const answer = families[action.split(".")[0]](action, request, { ...ctx, role: "member", userId: "" });
+    if (answer === undefined || answer === denied || (emptyCreates.has(action) && !Object.keys(request.body).length)) return answer;
+    return outside("With the time-off module switched off, a write is recorded only with a complete body, and a create also with an empty one.", "body");
 };
 
-/** Whether the time-off module of the operation is switched off. The lists of holidays stay open (rows 1155 to 1224 of that file). */
+/** Whether the time-off module of the operation is switched off. The lists of holidays stay open (rows 44, 45, 66, 67, 88, 89, 110 and 111 of that file). */
 export const timeOffIsOff = (action, settings) => settings?.timeOff?.active === false && answersPeople(action) &&
     !/^(?:approvals|memberProfiles)\.|^holidays\.list/.test(action);
 

@@ -368,7 +368,7 @@ test("every recorded add-on read of a missing ID answers 400 with code 501 once 
 test("all catalog operations enforce their recorded scope status before body decoding or mutation", async () => {
     const local = emulateAddon({ manifest: { key }, rateLimit: false });
     const before = structuredClone(local.state);
-    for (const { operation, method, path, addonScope } of scopeMap.operations) {
+    for (const { operation, method, path, service, addonScope } of scopeMap.operations) {
         const route = path.replace("{workspaceId}", local.workspaceId).replace(/\{\w+\}/g, "local-id");
         const result = await local.fetch(route, { method, headers: auth(local.authToken) });
         if (addonScope.status === "unverified") {
@@ -376,8 +376,9 @@ test("all catalog operations enforce their recorded scope status before body dec
             assert.equal(result.status, (await local.fetch(route, { method })).status, operation);
         } else {
             assert.equal(result.status, 401, operation);
-            const message = addonScope.status === "unreachable" ? "API is not accessible." :
-                `Addon with id ${local.addonId} does not have permission ${addonScope.scope}.`;
+            // The recorded sentence is in quotation marks, except on the reports service (addon-scopes.json).
+            const sentence = `Addon with id ${local.addonId} does not have permission ${addonScope.scope}.`;
+            const message = addonScope.status === "unreachable" ? "API is not accessible." : service === "reports" ? sentence : JSON.stringify(sentence);
             assert.deepEqual(await result.json(), { code: 401, message }, operation);
         }
     }

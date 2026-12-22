@@ -323,6 +323,14 @@ describe("operationInputProblems", () => {
         expect(given({})).toEqual(required);
     });
 
+    it("names the time unit of a new time-off policy, without which Clockify refuses it", () => {
+        const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-policies.json", import.meta.url), "utf8"));
+        for (const { status, request, response } of rows.slice(59, 61)) {
+            expect([status, response.message]).toEqual([400, expect.stringContaining("'timeUnit'")]);
+            expect(problems("timeOffPolicies.create", { workspaceId: "w", body: request.body } as OperationInput)).toEqual(["body.timeUnit is missing"]);
+        }
+    });
+
     it("wants every part that is required, and no null in place of one", () => {
         for (const operation of all) {
             const input = inputFor(operation, false);
