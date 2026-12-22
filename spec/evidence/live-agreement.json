@@ -31,11 +31,11 @@
       "wrong": [9, 30, 31, 34, 35, 36, 49, 51, 52, 53, 81, 83, 84, 86, 87]
     },
     "admin-domain-scheduling.json": {
-      "equal": 38,
+      "equal": 49,
       "unanswered": 0,
-      "different": 16,
+      "different": 5,
       "notScored": 1,
-      "wrong": [5, 7, 18, 19, 21, 22, 23, 27, 29, 41, 44, 45, 50, 51, 52, 53]
+      "wrong": [5, 23, 51, 52, 53]
     },
     "admin-domain-series.json": {
       "equal": 23,
@@ -555,6 +555,13 @@
       "notScored": 0,
       "wrong": []
     },
+    "live-assignments-order.json": {
+      "equal": 60,
+      "unanswered": 12,
+      "different": 0,
+      "notScored": 2,
+      "wrong": [34, 35, 39, 40, 41, 49, 50, 54, 55, 56, 64, 65]
+    },
     "live-assignments.json": {
       "equal": 31,
       "unanswered": 0,
@@ -651,6 +658,20 @@
       "unanswered": 0,
       "different": 0,
       "notScored": 0,
+      "wrong": []
+    },
+    "live-edges-of-a-period.json": {
+      "equal": 173,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
+    "live-empty-names.json": {
+      "equal": 143,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
       "wrong": []
     },
     "live-empty-report-filters.json": {
@@ -793,6 +814,13 @@
       "notScored": 0,
       "wrong": []
     },
+    "live-leave-answers.json": {
+      "equal": 66,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
     "live-list-pages.json": {
       "equal": 94,
       "unanswered": 0,
@@ -805,6 +833,13 @@
       "unanswered": 0,
       "different": 0,
       "notScored": 2,
+      "wrong": []
+    },
+    "live-many-holidays.json": {
+      "equal": 57,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 3,
       "wrong": []
     },
     "live-member-profiles.json": {
@@ -827,6 +862,13 @@
       "different": 0,
       "notScored": 2,
       "wrong": []
+    },
+    "live-more-time-forms.json": {
+      "equal": 389,
+      "unanswered": 0,
+      "different": 3,
+      "notScored": 2,
+      "wrong": [179, 180, 181]
     },
     "live-moved-records.json": {
       "equal": 67,
@@ -863,8 +905,29 @@
       "notScored": 2,
       "wrong": []
     },
+    "live-page-sizes.json": {
+      "equal": 124,
+      "unanswered": 0,
+      "different": 4,
+      "notScored": 7,
+      "wrong": [111, 112, 113, 114]
+    },
+    "live-pages-of-people.json": {
+      "equal": 98,
+      "unanswered": 0,
+      "different": 6,
+      "notScored": 65,
+      "wrong": [48, 55, 62, 69, 76, 83]
+    },
     "live-pending-changes.json": {
       "equal": 114,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
+    "live-pending-one-type.json": {
+      "equal": 116,
       "unanswered": 0,
       "different": 0,
       "notScored": 2,
@@ -961,6 +1024,27 @@
       "notScored": 2,
       "wrong": []
     },
+    "live-rates-after-updates.json": {
+      "equal": 81,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
+    "live-rates-on-entries.json": {
+      "equal": 159,
+      "unanswered": 0,
+      "different": 8,
+      "notScored": 2,
+      "wrong": [46, 47, 79, 80, 108, 109, 167, 168]
+    },
+    "live-rates-while-pending.json": {
+      "equal": 31,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
     "live-read-lag-of-roles.json": {
       "equal": 105,
       "unanswered": 0,
@@ -1033,6 +1117,13 @@
     },
     "live-settings-all-assignments.json": {
       "equal": 38,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
+    "live-settings-billable-changes.json": {
+      "equal": 37,
       "unanswered": 0,
       "different": 0,
       "notScored": 2,
@@ -1150,6 +1241,27 @@
       "notScored": 0,
       "wrong": []
     },
+    "live-submitted-again.json": {
+      "equal": 153,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
+    "live-submitted-unchanged.json": {
+      "equal": 122,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
+    "live-tag-null.json": {
+      "equal": 15,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
     "live-task-rates.json": {
       "equal": 37,
       "unanswered": 0,
@@ -1164,12 +1276,19 @@
       "notScored": 2,
       "wrong": [52]
     },
-    "live-time-off-cases.json": {
-      "equal": 37,
-      "unanswered": 20,
-      "different": 9,
+    "live-time-forms.json": {
+      "equal": 182,
+      "unanswered": 0,
+      "different": 5,
       "notScored": 2,
-      "wrong": [22, 23, 30, 31, 34, 35, 36, 40, 41, 42, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 62, 64, 66, 67]
+      "wrong": [173, 179, 182, 185, 188]
+    },
+    "live-time-off-cases.json": {
+      "equal": 66,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
     },
     "live-time-off-details.json": {
       "equal": 129,
@@ -1234,6 +1353,13 @@
       "notScored": 2,
       "wrong": [13, 15, 21, 26]
     },
+    "live-user-field-values.json": {
+      "equal": 43,
+      "unanswered": 0,
+      "different": 5,
+      "notScored": 3,
+      "wrong": [26, 35, 40, 45, 50]
+    },
     "live-webhooks.json": {
       "equal": 89,
       "unanswered": 1,
@@ -1263,18 +1389,18 @@
       "wrong": [5]
     },
     "money-expense-lists.json": {
-      "equal": 48,
+      "equal": 49,
       "unanswered": 3,
-      "different": 26,
+      "different": 25,
       "notScored": 15,
-      "wrong": [8, 9, 10, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 29, 30, 32, 33, 34, 36, 40, 47, 64, 66, 88, 89]
+      "wrong": [8, 9, 10, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 29, 30, 32, 33, 34, 40, 47, 64, 66, 88, 89]
     },
     "money-expenses.json": {
-      "equal": 84,
+      "equal": 85,
       "unanswered": 0,
-      "different": 6,
+      "different": 5,
       "notScored": 30,
-      "wrong": [9, 73, 114, 115, 116, 117]
+      "wrong": [9, 114, 115, 116, 117]
     },
     "money-import-ranges.json": {
       "equal": 111,
@@ -2909,6 +3035,26 @@
     },
     {
       "match": {
+        "action": "invoiceItems.import",
+        "kind": "order",
+        "field": ".items[].timeEntryIds[]"
+      },
+      "count": 4,
+      "evidence": "spec/evidence/recordings/live-time-forms.json#rows/179",
+      "reason": "Clockify keeps no order of the entries in a line. money-imports.json rows 72 and 75 import the same two entries with the same grouping and list them in opposite orders. In live-time-forms.json the later entry stands first in rows 176, 182 and 185 and last in rows 179 and 188. The twin puts the later one first, as most recorded imports do."
+    },
+    {
+      "match": {
+        "action": "invoicePayments.list",
+        "kind": "value",
+        "field": "[].note"
+      },
+      "count": 5,
+      "evidence": "spec/evidence/recordings/live-time-forms.json#rows/173",
+      "reason": "Payments of one date stand by their ID, the greatest first, in Clockify and in the twin. live-page-sizes.json rows 111 to 115 show it: idRanks gives the place of each real ID, and it falls from 6 to 0. An ID starts with the second of its creation, and the rest depends on the server that made it, so the IDs of one second do not follow the order of creation. Rows 168, 169 and 170 made three payments of one date within half a second, and Clockify lists the first, the third and the second. No request shows such an ID before Clockify gives it, so the twin gives its IDs in the order of creation. The dates stand in the same places in both, also those of the two payments with parts of a second."
+    },
+    {
+      "match": {
         "action": "memberProfiles.get",
         "kind": "value",
         "field": ".hasPendingApprovalRequest"
@@ -2940,6 +3086,35 @@
     },
     {
       "match": {
+        "action": "reports.detailed",
+        "kind": "value",
+        "field": [
+          ".totals[].amounts[].value",
+          ".totals[].totalAmount",
+          ".totals[].totalAmountByCurrency[].amount"
+        ]
+      },
+      "count": 4,
+      "evidence": "spec/evidence/recordings/live-rates-on-entries.json#rows/46",
+      "reason": "Only the last digit differs: Clockify and the twin agree to 15 digits, for example 500 and 499.9999999999999. Clockify adds the fractions of amounts in parts, and the twin adds one entry after the other. No recording shows how Clockify forms the parts: of almost 1,000 groupings, tried on 319 recorded totals, several very different ones give 317 or 318, such as one by day and one by person and project, and none gives all. testkit/test/recorded-entries.test.mjs compares each amount of these rows to six decimals, so this reason hides no wrong amount."
+    },
+    {
+      "match": {
+        "action": "reports.summary",
+        "kind": "value",
+        "field": [
+          ".totals[].amounts[].value",
+          ".totals[].totalAmount",
+          ".totals[].totalAmountByCurrency[].amount",
+          ".groupOne[].amount"
+        ]
+      },
+      "count": 4,
+      "evidence": "spec/evidence/recordings/live-rates-on-entries.json#rows/47",
+      "reason": "Only the last digit differs: Clockify and the twin agree to 15 digits, for example 500 and 499.9999999999999. Clockify adds the fractions of amounts in parts, and the twin adds one entry after the other. No recording shows how Clockify forms the parts: of almost 1,000 groupings, tried on 319 recorded totals, several very different ones give 317 or 318, such as one by day and one by person and project, and none gives all. testkit/test/recorded-entries.test.mjs compares each amount of these rows to six decimals, so this reason hides no wrong amount."
+    },
+    {
+      "match": {
         "action": "scheduling.getUsersCapacityFiltered",
         "kind": "message",
         "recorded": "You entered invalid value for field : [end]. Values that represent [end] can't be null and can't be empty. Please make sure that the [end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z.",
@@ -2951,11 +3126,21 @@
     },
     {
       "match": {
+        "action": "scheduling.list",
+        "kind": "unanswered",
+        "field": "query.sort-column"
+      },
+      "count": 12,
+      "evidence": "spec/evidence/recordings/live-assignments-order.json#rows/34",
+      "reason": "Before the last page, Clockify gives equal assignments (of one person, or of one project with sort-column=PROJECT) in another order on each page. Its pages then repeat one assignment and leave out another: in pages of two, rows 39 to 42 have one of them twice and another never. The rows show no rule for this order, so the twin answers 501 and names sort-column=ID, with which each assignment comes once (rows 66 to 73)."
+    },
+    {
+      "match": {
         "action": "sharedReports.view",
         "kind": "order",
         "field": ".filters.exportVisibleElements[]"
       },
-      "count": 3,
+      "count": 11,
       "evidence": "spec/evidence/recordings/live-inactive-field-link.json#rows/19",
       "reason": "A link keeps the order that this set got at its creation, and the request does not decide it. Rows 14 and 18 create two links with the same request, apart from the name. The first link shows KIOSK after DECIMAL_DURATION in rows 15, 19, 23 and 27, and the second one before it in rows 20, 24 and 28. Only elements with the same hash place differ. The twin has the order of the second link, which is also the one of live-shared-reports.json row 33."
     },
@@ -3055,6 +3240,26 @@
     },
     {
       "match": {
+        "action": "users.filterWorkspaceUsers",
+        "kind": "extra",
+        "field": "[]"
+      },
+      "count": 1,
+      "evidence": "spec/evidence/recordings/live-pages-of-people.json#rows/83",
+      "reason": "The recorder leaves out all ten people of the workspace, because the run did not make them: the row says \"dropped\": 10, and its list is empty. The twin lists ten people as well."
+    },
+    {
+      "match": {
+        "action": "users.list",
+        "kind": "extra",
+        "field": "[]"
+      },
+      "count": 5,
+      "evidence": "spec/evidence/recordings/live-pages-of-people.json#rows/48",
+      "reason": "The recorder leaves out all ten people of the workspace, because the run did not make them: the row says \"dropped\": 10, and its list is empty. The twin lists ten people as well. The same holds for rows 55, 62, 69 and 76."
+    },
+    {
+      "match": {
         "action": "users.list",
         "kind": "order",
         "field": "[].customFields[]"
@@ -3072,78 +3277,6 @@
       "count": 1,
       "evidence": "spec/evidence/recordings/live-webhooks.json#rows/34",
       "reason": "The recorded list has none of its rows: the recorder left all 64 out, because the run did not make them (dropped 64, and workspaceWebhookCount 64). So nothing shows a row of the type ADDON in this list, and the twin answers 501 and names query.type. An API key cannot make such a webhook: Clockify makes it from the manifest when an add-on is installed. A recording needs a run that keeps the rows of a test add-on, and somebody has to install that add-on in the workspace first."
-    },
-    {
-      "match": {
-        "action": "invoicePayments.list",
-        "kind": "value",
-        "field": "[].note"
-      },
-      "evidence": "spec/evidence/recordings/live-time-forms.json#rows/173",
-      "reason": "Payments of one date stand by their ID, the greatest first, in Clockify and in the twin. live-page-sizes.json rows 111 to 115 show it: idRanks gives the place of each real ID, and it falls from 6 to 0. An ID starts with the second of its creation, and the rest depends on the server that made it, so the IDs of one second do not follow the order of creation. Rows 168, 169 and 170 made three payments of one date within half a second, and Clockify lists the first, the third and the second. No request shows such an ID before Clockify gives it, so the twin gives its IDs in the order of creation. The dates stand in the same places in both, also those of the two payments with parts of a second."
-    },
-    {
-      "match": {
-        "action": "reports.detailed",
-        "kind": "value",
-        "field": [
-          ".totals[].amounts[].value",
-          ".totals[].totalAmount",
-          ".totals[].totalAmountByCurrency[].amount"
-        ]
-      },
-      "evidence": "spec/evidence/recordings/live-rates-on-entries.json#rows/46",
-      "reason": "Only the last digit differs: Clockify and the twin agree to 15 digits, for example 500 and 499.9999999999999. Clockify adds the fractions of amounts in parts, and the twin adds one entry after the other. No recording shows how Clockify forms the parts: of almost 1,000 groupings, tried on 319 recorded totals, several very different ones give 317 or 318, such as one by day and one by person and project, and none gives all. testkit/test/recorded-entries.test.mjs compares each amount of these rows to six decimals, so this reason hides no wrong amount."
-    },
-    {
-      "match": {
-        "action": "reports.summary",
-        "kind": "value",
-        "field": [
-          ".totals[].amounts[].value",
-          ".totals[].totalAmount",
-          ".totals[].totalAmountByCurrency[].amount",
-          ".groupOne[].amount"
-        ]
-      },
-      "evidence": "spec/evidence/recordings/live-rates-on-entries.json#rows/47",
-      "reason": "Only the last digit differs: Clockify and the twin agree to 15 digits, for example 500 and 499.9999999999999. Clockify adds the fractions of amounts in parts, and the twin adds one entry after the other. No recording shows how Clockify forms the parts: of almost 1,000 groupings, tried on 319 recorded totals, several very different ones give 317 or 318, such as one by day and one by person and project, and none gives all. testkit/test/recorded-entries.test.mjs compares each amount of these rows to six decimals, so this reason hides no wrong amount."
-    },
-    {
-      "match": {
-        "action": "scheduling.list",
-        "kind": "unanswered",
-        "field": "query.sort-column"
-      },
-      "evidence": "spec/evidence/recordings/live-assignments-order.json#rows/34",
-      "reason": "Before the last page, Clockify gives equal assignments (of one person, or of one project with sort-column=PROJECT) in another order on each page. Its pages then repeat one assignment and leave out another: in pages of two, rows 39 to 42 have one of them twice and another never. The rows show no rule for this order, so the twin answers 501 and names sort-column=ID, with which each assignment comes once (rows 66 to 73)."
-    },
-    {
-      "match": {
-        "action": "users.list",
-        "kind": "extra",
-        "field": "[]"
-      },
-      "evidence": "spec/evidence/recordings/live-pages-of-people.json#rows/48",
-      "reason": "The recorder leaves out all ten people of the workspace, because the run did not make them: the row says \"dropped\": 10, and its list is empty. The twin lists ten people as well. The same holds for rows 55, 62, 69 and 76."
-    },
-    {
-      "match": {
-        "action": "users.filterWorkspaceUsers",
-        "kind": "extra",
-        "field": "[]"
-      },
-      "evidence": "spec/evidence/recordings/live-pages-of-people.json#rows/83",
-      "reason": "The recorder leaves out all ten people of the workspace, because the run did not make them: the row says \"dropped\": 10, and its list is empty. The twin lists ten people as well."
-    },
-    {
-      "match": {
-        "action": "invoiceItems.import",
-        "kind": "order",
-        "field": ".items[].timeEntryIds[]"
-      },
-      "evidence": "spec/evidence/recordings/live-time-forms.json#rows/179",
-      "reason": "Clockify keeps no order of the entries in a line. money-imports.json rows 72 and 75 import the same two entries with the same grouping and list them in opposite orders. In live-time-forms.json the later entry stands first in rows 176, 182 and 185 and last in rows 179 and 188. The twin puts the later one first, as most recorded imports do."
     }
   ],
   "reasons": []
