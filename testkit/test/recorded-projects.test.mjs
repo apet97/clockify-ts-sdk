@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
+import { replaySession } from "../../scripts/twin/measured.mjs";
 import { createClockifyEmulator } from "../emulator.mjs";
 import { comparable, differences, same } from "./recorded-session.mjs";
 
@@ -202,4 +203,98 @@ test("a read of a task in a project that the caller does not see names the proje
         }), [], session);
     }
     assert.deepEqual(seen, ["of-owner.task", "of-owner.task", "of-owner-with-member.task", "private.nobody.task", "private.after-the-group.task"]);
+});
+
+const session = (name) => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8"));
+
+test("a project manager reads and changes the project that it manages, and its tasks, as recorded", async () => {
+    // The row that gives the role names the person. No other row says whose key the role has.
+    for (const [name, grant, count] of [["repeats-project-manager-r13", 2, 50], ["omit-defaults-roles", 17, 2], ["omit-defaults", 26, 1]]) {
+        const run = session(name), callers = { project_manager: run.rows[grant].request.path.split("/")[4] }, wrong = [];
+        let judged = 0;
+        await replaySession(name + ".json", { ...run, context: { ...run.context, callers } }, new Map(), (item, row, { body, recordedIds }) => {
+            if (item.role !== "project_manager" || !row.request.path.includes("/projects/")) return;
+            judged++;
+            if (!item.matched) wrong.push([item.index, row.case, item.recorded, item.twin, body?.message]);
+            else if (name.startsWith("omit")) {
+                const own = JSON.parse(JSON.stringify(body).replace(/[0-9a-f]{24}/g, (id) => recordedIds.get(id) ?? id)), shown = Object.fromEntries(Object.keys(row.response).map((key) => [key, own[key]]));
+                const members = (reply) => ({ ...reply, memberships: reply.memberships?.map(({ userId, hourlyRate, costRate }) => ({ userId, hourlyRate, costRate })) });
+                assert.deepEqual(members(shown), members(row.response), name + " " + item.index);
+            }
+        });
+        assert.deepEqual([judged, wrong], [count, []], name);
+    }
+});
+
+test("each answer to a project manager about the project that it manages cites its row, and the others say what is not recorded", async () => {
+    const [id, task, boss, other] = ["c", "d", "e", "f"].map((digit) => digit.repeat(24)), project = "/projects/" + id, tasks = project + "/tasks", one = tasks + "/" + task;
+    const granted = (row) => "recordings/repeats-project-manager-r13.json#/rows/" + row, kept = (row) => "recordings/clears-project-manager.json#/rows/" + row, matrix = (row) => "role-access-matrix.json#/rows/" + row;
+    const denied = "Access Denied", hidden = "Action not allowed. Enable rates in your workspace settings.", rate = { amount: 2500 };
+    const permissions = (whoCanCreateTasks, whoCanCreateProjectsAndClients = "EVERYONE") => ({ entityCreationPermissions: { whoCanCreateTasks, whoCanCreateProjectsAndClients, whoCanCreateTags: "EVERYONE" } });
+    async function send(decisions, { settings, archived = false, isPublic = true, member = true, status = "ACTIVE" }, [method, path, body]) {
+        const { workspaceId, userId, settings: own } = createClockifyEmulator({ role: "project_manager" });
+        const person = (userId, name, roles) => ({ id: userId, name, email: name + "@example.invalid", status: "ACTIVE", settings: { timeZone: "UTC", weekStart: "MONDAY" }, roles,
+            memberships: [{ userId, targetId: workspaceId, membershipType: "WORKSPACE", membershipStatus: "ACTIVE" }] });
+        const twin = createClockifyEmulator({ role: "project_manager", workspaceId, userId, decisions, rateLimit: false, settings: { ...own, ...settings }, seed: {
+            users: [person(userId, "manager", [{ role: "PROJECT_MANAGER", entities: [{ id }] }]), person(boss, "boss", [{ role: "OWNER" }]), person(other, "other", [])],
+            projects: [{ id, name: "zz project", public: isPublic, archived, billable: true, note: "zz note",
+                memberships: [boss, ...(member ? [userId] : [])].map((each) => ({ userId: each, membershipStatus: "ACTIVE" })) }],
+            tasks: [{ id: task, projectId: id, name: "zz task", status }] } });
+        const reply = await twin.fetch("/workspaces/" + workspaceId + path, { method, ...(body && { body: JSON.stringify(body) }) });
+        const answer = await reply.json(), { source } = twin.requests.at(-1), state = structuredClone(twin.state);
+        await twin.close();
+        return { status: reply.status, answer, source: source?.replace("spec/evidence/", ""), project: state.projects.find((item) => item.id === id), tasks: state.tasks.filter((item) => item.id === task) };
+    }
+    const done = { status: "DONE" }, archived = { archived: true }, hiddenProject = { isPublic: false }, closed = { settings: { onlyAdminsCreateProject: true, ...permissions("EVERYONE", "ADMINS") } };
+    const forAdmins = { settings: { onlyAdminsCreateTask: true, ...permissions("ADMINS") } }, forManagers = { settings: { onlyAdminsCreateTask: true, ...permissions("ADMINS_AND_PROJECT_MANAGERS") } };
+    const open = { settings: { onlyAdminsSeeBillableRates: false } };
+    const read = ["GET", project], archive = ["PUT", project, archived], estimate = ["PATCH", project + "/estimate", { timeEstimate: { estimate: "PT10H", type: "MANUAL", resetOption: null, active: true, includeNonBillable: true } }];
+    const add = ["POST", project + "/memberships", { userIds: [other] }], rates = ["PATCH", project + "/memberships", { memberships: [{ userId: other, hourlyRate: rate }] }], template = ["PATCH", project + "/template", { isTemplate: true }];
+    const memberRate = ["PUT", project + "/users/" + boss + "/hourly-rate", rate], taskRate = ["PUT", one + "/hourly-rate", rate];
+    const create = ["POST", tasks, { name: "zz new" }], rename = ["PUT", one, { name: "zz new" }], remove = ["DELETE", one], removeProject = ["DELETE", project];
+    for (const decisions of ["recorded", "model"]) for (const [state, request, status, source, text] of [
+        [{}, read, 200, granted(56)], [archived, read, 200, granted(56)], [hiddenProject, read, 200, kept(15)], [{ ...hiddenProject, ...archived }, read, 200, kept(15)],
+        [{}, archive, 200, granted(55)], [hiddenProject, archive, 200, "recordings/omit-defaults-roles.json#/rows/92"],
+        [{}, ["PUT", project, { name: "zz new", note: "zz", billable: true, isPublic: true, color: "#03A9F4" }], 200, granted(55)],
+        [{}, estimate, 200, granted(59)], [hiddenProject, estimate, 200, kept(0)], [{ ...hiddenProject, ...closed }, template, 403, kept(16), denied],
+        [{}, add, 200, granted(63)], [{}, ["POST", add[1], { ...add[2], remove: false }], 200, granted(63)], [hiddenProject, add, 200, matrix(365)],
+        [{}, rates, 403, granted(67), hidden], [hiddenProject, rates, 403, kept(17), hidden],
+        [{}, memberRate, 403, granted(71), hidden], [{}, ["PUT", memberRate[1].replace("hourly", "cost"), rate], 403, granted(75), hidden],
+        [{ ...hiddenProject, ...archived, ...closed }, removeProject, 403, granted(88), denied],
+        [{}, ["GET", tasks], 200, granted(4)], [hiddenProject, ["GET", tasks], 200, matrix(366)],
+        [{}, ["GET", one], 200, granted(8)], [done, ["GET", one], 200, granted(8)], [hiddenProject, ["GET", one], 200, matrix(369)],
+        [{}, create, 201, granted(3)], [hiddenProject, create, 201, matrix(370)], [{ ...hiddenProject, ...forAdmins }, create, 403, matrix(904), denied],
+        [{}, rename, 200, granted(7)], [done, rename, 200, granted(7)], [hiddenProject, rename, 200, matrix(374)], [{ ...hiddenProject, ...forAdmins }, rename, 403, matrix(908), denied],
+        [done, remove, 200, granted(20)], [{}, taskRate, 403, granted(11), denied], [{}, ["PUT", one + "/cost-rate", rate], 403, granted(15), denied],
+    ]) {
+        const reply = await send(decisions, state, request), what = [decisions, JSON.stringify(state), ...request.slice(0, 2), JSON.stringify(reply.answer)].join(" ");
+        assert.deepEqual([reply.status, reply.source], [status, source], what);
+        if (status >= 400) assert.deepEqual(reply.answer, { code: 501, message: text }, what);
+    }
+    const unshown = { member: false, ...hiddenProject };
+    for (const [state, request, parameter, reason] of [
+        [{}, ["PUT", project, { clientId: other }], "body.clientId", /sends clientId in the body/], [{}, ["PUT", project, { hourlyRate: rate }], "body.hourlyRate", /sends hourlyRate in the body/],
+        [archived, ["PUT", project, { archived: false }], "seed.projects", /only for an active project/], [hiddenProject, remove, "seed.projects", /private project that it manages/],
+        [{ ...archived, ...closed }, removeProject, "seed.projects", /public project that it manages/], [{ ...hiddenProject, ...closed }, removeProject, "seed.projects", /only for an archived project/],
+        [{}, template, "seed.projects", /public project that it manages/], [hiddenProject, template, "settings.onlyAdminsCreateProject", /only while onlyAdminsCreateProject is true/],
+        [{ ...hiddenProject, ...archived }, removeProject, "settings.onlyAdminsCreateProject", /only while onlyAdminsCreateProject is true/],
+        [{}, remove, "seed.tasks", /only for a task that is DONE/], [{}, ["POST", add[1], { ...add[2], remove: true }], "body.remove", /takes members out/],
+        ...[["9".repeat(24)], [], undefined].map((userIds) => [{}, ["POST", add[1], { userIds, remove: false }], "body.userIds", /only with userIds/]),
+        [{}, ["PATCH", rates[1], { memberships: [{ userId: other }] }], "body.memberships", /that it made itself/],
+        [{}, ["PUT", memberRate[1].replace(boss, other), rate], "path.userId", /only for the rate of a member of the project/],
+        [open, taskRate, "settings.onlyAdminsSeeBillableRates", /onlyAdminsSeeBillableRates is false/], [open, memberRate, "settings.onlyAdminsSeeBillableRates", /onlyAdminsSeeBillableRates is false/],
+        [hiddenProject, taskRate, "seed.projects", /private project that it manages/], [hiddenProject, memberRate, "seed.projects", /private project that it manages/],
+        ...[create, rename, remove].map((request) => [{ ...done, ...forAdmins }, request, "settings.entityCreationPermissions", /this public project while whoCanCreateTasks is not EVERYONE/]),
+        ...[create, rename].map((request) => [{ ...hiddenProject, ...forManagers }, request, "settings.entityCreationPermissions", /this private project while whoCanCreateTasks is not EVERYONE/]),
+        ...[read, archive, estimate, add, ["GET", tasks], ["GET", one], create, rename].map((request) => [unshown, request, "seed.projects", /private project that it manages and is no member of/]),
+    ]) {
+        const { status, answer } = await send("recorded", state, request), what = [JSON.stringify(state), ...request.slice(0, 2), JSON.stringify(answer)].join(" ");
+        assert.deepEqual([status, answer.parameter], [501, parameter], what);
+        assert.match(answer.reason, reason, what);
+    }
+    // The state after a change: what the update leaves out, the new member, and the task that is gone.
+    const { project: after } = await send("recorded", {}, archive);
+    assert.deepEqual([after.archived, after.billable, after.public, after.note, after.name], [true, false, false, "zz note", "zz project"]);
+    assert.equal((await send("recorded", {}, add)).project.memberships.some((member) => member.userId === other), true);
+    assert.deepEqual((await send("recorded", done, remove)).tasks, []);
 });

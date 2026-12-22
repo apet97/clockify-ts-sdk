@@ -18,7 +18,7 @@ import { sharedReport } from "./emulator-shared-reports.mjs";
 import { entriesInListWindow } from "./report-rows.mjs";
 import { projectControl, projectReply } from "./emulator-project-controls.mjs";
 import {
-    copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, keepsAssignees, partsOf, projectEstimate, projectNameTaken, projectRows, shownParts, taskNameTaken,
+    copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, isManager, keepsAssignees, partsOf, projectEstimate, projectNameTaken, projectRows, shownParts, taskNameTaken,
     taskPlan, taskReply, taskRows, unshownPart, visibleProjects,
 } from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
@@ -317,6 +317,7 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     }
     const write = table + "." + verb, fields = [...(tasks ? ["name", "status", "billable"] : ["name", "isPublic", "archived"]), ...shownParts(write, role, modeled)];
     if (projects && administers(role)) fields.push("billable", "clientId", "hourlyRate", "costRate");
+    else if (projects && current && isManager(role, state, userId, id)) fields.push("billable");
     const unshown = Object.keys(body).find(key => partsOf(write).includes(key) && !fields.includes(key));
     if (unshown) return unshownPart(write, unshown);
     if (tasks) {
@@ -837,7 +838,8 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         return stated === undefined ? unbuilt() : stated;
     }
     if (table === "projects" && ["updateTemplate", "setMembers", "updateMemberships"].includes(verb)) {
-        return modeled && administers(ctx.role) ? rateWrite(action, params, body, ctx) : projectControl(action, params, request, ctx);
+        const stateful = (modeled && administers(ctx.role)) || isManager(ctx.role, ctx.state, ctx.userId, params.projectId);
+        return stateful ? rateWrite(action, params, body, ctx) : projectControl(action, params, request, ctx);
     }
     if (action === "timeOff.list") {
         // The count is the count of all pages.

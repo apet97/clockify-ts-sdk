@@ -19,7 +19,7 @@ import { modelDecision, settledDecision, stateFacts } from "./emulator-outcomes.
 import { answersPeople, peopleAnswer, timeOffIsOff } from "./emulator-people.mjs";
 import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
-import { assigneeRefusal, estimateRefusal, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
+import { assigneeRefusal, estimateRefusal, isManager, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
 import { deletedAssignment } from "./emulator-timeoff.mjs";
 import { administers, creationRefused, namedOwner, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
 import { explained, find, malformedId, nameTaken, notInSet, unseen, weekStartOf } from "./emulator-values.mjs";
@@ -334,7 +334,8 @@ function writeRefusal(route, body, seed, role, { settings, userId, scope }) {
         if (assigned && elevated) return assigned.why ? assigned : refused(assigned.message);
         if (assigned && verb === "update") return unseen("Only an owner and an admin have a recording of an assignee that Clockify refuses.", "role");
         if (verb === "delete") {
-            if (!elevated) return task ? undefined : denied();
+            // Row 22 of repeats-project-manager-r13.json: who manages the project learns that the task is gone.
+            if (!elevated) return task ? undefined : isManager(role, seed, userId, params.projectId) ? refused("Task doesn't belong to Project") : denied();
             return !task ? refused("Task doesn't belong to Project") : task.status === "ACTIVE" ? refused("Cannot delete an active task") : undefined;
         }
         // A taken name is refused after the role: only a caller who may write tasks in this project sees it.
