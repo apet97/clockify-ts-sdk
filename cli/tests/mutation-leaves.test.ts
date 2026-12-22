@@ -724,10 +724,6 @@ const cases: readonly MutationCase[] = [
             "report-1",
             "--name",
             "Report B",
-            "--type",
-            "summary",
-            "--filter",
-            SHARED_REPORT_FILTER,
         ],
         action: "shared-reports.update",
         calls: [
@@ -743,7 +739,7 @@ const cases: readonly MutationCase[] = [
                 expected: {
                     workspaceId: WORKSPACE_ID,
                     sharedReportId: "report-1",
-                    body: { name: "Report B", type: "SUMMARY", isPublic: true, visibleToUsers: ["user-2"], visibleToUserGroups: [] },
+                    body: { name: "Report B", isPublic: true, visibleToUsers: ["user-2"], visibleToUserGroups: [] },
                 },
             },
         ],

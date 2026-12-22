@@ -5,7 +5,7 @@ import {
     type ClockifyApi,
     type ClockifyRequestBody,
 } from "@apet97/clockify115-sdk/requests";
-import { sharedReportUpdate } from "@apet97/clockify115-sdk/updates";
+import { sharedReportConflicts, sharedReportUpdate } from "@apet97/clockify115-sdk/updates";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
@@ -176,36 +176,50 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
         {
             title: "Update a shared report",
             description:
-                "Replace a shared report by ID with a new name, report type, and filter object (full replace); optionally public.",
+                "Change a shared report's name, its visibility, whether its dates are locked, or who sees it. The rest stays. Clockify cannot change its type or filter: create a new shared report for that.",
             inputSchema: {
                 shared_report_id: z.string().min(1),
-                name: z.string().min(1),
-                type: z.enum(SHARED_REPORT_TYPES),
-                filter: sharedReportFilterSchema.describe(
-                    "The report filter object (full replace).",
-                ),
+                name: z.string().min(1).optional(),
                 public: z.boolean().optional(),
+                fixed_date: z.boolean().optional().describe("Lock the report's dates for the people who open it."),
+                visible_to_users: z.array(z.string().min(1)).optional()
+                    .describe("IDs of the users that see a private report; [] for nobody."),
+                visible_to_user_groups: z.array(z.string().min(1)).optional()
+                    .describe("IDs of the user groups that see a private report; [] for none."),
+                type: z.enum(SHARED_REPORT_TYPES).optional().describe("The stored type. Another one is refused."),
+                filter: sharedReportFilterSchema.optional().describe("The stored filter. Another one is refused."),
             },
             idempotent: true,
         },
         {
             preview: async (args) => {
-                const { shared_report_id: sharedReportId, public: isPublic, name, type, filter } = args;
+                const { shared_report_id: sharedReportId, type, filter } = args;
                 const current = await findSharedReport(ctx.client, { workspaceId: ctx.workspaceId, sharedReportId });
                 if (current === undefined) throw new TypeError(`Shared report ${sharedReportId} was not found.`);
+                const conflicts = await sharedReportConflicts(ctx.client, current, { type, filter });
+                if (conflicts.length > 0) {
+                    throw new TypeError(
+                        `Clockify keeps the type and the filter of a shared report for its life and ignores other values. Different from the stored ones, or not shown to you: ${conflicts.join(", ")}. Nothing was sent. Create a new shared report with clockify_shared_reports_create, or leave out type and filter.`,
+                    );
+                }
+                const patch = defined({
+                    name: args.name,
+                    isPublic: args.public,
+                    fixedDate: args.fixed_date,
+                    visibleToUsers: args.visible_to_users,
+                    visibleToUserGroups: args.visible_to_user_groups,
+                });
+                if (Object.keys(patch).length === 0) {
+                    throw new TypeError("Shared report update is a no-op; provide at least one changed field.");
+                }
                 // Clockify resets isPublic and fixedDate and clears the shared users and groups when the update
                 // leaves them out (sharedReports.update clears claims), so the builder carries them from the read.
-                const patch = { name, isPublic };
-                const body: ClockifyRequestBody<ClockifyApi.UpdateSharedReportsRequest> = defined({
-                    ...sharedReportUpdate.body(current, patch),
-                    type,
-                    filter,
-                });
+                const body = sharedReportUpdate.body(current, patch);
                 return {
                     action: "update",
                     entity: "shared_report",
                     id: sharedReportId,
-                    name: args.name,
+                    name: body.name,
                     patch,
                     baseline: replacedFields(sharedReportUpdate.body, current, patch),
                     request: {

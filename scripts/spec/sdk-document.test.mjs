@@ -89,6 +89,20 @@ test("the descriptions tell the rules that Clockify's refusals name", () => {
     assert.ok(schemas.AttendanceFilter.properties.pageSize.description.includes("At most 201"));
 });
 
+test("a shared report: its create and its update declare every field that an accepted request sends, and the update needs the name alone", () => {
+    const path = "/workspaces/{workspaceId}/shared-reports", bodyOf = operation => deref(operation.requestBody.content["application/json"].schema);
+    const create = bodyOf(doc.paths[path].post), update = bodyOf(doc.paths[path + "/{sharedReportId}"].put);
+    const all = rows(tuning).filter(row => (row.route ?? row.path)?.startsWith(path) && row.status === 200 && row.request?.body);
+    const sent = method => all.filter(row => row.method === method).map(row => Object.keys(row.request.body));
+    for (const [method, schema] of [["POST", create], ["PUT", update]]) {
+        const fields = new Set(sent(method).flat());
+        for (const field of ["fixedDate", "visibleToUsers", "visibleToUserGroups"]) assert.ok(fields.has(field), method + " " + field);
+        assert.deepEqual([...fields].filter(field => !Object.hasOwn(schema.properties, field)), [], method);
+    }
+    assert.deepEqual(update.required, ["name"]);
+    assert.ok(sent("PUT").some(fields => fields.join() === "name"), "an update with the name alone is recorded");
+});
+
 test("the time unit of a policy: every accepted create sends it, and a create without it is refused with its values", () => {
     const creates = rows().filter(row => row.method === "POST" && row.request?.body && /\/time-off\/policies$/.test(row.path));
     const accepted = creates.filter(row => row.status === 201);
@@ -136,7 +150,7 @@ const fieldsOf = lists => Object.entries(lists).flatMap(([schema, names]) => nam
 const notNoValue = fieldsOf({
     BulkEditTimeEntryRequest: "billable", ClientUpdate: "archived", RateRequest: "since", TimeEntryUpdate: "billable customFields tagIds type",
     TaskUpdateRequest: "assigneeIds billable budgetEstimate estimate status userGroupIds", UpdateBalanceAssignmentV1Request: "balanceChange dateRange note",
-    UpdateBalanceRequest: "note value", UpdateCustomFieldRequest: "allowedValues onlyAdminCanEdit required status type",
+    SharedReportUpdate: "filter isPublic", UpdateBalanceRequest: "note value", UpdateCustomFieldRequest: "allowedValues onlyAdminCanEdit required status type",
     UpdateHolidayRequest: "color everyoneIncludingNew occursAnnually userGroups",
     UpdateInvoiceRequest: "clientId discountPercent tax2Percent taxPercent taxType visibleZeroFields", UpdateProjectCustomFieldRequest: "status",
     UpdateProjectMembershipsRequest: "userGroups", UpdateProjectRequest: "archived billable color isPublic name note",
@@ -144,11 +158,11 @@ const notNoValue = fieldsOf({
     UpdateTimeOffPolicyRequest: "allowHalfDay allowNegativeBalance archived everyoneIncludingNew hasExpiration toilSyncMethod userGroups",
     patchWorkspacesWorkspaceIdTimeEntriesInvoiced: "invoiced",
 });
-// Another request with the same schema refuses null or reads it as false (live-empty-texts.json rows 166, 180 and 256, live-null-fields.json
-// rows 274, 276 and 278).
+// Another request with the same schema refuses null (live-empty-texts.json rows 166 and 256). A shared report takes null as its name and
+// for isPublic only when it is created (live-empty-texts.json rows 179 and 180, live-null-fields.json rows 275 and 278).
 // In an estimate, null turns a stored one off (row 68), and projectEstimateBody carries it.
 const otherwiseRefused = fieldsOf({
-    WebhookRequest: "name", SharedReportCreate: "filter isPublic name type", CreateTimeOffRequest: "note",
+    WebhookRequest: "name", SharedReportCreate: "isPublic name", CreateTimeOffRequest: "note",
     UpdateProjectEstimateRequest: "budgetEstimate estimateReset timeEstimate",
 });
 const refusedNulls = new Set([...notNoValue, ...otherwiseRefused]);

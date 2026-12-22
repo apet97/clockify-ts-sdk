@@ -446,7 +446,8 @@
       "FreePlanProjectError",
       "expenseUpdate",
       "recurringAssignmentUpdate",
-      "sharedReportUpdate"
+      "sharedReportUpdate",
+      "sharedReportConflicts"
     ],
     "./operations": [
       "callOperation",
