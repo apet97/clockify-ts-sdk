@@ -206,7 +206,7 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 | `clk115 skill install [names…] [--dir path] [--personal] [--force]` | Copy agent skills into a directory an agent reads. |
 | `clk115 start [description] [-p project] [-t task] [--tag tag…] [--billable]` | Start a timer. Resolves project, task, and tag names to IDs. |
 | `clk115 stop [--id entryId] [-p project] [-t task] [--tag tag…] [-d description]` | Stop the running timer for the current user. `--id` stops it only if it is that entry; the other options set fields the workspace requires before the stop. |
-| `clk115 log <duration> <description> [-p project] [-t task] [--tag tag…] [--billable] [--end iso]` | Log a finished entry. Resolves project, task, and tag names to IDs. Duration accepts `1h30m`, `90m`, or `PT1H30M`. |
+| `clk115 log <duration> <description> [-p project] [-t task] [--tag tag…] [--billable] [--end iso]` | Log a finished entry. Resolves project, task, and tag names to IDs. Duration accepts `1h30m`, `90m`, or `PT1H30M`. A plain number is minutes: `8` is 8 minutes, `8h` is 8 hours. |
 | `clk115 entries list [--limit N] [--page N] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--description text] [--time-view-mode mode]` | List time entries for the current user. |
 | `clk115 entries get-many --ids id1,id2 [--hydrated]` | Look up several time entries by ID. Hydrated rows include project, task and tag detail. |
 | `clk115 entries delete <id>` | Delete a time entry. |

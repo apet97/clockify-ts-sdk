@@ -27,7 +27,7 @@ export const registerLogCommand: Registrar = (program, services) => {
                 "  $ clk115 log 1h30m \"Client call\"\n" +
                 "  $ clk115 log 45m \"Code review\" --project Website --billable\n",
         )
-        .argument("<duration>", "Duration like '1h30m', '45m', or ISO 8601 'PT1H30M'.")
+        .argument("<duration>", "Duration like '1h30m', '45m', or ISO 8601 'PT1H30M'. A plain number is minutes: 8 is 8 minutes, 8h is 8 hours.")
         .argument("<description>", "What you worked on.")
         .option("-p, --project <name|id>", "Project name or ID.")
         .option("-t, --task <name|id>", "Task name or ID.")
