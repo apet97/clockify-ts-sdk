@@ -278,7 +278,8 @@ export async function runWalk({ walk, keys, feature, signal, open = createSessio
     const { rows } = session.cassette();
     let roster, stopped, lost = 0, dropped = 0;
     try {
-        // Context rows show the workspace the walk runs in: its settings as each role reads them, its custom fields and its webhooks.
+        // Context rows show the workspace the walk runs in: its settings as each role reads them, its custom fields and its webhooks, and later the
+        // list of people and the profile of each role's user.
         session.mark("context");
         for (const role of roles) {
             if ((await actors[role].get("")).status !== 200) throw new Error("workspace_not_read");
@@ -318,9 +319,12 @@ export async function runWalk({ walk, keys, feature, signal, open = createSessio
                 // The first entry a role makes names its user. The roster must show exactly that role for it.
                 session.mark("context");
                 roster ??= (await actors.owner.get("/users?include-roles=true&page-size=200")).data;
-                session.mark("walk");
                 seen.set(step.role, data.userId);
-                if (holdsRole(roster, data.userId, step.role)) users.set(step.role, data.userId);
+                const holds = holdsRole(roster, data.userId, step.role);
+                // The profile shows the week start of the person, which the twin cannot know. No step reads a profile before this row.
+                if (holds) await actors.owner.get("/member-profile/" + data.userId);
+                session.mark("walk");
+                if (holds) users.set(step.role, data.userId);
                 else {
                     // A key whose user holds another role would put rows under a wrong label: its rows are dropped.
                     for (let at = rows.length - 1; at >= 0; at--) {
