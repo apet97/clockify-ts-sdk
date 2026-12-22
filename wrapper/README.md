@@ -1281,9 +1281,11 @@ as the fourth argument of `checkSettings` to check required ones. The plan matri
 
 `checkRole(operation, role, settings)` returns the measured answer for a role
 without a request: `allow`, `deny`, `varies` or `unknown`, with the recorded
-refusal and its source. An `unknown` cell has `ok: true` and a `warning`; the
-SDK does not block it. Run the plan check first. Owner and admin get the same
-answers, except that an admin cannot deactivate other admins or the owner.
+refusal and its source. `deny` needs a recording that shows the role or a
+setting as the cause. A refusal without one gives `varies`, which has `ok: true`.
+An `unknown` cell has `ok: true` and a `warning`; the SDK does not block it. Run
+the plan check first. Owner and admin get the same answers, except that an admin
+cannot deactivate other admins or the owner.
 
 ```typescript
 import { checkRole } from "@apet97/clockify115-sdk";
