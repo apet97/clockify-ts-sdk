@@ -172,6 +172,7 @@ test("a task's billable follows its project unless tasks have their own", async 
         assert.deepEqual(pick(data, Object.keys(expected)), expected, path + JSON.stringify(body));
     }
     // With taskBillableEnabled, the owner's update without billable clears the flag, and a team manager's keeps it. No recording sends billable there.
+    // The owner's case comes only from validation sessions of the model, so they are no independent check of it.
     const own = twin({ seed, settings: { taskBillableEnabled: true } });
     const body = { name: "kept", status: "ACTIVE" }, path = "/projects/" + id(20) + "/tasks/" + id(28);
     assert.equal((await send(own, "PUT", path, body, own.asRole("team_manager"))).data.billable, true);
