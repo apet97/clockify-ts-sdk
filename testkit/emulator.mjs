@@ -39,8 +39,6 @@ export { parseTotalVisibility } from "./emulator-totals.mjs";
 
 const origin = "https://api.clockify.me";
 const marker = "X-Clockify-Emulator";
-/** Marks a reply that follows a rule recorded for another role or for a neighbouring request. */
-const inferred = Object.freeze({ "X-Clockify-Emulator-Evidence": "inferred" });
 const faultMarker = "X-Clockify-Emulator-Fault";
 const decisionMarker = "X-Clockify-Emulator-Decision";
 const operationMarker = "X-Clockify-Emulator-Operation";
@@ -954,7 +952,8 @@ export function createClockifyEmulator(options = {}, addon) {
         if (unread?.why) return measured(unread);
         if (unread) {
             const { status, code, message, assumed, source } = unread, body = { code, message };
-            return planReply({ status, body, label: "inferred" }) ?? rule(json(status, body, assumed ? inferred : {}, "observed"), source);
+            const headers = assumed ? { "X-Clockify-Emulator-Evidence": "inferred" } : {};
+            return planReply({ status, body, label: "inferred" }) ?? rule(json(status, body, headers, "observed"), source);
         }
         const seed = { ...state };
         if (!self && method === "GET") {
