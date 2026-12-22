@@ -267,11 +267,12 @@ const expenseOrders = {
 
 function expenseRow({ expense, user, project, client, task, category, invoice }, approval, currency, { state, workspaceId }) {
     const { id, userId, date, projectId, taskId, categoryId, notes, billable, fileId, quantity, total: amount } = expense;
-    // Clockify gives the file ID as the file's address. A seeded expense names its file in fileName.
+    // Clockify gives the file ID as the file's address, and two empty texts without a file (live-submissions.json row 11). A seeded expense
+    // names its file in fileName.
     const fileName = state.receipts?.get(fileId)?.name ?? expense.fileName;
     return {
         _id: id, workspaceId, userId, date, projectId: projectId ?? null, taskId: taskId ?? null, categoryId, notes: notes ?? "", billable: billable === true,
-        fileId: fileId ?? null, ...(fileId && { fileUrl: fileId, ...(fileName && { fileName }) }), quantity, fileNameUrl: "", userName: user.name, userEmail: user.email, userStatus: user.status,
+        fileId: fileId || "", fileUrl: fileId || "", ...(fileId && fileName && { fileName }), quantity, fileNameUrl: "", userName: user.name, userEmail: user.email, userStatus: user.status,
         ...(task && { taskName: task.name }), ...(project && { projectName: project.name, projectColor: projectColor(project) }), ...(client && { clientName: client.name }),
         categoryName: category.name, categoryUnit: category.unit ?? "", categoryHasUnitPrice: category.hasUnitPrice === true, amount, isLocked: false,
         // An import calls its expenses invoiced by hand, and its time entries not (live-invoiced.json rows 81 and 83).
