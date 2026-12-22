@@ -90,6 +90,9 @@ export function heldRecords(request, state) {
     return Object.fromEntries(Object.entries(tables).map(([kind, table]) => [table, held[kind].map(({ id }) => find(state[table], id))]));
 }
 
+/** Whether the request holds records of the other type than its own. */
+export const holdsOtherType = (request, state) => Object.values(heldRecords(request, state)).flat().some(record => !inWeekAndType(request, record));
+
 /** The records of the type that a submission of the week of the request takes: no pending or approved request holds them. */
 export const newRecords = (request, state, type) => Object.values(tables).flatMap(table => state[table]).filter(record => covers({ ...request, type }, record) &&
     !state.approvals.some(other => isIn(other, "PENDING", "APPROVED") && holds(other, record)));
@@ -105,15 +108,22 @@ export function addRecords(request, state, records, at) {
         .map(({ id }) => ({ id, at: kind === "EXPENSE" ? request.status.updatedAt : at }))]));
 }
 
-/** A resubmission adds the new records of its type. All entries of the request have its time then (live-approval-details.json rows 45 to 49). */
+/**
+ * A resubmission, and a second submission for another person, add the new records of the type that they name. Unless that is EXPENSE, all entries of the
+ * request have its time then (live-approval-details.json rows 45 to 49, live-submitted-again.json rows 59, 97, 121 and 130).
+ */
 export function resubmitRecords(request, state, type, at) {
     addRecords(request, state, newRecords(request, state, type), at);
-    if (type === "TIMESHEET") for (const item of taken.get(request).TIMESHEET) item.at = at;
+    if (type !== "EXPENSE") for (const item of taken.get(request).TIMESHEET) item.at = at;
 }
 
-/** The request that decides about a record: an approved one that holds it, else the last one that does. */
+/**
+ * The request that decides about a record: an approved one that holds it, else the last one that does. A request for one type can hold records of the other
+ * type, and it does not decide about those: a report shows them as never submitted (live-submitted-again.json rows 75 to 77, live-submitted-unchanged.json
+ * rows 19 and 29), and so does the reply to an update of the entry (row 31 there).
+ */
 export function approvalRequest(record, state) {
-    const holders = (state.approvals ?? []).filter(request => holds(request, record));
+    const holders = (state.approvals ?? []).filter(request => inWeekAndType(request, record) && holds(request, record));
     return holders.find(request => isIn(request, "APPROVED")) ?? holders.at(-1);
 }
 

@@ -827,13 +827,15 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
   stays in the withdrawn approvals for good: no operation deletes it, and the state cannot change again (400 with
   code 4006, row 31). To take a pending request back, send `WITHDRAWN_SUBMISSION`.
 - A request holds the records that the week had when it was submitted. A later entry or expense is not in it until
-  the week is sent again, with a resubmission or a second `approvals.submit`, which answers 201 with the same request
-  (`live-moved-records.json` rows 38 to 48). A second `approvals.submitWithType` for the same type answers 400 with
-  code 501 and "Period already submitted.", also when the week has a new entry (`live-running-in-request.json`
-  row 15).
-- After a request for both types, the person's own `approvals.submitWithType` with `TIMESHEET` also takes new
-  expenses in, and `submitForUserWithType` takes only the records of its type (`live-pending-records.json` rows 81 to
-  93).
+  the week is sent again, with a resubmission or a second submission, which answers 201 with the same request
+  (`live-moved-records.json` rows 38 to 48). What a second submission takes (`live-submitted-again.json`,
+  `live-submitted-unchanged.json`, `live-pending-one-type.json`):
+  - The person's own one takes all new records, whatever type it names. Without a type it turns a request for one type
+    into one for both. With the type of the pending request, in the path or in the body, it gets 400 with code 501 and
+    "Period already submitted.", also when the week has a new record.
+  - One for another person takes the new records of its type, or of both without a type, and the type of the request
+    stays. So a request for `EXPENSE` can hold a time entry, and one for `TIMESHEET` an expense. A report shows such a
+    record as never submitted (`live-submitted-unchanged.json` rows 17 to 19 and 28 to 31).
 - A request holds no running timer. A week with only a timer can be submitted, and the request is then empty (rows 12
   and 13 there). The stopped entry joins with a resubmission (rows 18 to 21).
 - A resubmission needs `type`, `TIMESHEET` or `EXPENSE`, in the body; without it every role gets 400 with code 501
@@ -841,9 +843,9 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 - A resubmission works only while the request is PENDING, and finds no request of the other type alone. After a
   rejection, a withdrawn submission or a withdrawn approval it answers 400 with code 501 and
   `Cannot resubmit entries for user <userId>, workspace <workspaceId>, period <start> - <end>`
-  (`live-approval-requests.json` rows 127 to 130, `live-pending-records.json` rows 98 and 104). An APPROVED period
-  got the same answer in an unrecorded live run on 2026-12-18. After a rejection, submit again: that makes a new
-  request with a new ID.
+  (`live-approval-requests.json` rows 127 to 130, `live-pending-records.json` rows 98 and 104,
+  `live-submitted-unchanged.json` rows 64 and 82). An APPROVED period got the same answer in an unrecorded live run on
+  2026-12-18. After a rejection, submit again: that makes a new request with a new ID.
 - When the last record of a pending request is deleted or moves to another week, Clockify withdraws the request. It
   leaves the list, and a withdrawal answers 400 with code 4006 (`live-moved-records.json` rows 13 to 34,
   `live-pending-records.json` rows 42 to 51).

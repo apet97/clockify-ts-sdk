@@ -322,7 +322,7 @@ Each reply has the header `X-Clockify-Emulator`, and `local.requests` records it
 
 | Marker | Meaning |
 |---|---|
-| `observed` | A recorded HTTP outcome. With `X-Clockify-Emulator-Evidence: inferred`, part of the body is not recorded (one case: a list of people with a project manager, its `formatterRoleName` and `entities`). |
+| `observed` | A recorded HTTP outcome. With `X-Clockify-Emulator-Evidence: inferred`, part of the body is not recorded. Examples are a list of people with a project manager (its `formatterRoleName` and `entities`), and one with a manager whose seeded role has no `entities`, which the list then leaves out. |
 | `synthetic` | A clock control or the local caller identity |
 | `unknown` | HTTP 501 with code `emulator_unknown`, not the same as a recorded 400 with Clockify code 501. [The package README](../testkit/README.md#emulate-a-workspace) lists the fields of the refusal. |
 
@@ -353,7 +353,8 @@ assert.equal((await read.json()).userId, member.userId);
 ```
 - The primary caller starts with a synthetic roster entry for the chosen role. If `seed.users` replaces it, it must name an active user with the matching assignment.
 - The recorded owner, and so the default owner, has `WORKSPACE_OWN` and `WORKSPACE_ADMIN`. A seed may write `OWNER` for `WORKSPACE_OWN`, which Clockify never answers. Only one active owner is allowed. An `admin` has only `WORKSPACE_ADMIN`.
-- Managers can have `TEAM_MANAGER`, `PROJECT_MANAGER` or both (`role: "team_manager+project_manager"` and two grants). Members have an explicit empty roles list; a missing list leaves the role unverified. Secondary callers also need a name. The loopback server uses the primary caller.
+- Managers can have `TEAM_MANAGER`, `PROJECT_MANAGER` or both (`role: "team_manager+project_manager"` and two grants). Say in the seed whom a team manager manages: `{ role: "TEAM_MANAGER", entities: [{ id: userId }] }`. Without `entities`, `GET /users/{userId}/managers` names him for everybody, and a request that needs to know it answers 501.
+- Members have an explicit empty roles list; a missing list leaves the role unverified. Secondary callers also need a name. The loopback server uses the primary caller.
 - With workspace memberships in the roster, the caller needs exactly one active membership here. A conflicting user ID, inactive membership or duplicate binding also invalidates an existing caller. A roster without membership data uses account and role.
 - Pass each caller's settings and `scope` to `asUser`; a compact replay needs `recordedSettings: "0.11"` on each binding. A changed assignment invalidates the earlier transport; a rebind of a secondary user with other settings or scope clears its confirmed reads. An invalid caller gets 501 before quota or records change.
 - For private projects, use the project's active user memberships and the caller's assignments; flags such as `projectMember` and `managed` on a shared project do not say which caller they mean.

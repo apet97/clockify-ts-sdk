@@ -203,9 +203,9 @@ function listedUsers(query, at, paged, ctx, modeled, headers) {
         return outside("The twin orders users by " + field + ". A seeded user has no readable " + field + ", and the users do not fit on one page.", "seed.users");
     }
     const shown = page(selected);
-    // The roles of a team manager are recorded (live-roles.json), and those of a project manager follow their form. The default of a field is recorded too,
-    // and an own value has the form of the reply to its write (reads-effect-e1-admin.json row 63).
-    if (shown?.some(({ id, roles }) => roles?.some(({ role }) => role === "PROJECT_MANAGER") || find(state.memberProfiles, id)?.customFieldId)) headers["X-Clockify-Emulator-Evidence"] = "inferred";
+    // The roles of a team manager are recorded (live-roles.json), and those of a project manager follow their form. A manager's role without entities has no
+    // recorded form. The default of a field is recorded too, and an own value has the form of the reply to its write (reads-effect-e1-admin.json row 63).
+    if (shown?.some(({ id, roles }) => roles?.some(({ role, entities }) => role === "PROJECT_MANAGER" || !entities) || find(state.memberProfiles, id)?.customFieldId)) headers["X-Clockify-Emulator-Evidence"] = "inferred";
     return shown;
 }
 
