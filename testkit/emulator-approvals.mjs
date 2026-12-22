@@ -147,7 +147,7 @@ function submit(action, { params, body }, ctx) {
 
 /** A resubmission. The recording sends each refused body first for the caller and then for another person. */
 function resubmit(action, { params, body }, ctx) {
-    const { state, workspace, workspaceId, userId } = ctx, { type, period = "WEEKLY", periodStart } = body, forUser = params.userId !== undefined, target = params.userId ?? userId;
+    const { state, workspace, workspaceId, userId, now } = ctx, { type, period = "WEEKLY", periodStart } = body, forUser = params.userId !== undefined, target = params.userId ?? userId;
     const row = first => live + (first + (forUser ? 1 : 0)), kinds = forUser ? ["TIMESHEET", "EXPENSE"] : [everything, "TIMESHEET", "EXPENSE"];
     if (!readable(body)) return;
     // Every role gets these two refusals (write-errors-approvals.json rows 10 to 14 and 20 to 24, role-access-matrix.json rows 131, 314, 486 and 663).
@@ -180,8 +180,13 @@ function resubmit(action, { params, body }, ctx) {
     }
     // The request stays as it is, also its type. The reply puts the name of the caller beside the IDs of the persons who made and changed it (row 146).
     const { name: userName = "", email: userEmail = "" } = find(state.users, userId) ?? {};
-    return success(200, forUser ? live + 146 : type === "EXPENSE" ? live + 135 : "effects-r13-effect.json#/rows/106",
-        { ...found, status: { ...found.status, updatedByUserName: userName }, creator: { ...found.creator, userName, userEmail } });
+    const reply = { ...found, status: { ...found.status, updatedByUserName: userName }, creator: { ...found.creator, userName, userEmail } };
+    return success(200, forUser ? live + 146 : type === "EXPENSE" ? live + 135 : "effects-r13-effect.json#/rows/106", () => {
+        // It now holds what the week got since the submission, and a report shows the time of the resubmission for all of it (live-approval-details.json
+        // rows 44 and 49). No report shows the expenses of a request for everything after a resubmission for its time.
+        submissions.set(found, { at: seconds(now), ids: recordsIn(state, target, window), timeOnly: typeOf(found) !== type });
+        return reply;
+    });
 }
 
 const states = ["WITHDRAWN_SUBMISSION", "WITHDRAWN_APPROVAL", "REJECTED", "APPROVED", "PENDING"];

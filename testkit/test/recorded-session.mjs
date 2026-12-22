@@ -9,6 +9,9 @@ const id = /[0-9a-f]{24}/g, read = (name) => JSON.parse(readFileSync(new URL("..
 /** The own working time of the person with each role, who is the same one in every session: rows 1 to 4, "of-owner" to "of-member". */
 const profiles = Object.fromEntries(read("live-member-profiles").rows.slice(1, 5).map((row) => [row.case.slice(3), row.response]));
 
+/** Where the twin keeps the record that each of these writes makes. The recorded record takes the place of a write that the twin refuses. */
+const tables = [[/\/time-off\/policies\/[0-9a-f]{24}\/requests$/, "timeOffRequests"], [/\/time-off\/policies$/, "policies"], [/\/holidays$/, "holidays"]];
+
 /** The name and the address of each person that a reply of the session names. */
 function peopleOf(rows) {
     const people = new Map(), note = (userId, name, email) => userId && name && people.set(userId, { name, email: email ?? people.get(userId)?.email });
@@ -38,7 +41,10 @@ export function recordedSession(name, { scopes } = {}) {
             memberships: [{ userId, targetId: workspaceId, membershipType: "WORKSPACE", membershipStatus: "ACTIVE", ...rates[role] }] })),
         memberProfiles: Object.entries(callers).map(([role, userId]) => ({ id: userId, workCapacity: profiles[role].workCapacity, workingDays: profiles[role].workingDays })) } });
     const local = new Map(), recorded = new Map(), swap = (text, ids) => text.replace(id, (found) => ids.get(found) ?? found), began = Date.parse(recordedAt);
-    return { rows, twin, async send({ role, method, observed, credential, request: { path, query, body }, response }) {
+    const ownIds = (record) => JSON.parse(swap(JSON.stringify(record), local)), same = (a, b) => a.type === b.type && a.userId === b.userId && a.timeInterval.start === b.timeInterval.start;
+    /** Clockify writes the entries of a holiday and of time off by itself. The first reply that shows one brings it to a twin that did not write it. */
+    const bring = (entry) => ["HOLIDAY", "TIME_OFF"].includes(entry?.type) && !twin.state.entries.some((known) => same(known, entry)) && twin.state.entries.push(ownIds(entry));
+    return { rows, twin, async send({ role, method, observed, credential, request: { path, query, body }, status, response }) {
         const caller = role === "owner" ? twin : twin.asUser(callers[role], { settings: twin.settings });
         const init = { method, headers: scopes && credential === "installation token" ? { "X-Addon-Token": twin.authToken } : {} };
         // A request for approval says when it changed. The clock of Clockify and the one of the recorder differ by some tenths of a second.
@@ -53,6 +59,12 @@ export function recordedSession(name, { scopes } = {}) {
         } else if (body) Object.assign(init, { body: swap(JSON.stringify(body), local), headers: { ...init.headers, "Content-Type": "application/json" } });
         const keys = Object.entries(query ?? {}).flatMap(([key, value]) => [value].flat().map((item) => [key, item]));
         const reply = await caller.fetch(swap(path, local) + (keys.length ? "?" + new URLSearchParams(keys) : ""), init), text = await reply.text();
+        const table = method === "POST" && reply.status === 501 && status < 300 && tables.find(([route]) => route.test(path))?.[1];
+        if (table) {
+            twin.state[table].push(ownIds(response));
+            return { status, body: response };
+        }
+        if (method === "GET" && Array.isArray(response)) response.forEach(bring);
         const made = method === "POST" && reply.status < 300 && response?.id ? JSON.parse(text) : {};
         // An expense also makes the ID of its receipt.
         for (const key of ["id", "fileId"]) if (response?.[key] && made[key]) { local.set(response[key], made[key]); recorded.set(made[key], response[key]); }
