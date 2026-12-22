@@ -111,9 +111,12 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
     return problem && unknown(...problem);
 }
 
-/** The saved filter: every field, with Clockify's defaults and the time zone and formats of the author. */
+/**
+ * The saved filter: every field, with Clockify's defaults and the time zone and formats of the author. The week starts on MONDAY, also for an
+ * author whose own week starts on WEDNESDAY (live-shared-reports.json row 13 with live-member-profiles.json row 1).
+ */
 function storedFilter(body, ctx) {
-    const { filter, type } = body, { timeZone, timeFormat = "HOUR24", dateFormat = "DD/MM/YYYY", weekStart = "MONDAY" } = profile(ctx);
+    const { filter, type } = body, { timeZone, timeFormat = "HOUR24", dateFormat = "DD/MM/YYYY" } = profile(ctx);
     const amountShown = filter.amountShown ?? "EARNED", part = (name, wanted, extra) => type === wanted ? { ...filter[name], ...extra } : null;
     return {
         dateRangeStart: filter.dateRangeStart, dateRangeEnd: filter.dateRangeEnd, dateRangeType: null, users: null, userGroups: null, clients: null, projects: filter.projects ?? null,
@@ -121,7 +124,7 @@ function storedFilter(body, ctx) {
         detailedFilter: part("detailedFilter", "DETAILED", { sortColumn: "DATE", auditFilter: null, options: { totals: "CALCULATE" } }),
         summaryFilter: part("summaryFilter", "SUMMARY", { sortColumn: "GROUP", summaryChartType: "BILLABILITY" }), weeklyFilter: part("weeklyFilter", "WEEKLY"),
         attendanceFilter: null, sortOrder: "DESCENDING", exportType: "JSON_V1", zoomLevel: "WEEK", rounding: false, amounts: [amountShown], amountShown,
-        customFields: null, approvalState: "ALL", invoicingState: "ALL", userLocale: null, timeZone: filter.timeZone ?? timeZone ?? null, timeFormat, dateFormat, weekStart,
+        customFields: null, approvalState: "ALL", invoicingState: "ALL", userLocale: null, timeZone: filter.timeZone ?? timeZone ?? null, timeFormat, dateFormat, weekStart: "MONDAY",
     };
 }
 

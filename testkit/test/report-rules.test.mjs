@@ -237,6 +237,13 @@ test("an entry that starts exactly on a bound is in the report", async () => {
     }
 });
 
+test("a saved filter starts its week on Monday, also for an author whose own week starts on another day", async () => {
+    const author = twin(), saved = { name: "Saved", type: "SUMMARY", isPublic: true, filter: { ...week, ...filters.summary } };
+    author.state.users.find(({ id }) => id === self).settings = { ...clock, weekStart: "WEDNESDAY" };
+    const { status, body } = await share(author, "", saved);
+    assert.deepEqual([status, body.filter?.weekStart, body.filter?.timeZone], [200, "MONDAY", clock.timeZone]);
+});
+
 test("the link of a detailed shared report gives the recorded rows and pages", async () => {
     const { response } = recording("reads-uncalled-member")[5], { timeentries: shown, totals: [total] } = response, sum = (part) => shown.reduce((all, row) => all + part(row), 0);
     const zones = new Map([[0, "UTC"], [3600, "Europe/Belgrade"]]), idOf = (index) => hex(0xf00000 - index), records = (rows) => [...new Map(rows.map((row) => [row.id, row])).values()];
