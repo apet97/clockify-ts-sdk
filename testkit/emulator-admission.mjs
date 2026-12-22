@@ -3,7 +3,8 @@ import { entrySecond, fixtureFieldValue, utcInstant } from "./entry-shapes.mjs";
 import {
     administers, assignedTask, conflictingCaller, creationRefused, emulatorRoles, holdsRole, managesWork, outsideTaskControls, rosterAssignment, tasksReserved, timerStartAt,
 } from "./emulator-controls.mjs";
-import { compactSettingsKeys, completeManualControl, completeManualPost, entrySettings, isApproved, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
+import { inApprovedWeek, isApproved } from "./emulator-approval-records.mjs";
+import { compactSettingsKeys, completeManualControl, completeManualPost, entrySettings, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
 import { projectControlFacts } from "./emulator-project-controls.mjs";
 import { profileFacts } from "./emulator-member-profiles.mjs";
@@ -454,7 +455,7 @@ function entryFacts(action, entry, body, ctx) {
     if (stop) facts.running = true;
     if (update || bulk) {
         if ((Date.parse(body.start) < Date.parse(settings.lockTimeEntries)) !== locked ||
-            isApproved({ ...body, userId: entry.userId }, seed)) {
+            inApprovedWeek({ ...body, userId: entry.userId }, seed)) {
             return outside("No recording moves an entry across the lock date, or into an approved period.", "body.start");
         }
     }

@@ -1,7 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
 import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility } from "./emulator-admission.mjs";
 import { administrationDecision } from "./emulator-administration.mjs";
-import { changedEntries, isApproved, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
+import { inApprovedWeek, keepSubmissions } from "./emulator-approval-records.mjs";
+import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { entryAdmission, entryRefusal, storedEntry } from "./emulator-entry-rules.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
 import { fieldAnswer } from "./emulator-fields.mjs";
@@ -913,7 +914,7 @@ export function createClockifyEmulator(options = {}, addon) {
         // custom fields, project, tags). Recorded decisions fall back to the model for them instead of abstaining,
         // outside timer-only tracking, whose edit refusals the model does not hold, and outside an approved period. A
         // time-entry request that the measured entry rules admit is answered too, on the two plans that they were measured on.
-        const approved = route.action === "timeEntries.update" && isApproved(seed.entries.find(row => row.id === route.params.timeEntryId) ?? {}, seed);
+        const approved = route.action === "timeEntries.update" && inApprovedWeek(seed.entries.find(row => row.id === route.params.timeEntryId) ?? {}, seed);
         const modelUpdate = environment.decisions !== "model" && prediction.http === null && !approved &&
             ((fullUpdates.has(route.action) && wholeSeconds(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode)) ||
                 (["TRIAL", "ENTERPRISE"].includes(identity.plan) && entryAdmission(route, request, entryRules)));
@@ -1022,6 +1023,7 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         const write = typeof prepared === "function";
         const before = write && addon ? addon.snapshot(route) : undefined;
+        if (write) keepSubmissions(state);
         let response;
         try {
             response = write ? prepared() : prepared;

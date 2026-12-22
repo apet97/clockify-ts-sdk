@@ -2,6 +2,7 @@
 // Measured in live-approval-requests.json, live-approval-weeks.json, live-approval-details.json, live-approval-types.json,
 // live-approved-form.json and addon-tokens-approvals.json (spec/evidence/recordings/).
 import { isDeepStrictEqual } from "node:util";
+import { heldRecords } from "./emulator-approval-records.mjs";
 import { administers } from "./emulator-controls.mjs";
 import { expenseRow } from "./emulator-expenses.mjs";
 import { denied, manages, onlyQuery, outOfSet, refusal, success, workspaceMember } from "./emulator-people-rules.mjs";
@@ -143,18 +144,17 @@ function expenseView(expense, row, { state, workspace }) {
         approvalStatus: approved ? "APPROVED" : "UNSUBMITTED", detailedApprovalStatus: null, currentApprovalLevel: null };
 }
 
-/** The entries and the expenses that the request covers now, as its item shows them, or undefined for one that no recording shows. */
+/**
+ * The entries and the expenses that the request holds, as its item shows them, or undefined for one that no recording shows. The latest comes first, and
+ * records of one time stand by their IDs (live-approval-order.json row 28, reads-role-admin-nulls.json row 7). A record that a resubmission added stands
+ * after them (live-approval-details.json row 46).
+ */
 function covered(row, ctx) {
-    const { state } = ctx, { type, owner, dateRange } = requestView(row, ctx), [from, to] = [dateRange?.start, dateRange?.end].map(Date.parse);
-    const covers = (userId, time) => userId === owner?.userId && Date.parse(time) >= from && Date.parse(time) <= to;
-    const entries = type === "EXPENSE" ? [] : state.entries.filter(({ userId, timeInterval }) => covers(userId, timeInterval?.start))
-        .sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
-    // Rows 8, 87 and 105: a request for time alone does not show the expense of its week.
-    const expenses = type === "TIMESHEET" ? [] : state.expenses.filter(({ userId, date }) => covers(userId, date)).reverse();
-    // The two expenses of live-approval-details.json row 25 have the latest day first, and the later one was also made last.
-    if (expenses.some(({ date }, index) => index && Date.parse(date) >= Date.parse(expenses[index - 1].date))) {
-        return outside("The order of expenses in a request is recorded only for expenses of different days that were made in the order of their days.", "seed.expenses");
+    const held = heldRecords(row, ctx.state), time = ({ timeInterval, date }) => Date.parse(timeInterval?.start ?? date);
+    if ([held.entries, held.expenses].some(([, ...later]) => later.flat().length > 1)) {
+        return outside("No recording shows the order of several records that resubmissions added to a request.", "seed.approvals");
     }
+    const [entries, expenses] = [held.entries, held.expenses].map(groups => groups.flatMap(group => group.sort((a, b) => time(b) - time(a) || (a.id < b.id ? -1 : 1))));
     const shown = { entries: entries.map(entry => entryView(entry, row, ctx)), expenses: expenses.map(expense => expenseView(expense, row, ctx)) };
     return shown.entries.includes(undefined) || shown.expenses.includes(undefined) ? undefined : shown;
 }
@@ -166,10 +166,7 @@ export function keepCovered(row, ctx) {
     if (!copies.has(row)) copies.set(row, explained(() => covered(row, ctx)));
 }
 
-/**
- * One item: the request, what it covers and the sums. Clockify counts the sums before it rounds (live-approval-weeks.json row 93). A pending
- * request shows what is in its week now.
- */
+/** One item: the request, what it holds and the sums. Clockify counts the sums before it rounds (live-approval-weeks.json row 93). */
 function approvalItem(row, ctx) {
     const pending = row.status.state === "PENDING", [contents, why] = !pending && copies.get(row) || explained(() => covered(row, ctx)), none = "PT0S";
     if (!contents) return outside(why.reason, why.parameter);

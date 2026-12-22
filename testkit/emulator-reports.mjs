@@ -306,7 +306,7 @@ function expenseReport(body, page, ctx) {
         if (!kept) continue;
         if (!row.user || !row.category || !Number.isFinite(expense.total)) return refused("Expense " + expense.id + " needs a known user and category, and a total.", "seed.expenses");
         if (expense.locked || expense.invoiced || expense.invoiceId) return refused("Expense " + expense.id + " is locked or invoiced; no recording shows its row.", "seed.expenses");
-        const approval = approvalOf(expense, at, ctx, "EXPENSE");
+        const approval = approvalOf(expense, ctx);
         if (typeof approval === "string") return approval;
         if (!["ALL", undefined, null].includes(body.invoicingState) && Boolean(row.invoice) !== (body.invoicingState === "INVOICED")) continue;
         if (inApprovalState(body.approvalState, approval)) rows.push({ ...row, approval });

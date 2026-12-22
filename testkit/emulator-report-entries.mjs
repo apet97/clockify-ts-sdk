@@ -197,7 +197,7 @@ export function reportRows(body, request, ctx, rates = request.hidden ? [] : bot
         if (end === null) continue;
         if (!Number.isSafeInteger(elapsed) || elapsed < 0 || start % 1000) return unrecorded(id + " needs whole-second start and end instants.");
         if (entry.isLocked === true) return unrecorded(id + " is locked; no recording shows its row.");
-        const approval = approvalOf(entry, start, ctx, "TIMESHEET");
+        const approval = approvalOf(entry, ctx);
         if (typeof approval === "string") return approval;
         if (!inApprovalState(body.approvalState, approval)) continue;
         const user = state.users.find((item) => item.id === entry.userId);

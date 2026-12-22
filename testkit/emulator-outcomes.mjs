@@ -1,5 +1,6 @@
 // Answer a request the strict admission cannot place, from the observed
 // outcomes in the behaviour model and facts read from local state.
+import { isApproved } from "./emulator-approval-records.mjs";
 import { OUTCOMES } from "./emulator-behavior.generated.mjs";
 import { administers, creationRefused, holdsRole } from "./emulator-controls.mjs";
 import { entryAdmission } from "./emulator-entry-rules.mjs";
@@ -130,7 +131,7 @@ export function stateFacts({ action, params }, { body, query }, { state, userId,
         if (subject) facts.subject = subject;
         const source = entry ?? (body && !Array.isArray(body) ? body : undefined);
         if (entry) {
-            facts.approved = entry.approved === true || entry.approvalStatus === "APPROVED";
+            facts.approved = isApproved(entry, state);
             facts.locked = entry.isLocked === true;
             if (entry.timeInterval?.end === null) facts.running = true;
         } else if (action.endsWith("create") || action === "timeEntries.createForUser") {

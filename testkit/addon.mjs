@@ -3,6 +3,7 @@ import { WEBHOOK_PAYLOAD_EVIDENCE } from "@apet97/clockify115-sdk/webhook-codecs
 import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
 import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
+import { keepSubmissions } from "./emulator-approval-records.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
 import { workspaceMember } from "./emulator-people-rules.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
@@ -932,6 +933,7 @@ export function emulateAddon(options) {
         const member = id => known(state.users.find(user => user.id === id), "user");
         const caller = member(userId);
         const newId = () => randomBytes(idBytes).toString("hex");
+        keepSubmissions(state);
         const one = (value, allowed, what) => {
             if (!allowed.includes(value)) throw new TypeError(`Supply ${what}: ${allowed.join(" or ")}.`);
             return value;
@@ -951,6 +953,7 @@ export function emulateAddon(options) {
                     owner: { userId: owner.id, userName: owner.name ?? "", timeZone, startOfWeek: weekStart },
                     status: { state: "PENDING", updatedBy: userId, updatedByUserName: caller.name ?? "", updatedAt: at, note: "", currentApprovalLevel: 1 } };
                 state.approvals.push(row);
+                keepSubmissions(state);
                 break;
             }
             case "approvals.updateStatus":

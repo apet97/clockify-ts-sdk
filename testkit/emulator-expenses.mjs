@@ -1,3 +1,4 @@
+import { inApprovedWeek, recordedChange, withdrawEmpty } from "./emulator-approval-records.mjs";
 import { administers, holdsRole, rosterAssignment } from "./emulator-controls.mjs";
 import { categoryView } from "./emulator-categories.mjs";
 import { absent, cents, dated, decimal, denied, first, firstPage, heldByInvoice, invalidChoice, moment, pageRefusal, refusal, required, stamp } from "./emulator-money.mjs";
@@ -249,6 +250,9 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
     }
     // An update of such an expense is recorded for the owner and a member (live-invoiced.json rows 97 and 99).
     if (verb === "delete" && heldByInvoice(state, params.expenseId)) return outside("No recording deletes an expense that an invoice line holds.", "seed.invoices");
+    if (inApprovedWeek(current ?? body, state)) return outside("No recording writes to an expense in an approved week.", "seed.approvals");
+    const named = listOf(body.changeFields), changed = { ...current, ...(named.includes("USER") && { userId: body.userId }), ...(named.includes("DATE") && { date: body.date }) };
+    if (current && !recordedChange([[current, verb === "delete" ? undefined : changed]], state)) return;
     const holder = (current ?? body).userId;
     if (!own(holder)) {
         return recorded === 200 ? undefined : refused(holder, denied);
@@ -257,7 +261,7 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
     if (!write) return;
     const problem = referenceRefusal(verb, body, state, inactive);
     if (problem) return problem;
-    const named = listOf(body.changeFields), moves = verb === "create" || named.includes("PROJECT");
+    const moves = verb === "create" || named.includes("PROJECT");
     if (verb === "update" && moves && !body.projectId) return refusal("ProjectId cannot be null or empty.", 400, 404);
     if (administers(role)) return;
     if (body.userId !== userId) {
@@ -362,6 +366,7 @@ export function expense({ verb, params, query, body, page }, ctx) {
         };
         case "delete": return () => {
             state.expenses.splice(index, 1);
+            withdrawEmpty(state);
             return null;
         };
     }
