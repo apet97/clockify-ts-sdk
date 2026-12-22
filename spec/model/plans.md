@@ -503,6 +503,8 @@ What Clockify answers when a feature is unavailable. onPlan: recorded on the FRE
 | `customFields.createForWorkspace` | — | `custom-fields` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/36 |
 | `customFields.listForProject` | — | `custom-fields` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/37 |
 | `scheduling.createRecurring` | — | `scheduling` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/38 |
+| `reports.detailed` | `over31Days = true` | `extended-report-range` | 400 `{"code":501,"message":"Your workspace's subscription plan doesn't support the selected date range."}` | spec/evidence/plan-free-20261222.json#/rows/39 |
+| `reports.summary` | `over31Days = true` | `extended-report-range` | 400 `{"code":501,"message":"Your workspace's subscription plan doesn't support the selected date range."}` | spec/evidence/plan-free-20261222.json#/rows/40 |
 
 ## Owner-stated facts
 
