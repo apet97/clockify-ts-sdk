@@ -1,14 +1,14 @@
 import { isDeepStrictEqual } from "node:util";
 import { entrySecond, fixtureFieldValue, utcInstant } from "./entry-shapes.mjs";
 import {
-    administers, assignedTask, conflictingCaller, creationRefused, emulatorRoles, holdsRole, managesProject, managesWork, outsideTaskControls, rosterAssignment, tasksReserved, timerStartAt,
+    administers, assignedTask, conflictingCaller, creationRefused, emulatorRoles, holdsRole, managesProject, managesWork, rosterAssignment, tasksReserved, timerStartAt,
 } from "./emulator-controls.mjs";
 import { inApprovedWeek, isApproved } from "./emulator-approval-records.mjs";
 import { compactSettingsKeys, completeManualControl, completeManualPost, entrySettings, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
 import { storedInput } from "./emulator-input-limits.mjs";
 import { projectControlFacts } from "./emulator-project-controls.mjs";
-import { keepsAssignees, recordConflict } from "./emulator-projects.mjs";
+import { assigneeRefusal, fullRequestRow, keepsAssignees, partsOf, recordConflict } from "./emulator-projects.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
@@ -195,6 +195,9 @@ function parsePath(path) {
         return;
     }
 }
+
+/** The operation with this name, given as the SDK's method (timeEntries.create) or as Clockify's operationId (createTimeEntry). */
+export const operationNamed = name => model().routes.find(({ action }) => action === name || roleOperationId(action) === name)?.action;
 
 export function matchRoute(request) {
     const parts = parsePath(request?.path);
@@ -696,12 +699,17 @@ const listBound = value => value === "" || utcInstant(value) || (typeof value ==
     utcInstant(value.slice(0, -6) + "Z") && Number.isFinite(Date.parse(value)));
 export const membershipStates = ["PENDING", "ACTIVE", "DECLINED", "INACTIVE"];
 export const defaultAccounts = ["ACTIVE", "PENDING_EMAIL_VERIFICATION", "NOT_REGISTERED"];
-/** The account statuses that the list and the filter of people take. A person in the seed can also have that of a deleted account. */
 /** What the lists of people join and sort by, as recorded (live-people-filters.json rows 10 to 29 and 59 to 76). */
 export const joinedKinds = ["ALL", "NONE", "WORKSPACE", "PROJECT", "USERGROUP"];
 export const peopleColumns = ["ID", "EMAIL", "NAME", "ACCESS", "HOURLYRATE", "COSTRATE"];
+/** The account statuses that the list and the filter of people take. A person in the seed can also have that of a deleted account. */
 export const listedAccounts = [...defaultAccounts, "LIMITED"];
-export const accountStates = [...listedAccounts, "DELETED", "LIMITED_DELETED"];
+const accountStates = [...listedAccounts, "DELETED", "LIMITED_DELETED"];
+/** Why the status of a person in the seed is none, or undefined. A deactivated member is the usual mistake, so the text shows that form. */
+export const accountRefusal = ({ id, status }, workspaceId) => accountStates.includes(status) ? undefined :
+    `The user ${id} has the status ${JSON.stringify(status)}. The status of a user is the one of the account: ${accountStates.join(", ")}. ` +
+    `A workspace deactivates the membership and not the account: give the user the status "ACTIVE" and ` +
+    `memberships: [{ membershipType: "WORKSPACE", targetId: "${workspaceId}", membershipStatus: "INACTIVE" }].`;
 /** One ID, or a list of them when the request sends the parameter more than once. */
 const singleIds = value => [].concat(value).every(singleId);
 const listQueries = {
@@ -803,10 +811,10 @@ function requestFacts({ action, params }, request, ctx) {
     if (!plain(query) || (!plain(body) && !(["timeEntries.startTimer", "templateDeprecated.createMany"].includes(action) && Array.isArray(body)))) {
         return outside("The twin reads the body of this operation as a JSON object.", "body");
     }
-    if (outsideTaskControls(action, params, request, seed)) {
-        return action.startsWith("projects.") ? outside("No recording writes a project with tasks in the body.", "body.tasks") :
-            outside("No recording covers a task that has assignees or user groups, or an entry on such a task.", "seed.tasks");
-    }
+    // A caller who may create no such record is refused whatever else the body holds (write-errors-member.json rows 62 and 63).
+    const reserved = { "tasks.create": "onlyAdminsCreateTask", "projects.create": "onlyAdminsCreateProject" }[action];
+    const refused = reserved && creationRefused(ctx.role, settings, scope, reserved, managesProject({ role: ctx.role, users: seed.users, userId }, params.projectId));
+    if (!refused && fullRequestRow(action, params, request, ctx) === undefined) return;
     const filters = listQueries[action];
     if (filters) {
         for (const [key, value] of Object.entries(query)) {
@@ -856,10 +864,9 @@ function requestFacts({ action, params }, request, ctx) {
         if (!nonempty(body.name)) return outside("A create is recorded only with a nonempty name.", "body.name");
         const grant = creationGrant(action, settings, scope);
         const project = action === "projects.create";
-        // A caller who may create no project is refused whatever else the body holds.
-        if (project && creationRefused(ctx.role, settings, scope, "onlyAdminsCreateProject")) return grant;
+        if (refused) return grant;
         const unrecorded = ["hourlyRate", "costRate", "memberships", "userGroups", "currencyId", "tasks"].find(key => body[key] &&
-            !(project && administers(ctx.role) && ["hourlyRate", "costRate"].includes(key)));
+            !(project && (partsOf(action).includes(key) || (administers(ctx.role) && ["hourlyRate", "costRate"].includes(key)))));
         if (unrecorded) return outside("No recording creates this record with " + unrecorded + " in the body.", "body." + unrecorded);
         if (!project) return grant;
         if (body.billable !== undefined && (!administers(ctx.role) || typeof body.billable !== "boolean")) {
@@ -961,7 +968,7 @@ function reportDecision(action, body, { role, plan, settings }) {
         if (!source) return unknown("Clockify refuses this request in another report, and no recording shows it for this one: " + reason, action, "body");
         return { action, status: "restricted", evidence: "observed", source, http, code, reason, text: reason };
     }
-    const { decision } = measuredRoleAnswer(roleOperationId(action), role, settings), source = answeredReport(kind, role, body);
+    const { decision } = measuredRoleAnswer(roleOperationId(action), role, settings), source = answeredReport(kind, role, body, settings);
     if (["deny", "unknown"].includes(decision) || !source) return unknown("No recording shows this report for this role in these settings.", action, "role");
     return { action, status: "supported", evidence: "observed", source, http: 200, code: null };
 }
@@ -1080,10 +1087,14 @@ export function predictClockifyRequest(request, options) {
         entity.managerBillableEdit = scope.managerBillableEdit;
     }
     const decision = predictClockifyResponse(action, { role, plan, settings, recordedSettings, userId, region, tokenType, entity });
-    // The recorded success is that of a free name and an open client.
-    const conflict = decision.status === "supported" && plain(request.body) && recordConflict(action, params, storedInput(action, request.body), seed);
+    // The recorded success is that of a free name, an open client and known assignees.
+    const writes = decision.status === "supported" && plain(request.body);
+    const stranger = writes && ["tasks.create", "tasks.update"].includes(action) &&
+        assigneeRefusal(request.body, byId(seed, "projects", params.projectId) ?? {}, seed, action === "tasks.create");
+    if (stranger?.why) return unexplained(action, stranger.why);
+    const conflict = stranger?.message ?? (writes && recordConflict(action, params, storedInput(action, request.body), seed));
     if (conflict) {
-        if (action.startsWith("projects.") && !administers(role)) return unknown("Only administrators have a recording of this refusal: " + conflict, action, "role");
+        if ((stranger || action.startsWith("projects.")) && !administers(role)) return unknown("Only administrators have a recording of this refusal: " + conflict, action, "role");
         return { action, entity, status: "restricted", evidence: "observed", source: measuredRefusal(action, 400, 501), http: 400, code: 501, reason: conflict, text: conflict };
     }
     if (action === "timeEntries.create" && decision.http !== null && completeManualControl(entity)) {
@@ -1117,5 +1128,7 @@ export function predictClockifyRequest(request, options) {
             }
         }
     }
-    return { ...decision, entity };
+    // The decision says that the role may do this, and this row shows it for a request with assignees, an estimate or another part of its own.
+    const source = decision.status === "supported" && fullRequestRow(action, params, request, { role, userId, seed });
+    return { ...decision, entity, ...(source && { source, evidence: "observed", httpSource: undefined }) };
 }

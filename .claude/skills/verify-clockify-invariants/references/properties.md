@@ -114,7 +114,9 @@ These hold whatever a garbage collector takes, at any step, for typed calls, `cl
 | Property | Bounded promise |
 | --- | --- |
 | `StaleIgnored`, `SettingsPreserveStatus`, `OnlyInstallRevives` | Stale replies cannot change the current installation. Settings preserve status. Only a valid current install can restore a deleted add-on. |
-| `AccessNeedsAnswer`, `AccessEndsFirst` | The token of the current installation works only after the add-on answered its `INSTALLED` with success. It has ended before the add-on hears that it is switched off or removed. No property looks at the tokens of older installations. |
+| `OnlyCurrentWorks`, `AccessNeedsAnswer`, `AccessWaits` | They look at every token of every installation. A token works only for the current installation, after the add-on answered its last `INSTALLED` with success, and not while an `INSTALLED` of this installation waits for its answer. |
+| `AccessEndsFirst`, `OnlyActiveWorks` | No token works once the add-on is about to hear that it is switched off or removed, and no answer to an older call brings the access back. A token works only while the status is `ACTIVE`. |
+| `SuccessOpens` | A success opens the tokens of the current installation, if its installation token has not expired, the add-on was not removed, `INACTIVE` is not the last status that was sent during the call, and no other `INSTALLED` waits. |
 | `DispatchBounded` | Each outstanding delivery has a timeout transition. |
 | `TargetBound`, `MatchingReadsOnly`, `ConsumptionBound` | A waiting fault cannot serve reads. A written fault serves only its target. Stale rates require the owner. The last permitted read consumes the fault. |
 

@@ -29492,8 +29492,8 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/change-value.ts",
-        "line": 168,
-        "anchor": "estimateReset: optional(resetDate),"
+        "line": 170,
+        "anchor": "estimateReset: nullable(resetDate),"
       },
       "wanted": "List a project with monthly estimate reset enabled and one with it disabled. Compare keys and value kinds."
     },

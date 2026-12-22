@@ -1096,7 +1096,7 @@ describe("apply", () => {
             message: "The invoice was updated. Reading it back failed.",
             cause: expect.objectContaining({ statusCode: status }) as unknown,
         });
-        expect(classifyWriteOutcome(failure)).toBe("unknown");
+        expect(classifyWriteOutcome(failure)).toBe("possibly-committed");
         expect((failure as PartialOperationError).operation).toEqual({
             entity: "invoice",
             id: "x",

@@ -2,10 +2,11 @@ import { replayPools } from "./model/pools.mjs";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
-import { administers, assignedTask, conflictingCaller, emulatorRoles, holdsRole, outsideTaskControls, rosterAssignment, timerStartAt } from "../testkit/emulator-controls.mjs";
+import { administers, conflictingCaller, emulatorRoles, holdsRole, rosterAssignment, timerStartAt } from "../testkit/emulator-controls.mjs";
 import { changedEntries, entrySettings, manualPostShape, ownerDeleteShape, rememberEntryReceipt } from "../testkit/emulator-entry-controls.mjs";
 import { expenseFacts, expenseInput } from "../testkit/emulator-expenses.mjs";
 import { fieldDefaults, fieldRequest } from "../testkit/emulator-fields.mjs";
+import { fullRequestRow } from "../testkit/emulator-projects.mjs";
 import { fieldInstant } from "../testkit/entry-shapes.mjs";
 import { lockProfile } from "../testkit/fixtures.mjs";
 import { asRecorded, projection, unretained } from "./twin/projection.mjs";
@@ -116,7 +117,7 @@ function callers(run, actionFor) {
 function memory() {
     return {
         actor: new Map(), zones: new Map(), callerSettings: new Map(), entryInputs: new Map(), switches: new Map(), deleted: new Set(),
-        workspace: undefined, shown: new Set(), unverifiedTasks: new Set(), entryReceipts: new Map(), invoiceLines: new Map(),
+        workspace: undefined, shown: new Set(), entryReceipts: new Map(), invoiceLines: new Map(),
         seed: Object.fromEntries([...collections.values()].map((name) => [name, new Map()])),
     };
 }
@@ -385,10 +386,13 @@ function remember(state, action, row, run, index) {
         return;
     }
     if (action === "workspaces.updateUserStatus") {
-        // The recordings hold no person in the reply. Clockify accepted the write, so the person has the status that it names.
-        const { userId } = routeParams(row.path, request.path);
-        const person = state.seed.users.get(userId);
-        if (person) state.seed.users.set(userId, { ...person, status: request.body.status });
+        // The recordings hold no person in the reply. Clockify accepted the write, so the membership of the person has the status that it names.
+        // The account stays active (live-inactive-members.json rows 0 to 31).
+        const { userId, workspaceId: targetId } = routeParams(row.path, request.path), person = state.seed.users.get(userId);
+        if (!person) return;
+        const own = item => item.membershipType === "WORKSPACE" && item.targetId === targetId, memberships = person.memberships ?? [];
+        const membership = { userId, targetId, membershipType: "WORKSPACE", ...memberships.find(own), membershipStatus: request.body.status };
+        state.seed.users.set(userId, { ...person, memberships: [...memberships.filter(item => !own(item)), membership] });
         return;
     }
     const objects = state.seed[collections.get(family)];
@@ -487,9 +491,6 @@ function remember(state, action, row, run, index) {
                 item.projectId === prior.projectId) {
                 objects.set(item.id, { ...item, duration: prior.duration });
             } else objects.set(item.id, item);
-            if (assignedTask(request.body) || assignedTask(item)) state.unverifiedTasks.add(item.id);
-            else if (item.assigneeId === null && [item.assigneeIds, item.userGroupIds].every(ids =>
-                Array.isArray(ids) && !ids.length)) state.unverifiedTasks.delete(item.id);
             continue;
         }
         objects.set(item.id, action === "timeEntries.listForUser" ? timerRead(state, row, item) : item);
@@ -567,7 +568,6 @@ function entryControl(state, action, row, index) {
     if (action === "timeEntries.delete" && !entryReceipt) return;
     const request = { ...row.request, method: row.method };
     const seed = snapshot(state);
-    if (outsideTaskControls(action, params, request, seed, state.unverifiedTasks)) return;
     const { role, status } = row;
     const settings = state.callerSettings.get(role) ?? workspace.settings;
     const context = { ...workspace, role, settings, userId: state.actor.get(role), entryReceipt, seed };
@@ -1110,9 +1110,7 @@ async function answered({ model, claims }, state, action, row, run, { body, with
         });
     }
     const now = dispatchClock(action, request, row.entity, row.observed?.startOffsetMs, run.recordedAt, settings);
-    if (now === false || outsideTaskControls(action, params, request, seed, state.unverifiedTasks)) {
-        return unanswered("missing-or-conflicting-request-facts");
-    }
+    if (now === false) return unanswered("missing-or-conflicting-request-facts");
     const context = { role, plan, settings, region, tokenType,
         ...(workspace.recordedSettings && compact(settings) && { recordedSettings: workspace.recordedSettings }) };
     const creation = holdsRole(role, "team_manager") && /^(?:clients|projects)\./.test(action) ?
@@ -1122,7 +1120,8 @@ async function answered({ model, claims }, state, action, row, run, { body, with
     if (role === "owner" && action === "timeEntries.delete" && state.entryReceipts.has(params.timeEntryId)) {
         wire.entryReceipt = state.entryReceipts.get(params.timeEntryId);
     }
-    if (labeled !== undefined) {
+    // An annotation names the facts of a plain request. Whether a task has assignees, or a new project has tasks, only the request says.
+    if (labeled !== undefined && fullRequestRow(action, params, request, { role, userId, seed }) === false) {
         const entity = entityFor(state, action, row, settings, request);
         if (!entity) {
             return unanswered("missing-or-conflicting-request-facts");

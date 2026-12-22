@@ -204,6 +204,11 @@ const writeOutcome = new AsyncLocalStorage<{ needsVerification: boolean; errorRe
 const VERIFY_WRITE =
     "The write may already have been applied. Read back the affected record or list matching records to verify its state before repeating the write.";
 
+/** Whether the failure of a write proves that nothing was applied: it was not sent, or Clockify's own rate limit refused it. */
+export function provesNotApplied(err: unknown): boolean {
+    return refusedByBudget(err) || classifyWriteOutcome(err) === "definitely-failed" || isClockifyRateLimitRefusal(err);
+}
+
 /**
  * Sends a write. While Clockify refuses it for its own rate limit (not applied), it is sent again after a pause through
  * the SDK's `resendRefusedWrite`; any other failure is never resent, and one that may have applied asks for a read-back.
@@ -217,8 +222,8 @@ export async function dispatchedWrite<T>(send: () => PromiseLike<T>, beforeResen
         try {
             return await send();
         } catch (cause) {
-            const outcome = refusedByBudget(cause) ? undefined : writeOutcome.getStore();
-            if (outcome && classifyWriteOutcome(cause) !== "definitely-failed" && !isClockifyRateLimitRefusal(cause)) {
+            const outcome = writeOutcome.getStore();
+            if (outcome && !provesNotApplied(cause)) {
                 outcome.needsVerification = true;
                 const status = (cause as { statusCode?: unknown } | null)?.statusCode;
                 outcome.errorReply = typeof status === "number" && status >= 400 && status < 500 && status !== 429;

@@ -113,8 +113,14 @@ const answeredRows = {
         .map(([kind, [hidden]]) => [kind, [hidden]])),
 };
 
-/** The recorded row that shows this role a report of this kind, with or without amounts, or undefined. */
-export const answeredReport = (kind, role, body) => answeredRows[role]?.[kind]?.[Number(amountReports.includes(kind) && reportMeasures(body)[0] !== "HIDE_AMOUNT")];
+/** The rows of live-settings-overtime.json that show each role an attendance report while overtime is counted by the week. */
+const answeredWeeks = { owner: 17, admin: 26, team_manager: 28, member: 21 };
+
+/** The recorded row that shows this role a report of this kind in these settings, with or without amounts, or undefined. */
+export function answeredReport(kind, role, body, { overtimeCalculationPeriod }) {
+    if (kind === "attendance" && overtimeCalculationPeriod === "WEEKLY") return answeredWeeks[role] && "spec/evidence/recordings/live-settings-overtime.json#/rows/" + answeredWeeks[role];
+    return answeredRows[role]?.[kind]?.[Number(amountReports.includes(kind) && reportMeasures(body)[0] !== "HIDE_AMOUNT")];
+}
 
 /** An accepted shared-report request of each role that Clockify also refuses one. There the table of the roles cites the refusal. */
 const answeredShares = {
@@ -172,7 +178,8 @@ export function reportRefusal(kind, body, { role, settings = {} }) {
             return refuse(501, "dateRangeStart must be at the beginning of a day, and dateRangeEnd must be at the end of a day. " +
                 "Example: [2026-02-02T00:00:00.000Z - 2026-02-05T23:59:59.999Z]");
         }
-        if (settings.overtimeCalculationPeriod === "WEEKLY" && (to + 1 - from) / day % 7) {
+        const weekly = settings.overtimeCalculationPeriod === "WEEKLY", [first, second] = body.attendanceFilter.groups ?? [];
+        if (weekly && (to + 1 - from) / day % 7) {
             return { ...refuse(501, "When overtime calculation period is set to WEEKLY, whole week(s) must be selected for date range. " +
                 "Example: [2026-02-02T00:00:00.000Z - 2026-02-08T23:59:59.999Z]"), source: "spec/evidence/recordings/live-settings-overtime.json#/rows/19" };
         }
@@ -186,8 +193,17 @@ export function reportRefusal(kind, body, { role, settings = {} }) {
         if (!body.attendanceFilter.groups?.length && body.attendanceFilter.sortColumn === "GROUP") {
             return refuse(400, "When data is not grouped, sort column value cannot be GROUP");
         }
-        if (["USER_GROUP", "PROJECT"].includes(body.attendanceFilter.groups?.[0])) {
-            return refuse(501, "When overtime calculation period is set to DAILY, first group must be from the following groups USER,DATE");
+        if (first === "DATE" && second === "WEEK") {
+            return { ...refuse(400, "WEEK group cannot be subgroup of DATE group"), source: "spec/evidence/recordings/live-attendance-groups.json#/rows/21" };
+        }
+        if (["USER_GROUP", "PROJECT", weekly ? "DATE" : "WEEK"].includes(first)) {
+            // The one that the request has as its second group stands first in the text (live-attendance-groups.json row 20, live-settings-overtime.json row 31).
+            const allowed = (weekly ? ["WEEK", "USER"] : ["USER", "DATE"]).toSorted((a, b) => (b === second) - (a === second));
+            return { ...refuse(501, "When overtime calculation period is set to " + (weekly ? "WEEKLY" : "DAILY") + ", first group must be from the following groups " + allowed),
+                ...(weekly && { source: "spec/evidence/recordings/live-settings-overtime.json#/rows/29" }) };
+        }
+        if (!weekly && ["USER_GROUP", "PROJECT", "WEEK"].includes(second)) {
+            return { ...refuse(501, "Attendance report supports only following groups: USER,DATE"), source: "spec/evidence/recordings/live-attendance-groups.json#/rows/18" };
         }
     }
     if (!amountReports.includes(kind)) return;

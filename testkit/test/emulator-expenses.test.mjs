@@ -274,17 +274,13 @@ test("an empty receipt is known only as a PNG", async () => {
 });
 
 test("while only administrators change the billable flag, a member neither changes it in an expense nor sees it", async () => {
-    const { rows, send, twin } = recordedSession("live-settings-billable"), told = [];
+    const { rows, send, twin } = recordedSession("live-settings-billable");
     try {
         for (const [index, row] of rows.entries()) {
             twin.settings.onlyAdminsCanChangeBillableStatus = row.settings !== "baseline";
             const { status, body } = await send(row), at = index + " " + row.role + " " + row.case;
-            if (!row.path.includes("/expenses")) continue;
-            if (status === 501) told.push([index, body.parameter]);
-            else assert.deepEqual([status, comparable(body, row.response)], [row.status, row.response], at);
+            if (row.path.includes("/expenses")) assert.deepEqual([status, comparable(body, row.response)], [row.status, row.response], at);
         }
-        // The project has the flag, and the member sends false. The reply hides what Clockify stored, and no other caller read this expense.
-        assert.deepEqual(told, [[44, "body.billable"]]);
         // The reads of the sweep hide the flag from a member too, and from no other role (capabilities-sweep-member-billable-off-20261214032900249.json).
         const caller = rows[44].request.body.userId, member = twin.asUser(caller, { settings: twin.settings }), base = "/workspaces/" + twin.workspaceId + "/expenses";
         const own = twin.state.expenses.find(({ userId }) => userId === caller);
@@ -293,14 +289,51 @@ test("while only administrators change the billable flag, a member neither chang
             const reply = await actor.fetch(base + "?user-id=" + caller), { expenses } = await reply.json();
             return [expenses.expenses.map((row) => row.billable), label(reply)];
         };
-        // The recordings show the read, and neither the list nor the reply to another change. Those two say that they are inferred.
-        assert.deepEqual([await flags(twin), await flags(member)], [[[true], ["observed", null]], [[undefined], ["observed", "inferred"]]]);
+        // The member sent false for the second one, and it has the flag of its project.
+        assert.deepEqual([await flags(twin), await flags(member)], [[[true, true], ["observed", null]], [[undefined, undefined], ["observed", null]]]);
         assert.deepEqual(label(await member.fetch(base + "/" + own.id)), ["observed", null]);
         // A change of another field keeps the flag, and its reply hides it.
         const change = { ...rows[45].request.body, categoryId: own.categoryId, projectId: own.projectId, notes: "Return trip", changeFields: "NOTES" };
         const reply = await member.fetch(base + "/" + own.id, { method: "PUT", body: form(change) });
-        assert.deepEqual([label(reply), reply.status, "billable" in await reply.json(), own.billable, twin.state.expenses.find(({ id }) => id === own.id).billable], [["observed", "inferred"], 200, false, true, true]);
+        assert.deepEqual([label(reply), reply.status, "billable" in await reply.json(), own.billable, twin.state.expenses.find(({ id }) => id === own.id).billable], [["observed", null], 200, false, true, true]);
     } finally {
         await twin.close();
     }
+});
+
+test("while only administrators change the billable flag, a member's expense has the flag of its project", async () => {
+    const { rows, send, twin } = recordedSession("live-settings-billable-expense");
+    // The four expenses were made within two seconds. IDs from one second have no order, so the rows of a list are compared by ID.
+    const flags = ({ expenses }) => (expenses.expenses ?? expenses).map((row) => [row.id ?? row._id, "billable" in row, row.billable]).sort();
+    try {
+        for (const [index, row] of rows.entries()) {
+            const { status, body } = await send(row), at = index + " " + row.role + " " + row.case;
+            assert.equal(status, row.status, at);
+            if (/^(?:list|report\.expenses)/.test(row.case)) assert.deepEqual(flags(body), flags(row.response), at);
+            else if (row.path.includes("/expenses")) assert.deepEqual(comparable(body, row.response), row.response, at);
+        }
+        // Row 25 changes an expense that has the flag of its project. No recording changes one with another flag, so the twin does not say which it keeps.
+        const sent = rows[25].request.body, member = twin.asUser(sent.userId, { settings: twin.settings }), own = twin.state.expenses[0], base = "/workspaces/" + twin.workspaceId + "/expenses";
+        const change = async (more) => {
+            const reply = await member.fetch(base + "/" + own.id, { method: "PUT", body: form({ ...sent, categoryId: own.categoryId, projectId: own.projectId, ...more }) });
+            return [reply.status, (await reply.json()).parameter];
+        };
+        const other = twin.state.expenses.find(({ projectId }) => projectId !== own.projectId).projectId;
+        assert.deepEqual(await change({ changeFields: "PROJECT", projectId: other }), [501, "body.projectId"]);
+        own.billable = !own.billable;
+        assert.deepEqual(await change({}), [501, "seed.expenses"]);
+        assert.deepEqual(await change({ changeFields: "PROJECT", projectId: other }), [200, undefined]);
+    } finally {
+        await twin.close();
+    }
+});
+
+test("while only administrators change the billable flag, a project manager's expense is known only with the flag of its project", async () => {
+    const local = createClockifyEmulator({ role: "project_manager", decisions: "model" }), [project] = local.state.projects;
+    local.settings.onlyAdminsCanChangeBillableStatus = true;
+    const answer = async (billable) => {
+        const reply = await send(local, route(local), { ...input(local), projectId: project.id, billable });
+        return [reply.status, (await reply.json()).parameter];
+    };
+    assert.deepEqual([await answer(!project.billable), await answer(project.billable)], [[501, "role"], [201, undefined]]);
 });

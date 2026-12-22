@@ -14,7 +14,7 @@ import { validateDatePrefix } from "./workflows/resolve.js";
 
 /** Clockify takes the UTC date of periodStart, and a later day of a week can name the next week. */
 const PERIOD_START =
-    "First day of the period at 00:00 UTC, such as 2026-03-04T00:00:00Z. A week begins on the person's own week start.";
+    "First day of the period, as yyyy-MM-ddT00:00:00Z. A week begins on the person's own week start.";
 
 export const APPROVAL_PERIODS = [
     "WEEKLY",

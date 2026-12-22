@@ -1,3 +1,4 @@
+import { recoveryForCode } from "@apet97/clockify115-sdk/error-codes";
 import { ClockifyConnectionError, ConflictError } from "@apet97/clockify115-sdk/errors";
 import { describe, expect, it } from "vitest";
 
@@ -48,10 +49,10 @@ describe("failureHint", () => {
         expect(out.retryable).toBe(true);
     });
 
-    it("gives a rate-limit hint and marks it retryable", () => {
-        const out = failureHint(http(429));
-        expect(out.hint).toBe(FAILURE_HINTS.rate_limited);
-        expect(out.retryable).toBe(true);
+    it("gives the registry's advice for a rate limit, because a write that it refused can be sent again", () => {
+        expect(failureHint(http(429))).toEqual({ hint: recoveryForCode("rate_limited"), retryable: true });
+        expect(failureHint(undefined, "rate_limited_retry_after"))
+            .toEqual({ hint: recoveryForCode("rate_limited_retry_after"), retryable: true });
     });
 
     it("gives a 5xx upstream hint and marks it retryable", () => {

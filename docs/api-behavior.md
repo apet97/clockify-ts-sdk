@@ -97,12 +97,13 @@ plain text.
 | The installation token, or the user token of an owner or an admin | 200. An admin also gets the owner's token. |
 | The user token of a team manager or a member, or an API key | 403, code 501, `Access Denied` |
 | An ID that no user of the workspace has | 400, code 501, `User doesn't belong to Workspace` |
+| A user's ID in upper case | 400, code 501, `User doesn't belong to Workspace` |
+| 24 characters that are not hexadecimal (24 times `z`) | 400, code 501, `invalid hexadecimal character: [z]` |
 | An ID of another length than 24 characters | 400, code 501, `state should be: hexString has 24 characters` |
 | A token that Clockify did not sign | 401, code 4017 |
-| No credential | 401, code 1000 |
+| No credential, or an add-on token and an API key together | 401, code 1000, `Multiple or none auth tokens present` |
 
-Not measured: whether the exchange needs a scope, the exchange with two credentials, the exchange for an ID of 24
-characters that is not lower-case hexadecimal, what a user token still allows after its person's role changes or the
+Not measured: whether the exchange needs a scope, what a user token still allows after its person's role changes or the
 person leaves, a user token without the scope of an operation, a user token on the operations other than `webhooks.list`
 that Clockify closes to add-ons, and the user token of a project manager.
 
@@ -452,9 +453,11 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - An active project, client or task cannot be deleted (400). Archive the project or client, or set the task to DONE,
   first. A time-off policy and an expense category are archived first as well.
   `archiveThenDeleteProject` and `archiveThenDeleteClient` do both steps. When the archive succeeds and the delete
-  fails, they throw a `PartialOperationError`: `operation.applied` is `["archive"]`, `operation.failedOutcome` says
-  whether the delete was refused (`not-applied`) or may have been applied (`unknown`), and `cause` is the delete's
-  error. The error still matches every `instanceof` check that matched the delete's error, and keeps its `statusCode`.
+  fails, they throw a `PartialOperationError`: `operation.applied` is `["archive"]`, and `cause` is the delete's error.
+  `operation.failedOutcome` is `not-applied` when the delete was never sent or Clockify's own rate limit refused it, and
+  `unknown` after every other answer or failure. The error still matches every `instanceof` check that matched the
+  delete's error, and keeps its `statusCode`. The archive stays, so `isClockifyRateLimitRefusal` is false for this error,
+  and `runWrite` calls the whole `possibly-committed` and does not repeat it.
 - Only a PENDING time-off request can be deleted, through its policy. An approved or rejected one stays.
 
 ## Time entries and the timer
@@ -541,7 +544,10 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - The detailed, summary, expense and attendance reports have no longest range: 130 years answered 200 in the same recording.
 - An attendance report needs `attendanceFilter`; an empty object is enough. It needs whole weeks when the overtime period
   is weekly (400 with code 501 otherwise). It then counts overtime above the capacity of the week, not of the day
-  ([overtime by the week](../spec/evidence/recordings/live-settings-overtime.json)).
+  ([overtime by the week](../spec/evidence/recordings/live-settings-overtime.json)). A week starts with the range, on any weekday.
+  Without groups such a report has one row for each week, which adds up all people. The group `WEEK` answers 400 while overtime is
+  counted by the day ([by the week](../spec/evidence/recordings/live-settings-overtime-groups.json),
+  [by the day](../spec/evidence/recordings/live-attendance-groups.json)).
 - A detailed report names its rows `timeEntries` or `timeentries`. `detailedEntries` reads both.
 - A summary report takes one to three groups.
 - Detailed reports and exports can run for minutes, so the SDK sets no timeout unless you do.
@@ -550,7 +556,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
   `2026-02-02T00:00:00.000Z` to `2026-02-05T23:59:59.999Z`. Any other range answers 400.
 - Attendance takes approved time off and holidays from the `capacity` of the day and shows them as `timeOff`: a whole day off
   and a holiday take all of it, half a day takes half, hours take their length, and work on such a day is overtime. The time off
-  of a day adds up, so `capacity` can be negative. A whole day off stands on the date of the person who is off. Hours off stand
+  of a day adds up, so `capacity` can be negative; two holidays on one day count once
+  ([rare days](../spec/evidence/recordings/live-rare-days.json)). A whole day off stands on the date of the person who is off. Hours off stand
   on the day that their start has in the time zone of the person who asks, not in the `timeZone` of the report. A pending
   request changes nothing. The entry that Clockify writes for a day off (`TIME_OFF`, `HOLIDAY`) is no work in attendance, but
   the detailed, summary and weekly reports count it like any entry
@@ -561,8 +568,10 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - The expense report shows a member and a team manager the expenses of everybody, also while only administrators see all time entries
   ([entries of others](../spec/evidence/recordings/live-settings-entries.json)).
 - `GET /shared-reports/{id}` returns the rendered report with its author's rights. A public report opens for everybody in the
-  workspace. A private one opens for its author and the people in `visibleToUsers`, and for nobody else: the owner of the
-  workspace gets 403 too. `dateRangeStart` and `dateRangeEnd` in the query show another range, unless the report has
+  workspace. A private one opens for its author, for the people in `visibleToUsers` and for those who are in one of its
+  `visibleToUserGroups` at that moment, and for nobody else: the owner of the workspace gets 403 too. When the only group of a
+  report is deleted, `visibleToUsers` names all administrators, and they open it
+  ([a report for a group](../spec/evidence/recordings/live-group-shared-report.json)). `dateRangeStart` and `dateRangeEnd` in the query show another range, unless the report has
   `fixedDate` (400, "Can't edit range when dates are locked."); `page`, `pageSize`, `sortColumn` and `sortOrder` work for a
   detailed report ([shared reports](../spec/evidence/recordings/live-shared-reports.json)).
 
@@ -648,8 +657,11 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - The request search takes PENDING, APPROVED, REJECTED and ALL. WITHDRAWN answers 400. A member, or a team manager who
   does not manage the person, gets 401 when it names another person in `users` (`live-time-off-details.json` rows 97 to
   106); without `users` it gets its own requests.
-- The list of policies leaves archived ones out unless `status` asks for them. For a caller who does not administer, an
-  archived policy says `archived: false` there (`live-time-off-details.json` rows 8 to 19).
+- A new policy needs `timeUnit`, DAYS or HOURS: without it Clockify answers 400. An update never changes the unit. It answers
+  200 and keeps the old one, whatever it sends (`live-policy-writes.json` rows 10 to 36).
+- The list of policies leaves archived ones out unless `status` asks for them. The active ones stand by name, then the
+  archived ones by name (`capabilities-sweep-targets-time-off-20261214050522978.json` row 67). For a caller who does not
+  administer, an archived policy says `archived: false` there (`live-time-off-details.json` rows 8 to 19).
 - A withdrawal (DELETE) of a PENDING request answers 200 with the request and deletes it: no list has it any more
   (`live-time-off.json` rows 116 to 142). In an unrecorded live run on 2026-12-18 it then appeared in
   `GET /entities/deleted?type=TIME_OFF_REQUEST` as a record with its own `id`, a `deletedAt` and a `document` that
@@ -657,25 +669,30 @@ PUT accepts, and applies only your change. A record without a field that the liv
   ("Approved time off requests cannot be withdrawn"). Once the days of an approved request have passed, the member gets
   403 instead (`live-time-off-more.json` rows 64 to 75). An ID that names no request answers 403, also for the owner.
 - A request is set to APPROVED or REJECTED through its policy; the field is `status`. An approved request can still be
-  rejected, a rejected one cannot be approved (rows 95 to 114). The reply keeps the note of a rejection only.
+  rejected, a rejected one cannot be approved (rows 95 to 114). The reply keeps the note of a rejection only. A person
+  that the policy names in `approve.userIds` decides too, also a plain member (`live-other-roles.json` rows 46 to 61).
 - When the policy has `automaticTimeEntryCreation`, Clockify writes a time entry of type `TIME_OFF` for each working day of
   an approved request (`live-automatic-days.json` rows 13 to 54). It has the name of the policy as its description and starts
   at 09:00 in the person's time zone, for as long as the person works on a day. Half a day and a request in hours give an
   entry of these hours. It is there at once, also beside another entry at the same time. A day whose entry would start later
-  than now has none yet. A rejection of the approved request deletes the entries (`live-time-off-entries.json` rows 95 to 99).
+  than now has none yet. Hours that begin later today got it at the full hour: hours from 09:57 had none at 09:59:54 and one at
+  10:00:01, hours from 10:00 had one at 10:00:02 (`live-automatic-now.json` rows 16 to 22). A rejection of the approved request deletes the entries (`live-time-off-entries.json` rows 95 to 99).
 - A balance assignment adds. Create adds to what is there, update applies a difference, delete needs a note, and create
   answers 201 with an empty body. `balances.update` adds too: with a balance of 3, `value: 7` read back 10
   (`effects-m-gap2b.json` row 12), and the same request sent twice changed the balance twice (`repeats-timeoff.json`
   rows 8 to 11). A negative `value` lowers the balance, but never below 0, also when the policy allows a negative balance:
   5 and `value: -2` read back 3, and 3 and `value: -10` read back 0. At 0 the person's assignment is gone
-  (`live-balance-changes.json` rows 14 to 22). A negative `balanceChange` of an assignment lowers it too: 8.5 became 7.5
+  (`live-balance-changes.json` rows 14 to 22). It may take time that a request uses, and the request stays: with `total` 4
+  and `used` 1, `value: -10` read back `total` 0, `used` 1, `balance` 0 and `negativeBalanceUsed` 1
+  (`live-used-balances.json` rows 18 to 21). A negative `balanceChange` of an assignment lowers it too: 8.5 became 7.5
   (`live-balances.json` rows 133 to 135). A new assignment takes only an amount above 0: 0 and -1 are refused with 400
   "Balance has to be a positive value" (rows 112 and 113).
 - Measured on 2026-12-10: a grant of 1 updated with `balanceChange: 2` read 3 (204, then the user's balance was 3).
   Update and delete of a grant are for owners and admins: a member, a project manager and a team manager were each
   answered 403 "Access Denied" (code 501) on both.
 - A policy's people are read as flat `userIds` and `userGroupIds` and written as `{contains, ids, status: "ACTIVE"}`.
-  `approve` is required.
+  `approve` is required. The people come back in an order of Clockify's own and not as you sent them
+  (`live-balances.json` rows 0 to 3), so compare them as a set.
 
 ## Holidays
 
@@ -728,17 +745,20 @@ PUT accepts, and applies only your change. A record without a field that the liv
   until the week is sent again: with a resubmission, or with a second `approvals.submit`, which answers 201 with the same
   request (`live-moved-records.json` rows 38 to 48). A second `approvals.submitWithType` for the same type answers 400 with
   code 501 and "Period already submitted.", also when the week has a new entry (`live-running-in-request.json` row 15).
+  After a request for both types, the person's own `approvals.submitWithType` with `TIMESHEET` also takes new expenses in, and
+  `submitForUserWithType` takes only the records of its type (`live-pending-records.json` rows 81 to 93).
 - A request holds no running timer. A week with nothing but a timer can be submitted, and the request is then empty (rows 12
   and 13 there). The stopped entry joins with a resubmission (rows 18 to 21).
 - A resubmission needs `type`, `TIMESHEET` or `EXPENSE`, in the body. Without it every role is answered 400 with code 501
   and "type is null but nullable is false". The submission itself needs no `type`.
-- A resubmission works only while the request is PENDING. After a rejection, a withdrawn submission or a withdrawn approval it
-  answers 400 with code 501 and `Cannot resubmit entries for user <userId>, workspace <workspaceId>, period <start> - <end>`
-  (`live-approval-requests.json` rows 127 to 130). An APPROVED period got the same answer in an unrecorded live run on
-  2026-12-18. After a rejection, submit again: that makes a new request with a new ID.
-- When the last record of a pending request is deleted, Clockify withdraws the request by itself. It is gone from the list, and
-  a withdrawal answers 400 with code 4006 (`live-moved-records.json` rows 13 to 34, `live-pending-changes.json` rows 42 to
-  44).
+- A resubmission works only while the request is PENDING, and it finds no request for the other type alone. After a rejection,
+  a withdrawn submission or a withdrawn approval it answers 400 with code 501 and
+  `Cannot resubmit entries for user <userId>, workspace <workspaceId>, period <start> - <end>` (`live-approval-requests.json`
+  rows 127 to 130, `live-pending-records.json` rows 98 and 104). An APPROVED period got the same answer in an unrecorded live
+  run on 2026-12-18. After a rejection, submit again: that makes a new request with a new ID.
+- When the last record of a pending request is deleted or moves to another week, Clockify withdraws the request by itself. It
+  is gone from the list, and a withdrawal answers 400 with code 4006 (`live-moved-records.json` rows 13 to 34,
+  `live-pending-records.json` rows 42 to 51).
 - An entry in an APPROVED period cannot be edited or deleted, by the owner either: measured on 2026-12-10, the member's
   PUT and DELETE and the owner's PUT were answered 403 with code 4005 and "Can't edit approved time entry.".
   `classifyClockifyError` says `entry_approved`. Withdraw the approval first (state `WITHDRAWN_APPROVAL`, by

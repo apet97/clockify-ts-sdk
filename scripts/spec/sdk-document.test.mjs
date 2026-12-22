@@ -33,9 +33,13 @@ test("each time entry type names one list of values, and a write takes the recor
     };
     for (const [name, schema] of Object.entries(schemas)) visit(schema, name);
     assert.deepEqual(others, [], "a second list beside TimeEntryType");
-    for (const name of ["TimeEntry", "TimeEntriesTimeEntry", "TimeEntryDtoImplV1", "TimeEntryWithRatesDtoV1", "TimeEntryInfoDto"]) {
+    for (const name of ["TimeEntry", "TimeEntriesTimeEntry", "TimeEntryDtoImplV1", "TimeEntryWithRatesDtoV1", "TimeEntryInfoDto", "TimeEntryDto"]) {
         assert.equal(deref(schemas[name].properties.type), schemas.TimeEntryType, name);
     }
+    // Clockify's own document has no type on the row of a report. Every row that a recording keeps whole has one.
+    const reported = rows().flatMap(row => row.response?.timeentries ?? []).filter(entry => "approvalRequestId" in entry);
+    assert.ok(reported.length > 1000, "the check reads the recorded report rows: " + reported.length);
+    assert.deepEqual([...new Set(reported.map(entry => entry.type))].sort(), ["BREAK", "REGULAR", "TIME_OFF"]);
     const recorded = new Set();
     const collect = value => {
         if (!value || typeof value !== "object") return;

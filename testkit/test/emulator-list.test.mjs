@@ -119,6 +119,23 @@ test("a roster filter that a seeded user cannot answer names the parameter and w
     assert.deepEqual(ids(await list(local, "/users?status=INACTIVE")), ["guest"]);
 });
 
+test("a user of the seed with a membership's status is refused at once, and the text shows the form that works", async () => {
+    const workspaceId = "100".padStart(24, "0"), user = { id: "a", name: "Alex Brook", email: "a@dept.example", status: "INACTIVE", roles: [] };
+    let form;
+    assert.throws(() => createClockifyEmulator({ workspaceId, seed: { users: [user] } }), error => {
+        form = /memberships: (\[.*\])/.exec(error.message)?.[1];
+        return error instanceof TypeError && error.message.includes('The user a has the status "INACTIVE".');
+    });
+    const memberships = JSON.parse(form.replace(/(\w+):/g, '"$1":'));
+    const local = createClockifyEmulator({ workspaceId, seed: { users: [{ ...user, status: "ACTIVE", memberships }] } });
+    assert.deepEqual(ids(await list(local, "/users?status=INACTIVE")), ["a"]);
+    // A test that writes the state itself gets the same text with the first list of people.
+    local.state.users.find(row => row.id === "a").status = "INACTIVE";
+    const response = await get(local, "/users");
+    assert.equal(response.status, 501);
+    assert.ok((await response.json()).message.includes("memberships: " + form));
+});
+
 const measured = name => JSON.parse(readFileSync(new URL(`../../spec/evidence/drift/${name}.json`, import.meta.url), "utf8"));
 /** The two emulators of this package, each opened on its default seed with the owner as the caller. */
 const emulators = {

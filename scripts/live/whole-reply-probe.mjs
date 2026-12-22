@@ -16,7 +16,8 @@
 // A topic with `existing` reads records that the workspace already had. No row shows how they were made, so a replay cannot
 // compare those answers: each success of the topic has `existing` too.
 // `observed` holds the times at which the request left and its reply arrived, in milliseconds after `recordedAt`.
-// `context` names the ID, the time zone and the rates of each caller, so that a replay starts from the same state.
+// `context` names the ID, the time zone and the rates of each caller, so that a replay starts from the same state. `idBuckets` gives four
+// bits of a hash of each real ID (bucketOf), which decide the order of a list of people.
 // A topic with `addon` also asks with the tokens of the project's own test add-on. Each of its rows names its `credential`:
 // "API key", "installation token" (its role is the owner, as whom it acts) or "user token".
 // Every request goes to the pinned workspace (checkTarget). The keys come from roleKeys() and are never written.
@@ -64,7 +65,7 @@ export function addressOf(method, path, query) {
 
 const known = /^(?:|zz-.*|\d+-(?:name|zz-.*|Person \d\d)|[A-Z][A-Z0-9_]*|[0-9a-f]{24}|\d{4}-\d\d-\d\d(?:T[\d:.]+(?:Z|[+-]\d\d:\d\d)?)?|-?PT?[\d.]+[\dHMSD.]*|#[0-9A-Fa-f]{3,6}|true|false|\d\d\/\d\d\/\d{4} - \d\d\/\d\d\/\d{4}|Person \d\d|person-\d\d@example\.invalid|https:\/\/example\.invalid\/.*)$/s;
 // Text of Clockify itself, and settings that change how the twin answers.
-const keptKeys = new Set(["message", "formatterRoleName", "timeZone", "userTimeZone", "changedAtTimeZone", "lockTimeZone", "timeFormat", "dateFormat", "lang", "currency", "code", "round", "minutes", "group", "subgroup", "myStartOfDay", "approvalDate", "approvalTime", "approvalSubmissionDate", "approvalSubmissionTime"]);
+const keptKeys = new Set(["message", "formatterRoleName", "timeZone", "timezone", "userTimeZone", "changedAtTimeZone", "lockTimeZone", "timeFormat", "dateFormat", "lang", "currency", "code", "round", "minutes", "group", "subgroup", "myStartOfDay", "approvalDate", "approvalTime", "approvalSubmissionDate", "approvalSubmissionTime"]);
 
 const LOWER = "zz-lower-case-name";
 /** A report repeats a name in small letters. The copy follows the stand-in: `hold` marks it before the masks and `drop` fills it in. */
@@ -131,10 +132,11 @@ const tails = { client: "/clients", project: "/projects", tag: "/tags", entry: "
     category: "/expenses/categories", expense: "/expenses", invoice: "/invoices", webhook: "/webhooks", holiday: "/holidays",
     policy: "/time-off/policies", assignment: "/scheduling/assignments/recurring", sharedReport: "/shared-reports" };
 const forms = new Set(["createExpense", "updateExpense"]);
-/** The body of an expense as a form. A file is { name, type, base64 }, as the recordings keep it. */
+/** The body of an expense as a form. A file is { name, type, base64 }, as the recordings keep it. A field that is undefined is not sent, as in JSON. */
 export function formOf(body) {
     const form = new FormData();
     for (const [key, value] of Object.entries(body)) {
+        if (value === undefined) continue;
         if (value?.base64 === undefined) form.append(key, String(value));
         else form.append(key, new Blob([Buffer.from(value.base64, "base64")], { type: value.type }), value.name);
     }
@@ -194,19 +196,22 @@ async function leftovers(send) {
     };
     const named = (kind, list, field = "name") => (list ?? []).filter((item) => String(item[field] ?? "").startsWith(PREFIX)).map((item) => ({ kind, id: item.id, name: item[field] }));
     const all = { "page-size": "200" };
-    const [users, projects, clients, tags, groups, fields, categories, holidays, policies, webhooks, invoices, shared, expenses, assignments, leave] = await Promise.all([
+    const [users, projects, clients, tags, groups, fields, categories, holidays, policies, webhooks, invoices, expenses, assignments, leave] = await Promise.all([
         get("/users", all), get("/projects", { ...all, name: PREFIX }), get("/clients", { ...all, name: PREFIX }), get("/tags", { ...all, name: PREFIX }),
         get("/user-groups", { ...all, name: PREFIX }), get("/custom-fields", [["entity-type", "TIMEENTRY"], ["entity-type", "USER"]]),
         get("/expenses/categories", { ...all, name: PREFIX }), get("/holidays"), get("/time-off/policies", { ...all, status: "ALL" }), get("/webhooks"),
-        get("/invoices", all), get("/shared-reports", { pageSize: "200" }), get("/expenses", all),
+        get("/invoices", all), get("/expenses", all),
         get("/scheduling/assignments/all", { ...all, start: "2015-01-01T00:00:00Z", end: "2100-01-01T00:00:00Z" }),
         get("/time-off/requests", undefined, { page: 1, pageSize: 200, statuses: ["ALL"], start: "2015-01-01T00:00:00Z", end: "2100-01-01T00:00:00Z" }),
     ]);
-    const templates = (await Promise.all(ROLES.map(async (role) => named("template", await get("/templates", all, undefined, role)).map((item) => ({ ...item, role }))))).flat();
+    // Nobody else sees a private template, or a private shared report: the owner of the workspace does not either. So each role looks for its own.
+    const ofRoles = async (find) => (await Promise.all(ROLES.map(async (role) => (await find(role)).map((item) => ({ ...item, role }))))).flat();
+    const templates = await ofRoles(async (role) => named("template", await get("/templates", all, undefined, role)));
+    const shared = await ofRoles(async (role) => named("sharedReport", (await get("/shared-reports", { pageSize: "200", sharedReportsFilter: "CREATED_BY_ME" }, undefined, role)).reports));
     const entries = (await Promise.all(users.map((user) => get("/user/" + user.id + "/time-entries", { ...all, description: PREFIX })))).flat();
     // Deleting an archived policy also removes its decided requests, which nobody can withdraw.
     return [...templates, ...named("entry", entries, "description"), ...named("request", leave.requests, "note").map((item) => ({ ...item, policyId: leave.requests.find(({ id }) => id === item.id).policyId })), ...named("expense", expenses.expenses.expenses, "notes"), ...named("invoice", invoices.invoices, "number"),
-        ...named("assignment", assignments, "projectName").map(({ id }) => ({ kind: "assignment", id })), ...named("sharedReport", shared.reports), ...named("webhook", webhooks.webhooks),
+        ...named("assignment", assignments, "projectName").map(({ id }) => ({ kind: "assignment", id })), ...shared, ...named("webhook", webhooks.webhooks),
         ...named("policy", policies), ...named("holiday", holidays), ...named("category", categories.categories), ...named("field", fields),
         ...named("group", groups), ...named("tag", tags), ...named("project", projects), ...named("client", clients)];
 }
@@ -274,6 +279,8 @@ function session({ send, users, zones, stamp, journal, roster, existing = false,
         name: (text) => PREFIX + stamp + "-" + text,
         /** Adds these fields to every row from now on. */
         always: (fields) => { always = fields; },
+        /** Clockify's own text, such as the name of a week: it stays readable, like the text of a request. */
+        readable: note,
         /** A request that is not a row: a preparation, or a check. */
         quiet: (role, method, tail, options) => call(role, "", method, tail, { ...options, record: false }),
         /** A recorded create. The script removes the record at the end. It throws when Clockify refuses it. */
@@ -316,6 +323,13 @@ function session({ send, users, zones, stamp, journal, roster, existing = false,
 }
 
 const ratesOf = ({ hourlyRate, costRate }) => ({ hourlyRate, costRate });
+
+/** The place of an ID in a Java HashSet of up to twelve texts. The people of a policy and of a holiday come back in this order. */
+export function bucketOf(id) {
+    let hash = 0;
+    for (const letter of id) hash = Math.imul(31, hash) + letter.charCodeAt(0) | 0;
+    return (hash ^ (hash >>> 16)) & 15;
+}
 
 /** The file text of a recording: one row on a line. */
 export function recordingText(head, rows, secrets) {
@@ -377,7 +391,7 @@ export async function record(topic, name, out, { keys, send, producer = "scripts
         (topic.existing ? "The answers show records that the workspace already had (existing)." : "Every record was removed."),
     environment: "developer", recordedAt, producer: producer + " " + name,
     context: { plan: String(before.featureSubscriptionType).split("_")[0], tokenType: addon ? "addon" : "apiKey", workspaceSettings: settings, ...changed?.head,
-        callers: redact(users), ...(addon && { addonUser: redact(addon.user) }), timeZones: zones, rates: { workspace: ratesOf(before),
+        callers: redact(users), ...(addon && { addonUser: redact(addon.user) }), timeZones: zones, idBuckets: Object.fromEntries(redact(roster.map(({ id }) => id)).map((id, i) => [id, bucketOf(roster[i].id)])), rates: { workspace: ratesOf(before),
             ...Object.fromEntries(ROLES.map((role) => [role, ratesOf(before.memberships.find(({ userId }) => userId === users[role]))])) } },
     ...(unrouted.length && { unrouted }) }, rows, [...Object.values(keys), ...(addon?.secrets ?? [])]));
     if (failure) throw failure;

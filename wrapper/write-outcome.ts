@@ -36,8 +36,8 @@ export type WriteRefusalReason =
 
 /**
  * rate-limited: a 429 without Clockify's own rate-limit message, which may come from something in front of
- * Clockify, or one after an earlier ambiguous attempt. error-reply: another 4xx answer. Neither proves the write
- * was not applied.
+ * Clockify, or one after an earlier ambiguous attempt or an applied step of the same operation. error-reply: another
+ * 4xx answer. Neither proves the write was not applied.
  */
 export type PossiblyCommittedCause =
     | "timeout" | "io" | "server-error" | "redirect" | "body-too-large"
@@ -94,7 +94,8 @@ function failure(error: unknown): Refused | Uncertain {
     const promoted = promoteApiError(error);
     const classification = classifyClockifyError(promoted);
     const status = classification?.statusCode;
-    if (classifyWriteOutcome(promoted) === "definitely-failed") {
+    // The error itself and not its promoted copy, which does not carry the mark of a call that was not sent.
+    if (classifyWriteOutcome(error) === "definitely-failed") {
         return { status: "refused", reason: { kind: "not-sent" }, statusCode: 0, error };
     }
 
@@ -244,11 +245,11 @@ export interface RefusedWriteOptions {
      * What it throws ends the write with that error; nothing was applied, because Clockify refused the earlier send.
      */
     readonly beforeResend?: () => void | Promise<void>;
-    /** Ends a pause before a resend. The outcome is then the refusal. */
+    /** Ends the pause before a resend, and stops the resend while `beforeResend` runs. The outcome is then the refusal. */
     readonly signal?: AbortSignal;
     /** The jitter source, 0 to below 1. Defaults to `Math.random`; pass a fixed one in tests. */
     readonly random?: () => number;
-    /** Epoch milliseconds: a resend whose pause would end at or after it is not sent, and the refusal stands. */
+    /** Epoch milliseconds: no resend starts at or after it, and none waits for a pause that ends then. The refusal stands. */
     readonly deadline?: number;
 }
 
@@ -292,6 +293,8 @@ async function sendWhileRefused<R>(
         if (options.deadline !== undefined && Date.now() + wait >= options.deadline) return { result, sends, refusal };
         if (!(await pause(wait, options.signal))) return { result, sends, refusal };
         await options.beforeResend?.();
+        // The check can take long. A call that was cancelled or ran out of time during it sends nothing more.
+        if (options.signal?.aborted || (options.deadline !== undefined && Date.now() >= options.deadline)) return { result, sends, refusal };
     }
 }
 

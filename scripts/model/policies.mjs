@@ -37,7 +37,7 @@ export function locateSources(policy,read=source) {
     }
     for(const {repo,file,hash,cited} of groups.values()) {
         const text=texts.get(repo+"/"+file);
-        // The add-on source check runs in the paired checkout.
+        // Without the kit beside this checkout its lines cannot be read. checkPolicyLinks counts them as unread.
         if(text===undefined && repo==="A")continue;
         const where=repo+"/"+file,short=hash.slice(0,12);
         if(!text) {
@@ -131,7 +131,8 @@ export function checkPolicyLinks(file,index,read=source) {
     for(const id of ["errors.match","errors.rateStatus","retry.after429","addon.replayAfter429"]) {
         if(!ids.has(id))throw new Error("Missing policy "+id);
     }
-    return {unknownOnly:unknownOnly.sort(),localOnly:localOnly.sort()};
+    const unread=policies.flatMap(p=>p.source).filter(({repo,file})=>repo==="A" && cached(repo,file)===undefined).length;
+    return {unknownOnly:unknownOnly.sort(),localOnly:localOnly.sort(),unread};
 }
 
 // The caller inventory frozen before Sprint 1.2 is comparison data. Its

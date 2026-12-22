@@ -150,6 +150,19 @@ test("an entry holds its tags in the order of their IDs, not in the order of the
     }
 });
 
+test("a seeded entry without a time zone gets that of its person when an update or a stop writes it", async () => {
+    // Each whole recorded entry has a zone. The replies that show none keep only 4 to 7 fields (invoice-units.json, omit-defaults.json, omit-defaults-roles.json).
+    const e = twin({ timeZone: "America/New_York" }), [me, member] = [e.userId, id(9002)], entries = "/workspaces/" + id(1) + "/time-entries";
+    e.state.users.push({ id: member, name: "zz-member", status: "ACTIVE", roles: [], settings: { timeZone: "Asia/Tokyo" } });
+    e.state.entries.push(entry(9101, member), entry(9102, me, { timeInterval: { ...past, start: "2026-12-16T09:00:00Z", end: null, duration: null } }));
+    const zoned = ({ status, reply: { timeInterval } }) => [status, timeInterval.timeZone, timeInterval.zonedStart, timeInterval.zonedEnd];
+    const { start, end } = past;
+    // The owner corrects the entry of the member, whose day in Tokyo has already 18 hours.
+    assert.deepEqual(zoned(await e.send("PUT", entries + "/" + id(9101), { start, end, description: "again" })), [200, "Asia/Tokyo", "2023-11-06T18:00:00", "2023-11-06T19:00:00"]);
+    assert.deepEqual(zoned(await e.send("PATCH", "/workspaces/" + id(1) + "/user/" + me + "/time-entries", { end: "2026-12-16T10:00:00Z" })),
+        [200, "America/New_York", "2026-12-16T04:00:00", "2026-12-16T05:00:00"]);
+});
+
 test("a request whose answer no recording shows gets 501 and changes nothing", async () => {
     const { start, end } = past, own = id(9001), e1 = id(9100), base = "/workspaces/" + id(1), all = base + "/time-entries", one = all + "/" + e1, bulk = base + `/user/${own}/time-entries`;
     const fields = [field(1, "NUMBER"), field(2, "CHECKBOX"), field(3, "DROPDOWN_SINGLE", { allowedValues: ["A", "B"] }),

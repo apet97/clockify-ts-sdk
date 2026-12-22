@@ -99,7 +99,7 @@
           "periodStart": {
             "type": "string",
             "minLength": 1,
-            "description": "First day of the period at 00:00 UTC, such as 2026-03-04T00:00:00Z. A week begins on the person's own week start."
+            "description": "First day of the period, as yyyy-MM-ddT00:00:00Z. A week begins on the person's own week start."
           },
           "type": {
             "default": "TIMESHEET",
@@ -145,7 +145,7 @@
             ]
           },
           "periodStart": {
-            "description": "First day of the period at 00:00 UTC, such as 2026-03-04T00:00:00Z. A week begins on the person's own week start.",
+            "description": "First day of the period, as yyyy-MM-ddT00:00:00Z. A week begins on the person's own week start.",
             "type": "string",
             "minLength": 1
           },
@@ -195,7 +195,7 @@
           "periodStart": {
             "type": "string",
             "minLength": 1,
-            "description": "First day of the period at 00:00 UTC, such as 2026-03-04T00:00:00Z. A week begins on the person's own week start."
+            "description": "First day of the period, as yyyy-MM-ddT00:00:00Z. A week begins on the person's own week start."
           },
           "dry_run": {
             "type": "boolean"
@@ -241,7 +241,7 @@
           "periodStart": {
             "type": "string",
             "minLength": 1,
-            "description": "First day of the period at 00:00 UTC, such as 2026-03-04T00:00:00Z. A week begins on the person's own week start."
+            "description": "First day of the period, as yyyy-MM-ddT00:00:00Z. A week begins on the person's own week start."
           },
           "dry_run": {
             "type": "boolean"
@@ -7995,7 +7995,7 @@
             }
           },
           "balance": {
-            "description": "Amount to add in the policy's configured unit, more than 0; this is a delta, not a replacement value. Clockify refuses 0 and a negative amount: lower a balance with clockify_time_off_balances_update or clockify_time_off_balance_assignments_update.",
+            "description": "Amount to add in the policy's configured unit, more than 0; lower a balance with clockify_time_off_balances_update or clockify_time_off_balance_assignments_update.",
             "type": "number"
           },
           "note": {
@@ -8309,7 +8309,8 @@
       "name": "clockify_time_off_policies_create",
       "paramCount": 8,
       "required": [
-        "name"
+        "name",
+        "timeUnit"
       ],
       "inputSchema": {
         "type": "object",
@@ -8356,7 +8357,8 @@
           }
         },
         "required": [
-          "name"
+          "name",
+          "timeUnit"
         ],
         "additionalProperties": false
       }

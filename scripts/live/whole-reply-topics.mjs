@@ -4,6 +4,7 @@ import { DEVELOPER_WORKSPACE as ws } from "./developer-recording.mjs";
 import { claimsOf } from "./addon-token-probe.mjs";
 import { installation } from "./addon-user-token-probe.mjs";
 import { ALL_ROLES, HOURS, PAGE, READS, UNKNOWN, iso, noNotices, nowPlus, pause, span, watch } from "./whole-reply-helpers.mjs";
+import { scope } from "./whole-reply-leave.mjs";
 
 
 /** What people see of roles, and who the caller is. */
@@ -295,37 +296,54 @@ async function wholeLists({ call, make, name }) {
     void fields;
 }
 
-/** How long a read misses a write: entries, projects and tasks, each created, changed and deleted twelve times. */
-async function readLag({ call, quiet, claim, make, name, users }) {
-    const project = await make("project", "owner", "project", { name: name("lag"), isPublic: true });
-    const kinds = {
-        entry: { tail: "/time-entries", list: "/user/" + users.owner + "/time-entries", field: "description", query: { ...PAGE, start: "2018-08-01T00:00:00Z", end: "2018-08-03T00:00:00Z" },
-            body: (text) => ({ ...span("2018-08-02T08:00:00Z", HOURS), projectId: project.id, description: text }) },
-        // Clockify deletes a project only when it is archived, and a task only when it is done.
-        project: { tail: "/projects", field: "name", query: { ...PAGE, name: name("kind-project") }, body: (text) => ({ name: text }), close: { archived: true } },
-        task: { tail: "/projects/" + project.id + "/tasks", field: "name", query: PAGE, body: (text) => ({ name: text }), close: { status: "DONE" } },
-    };
-    for (let round = 0; round < 12; round++) {
-        for (const [kind, { tail, list = tail, field, query, body, close }] of Object.entries(kinds)) {
+/**
+ * Creates, changes and deletes one record of each kind in each round, while two reads go out in turn. `reads(round, kind)` names
+ * the two: [the key in the row, the reader, "byId" or "list"].
+ */
+async function lagRounds({ call, quiet, claim, name }, writer, rounds, kinds, reads) {
+    for (let round = 0; round < rounds; round++) {
+        for (const [kind, { tail, list = tail, field = "name", query, body, close }] of Object.entries(kinds)) {
             const text = name("kind-" + kind + "-" + round), changed = text + "-b";
             const found = ({ data }, id) => (Array.isArray(data) ? data : []).find((item) => item.id === id || item[field] === text || item[field] === changed);
-            const created = await watch(quiet, () => call("owner", kind + ".create", "POST", tail, { body: body(text) }), {
-                byId: (answer) => answer && { tail: tail + "/" + answer.data.id, shows: ({ status }) => status === 200 },
-                list: (answer) => ({ tail: list, query, shows: (got) => Boolean(found(got, answer?.data.id)) }),
-            });
-            const id = created.data.id, path = tail + "/" + id;
+            const write = (label, method, path, options, shows) => watch(quiet, () => call(writer, kind + "." + label, method, path, options), Object.fromEntries(reads(round, kind).map(([key, role, by]) =>
+                [key, (answer) => by === "list" ? { role, tail: list, query, shows: (got) => shows.list(got, answer?.data?.id) } : (id ?? answer) && { role, tail: tail + "/" + (id ?? answer.data.id), shows: shows.byId }])));
+            let id;
+            ({ data: { id } } = await write("create", "POST", tail, { body: body(text) }, { byId: ({ status }) => status === 200, list: (got, made) => Boolean(found(got, made)) }));
+            const path = tail + "/" + id;
             claim(kind, id, text);
-            await watch(quiet, () => call("owner", kind + ".update", "PUT", path, { body: body(changed) }), {
-                byId: () => ({ tail: path, shows: ({ data }) => data?.[field] === changed }),
-                list: () => ({ tail: list, query, shows: (got) => found(got, id)?.[field] === changed }),
-            });
-            if (close) await call("owner", kind + ".close", "PUT", path, { body: { ...body(changed), ...close } });
-            await watch(quiet, () => call("owner", kind + ".delete", "DELETE", path), {
-                byId: () => ({ tail: path, shows: ({ status }) => status !== 200 }),
-                list: () => ({ tail: list, query, shows: (got) => Array.isArray(got.data) && !found(got, id) }),
-            });
+            await write("update", "PUT", path, { body: body(changed) }, { byId: ({ data }) => data?.[field] === changed, list: (got) => found(got, id)?.[field] === changed });
+            if (close) await call(writer, kind + ".close", "PUT", path, { body: { ...body(changed), ...close } });
+            await write("delete", "DELETE", path, undefined, { byId: ({ status }) => status !== 200, list: (got) => Array.isArray(got.data) && !found(got, id) });
         }
     }
+}
+
+/** How long a read misses a write: entries, projects and tasks, each created, changed and deleted twelve times. */
+async function readLag(run) {
+    const { make, name, users } = run, project = await make("project", "owner", "project", { name: name("lag"), isPublic: true });
+    // Clockify deletes a project only when it is archived, and a task only when it is done.
+    await lagRounds(run, "owner", 12, {
+        entry: { tail: "/time-entries", list: "/user/" + users.owner + "/time-entries", field: "description", query: { ...PAGE, start: "2018-08-01T00:00:00Z", end: "2018-08-03T00:00:00Z" },
+            body: (text) => ({ ...span("2018-08-02T08:00:00Z", HOURS), projectId: project.id, description: text }) },
+        project: { tail: "/projects", query: { ...PAGE, name: name("kind-project") }, body: (text) => ({ name: text }), close: { archived: true } },
+        task: { tail: "/projects/" + project.id + "/tasks", query: PAGE, body: (text) => ({ name: text }), close: { status: "DONE" } },
+    }, () => [["byId", "owner", "byId"], ["list", "owner", "list"]]);
+}
+
+/** The same for two readers who are not the writer: the admin writes, and the member and the team manager read. They change places after each round. */
+async function readLagOfRoles(run) {
+    const { make, name, users } = run, project = await make("project", "owner", "project", { name: name("lag-roles"), isPublic: true }), named = (text) => ({ name: text });
+    await lagRounds(run, "admin", 6, {
+        entry: { tail: "/time-entries", list: "/user/" + users.admin + "/time-entries", field: "description", query: { ...PAGE, start: "2018-08-15T00:00:00Z", end: "2018-08-17T00:00:00Z" },
+            body: (text) => ({ ...span("2018-08-16T08:00:00Z", HOURS), projectId: project.id, description: text }) },
+        tag: { tail: "/tags", query: { ...PAGE, name: name("kind-tag") }, body: named },
+        task: { tail: "/projects/" + project.id + "/tasks", query: PAGE, body: named, close: { status: "DONE" } },
+        group: { tail: "/user-groups", query: { ...PAGE, name: name("kind-group") }, body: named },
+        holiday: { tail: "/holidays", body: (text) => ({ name: text, datePeriod: { startDate: "2018-08-16", endDate: "2018-08-16" }, occursAnnually: false, ...scope(users.member) }) },
+    }, (round, kind) => {
+        const [first, second] = round % 2 ? ["team_manager", "member"] : ["member", "team_manager"], by = kind === "group" || kind === "holiday" ? "list" : "byId";
+        return [[first + "." + by, first, by], [second + ".list", second, "list"]];
+    });
 }
 
 /** The same for a reader who is not the writer: the owner reads what the member deletes, and the other way round. */
@@ -488,6 +506,7 @@ export const topics = {
     assignments: { description: "Assignments without a start or an end, and the assignments of a deleted project.", run: assignments },
     "whole-lists": { description: "The unfiltered lists of user groups, custom fields and expense categories, page by page, with archived and hidden records.", run: wholeLists },
     "read-lag": { description: "How long a read misses the create, the update and the delete of a time entry, a project and a task. Reads left every 15 ms, by ID and by list in turn: " + READS, run: readLag },
+    "read-lag-of-roles": { description: "How long a member and a team manager miss what an admin creates, changes and deletes: a time entry, a tag, a task, a user group and a holiday. Reads left every 15 ms, for the two readers in turn: " + READS, run: readLagOfRoles },
     "deletes-by-others": { description: "How long another user still reads a deleted time entry. Reads left every 15 ms, by ID and by list in turn: " + READS, run: readLagOfOthers },
     "time-off-entries": { description: "Time entries that a holiday and an approved time-off request make, and what an update and a delete of them answers.", run: automaticEntries },
     "entry-length": { description: "Time entries of exactly 999 hours and of one second more, created and updated.", run: entryLength },
