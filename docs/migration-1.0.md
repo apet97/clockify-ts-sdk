@@ -27,8 +27,8 @@ The invoice money helpers (`invoiceItemToWire`, `invoiceItemFromWire`, `invoiceU
 
 | Change | What to do |
 |---|---|
-| `batch --on-error continue` stops at a write answered 429 or another 4xx; that row's outcome is `unknown`, and no batch write is resent after a 429. | Read the record back before sending the row again. Expect a batch to stop at the first answered error. |
-| `rejected` in `batch` output means the write was never sent. A 4xx answer, `rejected` before, is now `unknown`. | Treat only `rejected` rows as safe to resend. |
+| `batch --on-error continue` stops at a write answered with an error, and that row's outcome is `unknown`. Only Clockify's own `Too many requests` 429 is different: it applies nothing, so the batch sends the write again. | Read the record back before sending the row again. Expect a batch to stop at the first other error. |
+| `rejected` in `batch` output means that the write was not applied. A 4xx answer, `rejected` before, is now `unknown`. | Send only `rejected` rows again. If the row starts or stops a timer or deletes an invoice line, read the timer or the invoice first: the row can now change another record. |
 
 ## Testkit
 
