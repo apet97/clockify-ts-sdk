@@ -30,7 +30,7 @@ import { approvalList } from "./emulator-approval-list.mjs";
 import { directory, personView, rolesView } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
-import { outside, refused, unaccepted } from "./emulator-values.mjs";
+import { automatic, outside, refused, unaccepted } from "./emulator-values.mjs";
 
 const maxPageSize = 200;
 const defaultPageSize = 50;
@@ -549,8 +549,10 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     if (!recorded && changedEntries("timeEntries." + verb, params, { body, query }).some(key => heldByInvoice(state, key))) {
         return outside("No recording shows this write for a time entry that an invoice line holds.", "seed.invoices");
     }
+    // Clockify calls its own entry for a day off or a holiday locked, except in the plain list (live-time-off-entries.json rows 47, 48 and 53).
+    const closed = reply => automatic(reply) ? { ...reply, isLocked: true } : reply;
     if (verb === "get") {
-        const reply = shown(find(visible, id));
+        const reply = closed(shown(find(visible, id)));
         return reply && query.hydrated === "true" ? hydratedEntry(reply, ctx) : reply ?? notVisible;
     }
     if (verb === "listInProgress") {
@@ -564,7 +566,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     }
     if (verb === "listForUser") {
         const hydrate = replies => {
-            const full = query.hydrated === "true" ? replies?.map(reply => hydratedEntry(reply, ctx)) : replies;
+            const full = query.hydrated === "true" ? replies?.map(reply => hydratedEntry(closed(reply), ctx)) : replies;
             return full?.every(Boolean) ? full : undefined;
         };
         // get-week-before replaces the page number and every other filter except in-progress=true (probe-entry-list-bounds.json).
@@ -723,8 +725,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         const own = ctx.role === "owner" && verb === "create" && record.userId === ctx.userId;
         view.write("entries", record.id, record, ctx.role, own ? "create" : undefined);
         // An update reply reports both statuses as UNSUBMITTED; a later read of the same entry reports null.
-        return verb === "update" && !fromTimer ?
-            { ...entryReply(record), approvalStatus: "UNSUBMITTED", detailedApprovalStatus: "UNSUBMITTED" } : entryReply(record);
+        const reply = closed(entryReply(record));
+        return verb === "update" && !fromTimer ? { ...reply, approvalStatus: "UNSUBMITTED", detailedApprovalStatus: "UNSUBMITTED" } : reply;
     };
 }
 

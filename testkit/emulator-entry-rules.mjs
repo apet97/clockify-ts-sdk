@@ -6,7 +6,7 @@ import { administers, assignedTask, holdsRole, rosterAssignment } from "./emulat
 import { isApproved } from "./emulator-entry-controls.mjs";
 import { boundRefusal } from "./emulator-entry-list.mjs";
 import { moment } from "./emulator-money.mjs";
-import { find, malformedId, plain, unseen } from "./emulator-values.mjs";
+import { automatic, find, malformedId, plain, unseen } from "./emulator-values.mjs";
 
 const refusal = (message, status = 400, code = 501) => ({ status, body: { code, message } });
 const denied = refusal("Access Denied", 403);
@@ -119,6 +119,13 @@ function foreignList(ids, { state, deletedEntries }, target, edits) {
     return [...owners].some(edits) ? unseen("No recording shows a list with entries of another person than the one in the path, below administrator.", "path.userId") : denied;
 }
 
+/**
+ * Whether one of these entries is Clockify's own, for a day off or a holiday. Administrators change and delete such an entry. A member
+ * changes its own only in a bulk edit (live-time-off-entries.json rows 23 to 40 and 53 to 82). No recording has another request.
+ */
+const holdsAutomatic = (ids, { state }) => ids.some(id => automatic(find(state.entries, id))) ?
+    unseen("No recording shows this request for an entry that Clockify made for a day off or a holiday.", "seed.entries") : undefined;
+
 /** The refusal of a malformed ID, or `{ why }` when no recording shows one. */
 const badId = (...id) => {
     const bad = malformedId(...id);
@@ -163,6 +170,7 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
     const edits = person => elevated || person === userId ||
         (teamManager && settings.canManagerEditUsersTime !== false && manages(person, ctx) !== false);
     const foreign = !edits(target);
+    const keeps = row => foreign || (role === "member" && automatic(row)) ? denied : elevated ? undefined : holdsAutomatic([row.id], ctx);
     // An administrator's list is looked up as it stands, below.
     const strangers = ids => elevated ? undefined : foreignList(ids, ctx, target, edits);
     switch (verb) {
@@ -189,9 +197,9 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
                 (verb === "markInvoiced" ? "HashSet" : "ArrayList") + "` (although at least one Creator exists): no String-argument " +
                 `constructor/factory method to deserialize from String value ('${ids}')`, 400, 3002);
             if (!Array.isArray(ids)) return unseen("This request is recorded only with a list or a text in timeEntryIds.", "body.timeEntryIds");
-            if (verb === "markInvoiced") return elevated ? badList(ids, ctx) : denied;
+            if (verb === "markInvoiced") return elevated ? badList(ids, ctx) ?? holdsAutomatic(ids, ctx) : denied;
             return ids.filter(id => !find(state.entries, id)).map(id => badId(id, "body.timeEntryIds", `Invalid ObjectId: '${id}'`)).find(Boolean) ??
-                badList(ids, ctx);
+                badList(ids, ctx) ?? holdsAutomatic(ids, ctx);
         }
         case "create":
         case "createForUser": {
@@ -209,7 +217,7 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
             const shut = entry && (sealed(entry, ctx) || (body?.start && sealed({ ...body, userId: entry.userId }, ctx)));
             if (plain(body) && body.start === undefined && !shut) return startNeeded;
             if (!entry) return elevated ? missingEntry : nothing;
-            if (foreign) return denied;
+            if (keeps(entry)) return keeps(entry);
             // A record that does not show its project does not show an approval either.
             if (shut || entry.projectId === undefined || !wellFormed(body)) return;
             const other = !given(body.end) && state.entries.some(row => row.id !== entry.id && row.userId === entry.userId && row.timeInterval?.end === null);
@@ -227,6 +235,7 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
             if (nameless && startless) return unseen("No recording shows a bulk edit that lacks an ID and a start.", "body");
             const list = startless ? startNeeded : nameless ? refusal("Time entry id cannot have a null value.") : badList(ids, ctx, target);
             if (list) return list;
+            if (!elevated && role !== "member" && holdsAutomatic(ids, ctx)) return holdsAutomatic(ids, ctx);
             if (body.some(item => sealed(find(state.entries, item.id), ctx) || sealed({ ...item, userId: target }, ctx))) return;
             for (const item of body) {
                 if (given(item.projectId) && !find(state.projects, item.projectId)) return refusal(`PROJECT with ID '${item.projectId}' not found`, 404);
@@ -238,18 +247,19 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
         }
         case "delete":
             if (!entry) return elevated ? missingEntry : nothing;
-            return foreign ? denied : undefined;
+            return keeps(entry);
         case "deleteMany": {
             const ids = [query?.["time-entry-ids"] ?? []].flat();
             if (!ids.length) return refusal("Required request parameter 'time-entry-ids' for method parameter type List is not present", 400, 3001);
             if (ids.every(id => id === "")) return refusal("Time entry id list cannot be empty.");
-            return foreign ? denied : strangers(ids) ?? badUser(target, ctx) ?? badList(ids, ctx, target);
+            return foreign ? denied : strangers(ids) ?? badUser(target, ctx) ?? badList(ids, ctx, target) ?? holdsAutomatic(ids, ctx);
         }
         case "duplicate":
             if (foreign) return denied;
             if (!find(state.users, target)) return badUser(target, ctx);
             if (!entry) return elevated ? missingEntry : nothing;
             if (entry.userId !== target) return elevated ? refusal(`Original time entry doesn't belong to user 'AbstractId[id=${target}]'.`) : denied;
+            if (automatic(entry)) return holdsAutomatic([entry.id], ctx);
             if (sealed(entry, ctx)) return;
             if (entry.timeInterval?.end === null) return refusal("Can't create time entry while another entry is running");
             // A copy needs the forced fields like a new entry (settings DEFAULT, kiosk off:
@@ -353,8 +363,10 @@ function admits(verb, params, { body, query }, ctx) {
     const early = row => Date.parse(row.start ?? row.timeInterval?.start) < Date.parse(settings.lockTimeEntries);
     if ((settings.lockTimeEntries != null || settings.automaticLock != null) && (!administers(role) || !Number.isFinite(Date.parse(settings.lockTimeEntries)) ||
         (["update", "startTimer"].includes(verb) && writes.some((item, at) => early(item) !== early(entries[at]))))) return;
-    // No recorded bulk edit leaves out the billable flag of a billable entry. An empty one changes nothing (live-timers.json row 69).
-    if (verb === "startTimer" && (!Array.isArray(body) || writes.some((item, at) => item.billable === undefined && entries[at].billable === true))) return;
+    // A bulk edit without the billable flag is recorded for a billable entry only where the project and the task are billable too, and it stays
+    // so (live-time-off-entries.json rows 25, 37 and 80). An empty one changes nothing (live-timers.json row 69).
+    const paid = item => find(state.projects, item.projectId)?.billable === true && (!given(item.taskId) || find(state.tasks, item.taskId)?.billable === true);
+    if (verb === "startTimer" && (!Array.isArray(body) || writes.some((item, at) => item.billable === undefined && entries[at].billable === true && !paid(item)))) return;
     // A timer starts without its required fields, and stops when it holds a value for each of them
     // (capabilities-spot-check-sweep-checks-20261216081730910.json#rows/37 to 40).
     const running = runningOf(state, [...owners][0]);
