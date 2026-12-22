@@ -1,0 +1,4770 @@
+{
+ "topic": "entries",
+ "recordedAt": "2026-12-22T01:30:45.258Z",
+ "environment": "developer",
+ "plan": "ENTERPRISE_YEAR_2021",
+ "events": [
+  "NEW_TIME_ENTRY",
+  "TIME_ENTRY_UPDATED",
+  "TIME_ENTRY_DELETED",
+  "TIME_ENTRY_RESTORED",
+  "TIME_ENTRY_SPLIT",
+  "NEW_TIMER_STARTED",
+  "TIMER_STOPPED",
+  "NEW_PROJECT",
+  "PROJECT_UPDATED",
+  "PROJECT_DELETED",
+  "NEW_TASK",
+  "TASK_UPDATED",
+  "TASK_DELETED",
+  "NEW_TAG",
+  "TAG_UPDATED",
+  "TAG_DELETED",
+  "NEW_CLIENT",
+  "CLIENT_UPDATED",
+  "CLIENT_DELETED",
+  "BILLABLE_RATE_UPDATED",
+  "COST_RATE_UPDATED"
+ ],
+ "workspaceSettings": {
+  "onlyAdminsCreateProject": true,
+  "onlyAdminsSeeAllTimeEntries": false,
+  "trackTimeDownToSecond": true,
+  "approvalSettings": {
+   "approvalEnabled": true,
+   "approvalPeriod": "WEEKLY",
+   "approvalRoles": [
+    "ADMIN",
+    "TEAM_MANAGER"
+   ]
+  },
+  "timeTrackingMode": "DEFAULT",
+  "weekStart": "MONDAY",
+  "isProjectPublicByDefault": true,
+  "lockTimeEntries": null,
+  "forceProjects": true,
+  "forceTasks": false,
+  "forceTags": false,
+  "forceDescription": false
+ },
+ "settingsUnchanged": true,
+ "steps": [
+  {
+   "action": "clients.create",
+   "label": "",
+   "role": "owner",
+   "method": "POST",
+   "status": 201,
+   "path": "/clients",
+   "deliveries": [
+    {
+     "event": "NEW_CLIENT",
+     "afterMs": 136,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002001",
+      "name": "zz-client-mxy0xish",
+      "email": null,
+      "ccEmails": null,
+      "address": null,
+      "workspaceId": "0123456789abcdef01234567",
+      "archived": false,
+      "note": null,
+      "currencyId": "65f7c3a4b8e8a30000002002",
+      "sourceType": "PRODUCTION",
+      "currencyCode": "USD"
+     }
+    }
+   ]
+  },
+  {
+   "action": "clients.update",
+   "label": "rename",
+   "role": "owner",
+   "method": "PUT",
+   "status": 200,
+   "path": "/clients/{id}",
+   "deliveries": [
+    {
+     "event": "CLIENT_UPDATED",
+     "afterMs": 106,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002001",
+      "name": "zz-client2-mxy0xish",
+      "email": null,
+      "ccEmails": null,
+      "address": null,
+      "workspaceId": "0123456789abcdef01234567",
+      "archived": false,
+      "note": null,
+      "currencyId": "65f7c3a4b8e8a30000002002",
+      "sourceType": "PRODUCTION",
+      "currencyCode": "USD"
+     }
+    }
+   ]
+  },
+  {
+   "action": "projects.create",
+   "label": "with a client",
+   "role": "owner",
+   "method": "POST",
+   "status": 201,
+   "path": "/projects",
+   "deliveries": [
+    {
+     "event": "NEW_PROJECT",
+     "afterMs": 133,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002003",
+      "name": "zz-project-mxy0xish",
+      "hourlyRate": {
+       "amount": 0
+      },
+      "costRate": null,
+      "clientId": "65f7c3a4b8e8a30000002001",
+      "workspaceId": "0123456789abcdef01234567",
+      "billable": true,
+      "memberships": [
+       {
+        "userId": "65f7c3a4b8e8a30000002004",
+        "hourlyRate": null,
+        "costRate": null,
+        "targetId": "65f7c3a4b8e8a30000002003",
+        "membershipType": "PROJECT",
+        "membershipStatus": "ACTIVE",
+        "sourceType": "PRODUCTION",
+        "membershipTypeOrDefault": "PROJECT"
+       }
+      ],
+      "color": "#689F38",
+      "estimate": {
+       "estimate": "PT0S",
+       "type": "AUTO"
+      },
+      "archived": false,
+      "duration": "PT0S",
+      "clientName": "zz-client2-mxy0xish",
+      "note": "",
+      "timeEstimate": {
+       "estimate": "PT0S",
+       "type": "AUTO",
+       "resetOption": null,
+       "active": false,
+       "includeNonBillable": true
+      },
+      "budgetEstimate": null,
+      "estimateReset": null,
+      "currency": null,
+      "sourceType": null,
+      "template": false,
+      "public": true,
+      "tasks": [],
+      "client": {
+       "name": "zz-client2-mxy0xish",
+       "email": null,
+       "ccEmails": null,
+       "address": null,
+       "workspaceId": "0123456789abcdef01234567",
+       "archived": false,
+       "note": null,
+       "currencyId": {
+        "timestamp": 1774036659,
+        "date": 1774036659000
+       },
+       "sourceType": "PRODUCTION",
+       "auditMetadata": {
+        "updatedAt": 1797902861000
+       },
+       "id": "65f7c3a4b8e8a30000002001"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "action": "tasks.create",
+   "label": "",
+   "role": "owner",
+   "method": "POST",
+   "status": 201,
+   "path": "/projects/{id}/tasks",
+   "deliveries": [
+    {
+     "event": "NEW_TASK",
+     "afterMs": 130,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002005",
+      "name": "zz-task-mxy0xish",
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "workspaceId": "0123456789abcdef01234567",
+      "assigneeIds": [],
+      "assigneeId": "",
+      "userGroupIds": [],
+      "estimate": "PT0S",
+      "status": "ACTIVE",
+      "budgetEstimate": 0,
+      "billable": true,
+      "hourlyRate": null,
+      "costRate": null,
+      "progress": null,
+      "sourceType": "PRODUCTION",
+      "duration": "PT0S"
+     }
+    }
+   ]
+  },
+  {
+   "action": "tasks.create",
+   "label": "a second task",
+   "role": "owner",
+   "method": "POST",
+   "status": 201,
+   "path": "/projects/{id}/tasks",
+   "deliveries": [
+    {
+     "event": "NEW_TASK",
+     "afterMs": 130,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002006",
+      "name": "zz-other-task-mxy0xish",
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "workspaceId": "0123456789abcdef01234567",
+      "assigneeIds": [],
+      "assigneeId": "",
+      "userGroupIds": [],
+      "estimate": "PT0S",
+      "status": "ACTIVE",
+      "budgetEstimate": 0,
+      "billable": true,
+      "hourlyRate": null,
+      "costRate": null,
+      "progress": null,
+      "sourceType": "PRODUCTION",
+      "duration": "PT0S"
+     }
+    }
+   ]
+  },
+  {
+   "action": "tags.create",
+   "label": "",
+   "role": "owner",
+   "method": "POST",
+   "status": 201,
+   "path": "/tags",
+   "deliveries": [
+    {
+     "event": "NEW_TAG",
+     "afterMs": 120,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002007",
+      "name": "zz-tag-mxy0xish",
+      "workspaceId": "0123456789abcdef01234567",
+      "archived": false
+     }
+    }
+   ]
+  },
+  {
+   "action": "tags.create",
+   "label": "a second tag",
+   "role": "owner",
+   "method": "POST",
+   "status": 201,
+   "path": "/tags",
+   "deliveries": [
+    {
+     "event": "NEW_TAG",
+     "afterMs": 102,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002008",
+      "name": "zz-other-tag-mxy0xish",
+      "workspaceId": "0123456789abcdef01234567",
+      "archived": false
+     }
+    }
+   ]
+  },
+  {
+   "action": "projects.updateTemplate",
+   "label": "becomes a template",
+   "role": "owner",
+   "method": "PATCH",
+   "status": 200,
+   "path": "/projects/{id}/template",
+   "deliveries": [
+    {
+     "event": "PROJECT_UPDATED",
+     "afterMs": 161,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002003",
+      "name": "zz-project-mxy0xish",
+      "hourlyRate": {
+       "amount": 0
+      },
+      "costRate": null,
+      "clientId": "65f7c3a4b8e8a30000002001",
+      "workspaceId": "0123456789abcdef01234567",
+      "billable": true,
+      "memberships": [
+       {
+        "userId": "65f7c3a4b8e8a30000002004",
+        "hourlyRate": null,
+        "costRate": null,
+        "targetId": "65f7c3a4b8e8a30000002003",
+        "membershipType": "PROJECT",
+        "membershipStatus": "ACTIVE",
+        "sourceType": "PRODUCTION",
+        "membershipTypeOrDefault": "PROJECT"
+       }
+      ],
+      "color": "#689F38",
+      "estimate": {
+       "estimate": "PT0S",
+       "type": "AUTO"
+      },
+      "archived": false,
+      "duration": "PT0S",
+      "clientName": "zz-client2-mxy0xish",
+      "note": "",
+      "timeEstimate": {
+       "estimate": "PT0S",
+       "type": "AUTO",
+       "resetOption": null,
+       "active": false,
+       "includeNonBillable": true
+      },
+      "budgetEstimate": null,
+      "estimateReset": null,
+      "currency": null,
+      "sourceType": "PRODUCTION",
+      "template": true,
+      "public": true,
+      "tasks": [
+       {
+        "name": "zz-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002005"
+       },
+       {
+        "name": "zz-other-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002006"
+       }
+      ],
+      "client": {
+       "name": "zz-client2-mxy0xish",
+       "email": null,
+       "ccEmails": null,
+       "address": null,
+       "workspaceId": "0123456789abcdef01234567",
+       "archived": false,
+       "note": null,
+       "currencyId": {
+        "timestamp": 1774036659,
+        "date": 1774036659000
+       },
+       "sourceType": "PRODUCTION",
+       "auditMetadata": {
+        "updatedAt": 1797902861000
+       },
+       "id": "65f7c3a4b8e8a30000002001"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "action": "projects.updateTemplate",
+   "label": "stops being a template",
+   "role": "owner",
+   "method": "PATCH",
+   "status": 200,
+   "path": "/projects/{id}/template",
+   "deliveries": [
+    {
+     "event": "PROJECT_UPDATED",
+     "afterMs": 126,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002003",
+      "name": "zz-project-mxy0xish",
+      "hourlyRate": {
+       "amount": 0
+      },
+      "costRate": null,
+      "clientId": "65f7c3a4b8e8a30000002001",
+      "workspaceId": "0123456789abcdef01234567",
+      "billable": true,
+      "memberships": [
+       {
+        "userId": "65f7c3a4b8e8a30000002004",
+        "hourlyRate": null,
+        "costRate": null,
+        "targetId": "65f7c3a4b8e8a30000002003",
+        "membershipType": "PROJECT",
+        "membershipStatus": "ACTIVE",
+        "sourceType": "PRODUCTION",
+        "membershipTypeOrDefault": "PROJECT"
+       }
+      ],
+      "color": "#689F38",
+      "estimate": {
+       "estimate": "PT0S",
+       "type": "AUTO"
+      },
+      "archived": false,
+      "duration": "PT0S",
+      "clientName": "zz-client2-mxy0xish",
+      "note": "",
+      "timeEstimate": {
+       "estimate": "PT0S",
+       "type": "AUTO",
+       "resetOption": null,
+       "active": false,
+       "includeNonBillable": true
+      },
+      "budgetEstimate": null,
+      "estimateReset": null,
+      "currency": null,
+      "sourceType": "PRODUCTION",
+      "template": false,
+      "public": true,
+      "tasks": [
+       {
+        "name": "zz-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002005"
+       },
+       {
+        "name": "zz-other-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002006"
+       }
+      ],
+      "client": {
+       "name": "zz-client2-mxy0xish",
+       "email": null,
+       "ccEmails": null,
+       "address": null,
+       "workspaceId": "0123456789abcdef01234567",
+       "archived": false,
+       "note": null,
+       "currencyId": {
+        "timestamp": 1774036659,
+        "date": 1774036659000
+       },
+       "sourceType": "PRODUCTION",
+       "auditMetadata": {
+        "updatedAt": 1797902861000
+       },
+       "id": "65f7c3a4b8e8a30000002001"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "action": "projects.setMembers",
+   "label": "removes the owner",
+   "role": "owner",
+   "method": "POST",
+   "status": 200,
+   "path": "/projects/{id}/memberships",
+   "deliveries": [
+    {
+     "event": "PROJECT_UPDATED",
+     "afterMs": 121,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002003",
+      "name": "zz-project-mxy0xish",
+      "hourlyRate": {
+       "amount": 0
+      },
+      "costRate": null,
+      "clientId": "65f7c3a4b8e8a30000002001",
+      "workspaceId": "0123456789abcdef01234567",
+      "billable": true,
+      "memberships": [],
+      "color": "#689F38",
+      "estimate": {
+       "estimate": "PT0S",
+       "type": "AUTO"
+      },
+      "archived": false,
+      "duration": "PT0S",
+      "clientName": "zz-client2-mxy0xish",
+      "note": "",
+      "timeEstimate": {
+       "estimate": "PT0S",
+       "type": "AUTO",
+       "resetOption": null,
+       "active": false,
+       "includeNonBillable": true
+      },
+      "budgetEstimate": null,
+      "estimateReset": null,
+      "currency": null,
+      "sourceType": "PRODUCTION",
+      "template": false,
+      "public": true,
+      "tasks": [
+       {
+        "name": "zz-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002005"
+       },
+       {
+        "name": "zz-other-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002006"
+       }
+      ],
+      "client": {
+       "name": "zz-client2-mxy0xish",
+       "email": null,
+       "ccEmails": null,
+       "address": null,
+       "workspaceId": "0123456789abcdef01234567",
+       "archived": false,
+       "note": null,
+       "currencyId": {
+        "timestamp": 1774036659,
+        "date": 1774036659000
+       },
+       "sourceType": "PRODUCTION",
+       "auditMetadata": {
+        "updatedAt": 1797902861000
+       },
+       "id": "65f7c3a4b8e8a30000002001"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "action": "projects.setMembers",
+   "label": "adds the owner",
+   "role": "owner",
+   "method": "POST",
+   "status": 200,
+   "path": "/projects/{id}/memberships",
+   "deliveries": [
+    {
+     "event": "PROJECT_UPDATED",
+     "afterMs": 118,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002003",
+      "name": "zz-project-mxy0xish",
+      "hourlyRate": {
+       "amount": 0
+      },
+      "costRate": null,
+      "clientId": "65f7c3a4b8e8a30000002001",
+      "workspaceId": "0123456789abcdef01234567",
+      "billable": true,
+      "memberships": [
+       {
+        "userId": "65f7c3a4b8e8a30000002004",
+        "hourlyRate": null,
+        "costRate": null,
+        "targetId": "65f7c3a4b8e8a30000002003",
+        "membershipType": "PROJECT",
+        "membershipStatus": "ACTIVE",
+        "sourceType": "PRODUCTION",
+        "membershipTypeOrDefault": "PROJECT"
+       }
+      ],
+      "color": "#689F38",
+      "estimate": {
+       "estimate": "PT0S",
+       "type": "AUTO"
+      },
+      "archived": false,
+      "duration": "PT0S",
+      "clientName": "zz-client2-mxy0xish",
+      "note": "",
+      "timeEstimate": {
+       "estimate": "PT0S",
+       "type": "AUTO",
+       "resetOption": null,
+       "active": false,
+       "includeNonBillable": true
+      },
+      "budgetEstimate": null,
+      "estimateReset": null,
+      "currency": null,
+      "sourceType": "PRODUCTION",
+      "template": false,
+      "public": true,
+      "tasks": [
+       {
+        "name": "zz-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002005"
+       },
+       {
+        "name": "zz-other-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002006"
+       }
+      ],
+      "client": {
+       "name": "zz-client2-mxy0xish",
+       "email": null,
+       "ccEmails": null,
+       "address": null,
+       "workspaceId": "0123456789abcdef01234567",
+       "archived": false,
+       "note": null,
+       "currencyId": {
+        "timestamp": 1774036659,
+        "date": 1774036659000
+       },
+       "sourceType": "PRODUCTION",
+       "auditMetadata": {
+        "updatedAt": 1797902861000
+       },
+       "id": "65f7c3a4b8e8a30000002001"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "action": "projects.updateMemberships",
+   "label": "the owner with a rate",
+   "role": "owner",
+   "method": "PATCH",
+   "status": 200,
+   "path": "/projects/{id}/memberships",
+   "deliveries": [
+    {
+     "event": "PROJECT_UPDATED",
+     "afterMs": 153,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002003",
+      "name": "zz-project-mxy0xish",
+      "hourlyRate": {
+       "amount": 0
+      },
+      "costRate": null,
+      "clientId": "65f7c3a4b8e8a30000002001",
+      "workspaceId": "0123456789abcdef01234567",
+      "billable": true,
+      "memberships": [
+       {
+        "userId": "65f7c3a4b8e8a30000002004",
+        "hourlyRate": {
+         "amount": 1000
+        },
+        "costRate": null,
+        "targetId": "65f7c3a4b8e8a30000002003",
+        "membershipType": "PROJECT",
+        "membershipStatus": "ACTIVE",
+        "sourceType": "PRODUCTION",
+        "membershipTypeOrDefault": "PROJECT"
+       }
+      ],
+      "color": "#689F38",
+      "estimate": {
+       "estimate": "PT0S",
+       "type": "AUTO"
+      },
+      "archived": false,
+      "duration": "PT0S",
+      "clientName": "zz-client2-mxy0xish",
+      "note": "",
+      "timeEstimate": {
+       "estimate": "PT0S",
+       "type": "AUTO",
+       "resetOption": null,
+       "active": false,
+       "includeNonBillable": true
+      },
+      "budgetEstimate": null,
+      "estimateReset": null,
+      "currency": null,
+      "sourceType": "PRODUCTION",
+      "template": false,
+      "public": true,
+      "tasks": [
+       {
+        "name": "zz-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002005"
+       },
+       {
+        "name": "zz-other-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002006"
+       }
+      ],
+      "client": {
+       "name": "zz-client2-mxy0xish",
+       "email": null,
+       "ccEmails": null,
+       "address": null,
+       "workspaceId": "0123456789abcdef01234567",
+       "archived": false,
+       "note": null,
+       "currencyId": {
+        "timestamp": 1774036659,
+        "date": 1774036659000
+       },
+       "sourceType": "PRODUCTION",
+       "auditMetadata": {
+        "updatedAt": 1797902861000
+       },
+       "id": "65f7c3a4b8e8a30000002001"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "action": "projects.updateEstimate",
+   "label": "a manual estimate",
+   "role": "owner",
+   "method": "PATCH",
+   "status": 200,
+   "path": "/projects/{id}/estimate",
+   "deliveries": [
+    {
+     "event": "PROJECT_UPDATED",
+     "afterMs": 132,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002003",
+      "name": "zz-project-mxy0xish",
+      "hourlyRate": {
+       "amount": 0
+      },
+      "costRate": null,
+      "clientId": "65f7c3a4b8e8a30000002001",
+      "workspaceId": "0123456789abcdef01234567",
+      "billable": true,
+      "memberships": [
+       {
+        "userId": "65f7c3a4b8e8a30000002004",
+        "hourlyRate": {
+         "amount": 1000
+        },
+        "costRate": null,
+        "targetId": "65f7c3a4b8e8a30000002003",
+        "membershipType": "PROJECT",
+        "membershipStatus": "ACTIVE",
+        "sourceType": "PRODUCTION",
+        "membershipTypeOrDefault": "PROJECT"
+       }
+      ],
+      "color": "#689F38",
+      "estimate": {
+       "estimate": "PT10H",
+       "type": "MANUAL"
+      },
+      "archived": false,
+      "duration": "PT0S",
+      "clientName": "zz-client2-mxy0xish",
+      "note": "",
+      "timeEstimate": {
+       "estimate": "PT10H",
+       "type": "MANUAL",
+       "resetOption": null,
+       "active": true,
+       "includeNonBillable": true
+      },
+      "budgetEstimate": null,
+      "estimateReset": null,
+      "currency": null,
+      "sourceType": "PRODUCTION",
+      "template": false,
+      "public": true,
+      "tasks": [
+       {
+        "name": "zz-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002005"
+       },
+       {
+        "name": "zz-other-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002006"
+       }
+      ],
+      "client": {
+       "name": "zz-client2-mxy0xish",
+       "email": null,
+       "ccEmails": null,
+       "address": null,
+       "workspaceId": "0123456789abcdef01234567",
+       "archived": false,
+       "note": null,
+       "currencyId": {
+        "timestamp": 1774036659,
+        "date": 1774036659000
+       },
+       "sourceType": "PRODUCTION",
+       "auditMetadata": {
+        "updatedAt": 1797902861000
+       },
+       "id": "65f7c3a4b8e8a30000002001"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "action": "timeEntries.create",
+   "label": "project, task, tags and a custom field",
+   "role": "member",
+   "method": "POST",
+   "status": 201,
+   "path": "/time-entries",
+   "deliveries": [
+    {
+     "event": "NEW_TIME_ENTRY",
+     "afterMs": 698,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002009",
+      "description": "zz-full",
+      "userId": "65f7c3a4b8e8a3000000200a",
+      "billable": true,
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "timeInterval": {
+       "start": "2023-10-11T08:00:00Z",
+       "end": "2023-10-11T09:00:00Z",
+       "duration": "PT1H",
+       "timeZone": "Etc/UTC",
+       "offsetStart": 0,
+       "offsetEnd": 0,
+       "zonedStart": "2023-10-11T08:00:00",
+       "zonedEnd": "2023-10-11T09:00:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 50,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200e",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200f",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002010",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": "zz-value",
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002011",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-project-mxy0xish",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "65f7c3a4b8e8a30000002001",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [],
+       "estimate": {
+        "estimate": "PT10H",
+        "type": "MANUAL"
+       },
+       "color": "#689F38",
+       "archived": false,
+       "clientName": "zz-client2-mxy0xish",
+       "duration": "PT1H",
+       "note": "",
+       "activeEstimate": "TIME",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 36000,
+        "type": "MANUAL",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": {
+        "updatedAt": 1797902896000
+       },
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002003",
+       "public": true,
+       "template": false
+      },
+      "task": {
+       "name": "zz-task-mxy0xish",
+       "projectId": "65f7c3a4b8e8a30000002003",
+       "assigneeId": "",
+       "assigneeIds": [],
+       "userGroupIds": [],
+       "estimate": "PT0S",
+       "status": "ACTIVE",
+       "workspaceId": "0123456789abcdef01234567",
+       "budgetEstimate": 0,
+       "billable": true,
+       "hourlyRate": null,
+       "costRate": null,
+       "sourceType": "PRODUCTION",
+       "id": "65f7c3a4b8e8a30000002005",
+       "duration": "PT1H"
+      },
+      "user": {
+       "id": "65f7c3a4b8e8a3000000200a",
+       "name": "fixture-member",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 50
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": [
+       {
+        "name": "zz-tag-mxy0xish",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002007"
+       },
+       {
+        "name": "zz-other-tag-mxy0xish",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002008"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "action": "timeEntries.create",
+   "label": "no project",
+   "role": "member",
+   "method": "POST",
+   "status": 400,
+   "code": 501,
+   "path": "/time-entries",
+   "deliveries": []
+  },
+  {
+   "action": "timeEntries.create",
+   "label": "a break",
+   "role": "member",
+   "method": "POST",
+   "status": 400,
+   "code": 501,
+   "path": "/time-entries",
+   "deliveries": []
+  },
+  {
+   "action": "timeEntries.createForUser",
+   "label": "an admin for a member",
+   "role": "admin",
+   "method": "POST",
+   "status": 201,
+   "path": "/user/{id}/time-entries",
+   "deliveries": [
+    {
+     "event": "NEW_TIME_ENTRY",
+     "afterMs": 698,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002012",
+      "description": "zz-for-member",
+      "userId": "65f7c3a4b8e8a3000000200a",
+      "billable": false,
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "timeInterval": {
+       "start": "2023-10-11T11:00:00Z",
+       "end": "2023-10-11T12:00:00Z",
+       "duration": "PT1H",
+       "timeZone": "Etc/UTC",
+       "offsetStart": 0,
+       "offsetEnd": 0,
+       "zonedStart": "2023-10-11T11:00:00",
+       "zonedEnd": "2023-10-11T12:00:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 0,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200e",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200f",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002010",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002011",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-project-mxy0xish",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "65f7c3a4b8e8a30000002001",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [],
+       "estimate": {
+        "estimate": "PT10H",
+        "type": "MANUAL"
+       },
+       "color": "#689F38",
+       "archived": false,
+       "clientName": "zz-client2-mxy0xish",
+       "duration": "PT2H",
+       "note": "",
+       "activeEstimate": "TIME",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 36000,
+        "type": "MANUAL",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": {
+        "updatedAt": 1797902896000
+       },
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002003",
+       "public": true,
+       "template": false
+      },
+      "task": {
+       "name": "zz-task-mxy0xish",
+       "projectId": "65f7c3a4b8e8a30000002003",
+       "assigneeId": "",
+       "assigneeIds": [],
+       "userGroupIds": [],
+       "estimate": "PT0S",
+       "status": "ACTIVE",
+       "workspaceId": "0123456789abcdef01234567",
+       "budgetEstimate": 0,
+       "billable": true,
+       "hourlyRate": null,
+       "costRate": null,
+       "sourceType": "PRODUCTION",
+       "id": "65f7c3a4b8e8a30000002005",
+       "duration": "PT2H"
+      },
+      "user": {
+       "id": "65f7c3a4b8e8a3000000200a",
+       "name": "fixture-member",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 50
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": [
+       {
+        "name": "zz-tag-mxy0xish",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002007"
+       },
+       {
+        "name": "zz-other-tag-mxy0xish",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002008"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "action": "timeEntries.create",
+   "label": "the owner's entry",
+   "role": "owner",
+   "method": "POST",
+   "status": 201,
+   "path": "/time-entries",
+   "deliveries": [
+    {
+     "event": "NEW_TIME_ENTRY",
+     "afterMs": 667,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002013",
+      "description": "zz-owner",
+      "userId": "65f7c3a4b8e8a30000002004",
+      "billable": true,
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "timeInterval": {
+       "start": "2023-10-11T12:00:00Z",
+       "end": "2023-10-11T13:00:00Z",
+       "duration": "PT1H",
+       "timeZone": "fixture-text",
+       "offsetStart": 7200,
+       "offsetEnd": 7200,
+       "zonedStart": "2023-10-11T14:00:00",
+       "zonedEnd": "2023-10-11T15:00:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 1000,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200e",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200f",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002010",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002011",
+        "timeEntryId": "65f7c3a4b8e8a30000002013",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-project-mxy0xish",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "65f7c3a4b8e8a30000002001",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [
+        {
+         "userId": "65f7c3a4b8e8a30000002004",
+         "hourlyRate": {
+          "amount": 1000
+         },
+         "costRate": null,
+         "workspaceNickname": null
+        }
+       ],
+       "estimate": {
+        "estimate": "PT10H",
+        "type": "MANUAL"
+       },
+       "color": "#689F38",
+       "archived": false,
+       "clientName": "zz-client2-mxy0xish",
+       "duration": "PT3H",
+       "note": "",
+       "activeEstimate": "TIME",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 36000,
+        "type": "MANUAL",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": {
+        "updatedAt": 1797902896000
+       },
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002003",
+       "public": true,
+       "template": false
+      },
+      "task": {
+       "name": "zz-task-mxy0xish",
+       "projectId": "65f7c3a4b8e8a30000002003",
+       "assigneeId": "",
+       "assigneeIds": [],
+       "userGroupIds": [],
+       "estimate": "PT0S",
+       "status": "ACTIVE",
+       "workspaceId": "0123456789abcdef01234567",
+       "budgetEstimate": 0,
+       "billable": true,
+       "hourlyRate": null,
+       "costRate": null,
+       "sourceType": "PRODUCTION",
+       "id": "65f7c3a4b8e8a30000002005",
+       "duration": "PT3H"
+      },
+      "user": {
+       "id": "65f7c3a4b8e8a30000002004",
+       "name": "fixture-owner",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 1200
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": [
+       {
+        "name": "zz-tag-mxy0xish",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002007"
+       },
+       {
+        "name": "zz-other-tag-mxy0xish",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002008"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "action": "timeEntries.update",
+   "label": "the tags are removed",
+   "role": "member",
+   "method": "PUT",
+   "status": 200,
+   "path": "/time-entries/{id}",
+   "deliveries": [
+    {
+     "event": "TIME_ENTRY_UPDATED",
+     "afterMs": 788,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002009",
+      "description": "zz-full",
+      "userId": "65f7c3a4b8e8a3000000200a",
+      "billable": true,
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "timeInterval": {
+       "start": "2023-10-11T08:00:00Z",
+       "end": "2023-10-11T09:00:00Z",
+       "duration": "PT1H",
+       "timeZone": "Etc/UTC",
+       "offsetStart": 0,
+       "offsetEnd": 0,
+       "zonedStart": "2023-10-11T08:00:00",
+       "zonedEnd": "2023-10-11T09:00:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 50,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200e",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200f",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002010",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002011",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-project-mxy0xish",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "65f7c3a4b8e8a30000002001",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [],
+       "estimate": {
+        "estimate": "PT10H",
+        "type": "MANUAL"
+       },
+       "color": "#689F38",
+       "archived": false,
+       "clientName": "zz-client2-mxy0xish",
+       "duration": "PT3H",
+       "note": "",
+       "activeEstimate": "TIME",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 36000,
+        "type": "MANUAL",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": {
+        "updatedAt": 1797902896000
+       },
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002003",
+       "public": true,
+       "template": false
+      },
+      "task": {
+       "name": "zz-task-mxy0xish",
+       "projectId": "65f7c3a4b8e8a30000002003",
+       "assigneeId": "",
+       "assigneeIds": [],
+       "userGroupIds": [],
+       "estimate": "PT0S",
+       "status": "ACTIVE",
+       "workspaceId": "0123456789abcdef01234567",
+       "budgetEstimate": 0,
+       "billable": true,
+       "hourlyRate": null,
+       "costRate": null,
+       "sourceType": "PRODUCTION",
+       "id": "65f7c3a4b8e8a30000002005",
+       "duration": "PT3H"
+      },
+      "user": {
+       "id": "65f7c3a4b8e8a3000000200a",
+       "name": "fixture-member",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 50
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": []
+     }
+    }
+   ]
+  },
+  {
+   "action": "timeEntries.update",
+   "label": "the task is removed",
+   "role": "member",
+   "method": "PUT",
+   "status": 200,
+   "path": "/time-entries/{id}",
+   "deliveries": [
+    {
+     "event": "TIME_ENTRY_UPDATED",
+     "afterMs": 727,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002009",
+      "description": "zz-full",
+      "userId": "65f7c3a4b8e8a3000000200a",
+      "billable": true,
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "timeInterval": {
+       "start": "2023-10-11T08:00:00Z",
+       "end": "2023-10-11T09:00:00Z",
+       "duration": "PT1H",
+       "timeZone": "Etc/UTC",
+       "offsetStart": 0,
+       "offsetEnd": 0,
+       "zonedStart": "2023-10-11T08:00:00",
+       "zonedEnd": "2023-10-11T09:00:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 50,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200e",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200f",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002010",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002011",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-project-mxy0xish",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "65f7c3a4b8e8a30000002001",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [],
+       "estimate": {
+        "estimate": "PT10H",
+        "type": "MANUAL"
+       },
+       "color": "#689F38",
+       "archived": false,
+       "clientName": "zz-client2-mxy0xish",
+       "duration": "PT3H",
+       "note": "",
+       "activeEstimate": "TIME",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 36000,
+        "type": "MANUAL",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": {
+        "updatedAt": 1797902896000
+       },
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002003",
+       "public": true,
+       "template": false
+      },
+      "task": null,
+      "user": {
+       "id": "65f7c3a4b8e8a3000000200a",
+       "name": "fixture-member",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 50
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": [
+       {
+        "name": "zz-tag-mxy0xish",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002007"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "action": "timeEntries.duplicate",
+   "label": "",
+   "role": "member",
+   "method": "POST",
+   "status": 201,
+   "path": "/user/{id}/time-entries/{id}/duplicate",
+   "deliveries": [
+    {
+     "event": "NEW_TIME_ENTRY",
+     "afterMs": 728,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002014",
+      "description": "zz-for-member",
+      "userId": "65f7c3a4b8e8a3000000200a",
+      "billable": false,
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "timeInterval": {
+       "start": "2023-10-11T11:00:00Z",
+       "end": "2023-10-11T12:00:00Z",
+       "duration": "PT1H",
+       "timeZone": "Etc/UTC",
+       "offsetStart": 0,
+       "offsetEnd": 0,
+       "zonedStart": "2023-10-11T11:00:00",
+       "zonedEnd": "2023-10-11T12:00:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 0,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002014",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002014",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002014",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200e",
+        "timeEntryId": "65f7c3a4b8e8a30000002014",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200f",
+        "timeEntryId": "65f7c3a4b8e8a30000002014",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002010",
+        "timeEntryId": "65f7c3a4b8e8a30000002014",
+        "value": null,
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002011",
+        "timeEntryId": "65f7c3a4b8e8a30000002014",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-project-mxy0xish",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "65f7c3a4b8e8a30000002001",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [],
+       "estimate": {
+        "estimate": "PT10H",
+        "type": "MANUAL"
+       },
+       "color": "#689F38",
+       "archived": false,
+       "clientName": "zz-client2-mxy0xish",
+       "duration": "PT4H",
+       "note": "",
+       "activeEstimate": "TIME",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 36000,
+        "type": "MANUAL",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": {
+        "updatedAt": 1797902896000
+       },
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002003",
+       "public": true,
+       "template": false
+      },
+      "task": {
+       "name": "zz-task-mxy0xish",
+       "projectId": "65f7c3a4b8e8a30000002003",
+       "assigneeId": "",
+       "assigneeIds": [],
+       "userGroupIds": [],
+       "estimate": "PT0S",
+       "status": "ACTIVE",
+       "workspaceId": "0123456789abcdef01234567",
+       "budgetEstimate": 0,
+       "billable": true,
+       "hourlyRate": null,
+       "costRate": null,
+       "sourceType": "PRODUCTION",
+       "id": "65f7c3a4b8e8a30000002005",
+       "duration": "PT3H"
+      },
+      "user": {
+       "id": "65f7c3a4b8e8a3000000200a",
+       "name": "fixture-member",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 50
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": [
+       {
+        "name": "zz-tag-mxy0xish",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002007"
+       },
+       {
+        "name": "zz-other-tag-mxy0xish",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002008"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "action": "timeEntries.startTimer",
+   "label": "a bulk edit of two entries",
+   "role": "member",
+   "method": "PUT",
+   "status": 200,
+   "path": "/user/{id}/time-entries",
+   "deliveries": [
+    {
+     "event": "TIME_ENTRY_UPDATED",
+     "afterMs": 727,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002012",
+      "description": "zz-bulk",
+      "userId": "65f7c3a4b8e8a3000000200a",
+      "billable": false,
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "timeInterval": {
+       "start": "2023-10-11T11:00:00Z",
+       "end": "2023-10-11T12:00:00Z",
+       "duration": "PT1H",
+       "timeZone": "Etc/UTC",
+       "offsetStart": 0,
+       "offsetEnd": 0,
+       "zonedStart": "2023-10-11T11:00:00",
+       "zonedEnd": "2023-10-11T12:00:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 0,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200e",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200f",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002010",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002011",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-project-mxy0xish",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "65f7c3a4b8e8a30000002001",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [],
+       "estimate": {
+        "estimate": "PT10H",
+        "type": "MANUAL"
+       },
+       "color": "#689F38",
+       "archived": false,
+       "clientName": "zz-client2-mxy0xish",
+       "duration": "PT4H",
+       "note": "",
+       "activeEstimate": "TIME",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 36000,
+        "type": "MANUAL",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": {
+        "updatedAt": 1797902896000
+       },
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002003",
+       "public": true,
+       "template": false
+      },
+      "task": {
+       "name": "zz-task-mxy0xish",
+       "projectId": "65f7c3a4b8e8a30000002003",
+       "assigneeId": "",
+       "assigneeIds": [],
+       "userGroupIds": [],
+       "estimate": "PT0S",
+       "status": "ACTIVE",
+       "workspaceId": "0123456789abcdef01234567",
+       "budgetEstimate": 0,
+       "billable": true,
+       "hourlyRate": null,
+       "costRate": null,
+       "sourceType": "PRODUCTION",
+       "id": "65f7c3a4b8e8a30000002005",
+       "duration": "PT4H"
+      },
+      "user": {
+       "id": "65f7c3a4b8e8a3000000200a",
+       "name": "fixture-member",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 50
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": [
+       {
+        "name": "zz-tag-mxy0xish",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002007"
+       }
+      ]
+     }
+    },
+    {
+     "event": "TIME_ENTRY_UPDATED",
+     "afterMs": 749,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002009",
+      "description": "zz-bulk",
+      "userId": "65f7c3a4b8e8a3000000200a",
+      "billable": true,
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "timeInterval": {
+       "start": "2023-10-11T08:00:00Z",
+       "end": "2023-10-11T09:00:00Z",
+       "duration": "PT1H",
+       "timeZone": "Etc/UTC",
+       "offsetStart": 0,
+       "offsetEnd": 0,
+       "zonedStart": "2023-10-11T08:00:00",
+       "zonedEnd": "2023-10-11T09:00:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 50,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200e",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200f",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002010",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002011",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-project-mxy0xish",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "65f7c3a4b8e8a30000002001",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [],
+       "estimate": {
+        "estimate": "PT10H",
+        "type": "MANUAL"
+       },
+       "color": "#689F38",
+       "archived": false,
+       "clientName": "zz-client2-mxy0xish",
+       "duration": "PT4H",
+       "note": "",
+       "activeEstimate": "TIME",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 36000,
+        "type": "MANUAL",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": {
+        "updatedAt": 1797902896000
+       },
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002003",
+       "public": true,
+       "template": false
+      },
+      "task": {
+       "name": "zz-task-mxy0xish",
+       "projectId": "65f7c3a4b8e8a30000002003",
+       "assigneeId": "",
+       "assigneeIds": [],
+       "userGroupIds": [],
+       "estimate": "PT0S",
+       "status": "ACTIVE",
+       "workspaceId": "0123456789abcdef01234567",
+       "budgetEstimate": 0,
+       "billable": true,
+       "hourlyRate": null,
+       "costRate": null,
+       "sourceType": "PRODUCTION",
+       "id": "65f7c3a4b8e8a30000002005",
+       "duration": "PT4H"
+      },
+      "user": {
+       "id": "65f7c3a4b8e8a3000000200a",
+       "name": "fixture-member",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 50
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": [
+       {
+        "name": "zz-tag-mxy0xish",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002007"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "action": "timeEntries.markInvoiced",
+   "label": "two entries become invoiced",
+   "role": "owner",
+   "method": "PATCH",
+   "status": 200,
+   "path": "/time-entries/invoiced",
+   "deliveries": []
+  },
+  {
+   "action": "timeEntries.markInvoiced",
+   "label": "two entries stop being invoiced",
+   "role": "owner",
+   "method": "PATCH",
+   "status": 200,
+   "path": "/time-entries/invoiced",
+   "deliveries": []
+  },
+  {
+   "action": "timeEntries.create",
+   "label": "a timer starts",
+   "role": "member",
+   "method": "POST",
+   "status": 201,
+   "path": "/time-entries",
+   "deliveries": [
+    {
+     "event": "NEW_TIMER_STARTED",
+     "afterMs": 673,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002015",
+      "description": "zz-timer",
+      "userId": "65f7c3a4b8e8a3000000200a",
+      "billable": false,
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "timeInterval": {
+       "start": "2026-12-22T01:28:53Z",
+       "end": null,
+       "duration": null,
+       "timeZone": "Etc/UTC",
+       "offsetStart": 0,
+       "offsetEnd": null,
+       "zonedStart": "2026-12-22T01:28:53",
+       "zonedEnd": null
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 0,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002015",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002015",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002015",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200e",
+        "timeEntryId": "65f7c3a4b8e8a30000002015",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200f",
+        "timeEntryId": "65f7c3a4b8e8a30000002015",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002010",
+        "timeEntryId": "65f7c3a4b8e8a30000002015",
+        "value": null,
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002011",
+        "timeEntryId": "65f7c3a4b8e8a30000002015",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": true,
+      "project": {
+       "name": "zz-project-mxy0xish",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "65f7c3a4b8e8a30000002001",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [],
+       "estimate": {
+        "estimate": "PT10H",
+        "type": "MANUAL"
+       },
+       "color": "#689F38",
+       "archived": false,
+       "clientName": "zz-client2-mxy0xish",
+       "duration": "PT4H",
+       "note": "",
+       "activeEstimate": "TIME",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 36000,
+        "type": "MANUAL",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": {
+        "updatedAt": 1797902896000
+       },
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002003",
+       "public": true,
+       "template": false
+      },
+      "task": {
+       "name": "zz-task-mxy0xish",
+       "projectId": "65f7c3a4b8e8a30000002003",
+       "assigneeId": "",
+       "assigneeIds": [],
+       "userGroupIds": [],
+       "estimate": "PT0S",
+       "status": "ACTIVE",
+       "workspaceId": "0123456789abcdef01234567",
+       "budgetEstimate": 0,
+       "billable": true,
+       "hourlyRate": null,
+       "costRate": null,
+       "sourceType": "PRODUCTION",
+       "id": "65f7c3a4b8e8a30000002005",
+       "duration": "PT4H"
+      },
+      "user": {
+       "id": "65f7c3a4b8e8a3000000200a",
+       "name": "fixture-member",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 50
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": [
+       {
+        "name": "zz-tag-mxy0xish",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002007"
+       },
+       {
+        "name": "zz-other-tag-mxy0xish",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002008"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "action": "timeEntries.create",
+   "label": "a timer starts while another one runs",
+   "role": "member",
+   "method": "POST",
+   "status": 201,
+   "path": "/time-entries",
+   "deliveries": [
+    {
+     "event": "TIMER_STOPPED",
+     "afterMs": 667,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002015",
+      "description": "zz-timer",
+      "userId": "65f7c3a4b8e8a3000000200a",
+      "billable": false,
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "timeInterval": {
+       "start": "2026-12-22T01:28:53Z",
+       "end": "2026-12-22T01:28:59Z",
+       "duration": "PT6S",
+       "timeZone": "Etc/UTC",
+       "offsetStart": 0,
+       "offsetEnd": 0,
+       "zonedStart": "2026-12-22T01:28:53",
+       "zonedEnd": "2026-12-22T01:28:59"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 0,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002015",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002015",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002015",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200e",
+        "timeEntryId": "65f7c3a4b8e8a30000002015",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200f",
+        "timeEntryId": "65f7c3a4b8e8a30000002015",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002010",
+        "timeEntryId": "65f7c3a4b8e8a30000002015",
+        "value": null,
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002011",
+        "timeEntryId": "65f7c3a4b8e8a30000002015",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-project-mxy0xish",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "65f7c3a4b8e8a30000002001",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [],
+       "estimate": {
+        "estimate": "PT10H",
+        "type": "MANUAL"
+       },
+       "color": "#689F38",
+       "archived": false,
+       "clientName": "zz-client2-mxy0xish",
+       "duration": "PT4H6S",
+       "note": "",
+       "activeEstimate": "TIME",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 36000,
+        "type": "MANUAL",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": {
+        "updatedAt": 1797902896000
+       },
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002003",
+       "public": true,
+       "template": false
+      },
+      "task": {
+       "name": "zz-task-mxy0xish",
+       "projectId": "65f7c3a4b8e8a30000002003",
+       "assigneeId": "",
+       "assigneeIds": [],
+       "userGroupIds": [],
+       "estimate": "PT0S",
+       "status": "ACTIVE",
+       "workspaceId": "0123456789abcdef01234567",
+       "budgetEstimate": 0,
+       "billable": true,
+       "hourlyRate": null,
+       "costRate": null,
+       "sourceType": "PRODUCTION",
+       "id": "65f7c3a4b8e8a30000002005",
+       "duration": "PT4H6S"
+      },
+      "user": {
+       "id": "65f7c3a4b8e8a3000000200a",
+       "name": "fixture-member",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 50
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": [
+       {
+        "name": "zz-tag-mxy0xish",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002007"
+       },
+       {
+        "name": "zz-other-tag-mxy0xish",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002008"
+       }
+      ]
+     }
+    },
+    {
+     "event": "NEW_TIMER_STARTED",
+     "afterMs": 724,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002016",
+      "description": "zz-timer2",
+      "userId": "65f7c3a4b8e8a3000000200a",
+      "billable": false,
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "timeInterval": {
+       "start": "2026-12-22T01:28:56Z",
+       "end": null,
+       "duration": null,
+       "timeZone": "Etc/UTC",
+       "offsetStart": 0,
+       "offsetEnd": null,
+       "zonedStart": "2026-12-22T01:28:56",
+       "zonedEnd": null
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 0,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002016",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002016",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002016",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200e",
+        "timeEntryId": "65f7c3a4b8e8a30000002016",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200f",
+        "timeEntryId": "65f7c3a4b8e8a30000002016",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002010",
+        "timeEntryId": "65f7c3a4b8e8a30000002016",
+        "value": null,
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002011",
+        "timeEntryId": "65f7c3a4b8e8a30000002016",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": true,
+      "project": {
+       "name": "zz-project-mxy0xish",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "65f7c3a4b8e8a30000002001",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [],
+       "estimate": {
+        "estimate": "PT10H",
+        "type": "MANUAL"
+       },
+       "color": "#689F38",
+       "archived": false,
+       "clientName": "zz-client2-mxy0xish",
+       "duration": "PT4H6S",
+       "note": "",
+       "activeEstimate": "TIME",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 36000,
+        "type": "MANUAL",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": {
+        "updatedAt": 1797902896000
+       },
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002003",
+       "public": true,
+       "template": false
+      },
+      "task": null,
+      "user": {
+       "id": "65f7c3a4b8e8a3000000200a",
+       "name": "fixture-member",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 50
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": []
+     }
+    }
+   ]
+  },
+  {
+   "action": "timeEntries.updateForUser",
+   "label": "the timer stops",
+   "role": "member",
+   "method": "PATCH",
+   "status": 200,
+   "path": "/user/{id}/time-entries",
+   "deliveries": [
+    {
+     "event": "TIMER_STOPPED",
+     "afterMs": 661,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002016",
+      "description": "zz-timer2",
+      "userId": "65f7c3a4b8e8a3000000200a",
+      "billable": false,
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "timeInterval": {
+       "start": "2026-12-22T01:28:56Z",
+       "end": "2026-12-22T01:29:00Z",
+       "duration": "PT4S",
+       "timeZone": "Etc/UTC",
+       "offsetStart": 0,
+       "offsetEnd": 0,
+       "zonedStart": "2026-12-22T01:28:56",
+       "zonedEnd": "2026-12-22T01:29:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 0,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002016",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002016",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002016",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200e",
+        "timeEntryId": "65f7c3a4b8e8a30000002016",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200f",
+        "timeEntryId": "65f7c3a4b8e8a30000002016",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002010",
+        "timeEntryId": "65f7c3a4b8e8a30000002016",
+        "value": null,
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002011",
+        "timeEntryId": "65f7c3a4b8e8a30000002016",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-project-mxy0xish",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "65f7c3a4b8e8a30000002001",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [],
+       "estimate": {
+        "estimate": "PT10H",
+        "type": "MANUAL"
+       },
+       "color": "#689F38",
+       "archived": false,
+       "clientName": "zz-client2-mxy0xish",
+       "duration": "PT4H10S",
+       "note": "",
+       "activeEstimate": "TIME",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 36000,
+        "type": "MANUAL",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": {
+        "updatedAt": 1797902896000
+       },
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002003",
+       "public": true,
+       "template": false
+      },
+      "task": null,
+      "user": {
+       "id": "65f7c3a4b8e8a3000000200a",
+       "name": "fixture-member",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 50
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": []
+     }
+    }
+   ]
+  },
+  {
+   "action": "timeEntries.create",
+   "label": "a timer without a project starts",
+   "role": "member",
+   "method": "POST",
+   "status": 201,
+   "path": "/time-entries",
+   "deliveries": [
+    {
+     "event": "NEW_TIMER_STARTED",
+     "afterMs": 837,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002017",
+      "description": "zz-timer3",
+      "userId": "65f7c3a4b8e8a3000000200a",
+      "billable": false,
+      "projectId": null,
+      "timeInterval": {
+       "start": "2026-12-22T01:29:03Z",
+       "end": null,
+       "duration": null,
+       "timeZone": "Etc/UTC",
+       "offsetStart": 0,
+       "offsetEnd": null,
+       "zonedStart": "2026-12-22T01:29:03",
+       "zonedEnd": null
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 0,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002017",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002017",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002017",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200e",
+        "timeEntryId": "65f7c3a4b8e8a30000002017",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200f",
+        "timeEntryId": "65f7c3a4b8e8a30000002017",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002010",
+        "timeEntryId": "65f7c3a4b8e8a30000002017",
+        "value": null,
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002011",
+        "timeEntryId": "65f7c3a4b8e8a30000002017",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": true,
+      "project": null,
+      "task": null,
+      "user": {
+       "id": "65f7c3a4b8e8a3000000200a",
+       "name": "fixture-member",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 50
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": []
+     }
+    }
+   ]
+  },
+  {
+   "action": "timeEntries.update",
+   "label": "an end time stops the timer",
+   "role": "member",
+   "method": "PUT",
+   "status": 200,
+   "path": "/time-entries/{id}",
+   "deliveries": [
+    {
+     "event": "TIMER_STOPPED",
+     "afterMs": 694,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002017",
+      "description": "zz-timer3",
+      "userId": "65f7c3a4b8e8a3000000200a",
+      "billable": false,
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "timeInterval": {
+       "start": "2023-10-11T14:00:00Z",
+       "end": "2023-10-11T15:00:00Z",
+       "duration": "PT1H",
+       "timeZone": "Etc/UTC",
+       "offsetStart": 0,
+       "offsetEnd": 0,
+       "zonedStart": "2023-10-11T14:00:00",
+       "zonedEnd": "2023-10-11T15:00:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": 0,
+      "costRate": 0,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002017",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002017",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002017",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200e",
+        "timeEntryId": "65f7c3a4b8e8a30000002017",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200f",
+        "timeEntryId": "65f7c3a4b8e8a30000002017",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002010",
+        "timeEntryId": "65f7c3a4b8e8a30000002017",
+        "value": null,
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002011",
+        "timeEntryId": "65f7c3a4b8e8a30000002017",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-project-mxy0xish",
+       "hourlyRate": {
+        "amount": 0
+       },
+       "costRate": null,
+       "clientId": "65f7c3a4b8e8a30000002001",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [],
+       "estimate": {
+        "estimate": "PT10H",
+        "type": "MANUAL"
+       },
+       "color": "#689F38",
+       "archived": false,
+       "clientName": "zz-client2-mxy0xish",
+       "duration": "PT5H10S",
+       "note": "",
+       "activeEstimate": "TIME",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 36000,
+        "type": "MANUAL",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": {
+        "updatedAt": 1797902896000
+       },
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002003",
+       "public": true,
+       "template": false
+      },
+      "task": null,
+      "user": {
+       "id": "65f7c3a4b8e8a3000000200a",
+       "name": "fixture-member",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 50
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": []
+     }
+    }
+   ]
+  },
+  {
+   "action": "projects.updateUserHourlyRate",
+   "label": "with since before the entries",
+   "role": "owner",
+   "method": "PUT",
+   "status": 200,
+   "path": "/projects/{id}/users/{id}/hourly-rate",
+   "deliveries": [
+    {
+     "event": "PROJECT_UPDATED",
+     "afterMs": 124,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002003",
+      "name": "zz-project-mxy0xish",
+      "hourlyRate": {
+       "amount": 0
+      },
+      "costRate": null,
+      "clientId": "65f7c3a4b8e8a30000002001",
+      "workspaceId": "0123456789abcdef01234567",
+      "billable": true,
+      "memberships": [
+       {
+        "userId": "65f7c3a4b8e8a30000002004",
+        "hourlyRate": {
+         "amount": 2000
+        },
+        "costRate": null,
+        "targetId": "65f7c3a4b8e8a30000002003",
+        "membershipType": "PROJECT",
+        "membershipStatus": "ACTIVE",
+        "sourceType": "PRODUCTION",
+        "membershipTypeOrDefault": "PROJECT"
+       }
+      ],
+      "color": "#689F38",
+      "estimate": {
+       "estimate": "PT10H",
+       "type": "MANUAL"
+      },
+      "archived": false,
+      "duration": "PT5H10S",
+      "clientName": "zz-client2-mxy0xish",
+      "note": "",
+      "timeEstimate": {
+       "estimate": "PT10H",
+       "type": "MANUAL",
+       "resetOption": null,
+       "active": true,
+       "includeNonBillable": true
+      },
+      "budgetEstimate": null,
+      "estimateReset": null,
+      "currency": null,
+      "sourceType": "PRODUCTION",
+      "template": false,
+      "public": true,
+      "tasks": [
+       {
+        "name": "zz-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002005"
+       },
+       {
+        "name": "zz-other-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002006"
+       }
+      ],
+      "client": {
+       "name": "zz-client2-mxy0xish",
+       "email": null,
+       "ccEmails": null,
+       "address": null,
+       "workspaceId": "0123456789abcdef01234567",
+       "archived": false,
+       "note": null,
+       "currencyId": {
+        "timestamp": 1774036659,
+        "date": 1774036659000
+       },
+       "sourceType": "PRODUCTION",
+       "auditMetadata": {
+        "updatedAt": 1797902861000
+       },
+       "id": "65f7c3a4b8e8a30000002001"
+      }
+     }
+    },
+    {
+     "event": "BILLABLE_RATE_UPDATED",
+     "afterMs": 149,
+     "body": {
+      "workspaceId": "0123456789abcdef01234567",
+      "rateChangeSource": "PROJECT_MEMBER",
+      "modifiedEntity": {
+       "userId": "65f7c3a4b8e8a30000002004",
+       "hourlyRate": {
+        "amount": 2000
+       },
+       "costRate": null,
+       "targetId": "65f7c3a4b8e8a30000002003",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE",
+       "sourceType": "PRODUCTION",
+       "membershipTypeOrDefault": "PROJECT"
+      },
+      "currency": {
+       "id": "65f7c3a4b8e8a30000002002",
+       "code": "USD"
+      },
+      "amount": 2000,
+      "since": "2023-01-01T00:00:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "action": "projects.updateUserCostRate",
+   "label": "with since before the entries",
+   "role": "owner",
+   "method": "PUT",
+   "status": 200,
+   "path": "/projects/{id}/users/{id}/cost-rate",
+   "deliveries": [
+    {
+     "event": "PROJECT_UPDATED",
+     "afterMs": 116,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002003",
+      "name": "zz-project-mxy0xish",
+      "hourlyRate": {
+       "amount": 0
+      },
+      "costRate": null,
+      "clientId": "65f7c3a4b8e8a30000002001",
+      "workspaceId": "0123456789abcdef01234567",
+      "billable": true,
+      "memberships": [
+       {
+        "userId": "65f7c3a4b8e8a30000002004",
+        "hourlyRate": {
+         "amount": 2000
+        },
+        "costRate": {
+         "amount": 700
+        },
+        "targetId": "65f7c3a4b8e8a30000002003",
+        "membershipType": "PROJECT",
+        "membershipStatus": "ACTIVE",
+        "sourceType": "PRODUCTION",
+        "membershipTypeOrDefault": "PROJECT"
+       }
+      ],
+      "color": "#689F38",
+      "estimate": {
+       "estimate": "PT10H",
+       "type": "MANUAL"
+      },
+      "archived": false,
+      "duration": "PT5H10S",
+      "clientName": "zz-client2-mxy0xish",
+      "note": "",
+      "timeEstimate": {
+       "estimate": "PT10H",
+       "type": "MANUAL",
+       "resetOption": null,
+       "active": true,
+       "includeNonBillable": true
+      },
+      "budgetEstimate": null,
+      "estimateReset": null,
+      "currency": null,
+      "sourceType": "PRODUCTION",
+      "template": false,
+      "public": true,
+      "tasks": [
+       {
+        "name": "zz-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002005"
+       },
+       {
+        "name": "zz-other-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002006"
+       }
+      ],
+      "client": {
+       "name": "zz-client2-mxy0xish",
+       "email": null,
+       "ccEmails": null,
+       "address": null,
+       "workspaceId": "0123456789abcdef01234567",
+       "archived": false,
+       "note": null,
+       "currencyId": {
+        "timestamp": 1774036659,
+        "date": 1774036659000
+       },
+       "sourceType": "PRODUCTION",
+       "auditMetadata": {
+        "updatedAt": 1797902861000
+       },
+       "id": "65f7c3a4b8e8a30000002001"
+      }
+     }
+    },
+    {
+     "event": "COST_RATE_UPDATED",
+     "afterMs": 127,
+     "body": {
+      "workspaceId": "0123456789abcdef01234567",
+      "rateChangeSource": "PROJECT_MEMBER",
+      "modifiedEntity": {
+       "userId": "65f7c3a4b8e8a30000002004",
+       "hourlyRate": {
+        "amount": 2000
+       },
+       "costRate": {
+        "amount": 700
+       },
+       "targetId": "65f7c3a4b8e8a30000002003",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE",
+       "sourceType": "PRODUCTION",
+       "membershipTypeOrDefault": "PROJECT"
+      },
+      "currency": {
+       "id": "65f7c3a4b8e8a30000002002",
+       "code": "USD"
+      },
+      "amount": 700,
+      "since": "2023-01-01T00:00:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "action": "projects.update",
+   "label": "a project rate",
+   "role": "owner",
+   "method": "PUT",
+   "status": 200,
+   "path": "/projects/{id}",
+   "deliveries": [
+    {
+     "event": "PROJECT_UPDATED",
+     "afterMs": 126,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002003",
+      "name": "zz-project-mxy0xish",
+      "hourlyRate": {
+       "amount": 3000
+      },
+      "costRate": null,
+      "clientId": "65f7c3a4b8e8a30000002001",
+      "workspaceId": "0123456789abcdef01234567",
+      "billable": true,
+      "memberships": [
+       {
+        "userId": "65f7c3a4b8e8a30000002004",
+        "hourlyRate": {
+         "amount": 2000
+        },
+        "costRate": {
+         "amount": 700
+        },
+        "targetId": "65f7c3a4b8e8a30000002003",
+        "membershipType": "PROJECT",
+        "membershipStatus": "ACTIVE",
+        "sourceType": "PRODUCTION",
+        "membershipTypeOrDefault": "PROJECT"
+       }
+      ],
+      "color": "#689F38",
+      "estimate": {
+       "estimate": "PT10H",
+       "type": "MANUAL"
+      },
+      "archived": false,
+      "duration": "PT5H10S",
+      "clientName": "zz-client2-mxy0xish",
+      "note": "",
+      "timeEstimate": {
+       "estimate": "PT10H",
+       "type": "MANUAL",
+       "resetOption": null,
+       "active": true,
+       "includeNonBillable": true
+      },
+      "budgetEstimate": null,
+      "estimateReset": null,
+      "currency": null,
+      "sourceType": "PRODUCTION",
+      "template": false,
+      "public": true,
+      "tasks": [
+       {
+        "name": "zz-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002005"
+       },
+       {
+        "name": "zz-other-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002006"
+       }
+      ],
+      "client": {
+       "name": "zz-client2-mxy0xish",
+       "email": null,
+       "ccEmails": null,
+       "address": null,
+       "workspaceId": "0123456789abcdef01234567",
+       "archived": false,
+       "note": null,
+       "currencyId": {
+        "timestamp": 1774036659,
+        "date": 1774036659000
+       },
+       "sourceType": "PRODUCTION",
+       "auditMetadata": {
+        "updatedAt": 1797902861000
+       },
+       "id": "65f7c3a4b8e8a30000002001"
+      }
+     }
+    },
+    {
+     "event": "BILLABLE_RATE_UPDATED",
+     "afterMs": 134,
+     "body": {
+      "workspaceId": "0123456789abcdef01234567",
+      "rateChangeSource": "PROJECT",
+      "modifiedEntity": {
+       "id": "65f7c3a4b8e8a30000002003",
+       "name": "zz-project-mxy0xish",
+       "hourlyRate": {
+        "amount": 3000
+       },
+       "costRate": null,
+       "clientId": "65f7c3a4b8e8a30000002001",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [
+        {
+         "userId": "65f7c3a4b8e8a30000002004",
+         "hourlyRate": {
+          "amount": 2000
+         },
+         "costRate": {
+          "amount": 700
+         },
+         "targetId": "65f7c3a4b8e8a30000002003",
+         "membershipType": "PROJECT",
+         "membershipStatus": "ACTIVE",
+         "sourceType": "PRODUCTION",
+         "membershipTypeOrDefault": "PROJECT"
+        }
+       ],
+       "color": "#689F38",
+       "estimate": {
+        "estimate": "PT10H",
+        "type": "MANUAL"
+       },
+       "archived": false,
+       "duration": "PT0S",
+       "clientName": "zz-client2-mxy0xish",
+       "note": "",
+       "timeEstimate": {
+        "estimate": "PT10H",
+        "type": "MANUAL",
+        "resetOption": null,
+        "active": true,
+        "includeNonBillable": true
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "currency": null,
+       "sourceType": "PRODUCTION",
+       "template": false,
+       "public": true
+      },
+      "currency": {
+       "id": "65f7c3a4b8e8a30000002002",
+       "code": "USD"
+      },
+      "amount": 3000,
+      "since": "2026-12-22T00:00:00Z"
+     }
+    },
+    {
+     "event": "PROJECT_UPDATED",
+     "afterMs": 150,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002003",
+      "name": "zz-project-mxy0xish",
+      "hourlyRate": {
+       "amount": 3000
+      },
+      "costRate": {
+       "amount": 900
+      },
+      "clientId": "65f7c3a4b8e8a30000002001",
+      "workspaceId": "0123456789abcdef01234567",
+      "billable": true,
+      "memberships": [
+       {
+        "userId": "65f7c3a4b8e8a30000002004",
+        "hourlyRate": {
+         "amount": 2000
+        },
+        "costRate": {
+         "amount": 700
+        },
+        "targetId": "65f7c3a4b8e8a30000002003",
+        "membershipType": "PROJECT",
+        "membershipStatus": "ACTIVE",
+        "sourceType": "PRODUCTION",
+        "membershipTypeOrDefault": "PROJECT"
+       }
+      ],
+      "color": "#689F38",
+      "estimate": {
+       "estimate": "PT10H",
+       "type": "MANUAL"
+      },
+      "archived": false,
+      "duration": "PT5H10S",
+      "clientName": "zz-client2-mxy0xish",
+      "note": "",
+      "timeEstimate": {
+       "estimate": "PT10H",
+       "type": "MANUAL",
+       "resetOption": null,
+       "active": true,
+       "includeNonBillable": true
+      },
+      "budgetEstimate": null,
+      "estimateReset": null,
+      "currency": null,
+      "sourceType": "PRODUCTION",
+      "template": false,
+      "public": true,
+      "tasks": [
+       {
+        "name": "zz-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002005"
+       },
+       {
+        "name": "zz-other-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002006"
+       }
+      ],
+      "client": {
+       "name": "zz-client2-mxy0xish",
+       "email": null,
+       "ccEmails": null,
+       "address": null,
+       "workspaceId": "0123456789abcdef01234567",
+       "archived": false,
+       "note": null,
+       "currencyId": {
+        "timestamp": 1774036659,
+        "date": 1774036659000
+       },
+       "sourceType": "PRODUCTION",
+       "auditMetadata": {
+        "updatedAt": 1797902861000
+       },
+       "id": "65f7c3a4b8e8a30000002001"
+      }
+     }
+    },
+    {
+     "event": "COST_RATE_UPDATED",
+     "afterMs": 165,
+     "body": {
+      "workspaceId": "0123456789abcdef01234567",
+      "rateChangeSource": "PROJECT",
+      "modifiedEntity": {
+       "id": "65f7c3a4b8e8a30000002003",
+       "name": "zz-project-mxy0xish",
+       "hourlyRate": {
+        "amount": 3000
+       },
+       "costRate": {
+        "amount": 900
+       },
+       "clientId": "65f7c3a4b8e8a30000002001",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": true,
+       "memberships": [
+        {
+         "userId": "65f7c3a4b8e8a30000002004",
+         "hourlyRate": {
+          "amount": 2000
+         },
+         "costRate": {
+          "amount": 700
+         },
+         "targetId": "65f7c3a4b8e8a30000002003",
+         "membershipType": "PROJECT",
+         "membershipStatus": "ACTIVE",
+         "sourceType": "PRODUCTION",
+         "membershipTypeOrDefault": "PROJECT"
+        }
+       ],
+       "color": "#689F38",
+       "estimate": {
+        "estimate": "PT10H",
+        "type": "MANUAL"
+       },
+       "archived": false,
+       "duration": "PT0S",
+       "clientName": "zz-client2-mxy0xish",
+       "note": "",
+       "timeEstimate": {
+        "estimate": "PT10H",
+        "type": "MANUAL",
+        "resetOption": null,
+        "active": true,
+        "includeNonBillable": true
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "currency": null,
+       "sourceType": "PRODUCTION",
+       "template": false,
+       "public": true
+      },
+      "currency": {
+       "id": "65f7c3a4b8e8a30000002002",
+       "code": "USD"
+      },
+      "amount": 900,
+      "since": "2026-12-22T00:00:00Z"
+     }
+    },
+    {
+     "event": "PROJECT_UPDATED",
+     "afterMs": 209,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002003",
+      "name": "zz-project-mxy0xish",
+      "hourlyRate": {
+       "amount": 3000
+      },
+      "costRate": {
+       "amount": 900
+      },
+      "clientId": "65f7c3a4b8e8a30000002001",
+      "workspaceId": "0123456789abcdef01234567",
+      "billable": false,
+      "memberships": [
+       {
+        "userId": "65f7c3a4b8e8a30000002004",
+        "hourlyRate": {
+         "amount": 2000
+        },
+        "costRate": {
+         "amount": 700
+        },
+        "targetId": "65f7c3a4b8e8a30000002003",
+        "membershipType": "PROJECT",
+        "membershipStatus": "ACTIVE",
+        "sourceType": "PRODUCTION",
+        "membershipTypeOrDefault": "PROJECT"
+       }
+      ],
+      "color": "#689F38",
+      "estimate": {
+       "estimate": "PT10H",
+       "type": "MANUAL"
+      },
+      "archived": false,
+      "duration": "PT5H10S",
+      "clientName": "zz-client2-mxy0xish",
+      "note": "",
+      "timeEstimate": {
+       "estimate": "PT10H",
+       "type": "MANUAL",
+       "resetOption": null,
+       "active": true,
+       "includeNonBillable": true
+      },
+      "budgetEstimate": null,
+      "estimateReset": null,
+      "currency": null,
+      "sourceType": "PRODUCTION",
+      "template": false,
+      "public": false,
+      "tasks": [
+       {
+        "name": "zz-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002005"
+       },
+       {
+        "name": "zz-other-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002006"
+       }
+      ],
+      "client": {
+       "name": "zz-client2-mxy0xish",
+       "email": null,
+       "ccEmails": null,
+       "address": null,
+       "workspaceId": "0123456789abcdef01234567",
+       "archived": false,
+       "note": null,
+       "currencyId": {
+        "timestamp": 1774036659,
+        "date": 1774036659000
+       },
+       "sourceType": "PRODUCTION",
+       "auditMetadata": {
+        "updatedAt": 1797902861000
+       },
+       "id": "65f7c3a4b8e8a30000002001"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "action": "tasks.updateBillableRate",
+   "label": "",
+   "role": "owner",
+   "method": "PUT",
+   "status": 403,
+   "code": 501,
+   "path": "/projects/{id}/tasks/{id}/hourly-rate",
+   "deliveries": []
+  },
+  {
+   "action": "tasks.updateCostRate",
+   "label": "",
+   "role": "owner",
+   "method": "PUT",
+   "status": 403,
+   "code": 501,
+   "path": "/projects/{id}/tasks/{id}/cost-rate",
+   "deliveries": []
+  },
+  {
+   "action": "projects.update",
+   "label": "a rename with entries",
+   "role": "owner",
+   "method": "PUT",
+   "status": 200,
+   "path": "/projects/{id}",
+   "deliveries": [
+    {
+     "event": "PROJECT_UPDATED",
+     "afterMs": 121,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002003",
+      "name": "zz-project-renamed-mxy0xish",
+      "hourlyRate": {
+       "amount": 3000
+      },
+      "costRate": {
+       "amount": 900
+      },
+      "clientId": "65f7c3a4b8e8a30000002001",
+      "workspaceId": "0123456789abcdef01234567",
+      "billable": false,
+      "memberships": [
+       {
+        "userId": "65f7c3a4b8e8a30000002004",
+        "hourlyRate": {
+         "amount": 2000
+        },
+        "costRate": {
+         "amount": 700
+        },
+        "targetId": "65f7c3a4b8e8a30000002003",
+        "membershipType": "PROJECT",
+        "membershipStatus": "ACTIVE",
+        "sourceType": "PRODUCTION",
+        "membershipTypeOrDefault": "PROJECT"
+       }
+      ],
+      "color": "#689F38",
+      "estimate": {
+       "estimate": "PT10H",
+       "type": "MANUAL"
+      },
+      "archived": false,
+      "duration": "PT5H10S",
+      "clientName": "zz-client2-mxy0xish",
+      "note": "",
+      "timeEstimate": {
+       "estimate": "PT10H",
+       "type": "MANUAL",
+       "resetOption": null,
+       "active": true,
+       "includeNonBillable": true
+      },
+      "budgetEstimate": null,
+      "estimateReset": null,
+      "currency": null,
+      "sourceType": "PRODUCTION",
+      "template": false,
+      "public": false,
+      "tasks": [
+       {
+        "name": "zz-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002005"
+       },
+       {
+        "name": "zz-other-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002006"
+       }
+      ],
+      "client": {
+       "name": "zz-client2-mxy0xish",
+       "email": null,
+       "ccEmails": null,
+       "address": null,
+       "workspaceId": "0123456789abcdef01234567",
+       "archived": false,
+       "note": null,
+       "currencyId": {
+        "timestamp": 1774036659,
+        "date": 1774036659000
+       },
+       "sourceType": "PRODUCTION",
+       "auditMetadata": {
+        "updatedAt": 1797902861000
+       },
+       "id": "65f7c3a4b8e8a30000002001"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "action": "tasks.update",
+   "label": "a rename with entries",
+   "role": "owner",
+   "method": "PUT",
+   "status": 200,
+   "path": "/projects/{id}/tasks/{id}",
+   "deliveries": [
+    {
+     "event": "TASK_UPDATED",
+     "afterMs": 116,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002005",
+      "name": "zz-task-renamed-mxy0xish",
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "workspaceId": "0123456789abcdef01234567",
+      "assigneeIds": [],
+      "assigneeId": "",
+      "userGroupIds": [],
+      "estimate": "PT0S",
+      "status": "ACTIVE",
+      "budgetEstimate": 0,
+      "billable": true,
+      "hourlyRate": null,
+      "costRate": null,
+      "progress": null,
+      "sourceType": "PRODUCTION",
+      "duration": "PT4H6S"
+     }
+    }
+   ]
+  },
+  {
+   "action": "tags.update",
+   "label": "a rename with entries",
+   "role": "owner",
+   "method": "PUT",
+   "status": 200,
+   "path": "/tags/{id}",
+   "deliveries": [
+    {
+     "event": "TAG_UPDATED",
+     "afterMs": 126,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002007",
+      "name": "zz-tag-renamed-mxy0xish",
+      "workspaceId": "0123456789abcdef01234567",
+      "archived": false
+     }
+    }
+   ]
+  },
+  {
+   "action": "tags.delete",
+   "label": "entries use the tag",
+   "role": "owner",
+   "method": "DELETE",
+   "status": 200,
+   "path": "/tags/{id}",
+   "deliveries": [
+    {
+     "event": "TAG_DELETED",
+     "afterMs": 126,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002007",
+      "name": "zz-tag-renamed-mxy0xish",
+      "workspaceId": "0123456789abcdef01234567",
+      "archived": false
+     }
+    }
+   ]
+  },
+  {
+   "action": "tasks.update",
+   "label": "the task is done",
+   "role": "owner",
+   "method": "PUT",
+   "status": 200,
+   "path": "/projects/{id}/tasks/{id}",
+   "deliveries": [
+    {
+     "event": "TASK_UPDATED",
+     "afterMs": 132,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002005",
+      "name": "zz-task-renamed-mxy0xish",
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "workspaceId": "0123456789abcdef01234567",
+      "assigneeIds": [],
+      "assigneeId": "",
+      "userGroupIds": [],
+      "estimate": "PT0S",
+      "status": "DONE",
+      "budgetEstimate": 0,
+      "billable": true,
+      "hourlyRate": null,
+      "costRate": null,
+      "progress": null,
+      "sourceType": "PRODUCTION",
+      "duration": "PT4H6S"
+     }
+    }
+   ]
+  },
+  {
+   "action": "tasks.delete",
+   "label": "entries use the task",
+   "role": "owner",
+   "method": "DELETE",
+   "status": 200,
+   "path": "/projects/{id}/tasks/{id}",
+   "deliveries": [
+    {
+     "event": "TASK_DELETED",
+     "afterMs": 142,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002005",
+      "name": "zz-task-renamed-mxy0xish",
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "workspaceId": "0123456789abcdef01234567",
+      "assigneeIds": [],
+      "assigneeId": "",
+      "userGroupIds": [],
+      "estimate": "PT0S",
+      "status": "DONE",
+      "budgetEstimate": 0,
+      "billable": true,
+      "hourlyRate": null,
+      "costRate": null,
+      "progress": null,
+      "sourceType": "PRODUCTION",
+      "duration": "PT4H6S"
+     }
+    }
+   ]
+  },
+  {
+   "action": "timeEntries.delete",
+   "label": "",
+   "role": "member",
+   "method": "DELETE",
+   "status": 204,
+   "path": "/time-entries/{id}",
+   "deliveries": [
+    {
+     "event": "TIME_ENTRY_DELETED",
+     "afterMs": 670,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002009",
+      "description": "zz-bulk",
+      "userId": "65f7c3a4b8e8a3000000200a",
+      "billable": true,
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "timeInterval": {
+       "start": "2023-10-11T08:00:00Z",
+       "end": "2023-10-11T09:00:00Z",
+       "duration": "PT1H",
+       "timeZone": "Etc/UTC",
+       "offsetStart": 0,
+       "offsetEnd": 0,
+       "zonedStart": "2023-10-11T08:00:00",
+       "zonedEnd": "2023-10-11T09:00:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": null,
+      "costRate": null,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200e",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200f",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002010",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002011",
+        "timeEntryId": "65f7c3a4b8e8a30000002009",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-project-renamed-mxy0xish",
+       "hourlyRate": {
+        "amount": 3000
+       },
+       "costRate": {
+        "amount": 900
+       },
+       "clientId": "65f7c3a4b8e8a30000002001",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": false,
+       "memberships": [],
+       "estimate": {
+        "estimate": "PT10H",
+        "type": "MANUAL"
+       },
+       "color": "#689F38",
+       "archived": false,
+       "clientName": "zz-client2-mxy0xish",
+       "duration": "PT4H10S",
+       "note": "",
+       "activeEstimate": "TIME",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 36000,
+        "type": "MANUAL",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": {
+        "updatedAt": 1797902969000
+       },
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002003",
+       "public": false,
+       "template": false
+      },
+      "task": null,
+      "user": {
+       "id": "65f7c3a4b8e8a3000000200a",
+       "name": "fixture-member",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 50
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": []
+     }
+    }
+   ]
+  },
+  {
+   "action": "timeEntries.deleteMany",
+   "label": "two entries",
+   "role": "member",
+   "method": "DELETE",
+   "status": 200,
+   "path": "/user/{id}/time-entries",
+   "deliveries": [
+    {
+     "event": "TIME_ENTRY_DELETED",
+     "afterMs": 665,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002012",
+      "description": "zz-bulk",
+      "userId": "65f7c3a4b8e8a3000000200a",
+      "billable": false,
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "timeInterval": {
+       "start": "2023-10-11T11:00:00Z",
+       "end": "2023-10-11T12:00:00Z",
+       "duration": "PT1H",
+       "timeZone": "Etc/UTC",
+       "offsetStart": 0,
+       "offsetEnd": 0,
+       "zonedStart": "2023-10-11T11:00:00",
+       "zonedEnd": "2023-10-11T12:00:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": null,
+      "costRate": null,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200e",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200f",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002010",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002011",
+        "timeEntryId": "65f7c3a4b8e8a30000002012",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-project-renamed-mxy0xish",
+       "hourlyRate": {
+        "amount": 3000
+       },
+       "costRate": {
+        "amount": 900
+       },
+       "clientId": "65f7c3a4b8e8a30000002001",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": false,
+       "memberships": [],
+       "estimate": {
+        "estimate": "PT10H",
+        "type": "MANUAL"
+       },
+       "color": "#689F38",
+       "archived": false,
+       "clientName": "zz-client2-mxy0xish",
+       "duration": "PT2H10S",
+       "note": "",
+       "activeEstimate": "TIME",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 36000,
+        "type": "MANUAL",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": {
+        "updatedAt": 1797902969000
+       },
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002003",
+       "public": false,
+       "template": false
+      },
+      "task": null,
+      "user": {
+       "id": "65f7c3a4b8e8a3000000200a",
+       "name": "fixture-member",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 50
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": []
+     }
+    },
+    {
+     "event": "TIME_ENTRY_DELETED",
+     "afterMs": 695,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002014",
+      "description": "zz-for-member",
+      "userId": "65f7c3a4b8e8a3000000200a",
+      "billable": false,
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "timeInterval": {
+       "start": "2023-10-11T11:00:00Z",
+       "end": "2023-10-11T12:00:00Z",
+       "duration": "PT1H",
+       "timeZone": "Etc/UTC",
+       "offsetStart": 0,
+       "offsetEnd": 0,
+       "zonedStart": "2023-10-11T11:00:00",
+       "zonedEnd": "2023-10-11T12:00:00"
+      },
+      "workspaceId": "0123456789abcdef01234567",
+      "isLocked": false,
+      "hourlyRate": null,
+      "costRate": null,
+      "customFieldValues": [
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200b",
+        "timeEntryId": "65f7c3a4b8e8a30000002014",
+        "value": null,
+        "name": "fixture-name-1"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200c",
+        "timeEntryId": "65f7c3a4b8e8a30000002014",
+        "value": null,
+        "name": "fixture-name-2"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200d",
+        "timeEntryId": "65f7c3a4b8e8a30000002014",
+        "value": "fixture-text",
+        "name": "fixture-name-3"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200e",
+        "timeEntryId": "65f7c3a4b8e8a30000002014",
+        "value": null,
+        "name": "fixture-name-4"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a3000000200f",
+        "timeEntryId": "65f7c3a4b8e8a30000002014",
+        "value": null,
+        "name": "fixture-name-5"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002010",
+        "timeEntryId": "65f7c3a4b8e8a30000002014",
+        "value": null,
+        "name": "fixture-name-6"
+       },
+       {
+        "customFieldId": "65f7c3a4b8e8a30000002011",
+        "timeEntryId": "65f7c3a4b8e8a30000002014",
+        "value": null,
+        "name": "fixture-name-7"
+       }
+      ],
+      "type": "REGULAR",
+      "kioskId": null,
+      "approvalStatus": null,
+      "detailedApprovalStatus": null,
+      "projectCurrency": null,
+      "currentApprovalLevel": null,
+      "currentlyRunning": false,
+      "project": {
+       "name": "zz-project-renamed-mxy0xish",
+       "hourlyRate": {
+        "amount": 3000
+       },
+       "costRate": {
+        "amount": 900
+       },
+       "clientId": "65f7c3a4b8e8a30000002001",
+       "workspaceId": "0123456789abcdef01234567",
+       "billable": false,
+       "memberships": [],
+       "estimate": {
+        "estimate": "PT10H",
+        "type": "MANUAL"
+       },
+       "color": "#689F38",
+       "archived": false,
+       "clientName": "zz-client2-mxy0xish",
+       "duration": "PT2H10S",
+       "note": "",
+       "activeEstimate": "TIME",
+       "timeEstimate": {
+        "includeNonBillable": true,
+        "estimate": 36000,
+        "type": "MANUAL",
+        "resetOption": null
+       },
+       "budgetEstimate": null,
+       "estimateReset": null,
+       "sourceType": null,
+       "auditMetadata": {
+        "updatedAt": 1797902969000
+       },
+       "accessOnPaidPlan": null,
+       "id": "65f7c3a4b8e8a30000002003",
+       "public": false,
+       "template": false
+      },
+      "task": null,
+      "user": {
+       "id": "65f7c3a4b8e8a3000000200a",
+       "name": "fixture-member",
+       "status": "ACTIVE",
+       "hourlyRate": {
+        "amount": 50
+       },
+       "costRate": {
+        "amount": 0
+       }
+      },
+      "tags": [
+       {
+        "name": "zz-other-tag-mxy0xish",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false,
+        "id": "65f7c3a4b8e8a30000002008"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "action": "projects.update",
+   "label": "archived with entries",
+   "role": "owner",
+   "method": "PUT",
+   "status": 200,
+   "path": "/projects/{id}",
+   "deliveries": [
+    {
+     "event": "PROJECT_UPDATED",
+     "afterMs": 140,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002003",
+      "name": "zz-project-renamed-mxy0xish",
+      "hourlyRate": {
+       "amount": 3000
+      },
+      "costRate": {
+       "amount": 900
+      },
+      "clientId": "65f7c3a4b8e8a30000002001",
+      "workspaceId": "0123456789abcdef01234567",
+      "billable": false,
+      "memberships": [
+       {
+        "userId": "65f7c3a4b8e8a30000002004",
+        "hourlyRate": {
+         "amount": 2000
+        },
+        "costRate": {
+         "amount": 700
+        },
+        "targetId": "65f7c3a4b8e8a30000002003",
+        "membershipType": "PROJECT",
+        "membershipStatus": "ACTIVE",
+        "sourceType": "PRODUCTION",
+        "membershipTypeOrDefault": "PROJECT"
+       }
+      ],
+      "color": "#689F38",
+      "estimate": {
+       "estimate": "PT10H",
+       "type": "MANUAL"
+      },
+      "archived": true,
+      "duration": "PT2H10S",
+      "clientName": "zz-client2-mxy0xish",
+      "note": "",
+      "timeEstimate": {
+       "estimate": "PT10H",
+       "type": "MANUAL",
+       "resetOption": null,
+       "active": true,
+       "includeNonBillable": true
+      },
+      "budgetEstimate": null,
+      "estimateReset": null,
+      "currency": null,
+      "sourceType": "PRODUCTION",
+      "template": false,
+      "public": false,
+      "tasks": [
+       {
+        "name": "zz-other-task-mxy0xish",
+        "projectId": "65f7c3a4b8e8a30000002003",
+        "assigneeId": "",
+        "assigneeIds": [],
+        "userGroupIds": [],
+        "estimate": "PT0S",
+        "status": "ACTIVE",
+        "workspaceId": "0123456789abcdef01234567",
+        "budgetEstimate": 0,
+        "billable": true,
+        "hourlyRate": null,
+        "costRate": null,
+        "sourceType": "PRODUCTION",
+        "id": "65f7c3a4b8e8a30000002006"
+       }
+      ],
+      "client": {
+       "name": "zz-client2-mxy0xish",
+       "email": null,
+       "ccEmails": null,
+       "address": null,
+       "workspaceId": "0123456789abcdef01234567",
+       "archived": false,
+       "note": null,
+       "currencyId": {
+        "timestamp": 1774036659,
+        "date": 1774036659000
+       },
+       "sourceType": "PRODUCTION",
+       "auditMetadata": {
+        "updatedAt": 1797902861000
+       },
+       "id": "65f7c3a4b8e8a30000002001"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "action": "projects.delete",
+   "label": "with entries and a task",
+   "role": "owner",
+   "method": "DELETE",
+   "status": 200,
+   "path": "/projects/{id}",
+   "deliveries": [
+    {
+     "event": "PROJECT_DELETED",
+     "afterMs": 143,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002003",
+      "name": "zz-project-renamed-mxy0xish",
+      "hourlyRate": {
+       "amount": 3000
+      },
+      "costRate": {
+       "amount": 900
+      },
+      "clientId": "65f7c3a4b8e8a30000002001",
+      "workspaceId": "0123456789abcdef01234567",
+      "billable": false,
+      "memberships": [
+       {
+        "userId": "65f7c3a4b8e8a30000002004",
+        "hourlyRate": {
+         "amount": 2000
+        },
+        "costRate": {
+         "amount": 700
+        },
+        "targetId": "65f7c3a4b8e8a30000002003",
+        "membershipType": "PROJECT",
+        "membershipStatus": "ACTIVE",
+        "sourceType": "PRODUCTION",
+        "membershipTypeOrDefault": "PROJECT"
+       }
+      ],
+      "color": "#689F38",
+      "estimate": {
+       "estimate": "PT10H",
+       "type": "MANUAL"
+      },
+      "archived": true,
+      "duration": "PT0S",
+      "clientName": "zz-client2-mxy0xish",
+      "note": "",
+      "timeEstimate": {
+       "estimate": "PT10H",
+       "type": "MANUAL",
+       "resetOption": null,
+       "active": true,
+       "includeNonBillable": true
+      },
+      "budgetEstimate": null,
+      "estimateReset": null,
+      "currency": null,
+      "sourceType": "PRODUCTION",
+      "template": false,
+      "public": false,
+      "tasks": [],
+      "client": {
+       "name": "zz-client2-mxy0xish",
+       "email": null,
+       "ccEmails": null,
+       "address": null,
+       "workspaceId": "0123456789abcdef01234567",
+       "archived": false,
+       "note": null,
+       "currencyId": {
+        "timestamp": 1774036659,
+        "date": 1774036659000
+       },
+       "sourceType": "PRODUCTION",
+       "auditMetadata": {
+        "updatedAt": 1797902861000
+       },
+       "id": "65f7c3a4b8e8a30000002001"
+      }
+     }
+    },
+    {
+     "event": "TASK_DELETED",
+     "afterMs": 172,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002006",
+      "name": "zz-other-task-mxy0xish",
+      "projectId": "65f7c3a4b8e8a30000002003",
+      "workspaceId": "0123456789abcdef01234567",
+      "assigneeIds": [],
+      "assigneeId": "",
+      "userGroupIds": [],
+      "estimate": "PT0S",
+      "status": "ACTIVE",
+      "budgetEstimate": 0,
+      "billable": true,
+      "hourlyRate": null,
+      "costRate": null,
+      "progress": null,
+      "sourceType": "PRODUCTION",
+      "duration": "PT0S"
+     }
+    }
+   ]
+  },
+  {
+   "action": "clients.update",
+   "label": "archived",
+   "role": "owner",
+   "method": "PUT",
+   "status": 200,
+   "path": "/clients/{id}",
+   "deliveries": [
+    {
+     "event": "CLIENT_UPDATED",
+     "afterMs": 145,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002001",
+      "name": "zz-client2-mxy0xish",
+      "email": null,
+      "ccEmails": null,
+      "address": null,
+      "workspaceId": "0123456789abcdef01234567",
+      "archived": true,
+      "note": null,
+      "currencyId": "65f7c3a4b8e8a30000002002",
+      "sourceType": "PRODUCTION",
+      "currencyCode": "USD"
+     }
+    }
+   ]
+  },
+  {
+   "action": "clients.delete",
+   "label": "",
+   "role": "owner",
+   "method": "DELETE",
+   "status": 200,
+   "path": "/clients/{id}",
+   "deliveries": [
+    {
+     "event": "CLIENT_DELETED",
+     "afterMs": 141,
+     "body": {
+      "id": "65f7c3a4b8e8a30000002001",
+      "name": "zz-client2-mxy0xish",
+      "email": null,
+      "ccEmails": null,
+      "address": null,
+      "workspaceId": "0123456789abcdef01234567",
+      "archived": true,
+      "note": null,
+      "currencyId": "65f7c3a4b8e8a30000002002",
+      "sourceType": "PRODUCTION",
+      "currencyCode": "USD"
+     }
+    }
+   ]
+  }
+ ]
+}
