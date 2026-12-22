@@ -168,6 +168,17 @@ test("an answer about records that the workspace had before the recording is not
     assert.deepEqual(scores, [false, true]);
 });
 
+test("the clock of the twin follows the recorded time of each request", async () => {
+    const ws = "/workspaces/000000000000000000000001", tag = ws + "/tags";
+    const write = (sentMs, method, path, name) => ({ case: name, role: "owner", method, path, status: 200, response: { id: "000000000000000000000077" }, request: { path, body: { name } }, observed: { sentMs, receivedMs: sentMs + 200 } });
+    const query = { type: "TAGS", start: "2026-12-22T10:00:05Z", end: "2026-12-22T10:01:00Z" };
+    const list = { case: "list", role: "owner", method: "GET", path: ws + "/entities/updated", status: 200, response: [], request: { path: ws + "/entities/updated", query }, observed: { sentMs: 11_000 } };
+    const shown = [], rows = [write(0, "POST", tag, "zz-a"), write(10_000, "PUT", tag + "/000000000000000000000077", "zz-b"), list];
+    await replaySession("live-clock-example.json", { recordedAt: "2026-12-22T10:00:00Z", context: { plan: "ENTERPRISE" }, rows }, new Map(), (score, row, { body }) => shown.push(body));
+    // The list shows a record that is older than its period and changed inside it. With a clock that stands still it is empty.
+    assert.deepEqual(shown[2].map(row => [row.name, row.auditMetadata]), [["zz-b", { updatedAt: "2026-12-22T10:00:10Z", createdAt: "2026-12-22T10:00:00Z" }]]);
+});
+
 test("a row of the time before a changed setting runs under the baseline", async () => {
     const ws = "/workspaces/000000000000000000000001";
     const settings = role => ({ case: "settings", role, method: "GET", path: "/workspaces/{workspaceId}", status: 200, response: {}, request: { path: ws } });
