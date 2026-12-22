@@ -11,9 +11,11 @@ import { bodyRefusal, ownerStatedRefusal, planAnswer, planFeatures, refuseUnavai
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
 import { boundRefusal } from "./emulator-entry-list.mjs";
 import { modelDecision, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
+import { answersPeople, peopleAnswer } from "./emulator-people.mjs";
 import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { assigneeRefusal } from "./emulator-projects.mjs";
+import { deletedAssignment } from "./emulator-timeoff.mjs";
 import { rosterAssignment } from "./emulator-controls.mjs";
 import { explained } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
@@ -428,7 +430,7 @@ function dataTables(mock, seed, scenarios) {
     const { state, tasks, expenses, fixtures, workspaceId } = mock;
     state.tasks = tasks;
     state.memberProfiles = [];
-    state.workSchedules = [];
+    state.balanceAssignments = [];
     state.expenses = expenses;
     if (!scenarios.includes("required-custom-fields")) {
         state.customFields = state.customFields.filter((f) => f.id !== fixtures.customField.id);
@@ -457,7 +459,8 @@ function dataTables(mock, seed, scenarios) {
             state.templates = [];
             continue;
         }
-        if (!["users", "approvals", "assignments", "expenses", "expenseCategories", "invoices", "webhooks", "groups", "sharedReports", "memberProfiles", "workSchedules", "holidays", "policies", "timeOffRequests"].includes(key) ||
+        if (!["users", "approvals", "assignments", "expenses", "expenseCategories", "invoices", "webhooks", "groups", "sharedReports", "memberProfiles", "holidays", "policies",
+            "timeOffRequests", "balanceAssignments"].includes(key) ||
             !Array.isArray(list)) {
             throw new TypeError("Unknown or invalid emulator seed " + key);
         }
@@ -791,7 +794,8 @@ export function createClockifyEmulator(options = {}, addon) {
                 source: prediction.http === administration.http ? prediction.source : administration.source };
         }
         // Only an owner's refusal was measured; a recorded refusal of the request still comes first.
-        const refusedMissing = !prediction.requiredPlan && missingIdRefusal(route, seed, owner ? "owner" : role);
+        const refusedMissing = !prediction.requiredPlan && !deletedAssignment(state, route.params.balanceAssignmentId) &&
+            missingIdRefusal(route, seed, owner ? "owner" : role);
         if (refusedMissing) return rule(refusedMissing);
         const refusedEntry = entryRefusal(route, request, entryRules);
         if (refusedEntry) return rule(json(refusedEntry.status, refusedEntry.body, {}, "observed"));
@@ -820,6 +824,11 @@ export function createClockifyEmulator(options = {}, addon) {
         const refusedEmpty = (prediction.http === null || prediction.http < 400) &&
             emptyBodyRefusal(route, request.body, seed, role);
         if (refusedEmpty) return rule(refusedEmpty);
+        // Time off, holidays and approval requests: every check and every state change is measured, or the twin has no answer.
+        const [answer, noAnswer] = !answersPeople(route.action) || prediction.requiredPlan ? [] : explained(() =>
+            peopleAnswer(route.action, { ...request, params: route.params }, { ...local, now: clock.now(), shown: prediction.http }));
+        if (answer?.status >= 400) return rule(json(answer.status, answer.body, {}, "observed"));
+        if (answer) prediction = { status: "supported", http: answer.status, source: answer.source, entity: prediction.entity };
         const planField = PLAN_FIELDS.find(rule => rule.action === route.action && rule.plan === identity.plan &&
             request.body?.[rule.field] !== rule.equals);
         // Owner-stated, not measured: the refusal stands, its status and text are unknown (rule.refusal).
@@ -899,12 +908,15 @@ export function createClockifyEmulator(options = {}, addon) {
             const reply = json(400, malformed, {}, "observed");
             return finish(reply, cited(reply));
         }
+        if (noAnswer && status !== "restricted") return finish(unknown(route.action, noAnswer), prediction);
         if (http === null && !absent) return finish(unknown(route.action, unmeasured(prediction, role)), prediction);
         const headers = {};
         let prepared;
         if (self) {
             const { id, name, email, settings, memberships } = state.users.find(row => row.id === userId);
             prepared = { id, name, email, settings, ...(request.query["include-memberships"] === "true" && { memberships }) };
+        } else if (answer && answer.body !== undefined) {
+            prepared = answer.body;
         } else if (status === "supported") {
             let why;
             try {

@@ -10,7 +10,6 @@ import { report } from "./emulator-reports.mjs";
 import { hydratedEntry } from "./emulator-entry-list.mjs";
 import { sharedReport } from "./emulator-shared-reports.mjs";
 import { entriesInListWindow } from "./report-rows.mjs";
-import { calendarAction, calendarRequest } from "./emulator-calendar.mjs";
 import { projectControl, projectRateView } from "./emulator-project-controls.mjs";
 import { copiedProject, durationForm, hydratedProject, isDuration, projectEstimate, projectRows, taskPlan, taskRows, taskTotal } from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
@@ -19,7 +18,8 @@ import { expenseCategory } from "./emulator-categories.mjs";
 import { draftInvoice } from "./emulator-invoices.mjs";
 import { expense } from "./emulator-expenses.mjs";
 import { prepareField } from "./emulator-fields.mjs";
-import { timeOff } from "./emulator-timeoff.mjs";
+import { timeOffRequests } from "./emulator-timeoff.mjs";
+import { approvalItem, approvalRows } from "./emulator-approvals.mjs";
 import { directory } from "./emulator-directory.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
 import { outside, refused, unaccepted } from "./emulator-values.mjs";
@@ -652,7 +652,8 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (kind) return report({ kind, query, body, page }, ctx);
     if (table === "sharedReports") return sharedReport(input, ctx);
     // With model decisions, families the recorded controls leave open are answered from state.
-    const fromState = () => modeled || administrationReads.has(action) ? directory(action, { ...request, params }, { ...ctx, page }) : undefined;
+    const fromState = () => modeled || administrationReads.has(action) || action === "holidays.listInPeriod" ?
+        directory(action, { ...request, params }, { ...ctx, page }) : undefined;
     if (table === "templateDeprecated") {
         const control = action === "templateDeprecated.getTemplates" ? projectControl(action, params, request, ctx) : undefined;
         const stated = control ?? (modeled ? fromState() : stateOnly());
@@ -661,9 +662,10 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (table === "projects" && ["updateTemplate", "setMembers", "updateMemberships"].includes(verb)) {
         return modeled && administers(ctx.role) ? rateWrite(action, params, body, ctx) : projectControl(action, params, request, ctx);
     }
-    if (["timeOff", "balances", "balanceAssignment", "timeOffPolicies"].includes(table) && verb !== "list" || action === "timeOff.list") {
-        const control = calendarAction(action) ? calendarRequest(action, params, request, ctx) : undefined;
-        return control ?? (modeled ? timeOff(action, { ...request, params }, ctx) : stateOnly());
+    if (action === "timeOff.list") return timeOffRequests(request, ctx);
+    if (action === "approvals.list") {
+        const rows = approvalRows(request, ctx), items = rows && page(rows)?.map(row => approvalItem(row, ctx));
+        return items?.includes(undefined) ? undefined : items;
     }
     const stated = fromState();
     if (stated !== undefined) return stated;
@@ -672,7 +674,6 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     }
     if (["clients", "tags", "projects", "tasks"].includes(table)) return namedRecord({ ...input, modeled }, ctx);
     if (table === "userGroups") return namedRecord({ ...input, table: "groups" }, ctx);
-    if (calendarAction(action)) return calendarRequest(action, params, request, ctx);
     if (table === "memberProfiles" || action === "users.updateUserCustomFieldValue") return memberProfile(action, params, request, ctx);
     if (table === "customFields") return prepareField(verb, params, request, ctx, input.entity);
     if (table === "scheduling") return assignment(input, ctx);
@@ -704,7 +705,8 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         // Page 0 and a page below it answer the first page, as recorded.
         case "users.list": return listedUsers(state.users, query, rows => page(rows, false, { ...query, page: Math.max(1, Number(query.page ?? 1)) }),
             ctx.workspaceId, modeled);
-        case "holidays.list": return page(state.holidays);
+        // Clockify does not page this list: page 2 of size 1 has the one holiday again (reads-holidays-paging.json row 2).
+        case "holidays.list": return state.holidays;
         case "timeOffPolicies.list": {
             let rows = matching(state.policies, "name", query.name, "policies");
             if (!rows) return;

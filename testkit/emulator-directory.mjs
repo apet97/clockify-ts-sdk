@@ -17,20 +17,6 @@ const wants = (parameter, form) => outside("The twin answers this request only w
 const period = (input, at) => wants(at + (instant(input.start) ? ".end" : ".start"), "an instant");
 const adminOnly = () => outside("The twin answers this operation from state only for the owner or an admin.", "role");
 
-/** Billable and cost amounts of the entries an approval request covers. */
-function approvalAmounts(row, state) {
-    const start = Date.parse(row.dateRange?.start), end = Date.parse(row.dateRange?.end);
-    let billableAmount = 0, costAmount = 0;
-    for (const entry of state.entries) {
-        const at = Date.parse(entry.timeInterval?.start), until = Date.parse(entry.timeInterval?.end);
-        if (entry.userId !== row.owner?.userId || !(at >= start && at <= end) || !Number.isFinite(until)) continue;
-        const hours = (until - at) / 3_600_000;
-        if (entry.billable) billableAmount += Math.round(hours * (entry.hourlyRate?.amount ?? 0));
-        costAmount += Math.round(hours * (entry.costRate?.amount ?? 0));
-    }
-    return { billableAmount, costAmount };
-}
-
 /** The records of one change type that this twin created and still holds, as they are now. A seeded record has no creation time. */
 function createdRecords(type, { journal, view }) {
     const table = changeTables[type];
@@ -145,12 +131,6 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             if (rows.length && !(Number.isSafeInteger(number) && number >= 1)) return wants("query.page", whole);
             return rows.slice((number - 1) * size, number * size).map(({ row }) => row);
         }
-        case "approvals.list": {
-            const status = query.status;
-            const rows = state.approvals.filter(row => (!status || status === "ALL" || row.status?.state === status) &&
-                (administers(role) || holdsRole(role, "team_manager") || row.owner?.userId === userId));
-            return sized(rows, query.page, query["page-size"], "query")?.map(row => ({ ...row, ...approvalAmounts(row, state) }));
-        }
         case "users.filterWorkspaceUsers": {
             const known = ["page", "pageSize", "name", "email", "status", "includeRoles"];
             if (!only(body, known)) return unaccepted("body", body, known);
@@ -172,6 +152,10 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             const target = query["assigned-to"] ?? userId;
             if (!instant(query.start) || !instant(query.end)) return period(query, "query");
             const groups = state.groups.filter(group => group.userIds?.includes(target)).map(group => group.id);
+            const years = [query.start, query.end].map(time => time.slice(0, 4));
+            if (state.holidays.some(row => row.occursAnnually && !years.every(year => row.datePeriod?.startDate.startsWith(year)))) {
+                return outside("No recording lists the holidays of a period when a yearly holiday began in another year.", "seed.holidays");
+            }
             return state.holidays.filter(row => (row.everyoneIncludingNew || row.userIds?.includes(target) ||
                 row.userGroupIds?.some(id => groups.includes(id))) &&
                 (!row.datePeriod || (row.datePeriod.endDate >= query.start.slice(0, 10) &&

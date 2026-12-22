@@ -5,7 +5,8 @@ import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
-import { assertNever, isoDuration, projectDuration } from "./entry-shapes.mjs";
+import { assertNever, isoDuration, projectDuration, zonedWallClock } from "./entry-shapes.mjs";
+import { wallClockInstant } from "./report-rows.mjs";
 
 const permissions = new Map(scopeMap.operations.map(({ operation, addonScope }) => [operation, addonScope]));
 const regions = new Map([["eu", "euc1"], ["us", "use2"], ["uk", "euw2"], ["au", "apse2"]]);
@@ -828,13 +829,15 @@ export function emulateAddon(options) {
         switch (change) {
             case "approvals.submit": {
                 const owner = member(input.userId ?? userId);
-                const start = new Date(input.start ?? local.now());
-                start.setUTCHours(0, 0, 0, 0);
-                start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
-                const end = new Date(start.getTime() + 7 * 86_400_000 - 1000);
-                row = { id: newId(), workspaceId, dateRange: { start: start.toISOString().replace(".000Z", "Z"), end: end.toISOString().replace(".000Z", "Z") },
-                    owner: { userId: owner.id, userName: owner.name ?? "", timeZone: owner.settings?.timeZone ?? "UTC",
-                        startOfWeek: owner.settings?.weekStart ?? "MONDAY" },
+                const { timeZone = "UTC", weekStart = "MONDAY" } = owner.settings ?? {};
+                if (weekStart !== "MONDAY") throw new TypeError("Approval requests are recorded only for a week that starts on a Monday.");
+                // The week of the owner's own time zone (reads-role-admin-nulls.json row 7: Sunday 22:00 UTC, two hours east of UTC).
+                const monday = new Date(zonedWallClock(new Date(input.start ?? local.now()).toISOString(), timeZone).slice(0, 10));
+                monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
+                const from = days => wallClockInstant(new Date(monday.getTime() + days * 86_400_000).toISOString(), timeZone);
+                const seconds = time => new Date(time).toISOString().replace(".000Z", "Z");
+                row = { id: newId(), workspaceId, dateRange: { start: seconds(from(0)), end: seconds(from(7) - 1000) },
+                    owner: { userId: owner.id, userName: owner.name ?? "", timeZone, startOfWeek: weekStart },
                     status: { state: "PENDING", updatedBy: userId, updatedByUserName: caller.name ?? "", updatedAt: at,
                         updatedAtTimeZone: null, note: "", currentApprovalLevel: 1 } };
                 state.approvals.push(row);
@@ -842,7 +845,10 @@ export function emulateAddon(options) {
             }
             case "approvals.updateStatus":
                 row = known(state.approvals.find(item => item.id === input.approvalRequestId), "approval request");
-                row.status = { state: one(input.state, ["APPROVED", "REJECTED", "WITHDRAWN_APPROVAL"], "a state"), updatedBy: userId,
+                if (input.state === "WITHDRAWN_SUBMISSION" && (row.owner?.userId !== userId || row.status?.state !== "PENDING")) {
+                    throw new TypeError("Only the owner withdraws a submission, while it is pending.");
+                }
+                row.status = { state: one(input.state, ["APPROVED", "REJECTED", "WITHDRAWN_APPROVAL", "WITHDRAWN_SUBMISSION"], "a state"), updatedBy: userId,
                     updatedByUserName: caller.name ?? "", updatedAt: at, updatedAtTimeZone: caller.settings?.timeZone ?? "UTC",
                     note: input.note ?? null, currentApprovalLevel: 1 };
                 break;

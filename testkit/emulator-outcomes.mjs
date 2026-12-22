@@ -41,10 +41,9 @@ const has = value => value !== undefined && value !== null && value !== "";
 
 /** Outcomes the recorded writes settle where the model's claims overlap or lack a row. Undefined defers to the model. */
 export function settledDecision(route, request, local, settings) {
-    return entryDecision(route, request, local, settings) ?? holidayDecision(route, request, local) ??
-        invoiceDecision(route, local, settings) ?? policyReadDecision(route, local) ?? kioskStopDecision(route, request, local, settings) ??
-        memberCreationDecision(route, local, settings) ?? memberRosterDecision(route, local) ??
-        taskListDecision(route, local) ?? templateDecision(route, request, local);
+    return entryDecision(route, request, local, settings) ?? invoiceDecision(route, local, settings) ??
+        kioskStopDecision(route, request, local, settings) ?? memberCreationDecision(route, local, settings) ??
+        memberRosterDecision(route, local) ?? taskListDecision(route, local) ?? templateDecision(route, request, local);
 }
 
 /** An administrator makes a template of a private project too: 200, as recorded (repeats-misc.json row 47). */
@@ -98,28 +97,6 @@ function invoiceDecision({ action, params }, { state, role }, settings) {
     if (settings.invoicingEnabled === false) return { status: 403, code: 501 };
     if (!["invoices.get", "invoices.export", "invoiceItems.import"].includes(action)) return;
     return find(state.invoices ?? [], params.invoiceId) ? { status: 200, code: null } : undefined;
-}
-
-/**
- * A policy read by a caller who is no administrator (probe-reads-by-id.json): it succeeds when the policy holds the
- * caller, directly or through a group, or when the caller approves its requests. No recording reads a policy for
- * everyone; the twin counts each user as held by it.
- */
-function policyReadDecision({ action, params }, { state, role, userId }) {
-    const policy = action === "timeOffPolicies.get" && !administers(role) ? find(state.policies, params.policyId) : undefined;
-    if (!policy) return;
-    const held = policy.everyoneIncludingNew === true || policy.userIds?.includes(userId) ||
-        state.groups.some(group => policy.userGroupIds?.includes(group.id) && group.userIds?.includes(userId));
-    const approves = policy.approve?.userIds?.includes(userId) || (policy.approve?.teamManagers === true && holdsRole(role, "team_manager"));
-    return held || approves ? { status: 200 } : { status: 403, code: 501 };
-}
-
-/** An administrator's holiday that names no user, no group and not everyone is refused, as recorded. */
-function holidayDecision({ action }, { body }, { role }) {
-    if (action !== "holidays.create" || !administers(role) || !body || typeof body !== "object") return;
-    const empty = target => target === undefined || (Array.isArray(target?.ids) && target.ids.length === 0);
-    return body.everyoneIncludingNew === false && empty(body.users) && empty(body.userGroups) ?
-        { status: 400, code: 501 } : undefined;
 }
 
 /** A time-entry request that the measured rules of emulator-entry-rules.mjs admit. */

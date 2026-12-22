@@ -118,6 +118,22 @@ test("an ID in a query or a body is bound from earlier rows, and never when the 
     assert.equal(found[2][1], 201);
 });
 
+test("a setup row the owner made in another role's recording runs as the owner", async () => {
+    const file = "spec/evidence/recordings/repeats-member-finance.json";
+    const { rows } = JSON.parse(readFileSync(new URL(file, root), "utf8"));
+    const results = await measureRecorded([file]);
+    assert.deepEqual(results.map(r => r.role), results.map(r => rows[r.index].actor ?? "member"));
+    assert.equal(results.filter(r => r.role === "owner").length, 7);
+});
+
+test("a quoted ID that the replay never bound is no difference", async () => {
+    const results = await measureRecorded(["spec/evidence/recordings/effects-r13-effect.json"]);
+    // Row 23: "Cannot resubmit entries for user <the caller>, workspace ...".
+    const quoted = results.find(r => r.index === 23);
+    assert.match(quoted.recorded.message, /^Cannot resubmit entries for user 0{20}\d{4}, workspace/);
+    assert.equal(quoted.matched, true, JSON.stringify(quoted));
+});
+
 test("the twin's missing-id table reads no held-out session", () => {
     const files = missingIdFiles();
     assert.ok(files.some(([file]) => splitOf(file) === "held-out"), "the inputs include held-out files");

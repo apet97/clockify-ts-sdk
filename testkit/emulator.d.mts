@@ -98,10 +98,15 @@ export type EmulatorScope = {
 
 export interface EmulatorSeed extends WorkspaceSeed {
     readonly users?: readonly (EmulatorRow & { id: UserId })[];
-    /** Saved text field values, keyed by roster user ID, separate from users.list. */
-    readonly memberProfiles?: readonly { id: UserId; customFieldId: string; value: string }[];
-    /** Each person's own working week, for attendance reports and week groups. Without a row, or a value, the workspace's applies. */
-    readonly workSchedules?: readonly { id: UserId; weekStart?: string | null; workCapacity?: string | null; workingDays?: readonly string[] | null }[];
+    /**
+     * What the workspace keeps about a member, keyed by roster user ID, separate from users.list: the person's own working week and the
+     * saved text field value. Attendance reports and week groups read that week too. Without a row, or a value, the workspace's applies.
+     */
+    readonly memberProfiles?: readonly ({ id: UserId; weekStart?: string | null; workCapacity?: string | null; workingDays?: readonly string[] | null } &
+        ({ customFieldId: string; value: string } | { customFieldId?: never; value?: never }))[];
+    /** Time-off requests with the fields that Clockify returns, and the balances that a policy gives to a user. */
+    readonly timeOffRequests?: readonly (EmulatorRow & { id: string; policyId: string; userId: UserId })[];
+    readonly balanceAssignments?: readonly { id: string; policyId: string; userId: UserId; balance: number }[];
     readonly approvals?: readonly (EmulatorRow & { id: string })[];
     readonly assignments?: readonly (EmulatorRow & { id: string; userId: UserId; projectId: string })[];
     readonly expenses?: readonly (EmulatorRow & { id: string })[];
@@ -112,7 +117,6 @@ export interface EmulatorSeed extends WorkspaceSeed {
     readonly templates?: readonly [];
     readonly holidays?: readonly (EmulatorRow & { id: string; name: string })[];
     readonly policies?: readonly (EmulatorRow & { id: string; name: string; archived: boolean })[];
-    readonly timeOffRequests?: readonly (EmulatorRow & { id: string; policyId: string; userId: UserId })[];
     readonly groups?: readonly (EmulatorRow & { id: string; name: string; userIds: readonly UserId[] })[];
     readonly sharedReports?: readonly (EmulatorRow & {
         id: string; name: string | null; userId: UserId; type: "SUMMARY" | "DETAILED" | "WEEKLY" | "EXPENSE_DETAILED"; isPublic: boolean;
@@ -341,8 +345,8 @@ export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role"
         templates?: [];
         holidays: EmulatorRow[];
         policies: EmulatorRow[];
-        memberProfiles: Array<{ id: UserId; customFieldId: string; value: string }>;
-        workSchedules: Array<{ id: UserId; weekStart?: string | null; workCapacity?: string | null; workingDays?: string[] | null }>;
+        memberProfiles: Array<NonNullable<EmulatorSeed["memberProfiles"]>[number]>;
+        balanceAssignments: Array<NonNullable<EmulatorSeed["balanceAssignments"]>[number]>;
         tasks: EmulatorRow[]; webhooks: EmulatorRow[]; expenses: EmulatorRow[]; expenseCategories: EmulatorRow[]; groups: EmulatorRow[]; sharedReports: EmulatorRow[];
     };
     readonly requests: Array<MockRequest & {

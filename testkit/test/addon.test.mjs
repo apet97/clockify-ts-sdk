@@ -1113,15 +1113,16 @@ test("app-only changes and time-off writes deliver decodable payloads in the rec
         const entry = await rest("/time-entries", write({ ...minute, start: "2026-12-16T09:00:00Z", end: "2026-12-16T10:00:00Z" }));
         const { record: approval } = await local.act("approvals.submit");
         await local.act("approvals.updateStatus", { approvalRequestId: approval.id, state: "APPROVED" });
-        const policy = await rest("/time-off/policies", write({ name: "Leave", approve: { requiresApproval: true }, everyoneIncludingNew: true }));
-        const leave = period => rest("/time-off/policies/" + policy.id + "/requests", write({ timeOffPeriod: { period } }));
-        const approved = await leave({ start: "2026-12-16T00:00:00Z", end: "2026-12-17T00:00:00Z" });
+        const policy = await rest("/time-off/policies", write({ name: "Leave", timeUnit: "DAYS", approve: { requiresApproval: true }, everyoneIncludingNew: true }));
+        const leave = day => rest("/time-off/policies/" + policy.id + "/requests",
+            write({ note: "Leave", timeOffPeriod: { period: { start: day, end: day, days: 1 } } }));
+        const approved = await leave("2026-12-16");
         await local.act("timeOff.update", { requestId: approved.id, note: "Trip" });
         await local.act("timeOff.changeTimeOffRequestStatus", { requestId: approved.id, status: "APPROVED" });
         await local.act("timeOff.start", { requestId: approved.id });
-        const rejected = await leave({ start: "2027-01-04T00:00:00Z", end: "2027-01-04T00:00:00Z" });
+        const rejected = await leave("2027-01-04");
         await local.act("timeOff.changeTimeOffRequestStatus", { requestId: rejected.id, status: "REJECTED" });
-        const withdrawn = await leave({ start: "2027-01-05T00:00:00Z", end: "2027-01-05T00:00:00Z" });
+        const withdrawn = await leave("2027-01-05");
         await rest("/time-off/policies/" + policy.id + "/requests/" + withdrawn.id, { method: "DELETE" });
         await rest("/time-off/balance/policy/" + policy.id, write({ userIds: [local.userId], value: 3, note: "Carry-over" }, "PATCH"));
         const { record: [invited] } = await local.act("workspaces.addUser", { emails: ["new@example.com"] });
@@ -1183,4 +1184,24 @@ test("currency and time zone switches change the workspace, the caller profile a
     }
     assert.throws(() => emulateAddon({ manifest, currency: "euro" }), /three-letter/);
     assert.throws(() => emulateAddon({ manifest, timeZone: "Mars/Olympus" }), /IANA/);
+});
+
+test("act submits the week of the person's own time zone, and the person can withdraw it while it is pending", async () => {
+    // The week of a person two hours east of UTC, as Clockify answered it.
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/reads-role-admin-nulls.json", import.meta.url), "utf8"));
+    const { dateRange } = rows[7].response.find(item => item.approvalRequest.dateRange.start.endsWith("T22:00:00Z")).approvalRequest;
+    const local = emulateAddon({ manifest: { key }, timeZone: "Europe/Berlin", handler: () => new Response() });
+    try {
+        for (const start of ["2026-08-16T22:30:00Z", "2026-08-23T21:30:00Z"]) {
+            const { record } = await local.act("approvals.submit", { start });
+            assert.deepEqual(record.dateRange, dateRange);
+            const withdraw = () => local.act("approvals.updateStatus", { approvalRequestId: record.id, state: "WITHDRAWN_SUBMISSION" });
+            assert.equal((await withdraw()).record.status.state, "WITHDRAWN_SUBMISSION");
+            await assert.rejects(withdraw(), /Only the owner withdraws a submission, while it is pending/);
+        }
+        local.state.users.find(user => user.id === local.userId).settings.weekStart = "SUNDAY";
+        await assert.rejects(local.act("approvals.submit"), /week that starts on a Monday/);
+    } finally {
+        await local.close?.();
+    }
 });

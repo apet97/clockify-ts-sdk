@@ -14,7 +14,8 @@ test("a role refusal reads Access Denied with body code 501, as Clockify answers
     const e = createClockifyEmulator({ plan: "ENTERPRISE", decisions: "model", rateLimit: false });
     try {
         for (const role of ["team_manager", "member"]) {
-            const reply = await send(e.asRole(role), e.workspaceId, "POST", "/holidays", { name: "Measured holiday" });
+            const reply = await send(e.asRole(role), e.workspaceId, "POST", "/holidays",
+                { name: "Measured holiday", datePeriod: { startDate: "2026-12-24", endDate: "2026-12-24" } });
             assert.deepEqual(await answer(reply), { status: 403, code: 501, message: "Access Denied" }, role);
         }
     } finally {

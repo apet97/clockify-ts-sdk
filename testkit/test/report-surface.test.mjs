@@ -66,7 +66,7 @@ function worldOf(document) {
             ...personal.map(({ customFieldId: id }) => ({ id, name: id, type: "TXT", entityType: "USER" }))],
         expenseCategories: last("category-").map(({ id, name, hasUnitPrice, unit, priceInCents, archived }) => ({ id, name, hasUnitPrice, unit, priceInCents, archived })),
         expenses: last("expense-").map(({ workspaceId: _, ...expense }) => ({ ...expense, fileName: "receipt.png" })),
-        workSchedules: people.map((person) => { const { weekStart, workCapacity, workingDays } = schedules.get(person.name); return { id: person.id, weekStart, workCapacity, workingDays }; }),
+        memberProfiles: people.map((person) => { const { weekStart, workCapacity, workingDays } = schedules.get(person.name); return { id: person.id, weekStart, workCapacity, workingDays }; }),
         groups: [{ id: MOCK_ROLE_FIXTURES.group.id, name: MOCK_ROLE_FIXTURES.group.name, userIds: [] }, ...groups, ...last("group-").map(({ id, name, userIds }) => ({ id, name, userIds }))],
         entries: made.filter((row) => entryRow.test(row.case)).map(({ case: name, response }) => {
             const { id, description, userId, billable, projectId, taskId, tagIds, timeInterval, type, customFieldValues } = response;

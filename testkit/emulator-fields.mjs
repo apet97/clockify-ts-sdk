@@ -258,9 +258,12 @@ export function prepareField(verb, params, request, ctx, entity) {
         // (entry-rules-2026-12-22.json, field.inactive.read and field.deleted.read).
         ctx.state.entries = ctx.state.entries.map(entry => entry.customFieldValues?.some(value => value?.customFieldId === removed.id) ?
             { ...entry, customFieldValues: entry.customFieldValues.filter(value => value?.customFieldId !== removed.id) } : entry);
-        if (removed.entityType === "USER") {
-            ctx.state.memberProfiles = ctx.state.memberProfiles.filter(value => value.customFieldId !== removed.id);
-        }
+        // A profile loses the value of the deleted field and keeps the person's working week.
+        if (removed.entityType === "USER") ctx.state.memberProfiles = ctx.state.memberProfiles.flatMap(profile => {
+            if (profile.customFieldId !== removed.id) return [profile];
+            const { customFieldId, value, ...rest } = profile;
+            return Object.keys(rest).length > 1 ? [rest] : [];
+        });
         return null;
     };
     if (verb === "createForWorkspace") return () => {

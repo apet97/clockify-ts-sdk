@@ -1,6 +1,7 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
-import { explained, outside, unaccepted } from "./emulator-values.mjs";
+import { denied, objectId, onlyQuery, refusal, success } from "./emulator-people-rules.mjs";
+import { explained, find, outside, unaccepted } from "./emulator-values.mjs";
 
 const get = "memberProfiles.get";
 const patch = "memberProfiles.update";
@@ -30,7 +31,9 @@ function savedValues(profiles, field, users, workspaceId) {
     if (!Array.isArray(profiles)) return;
     const saved = new Map();
     for (const row of profiles) {
-        if (!field || !only(row, ["id", "workspaceId", "customFieldId", "value"]) ||
+        const { weekStart, workCapacity, workingDays, ...own } = row;
+        if (own.customFieldId === undefined && only(own, ["id", "workspaceId"])) continue;
+        if (!field || !only(own, ["id", "workspaceId", "customFieldId", "value"]) ||
             (row.workspaceId !== undefined && row.workspaceId !== workspaceId) ||
             row.customFieldId !== field.id || !text(row.value) || saved.has(row.id) ||
             !rosterAssignment(users, row.id, workspaceId)) return;
@@ -111,6 +114,58 @@ function control(action, params, request, { role, userId, workspaceId, seed }) {
     }
     return { field, value, facts: { ...facts, fieldTarget: "USER", fieldType: "TXT",
         requiredCustomField: false, onlyAdminCanEdit: field.onlyAdminCanEdit } };
+}
+
+const days = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
+const schedule = {
+    weekStart: value => days.includes(value) || outside("The first day of the week is recorded only as the name of a day.", "body.weekStart", days),
+    workCapacity: value => /^PT\d+H$/.test(value) || outside("The capacity of a day is recorded only in whole hours, such as PT8H.", "body.workCapacity"),
+    workingDays: value => (Array.isArray(value) && value.length > 0 && value.every(day => days.includes(day))) ||
+        outside("The working days are recorded only as a list of names of days.", "body.workingDays"),
+};
+
+/** The whole profile (reads-r13-admin.json row 0, reads-role-owner-nulls.json row 17). */
+function profile(user, state) {
+    const { weekStart = null, workCapacity = null, workingDays = days.slice(0, 5), customFieldId, value } = find(state.memberProfiles, user.id) ?? {};
+    return { name: user.name ?? "", email: user.email ?? "", weekStart, workCapacity, workingDays, workspaceNumber: 1, imageUrl: user.profilePicture ?? "",
+        hasPassword: false, hasPendingApprovalRequest: state.approvals.some(row => row.owner?.userId === user.id && row.status?.state === "PENDING"),
+        userCustomFieldValues: state.customFields.filter(field => field.entityType === "USER")
+            .map(field => ({ customFieldId: field.id, userId: user.id, ...(field.id === customFieldId && { value }) })) };
+}
+
+/**
+ * An administrator reads and changes a whole profile, and Clockify keeps each field that a change leaves out (clears-admin.json rows 41 to 52).
+ * It refuses the change of another role before it reads the body (clears-roles-<role>.json, reads-effect-e3-<role>.json row 13).
+ * Undefined without a reason leaves the request to the recorded decisions.
+ */
+export function profileAnswer(action, { params, query, body }, { state, role }) {
+    if (!administers(role)) return action === patch ? denied : undefined;
+    const user = find(state.users, params.userId);
+    // write-errors-people.json rows 55 and 56. Whether this check comes before the checks of the body is not recorded.
+    if (!user && action === patch && objectId(params.userId) && !Object.keys(body).length) {
+        return refusal(400, 501, "User doesn't belong to Workspace");
+    }
+    if (!user || user.status !== "ACTIVE" || !onlyQuery(query)) return;
+    if (action === get) return success(200, "reads-r13-admin.json#/rows/0", profile(user, state));
+    const unknown = Object.keys(body).find(key => !Object.hasOwn(schedule, key) && key !== "userCustomFields");
+    if (unknown) return outside("No recording changes a profile with " + unknown + ".", "body." + unknown);
+    for (const [key, valid] of Object.entries(schedule)) if (body[key] !== undefined && valid(body[key]) !== true) return;
+    const { userCustomFields, ...changes } = body, saved = find(state.memberProfiles, user.id);
+    if (userCustomFields !== undefined) {
+        const field = state.customFields.find(({ id, entityType }) => entityType === "USER" && id === userCustomFields?.[0]?.customFieldId);
+        if (field?.type !== "TXT" || field.required) return outside("A profile write is recorded only for a USER text field of the workspace that is not required.", "body.userCustomFields");
+        const value = change(patch, params, { userCustomFields }, field);
+        if (value === undefined) return;
+        if (saved?.customFieldId !== undefined && saved.customFieldId !== field.id) {
+            return outside("The twin keeps one custom field value for each member.", "body.userCustomFields");
+        }
+        Object.assign(changes, { customFieldId: field.id, value });
+    }
+    return success(200, "reads-r13-admin.json#/rows/1", () => {
+        if (saved) Object.assign(saved, changes);
+        else state.memberProfiles.push({ id: user.id, ...changes });
+        return profile(user, state);
+    });
 }
 
 export function profileFacts(action, params, request, ctx) {

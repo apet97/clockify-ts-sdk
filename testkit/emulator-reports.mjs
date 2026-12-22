@@ -138,7 +138,7 @@ const groupKinds = {
         return { key: date, sort: date, fields: { name: date, color: colorOf(date) } };
     },
     WEEK: (row, { timeZone }, ctx) => {
-        const { dateFormat, ...settings } = profile(ctx), weekStart = ctx.state.workSchedules.find((row) => row.id === ctx.userId)?.weekStart ?? settings.weekStart;
+        const { dateFormat, ...settings } = profile(ctx), weekStart = ctx.state.memberProfiles.find((row) => row.id === ctx.userId)?.weekStart ?? settings.weekStart;
         if (!weekdays.includes(weekStart) || dateFormat !== "DD/MM/YYYY") {
             return refused("A group by week needs the caller's weekStart, and the date format DD/MM/YYYY in the caller's settings.", "seed.users");
         }
@@ -312,11 +312,11 @@ function isoSeconds(value) {
     return parts ? Number(parts[1] ?? 0) * 3600 + Number(parts[2] ?? 0) * 60 + Number(parts[3] ?? 0) : undefined;
 }
 
-/** What a person's own work schedule says, else the workspace's, else Clockify's default of eight hours from Monday to Friday. */
+/** What the person's member profile says about the working week, else the workspace's settings, else Clockify's default of eight hours from Monday to Friday. */
 function scheduleOf(user, { state, workspace }) {
-    const own = state.workSchedules.find((row) => row.id === user.id), { workCapacity, workingDays } = workspace.workspaceSettings;
+    const own = state.memberProfiles.find((row) => row.id === user.id), { workCapacity, workingDays } = workspace.workspaceSettings;
     const seconds = isoSeconds(own?.workCapacity ?? workCapacity ?? "PT8H"), days = own?.workingDays ?? workingDays ?? weekdays.slice(0, 5);
-    if (seconds === undefined || !Array.isArray(days)) return refused("A work schedule needs workCapacity such as PT8H and a list of workingDays.", "seed.workSchedules");
+    if (seconds === undefined || !Array.isArray(days)) return refused("A work schedule needs workCapacity such as PT8H and a list of workingDays.", "seed.memberProfiles");
     return (date) => days.includes(weekdays[(new Date(date).getUTCDay() + 6) % 7]) ? seconds : 0;
 }
 
