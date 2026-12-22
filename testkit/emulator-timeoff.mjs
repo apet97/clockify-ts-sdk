@@ -3,19 +3,17 @@
 // effects-r13-effect.json, repeats-timeoff.json, repeats-*-r13.json and reads-*.json. Clockify checks the body first, then the role,
 // then the record. A request that no recording decides gets no answer and a reason.
 import { administers, holdsRole } from "./emulator-controls.mjs";
-import { workweek } from "./emulator-member-profiles.mjs";
+import { fallsOn, holidaysOf } from "./emulator-holidays.mjs";
+import { workingTime, workweek } from "./emulator-member-profiles.mjs";
 import { actsFor, assigned, day, denied, inCalendar, limitOrRole, manages, nameTaken, noSuchDay, objectId, onlyQuery, paged, pageRefusals,
     refusal, success, unless, withoutText } from "./emulator-people-rules.mjs";
+import { localDate } from "./emulator-report-entries.mjs";
 import { find, instant, outside, plain, text, unaccepted } from "./emulator-values.mjs";
+import { wallClockInstant } from "./report-rows.mjs";
 
 const units = ["DAYS", "HOURS"];
 const noPolicy = id => refusal(404, 501, `Policy with id: ${id}, not found`);
 const unknownPolicy = () => outside("No recording names a policy with an unknown ID in this request.", "path.policyId");
-// The owner's requests with an ID that names no record: spec/evidence/cassettes/elevation/developer-timeoff-a-20261219171413209.json rows 14
-// (a balance) and 18 (a request).
-const unseenRequest = () => outside("The twin holds no time-off request with this ID. Clockify answered the owner with 403 for an ID without a request " +
-    "(developer-timeoff-a-20261219171413209.json rows 23 and 24), and the twin cannot tell such an ID from a request that its seed leaves out.", "path.requestId");
-const onlyOwner = where => outside("An unknown ID in this request is recorded only for the owner.", where);
 const flag = value => value === true;
 
 // The groups of a policy hold users too.
@@ -165,153 +163,183 @@ function balanceRow(policy, userId, { state, workspaceId }) {
         negativeBalanceUsed: Math.max(used - total, 0), used, total };
 }
 
-const HOUR = 3_600_000;
-const weekend = time => [0, 6].includes(new Date(time).getUTCDay());
+const HOUR = 3_600_000, wholePeriod = "body.timeOffPeriod.period";
+const weekend = date => [0, 6].includes(new Date(date).getUTCDay());
+const iso = time => new Date(time).toISOString().replace(".000Z", "Z");
+const instantOf = (date, time, zone) => iso(wallClockInstant(date + "T" + time, zone));
+const noDays = refusal(400, 400, "Value for number of days is not allowed");
+const noDate = refusal(400, 501, "Please make sure that 'date' is in the following format: YYYY-MM-DD%n Example: 2025-12-03");
+const noTime = refusal(400, 400, "Please make sure that the datetime is in following format: yyyy-MM-ddThh:mm:ssZ%n Example: 2018-11-29T13:00:46Z.");
 
-/** The period, the length and the refusal that a request body gives, in the order in which Clockify checks it. */
-function requested(body, policy) {
-    const asked = body.timeOffPeriod?.period;
-    if (!plain(asked) || !text(asked.start)) return outside("A time-off request is recorded only with a start in timeOffPeriod.period.", "body.timeOffPeriod");
-    const other = Object.keys(body.timeOffPeriod).find(key => key !== "period" && !(key === "isHalfDay" && body.timeOffPeriod[key] === false));
-    if (other) return outside("No recording requests time off with " + other + ".", "body.timeOffPeriod." + other);
-    const { start, end, days } = asked;
-    if (noSuchDay(start, "body.timeOffPeriod.period.start") || noSuchDay(end, "body.timeOffPeriod.period.end")) return;
-    if (policy.timeUnit === "HOURS") {
-        if (days !== undefined || !instant(start) || !instant(end) || day(start) || day(end)) {
-            return outside("A request in hours is recorded only with a start and an end time, and without days.", "body.timeOffPeriod.period");
-        }
-        const hours = (Date.parse(end) - Date.parse(start)) / HOUR;
-        if (!(hours > 0) || start.slice(0, 10) !== end.slice(0, 10) || weekend(start)) {
-            return outside("A request in hours is recorded only within one working day.", "body.timeOffPeriod.period");
-        }
-        return { period: { start, end }, balanceDiff: hours };
-    }
-    if (days === undefined || days === null) return { refused: refusal(400, 400, "Value for number of days is not allowed") };
-    if (!day(start) || (end !== undefined && !day(end))) {
-        return { refused: refusal(400, 501, "Please make sure that 'date' is in the following format: YYYY-MM-DD%n Example: 2025-12-03") };
-    }
-    if (days !== 1 || (end !== undefined && end !== start)) return outside("A request in days is recorded only for one day.", "body.timeOffPeriod.period");
-    return { period: { start: start + "T00:00:00Z", end: start + "T23:59:59Z" }, balanceDiff: 1, nonWorking: weekend(start), endless: end === undefined };
+/** Undefined, with the reason, when the days hold a holiday of the person: no recording shows whether Clockify counts it. */
+const withoutHoliday = (dates, user, state) => !holidaysOf(user.id, state).some(row => dates.some(date => fallsOn(row, date))) ||
+    outside("No recording requests time off over a holiday of the person.", "seed.holidays");
+
+/**
+ * A request in days. Clockify counts `days` from the start and does not read the end. The period runs from midnight to midnight in the time
+ * zone of the person, and only the working days count (live-time-off.json rows 7 to 30). It looks at `days` before the start. A start
+ * with a time is no date (reads-effect-e2-admin.json rows 98 and 115).
+ */
+function inDays({ start, end, days }, user, state) {
+    if (days === undefined || days === null || days === 0) return { refused: noDays };
+    if (!Number.isSafeInteger(days) || days < 0 || days > 366) return outside("The number of days is recorded only as a whole number, from 0 to a few days.", wholePeriod + ".days");
+    if (!day(start)) return { refused: noDate };
+    if (end !== undefined && end !== null && !day(end)) return outside("With a number of days, the end is recorded only as a date, which Clockify does not read.", wholePeriod + ".end");
+    const dates = Array.from({ length: days }, (_, index) => new Date(Date.parse(start) + index * 24 * HOUR).toISOString().slice(0, 10));
+    const free = [dates[0], dates.at(-1)].filter(weekend).length, zone = user.settings?.timeZone ?? "UTC";
+    if (free === 1 && days > 1) return outside("No recording requests time off that only starts or only ends on a day without work.", wholePeriod);
+    if (free) return { refused: refusal(400, 400, "Requested start or end date are non-working days"), afterUser: true };
+    return withoutHoliday(dates, user, state) && { balanceDiff: dates.filter(date => !weekend(date)).length,
+        period: { start: instantOf(dates[0], "00:00:00", zone), end: instantOf(dates.at(-1), "23:59:59", zone) } };
 }
 
-const touches = (a, b) => Boolean(a) && Date.parse(a.start) <= Date.parse(b.end) && Date.parse(b.start) <= Date.parse(a.end);
+/** A request in hours, between two times of one working day (live-time-off.json rows 15 and 31). */
+function inHours({ start, end, days }, user, state) {
+    const times = [start, end], zone = user.settings?.timeZone ?? "UTC";
+    if (times.every(day)) return { refused: noTime };
+    if ((days ?? undefined) !== undefined || !times.every(time => /T\d\d:\d\d:\d\dZ$/.test(time) && instant(time) && inCalendar(time))) {
+        return outside("A request in hours is recorded only with a start and an end such as 2027-06-10T08:00:00Z, and without days.", wholePeriod);
+    }
+    const hours = (Date.parse(end) - Date.parse(start)) / HOUR, dates = new Set(["UTC", zone].flatMap(at => times.map(time => localDate(Date.parse(time), at))));
+    if (!(hours > 0) || dates.size > 1 || weekend(start)) return outside("A request in hours is recorded only within one working day.", wholePeriod);
+    if (!Number.isInteger(hours * 4)) return outside("The length of a request in hours is recorded only in half and whole hours.", wholePeriod);
+    return withoutHoliday([...dates], user, state) && { period: { start, end }, balanceDiff: hours };
+}
+
+/**
+ * The first half of a day: from 09:00, half as long as the person works on a day (live-time-off.json row 14: 7 hours). Undefined, with the
+ * reason, for another half, and for a person outside UTC or without an own workCapacity.
+ */
+function halfDay({ period, isHalfDay, halfDayPeriod, ...rest }, user, state) {
+    const [other] = Object.keys(rest), where = "body.timeOffPeriod.", none = { halfDay: false, halfDayPeriod: "NOT_DEFINED", halfDayHours: null };
+    if (other) return outside("No recording requests time off with " + other + ".", where + other);
+    if (isHalfDay !== undefined && typeof isHalfDay !== "boolean") return outside("This field is recorded only as true or false.", where + "isHalfDay");
+    if (!isHalfDay) return halfDayPeriod === undefined ? none : outside("No recording names a half of the day for a whole day.", where + "halfDayPeriod");
+    if (halfDayPeriod !== "FIRST_HALF") return outside("A half day is recorded only as the first half.", where + "halfDayPeriod", ["FIRST_HALF"]);
+    if (period.days !== 1) return outside("A half day is recorded only for one day.", wholePeriod + ".days");
+    if (!["UTC", "Etc/UTC"].includes(user.settings?.timeZone ?? "UTC")) return outside("The hours of a half day are recorded only for a person in UTC.", "seed.users");
+    if (!find(state.memberProfiles, user.id)?.workCapacity) return outside("The hours of a half day are recorded only for a person with an own workCapacity.", "seed.memberProfiles");
+    const works = workingTime(user.id, state, {}), from = Date.parse(period.start + "T09:00:00Z");
+    return typeof works === "string" ? undefined :
+        { halfDay: true, halfDayPeriod, halfDayHours: { start: iso(from), end: iso(from + works.seconds * 500) } };
+}
 
 function submit({ params, body }, ctx) {
-    const { state, userId, role, workspaceId, nextId, now } = ctx;
-    const target = params.userId ?? userId, forUser = params.userId !== undefined;
-    const self = forUser && target === userId && !administers(role);
-    if (!plain(body.timeOffPeriod)) return outside("A time-off request without timeOffPeriod is recorded only with an empty body.", "body.timeOffPeriod");
-    if (forUser && !self) {
+    const { state, userId, role, workspaceId, nextId, now } = ctx, { timeOffPeriod } = body, asked = timeOffPeriod?.period;
+    const target = params.userId ?? userId, forUser = params.userId !== undefined, itself = target === userId;
+    // Rows 28, 37 and 63: Clockify looks for the period before the role.
+    if ((timeOffPeriod ?? null) === null || (plain(timeOffPeriod) && (asked ?? null) === null)) return refusal(400, 501, "must not be null");
+    if (!plain(asked)) return outside("The period of a request is recorded only as an object.", "body.timeOffPeriod");
+    if (forUser && itself && !administers(role) && role !== "member") return outside("This role is recorded only with a request for another user.", "path.userId");
+    if (forUser && !itself) {
         const allowed = actsFor(ctx, target);
         if (allowed !== true) return allowed === false ? denied : undefined;
     }
-    if (self && role !== "member") return outside("This role is recorded only with a request for another user.", "path.userId");
     const policy = find(state.policies, params.policyId), user = find(state.users, target);
-    if (!policy) {
-        if (forUser) return unknownPolicy();
-        return role === "owner" ? denied : onlyOwner("path.policyId");
+    if (!policy && !objectId(params.policyId)) return unknownPolicy();
+    if (!policy || !user) {
+        // Rows 38 to 44 and 58 to 68.
+        if (forUser && administers(role)) return unless([!policy && noPolicy(params.policyId), !user && refusal(404, 501, `USER with ID '${target}' not found`)], "path");
+        return role === "project_manager" || !itself ? outside("An unknown policy in this request is not recorded for this role.", "path.policyId") : denied;
     }
-    if (!user) return outside("No recording requests time off for a user that the workspace does not have.", "path.userId");
-    if (policy.archived) return outside("No recording requests time off from an archived policy.", "seed.policies");
-    const asked = requested(body, policy);
-    if (!asked) return;
-    if (asked.refused) return asked.refused;
     const { workingDays = workweek } = find(state.memberProfiles, target) ?? {};
     if (workingDays.length !== workweek.length || !workweek.every(name => workingDays.includes(name))) {
         return outside("Time off is recorded only for a user who works from Monday to Friday.", "seed.memberProfiles");
     }
-    const inactive = user.status === "INACTIVE";
-    if (asked.nonWorking && inactive) return outside("No recording shows which of two refusals comes first: the inactive user or the weekend.", "path.userId");
-    if (inactive) return refusal(400, 400, "Can't request time off for inactive user.");
-    if (asked.nonWorking) return refusal(400, 400, "Requested start or end date are non-working days");
-    if (asked.endless) return outside("A request in days is recorded only with a start and an end.", "body.timeOffPeriod.period.end");
-    if (self) return outside("A member's request for itself is recorded on this operation only as refused. Use the request without a user.", "path.userId");
-    if (!members(policy, state).includes(target)) return outside("No recording requests time off for a user outside the policy.", "seed.policies");
-    if (typeof body.note !== "string") return outside("No recording shows the reply to an accepted request without a note.", "body.note");
-    // repeats-member-r13.json rows 32 and 34: a policy in hours takes the same request a second time.
-    const overlaps = state.timeOffRequests.some(row => row.userId === target && ["PENDING", "APPROVED"].includes(row.status?.statusType) &&
-        (policy.timeUnit !== "HOURS" || row.policyId !== policy.id) && touches(row.timeOffPeriod?.period, asked.period));
-    if (overlaps) return outside("A second request for the same time is recorded only with the same policy in hours.", "seed.timeOffRequests");
-    const { total, used } = balanceOf(policy, target, state), balance = total - used - asked.balanceDiff;
-    if (balance < 0 && !policy.allowNegativeBalance) {
-        return outside("No recording requests more time off than the balance, from a policy that does not allow a negative balance.", "seed.policies");
-    }
-    if (policy.allowNegativeBalance && plain(policy.negativeBalance) && balance < -policy.negativeBalance.amount) {
-        return outside("No recording requests more time off than the negative balance of the policy allows.", "seed.policies");
-    }
-    const caller = find(state.users, userId);
-    const record = {
-        id: nextId(), workspaceId, policyId: policy.id, policyName: policy.name, timeUnit: policy.timeUnit, userId: target, userName: user.name ?? "",
-        userEmail: user.email ?? "", userTimeZone: user.settings?.timeZone ?? "UTC",
-        timeOffPeriod: { period: asked.period, halfDay: false, halfDayPeriod: "NOT_DEFINED", halfDayHours: null }, note: body.note,
-        status: { statusType: policy.approve?.requiresApproval ? "PENDING" : "APPROVED", changedByUserId: null, changedByUserName: caller?.name ?? "",
-            changedForUserName: user.name ?? "", changedAt: null, changedAtTimeZone: null, note: null },
-        balanceDiff: asked.balanceDiff, createdAt: new Date(now).toISOString(), balance, requesterUserId: userId, requesterUserName: caller?.name ?? "",
-    };
-    return success(200, forUser ? "reads-effect-e2-admin.json#/rows/129" : "reads-effect-e1-admin.json#/rows/79", () => {
+    if (body.note !== undefined && body.note !== null && typeof body.note !== "string") return outside("The note of a request is recorded only as text.", "body.note");
+    const request = (policy.timeUnit === "HOURS" ? inHours : inDays)(asked, user, state), noHalves = timeOffPeriod.isHalfDay === true && !policy.allowHalfDay;
+    const half = request && (request.refused || noHalves ? {} : halfDay(timeOffPeriod, user, state));
+    if (!half) return;
+    const balanceDiff = half.halfDay ? 0.5 : request.balanceDiff, { total, used } = balanceOf(policy, target, state), balance = total - used - balanceDiff;
+    const limit = !policy.allowNegativeBalance ? 0 : plain(policy.negativeBalance) ? policy.negativeBalance.amount : Infinity;
+    return unless([
+        request.refused,
+        policy.archived && refusal(400, 400, "Policy is archived."),
+        !members(policy, state).includes(target) && denied,
+        // reads-effect-e2-admin.json rows 113 to 116: the form of the request is checked before the person.
+        user.status === "INACTIVE" && (!request.refused || request.afterUser) && refusal(400, 400, "Can't request time off for inactive user."),
+        noHalves && refusal(400, 400, "Half day time off is only available for policies with Days as time unit"),
+        balance < -limit && refusal(400, 400, "Insufficient time off balance"),
+    ], "body", success(200, "live-time-off.json#/rows/" + (forUser ? 45 : 7), () => {
+        const { name: caller = "" } = find(state.users, userId) ?? {}, record = {
+            id: nextId(), workspaceId, policyId: policy.id, policyName: policy.name, timeUnit: policy.timeUnit, userId: target, userName: user.name ?? "",
+            userEmail: user.email ?? "", userTimeZone: user.settings?.timeZone ?? "UTC", timeOffPeriod: { period: request.period, ...half }, note: body.note ?? null,
+            status: { statusType: policy.approve?.requiresApproval ? "PENDING" : "APPROVED", changedByUserId: null, changedByUserName: caller,
+                changedForUserName: user.name ?? "", changedAt: null, changedAtTimeZone: null, note: null },
+            balanceDiff, createdAt: new Date(now).toISOString(), balance, requesterUserId: userId, requesterUserName: caller,
+        };
         state.timeOffRequests.push(record);
         return record;
-    });
+    }));
 }
 
 // The replies to a withdrawal and to a status change leave these fields out (reads-r13-admin.json row 31, reads-effect-e2-admin.json row 130).
 const createdOnly = ["policyName", "timeUnit", "userName", "userEmail", "userTimeZone", "balance", "requesterUserId", "requesterUserName"];
 const changedReply = record => Object.fromEntries(Object.entries(record).filter(([key]) => !createdOnly.includes(key)));
 
-// repeats-member-r13.json row 38: a second withdrawal of the same request is refused for each role.
-const withdrawn = new WeakMap();
-// An approved request: capabilities-sweep-time-off-20261215205531714.json rows 39 and 41 keep the status and the code. docs/api-behavior.md
-// (Time off) has the message of an unrecorded run.
+const requestOf = ({ requestId, policyId }, state) => state.timeOffRequests.find(row => row.id === requestId && row.policyId === policyId);
+const noRequestId = refusal(400, 501, "state should be: hexString has 24 characters");
 
+/** A withdrawal deletes the request (live-time-off.json rows 116 to 141). */
 function withdraw({ params }, ctx) {
-    const { state, role, userId } = ctx;
-    if (!objectId(params.requestId)) return withoutText(400, 501);
-    const record = state.timeOffRequests.find(row => row.id === params.requestId && row.policyId === params.policyId);
-    if (!record) {
-        if (withdrawn.get(state)?.has(params.requestId)) return denied;
-        return unseenRequest();
-    }
+    const { state, role, userId, now } = ctx;
+    if (!objectId(params.requestId)) return noRequestId;
+    // An ID that names no request, one of another policy or one that is withdrawn already.
+    const record = requestOf(params, state), status = record?.status?.statusType;
+    if (!record) return denied;
     if (record.userId !== userId && !administers(role)) {
         if (role !== "team_manager") return denied;
         // capabilities-sweep-targeted-task-billable-core8-hooks-20261216055344706.json row 168: for a managed user.
         const managed = manages(ctx, record.userId);
-        if (managed === undefined) return;
-        if (!managed) return outside("No recording withdraws the request of a user whom the team manager does not manage.", "role");
+        if (managed !== true) return managed === false ? denied : undefined;
     }
-    if (record.status?.statusType === "APPROVED") return withoutText(400, 400);
-    if (record.status?.statusType !== "PENDING") return outside("No recording withdraws a rejected request.", "seed.timeOffRequests");
+    if (status === "APPROVED") {
+        const { start, end } = record.timeOffPeriod?.period ?? {}, entries = find(state.policies, record.policyId)?.automaticTimeEntryCreation?.enabled === true;
+        // live-time-off-entries.json rows 71, 84 and 104: past days that made time entries. Row 72: the owner gets the refusal of a future day.
+        if (!administers(role) && (entries || Date.parse(start) <= now)) {
+            return role === "member" && entries && Date.parse(end) < now ? denied :
+                outside("An approved request is recorded only before its first day, or after its last day when the policy makes time entries.", "seed.timeOffRequests");
+        }
+        return refusal(400, 400, "Approved time off requests cannot be withdrawn");
+    }
+    if (status === "REJECTED") return refusal(400, 400, "Rejected time off requests cannot be withdrawn");
+    if (status !== "PENDING") return outside("No recording withdraws a request with this status.", "seed.timeOffRequests");
     return success(200, "reads-r13-admin.json#/rows/31", () => {
-        withdrawn.set(state, (withdrawn.get(state) ?? new Set()).add(record.id));
         state.timeOffRequests.splice(state.timeOffRequests.indexOf(record), 1);
         // The reply keeps the status that the request had.
         return changedReply(record);
     });
 }
 
+/** An approval or a rejection (live-time-off.json rows 95 to 114). An approved request can be rejected later. */
 function changeStatus({ params, body }, ctx) {
-    const { state, role, userId, now } = ctx;
-    if (!["APPROVED", "REJECTED"].includes(body.status)) {
+    const { state, role, userId, now } = ctx, approve = body.status === "APPROVED";
+    if (!approve && body.status !== "REJECTED") {
         return refusal(400, 501, "You entered invalid value for field : 'You entered invalid value for enum type.'. " +
             "Value must be from the following set: [APPROVED, REJECTED]");
     }
+    if (!objectId(params.requestId)) return administers(role) ? noRequestId : outside("A malformed ID in this request is recorded only for the owner.", "path.requestId");
+    if (body.note !== undefined && body.note !== null && typeof body.note !== "string") return outside("The note of a decision is recorded only as text.", "body.note");
     if (role === "member" || role === "project_manager") return denied;
-    const record = state.timeOffRequests.find(row => row.id === params.requestId && row.policyId === params.policyId);
-    if (!record) return unseenRequest();
+    const record = requestOf(params, state), status = record?.status?.statusType;
+    if (!record) return denied;
     if (!administers(role)) {
         const managed = manages(ctx, record.userId), approver = find(state.policies, record.policyId)?.approve?.teamManagers === true;
         if (managed === undefined) return;
         if (!managed && !approver) return denied;
         if (!managed || !approver) return outside("A team manager is recorded only for a managed user and a policy that team managers approve, or with neither.", "seed.policies");
     }
-    if (record.status?.statusType !== "PENDING") return outside("A status change is recorded only for a pending request.", "seed.timeOffRequests");
-    return success(200, body.status === "APPROVED" ? "reads-effect-e2-admin.json#/rows/130" : rejected, () => {
+    if (approve && status === "APPROVED") return refusal(400, 400, "This request has already been approved");
+    if (approve && status === "REJECTED") return refusal(400, 400, "Rejected requests can't be approved");
+    if (status !== "PENDING" && status !== "APPROVED") return outside("No recording rejects a rejected request.", "seed.timeOffRequests");
+    return success(200, "live-time-off.json#/rows/" + (approve ? 97 : 98), () => {
         const caller = find(state.users, userId);
+        // Clockify drops the note of an approval. A rejection without a note has an empty one.
         record.status = { ...record.status, statusType: body.status, changedByUserId: userId, changedByUserName: caller?.name ?? "",
-            changedAt: new Date(now).toISOString(), changedAtTimeZone: caller?.settings?.timeZone ?? "UTC" };
+            changedAt: new Date(now).toISOString(), changedAtTimeZone: caller?.settings?.timeZone ?? "UTC", note: approve ? null : body.note ?? "" };
         return changedReply(record);
     });
 }
-const rejected = "spec/evidence/cassettes/elevation/capabilities-sweep-time-off-20261215205856671.json#/rows/42";
 
 const deleted = new WeakMap();
 /** The balance assignment that the caller deleted: Clockify answers a second deletion like the first. */
@@ -343,7 +371,7 @@ function updateBalances({ params, body }, ctx) {
     const refused = limitOrRole("balances.update", body, administers(role));
     if (refused) return refused === "unknown" ? undefined : refused;
     const policy = find(state.policies, params.policyId), value = amount(body.value, "value");
-    if (!policy) return role === "owner" ? withoutText(404, 501) : onlyOwner("path.policyId");
+    if (!policy) return objectId(params.policyId) ? noPolicy(params.policyId) : unknownPolicy();
     if (value === undefined || !balanceUsers(body.userIds, policy, state)) return;
     return success(204, "omissions-balances-admin.json#/rows/7", () => {
         for (const id of body.userIds) addBalance(policy.id, id, value, ctx);
