@@ -605,11 +605,26 @@ PUT accepts, and applies only your change. A record without a field that the liv
 ## Webhooks
 
 - Use `decodeWebhookPayload` from `@apet97/clockify115-sdk/webhook-codecs` after verifying the delivery.
-  `WEBHOOK_PAYLOAD_EVIDENCE` labels the [fixtures](../wrapper/tests/fixtures/webhook-events/) for each event.
-  `NEW_TAG` and `NEW_TIME_ENTRY` have recorded deliveries. `NEW_PROJECT`, `TIMER_STOPPED` and
-  `APPROVAL_REQUEST_STATUS_UPDATED` have constructed examples. The other 46 shapes are unverified.
-- A time-entry delivery leaves out `tagIds` and `taskId` when the entry has none and sends `task: null`. An entry
-  without a project sends `project: null`, and one created through the API without a description sends
+  `WEBHOOK_PAYLOAD_EVIDENCE` says for each event whether a delivery was recorded. 40 of the 51 events have a recorded
+  body: in [`webhook-deliveries`](../spec/evidence/webhook-deliveries/), in
+  [`webhook-log`](../spec/evidence/webhook-log/) and in the SDK's
+  [fixtures](../wrapper/tests/fixtures/webhook-events/). The other 11 shapes are unverified: the split and the restore
+  of a record, the start and the change of a time-off request, and six events about users.
+- A time-entry delivery never has `tagIds` or `taskId`. The tags and the task are records: `tags` is a list, empty for
+  an entry without tags, and `task` is null for an entry without a task. `entryLacks` and `timeEntryUpdate` of the SDK
+  read both forms. `customFieldValues` has one item for each time-entry field of the workspace, with `value: null` where
+  the entry has none. `hourlyRate` is 0 for an entry that is not billable, and a deletion sends null for both rates.
+- One change can raise several events. Measured on 2026-12-22 with
+  [`webhook-events-probe`](../scripts/live/webhook-events-probe.mjs):
+  - A timer that starts while another one runs raises `TIMER_STOPPED` and `NEW_TIMER_STARTED`. A `PUT` that gives a
+    running timer an end raises `TIMER_STOPPED`, not `TIME_ENTRY_UPDATED`.
+  - A member's rate raises `PROJECT_UPDATED` and the rate event. A project update that changes a rate raises both for
+    each changed rate, and `PROJECT_UPDATED` once more. The same rate sent again raises only `PROJECT_UPDATED`.
+  - `modifiedEntity` of a rate event is the membership for `PROJECT_MEMBER` and the whole project for `PROJECT`.
+  - The deletion of a project raises `TASK_DELETED` for each of its tasks, and nothing for its entries. The deletion or
+    rename of a tag, a task or a project raises no event for the entries that use it.
+  - The invoiced mark of an entry, a new invoice item and the deletion of an invoice raise no event.
+- An entry without a project sends `project: null`, and one created through the API without a description sends
   `description: null`. An add-on delivery in the developer environment had the same body as a workspace webhook.
 - A delivery carries the webhook's secret in `Clockify-Signature`: a shared secret to compare, not a signature of the
   body. The event's name is in `Clockify-Webhook-Event-Type`, and the body is the record itself, without an envelope.
