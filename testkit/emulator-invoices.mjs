@@ -617,7 +617,7 @@ function importedLines(body, current, ctx) {
     const rate = row => row.hourlyRate.amount;
     const groups = type === "DETAILED" ? entries.map(row => [row]).sort(([a], [b]) => compare(label(a), label(b))) : grouped(entries, label, rate);
     // Clockify keeps no order of the entries in a line: money-imports.json rows 72 and 75 import the same two with the same grouping, and list
-    // them in opposite orders. In 12 of the 14 recorded imports with several entries in a line the later one comes first.
+    // them in opposite orders. In 12 of 15 recorded imports with several entries in a line the later one comes first (held-out ones not counted).
     const laterFirst = (a, b) => moment(b.timeInterval.start) - moment(a.timeInterval.start);
     const lines = groups.map(rows => item(label(rows[0]), Math.round(rows.reduce((sum, row) => sum + length(row), 0) / 36), rate(rows[0]), "Service", "TAX1TAX2",
         { importType: "TIME_ENTRY_IMPORT", timeEntryIds: rows.toSorted(laterFirst).map(row => row.id) }));
