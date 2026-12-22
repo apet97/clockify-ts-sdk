@@ -118,6 +118,33 @@ test("an ID in a query or a body is bound from earlier rows, and never when the 
     assert.equal(found[2][1], 201);
 });
 
+test("the head of a recording names its callers with their time zones and rates", async () => {
+    const ws = "000000000000000000000001", owner = "000000000000000000000002", member = "000000000000000000000003";
+    const create = { case: "create", role: "member", method: "POST", path: "/workspaces/{workspaceId}/time-entries", status: 201, response: {},
+        request: { path: `/workspaces/${ws}/time-entries`, body: { start: "2026-12-19T08:00:00Z", end: "2026-12-19T09:00:00Z", billable: true } } };
+    const list = { case: "list", role: "owner", method: "GET", path: "/workspaces/{workspaceId}/user/{userId}/time-entries", status: 200, response: [],
+        request: { path: `/workspaces/${ws}/user/${member}/time-entries` } };
+    const read = (name, tail, query) => ({ case: name, role: "owner", method: "GET", path: "/workspaces/{workspaceId}" + tail, status: 200, response: {}, request: { path: `/workspaces/${ws}${tail}`, query } });
+    const replay = async more => {
+        const found = [];
+        await replaySession("live-callers.json", { context: { plan: "ENTERPRISE", ...more }, rows: [create, list, read("workspace", ""), read("people", "/users", { memberships: "WORKSPACE" })] }, new Map(), (score, row, { body }) => found.push([score.binding.join(), body]));
+        return found.slice(1);
+    };
+    const rate = amount => ({ hourlyRate: { amount, currency: "USD" } });
+    const [[binding, entries], [, { hourlyRate }], [, people]] = await replay({ callers: { owner, member }, timeZones: { member: "Europe/Belgrade" }, rates: { workspace: rate(50), member: rate(1200) } });
+    assert.deepEqual([binding, entries.at(-1).timeInterval.timeZone, hourlyRate.amount], ["caller", "Europe/Belgrade", 50]);
+    assert.equal(people.find(({ id }) => id === entries.at(-1).userId).memberships[0].hourlyRate.amount, 1200);
+    // Without the head, the replay takes the member of the path for another person, who has no entries.
+    assert.deepEqual((await replay({}))[0], ["member", []]);
+});
+
+test("an answer about records that the workspace had before the recording is not scored", async () => {
+    const row = { case: "list", role: "owner", method: "GET", path: "/workspaces/{workspaceId}/tags", status: 200, response: [], request: { path: "/workspaces/000000000000000000000001/tags" } };
+    const scores = [];
+    await replaySession("live-existing.json", { context: { plan: "ENTERPRISE" }, rows: [row, { ...row, existing: true }] }, new Map(), score => scores.push(score.unbound));
+    assert.deepEqual(scores, [false, true]);
+});
+
 test("a setup row the owner made in another role's recording runs as the owner", async () => {
     const file = "spec/evidence/recordings/repeats-member-finance.json";
     const { rows } = JSON.parse(readFileSync(new URL(file, root), "utf8"));

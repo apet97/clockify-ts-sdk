@@ -12,10 +12,11 @@
 //   twin's workspace before this row runs (the latest earlier copy, with IDs the replay already bound translated);
 // - absent: the probe named this ID as missing when it built the request (row.entity.missingId, field = the path
 //   parameter), or an earlier row already did; the twin gets an ID it holds no record for;
-// - caller or member: a user ID. It is the caller when an entry that the caller created earlier names it. For an owner
-//   or an admin, any other user that no probe named as missing is an active member without a role, whom the twin gets
+// - caller or member: a user ID. It is a caller when the head of the recording says so (context.callers), or when an
+//   entry that the caller created earlier names it. For an owner or an admin, any other user that no probe named as missing is an active member without a role, whom the twin gets
 //   before this row runs. For a lower role the user stays unbound: the caller and another user get different answers.
 // An ID in a query or a body is bound to a record or a user in the same way.
+// A row with `existing` shows records that the workspace had before the recording. It is replayed and not scored.
 // Nothing reads the row's own answer or a later row to bind it. Every file is one session. Files whose name hashes
 // into the held-out split are reported apart. They are unseen by the binding rules and MISSING_ID_REFUSALS only:
 // EMPTY_BODY_REFUSALS and the behaviour-model claims were built from every recording, held-out included.
@@ -34,7 +35,7 @@ const read = path => JSON.parse(readFileSync(new URL(path, root), "utf8"));
 const workspaceId = "000000000000000000000001";
 const objectId = /^[0-9a-f]{24}$/;
 const unboundId = "<unbound ID>";
-export const measuredPattern = /^(?:write-errors|reads|repeats|lag|omissions|effects|input-limits|settings|clears-roles|probe|directory|money)-?.*\.json$|^write-errors\.json$/;
+export const measuredPattern = /^(?:write-errors|reads|repeats|lag|omissions|effects|input-limits|settings|clears-roles|probe|directory|money|live)-?.*\.json$|^write-errors\.json$/;
 
 export function measuredFiles() {
     const recordings = readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => measuredPattern.test(name))
@@ -210,6 +211,15 @@ export async function replaySession(file, run, messages, accept) {
         if (!actors.has(role)) actors.set(role, twin.asRole(role, scope && { scope }));
         return actors.get(role);
     };
+    Object.assign(twin.workspace, structuredClone(context.rates?.workspace));
+    for (const [role, id] of Object.entries(context.callers ?? {})) {
+        const local = actor(role).userId, person = twin.state.users.find(user => user.id === local);
+        if (context.timeZones?.[role]) person.settings.timeZone = context.timeZones[role];
+        Object.assign(person.memberships.find(({ membershipType }) => membershipType === "WORKSPACE"), structuredClone(context.rates?.[role]));
+        known.set(id, local);
+        origin.set(id, "caller");
+        callers.set(role, id);
+    }
     try {
         for (const [index, row] of run.rows.entries()) {
             if (!Number.isInteger(row.status) || !row.method) continue;
@@ -249,7 +259,7 @@ export async function replaySession(file, run, messages, accept) {
                 code: row.status < 400 || recordedCode === null || codeOf(body) === recordedCode,
                 message: row.status < 400 || recordedMessage === null ||
                     [...messages.get(keyOf(file, row, context)) ?? [recordedMessage]].some(message => comparable(message) === twinMessage) };
-            accept({ file, split, index, operationId: operationOf(row), role, case: row.case ?? null, unbound: unbound.length > 0 || withheld.length > 0, binding,
+            accept({ file, split, index, operationId: operationOf(row), role, case: row.case ?? null, unbound: row.existing === true || unbound.length > 0 || withheld.length > 0, binding,
                 recorded: { status: row.status, code: recordedCode, message: recordedMessage },
                 twin: { status, code: codeOf(body), message: twinMessage }, same,
                 matched: same.status && same.code && same.message }, row, { status, body,
