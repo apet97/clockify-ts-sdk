@@ -91,7 +91,7 @@ test("a refusal from each part of the twin names its operation and the parameter
         ["controls", local, ws + "/expenses/categories?sort-column=UNIT", undefined, "expenseCategories.list", "query.sort-column", /only without a sort, and sorted by NAME/],
         ["controls", local, ws + "/expenses/categories", json({ name: "zz-refusal", hasUnitPrice: true }), "expenseCategories.create",
             "body.unit", /without a unit price/],
-        ["controls", local, ws + "/webhooks", json({ name: null, url: "https://example.invalid/h", webhookEvent: "NEW_TAG",
+        ["controls", local, ws + "/webhooks", json({ name: 5, url: "https://example.invalid/h", webhookEvent: "NEW_TAG",
             triggerSourceType: "WORKSPACE_ID", triggerSource: [] }), "webhooks.create", "body.name", /text of 2 to 30 characters/],
         // The reports.
         ["reports", local, ws + "/reports/detailed", json({ ...report, exportType: "CSV" }), "reports.detailed", "body.exportType", /exportType JSON/],
