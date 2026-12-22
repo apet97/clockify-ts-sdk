@@ -1,6 +1,7 @@
 // Shared reports: who may save, see, change and open them, what Clockify stores, and the report that a link opens.
 // Every rule was measured in spec/evidence/recordings/report-surface-attendance-expenses-shared.json (row.case shared.*)
 // unless a comment names another file. "live" is live-shared-reports.json.
+import { isDeepStrictEqual } from "node:util";
 import { administers } from "./emulator-controls.mjs";
 import { isoSeconds } from "./emulator-member-profiles.mjs";
 import { inSetOrder } from "./emulator-people-rules.mjs";
@@ -179,8 +180,8 @@ const opened = { schedulingFilter: null, userCustomFields: null, showEstimate: f
     colors: {}, timeViewMode: "TIME_SENSITIVE_VIEW" };
 /**
  * The columns and charts that a link shows: one set for each type in every recorded link, here in the order of live-shared-reports.json rows 27, 29 and
- * 33. A set of Java stands in the order of its hashes. Elements with one hash place, such as KIOSK and DECIMAL_DURATION, have changed places over time
- * (reads-uncalled-admin.json row 4).
+ * 33. A set of Java stands in the order of its hashes. Elements with one hash place, such as KIOSK and DECIMAL_DURATION, have an order that each link
+ * keeps, and two links of one request have different ones (live-inactive-field-link.json rows 14, 15, 18 and 20).
  */
 const visibleElements = { SUMMARY: "NOTES, DECIMAL_DURATION, PIE_CHART_3, BAR_CHART, PIE_CHART_2, PIE_CHART_1, DURATION", WEEKLY: "TOTAL, NOTES, SUBGROUP",
     DETAILED: "START_TIME, BILLABLE_AMOUNT, APPROVAL, END_DATE, KIOSK, DECIMAL_DURATION, APPROVAL_SUBMISSION_TIME, EMAIL, INVOICED, " +
@@ -190,7 +191,8 @@ const visibleElements = { SUMMARY: "NOTES, DECIMAL_DURATION, PIE_CHART_3, BAR_CH
 /**
  * A custom field of the time entries, as the link of a detailed report lists it, in the order of the list of fields. It never has the defaults of the
  * projects: the list shows one in the same workspace, before and after reads-uncalled-admin.json row 4 (reads-worker-r1-admin.json row 34,
- * probe-project-records.json row 32). The fields of people are not in the link, although the entries of that row have eight of them.
+ * probe-project-records.json row 32). An inactive field is not in this list, but its ID stands in the filters, and an entry shows its value
+ * (live-inactive-field-link.json rows 15 to 24). The fields of people are not in the link, although the entries of that row have eight of them.
  */
 const definitionOf = ({ id, name, description = null, placeholder = null, allowedValues = [], type, workspaceDefaultValue = null, status }) =>
     ({ id, name, description, placeholder, allowedValues, type, workspaceDefaultValue, status, projectDefaultValues: [] });
@@ -205,6 +207,17 @@ const copied = ["timeRoundingInReports", "activeBillableHours", "onlyAdminsSeeAl
  * the copy says: with onlyAdminsCanChangeBillableStatus on, a link still says false in both places (live-settings-billable-expense.json rows 28 and 29).
  */
 const renamed = { kioskEnabled: false, onlyAdminsSeePublicProjectsEntries: false, trackTimeDownToSecond: true, automaticLock: null, lockTimeEntries: null };
+
+/**
+ * What all recorded links say about the settings that the copy takes from the workspace. Only the overtime period is recorded before and after a change,
+ * and the recorder masked the three labels. With another value here the answer is inferred.
+ */
+const recordedCopy = { activeBillableHours: true, timeRoundingInReports: false, onlyAdminsSeeAllTimeEntries: false, onlyAdminsSeeBillableRates: true, isCostRateActive: true, costRateActive: true,
+    rounding: { roundingType: "NEAREST", minutes: 15 }, approvalEnabled: true, invoicingEnabled: true, decimalFormat: false, breaksEnabled: true,
+    schedulingSettings: { enabled: true, everyoneCanSeeAllAssignments: false, canSeeBillableAndCostAmount: false }, numberFormat: "PERIOD_COMMA", currencyFormat: "VALUE_SPACE_CURRENCY",
+    workingDays: ["FRIDAY", "MONDAY", "THURSDAY", "TUESDAY", "WEDNESDAY"], expensesEnabled: true, adminOnlyPages: [], kioskAuthType: null, kioskAutologinEnabled: false,
+    timeViewMode: "TIME_SENSITIVE_VIEW", workCapacity: 28800, multiFactorEnabled: false, timeOffEnabled: true, expenseApprovalEnabled: true, approvalRoles: ["ADMIN", "TEAM_MANAGER"] };
+const inOrder = (value) => Array.isArray(value) ? value.toSorted() : value;
 
 /** The copy of the workspace in the link of a shared report, or a reason. What stands here as a value is the same in all recorded links. */
 function workspaceCopy({ id, name, imageUrl, currencies, workspaceSettings: settings }) {
@@ -227,13 +240,14 @@ function workspaceCopy({ id, name, imageUrl, currencies, workspaceSettings: sett
  * A range, a page and an order in the query replace the saved ones for this reply (live rows 60 to 64). In filters the first day of the week and the time
  * zone are those of the author, whoever opens the link (live rows 27, 33, 34, 39 and 44).
  */
-function openReport(row, { query, page }, ctx) {
+function openReport(row, { query, page, headers }, ctx) {
     if (!plain(row.filter)) return refused("Opening a shared report needs its saved filter: create it in the twin, or seed it with filter.", "seed.sharedReports");
     if (!["SUMMARY", "DETAILED", "WEEKLY"].includes(row.type)) return refused("Recorded links open SUMMARY, DETAILED and WEEKLY reports.", "seed.sharedReports");
     const fields = row.type === "DETAILED" ? ctx.state.customFields.filter((field) => field.entityType === "TIMEENTRY") : [];
-    if (fields.some((field) => field.status === "INACTIVE")) return refused("No recording opens a detailed link in a workspace with an inactive custom field.", "seed.customFields");
     const copy = workspaceCopy(ctx.workspace);
     if (typeof copy === "string") return copy;
+    const said = { ...copy, ...copy.workspaceSettings, ...copy.workspaceSettings.expenseApprovalSettings };
+    if (Object.entries(recordedCopy).some(([key, value]) => !isDeepStrictEqual(inOrder(said[key]), value))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
     // The formats are for exported files. A JSON report has none of them.
     const { timeFormat, dateFormat, ...body } = structuredClone({ ...row.filter, ...given(query, bounds) }), paged = Object.fromEntries(["page", "pageSize"].filter((key) => query[key] !== undefined).map((key) => [key, Number(query[key])]));
     if (Object.keys(paged).length && (row.type !== "DETAILED" || Object.values(paged).some((value) => !(value > 0)))) {
@@ -248,10 +262,10 @@ function openReport(row, { query, page }, ctx) {
     if (!author) return refused("Opening a shared report needs its author in the seeded roster.", "seed.users");
     const role = author.roles?.some((item) => ["WORKSPACE_OWN", "WORKSPACE_ADMIN"].includes(item?.role)) || (row.userId === ctx.userId && administers(ctx.role)) ? "admin" : undefined;
     if (!role) return refused("Recorded links open reports of an administrator.", "seed.users");
-    const result = report({ kind: kinds[row.type], query: {}, body, page }, { ...ctx, userId: row.userId, role });
+    const result = report({ kind: kinds[row.type], query: {}, body, page, headers }, { ...ctx, userId: row.userId, role });
     if (typeof result === "string") return result;
     const { workspaceId } = ctx, { id, userId, type } = row, parts = Object.entries(openedParts).filter(([part]) => body[part]).map(([part, extra]) => [part, { ...body[part], ...extra }]);
-    return { ...result, ...(row.type === "DETAILED" && { customFields: fields.map(definitionOf) }),
+    return { ...result, ...(row.type === "DETAILED" && { customFields: fields.filter(({ status }) => status !== "INACTIVE").map(definitionOf) }),
         filters: { id, workspaceId, userId, ...envelope(row), type, exportVisibleCustomFieldIds: inSetOrder(fields.map((field) => field.id)), exportVisibleUserCustomFieldIds: [], exportVisibleElements: visibleElements[type].split(", "),
             filter: readBack({ ...body, ...Object.fromEntries(parts), ...opened, timeFormat, dateFormat }), activeBillableHours: copy.activeBillableHours, onlyAdminsCanChangeBillableStatus: false, notes: null, originalLang: "EN",
             subscriptionPlan: ctx.workspace.featureSubscriptionType, workspace: copy,

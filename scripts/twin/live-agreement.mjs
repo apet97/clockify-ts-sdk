@@ -56,7 +56,7 @@ export const skipped = {
     "clock": ({ recorded, twin, key }) => clock.test(key) && text(recorded) && text(twin) && Math.abs(seconds(recorded) - seconds(twin)) <= 2,
     "colour that Clockify chose": ({ recorded, twin, key, sent }) => /colou?r$/i.test(key) && text(recorded) && text(twin) && !sent.has(recorded),
     "field that the recorder cut": ({ recorded, cut, item }) => recorded === undefined && cut && !item,
-    "custom field of another run": ({ recorded, twin, key, row }) => row.foreignFields > 0 && /^customField/.test(key) && Array.isArray(recorded) && !recorded.length && twin === undefined,
+    "custom field of another run": ({ recorded, twin, key, row }) => row.foreignFields > 0 && /^(customField|userCustomFields$)/.test(key) && Array.isArray(recorded) && !recorded.length && twin === undefined,
     "count with other records": ({ recorded, twin, key, partial }) => partial && isCount(key, recorded) && Number.isInteger(twin),
     "total of a dropped record": ({ recorded, twin, item, row }) => item && recorded === undefined && row.dropped > 0 && plain(twin) && idOf(twin) === undefined,
     "page with other records": ({ recorded, twin, page, partial }) => page && partial && (recorded === undefined || twin === undefined),
