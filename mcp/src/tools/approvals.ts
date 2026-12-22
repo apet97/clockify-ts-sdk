@@ -94,6 +94,12 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                 let { periodStart } = args;
                 if (!periodStart) {
                     const calendar = (await ctx.calendar?.()) ?? workspaceCalendar(access);
+                    if (calendar.fallback && (period === "WEEKLY" || !args.date)) {
+                        throw new GuidedError("invalid_request", "periodStart is required: the account's own week start and time zone could not be read (GET /user).", {
+                            hint: "Try again, or pass period and periodStart, the first day of the period at 00:00 UTC.",
+                            retryable: true,
+                        });
+                    }
                     const date = validateDatePrefix(args.date ?? dayIn(new Date(), calendar.timeZone));
                     ({ periodStart } = approvalPeriod(date, calendar, period));
                 }

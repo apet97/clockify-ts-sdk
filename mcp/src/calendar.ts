@@ -8,6 +8,8 @@ export interface CalendarContext {
     timeZone: string;
     /** The account's own week start, from which Clockify counts its approval weeks. Else the workspace's, else MONDAY. */
     weekStart: ClockifyApi.DayOfWeek;
+    /** Set when the account's own time zone or week start is not known. A review may use the fallback, a write must not. */
+    fallback?: true;
 }
 
 const DEFAULT_CALENDAR: CalendarContext = { timeZone: "UTC", weekStart: "MONDAY" };
@@ -26,7 +28,7 @@ const weekDay = (value: unknown): ClockifyApi.DayOfWeek | undefined => DAYS_OF_W
 
 /** The calendar of a server that cannot read the account's settings: UTC and the workspace's week start. */
 export const workspaceCalendar = (access?: Pick<WorkspaceAccess, "weekStart">): CalendarContext =>
-    ({ ...DEFAULT_CALENDAR, weekStart: weekDay(access?.weekStart) ?? DEFAULT_CALENDAR.weekStart });
+    ({ ...DEFAULT_CALENDAR, weekStart: weekDay(access?.weekStart) ?? DEFAULT_CALENDAR.weekStart, fallback: true });
 
 /**
  * The session's calendar. The user's settings are read once (again after a failure). For an account without a week
@@ -42,8 +44,9 @@ export function createCalendarMemo(
         const [user, access] = await Promise.all([pending, readAccess?.().catch(() => undefined)]);
         if (!user.ok && userRead === pending) userRead = undefined;
         const settings = user.ok ? (user.value as { settings?: { timeZone?: unknown; weekStart?: unknown } } | null)?.settings : undefined;
-        const { timeZone, weekStart } = workspaceCalendar(access);
-        return { timeZone: knownZone(settings?.timeZone) ?? timeZone, weekStart: weekDay(settings?.weekStart) ?? weekStart };
+        const timeZone = knownZone(settings?.timeZone), weekStart = weekDay(settings?.weekStart);
+        if (timeZone && weekStart) return { timeZone, weekStart };
+        return { ...workspaceCalendar(access), ...(timeZone && { timeZone }), ...(weekStart && { weekStart }) };
     };
 }
 

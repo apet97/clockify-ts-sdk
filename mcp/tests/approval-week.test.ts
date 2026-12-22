@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createCalendarMemo } from "../src/calendar.js";
 import type { Context } from "../src/client.js";
@@ -15,8 +15,10 @@ afterEach(async () => {
 
 type Action = { tool: string; args?: Record<string, unknown>; reason?: string };
 
+const wednesdays = async () => ({ settings: { timeZone: "Europe/Belgrade", weekStart: "WEDNESDAY" } });
+
 /** A person in Belgrade whose week starts on WEDNESDAY, in a workspace whose week starts on MONDAY. */
-async function connect(approvalPeriod = "WEEKLY") {
+async function connect(approvalPeriod = "WEEKLY", readUser: () => Promise<unknown> = wednesdays) {
     const queried: Array<{ start?: string; end?: string }> = [];
     const workspaceAccess = async () => readWorkspaceAccess({
         workspaceSettings: { approvalSettings: { approvalEnabled: true, approvalPeriod, approvalRoles: ["ADMIN"] }, weekStart: "MONDAY" },
@@ -25,7 +27,7 @@ async function connect(approvalPeriod = "WEEKLY") {
         workspaceId: id(1),
         currentUserId: async () => id(2),
         workspaceAccess,
-        calendar: createCalendarMemo(async () => ({ settings: { timeZone: "Europe/Belgrade", weekStart: "WEDNESDAY" } }), workspaceAccess),
+        calendar: createCalendarMemo(readUser, workspaceAccess),
         client: {
             timeEntries: {
                 listForUser: (request: { start?: string; end?: string }) => {
@@ -74,6 +76,27 @@ describe("the approval week of a person whose week starts on another day than th
         expect(offer.reason).toBe("Submit the timesheet for approval. The approval period is semi-monthly: the submission covers the period that " +
             "starts 2026-03-01; the reviewed days (2026-03-11 to 2026-03-17) run on into the period that starts 2026-03-16.");
         expect(await preview(offer.args!)).toEqual({ period: "SEMI_MONTHLY", periodStart: "2026-03-01T00:00:00Z" });
+    });
+
+    it("does not guess the week when the account's settings cannot be read", async () => {
+        const readUser = vi.fn(wednesdays).mockRejectedValueOnce(new Error("down")).mockRejectedValueOnce(new Error("down"));
+        const { call, preview } = await connect("WEEKLY", readUser);
+        const answer = await call("clockify_approvals_submit", { date: "2026-03-09", dry_run: true });
+        expect(answer).toMatchObject({
+            ok: false,
+            error: { code: "invalid_request", message: "periodStart is required: the account's own week start and time zone could not be read (GET /user)." },
+            recovery: { retryable: true, hint: expect.stringContaining("periodStart") },
+        });
+        expect(answer.data).toBeFalsy();
+        expect(await preview({ period: "WEEKLY", periodStart: "2026-03-04T00:00:00Z" })).toEqual({ period: "WEEKLY", periodStart: "2026-03-04T00:00:00Z" });
+        // A month does not depend on the account, but "today" does.
+        expect(await preview({ period: "MONTHLY", date: "2026-03-09" })).toEqual({ period: "MONTHLY", periodStart: "2026-03-01T00:00:00Z" });
+        expect(await preview({ date: "2026-03-09" })).toEqual({ period: "WEEKLY", periodStart: "2026-03-04T00:00:00Z" });
+    });
+
+    it("does not guess today when the account's settings cannot be read", async () => {
+        const { call } = await connect("MONTHLY", async () => { throw new Error("down"); });
+        expect(await call("clockify_approvals_submit", { dry_run: true })).toMatchObject({ ok: false, error: { code: "invalid_request" } });
     });
 
     it("refuses a day that is not in the calendar", async () => {
