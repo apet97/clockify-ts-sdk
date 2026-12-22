@@ -225,11 +225,13 @@ type RequestFault = { readonly operation?: string } & (
 );
 
 export type EmulatorPlan = "FREE" | "TRIAL" | "BASIC" | "STANDARD" | "PRO" | "ENTERPRISE";
+/** The name of a plan as a workspace shows it in featureSubscriptionType, such as ENTERPRISE_YEAR_2021. */
+export type EmulatorPlanName = EmulatorPlan | `${Exclude<EmulatorPlan, "TRIAL">}_${string}`;
 
 /** A live switch. configure() validates the whole patch before it changes anything. */
 export interface EmulatorEnvironmentPatch {
-    /** Changes plan gates and, unless the test fixed rateLimit, the modeled quota. */
-    readonly plan?: EmulatorPlan;
+    /** Changes plan gates and, unless the test fixed rateLimit, the modeled quota. The workspace shows this name. */
+    readonly plan?: EmulatorPlanName;
     /** Merged into the primary caller's workspace settings. */
     readonly settings?: Readonly<EmulatorRow>;
     /** Replaces workspace currencies. Exactly one is the default; an existing code keeps its ID. */
@@ -250,6 +252,7 @@ export interface EmulatorEnvironmentPatch {
 
 export interface EmulatorEnvironment {
     readonly role: EmulatorRole;
+    /** The plan that decides, without the billing period: ENTERPRISE for ENTERPRISE_YEAR_2021. */
     readonly plan: string;
     readonly tokenType: "apiKey" | "addonToken";
     readonly region: string;

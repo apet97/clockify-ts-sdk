@@ -11,7 +11,7 @@ import { moneyDecision } from "./emulator-finance.mjs";
 import { limitForEveryRole, storedInput } from "./emulator-input-limits.mjs";
 import { activeMembership, assertNever, projectColor } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
-import { bodyRefusal, planFeatures, planRefusal, refuseUnavailableSettings } from "./emulator-plans.mjs";
+import { bodyRefusal, planFeatures, planOf, planRefusal, refuseUnavailableSettings } from "./emulator-plans.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
 import { listedWorkspace, personView } from "./emulator-directory.mjs";
 import { boundRefusal } from "./emulator-entry-list.mjs";
@@ -606,8 +606,8 @@ function defaultCurrency(workspace, state, code) {
 
 /** Offline transport and optional loopback server backed by one isolated workspace. */
 export function createClockifyEmulator(options = {}, addon) {
-    const { role = "owner", plan = "TRIAL", region = "global", tokenType = "apiKey",
-        now = "2026-12-16T12:00:00Z", seed = {}, scenarios = [], lockSchedule, customFieldType, timeZone, currency } = options;
+    const { role = "owner", plan: planName = "TRIAL", region = "global", tokenType = "apiKey",
+        now = "2026-12-16T12:00:00Z", seed = {}, scenarios = [], lockSchedule, customFieldType, timeZone, currency } = options, plan = planOf(planName);
     if (!Array.isArray(scenarios) || scenarios.some((item) => !["locked", "approved", "archived", "required-custom-fields"].includes(item))) {
         throw new TypeError("Choose an emulator scenario or use seedWorkspace for historical fixtures.");
     }
@@ -631,7 +631,7 @@ export function createClockifyEmulator(options = {}, addon) {
     const { settings, recordedSettings } = emulatorProfile(options, lock);
     if (!settings || typeof settings !== "object" || Array.isArray(settings)) throw new TypeError("Expected workspace settings.");
     workspace.workspaceSettings = settings;
-    workspace.featureSubscriptionType = plan;
+    workspace.featureSubscriptionType = planName;
     const features = planFeatures(plan);
     if (features) workspace.features = features;
     // A seeded project without `public` takes the visibility Clockify gave a project created without `isPublic`
@@ -1206,12 +1206,12 @@ export function createClockifyEmulator(options = {}, addon) {
         const next = environmentPatch(patch);
         if (next.settings) refuseUnavailableSettings(next.plan ?? workspace.featureSubscriptionType, next.settings);
         if (next.plan !== undefined) {
+            const decides = planOf(next.plan), features = planFeatures(decides);
             workspace.featureSubscriptionType = next.plan;
-            const features = planFeatures(next.plan);
             if (features) workspace.features = features;
             else delete workspace.features;
-            for (const actor of users.values()) actor.identity.plan = next.plan;
-            if (modeledBudget) for (const actor of users.values()) actor.budget.reset(modeledQuota(next.plan, credential));
+            for (const actor of users.values()) actor.identity.plan = decides;
+            if (modeledBudget) for (const actor of users.values()) actor.budget.reset(modeledQuota(decides, credential));
         }
         if (next.settings) Object.assign(settings, next.settings);
         if (next.currencies) {

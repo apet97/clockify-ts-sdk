@@ -5,14 +5,14 @@ import { describe, expect, it } from "vitest";
 import { createClockifyClient } from "../create-client.js";
 import {
     PlanUnavailableError, SettingsConflictError, checkPlan, checkSetting, checkSettings, featureAvailable, normalizePlan,
-    planGuard, workspacePlanFacts,
+    planFeatureFlags, planGuard, workspacePlanFacts,
 } from "../index.js";
 import { PLAN_FEATURE_FLAGS, PLAN_REQUIREMENTS, PLAN_SETTINGS } from "../internal/capability-data.js";
 
 const json = (file: string) => JSON.parse(readFileSync(new URL("../../" + file, import.meta.url), "utf8"));
 const official = json("spec/official/clockify.official.2026-12-18.openapi.json");
 const observed = json("spec/evidence/plan-workspace-20261220.json") as { featureSubscriptionType: string; features: string[] };
-const recorded = json("spec/evidence/plan-free-20261222.json") as { rows: { case: string; when?: Record<string, unknown>;
+const recorded = json("spec/evidence/plan-free-20261222.json") as { features: string[]; rows: { case: string; when?: Record<string, unknown>;
     request: { body?: Record<string, unknown> }; status: number; response?: Record<string, unknown>; outcome: string }[] };
 const caught = (run: () => void): unknown => {
     try {
@@ -51,6 +51,14 @@ describe("plan matrix", () => {
         expect(normalizePlan("TRIAL")).toBe("PRO");
         expect(normalizePlan("PROFESSIONAL")).toBeNull();
         expect(normalizePlan(undefined)).toBeNull();
+    });
+
+    it("gives the recorded flags of a plan, and the documented ones of a plan without a recording", () => {
+        expect(planFeatureFlags("FREE")).toEqual(recorded.features);
+        // No page names a plan for eleven of these, such as TOIL. The workspace has no ONE_YEAR_RANGE_REPORTS: it has UNLIMITED_REPORTS.
+        expect(planFeatureFlags("ENTERPRISE")).toEqual(observed.features);
+        expect(planFeatureFlags("STANDARD")).toEqual(expect.arrayContaining(["APPROVAL", "INVOICING"]));
+        expect(planFeatureFlags("STANDARD")).not.toEqual(expect.arrayContaining(["SCHEDULING"]));
     });
 
     it("lets the observed Enterprise feature list carry every flag the matrix places at or below Enterprise", () => {
