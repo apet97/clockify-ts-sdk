@@ -1,7 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
 import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility } from "./emulator-admission.mjs";
 import { administrationDecision } from "./emulator-administration.mjs";
-import { changedEntries, isApproved, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
+import { inApprovedWeek, keepSubmissions } from "./emulator-approval-records.mjs";
+import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { entryAdmission, entryRefusal, storedEntry } from "./emulator-entry-rules.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
 import { fieldAnswer } from "./emulator-fields.mjs";
@@ -281,8 +282,9 @@ function missingReadRefusal({ action, params }, seed, role) {
     }
     if (project || !["projects.get", "tasks.list", "tasks.get"].includes(action)) return undefined;
     if (role === "owner" || role === "admin") return absentAnswer(["projectId"]);
-    // live-project-writes.json rows 229, 237 and 247 to 252. No recording shows another role one task of a missing project.
-    return action === "tasks.get" ? undefined : malformedId(params.projectId, "path.projectId", null) ?? denied();
+    // live-project-writes.json rows 229, 237 and 247 to 252, live-mixed-entries.json rows 36, 37, 63 and 64. No recording shows
+    // another role one task of a missing project.
+    return action === "tasks.get" ? undefined : foreignProject(params.projectId);
 }
 
 function emptyBodyRefusal(route, body, seed, role) {
@@ -937,7 +939,7 @@ export function createClockifyEmulator(options = {}, addon) {
         // custom fields, project, tags). Recorded decisions fall back to the model for them instead of abstaining,
         // outside timer-only tracking, whose edit refusals the model does not hold, and outside an approved period. A
         // time-entry request that the measured entry rules admit is answered too, on the two plans that they were measured on.
-        const approved = route.action === "timeEntries.update" && isApproved(seed.entries.find(row => row.id === route.params.timeEntryId) ?? {}, seed);
+        const approved = route.action === "timeEntries.update" && inApprovedWeek(seed.entries.find(row => row.id === route.params.timeEntryId) ?? {}, seed);
         const modelUpdate = environment.decisions !== "model" && prediction.http === null && !approved &&
             ((fullUpdates.has(route.action) && wholeSeconds(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode)) ||
                 (["TRIAL", "ENTERPRISE"].includes(identity.plan) && entryAdmission(route, request, entryRules)));
@@ -1049,6 +1051,7 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         const write = typeof prepared === "function";
         const before = write && addon ? addon.snapshot(route) : undefined;
+        if (write) keepSubmissions(state);
         const entryOwner = find(state.entries, route.params.timeEntryId)?.userId;
         let response;
         try {

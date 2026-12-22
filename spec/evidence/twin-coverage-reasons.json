@@ -61,8 +61,9 @@
     "reason": "Every recorded list is empty. Record a list after an update."
   },
   "files.uploadImage": {
-    "kind": "open",
-    "reason": "Four uploads are recorded. The twin answers only a path that names its workspace."
+    "kind": "cannot be measured",
+    "boundary": "a record outside the test workspace",
+    "reason": "The path names no workspace, and the API has no operation that deletes an uploaded image. Four earlier uploads are recorded with the status 200, without the file and without the reply."
   },
   "users.getCurrentUser": {
     "kind": "open",

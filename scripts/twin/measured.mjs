@@ -36,6 +36,12 @@ const read = path => JSON.parse(readFileSync(new URL(path, root), "utf8"));
 const workspaceId = "000000000000000000000001";
 const objectId = /^[0-9a-f]{24}$/;
 const unboundId = "<unbound ID>";
+/**
+ * The name, the address and the own working time of the person with each role in the developer workspace. The same four people send every
+ * live session, whose head names only their IDs, time zones and rates. The rows 1 to 4 of this recording read their profiles.
+ */
+const profileFile = "live-member-profiles.json";
+const people = Object.fromEntries(read("spec/evidence/recordings/" + profileFile).rows.slice(1, 5).map(row => [row.case.replace("of-", ""), row.response]));
 export const measuredPattern = /^(?:write-errors|reads|repeats|lag|omissions|effects|input-limits|settings|clears-roles|probe|directory|money|live)-?.*\.json$|^write-errors\.json$/;
 
 export function measuredFiles() {
@@ -119,7 +125,9 @@ function requestFor(row, known) {
         if (["createExpense", "updateExpense"].includes(operationOf(row)) && body && typeof body === "object") {
             const form = new FormData();
             for (const [key, value] of Object.entries(body)) {
-                if (key === "file") form.append(key, new Blob(["receipt"], { type: "image/png" }), String(value));
+                // A whole-reply recording keeps the file as { name, type, base64 }, an older one only its name.
+                if (key === "file" && value?.base64 !== undefined) form.append(key, new Blob([Buffer.from(value.base64, "base64")], { type: value.type }), value.name);
+                else if (key === "file") form.append(key, new Blob(["receipt"], { type: "image/png" }), String(value));
                 else form.append(key, String(value));
             }
             if (!form.has("notes")) form.append("notes", "Withheld note");
@@ -231,6 +239,12 @@ export async function replaySession(file, run, messages, accept) {
         const local = actor(role).userId, person = twin.state.users.find(user => user.id === local);
         if (context.timeZones?.[role]) person.settings.timeZone = context.timeZones[role];
         Object.assign(person.memberships.find(({ membershipType }) => membershipType === "WORKSPACE"), structuredClone(context.rates?.[role]));
+        // The recording of the profiles does not get them, because its rows would then be compared with themselves.
+        if (run.environment === "developer" && people[role] && !file.endsWith(profileFile)) {
+            const { name, email, workCapacity, workingDays } = people[role];
+            Object.assign(person, { name, email });
+            twin.state.memberProfiles.push({ id: local, workCapacity, workingDays });
+        }
         known.set(id, local);
         origin.set(id, "caller");
         callers.set(role, id);
@@ -279,9 +293,12 @@ export async function replaySession(file, run, messages, accept) {
             const answer = Array.isArray(row.response) && row.response.length === 1 ? row.response[0] : row.response;
             const [made, recorded] = [body, row.response].map(reply => Array.isArray(reply) ? reply : [reply]);
             const writes = row.method === "POST" ? made.length === 1 || !searches.has(operationOf(row)) : row.method !== "GET" && Array.isArray(row.response);
-            if (row.status < 300 && status < 300 && made.length === recorded.length && writes) {
+            if (row.status < 300 && status < 300 && made.length === recorded.length && row.method !== "GET") {
                 for (const [i, item] of recorded.entries()) {
-                    if (typeof made[i]?.id === "string" && typeof item?.id === "string" && !known.has(item.id)) known.set(item.id, made[i].id);
+                    // An update of an expense can bring a new receipt.
+                    for (const key of writes ? ["id", "fileId"] : ["fileId"]) {
+                        if (typeof made[i]?.[key] === "string" && typeof item?.[key] === "string" && !known.has(item[key])) known.set(item[key], made[i][key]);
+                    }
                 }
             }
             // Only now, after the row ran, does its answer become something later rows may be seeded from.

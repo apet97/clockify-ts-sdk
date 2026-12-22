@@ -2,8 +2,8 @@
 // a timer start keeps. Recorded with each role's API key (spec/evidence/recordings/entry-rules-2026-12-22.json and
 // write-errors*.json); a rule from elsewhere names its file.
 import { listInstant } from "./emulator-admission.mjs";
+import { inApprovedWeek, isApproved } from "./emulator-approval-records.mjs";
 import { administers, assignedTask, holdsRole, rosterAssignment } from "./emulator-controls.mjs";
-import { isApproved } from "./emulator-entry-controls.mjs";
 import { boundRefusal } from "./emulator-entry-list.mjs";
 import { moment } from "./emulator-money.mjs";
 import { automatic, find, malformedId, plain, unseen } from "./emulator-values.mjs";
@@ -153,7 +153,7 @@ function manages(target, { state, userId, scope }) {
  * Whether a lock or an approved period may refuse the write of this entry. No recording shows whether Clockify looks at
  * the content of such a request first, so the content rules leave it to the recorded decisions.
  */
-export const sealed = (entry, { state, role, settings }) => isApproved(entry, state) || (!administers(role) &&
+export const sealed = (entry, { state, role, settings }) => inApprovedWeek(entry, state) || (!administers(role) &&
     (settings.lockTimeEntries == null ? settings.automaticLock != null :
         !(Date.parse(entry.start ?? entry.timeInterval?.start) >= Date.parse(settings.lockTimeEntries))));
 
@@ -185,8 +185,9 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
         case "listForUser":
             if (find(state.users, target) || ownUser?.(target)) return undefined;
             if (boundRefusal(query)) return unseen("No recording lists the entries of an unknown person with a page or a bound that is wrong too.", "path.userId");
-            // live-project-details.json rows 87 to 94, for each role. Only the owner sent an ID of another form (live-small-refusals.json rows 36 to 84).
-            return badId(target, "path.userId", role === "owner" ? undefined : null) ??
+            // live-project-details.json rows 87 to 94, for each role. The owner, a team manager and a member sent an ID of another form
+            // (live-small-refusals.json rows 36 to 84, live-mixed-entries.json rows 35 and 62).
+            return badId(target, "path.userId", ["owner", "team_manager", "member"].includes(role) ? undefined : null) ??
                 { ...refusal("User doesn't belong to Workspace"), source: "spec/evidence/recordings/live-project-details.json#/rows/87" };
         case "get": return entry ? undefined : missingEntry;
         case "getMultipleTimeEntries":
@@ -380,6 +381,6 @@ function admits(verb, params, { body, query }, ctx) {
     if (verb === "duplicate" && (missingField(entries[0], settings) ||
         (settings.forceDescription === true && ["Example", "redacted"].includes(entries[0].description)))) return;
     const written = writes.map(item => ({ ...item, userId: [...owners][0] }));
-    if ([...entries, ...written].some(row => isApproved(row, state))) return;
+    if (entries.some(row => isApproved(row, state)) || written.some(row => inApprovedWeek(row, state))) return;
     return true;
 }
