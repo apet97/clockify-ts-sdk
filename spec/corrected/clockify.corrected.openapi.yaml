@@ -11839,7 +11839,7 @@ paths:
     put:
       tags:
         - Time Entries
-      summary: Bulk edit time entries
+      summary: Bulk replace time entries, no timer
       operationId: putWorkspacesWorkspaceIdUserUserIdTimeEntries
       security:
         - ApiKeyAuth: []
@@ -20634,6 +20634,7 @@ components:
         search:
           description: Represents a term for searching projects and clients by name.
           type: string
+          nullable: true
         start:
           description: Represents a start date in the yyyy-MM-ddThh:mm:ssZ format.
           format: date-time
@@ -20683,14 +20684,17 @@ components:
         search:
           description: Represents a search string.
           type: string
+          nullable: true
         start:
           description: Represents start date in yyyy-MM-ddThh:mm:ssZ format.
           format: date-time
           type: string
         userFilter:
           $ref: "#/components/schemas/ContainsUsersFilterRequestV1"
+          description: Whose drafts are published. Without a filter, and when the filters find nobody (an unknown ID or an empty group), Clockify publishes the drafts of everybody.
         userGroupFilter:
           $ref: "#/components/schemas/ContainsUserGroupFilterRequestV1"
+          nullable: true
         viewType:
           $ref: "#/components/schemas/SchedulingViewType"
       required:
@@ -21072,8 +21076,10 @@ components:
           description: Whether the dates are locked for the people who open the report.
           type: boolean
         isPublic:
+          nullable: true
           type: boolean
         name:
+          nullable: true
           type: string
         type:
           enum:
@@ -22300,6 +22306,9 @@ components:
     TimeEntryDto:
       additionalProperties: true
       properties:
+        _id:
+          description: Time entry identifier.
+          type: string
         approvalRequestId:
           description: Approval request identifier.
           nullable: true
@@ -22317,13 +22326,16 @@ components:
           description: Time entry description.
           type: string
         get_id:
-          description: Time entry identifier as shown in the source documentation.
+          description: "Only in Clockify's own document, not in any recorded answer: Clockify sends the identifier as `_id`."
           type: string
         id:
-          description: Time entry identifier.
+          description: "Not in any recorded answer: Clockify sends the identifier as `_id`."
           type: string
+        isLocked:
+          description: Whether the time entry is locked.
+          type: boolean
         locked:
-          description: Indicates whether the time entry is locked.
+          description: "Only in Clockify's own document, not in any recorded answer: Clockify sends `isLocked`."
           type: boolean
         projectColor:
           description: Project color.
@@ -23680,6 +23692,7 @@ components:
           nullable: true
         userFilter:
           $ref: "#/components/schemas/ContainsUsersFilterRequestV1"
+          nullable: true
         userGroupFilter:
           $ref: "#/components/schemas/ContainsUserGroupFilterRequestV1"
           nullable: true
@@ -25464,6 +25477,7 @@ components:
       properties:
         filter:
           $ref: "#/components/schemas/SharedReportFilter"
+          nullable: true
         fixedDate:
           description: Whether the dates are locked for the people who open the report. Left out, it becomes false.
           type: boolean
@@ -25474,6 +25488,7 @@ components:
           type: string
         type:
           $ref: "#/components/schemas/SharedReportCreate/properties/type"
+          nullable: true
         visibleToUserGroups:
           description: IDs of the user groups that see a private report. Left out, the list is cleared.
           items:

@@ -2,7 +2,7 @@
 import type { Claim, ClaimContext, EvidenceLabel, OperationBehavior, OperationName } from "../behavior.js";
 import { deepFreeze } from "../internal/deep-freeze.js";
 
-export const MODEL_SOURCES = /* @__PURE__ */ deepFreeze({ official: "688eef242649b2f1d1312098561d674787350102d4eb13e6c0093e9981cf18f9", registry: "e94ce233585589db352d5c25a6e05af64c49ab4602b97d4c8e5985a44418718d" });
+export const MODEL_SOURCES = /* @__PURE__ */ deepFreeze({ official: "688eef242649b2f1d1312098561d674787350102d4eb13e6c0093e9981cf18f9", registry: "db8495f3372e01891e3fb592be26a286cc3582b4b0169b4720f4b2339d2a298d" });
 
 type Row = readonly number[];
 const L: readonly EvidenceLabel[] = ["observed","documented","owner-stated","inferred","unknown"];

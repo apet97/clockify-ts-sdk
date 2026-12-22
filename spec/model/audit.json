@@ -7750,7 +7750,6 @@
     "deadlines.exactTool",
     "deadlines.mcpBody",
     "deadlines.mcpBoundedRefusal",
-    "deadlines.mcpDefault",
     "deadlines.mcpMax",
     "deadlines.mcpProbe",
     "deadlines.read",

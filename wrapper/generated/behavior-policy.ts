@@ -319,8 +319,6 @@ export const deadlines = /* @__PURE__ */ deepFreeze({
     "webhook": 1048576,
     /** Bound incoming requests. Unit: bytes. Policy `deadlines.mcpBody`. */
     "mcpBody": 1048576,
-    /** Set the Clockify request budget for one client call. Unit: seconds. Policy `deadlines.mcpDefault`. */
-    "mcpDefault": 180,
     /** Limit the configurable timeout. Unit: seconds. Policy `deadlines.mcpMax`. */
     "mcpMax": 600,
     /** Limit a Clockify admin request. Unit: seconds. Policy `deadlines.admin`. */

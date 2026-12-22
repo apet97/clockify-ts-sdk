@@ -11701,6 +11701,125 @@
       "feature": "outcomes",
       "pool": "measured",
       "calls": 29
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-addon-own-entries.json",
+      "sha256": "ee91c9365e0525f54c1bb7539f4f2991401a314367d5629eb35554935c4e0645",
+      "feature": "token",
+      "pool": "supplemental",
+      "calls": 0
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-addon-own-timer.json",
+      "sha256": "aab7e59acda90bfd0d2f8a363636fc964c600b902200f66dc134bcd28a8d3004",
+      "feature": "token",
+      "pool": "supplemental",
+      "calls": 0
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-assignment-changes.json",
+      "sha256": "b0f475a30b0f41603b0ae6a5eab4f5a9d16192de80deafa0e1bf5346cae6572e",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 39
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-change-links.json",
+      "sha256": "abf1f8c63bfe3fbc448e3e174724d0a0238d6150f3e228af581c684169732eb5",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 45
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-date-header.json",
+      "sha256": "d87dfc8bad1e2991c77c4c52b0de4c136e63cdc48672fcb34ce565f65ea591e2",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 15
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-five-gaps.json",
+      "sha256": "f58c751a6a38c569b5df95e43c38f1c96166a13d0dba23d671c768394dd0772b",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 25
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-invoice-deletions.json",
+      "sha256": "f0682cf0aa084c6c5c00d65b649613f03c909469c491b24fb4d725d4ded97501",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 19
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-manager-expenses.json",
+      "sha256": "dd38ed61e4934efeedea80161432912380063942b66ffc5f571d3d3a5b353926",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 41
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-manager-in-project.json",
+      "sha256": "12eb29de18bdae91d4c392db948758fa37668e57f7b19d047d0e1ba00febc443",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 39
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-manager-task-updates.json",
+      "sha256": "8981746a12f91b6cd6321fc354e78fc0fc7a58555b6a32ff24bb69836df5af6d",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 21
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-member-task-updates.json",
+      "sha256": "3bc58ab74480bf45fa461b9771429d3698bbcd836cc4a8d8ff93eda8169f386c",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 27
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-plan-forms.json",
+      "sha256": "09a1311663fa92d2354c8854ed07c9ceadd8b1efceda7ac2cb465d913ad82739",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 166
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-private-plan.json",
+      "sha256": "052578f79c5e1fc9ba7c3c258e6f25996fa9f8d8c5c964187790b623fc6bd1cc",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 50
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-same-start-entries.json",
+      "sha256": "935416e68e85dff79fb548bedca7073af9c9c9e7e6c536d62b22d4fe1c2606be",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 33
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-settings-manager-expenses.json",
+      "sha256": "3106d02cf900cb324f6144afb0e62edbeca8bb16099da4743ea0c6da6a3e9c23",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 41
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-small-gaps.json",
+      "sha256": "82df9069c8422699461f5a79a4db4b669269f86fed0d551291214bfdfd23b6a2",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 39
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-time-off-days-with-time.json",
+      "sha256": "b3cc23ef4e611fccfd83e9eb8fe80ae902e4578358743fd4c80c140888b0f760",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 15
     }
   ]
 }

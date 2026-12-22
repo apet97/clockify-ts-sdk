@@ -34,8 +34,8 @@ A request type with body fields also accepts them nested: the path and query fie
 - `workspaceId` (`string`, required)
 - `filter` (`ClockifyApi.SharedReportFilter`, required)
 - `fixedDate` (`boolean`, optional) — Whether the dates are locked for the people who open the report.
-- `isPublic` (`boolean`, optional)
-- `name` (`string`, required)
+- `isPublic` (`boolean | null`, optional)
+- `name` (`string | null`, required)
 - `type` (`"SUMMARY" | "DETAILED" | "WEEKLY" | "EXPENSE_DETAILED" | "INVOICE_TIME" | "KIOSK_PIN_LIST" | "ATTENDANCE_DETAILED" | "ATTENDANCE_SUMMARY" | "ASSIGNMENT_LIST" | "ASSIGNMENT_SCHEDULE" | "APPROVAL_DETAILED" | "APPROVAL_SUMMARY" | "BALANCE_LIST" | "INVOICE_AMOUNT_LIST" | "INVOICE_DETAILED" | "TIMEOFF_DETAILED" | "TIMEOFF_HOLIDAY" | "TIMEOFF_BALANCE" | "EXPENSE_SUMMARY"`, required)
 - `visibleToUserGroups` (`string[]`, optional) — IDs of the user groups that see a private report.
 - `visibleToUsers` (`string[]`, optional) — IDs of the users that see a private report.
@@ -46,11 +46,11 @@ A request type with body fields also accepts them nested: the path and query fie
 
 - `workspaceId` (`string`, required)
 - `sharedReportId` (`string`, required)
-- `filter` (`ClockifyApi.SharedReportFilter`, optional)
+- `filter` (`ClockifyApi.SharedReportFilter | null`, optional)
 - `fixedDate` (`boolean`, optional) — Whether the dates are locked for the people who open the report. Left out, it becomes false.
 - `isPublic` (`boolean`, optional) — Left out, it becomes false.
 - `name` (`string`, required)
-- `type` (`"SUMMARY" | "DETAILED" | "WEEKLY" | "EXPENSE_DETAILED" | "INVOICE_TIME" | "KIOSK_PIN_LIST" | "ATTENDANCE_DETAILED" | "ATTENDANCE_SUMMARY" | "ASSIGNMENT_LIST" | "ASSIGNMENT_SCHEDULE" | "APPROVAL_DETAILED" | "APPROVAL_SUMMARY" | "BALANCE_LIST" | "INVOICE_AMOUNT_LIST" | "INVOICE_DETAILED" | "TIMEOFF_DETAILED" | "TIMEOFF_HOLIDAY" | "TIMEOFF_BALANCE" | "EXPENSE_SUMMARY"`, optional)
+- `type` (`"SUMMARY" | "DETAILED" | "WEEKLY" | "EXPENSE_DETAILED" | "INVOICE_TIME" | "KIOSK_PIN_LIST" | "ATTENDANCE_DETAILED" | "ATTENDANCE_SUMMARY" | "ASSIGNMENT_LIST" | "ASSIGNMENT_SCHEDULE" | "APPROVAL_DETAILED" | "APPROVAL_SUMMARY" | "BALANCE_LIST" | "INVOICE_AMOUNT_LIST" | "INVOICE_DETAILED" | "TIMEOFF_DETAILED" | "TIMEOFF_HOLIDAY" | "TIMEOFF_BALANCE" | "EXPENSE_SUMMARY" | null`, optional)
 - `visibleToUserGroups` (`string[]`, optional) — IDs of the user groups that see a private report. Left out, the list is cleared.
 - `visibleToUsers` (`string[]`, optional) — IDs of the users that see a private report. Left out, the list is cleared.
 

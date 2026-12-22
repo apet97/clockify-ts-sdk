@@ -1978,14 +1978,14 @@
             "type": "boolean"
           },
           "userIds": {
-            "description": "Replace the assignment with these users.",
+            "description": "Replace the users; named groups stay.",
             "type": "array",
             "items": {
               "type": "string"
             }
           },
           "userGroupIds": {
-            "description": "Replace the assignment with these user groups.",
+            "description": "Replace the user groups; named users stay.",
             "type": "array",
             "items": {
               "type": "string"
@@ -6515,7 +6515,8 @@
         "properties": {
           "start": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "start and end need a time and zone."
           },
           "end": {
             "type": "string",
@@ -6536,7 +6537,6 @@
             "maximum": 200
           },
           "extra": {
-            "description": "Additional capacity filters: userFilter, userGroupFilter, statusFilter.",
             "type": "object",
             "properties": {
               "statusFilter": {
@@ -6695,7 +6695,8 @@
         "properties": {
           "start": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "start and end need a time and zone."
           },
           "end": {
             "type": "string",
@@ -6708,7 +6709,6 @@
             "type": "string"
           },
           "extra": {
-            "description": "Additional publish filters: userFilter, userGroupFilter, viewType.",
             "type": "object",
             "properties": {
               "userFilter": {
@@ -8357,14 +8357,14 @@
             "type": "boolean"
           },
           "userIds": {
-            "description": "Apply to these users (sent as a CONTAINS filter).",
+            "description": "Apply to these users.",
             "type": "array",
             "items": {
               "type": "string"
             }
           },
           "userGroupIds": {
-            "description": "Apply to these user groups (sent as a CONTAINS filter).",
+            "description": "Apply to these user groups.",
             "type": "array",
             "items": {
               "type": "string"
@@ -8453,14 +8453,14 @@
             "type": "boolean"
           },
           "userIds": {
-            "description": "Replace the scope with these users.",
+            "description": "Replace the users; named groups stay.",
             "type": "array",
             "items": {
               "type": "string"
             }
           },
           "userGroupIds": {
-            "description": "Replace the scope with these user groups.",
+            "description": "Replace the user groups; named users stay.",
             "type": "array",
             "items": {
               "type": "string"

@@ -34,7 +34,7 @@ A request type with body fields also accepts them nested: the path and query fie
 - `end` (`string`, required) — Represents an end date in the yyyy-MM-ddThh:mm:ssZ format.
 - `page` (`number | null`, optional)
 - `pageSize` (`number | null`, optional)
-- `search` (`string`, optional) — Represents a term for searching projects and clients by name.
+- `search` (`string | null`, optional) — Represents a term for searching projects and clients by name.
 - `start` (`string`, required) — Represents a start date in the yyyy-MM-ddThh:mm:ssZ format.
 - `statusFilter` (`ClockifyApi.StatusFilter | null`, optional)
 
@@ -54,10 +54,10 @@ A request type with body fields also accepts them nested: the path and query fie
 - `workspaceId` (`string`, required)
 - `end` (`string`, required) — Represents end date in yyyy-MM-ddThh:mm:ssZ format.
 - `notifyUsers` (`boolean`, optional) — Indicates whether to notify users when assignment is published.
-- `search` (`string`, optional) — Represents a search string.
+- `search` (`string | null`, optional) — Represents a search string.
 - `start` (`string`, required) — Represents start date in yyyy-MM-ddThh:mm:ssZ format.
-- `userFilter` (`ClockifyApi.ContainsUsersFilterRequestV1`, optional)
-- `userGroupFilter` (`ClockifyApi.ContainsUserGroupFilterRequestV1`, optional)
+- `userFilter` (`ClockifyApi.ContainsUsersFilterRequestV1`, optional) — Whose drafts are published. Without a filter, and when the filters find nobody (an unknown ID or an empty group), Clockify publishes the drafts of everybody.
+- `userGroupFilter` (`ClockifyApi.ContainsUserGroupFilterRequestV1 | null`, optional)
 - `viewType` (`ClockifyApi.SchedulingViewType`, optional)
 
 ## `createRecurring`
@@ -121,7 +121,7 @@ A request type with body fields also accepts them nested: the path and query fie
 - `search` (`string | null`, optional) — Represents the keyword for searching users by name or email.
 - `start` (`string`, required) — Represents a start date in the yyyy-MM-ddThh:mm:ssZ format.
 - `statusFilter` (`ClockifyApi.StatusFilter | null`, optional)
-- `userFilter` (`ClockifyApi.ContainsUsersFilterRequestV1`, optional)
+- `userFilter` (`ClockifyApi.ContainsUsersFilterRequestV1 | null`, optional)
 - `userGroupFilter` (`ClockifyApi.ContainsUserGroupFilterRequestV1 | null`, optional)
 
 ## `getUserCapacity`

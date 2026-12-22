@@ -81,7 +81,7 @@ token as plain text.
 | No credential, or an add-on token and an API key together | 401, code 1000, `Multiple or none auth tokens present` |
 
 Not measured: whether the exchange needs a scope, what a user token allows after its person's role changes or the
-person leaves, a user token without the scope of an operation (except nine list reads, for the owner and a member), a user token on the operations other than
+person leaves, a user token without the scope of an operation, a user token on the operations other than
 `webhooks.list` that Clockify closes to add-ons, and the user token of a project manager.
 
 ### Scope refusals
@@ -456,7 +456,7 @@ the PUT accepts, and applies only your change. It refuses a record without a fie
 | Custom field | Makes the field `INACTIVE` without a `status`, resets `required` and `onlyAdminCanEdit` to false, clears description, placeholder and default value, keeps the type. Refuses a missing name, and missing `allowedValues` of a dropdown. `null` does the same. That is not recorded for a `required` or `onlyAdminCanEdit` that is true, nor for the options of a dropdown. |
 | Invoice | Clears note, subject and addresses, sets tax and discount to zero |
 | Holiday | Refuses a missing name, period or recurrence ("must not be null") and a holiday that applies to nobody. Whether a missing color is cleared is not known. |
-| Time-off policy | Accepts it without `hasExpiration`, `archived` and people. What it sets them to is not known. |
+| Time-off policy | Clears people, approvers, color, icon, accrual and negative balance, and resets `allowHalfDay`, `allowNegativeBalance` and `everyoneIncludingNew` to false. Keeps `automaticTimeEntryCreation`. Refuses a missing name or `approve`. No read shows what it does to `hasExpiration`. |
 | Expense | Resets `billable` to false, clears notes and task; refuses an update without amount, date, project, user or category. Only the fields that `changeFields` names change, and the values of the others are ignored: name only what you change (`money-expenses.json` rows 43 to 61). In a category with a unit price `amount` is the number of units, and a new category reads the sent `amount` in its own unit. |
 | Recurring assignment (PATCH) | Resets `hoursPerDay` to 0, clears note, task and start time. `billable` takes the flag of the project. One recorded update of an administrator, which sent five more fields than `start`, `end` and `hoursPerDay`, kept its own. |
 | Shared report | Resets `isPublic` and `fixedDate` to false, clears the users and groups that see it. Keeps `type` and `filter`, whatever it sends. |
