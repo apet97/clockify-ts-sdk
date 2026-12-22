@@ -313,3 +313,52 @@ test("GET /user shows the first day of the member profile, and the lists of peop
     assert.equal((await twin.fetch(base + "/expenses", { method: "POST", body: form })).status, 201);
     assert.deepEqual((await (await twin.fetch(base + "/expenses")).json()).weeklyTotals.map(({ date }) => date), ["2026-12-02"]);
 });
+
+test("a reply with a whole person shows a value for each field of the kind USER, and only GET /user shows none, as recorded", async () => {
+    const { rows, twin, send } = recordedSession("live-user-field-defaults"), base = "/workspaces/" + twin.workspaceId;
+    // Clockify gives the fields of a person in another order each time (rows 15 and 21), so the test compares them by ID.
+    const byId = fields => fields.toSorted((one, two) => one.customFieldId.localeCompare(two.customFieldId));
+    let lists = 0;
+    for (const row of rows) {
+        if (row.case === "field.past-the-limit") continue; // The visible fields of others count for this limit, and the recording leaves them out.
+        const { status, body } = await send(row);
+        assert.equal(status, row.status, row.case);
+        if (row.path.endsWith("/user")) assert.deepEqual(body.customFields, row.response.customFields, row.case);
+        if (!row.path.endsWith("/users")) continue;
+        // The default of the field, also of one that is hidden or inactive since (rows 23 to 26).
+        const now = Object.fromEntries(body.map(({ id, customFields }) => [id, byId(customFields)]));
+        for (const { id, customFields } of row.response) assert.deepEqual(now[id], byId(customFields), row.case + " " + id);
+        lists++;
+    }
+    assert.equal(lists, 3);
+
+    // The recorder counted the fields of others and left them out: 8 for each person in both lists for each role (live-roles.json rows 8 to 15) and in the
+    // managers of a person (row 5 here), and 8 more for a time entry with its person than without (live-other-entries.json rows 9 and 24).
+    const read = async (caller, path, body) => {
+        const reply = await caller.fetch(base + path, body && { method: "POST", body: JSON.stringify(body) });
+        assert.equal(reply.status, body && path === "/time-entries" ? 201 : 200, path);
+        return { evidence: reply.headers.get("X-Clockify-Emulator-Evidence"), body: await reply.json() };
+    };
+    const names = ({ customFields }) => customFields.map(({ customFieldName }) => customFieldName.split("-").at(-1)).sort();
+    for (const role of ["owner", "admin", "team_manager", "member"]) {
+        for (const [path, body] of [["/users"], ["/users/info", { pageSize: 50 }]]) {
+            const { body: people, evidence } = await read(twin.asRole(role), path, body);
+            assert.deepEqual([...new Set(people.map(person => names(person).join()))], ["none,number,text"], role + " " + path);
+            assert.equal(evidence, null);
+        }
+    }
+    const { body: { id } } = await read(twin, "/time-entries", { start: "2026-12-21T09:00:00Z", end: "2026-12-21T10:00:00Z", projectId: twin.state.projects[0].id });
+    assert.deepEqual(names((await read(twin, `/time-entries/${id}?hydrated=true`)).body.user), ["none", "number", "text"]);
+    const team = twin.state.users.find(({ roles }) => roles.some(({ role }) => role === "TEAM_MANAGER")), led = twin.state.users.find(({ roles }) => !roles.length);
+    team.roles[0].entities = [{ id: led.id }];
+    assert.deepEqual(names((await read(twin, `/users/${led.id}/managers`)).body[0]), ["none", "number", "text"]);
+
+    // No recording lists a person with an own value. The write answers with the same form (reads-effect-e1-admin.json row 63).
+    const field = twin.state.customFields.find(({ name }) => name.endsWith("-number"));
+    Object.assign(field, { type: "TXT" });
+    const own = await (await twin.fetch(`${base}/users/${led.id}/custom-field/${field.id}/value`, { method: "PUT", body: JSON.stringify({ value: "zz-own" }) })).json();
+    const { body: people, evidence } = await read(twin, "/users");
+    assert.deepEqual(people.find(person => person.id === led.id).customFields.find(({ customFieldId: listed }) => listed === field.id), own);
+    assert.equal(people.filter(({ customFields }) => customFields.some(({ value }) => value === "zz-own")).length, 1);
+    assert.equal(evidence, "inferred");
+});

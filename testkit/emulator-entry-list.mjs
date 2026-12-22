@@ -63,5 +63,5 @@ export function hydratedEntry(reply, ctx) {
     return { ...entry, tagIds, kiosk: null, project: shownProject,
         tags: tags.map(({ id, name, workspaceId = ctx.workspaceId, archived = false }) => ({ id, name, workspaceId, archived })),
         task: shownTask,
-        user: open ? personView(user, ctx.workspaceId) : null };
+        user: open ? personView(user, ctx.workspaceId, state) : null };
 }

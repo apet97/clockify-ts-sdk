@@ -4,7 +4,7 @@
 import { alphabetical, contains, reachedPeople } from "./emulator-assignments.mjs";
 import { changes } from "./emulator-changes.mjs";
 import { administers, holdsRole, managesProject, managesWork, sharesSchedule } from "./emulator-controls.mjs";
-import { workingTime, workweek } from "./emulator-member-profiles.mjs";
+import { listedFields, workingTime, workweek } from "./emulator-member-profiles.mjs";
 import { workspaceMembers } from "./emulator-people-rules.mjs";
 import { projectFields } from "./emulator-project-controls.mjs";
 import { wholeTask } from "./emulator-projects.mjs";
@@ -23,11 +23,19 @@ const period = (input, at) => wants(at + (instant(input.start) ? ".end" : ".star
 /**
  * A person as each read shows one: the caller, a row of a list, a team manager (live-roles.json, rows 0 to 28). The first day of the week is the
  * one of the person's settings. The day of the member profile is only in the caller's own read (weekStartOf, live-addon-week-starts.json rows 0 to 4).
+ * That read has no custom fields (live-user-field-defaults.json rows 16, 22 and 27), and it gives no `state` here.
  */
-export function personView({ id, email, name, profilePicture = "", activeWorkspace, defaultWorkspace, settings, status, customFields = [] }, workspaceId) {
+export function personView({ id, email, name, profilePicture = "", activeWorkspace, defaultWorkspace, settings, status, customFields }, workspaceId, state) {
     return { id, email, name, memberships: [], profilePicture, activeWorkspace: activeWorkspace ?? workspaceId,
-        defaultWorkspace: defaultWorkspace ?? workspaceId, settings: { ...personSettings("UTC"), ...settings }, status, customFields };
+        defaultWorkspace: defaultWorkspace ?? workspaceId, settings: { ...personSettings("UTC"), ...settings }, status,
+        customFields: customFields?.length ? customFields : state ? listedFields(id, state) : [] };
 }
+
+/** The recorder counted the custom fields of a person in a time entry and in a list of managers, and left them out. Their form is the one of the lists of people. */
+export const markFields = (headers, person) => {
+    if (person?.customFields.length) headers["X-Clockify-Emulator-Evidence"] = "inferred";
+    return person;
+};
 
 /** The workspace in the list of the caller's workspaces: every role reads it without the rates of its members (live-roles.json, rows 4 to 7). */
 export const listedWorkspace = (workspace, state) => ({ ...workspace,
@@ -169,7 +177,7 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             const rows = state.users.filter(user => user.id !== params.userId && user.status === "ACTIVE" &&
                 user.roles?.some(binding => binding?.role === "TEAM_MANAGER" &&
                     (!Array.isArray(binding.entities) || binding.entities.some(item => item?.id === params.userId))));
-            return page(rows)?.map(user => personView(user, workspaceId));
+            return page(rows)?.map(user => markFields(ctx.headers, personView(user, workspaceId, state)));
         }
         case "scheduling.getUserCapacity": {
             const user = find(state.users, params.userId);

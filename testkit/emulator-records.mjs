@@ -28,7 +28,7 @@ import { expense } from "./emulator-expenses.mjs";
 import { fieldResult } from "./emulator-fields.mjs";
 import { balanceRows, inPolicyOrder, readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
 import { approvalList } from "./emulator-approval-list.mjs";
-import { directory, personView, rolesView } from "./emulator-directory.mjs";
+import { directory, markFields, personView, rolesView } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
 import { automatic, costRatesOff, outside, refused, unaccepted } from "./emulator-values.mjs";
@@ -158,7 +158,7 @@ function listedUsers(query, at, paged, ctx, modeled, headers) {
     const selected = [];
     const filterMembership = query.status && query.status !== "ALL";
     for (const row of rows) {
-        const { memberships, roles } = row, user = personView(row, workspaceId);
+        const { memberships, roles } = row, user = personView(row, workspaceId, state);
         let bindings = [];
         if (filterMembership || kinds.includes("WORKSPACE")) {
             bindings = Array.isArray(memberships)
@@ -199,8 +199,9 @@ function listedUsers(query, at, paged, ctx, modeled, headers) {
         return outside("The twin orders users by " + field + ". A seeded user has no readable " + field + ", and the users do not fit on one page.", "seed.users");
     }
     const shown = page(selected);
-    // The roles of a team manager are recorded (live-roles.json), and those of a project manager follow their form.
-    if (shown?.some(user => user.roles?.some(({ role }) => role === "PROJECT_MANAGER"))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
+    // The roles of a team manager are recorded (live-roles.json), and those of a project manager follow their form. The default of a field is recorded too,
+    // and an own value has the form of the reply to its write (reads-effect-e1-admin.json row 63).
+    if (shown?.some(({ id, roles }) => roles?.some(({ role }) => role === "PROJECT_MANAGER") || find(state.memberProfiles, id)?.customFieldId)) headers["X-Clockify-Emulator-Evidence"] = "inferred";
     return shown;
 }
 
@@ -600,10 +601,15 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     if (!recordedChange(changesOf(verb, params, { body, query }, state), state)) return;
     // Clockify calls an entry for a day off or a holiday locked, except in the plain list (live-time-off-entries.json rows 47, 48 and 53).
     const closed = reply => automatic(reply) ? { ...reply, isLocked: true } : reply;
+    const hydrate = reply => {
+        const full = hydratedEntry(reply, ctx);
+        markFields(headers, full?.user);
+        return full;
+    };
     if (verb === "get") {
         const row = find(visible, id), reply = row && shown([row])?.map(closed)[0];
         if (!row) return notVisible;
-        return reply && query.hydrated === "true" ? hydratedEntry(reply, ctx) : reply;
+        return reply && query.hydrated === "true" ? hydrate(reply) : reply;
     }
     if (verb === "listInProgress") {
         if (visible.some(row => !listInstant(row.timeInterval?.start) ||
@@ -617,8 +623,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     if (verb === "listForUser") {
         const late = overdue(state, ctx.now());
         if (late) return outside(...late);
-        const hydrate = replies => {
-            const full = query.hydrated === "true" ? replies?.map(reply => hydratedEntry(closed(reply), ctx)) : replies;
+        const hydrated = replies => {
+            const full = query.hydrated === "true" ? replies?.map(reply => hydrate(closed(reply))) : replies;
             return full?.every(Boolean) ? full : undefined;
         };
         // get-week-before replaces the page number and every other filter except in-progress=true (probe-entry-list-bounds.json).
@@ -637,7 +643,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
             }
             if (rows.some(row => row.timeInterval.end !== null && !listInstant(row.timeInterval.end))) return badInstants();
             headers["Last-Page"] = "true";
-            return hydrate(shown(rows.filter(row => row.timeInterval.end === null)));
+            return hydrated(shown(rows.filter(row => row.timeInterval.end === null)));
         }
         for (const key of ["project", "task"]) {
             if (filters[key] === undefined && filters[key + "-required"] !== "true") continue;
@@ -661,7 +667,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         // second can come in the other order (live-settings-rates.json rows 98 and 131, live-settings-task-rates.json row 98).
         if (query.hydrated !== "true") rows.reverse();
         rows.sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
-        return hydrate(shown(page(rows, false, week ? { ...query, page: 1 } : query)));
+        return hydrated(shown(page(rows, false, week ? { ...query, page: 1 } : query)));
     }
     if (verb === "getMultipleTimeEntries") return shown(visible.filter((e) => body.timeEntryIds.includes(e.id)))?.map(closed);
     if (verb === "markInvoiced") {
@@ -827,7 +833,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (table === "sharedReports") return sharedReport(input, ctx);
     // With model decisions, families the recorded controls leave open are answered from state.
     const fromState = () => modeled || administrationReads.has(action) ?
-        directory(action, { ...request, params }, { ...ctx, page }) : undefined;
+        directory(action, { ...request, params }, { ...ctx, page, headers }) : undefined;
     if (table === "templateDeprecated") {
         const control = action === "templateDeprecated.getTemplates" ? projectControl(action, params, request, ctx) : undefined;
         const stated = control ?? (modeled ? fromState() : stateOnly());

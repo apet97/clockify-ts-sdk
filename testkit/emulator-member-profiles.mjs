@@ -152,13 +152,25 @@ const personField = (field, userId, own) => ({ customFieldId: field.id, userId,
     ...(own ? { value: own.value } : { value: field.workspaceDefaultValue ?? null, sourceType: "WORKSPACE" }),
     name: field.name, type: field.type, customField: field });
 
+/** The value of a person for each field of the kind USER. */
+function personFields(userId, state) {
+    const { customFieldId, value } = find(state.memberProfiles, userId) ?? {};
+    return state.customFields.filter(field => field.entityType === "USER").map(field => personField(field, userId, field.id === customFieldId && { value }));
+}
+
+/**
+ * The same values in the form of a list of people, for every role, also of a field that is hidden or inactive (live-user-field-defaults.json rows 15,
+ * 21 and 26, live-roles.json rows 8 to 15). Clockify gives the fields of a person in an order that changes with each request.
+ */
+export const listedFields = (userId, state) => personFields(userId, state)
+    .map(({ customFieldId, value, name, type }) => ({ customFieldId, userId, value, customFieldName: name, customFieldType: type }));
+
 /** The whole profile (reads-r13-admin.json row 0, reads-role-owner-nulls.json row 17). */
 function profile(user, state) {
-    const { weekStart = null, workCapacity = null, workingDays = workweek, customFieldId, value } = find(state.memberProfiles, user.id) ?? {};
+    const { weekStart = null, workCapacity = null, workingDays = workweek } = find(state.memberProfiles, user.id) ?? {};
     return { name: user.name ?? "", email: user.email ?? "", weekStart, workCapacity, workingDays, workspaceNumber: 1, imageUrl: user.profilePicture ?? "",
         hasPassword: false, hasPendingApprovalRequest: state.approvals.some(row => row.owner?.userId === user.id && row.status?.state === "PENDING"),
-        userCustomFieldValues: state.customFields.filter(field => field.entityType === "USER")
-            .map(field => personField(field, user.id, field.id === customFieldId && { value })) };
+        userCustomFieldValues: personFields(user.id, state) };
 }
 
 /**
