@@ -9,7 +9,7 @@
 	operation-parity operation-parity-drift mcp-tool-manifest mcp-tool-manifest-drift \
 	mcp-tool-manifest-drift-run mcp-tool-schemas mcp-schema-parity operation-coverage-run \
 	openapi-lint pagination-coverage service-routing-matrix \
-	official-openapi-drift official-openapi-fetch openapi-source-lock sync-locked-openapi \
+	official-openapi-drift official-openapi-fetch openapi-source-lock \
 	generator-comparison \
 	package-contract sdk-public-api examples-contract examples-run snippet-compile \
 	env-contract dependency-boundary tag-hygiene version-consistency secret-hygiene container-hardening gitleaks-config \
@@ -97,8 +97,7 @@ live-evidence-campaign: live-harness-tests
 
 live-evidence-tests:
 	node --test scripts/check-live-evidence-manifest.test.mjs scripts/import-live-evidence-manifest.test.mjs \
-		scripts/openapi-source-lock.test.mjs scripts/openapi-source-lock-verify.test.mjs \
-		scripts/sync-locked-openapi.test.mjs
+		scripts/openapi-source-lock.test.mjs scripts/openapi-source-lock-verify.test.mjs
 
 sandbox-key-health:
 	node scripts/check-sandbox-key-health.mjs
@@ -151,9 +150,6 @@ official-openapi-fetch:
 
 openapi-source-lock:
 	node scripts/verify-openapi-source-lock.mjs
-
-sync-locked-openapi:
-	node scripts/sync-locked-openapi.mjs
 
 openapi-operations:
 	node scripts/generate-openapi-operations.mjs --write
