@@ -264,9 +264,14 @@ function weeklyReport(body, ctx) {
 
 // Expense report.
 
-/** The columns of an exported report, which every reply lists. Clockify gives them in no fixed order. */
+/** The columns of an exported report, which every reply lists. Clockify gives them in two orders that alternate within one recording (live-empty-report-filters.json rows 40 and 41). */
 const exportFields = ["DATE", "TIME", "USER", "EMAIL", "PROJECT", "CLIENT", "TASK", "CATEGORY", "CATEGORY_UNIT", "CATEGORY_NO_OF_UNITS", "NOTE", "BILLABLE",
     "AMOUNT", "EXPENSE_TOTAL", "BILLABLE_TOTAL", "INVOICED", "INVOICE_ID", "RECEIPTS", "APPROVAL", "APPROVED_BY", "DATE_OF_APPROVAL", "DATE_OF_CREATION"];
+/** An ID as the expense report writes it: the time of creation that its first eight digits hold, in seconds and in milliseconds (reads-uncalled-admin.json row 5; the recordings mask the IDs). */
+const idParts = (id) => {
+    const timestamp = /^[\da-f]{24}$/i.test(id) ? Number.parseInt(id.slice(0, 8), 16) : undefined;
+    return timestamp === undefined ? undefined : { timestamp, date: timestamp * 1000 };
+};
 const expenseOrders = {
     ID: (row) => [row.expense.id], DATE: (row) => [row.at, row.expense.id], AMOUNT: (row) => [row.expense.total, row.at, row.expense.id],
     PROJECT: (row) => [lower(row.project?.name), row.at, row.expense.id], USER: (row) => [lower(row.user.name), row.at, row.expense.id],
@@ -325,9 +330,9 @@ function expenseReport(body, page, ctx) {
     const [currency] = codes, sum = (list) => total(list, (row) => row.expense.total), all = sum(rows), billable = sum(rows.filter((row) => row.expense.billable));
     const shown = page(rows, false, window, Infinity), approvals = shownApprovals(shown, range.timeZone, body, ctx, "EXPENSE");
     if (typeof approvals === "string") return approvals;
-    // Clockify also gives the parts of each currency's internal ID, which the twin's workspace does not have.
+    const currencies = codes.map((code) => ({ _id: idParts(ctx.workspace.currencies.find((row) => row.code === code).id), workspaceId: idParts(ctx.workspaceId), code }));
     return { totals: rows.length ? { _id: currency, expensesCount: rows.length, totalAmount: all, totalAmountBillable: billable, numOfCurrencies: codes.length,
-        totalAmountByCurrency: [{ currency, amount: all }], totalAmountBillableByCurrency: [{ currency, amount: billable }], workspaceCurrencies: codes.map((code) => ({ code })) } : {},
+        totalAmountByCurrency: [{ currency, amount: all }], totalAmountBillableByCurrency: [{ currency, amount: billable }], workspaceCurrencies: currencies } : {},
     expenses: shown.map((row, index) => expenseRow(row, approvals[index], currency, ctx)),
     reportName: null, exportFields, customFields: [] };
 }

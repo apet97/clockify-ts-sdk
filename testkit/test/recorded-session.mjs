@@ -82,15 +82,18 @@ export function recordedSession(name, { scopes } = {}) {
 }
 
 /**
- * A reply without what a twin cannot repeat: the colours that Clockify picks, the internal IDs of the currencies, the order of the export
+ * A reply without what a twin cannot repeat: the colours that Clockify picks, the masked IDs of the currencies, the order of the export
  * fields, the custom fields that the recorder left out, the text that it masked in the recorded reply, and the export columns and the copy of the
  * workspace in the filters of a shared report.
  */
+const isTime = (id) => id?.date === id?.timestamp * 1000;
+/** The currencies of an expense report. The recorder masked their IDs, so only the form of an ID is compared. */
+export const currencyForms = (currencies) => currencies.map(({ _id, workspaceId, ...rest }) => ({ _id: isTime(_id), workspaceId: isTime(workspaceId), ...rest }));
 const savedFilters = ["id", "workspaceId", "userId", "name", "isPublic", "visibleToUserGroups", "visibleToUsers", "fixedDate", "type", "filter"];
 export function comparable(value, recorded, key = "") {
     if (recorded === "redacted" && typeof value === "string" && value) return recorded;
     if (/color$/i.test(key) && value) return "(a colour)";
-    if (key === "workspaceCurrencies") return value.map(({ code }) => code);
+    if (key === "workspaceCurrencies") return currencyForms(value);
     if (key === "exportFields") return value.toSorted();
     if (Array.isArray(value)) return value.map((item, index) => comparable(item, recorded?.[index]));
     if (value === null || typeof value !== "object") return value;
