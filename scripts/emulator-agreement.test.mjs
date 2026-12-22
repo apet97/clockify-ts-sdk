@@ -1073,6 +1073,16 @@ test("dated weekly requests check wire eligibility separately from permission, e
     assert.equal(missing.results.support, true);
 });
 
+test("a weekly report whose permission alone is unknown is scored by the answer to the whole request", async () => {
+    const weekly = call("reports.weekly", { entity: { subject: "other" } });
+    weekly.request.body = { dateRangeStart: "2026-01-05T00:00:00Z", dateRangeEnd: "2026-01-11T23:59:59.999Z" };
+    const score = async answer => (await collect([snapshot, roster, weekly], { model: { createClockifyEmulator: noTransport,
+        predictClockifyResponse: () => abstain, predictClockifyRequest: ({ method }) => method === "POST" ? answer : abstain } })).at(-1);
+    const { results, permission } = await score(reply("supported", 200));
+    assert.deepEqual([results.http, results.support, permission], [true, true, undefined]);
+    assert.equal((await score(reply("restricted", 403))).results.support, false);
+});
+
 test("report field checks catch leaked amounts and daily drift despite matching HTTP and totals", async () => {
     const workspace = structuredClone(snapshot);
     workspace.response.currencies = [{ code: "USD", isDefault: true }];

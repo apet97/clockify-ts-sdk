@@ -21,6 +21,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 ### Changed
 
 - The error text of a refused call is Clockify's sentence alone, such as `Can't edit locked time entry.`, without the error class and the status line before it. JSON output keeps the status in `status`. `api --all` still names the page that failed: `HTTP 403 on page 2: …`.
+- The README and the skills that `clk115 skill install` copies are shorter. The facts are the same. `clk115 skill install --force` replaces an installed copy.
 - A command that writes reads the workspace facts of the write guard (the plan, the settings and the caller's role) once before its first write and keeps them for 60 seconds. `batch` therefore sends a few GET requests before its first row. The interrupt test counts the rows that were written, not every request.
 - Paging defaults and caps, `api` body limits and deadline, and `batch` waits, concurrency and row limits are read from the SDK's generated behaviour policy (`@apet97/clockify115-sdk/behavior`). The values are the same.
 - `batch` and `operations call` refuse an empty, blank or partly blank required ID list before the first request.
