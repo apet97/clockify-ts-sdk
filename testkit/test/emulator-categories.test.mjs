@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { createClockifyEmulator } from "../emulator.mjs";
-import { sameAnswers } from "./recorded-session.mjs";
+import { differences, sameAnswers, sameReply } from "./recorded-session.mjs";
 
 const route = e => "/workspaces/" + e.workspaceId + "/expenses/categories";
 const recorded = file => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + file + ".json", import.meta.url), "utf8")).rows;
@@ -64,7 +64,7 @@ test("a category request outside the recordings is not answered, and an exhauste
     const local = createClockifyEmulator({ seed: { expenseCategories: [category] }, rateLimit: { limit: 1, windowMs: 5000 } });
     const path = route(local), item = path + "/" + id;
     for (const [target, method, body, parameter] of [[path, "POST", { name: "Meals", priceInCents: true, unit: "km" }, "body.priceInCents"],
-        [path, "POST", { name: "Meals", hasUnitPrice: true }, "body.unit"], [path + "?sort-column=UNIT", "GET", undefined, "query.sort-column"], [path + "?status=x", "GET", undefined, "query.status"]]) {
+        [path, "POST", { name: "Meals", hasUnitPrice: true }, "body.unit"], [path, "POST", { name: "Meals", priceInCents: 5 }, "body.unit"], [path + "?sort-column=UNIT", "GET", undefined, "query.sort-column"], [path + "?status=x", "GET", undefined, "query.status"]]) {
         const response = await write(local, target, method, body);
         assert.equal(response.status, 501, target);
         assert.equal((await response.json()).parameter, parameter);
@@ -84,7 +84,8 @@ test("a category write or a sort that no recording has gets a 501 that names the
     for (const [target, method, body, parameter] of [
         [path, "POST", { name: "Taxi", colour: "red" }, "body.colour"], [path + "/" + other, "PUT", { name: "Meals", archived: true }, "body.archived"],
         [path + "/" + other + status, "PATCH", { archived: true, name: "Meals" }, "body.name"], [path + "?sort-column=NAME&sort-order=UP", "GET", undefined, "query.sort-order"],
-        [path + "?sort-column=NAME", "GET", undefined, "query.sort-order"], [path + "?sort-order=ASCENDING", "GET", undefined, "query.sort-column"]]) {
+        [path + "?sort-column=NAME", "GET", undefined, "query.sort-order"], [path + "?sort-order=UP", "GET", undefined, "query.sort-order"],
+        [path + "?sort-column=ID&sort-order=ASCENDING", "GET", undefined, "query.sort-column"]]) {
         const response = await write(local, target, method, body);
         assert.equal(response.status, 501, method + " " + JSON.stringify(body) + " " + target);
         assert.equal((await response.json()).parameter, parameter);
@@ -96,6 +97,12 @@ test("a category write or a sort that no recording has gets a 501 that names the
     assert.equal((await restored.json()).archived, false);
     const sorted = async order => (await (await local.fetch(path + "?name=el&sort-column=NAME&sort-order=" + order)).json()).categories.map(row => row.name);
     assert.deepEqual([await sorted("ASCENDING"), await sorted("DESCENDING")], [["Hotels", "Mock Travel"], ["Mock Travel", "Hotels"]]);
+});
+
+test("a category with a price needs a unit only when it has a unit price, and an order without a column sorts the list by name", async () => {
+    const seen = [], observed = (row, reply) => seen.push(row.case) && sameReply(row, reply);
+    assert.deepEqual(await differences("live-category-forms", ({ request }) => request.path.includes("/expenses/categories"), observed), []);
+    assert.deepEqual(seen, ["price-without-unit", "price-without-unit.update", "category.c", "category.a", "list.no-sort", "list.only-order.DESCENDING", "list.only-order.ASCENDING", "list.name.DESCENDING"]);
 });
 
 test("a category is archived twice, restored, and renamed to another one's name in other letter case, as recorded", async () => {

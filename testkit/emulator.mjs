@@ -4,12 +4,12 @@ import { administrationDecision } from "./emulator-administration.mjs";
 import { keepSubmissions } from "./emulator-approval-records.mjs";
 import { readBody } from "./emulator-body.mjs";
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
-import { entryAdmission, entryRefusal, missingField, storedEntry } from "./emulator-entry-rules.mjs";
+import { assumedRead, entryAdmission, entryRefusal, missingField, storedEntry } from "./emulator-entry-rules.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
 import { fieldAnswer } from "./emulator-fields.mjs";
 import { entityAnswer, seesProject } from "./emulator-entities.mjs";
 import { moneyDecision } from "./emulator-finance.mjs";
-import { limitForEveryRole, storedInput } from "./emulator-input-limits.mjs";
+import { limitForEveryRole, statedBody, storedInput } from "./emulator-input-limits.mjs";
 import { activeMembership, assertNever, projectColor, utcInstant } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
 import { bodyRefusal, planFeatures, planOf, planRefusal, refuseUnavailableSettings } from "./emulator-plans.mjs";
@@ -41,6 +41,8 @@ export { parseTotalVisibility } from "./emulator-totals.mjs";
 
 const origin = "https://api.clockify.me";
 const marker = "X-Clockify-Emulator";
+/** Marks a reply that follows a rule recorded for another role or for a neighbouring request. */
+const inferred = Object.freeze({ "X-Clockify-Emulator-Evidence": "inferred" });
 const faultMarker = "X-Clockify-Emulator-Fault";
 const decisionMarker = "X-Clockify-Emulator-Decision";
 const operationMarker = "X-Clockify-Emulator-Operation";
@@ -974,7 +976,11 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         const entryRules = { ...local, state: seed, settings, now: clock.now(), deletedEntries: removedIds,
             role: role === "owner" || addon?.installation(token) ? "owner" : role };
-        request.body = storedEntry(route, request.body, entryRules);
+        const stated = statedBody(route.action, request.body, role, ({ id }) => {
+            const { taskId, projectId, timeEntryId = id } = route.params;
+            return taskId ? find(seed.tasks, taskId) : projectId ? find(seed.projects, projectId) : find(seed.entries, timeEntryId);
+        });
+        request.body = storedEntry(route, stated.body, entryRules);
         const entryReceipt = entryReceipts.get(route.params.timeEntryId);
         const rate = (addon || faults.rateWrites) && prepareRate(route, request, local);
         // The reply to an add-on token and the memberships of the caller are not recorded.
@@ -1032,7 +1038,7 @@ export function createClockifyEmulator(options = {}, addon) {
         if (refusedMissing) return rule(refusedMissing);
         const refusedEntry = prediction.requiredPlan ? undefined : entryRefusal(route, request, entryRules);
         if (refusedEntry?.why) return measured(refusedEntry);
-        if (refusedEntry) return rule(json(refusedEntry.status, refusedEntry.body, refusedEntry.inferred ? { "X-Clockify-Emulator-Evidence": "inferred" } : {}, "observed"), refusedEntry.source);
+        if (refusedEntry) return rule(json(refusedEntry.status, refusedEntry.body, refusedEntry.assumed ? inferred : {}, "observed"), refusedEntry.source);
         const missingRead = missingReadRefusal(route, seed, owner ? "owner" : role);
         if (missingRead) return missingRead.why ? measured(missingRead) : rule(missingRead);
         // Under model decisions a seed without templates is a workspace without templates.
@@ -1128,7 +1134,7 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         if (noAnswer && status !== "restricted") return finish(unknown(route.action, noAnswer), prediction);
         if (http === null && !absent) return finish(unknown(route.action, unmeasured(prediction, role)), prediction);
-        const headers = { ...sentMark, ...(answer?.inferred && { "X-Clockify-Emulator-Evidence": "inferred" }) };
+        const headers = { ...sentMark, ...((answer?.inferred || stated.assumed || assumedRead(route, request, entryRules)) && inferred) };
         let prepared;
         Object.assign(headers, inferredBody);
         if (route.action === "workspaces.list") {

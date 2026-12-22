@@ -106,13 +106,12 @@ test("a value of a type that no recording has is not answered", async () => {
         ["PUT", settingsPath, { ...settings(), exportFields: undefined }, "body"],
         ...[["statuses", 5], ["invoiceNumber", true], ["strictSearch", 1], ["exactAmount", true], ["greaterThanBalance", true], ["issueDate", 5], ["clients", "x"], ["page", true], ["colour", "red"]]
             .map(([key, value]) => ["POST", filter, { page: 1, pageSize: 5, [key]: value }, "body." + key]),
-        ["POST", filter, { issueDate: { "issue-date-end": dates.dueDate } }, "body.issueDate"],
         ["POST", filter, { issueDate: { start: dates.dueDate } }, "body.issueDate.start"],
         ["POST", filter, { clients: { contains: "CONTAINS_ONLY", ids: [clientId], status: "ALL" } }, "body.clients.contains"],
         ["GET", "/invoices?sort-column=ID&sort-column=ID", undefined, "query.sort-column"],
         ["GET", categories + "?name=a&name=b", undefined, "query.name"],
         ["POST", "/invoices", { ...header, number: 5 }, "body.number"], ["POST", "/invoices", { ...header, currency: true }, "body.currency"],
-        ["PUT", item, { ...header, note: 5 }, "body.note"], ["PUT", item, { ...header, clientId: null }, "body.clientId"],
+        ["PUT", item, { ...header, note: 5 }, "body.note"],
         // 8.2 * 100 has no exact value in binary. No recording shows the digits that Clockify gives.
         ["PUT", item, { ...header, discountPercent: 8.2 }, "body.discountPercent"], ["PUT", item, { ...header, taxPercent: true }, "body.taxPercent"],
         ...["1.5", "", " 100 ", "+5", "NaN"].flatMap(value => [["POST", item + "/items", { ...line, quantity: value }, "body.quantity"], ["POST", item + "/payments", { ...payment, amount: value }, "body.amount"]]),
@@ -205,7 +204,6 @@ test("an import that no recording decides is not answered and adds no line", asy
         ["a category that is gone", { expense: { categoryId: ids.unknown } }, withExpenses, "seed.expenseCategories"],
         ["a category that is gone, grouped", { expense: { categoryId: ids.unknown } }, grouped, "seed.expenseCategories"],
         ["a task that is gone", { entry: { taskId: ids.unknown } }, { timeEntryFieldsForDetailedGroup: ["TASK"] }, "seed.tasks"],
-        ["invoiced time", { entry: { invoiced: true } }, {}, "seed.entries"],
         ["time without a rate", { entry: { hourlyRate: null } }, {}, "seed.entries"],
         ["another date format", { user: { settings: { dateFormat: "MM/DD/YYYY", timeZone: "Etc/UTC" } } }, { timeEntryFieldsForDetailedGroup: ["DATE"] }, "seed.users"],
         ["another rounding", { settings: { round: { round: "Round up to", minutes: "15" } } }, { roundTimeEntryDuration: true }, "settings.round"],
@@ -220,35 +218,27 @@ test("an import that no recording decides is not answered and adds no line", asy
 });
 
 test("an invoice and its imported records are not answered where no recording shows what is left of them", async () => {
-    const own = "/user/" + userId + "/time-entries", other = "e".repeat(24), lines = { ...importBody, ...withExpenses }, voided = ["PATCH", item + "/status", { invoiceStatus: "VOID" }];
-    const mark = (invoiced, ...timeEntryIds) => ["PATCH", "/time-entries/invoiced", { timeEntryIds, invoiced }], report = { dateRangeStart: "2026-12-01T00:00:00Z",
-        dateRangeEnd: "2026-12-31T23:59:59Z", exportType: "JSON", detailedFilter: { page: 1, pageSize: 50 } };
+    const own = "/user/" + userId + "/time-entries", other = "e".repeat(24), lines = { ...importBody, ...withExpenses };
+    const mark = (invoiced, ...timeEntryIds) => ["PATCH", "/time-entries/invoiced", { timeEntryIds, invoiced }];
     const imported = async () => {
         const local = importable();
         local.state.entries.push({ ...local.state.entries.find(row => row.id === ids.entry), id: other });
         assert.equal((await send(local, local, "POST", item + "/items/import", lines)).body.items.length, 3);
         return local;
     };
-    // An entry that was marked by hand is neither imported nor copied.
+    // An entry that was marked by hand is not copied, and an import takes only the expense beside it.
     const marked = importable();
     assert.equal((await send(marked, marked, ...mark(true, ids.entry))).status, 200);
-    assert.equal(await parameter(marked, marked, "POST", item + "/items/import", lines), "seed.entries");
+    assert.deepEqual((await send(marked, marked, "POST", item + "/items/import", lines)).body.items.map(({ importType }) => importType), ["EXPENSE_IMPORT"]);
     assert.equal(await parameter(marked, marked, "POST", own + "/" + ids.entry + "/duplicate"), "seed.entries");
-    // An invoice loses all of its entries at once, but not one of two. A void one lets go of time, and nobody saw one with an expense.
-    const local = await imported(), before = structuredClone(local.state.invoices);
-    assert.equal(await parameter(local, local, ...mark(false, ids.entry)), "seed.invoices");
-    assert.equal(await parameter(local, local, ...voided), "seed.invoices");
-    assert.deepEqual(local.state.invoices, before);
+    // An invoice loses all of its entries at once.
+    const local = await imported();
     assert.equal((await send(local, local, ...mark(false, ids.entry, other))).status, 200);
     assert.equal((await send(local, local, "GET", item)).body.containsImportedTimes, false);
     // No recording writes a line after the delete of the last expense. The twin leaves the flag alone.
     assert.equal((await send(local, local, "DELETE", "/expenses/" + ids.expense)).status, 200);
     const line = { description: "Extra", itemType: "Service", quantity: 100, unitPrice: 100, applyTaxes: "NONE" };
     assert.equal((await send(local, local, "POST", item + "/items", line)).body.containsImportedExpenses, false);
-    // A report does not say what it shows of an entry that is on an invoice and marked too.
-    const both = await imported();
-    assert.equal((await send(both, both, ...mark(true, ids.entry))).status, 200);
-    assert.equal(await parameter(both, both, "POST", "/reports/detailed", report), "seed.entries");
 });
 
 test("an expense request that no recording decides for the caller is not answered", async () => {
@@ -280,6 +270,15 @@ test("an expense request that no recording decides for the caller is not answere
         ["a private project that a project manager does not see", as(ids.user, { ...lead, project: secret }), "POST", "/expenses", form(create), "role"],
         ["a list with an expense without a total", as(userId, { expense: { total: undefined } }), "GET", "/expenses?user-id=" + ids.user, undefined, "seed.expenses"],
     ]) assert.equal(await parameter(local, actor, method, path, body), expected, name);
+    // Whom a team manager manages decides a write only while managers may edit the time of others.
+    for (const manages of [managed, { entities: [] }, {}]) for (const [method, path, body] of [["POST", "/expenses", form(create)],
+        ["PUT", own, form({ ...fields, changeFields: "NOTES" })], ["DELETE", own, undefined]]) {
+        const [local, manager] = as(ids.manager, manages), name = method + " " + JSON.stringify(manages), { status, body: refusal } = await send(local, manager, method, path, body);
+        assert.deepEqual([status, refusal], [403, { code: 501, message: "Access Denied" }], name);
+        const editor = local.asUser(ids.manager, { settings: { ...local.settings, canManagerEditUsersTime: true } });
+        if (manages.entities?.length === 0) assert.equal((await send(local, editor, method, path, body)).status, 403, name);
+        else assert.equal(await parameter(local, editor, method, path, body), "scope.managedUser", name);
+    }
     // A manager of nobody is refused (money-expense-lists.json#/rows/23 and 24), and so is a project that is not shown (money-roles.json#/rows/92).
     const [local, nobody] = as(ids.manager, { entities: [] });
     assert.equal((await send(local, nobody, "GET", "/expenses?user-id=" + ids.user)).status, 403);

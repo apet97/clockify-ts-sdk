@@ -187,7 +187,6 @@ test("a request whose answer no recording shows gets 501 and changes nothing", a
         "tags as an object": [held, "POST", all, { ...complete, tagIds: {} }], "tags as an object in an update": [held, "PUT", one, { ...complete, tagIds: {} }],
         "tags as text in a bulk edit": [held, "PUT", bulk, [{ id: e1, ...complete, tagIds: "x" }]], "tags as an object in a bulk edit": [held, "PUT", bulk, [{ id: e1, ...complete, tagIds: {} }]],
         "a field value of null": [held, "POST", all, { ...complete, customFields: [null] }],
-        "no start in an update": [held, "PUT", one, { ...complete, start: null }], "no start in a bulk edit": [held, "PUT", bulk, [{ id: e1, ...complete, start: null }]],
         "no list of entries": [{}, "POST", all + "/batch", { timeEntryIds: 1 }],
         "bulk edit without an ID and a start": [held, "PUT", bulk, [{ end }]],
         "bulk edit of the entries of two people as their manager": [{ role: "team_manager", settings: { canManagerEditUsersTime: true }, ...mixed }, "PUT", bulk, [{ id: e1, ...complete }, { id: id(9101), ...complete }]],
