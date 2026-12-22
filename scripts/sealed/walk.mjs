@@ -56,7 +56,10 @@ const REFERENCES = { clientId: "clients", projectId: "projects", taskId: "tasks"
 // A walk changes no membership, and a record is made by the request that names it.
 const WITHHELD = new Set(["memberships", "tasks",
     // These make time entries by themselves, give balance to a user, or bind every entry of the workspace.
-    "automaticTimeEntryCreation", "automaticAccrual", "negativeBalance", "required"]);
+    "automaticTimeEntryCreation", "automaticAccrual", "negativeBalance", "required",
+    // The OpenAPI file declares these fields of a shared report only since set 2 was recorded. A value drawn for one of them would
+    // move every later value, and a seed would no longer give the same walk.
+    "fixedDate", "visibleToUsers", "visibleToUserGroups"]);
 const TEXT = new Set(["name", "description", "note", "address"]);
 // The fields of a body draw their values one after the other, in the order of the file. In the update of a client these three came
 // last when set 1 was recorded. They stay last, wherever the file lists them, so that a seed gives the same walk.

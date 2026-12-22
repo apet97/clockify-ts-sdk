@@ -89,6 +89,20 @@ test("the descriptions tell the rules that Clockify's refusals name", () => {
     assert.ok(schemas.AttendanceFilter.properties.pageSize.description.includes("At most 201"));
 });
 
+test("a shared report: its create and its update declare every field that an accepted request sends, and the update needs the name alone", () => {
+    const path = "/workspaces/{workspaceId}/shared-reports", bodyOf = operation => deref(operation.requestBody.content["application/json"].schema);
+    const create = bodyOf(doc.paths[path].post), update = bodyOf(doc.paths[path + "/{sharedReportId}"].put);
+    const all = rows(tuning).filter(row => (row.route ?? row.path)?.startsWith(path) && row.status === 200 && row.request?.body);
+    const sent = method => all.filter(row => row.method === method).map(row => Object.keys(row.request.body));
+    for (const [method, schema] of [["POST", create], ["PUT", update]]) {
+        const fields = new Set(sent(method).flat());
+        for (const field of ["fixedDate", "visibleToUsers", "visibleToUserGroups"]) assert.ok(fields.has(field), method + " " + field);
+        assert.deepEqual([...fields].filter(field => !Object.hasOwn(schema.properties, field)), [], method);
+    }
+    assert.deepEqual(update.required, ["name"]);
+    assert.ok(sent("PUT").some(fields => fields.join() === "name"), "an update with the name alone is recorded");
+});
+
 test("the time unit of a policy: every accepted create sends it, and a create without it is refused with its values", () => {
     const creates = rows().filter(row => row.method === "POST" && row.request?.body && /\/time-off\/policies$/.test(row.path));
     const accepted = creates.filter(row => row.status === 201);

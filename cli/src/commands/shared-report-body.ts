@@ -96,6 +96,8 @@ const sharedReportBodySchema = z
     })
     .strict();
 
+const sharedReportChangeSchema = sharedReportBodySchema.partial();
+
 type SharedReportBody = ClockifyRequestBody<ClockifyApi.SharedReportCreate>;
 
 function parseFilterJson(raw: unknown): unknown {
@@ -152,19 +154,29 @@ function sharedReportValidationError(
     return new UsageError(`${label}: ${issue.message}`);
 }
 
-export function parseSharedReportBody(
+function parseWith<Schema extends z.ZodType>(
+    schema: Schema,
     opts: Record<string, unknown>,
     operation: string,
-): SharedReportBody {
-    const candidate = {
+): z.output<Schema> {
+    const candidate = defined({
         name: opts.name,
         type: opts.type,
-        filter: parseFilterJson(opts.filter),
-        ...(opts.public !== undefined ? { isPublic: opts.public } : {}),
-    };
-    const result = sharedReportBodySchema.safeParse(candidate);
+        filter: opts.filter === undefined ? undefined : parseFilterJson(opts.filter),
+        isPublic: opts.public,
+    });
+    const result = schema.safeParse(candidate);
     if (!result.success) {
         throw sharedReportValidationError(result.error, operation, opts.type);
     }
-    return defined(result.data);
+    return result.data;
+}
+
+export function parseSharedReportBody(opts: Record<string, unknown>, operation: string): SharedReportBody {
+    return defined(parseWith(sharedReportBodySchema, opts, operation));
+}
+
+/** The options of an update: each can be left out. */
+export function parseSharedReportChange(opts: Record<string, unknown>, operation: string): Partial<SharedReportBody> {
+    return defined(parseWith(sharedReportChangeSchema, opts, operation));
 }

@@ -1,4 +1,4 @@
-import { PartialOperationError } from "./errors.js";
+import { isClockifyApiError, PartialOperationError } from "./errors.js";
 import { money as moneyPolicy } from "./generated/behavior-policy.js";
 import { entryTagIds, entryTaskId } from "./internal/entry-links.js";
 import { keepInvoiceTaxes } from "./internal/invoice-taxes.js";
@@ -895,9 +895,9 @@ export const recurringAssignmentUpdate = entityUpdate<
 
 /**
  * The body a shared report update sends. Measured (spec/evidence/recordings/omissions-sharedreport-*.json): Clockify
- * takes it without filter and type, and leaving out isPublic or fixedDate resets them to false and leaving out
- * visibleToUsers or visibleToUserGroups clears them, so each is carried. The read lists users and groups as
- * {id, name}; the update sends their IDs.
+ * takes it without filter and type, which an update cannot change (`sharedReportConflicts`). Leaving out isPublic or
+ * fixedDate resets them to false and leaving out visibleToUsers or visibleToUserGroups clears them, so each is
+ * carried. The read lists users and groups as {id, name}; the update sends their IDs.
  */
 export interface SharedReportUpdateBody {
     name: string;
@@ -927,11 +927,62 @@ export const sharedReportUpdate = entityUpdate<
     },
     {
         read: (client, ref, options) => findSharedReport(client, ref, options),
-        // The generated request type still requires filter and type; Clockify does not (see above).
-        write: (client, ref, body, options) =>
-            client.sharedReports.update({ ...ref, body: body as unknown as ClockifyRequestBody<ClockifyApi.UpdateSharedReportsRequest> }, options),
+        write: (client, ref, body, options) => client.sharedReports.update({ ...ref, body }, options),
     },
 );
+
+/** Clockify keeps a time without a zone as UTC, and leaves out the milliseconds of a whole second. */
+const instant = (value: unknown): number =>
+    typeof value === "string" ? Date.parse(/T[\d:.]+$/.test(value) ? `${value}Z` : value) : Number.NaN;
+
+const inOrder = (ids: readonly unknown[]): unknown[] => [...ids].sort();
+
+function isKeptAs(key: string, kept: unknown, asked: unknown): boolean {
+    if (key === "dateRangeStart" || key === "dateRangeEnd") return instant(kept) === instant(asked);
+    if (key === "exportType" && asked === "JSON") return kept === "JSON" || kept === "JSON_V1";
+    if (key === "ids" && Array.isArray(kept) && Array.isArray(asked)) return canonical(inOrder(kept)) === canonical(inOrder(asked));
+    // An expense report keeps no page, also not the one that it was made with (report-surface-attendance-expenses-shared.json row 170).
+    if ((key === "page" || key === "pageSize") && (kept ?? null) === null) return true;
+    return canonical(kept ?? null) === canonical(asked ?? null);
+}
+
+function otherParts(path: string, key: string, kept: unknown, asked: unknown): string[] {
+    if (asked === undefined) return [];
+    if (isRecord(kept) && isRecord(asked)) {
+        return Object.entries(asked).flatMap(([part, value]) => otherParts(`${path}.${part}`, part, kept[part], value));
+    }
+    return isKeptAs(key, kept, asked) ? [] : [path];
+}
+
+/**
+ * The parts of a type and a filter that a shared report does not have, such as `["filter.dateRangeStart"]`. Clockify
+ * keeps both for the life of a report: `sharedReports.update` answers 200 to another value and shows the old one
+ * (spec/evidence/recordings/live-link-parts.json rows 17 to 77). So ask before an update, and make a new shared report
+ * for another filter. A part that `asked` leaves out is not compared, and with another type the filter is not.
+ *
+ * `report` is a row of `sharedReports.list`, as `findSharedReport` returns it. Only an opened report shows its filter.
+ * Clockify opens a private report only for its author and the people it is shared with. For anyone else the result is
+ * `["filter"]`, whatever the filter says.
+ */
+export async function sharedReportConflicts(
+    client: Pick<ClockifyApiClient, "sharedReports">,
+    report: ClockifyApi.SharedReport,
+    asked: { type?: string | undefined; filter?: object | undefined },
+    options?: ClockifyRequestOptions,
+): Promise<string[]> {
+    if (asked.type !== undefined && asked.type !== report.type) return ["type"];
+    if (asked.filter === undefined) return [];
+    const { id: sharedReportId } = report;
+    if (sharedReportId === undefined) throw new UnsafeUpdateError("shared report", "id");
+    try {
+        const opened = await (await client.sharedReports.view({ sharedReportId, exportType: "JSON" }, options)).json<unknown>();
+        const filters = isRecord(opened) ? opened.filters : undefined;
+        return otherParts("filter", "filter", isRecord(filters) ? filters.filter : undefined, asked.filter);
+    } catch (error) {
+        if (isClockifyApiError(error) && error.statusCode === 403) return ["filter"];
+        throw error;
+    }
+}
 
 export type ProjectEstimateBody = ClockifyRequestBody<ClockifyApi.UpdateEstimateProjectsRequest>;
 type EstimateKey = "timeEstimate" | "budgetEstimate";

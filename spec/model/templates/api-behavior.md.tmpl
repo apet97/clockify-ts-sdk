@@ -449,7 +449,7 @@ the PUT accepts, and applies only your change. It refuses a record without a fie
 | Time-off policy | Accepts it without `hasExpiration`, `archived` and people. What it sets them to is not known. |
 | Expense | Resets `billable` to false, clears notes and task; refuses an update without amount, date, project, user or category. `changeFields` names the sent fields. |
 | Recurring assignment (PATCH) | Resets `hoursPerDay` to 0 and `billable` to true, clears note, task and start time |
-| Shared report | Resets `isPublic` and `fixedDate` to false, clears the users and groups that see it |
+| Shared report | Resets `isPublic` and `fixedDate` to false, clears the users and groups that see it. Keeps `type` and `filter`, whatever it sends. |
 | Project memberships (PATCH) | Removes every member that the list leaves out, clears a listed member's project rate sent without it |
 | Project estimate (PATCH) | Turns off an estimate left out, clears its reset option, resets `includeExpenses` to false |
 
@@ -629,6 +629,9 @@ A project total can disagree with its entries. Check the entries and the total b
   `visibleToUsers` and the present members of its `visibleToUserGroups`; the workspace owner gets 403 too.
 - When the only group of a report is deleted, `visibleToUsers` names all administrators, and they open it
   ([a report for a group](../spec/evidence/recordings/live-group-shared-report.json)).
+- A report keeps its `type` and `filter` for life. An update with others answers 200 and changes neither
+  ([the type and 26 parts of the filter](../spec/evidence/recordings/live-link-parts.json)). `sharedReportConflicts`
+  names the parts that an update would not change. For another filter, create a new report.
 - `dateRangeStart` and `dateRangeEnd` in the query show another range, unless the report has `fixedDate` (400,
   "Can't edit range when dates are locked."). `page`, `pageSize`, `sortColumn` and `sortOrder` work for a detailed
   report ([shared reports](../spec/evidence/recordings/live-shared-reports.json)).

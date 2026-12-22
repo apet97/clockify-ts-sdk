@@ -129,10 +129,7 @@ const guarded: Case[] = [
     },
     {
         tool: "clockify_shared_reports_update", path: "/shared-reports", list: (row) => ({ reports: [row] }),
-        args: {
-            shared_report_id: recordId, name: "Renamed", type: "SUMMARY",
-            filter: { dateRangeStart: "2026-07-01T00:00:00Z", dateRangeEnd: "2026-09-30T23:59:59Z", exportType: "JSON_V1" },
-        },
+        args: { shared_report_id: recordId, name: "Renamed" },
         record: { id: recordId, name: "Q3", type: "SUMMARY", isPublic: true, fixedDate: false, visibleToUsers: [], visibleToUserGroups: [] },
         edit: { isPublic: false },
     },

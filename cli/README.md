@@ -258,7 +258,7 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 | `clk115 shared-reports list` | List the workspace's shared (public-link) reports. Read-only. |
 | `clk115 shared-reports view <id> [--export-type JSON_V1\|JSON\|CSV] [--time-view-mode mode]` | View a shared report's text-safe rendered data by ID (not workspace-scoped). XLSX/PDF are rejected before the request until output-file streaming exists. Read-only. |
 | `clk115 shared-reports create --name X --type T --filter json [--public\|--no-public]` | Create a shared (public-link) report. |
-| `clk115 shared-reports update <id> --name X --type T --filter json [--public\|--no-public]` | Replace a shared report by ID (full replace of name, type, and filter). |
+| `clk115 shared-reports update <id> [--name X] [--public\|--no-public] [--fixed-date\|--no-fixed-date] [--visible-to-users ids] [--visible-to-user-groups ids] [--type T] [--filter json]` | Change the name of a shared report, its visibility, its locked dates or who sees it. The rest stays. Another type or filter than the stored one is refused, because Clockify cannot change them. |
 | `clk115 shared-reports delete <id>` | Delete a shared report. |
 | `clk115 users me` | Show the current authenticated user (the API-key owner). Read-only. |
 | `clk115 users list [--limit N] [--page N] [--name text]` | List members of the workspace. Read-only. |

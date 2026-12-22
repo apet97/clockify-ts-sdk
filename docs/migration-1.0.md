@@ -44,6 +44,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | A script that resends each `rejected` row <!-- `rejected` changed meaning in `batch` output: it --> | Send only `rejected` rows again: a 4xx is now `unknown`. |
 | CLI 0.2.0 with SDK 0.3.0 <!-- This release requires SDK 0.14.x. Install the ne --> | Install the SDK that this CLI needs as its peer. |
 | A name that matched an archived or ambiguous record <!-- Names resolve through the SDK’s intent lookup. A --> | Give the ID or the exact active name. |
+| `shared-reports update` with another `--type` or `--filter` <!-- `shared-reports update` refuses a `--type` or a --> | Leave out both. For another filter, create a new shared report. |
 
 ## MCP server
 
@@ -56,6 +57,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | MCP 0.2.0 with SDK 0.3.0 <!-- This release requires SDK 0.14.x. Install the ne --> | Install the SDK that this server needs as its peer. |
 | All access examples from `clockify_status` <!-- `clockify_status` gives a shorter set of access --> | Call `clockify_doctor`. Unknown access is in neither `can` nor `cannot`. |
 | A name that selected an archived record or a namesake <!-- Name resolution uses SDK intents. Archived names --> | Give an active ID. An incomplete search selects no write target. |
+| `clockify_shared_reports_update` with another `type` or `filter` <!-- `clockify_shared_reports_update` refuses a `type` --> | Leave out both. For another filter, create a new shared report. |
 
 ## Testkit
 

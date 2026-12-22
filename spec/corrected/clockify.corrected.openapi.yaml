@@ -8705,11 +8705,18 @@ paths:
     put:
       tags:
         - Shared Reports
-      summary: Update shared report (merge semantics)
+      summary: Update shared report
       description: |
-        Workspace-prefixed PUT works (bare-id PUT/PATCH return 405).
-        Body uses `type` and `filter` (per create). PUT is MERGE — sending
-        `{name}` alone preserves the existing filter.
+        Changes the name of a shared report, its visibility, whether its dates
+        are locked, and the people and groups that see it. `name` is required.
+        Clockify resets what the body leaves out: `isPublic` and `fixedDate` to
+        false, `visibleToUsers` and `visibleToUserGroups` to nobody. Send the
+        stored values of those that must stay.
+        `type` and `filter` cannot change: Clockify keeps both for the life of
+        the report, ignores them here and answers 200 with the stored ones. For
+        another filter, create a new shared report.
+        Only the path with the workspace takes an update; PUT and PATCH on
+        `/shared-reports/{sharedReportId}` answer 405.
       operationId: putWorkspacesWorkspaceIdSharedReportsSharedReportId
       servers:
         - url: https://reports.api.clockify.me/v1
@@ -8723,7 +8730,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/SharedReportCreate"
+              $ref: "#/components/schemas/SharedReportUpdate"
         required: true
       responses:
         "200":
@@ -8745,6 +8752,7 @@ paths:
         - Reports and shared-reports use the reports API host, not the main API host.
         - Shared-report GET-by-id is bare /shared-reports/{id}; workspace-prefixed paths are used for list/create/update/delete.
         - "| PUT | reports.api.clockify.me | /v1/workspaces/{workspaceId}/shared-reports/{sharedReportId} | 200 | live-probe 2026-06-21 |"
+        - "Fields left out: spec/evidence/recordings/omissions-sharedreport-admin.json rows 10 to 23. The type and 26 parts of the filter that an update cannot change: spec/evidence/recordings/live-link-parts.json rows 17 to 77."
       x-clockify-risk:
         - write
       x-clockify-source-files:
@@ -20873,6 +20881,9 @@ components:
       properties:
         filter:
           $ref: "#/components/schemas/SharedReportFilter"
+        fixedDate:
+          description: Whether the dates are locked for the people who open the report.
+          type: boolean
         isPublic:
           type: boolean
         name:
@@ -20899,6 +20910,16 @@ components:
             - TIMEOFF_BALANCE
             - EXPENSE_SUMMARY
           type: string
+        visibleToUserGroups:
+          description: IDs of the user groups that see a private report.
+          items:
+            type: string
+          type: array
+        visibleToUsers:
+          description: IDs of the users that see a private report.
+          items:
+            type: string
+          type: array
       required:
         - name
         - type
@@ -25118,6 +25139,37 @@ components:
         - exportType
         - dateRangeStart
         - dateRangeEnd
+      type: object
+    SharedReportUpdate:
+      description: |
+        A shared report keeps its `type` and `filter` for life: an update that
+        sends other values gets 200 and changes neither. Every other field that
+        is left out is reset.
+      properties:
+        filter:
+          $ref: "#/components/schemas/SharedReportFilter"
+        fixedDate:
+          description: Whether the dates are locked for the people who open the report. Left out, it becomes false.
+          type: boolean
+        isPublic:
+          description: Left out, it becomes false.
+          type: boolean
+        name:
+          type: string
+        type:
+          $ref: "#/components/schemas/SharedReportCreate/properties/type"
+        visibleToUserGroups:
+          description: IDs of the user groups that see a private report. Left out, the list is cleared.
+          items:
+            type: string
+          type: array
+        visibleToUsers:
+          description: IDs of the users that see a private report. Left out, the list is cleared.
+          items:
+            type: string
+          type: array
+      required:
+        - name
       type: object
     SharedDetailedStoredFilter:
       description: The detailed part of the filter of a stored shared report.

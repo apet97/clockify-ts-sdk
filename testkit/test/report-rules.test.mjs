@@ -282,7 +282,7 @@ test("a detailed report selects people by one text field of theirs, whose defaul
     };
     for (const [item, count] of [[null, 1], [{ ...filter, value: "Day" }, 1], [{ ...filter, value: "Night" }, 0], [{ ...filter, isEmpty: true }, 0], [{ ...filter, isEmpty: false }, 1]]) assert.equal(await found(item), count, JSON.stringify(item));
     const day = { ...filter, value: "Day" }, refused = [501, "body.userCustomFields"];
-    for (const item of [[day, day], [], { id: shift.id, value: "Day" }, { ...filter, type: "NUMBER", value: 8 }, { ...filter, value: 8 }, { ...day, isEmpty: true }, filter, { ...day, id: hex(82) }, { ...day, numberCondition: "EQUAL" }]) {
+    for (const item of [[day, day], { id: shift.id, value: "Day" }, { ...filter, type: "NUMBER", value: 8 }, { ...filter, value: 8 }, { ...day, isEmpty: true }, filter, { ...day, id: hex(82) }, { ...day, numberCondition: "EQUAL" }]) {
         assert.deepEqual(await found(item), refused, JSON.stringify(item));
     }
     for (const field of [{ status: "INVISIBLE" }, { status: "INACTIVE" }, { entityType: "TIMEENTRY" }, { type: "LINK" }, { workspaceDefaultValue: null }]) assert.deepEqual(await found(day, { field }), refused, JSON.stringify(field));
@@ -335,6 +335,107 @@ test("a weekly report reads the date of each entry once", async (t) => {
     };
     assert.equal((await ask(caller, "weekly")).body.totals[0].entriesCount, 60);
     assert.ok(made < 2 * entries.length, made + " time zone readings for " + entries.length + " entries");
+});
+
+test("a group of a summary names no project, client or task that its latest entry lacks", async () => {
+    // live-settings-no-project.json rows 40 to 42: an entry with a project that has no client, and a later one without a project.
+    const task = hex(5), later = { start: "2026-12-02T10:00:00Z", end: "2026-12-02T11:00:00Z", duration: "PT1H", timeZone: "UTC" };
+    const caller = twin({ tasks: [{ id: task, name: "Review", projectId: project, status: "ACTIVE" }], entries: [entry({ taskId: task }), entry({ id: hex(17), projectId: null, timeInterval: later })] });
+    const keys = ["_id", "name", "nameLowerCase", "clientName", "projectName", "projectColor", "color"], grey = "#C6D2D9";
+    const shown = (group) => ({ ...Object.fromEntries(keys.filter((key) => key in group).map((key) => [key, group[key]])), ...(group.children && { children: group.children.map(shown) }) });
+    const groups = async (...names) => (await ask(caller, "summary", { summaryFilter: { groups: names } })).body.groupOne.map(shown);
+    const [billing, none] = await groups("PROJECT"), { color } = billing;
+    assert.deepEqual([billing, none], [{ _id: project, name: "Billing", nameLowerCase: "billing", clientName: "", color }, { _id: null, nameLowerCase: "", color: grey }]);
+    assert.deepEqual(await groups("CLIENT", "PROJECT"), [{ _id: "", color: grey, children: [{ ...billing, clientName: null }, { ...none, clientName: null }] }]);
+    const [withTask, withoutTask] = await groups("PROJECT", "TASK"), [review] = withTask.children;
+    assert.deepEqual([withTask, withoutTask], [{ ...billing, children: [{ _id: task, name: "Review", nameLowerCase: "review", projectName: "Billing", projectColor: color, clientName: "", color: review.color }] },
+        { ...none, children: [none] }]);
+});
+
+test("the group without a client has an empty name when all its entries have a project", async () => {
+    const at = (day, hour) => ({ start: `2026-12-0${day}T0${hour}:00:00Z`, end: `2026-12-0${day}T0${hour + 1}:00:00Z`, duration: "PT1H", timeZone: "UTC" }), client = hex(9), own = hex(4);
+    const summary = async (entries, filter) => {
+        const caller = twin({ clients: [{ id: client, name: "Acme" }], projects: [{ id: project, name: "Billing", public: true, clientId: null }, { id: own, name: "Site", public: true, clientId: client }], entries });
+        const response = await caller.fetch("/workspaces/" + caller.workspaceId + "/reports/summary", { method: "POST", body: JSON.stringify({ ...week, ...filter }) });
+        assert.equal(response.status, 200);
+        return { groups: (await response.json()).groupOne, evidence: response.headers.get("X-Clockify-Emulator-Evidence") };
+    };
+    const shown = (groups) => groups.map(({ _id, name, nameLowerCase, color, children }) => _id ? "with a client" : { _id, name, nameLowerCase, color, children: children?.map((child) => child.clientName) });
+    for (const row of [15, 16, 19, 20]) {
+        const { request: { body: { summaryFilter, sortOrder } }, response } = recording("live-group-without-client")[row];
+        const { groups, evidence } = await summary([entry(), entry({ id: hex(17), projectId: own, timeInterval: at(1, 8) })], { summaryFilter, sortOrder });
+        assert.deepEqual([shown(groups), evidence], [shown(response.groupOne), null], "row " + row);
+    }
+    // live-settings-no-project.json row 41 has the later entry without a project. The other order is not recorded.
+    for (const [timeInterval, evidence] of [[at(2, 8), null], [at(1, 8), "inferred"]]) {
+        assert.equal((await summary([entry(), entry({ id: hex(17), projectId: null, timeInterval })], { summaryFilter: { groups: ["CLIENT", "PROJECT"] } })).evidence, evidence, timeInterval.start);
+    }
+});
+
+test("a report counts the full seconds of an entry with a part of a second, and its row writes the part without the zeros at its end", async () => {
+    const rows = recording("live-same-second");
+    const reportOf = async (kind, timeInterval, body, rate = 1200) => {
+        const caller = twin({ entries: [entry({ timeInterval, hourlyRate: usd(rate) })] });
+        const response = await caller.fetch("/workspaces/" + caller.workspaceId + "/reports/" + kind, { method: "POST", body: JSON.stringify(body) });
+        assert.equal(response.status, 200, kind);
+        return { reply: await response.json(), evidence: response.headers.get("X-Clockify-Emulator-Evidence") };
+    };
+    const shown = ({ totals: [{ totalTime, totalAmount }], timeentries: [{ timeInterval, amount, earnedAmount }] }) => ({ totalTime, totalAmount, timeInterval, amount, earnedAmount });
+    // Each recorded report has one entry, which the row before it reads. Only the report shows the rate of a member's entry.
+    const reports = rows.flatMap(({ path, request, response }, index) => path.endsWith("/reports/detailed") ? [[index, rows[index - 1].response.timeInterval, { ...request.body, users: undefined }, response]] : []);
+    assert.equal(reports.filter(([, , , { timeentries: [row] }]) => /\.\d+Z$/.test(row.timeInterval.start)).length, 7);
+    for (const [index, stored, body, recorded] of reports) {
+        const { reply, evidence } = await reportOf("detailed", stored, body, recorded.timeentries[0].earnedRate);
+        assert.deepEqual([shown(reply), evidence], [shown(recorded), null], "row " + index);
+    }
+    // No recording shows such an entry in another time zone or in another report.
+    const [, stored, body] = reports.find(([index]) => index === 92), monday = { dateRangeStart: "2015-12-21T00:00:00.000Z", dateRangeEnd: "2015-12-27T23:59:59.999Z", timeZone: "UTC" };
+    const { reply: { timeentries: [{ timeInterval: { start, end } }] }, evidence } = await reportOf("detailed", stored, { ...body, timeZone: "Europe/Belgrade" });
+    assert.deepEqual([start, end, evidence], ["2015-12-21T09:00:00.75+01:00", "2015-12-21T09:59:59.75+01:00", "inferred"]);
+    for (const kind of ["summary", "weekly", "attendance"]) {
+        const { reply: { totals }, evidence: mark } = await reportOf(kind, stored, { ...monday, ...filters[kind] });
+        assert.deepEqual([kind === "attendance" ? totals.totalDuration : totals[0].totalTime, mark], [3599, "inferred"], kind);
+    }
+});
+
+test("an empty list of amounts shows no amounts, as HIDE_AMOUNT does", async () => {
+    // live-null-fields.json rows 153, 185 and 218.
+    const caller = twin({ entries: [entry()] }), none = { totalBillableTime: 0, amounts: [], totalAmount: 0, totalAmountByCurrency: {} };
+    for (const kind of ["detailed", "summary", "weekly"]) {
+        const { status, body } = await ask(caller, kind, { amounts: [] });
+        assert.equal(status, 200, body.message);
+        assert.deepEqual(Object.fromEntries(Object.keys(none).map((key) => [key, body.totals[0][key]])), none, kind);
+        assert.deepEqual(body, (await ask(caller, kind, { amountShown: "HIDE_AMOUNT" })).body, kind);
+    }
+    const { groupOne: [person], totalsByDay } = (await ask(caller, "weekly", { amounts: [] })).body;
+    assert.deepEqual([person.amounts, person.amount, totalsByDay[1].amount], [[], 7200, 7200]);
+    const refused = await ask(twin({ role: "member", settings: { onlyAdminsSeeBillableRates: true }, entries: [entry()] }), "summary", { amounts: [] });
+    assert.equal(refused.status, 501);
+    assert.match(refused.body.message, /empty list of amounts/);
+});
+
+test("a description of spaces and an empty list of custom fields filter nothing", async () => {
+    // live-empty-texts.json rows 185 and 186, live-null-fields.json rows 154, 155, 186, 187, 219, 220 and 249.
+    const caller = twin({ entries: [entry(), entry({ id: hex(17), description: "" })] }), blank = { description: "  " };
+    for (const [kind, ...list] of [["detailed", blank, { customFields: [] }, { userCustomFields: [] }], ["summary", blank, { customFields: [] }, { userCustomFields: [] }],
+        ["weekly", { customFields: [] }, { userCustomFields: [] }], ["attendance", { customFields: [] }]]) for (const changes of list) {
+        const { status, body } = await ask(caller, kind, changes), label = kind + " " + JSON.stringify(changes);
+        assert.equal(status, 200, label + " " + body.message);
+        assert.deepEqual(body, (await ask(caller, kind)).body, label);
+    }
+    for (const [kind, changes] of [["detailed", { description: "work " }], ["summary", { description: " work" }], ["expenses/detailed", { note: " " }]]) {
+        const { status, body } = await ask(caller, kind, changes);
+        assert.equal(status, 501, kind);
+        assert.match(body.message, /starts or ends with a space/);
+    }
+});
+
+test("an entry that an invoice holds keeps that invoice in the report after it is marked as invoiced once more", async () => {
+    // live-invoiced-cases.json rows 40 to 43.
+    const caller = twin({ entries: [entry({ invoiced: true })], invoices: [{ id: hex(9), number: "INV-1", items: [{ timeEntryIds: [hex(16)] }] }] });
+    const { status, body } = await ask(caller, "detailed");
+    assert.equal(status, 200, body.message);
+    assert.deepEqual(body.timeentries[0].invoicingInfo, { invoiceId: hex(9), invoiceNumber: "INV-1", manuallyInvoiced: false });
 });
 
 test("an entry that starts exactly on a bound is in the report", async () => {
@@ -432,6 +533,41 @@ test("a report, a saved report and an opened link each take their own forms of a
         const { status, body } = await send(caller, "GET", "/shared-reports/" + link + "?" + new URLSearchParams({ exportType: "JSON", ...range, [key]: value }));
         assert.deepEqual([status, body.parameter], [501, "query." + key], value);
     }
+});
+
+test("a link with locked dates refuses a range that Clockify can read, and what it says to another is not recorded", async () => {
+    // live-shared-reports.json row 61. A link without the lock reads an offset and refuses a time without a zone (live-more-time-forms.json rows 179 to 185).
+    const caller = twin(), day = "2026-12-01", range = { dateRangeStart: day + "T00:00:00.000Z", dateRangeEnd: day + "T23:59:59.999Z" };
+    const { id } = (await share(caller, "", { name: "Locked", type: "SUMMARY", isPublic: true, fixedDate: true, filter: { ...range, ...filters.summary } })).body;
+    const open = (query) => send(caller, "GET", "/shared-reports/" + id + "?" + new URLSearchParams({ exportType: "JSON", ...query }));
+    assert.equal((await open({})).status, 200);
+    for (const dateRangeStart of [range.dateRangeStart, day + "T10:00:00+02:00"]) {
+        const { status, body } = await open({ ...range, dateRangeStart });
+        assert.deepEqual([status, body.code, body.message], [400, 501, "Can't edit range when dates are locked."], dateRangeStart);
+    }
+    for (const [query, parameter, reason] of [[{ ...range, dateRangeStart: day + "T08:00:00" }, "query.dateRangeStart", /which refusal comes first/], [{ ...range, dateRangeStart: "garbage" }, "query.dateRangeStart", /this form of a time/],
+        [{ ...range, dateRangeEnd: day + "T23:59:59" }, "query.dateRangeEnd", /end of a range in UTC/], [{ dateRangeStart: range.dateRangeStart }, "query.dateRangeStart", /one bound of a range/]]) {
+        const { status, body } = await open(query);
+        assert.deepEqual([status, body.parameter], [501, parameter], JSON.stringify(query));
+        assert.match(body.message, reason);
+    }
+});
+
+test("a shared report takes a name of two characters, and its update refuses an empty name and no name in different words", async () => {
+    // live-empty-texts.json rows 175 to 180, live-null-fields.json row 276.
+    const caller = twin(), saved = { name: "  ", type: "SUMMARY", isPublic: false, filter: { ...week, ...filters.summary } };
+    const first = await share(caller, "", saved), { body: { id } } = await share(caller, "", { ...saved, name: "Second" });
+    assert.deepEqual([first.status, first.body.name], [200, "  "]);
+    const missing = "updateSharedReportV1.arg0.name: Name can't be empty.", update = (name) => share(caller, "/" + id, { ...saved, name });
+    for (const [name, code, message] of [["", 400, "updateSharedReportV1.arg0.name: Name must contains more than 2 characters"], [null, 400, missing], [undefined, 400, missing],
+        ["  ", 501, "Report with name    already exists."]]) {
+        const { status, body } = await update(name);
+        assert.deepEqual([status, body], [400, { code, message }], JSON.stringify(name));
+    }
+    const { status, body } = await share(caller, "", { ...saved, name: "Third", type: null });
+    assert.equal(status, 400);
+    assert.match(body.message, /^saveSharedReportV1\.arg0\.type: You entered invalid value for field : 'type'/);
+    for (const reply of [update("A"), share(caller, "", { ...saved, name: "A" })]) assert.equal((await reply).status, 501);
 });
 
 test("a shared report that no recording covers is not saved, listed or opened", async () => {

@@ -26215,13 +26215,13 @@
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1shared-reports~1{sharedReportId}/put/summary",
    "was": "19f9c95e99ee0396",
-   "value": "Update shared report (merge semantics)"
+   "value": "Update shared report"
   },
   {
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1shared-reports~1{sharedReportId}/put/description",
    "was": "ddde1907e21a6239",
-   "value": "Workspace-prefixed PUT works (bare-id PUT/PATCH return 405).\nBody uses `type` and `filter` (per create). PUT is MERGE — sending\n`{name}` alone preserves the existing filter.\n"
+   "value": "Changes the name of a shared report, its visibility, whether its dates\nare locked, and the people and groups that see it. `name` is required.\nClockify resets what the body leaves out: `isPublic` and `fixedDate` to\nfalse, `visibleToUsers` and `visibleToUserGroups` to nobody. Send the\nstored values of those that must stay.\n`type` and `filter` cannot change: Clockify keeps both for the life of\nthe report, ignores them here and answers 200 with the stored ones. For\nanother filter, create a new shared report.\nOnly the path with the workspace takes an update; PUT and PATCH on\n`/shared-reports/{sharedReportId}` answer 405.\n"
   },
   {
    "op": "add",
@@ -26296,7 +26296,7 @@
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1shared-reports~1{sharedReportId}/put/requestBody/content/application~1json/schema/$ref",
    "was": "83bde9466eb6fbfb",
-   "value": "#/components/schemas/SharedReportCreate"
+   "value": "#/components/schemas/SharedReportUpdate"
   },
   {
    "op": "remove",
@@ -26342,7 +26342,8 @@
    "value": [
     "Reports and shared-reports use the reports API host, not the main API host.",
     "Shared-report GET-by-id is bare /shared-reports/{id}; workspace-prefixed paths are used for list/create/update/delete.",
-    "| PUT | reports.api.clockify.me | /v1/workspaces/{workspaceId}/shared-reports/{sharedReportId} | 200 | live-probe 2026-06-21 |"
+    "| PUT | reports.api.clockify.me | /v1/workspaces/{workspaceId}/shared-reports/{sharedReportId} | 200 | live-probe 2026-06-21 |",
+    "Fields left out: spec/evidence/recordings/omissions-sharedreport-admin.json rows 10 to 23. The type and 26 parts of the filter that an update cannot change: spec/evidence/recordings/live-link-parts.json rows 17 to 77."
    ]
   },
   {
@@ -62370,6 +62371,10 @@
      "filter": {
       "$ref": "#/components/schemas/SharedReportFilter"
      },
+     "fixedDate": {
+      "description": "Whether the dates are locked for the people who open the report.",
+      "type": "boolean"
+     },
      "isPublic": {
       "type": "boolean"
      },
@@ -62399,6 +62404,20 @@
        "EXPENSE_SUMMARY"
       ],
       "type": "string"
+     },
+     "visibleToUserGroups": {
+      "description": "IDs of the user groups that see a private report.",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "visibleToUsers": {
+      "description": "IDs of the users that see a private report.",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
      }
     },
     "required": [
@@ -75723,6 +75742,50 @@
   },
   {
    "op": "add",
+   "path": "/components/schemas/SharedReportUpdate",
+   "value": {
+    "description": "A shared report keeps its `type` and `filter` for life: an update that\nsends other values gets 200 and changes neither. Every other field that\nis left out is reset.\n",
+    "properties": {
+     "filter": {
+      "$ref": "#/components/schemas/SharedReportFilter"
+     },
+     "fixedDate": {
+      "description": "Whether the dates are locked for the people who open the report. Left out, it becomes false.",
+      "type": "boolean"
+     },
+     "isPublic": {
+      "description": "Left out, it becomes false.",
+      "type": "boolean"
+     },
+     "name": {
+      "type": "string"
+     },
+     "type": {
+      "$ref": "#/components/schemas/SharedReportCreate/properties/type"
+     },
+     "visibleToUserGroups": {
+      "description": "IDs of the user groups that see a private report. Left out, the list is cleared.",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "visibleToUsers": {
+      "description": "IDs of the users that see a private report. Left out, the list is cleared.",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "op": "add",
    "path": "/components/schemas/SharedDetailedStoredFilter",
    "value": {
     "description": "The detailed part of the filter of a stored shared report.",
@@ -76120,6 +76183,7 @@
     "SharedSummaryFilter",
     "SharedWeeklyFilter",
     "SharedReportStoredFilter",
+    "SharedReportUpdate",
     "SharedDetailedStoredFilter"
    ]
   },
