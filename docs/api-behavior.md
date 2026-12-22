@@ -550,7 +550,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
   `2026-02-02T00:00:00.000Z` to `2026-02-05T23:59:59.999Z`. Any other range answers 400.
 - Attendance takes approved time off and holidays from the `capacity` of the day and shows them as `timeOff`: a whole day off
   and a holiday take all of it, half a day takes half, hours take their length, and work on such a day is overtime. The time off
-  of a day adds up, so `capacity` can be negative. A whole day off stands on the date of the person who is off. Hours off stand
+  of a day adds up, so `capacity` can be negative; two holidays on one day count once
+  ([rare days](../spec/evidence/recordings/live-rare-days.json)). A whole day off stands on the date of the person who is off. Hours off stand
   on the day that their start has in the time zone of the person who asks, not in the `timeZone` of the report. A pending
   request changes nothing. The entry that Clockify writes for a day off (`TIME_OFF`, `HOLIDAY`) is no work in attendance, but
   the detailed, summary and weekly reports count it like any entry
