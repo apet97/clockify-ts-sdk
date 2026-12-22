@@ -2,7 +2,7 @@
 // Measured in live-approval-requests.json, live-approval-weeks.json, live-approval-details.json, live-approval-types.json,
 // live-approved-form.json and addon-tokens-approvals.json (spec/evidence/recordings/).
 import { isDeepStrictEqual } from "node:util";
-import { heldRecords } from "./emulator-approval-records.mjs";
+import { heldRecords, recordedOrder } from "./emulator-approval-records.mjs";
 import { administers } from "./emulator-controls.mjs";
 import { expenseRow } from "./emulator-expenses.mjs";
 import { denied, manages, onlyQuery, outOfSet, refusal, success, workspaceMember } from "./emulator-people-rules.mjs";
@@ -146,17 +146,10 @@ function expenseView(expense, row, { state, workspace }) {
         approvalStatus: approved ? "APPROVED" : "UNSUBMITTED", detailedApprovalStatus: null, currentApprovalLevel: null };
 }
 
-/**
- * The entries and the expenses that the request holds, as its item shows them, or undefined for one that no recording shows. The latest comes first, and
- * records of one time stand by their IDs (live-approval-order.json row 28, reads-role-admin-nulls.json row 7). A record that a resubmission added stands
- * after them (live-approval-details.json row 46).
- */
+/** The entries and the expenses that the request holds, as its item shows them, or undefined for one that no recording shows. */
 function covered(row, ctx) {
-    const held = heldRecords(row, ctx.state), time = ({ timeInterval, date }) => Date.parse(timeInterval?.start ?? date);
-    if ([held.entries, held.expenses].some(([, ...later]) => later.flat().length > 1)) {
-        return outside("No recording shows the order of several records that resubmissions added to a request.", "seed.approvals");
-    }
-    const [entries, expenses] = [held.entries, held.expenses].map(groups => groups.flatMap(group => group.sort((a, b) => time(b) - time(a) || (a.id < b.id ? -1 : 1))));
+    if (!recordedOrder(row, ctx.state)) return;
+    const { entries, expenses } = heldRecords(row, ctx.state);
     const shown = { entries: entries.map(entry => entryView(entry, row, ctx)), expenses: expenses.map(expense => expenseView(expense, row, ctx)) };
     return shown.entries.includes(undefined) || shown.expenses.includes(undefined) ? undefined : shown;
 }

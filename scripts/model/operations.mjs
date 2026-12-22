@@ -22,6 +22,19 @@ export function routes(docs) {
     return result;
 }
 
+// The name of the documented record at each place of a reply, such as
+// MembershipDtoV1 at response.memberships[]. A place without one has no name.
+export function replyRecords(docs) {
+    const rest=docs.get("rest");
+    const open=(schema,name)=>schema?.$ref?open(dereference(rest,schema.$ref.slice(1)),schema.$ref.split("/").at(-1)):{schema,name};
+    const replies=new Map(routes(docs).map(({operationId,official})=>{
+        const {responses}=dereference(rest,official.pointer),success=Object.keys(responses).find(status=>status.startsWith("2"));
+        return [operationId,Object.values(responses[success]?.content??{})[0]?.schema];
+    }));
+    return (operation,path)=>path.match(/\[\]|[^.[\]]+/g).slice(1).reduce(({schema},step)=>
+        open(step==="[]"?schema?.items:schema?.properties?.[step]),open(replies.get(operation))).name;
+}
+
 // This is the documented purpose, not a claim that a particular call
 // changed stored state or that a write is safe to repeat.
 export function documentedEffect(method,summary) {

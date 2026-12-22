@@ -1,4 +1,3 @@
-import { isDeepStrictEqual } from "node:util";
 
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
 import { entryReply, isoDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
@@ -8,6 +7,7 @@ import {
 } from "./emulator-admission.mjs";
 import { administrationReads, administrationWrite } from "./emulator-administration.mjs";
 import { approvalFields, recordedChange } from "./emulator-approval-records.mjs";
+import { overdue } from "./emulator-automatic-entries.mjs";
 import { administers } from "./emulator-controls.mjs";
 import { changedEntries } from "./emulator-entry-controls.mjs";
 import { heldByInvoice, releaseEntry } from "./emulator-money.mjs";
@@ -19,7 +19,7 @@ import { entriesInListWindow } from "./report-rows.mjs";
 import { projectControl, projectReply } from "./emulator-project-controls.mjs";
 import { copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, projectEstimate, projectNameTaken, projectRows, taskNameTaken, taskPlan, taskReply, taskRows, visibleProjects } from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
-import { workspaceMember } from "./emulator-people-rules.mjs";
+import { entryRates } from "./emulator-people-rules.mjs";
 import { assignment } from "./emulator-assignments.mjs";
 import { unrecordedValue } from "./emulator-entry-rules.mjs";
 import { expenseCategory } from "./emulator-categories.mjs";
@@ -28,7 +28,7 @@ import { expense } from "./emulator-expenses.mjs";
 import { fieldResult } from "./emulator-fields.mjs";
 import { balanceRows, readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
 import { approvalList } from "./emulator-approval-list.mjs";
-import { directory, personView, rolesView } from "./emulator-directory.mjs";
+import { directory, personView, rolesView, workspaceMembers } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
 import { automatic, outside, refused, unaccepted } from "./emulator-values.mjs";
@@ -408,10 +408,11 @@ function rateWrite(action, params, body, ctx) {
     if (!project) return absent("projects");
     if (!currency) return noCurrency();
     const key = /Cost/.test(action) ? "costRate" : "hourlyRate";
-    const total = row => ({ ...row, duration: projectDuration(row.id, view.totals("projects")) });
     const memberships = Array.isArray(project.memberships) ? project.memberships : [];
     const store = changes => {
-        const updated = { ...project, ...changes }, reply = projectReply(total(updated), ctx);
+        // The reply to a PUT counts the entries of the project. The replies to these writes do not: live-change-order.json rows 57 to 67
+        // against rows 53 and 72. A write of the template flag or of a whole list of members is recorded only without entries.
+        const updated = { ...project, ...changes }, reply = projectReply({ ...updated, duration: "PT0S" }, ctx);
         return reply && (() => {
             view.write("projects", project.id, updated);
             // A member who leaves the project loses its tasks (probe-project-writes.json row 20, after updateMemberships), and that is no
@@ -465,28 +466,6 @@ function rateWrite(action, params, body, ctx) {
     return store({ memberships: memberships.map(row => row.userId === params.userId ? { ...row, [key]: rate } : row) });
 }
 
-const rateSet = rate => rate != null && rate.amount !== 0;
-
-/**
- * The rates an administrator reads on an entry (developer-walk-001-20261221210901542.json#rows/38, 40 and 138): each rate is the project's, or the
- * member's in the workspace when the project has none (a zero rate counts as unset), and the hourly rate of an entry that
- * is not billable is zero. The member's rate on the project comes before both (entry-rules-2026-12-22.json#rows/380).
- */
-function entryRates({ userId, projectId, taskId, billable }, { state, workspace }) {
-    const currency = workspace.currencies?.find(row => row.isDefault);
-    const project = find(state.projects, projectId);
-    const client = state.clients.find(row => row.id === project?.clientId);
-    const task = find(state.tasks, taskId);
-    const member = rows => rows?.find(row => row.userId === userId);
-    const levels = [member(project?.memberships), project, ...workspaceMember(userId, { workspace, state })];
-    const unmeasured = field => rateSet(task?.[field]) || (rateSet(workspace[field]) && !levels.some(row => rateSet(row?.[field])));
-    if (!currency || (client?.currencyId && client.currencyId !== currency.id) || unmeasured("hourlyRate") || unmeasured("costRate") ||
-        (levels.some(row => rateSet(row?.costRate)) && workspace.workspaceSettings.isCostRateActive !== true)) return {};
-    const rate = (field, shown = true) => ({
-        amount: shown ? levels.map(row => row?.[field]).find(rateSet)?.amount ?? 0 : 0, currency: currency.code });
-    return { hourlyRate: rate("hourlyRate", billable), costRate: rate("costRate") };
-}
-
 /** A running entry that ends now, as a stop leaves it. */
 function stoppedTimer(timer, end, isLocked) {
     const { start, timeZone } = timer.timeInterval;
@@ -523,8 +502,9 @@ function endedByStart(verb, targetId, { state, workspace, now }, locked) {
  * The field values of an entry as Clockify stores them on a write (entry-rules-2026-12-22.json, field.*): one for each
  * time-entry field of the workspace that is not inactive, with the value sent, the value held before, or the default of
  * the project or the workspace. A value for any other field is dropped. A field made later shows only after the next write.
- * The owner's update keeps a value that it does not send (field.update.none-sent). A member's update puts the default back
- * (webhook-log/entries.json, timeEntries.update).
+ * An update keeps a value that it does not send, for the owner and a member alike (live-entry-replacements.json rows 14, 15, 35, 36, 73, 74,
+ * 94 and 95). For the roles between them and for a bulk edit this is inferred: there the recordings hold no value but the default. The
+ * webhook of the same update shows the default in its place (addon.mjs, `raised`).
  */
 function fieldValues(timeEntryId, projectId, sent = [], held = [], { customFields = [] }) {
     const first = (rows, match) => rows?.find(row => match(row) && row.value !== undefined)?.value;
@@ -558,14 +538,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     // recorded reads, copies and bulk deletes show a string.
     const read = row => row?.description === null ? { ...row, description: "" } : row;
     const shown = row => entryReply(read(masked && row ? { ...row, hourlyRate: null, costRate: null } : row));
-    // Recorded for an entry of an invoice: an update and `invoiced: false` (live-invoiced.json rows 96, 98 and 100), and a
-    // deletion, which leaves the invoice as it is (live-invoiced-records.json rows 30 and 31).
-    const recorded = ["update", "delete"].includes(verb) || (verb === "markInvoiced" && body.invoiced === false);
-    if (!recorded && changedEntries("timeEntries." + verb, params, { body, query }).some(key => heldByInvoice(state, key))) {
-        return outside("No recording shows this write for a time entry that an invoice line holds.", "seed.invoices");
-    }
     if (!recordedChange(changesOf(verb, params, { body, query }, state), state)) return;
-    // Clockify calls its own entry for a day off or a holiday locked, except in the plain list (live-time-off-entries.json rows 47, 48 and 53).
+    // Clockify calls an entry for a day off or a holiday locked, except in the plain list (live-time-off-entries.json rows 47, 48 and 53).
     const closed = reply => automatic(reply) ? { ...reply, isLocked: true } : reply;
     if (verb === "get") {
         const reply = closed(shown(find(visible, id)));
@@ -581,6 +555,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return page(timers)?.map(shown);
     }
     if (verb === "listForUser") {
+        const late = overdue(state, ctx.now());
+        if (late) return outside(...late);
         const hydrate = replies => {
             const full = query.hydrated === "true" ? replies?.map(reply => hydratedEntry(closed(reply), ctx)) : replies;
             return full?.every(Boolean) ? full : undefined;
@@ -624,14 +600,20 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         rows.reverse().sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
         return hydrate(page(rows, false, week ? { ...query, page: 1 } : query)?.map(shown));
     }
-    if (verb === "getMultipleTimeEntries") return visible.filter((e) => body.timeEntryIds.includes(e.id)).map(shown);
+    if (verb === "getMultipleTimeEntries") return visible.filter((e) => body.timeEntryIds.includes(e.id)).map(row => closed(shown(row)));
     if (verb === "markInvoiced") {
         const marked = body.timeEntryIds.map(key => find(state.entries, key));
         if (!marked.every(Boolean)) return absent("entries");
+        // An invoice that holds an entry stays as it is after every write to the entry but one: `invoiced: false` takes the entry off
+        // (live-invoice-entry-writes.json rows 15 to 47).
+        const holders = body.invoiced ? [] : [...new Set(marked.map(row => heldByInvoice(state, row.id)))].filter(Boolean);
+        if (holders.some(invoice => invoice.items.some(line => line.timeEntryIds?.some(key => !body.timeEntryIds.includes(key))))) {
+            return outside("No recording takes one of several time entries off an invoice.", "seed.invoices");
+        }
         return () => {
             for (const { invoiced: _, ...row } of marked) {
                 const invoice = heldByInvoice(state, row.id);
-                if (invoice) releaseEntry(invoice, row.id);
+                if (invoice && !body.invoiced) releaseEntry(invoice, row.id);
                 view.writeUnlisted("entries", row.id, { ...row, ...(body.invoiced && { invoiced: true }) });
             }
             return null;
@@ -657,7 +639,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return () => {
             for (const row of rows) view.write("entries", row.id, null);
             // Recorded replies show the deleted entries without their field values.
-            return rows.map(({ invoiced: _, ...row }) => ({ ...read(row), customFieldValues: [] }));
+            return rows.map(({ invoiced: _, ...row }) => closed(entryReply({ ...read(row), customFieldValues: [] })));
         };
     }
     if (verb === "duplicate") {
@@ -668,7 +650,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
             const copy = { ...structuredClone(current), id: nextId(), timeInterval: { start, end, duration, ...(callerZone && { timeZone: callerZone }) } };
             copy.customFieldValues = copy.customFieldValues?.map(value => value.timeEntryId ? { ...value, timeEntryId: copy.id } : value);
             view.write("entries", copy.id, copy, ctx.role);
-            return entryReply(read(copy));
+            return closed(entryReply(read(copy)));
         };
     }
     if (verb === "updateForUser") {
@@ -692,7 +674,9 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     if (unrecordedValue(body, state) && entity.customFieldSupplied !== true) {
         return outside("A field value is recorded only as text for a TXT field, a number for a NUMBER field and a boolean for a CHECKBOX field.", "body.customFields");
     }
-    if (body.type != null && !["REGULAR", "BREAK"].includes(body.type)) return wants("type", "REGULAR or BREAK");
+    // An administrator makes an entry of Clockify's own types, and an update turns an entry into one (live-day-off-writes.json rows 37 to 54).
+    const types = ["REGULAR", "BREAK", ...(verb === "create" || (verb === "update" && !fromTimer) ? ["TIME_OFF", "HOLIDAY"] : [])];
+    if (body.type != null && !types.includes(body.type)) return wants("type", types.join(" or "));
     if (body.description !== undefined && typeof body.description !== "string") return wants("description", "text");
     if (body.billable !== undefined && typeof body.billable !== "boolean") return wants("billable", flag);
     if (body.tagIds != null && (!Array.isArray(body.tagIds) || body.tagIds.some((key) => !find(state.tags, key)))) {
@@ -728,18 +712,12 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         ...(verb === "update" && current?.invoiced && { invoiced: true }),
     };
     Object.assign(record, entryRates(record, ctx));
-    const values = held => fieldValues(current?.id, record.projectId, body.customFields, held, state);
-    const unsent = ctx.role !== "owner" && !isDeepStrictEqual(values(current?.customFieldValues), values());
-    if (unsent && (ctx.role !== "member" || fromTimer)) {
-        return outside("No recording shows whether this update keeps the custom field values that it does not send.", "body.customFields");
-    }
-    const held = unsent ? undefined : current?.customFieldValues;
-    const approval = verb === "update" && !fromTimer ? approvalFields(current, state) : {};
+    const approval = verb === "update" && !fromTimer ? approvalFields({ ...current, timeInterval: record.timeInterval }, state) : {};
     if (!approval) return;
     return () => {
         for (const row of stopped) view.write("entries", row.id, row);
         record.id = current?.id ?? nextId();
-        record.customFieldValues = fieldValues(record.id, record.projectId, body.customFields, held, state);
+        record.customFieldValues = fieldValues(record.id, record.projectId, body.customFields, current?.customFieldValues, state);
         const own = ctx.role === "owner" && verb === "create" && record.userId === ctx.userId;
         view.write("entries", record.id, record, ctx.role, own ? "create" : undefined);
         return { ...closed(entryReply(record)), ...approval };
@@ -834,11 +812,11 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (table === "webhooks") return hooks.handle(verb, params, body, query, page, ctx.userId);
     switch (action) {
         case "workspaces.get": {
+            const memberships = workspaceMembers(workspace, state);
+            if (administers(ctx.role)) return { ...workspace, memberships };
             // Recorded non-admin reads show no member cost rates, and no member billable rates when only admins see them.
-            if (administers(ctx.role) || !Array.isArray(workspace.memberships)) return workspace;
             const billable = workspace.workspaceSettings?.onlyAdminsSeeBillableRates === true;
-            return { ...workspace, memberships: workspace.memberships.map(row => ({ ...row, costRate: null,
-                ...(billable && { hourlyRate: null }) })) };
+            return { ...workspace, memberships: memberships.map(row => ({ ...row, costRate: null, ...(billable && { hourlyRate: null }) })) };
         }
         case "users.list": return listedUsers(query, "query", page, ctx, modeled);
         case "users.filterWorkspaceUsers": {

@@ -81,7 +81,7 @@ export function registerTimeOffBalancesTools(server: McpServer, ctx: Context): v
         {
             title: "Adjust time-off balances",
             description:
-                "Replace the selected users' balance with `value` in the time-off policy's configured unit. Read the policy and current balances first when the unit is uncertain.",
+                "Add `value` to the balance of each selected user, in the time-off policy's configured unit; it does not set the balance to `value`. A negative value lowers the balance, at most to 0. Read the policy and the current balances first when the unit or the amount is uncertain.",
             inputSchema: {
                 policyId: z
                     .string()
@@ -91,7 +91,7 @@ export function registerTimeOffBalancesTools(server: McpServer, ctx: Context): v
                     "One or more workspace user ids, exact names, emails, or `me`.",
                 ),
                 value: zNumberLike(z.number()).describe(
-                    "Replacement balance value in the selected policy's configured unit; this is not a delta.",
+                    "Amount to add to each balance, in the selected policy's configured unit. To reach a target balance, send the difference.",
                 ),
                 note: z.string().min(1).describe("Required audit explanation for the adjustment."),
             },
@@ -134,6 +134,7 @@ export function registerTimeOffBalancesTools(server: McpServer, ctx: Context): v
                     policyId,
                     userIds: users.userIds,
                     value: args.value,
+                    effect: `Adds ${args.value} to the current balance of each user; it does not set the balance to ${args.value}.`,
                     request,
                 };
             },

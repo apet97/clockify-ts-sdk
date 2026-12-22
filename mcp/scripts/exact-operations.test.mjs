@@ -765,7 +765,9 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
         // 2026-12-22: page and limit of clockify_entity_changes_list are integers with minimum 1, not strings, and its
         // text says that page starts at 1. Nothing else differs.
         // 2026-12-22: the same six texts as in lean, and nothing else.
-        full: "d93f93b3a33bb21af873980213a82fa9e09f7d6b22db808288f9b754845b94b5",
+        // 2026-12-22: clockify_time_off_balances_update says that value is added, clockify_time_off_balance_assignments_create
+        // that balance is more than 0, and clockify_project_custom_fields_list that there are no pages. Nothing else differs.
+        full: "685262825c557448b85140333c6939775a53c5d58fcd2e6dc652dbb40369f38c",
     };
     for (const [selector, digest] of Object.entries(snapshots)) {
         const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));

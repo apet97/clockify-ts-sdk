@@ -4318,7 +4318,7 @@
       "respondsTo": [
         "rest.visibility"
       ],
-      "reason": "Recheck up to this many distinct decided approval requests for one owner after an entry event. Each recheck can read several API pages.",
+      "reason": "Read again at most this many approval requests of one owner after an entry event, the newest first: those with a decision, and those without one whose period holds the entry. One walk over the pending requests looks all of them up.",
       "source": [
         {
           "repo": "A",

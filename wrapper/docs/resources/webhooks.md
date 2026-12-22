@@ -64,7 +64,7 @@ A request type with body fields also accepts them nested: the path and query fie
 - `page` (`number`, optional) — 1-based page index. Default 1.
 - `size` (`number`, optional)
 - `from` (`string`, optional) — Represents date and time in yyyy-MM-ddThh:mm:ssZ format. If provided, results will include logs which occurred after this value.
-- `sortByNewest` (`boolean | null`, optional) — If set to true, logs will be sorted with most recent first.
+- `sortByNewest` (`boolean | null`, optional) — true lists the newest attempt first, false the oldest. Without it the newest comes first.
 - `status` (`"ALL" | "SUCCEEDED" | "FAILED"`, optional) — Filters logs by status.
 - `to` (`string`, optional) — Represents date and time in yyyy-MM-ddThh:mm:ssZ format. If provided, results will include logs which occurred before this value.
 
