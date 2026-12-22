@@ -10,6 +10,9 @@ scripts/**
 !scripts/generate-sdk-from-openapi.mjs
 !scripts/sdk-codegen/
 !scripts/sdk-codegen/**
+!scripts/lib/
+scripts/lib/**
+!scripts/lib/operation-policy.mjs
 
 # The input of the SDK generator: the contract, and the repeat claims with the recordings that they cite.
 !spec/
