@@ -247,7 +247,8 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
     if (current && (current.locked || current.isLocked || current.invoiced || ![undefined, null, "UNSUBMITTED"].includes(current.approvalStatus))) {
         return outside("No recording writes to an expense that is locked, submitted or invoiced.", table);
     }
-    if (current && heldByInvoice(state, current.id)) return outside("No recording writes to an expense that an invoice line holds.", "seed.invoices");
+    // An update of such an expense is recorded for the owner and a member (live-invoiced.json rows 97 and 99).
+    if (verb === "delete" && heldByInvoice(state, params.expenseId)) return outside("No recording deletes an expense that an invoice line holds.", "seed.invoices");
     const holder = (current ?? body).userId;
     if (!own(holder)) {
         return recorded === 200 ? undefined : refused(holder, denied);

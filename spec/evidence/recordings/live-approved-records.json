@@ -1,0 +1,223 @@
+{
+ "description": "Approved time entries and an approved expense that the workspace already had, read only: the detailed report and the expense report with each value of the approvalState filter, and the reads. A row keeps the fields about the state of a record and leaves out the rest; digits of an approval time are zeros. Recorded by scripts/live/whole-reply-probe.mjs with one API key for each role; the roster of the same run confirmed the roles. Replies are whole. IDs, people and foreign text are replaced, and a list leaves out the records that the run did not make (dropped, foreignFields). The answers show records that the workspace already had (existing).",
+ "environment": "developer",
+ "recordedAt": "2026-12-22T05:55:46.454Z",
+ "producer": "scripts/live/whole-reply-probe.mjs approved-records",
+ "context": {
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "redacted",
+   "taskLabel": "redacted",
+   "customLabels": {
+    "projectGroupingLabel": "redacted",
+    "projectLabel": "redacted",
+    "taskLabel": "redacted"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "WEDNESDAY",
+    "MONDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  },
+  "callers": {
+   "owner": "000000000000000000000002",
+   "admin": "000000000000000000000011",
+   "team_manager": "000000000000000000000012",
+   "member": "000000000000000000000013"
+  },
+  "timeZones": {
+   "owner": "Europe/Belgrade",
+   "admin": "Etc/UTC",
+   "team_manager": "Etc/UTC",
+   "member": "Etc/UTC"
+  },
+  "rates": {
+   "workspace": {
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "owner": {
+    "hourlyRate": {
+     "amount": 1200,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "admin": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "team_manager": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "member": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   }
+  }
+ },
+ "rows": [
+  {"case":"detailed.no-filter","role":"owner","operationId":"generateDetailedReport","method":"POST","path":"/workspaces/{workspaceId}/reports/detailed","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":499,"receivedMs":715},"request":{"path":"/workspaces/000000000000000000000001/reports/detailed","body":{"dateRangeStart":"2026-10-05T00:00:00.000Z","dateRangeEnd":"2026-10-11T23:59:59Z","timeZone":"UTC","exportType":"JSON","amountShown":"EARNED","users":{"ids":["000000000000000000000002"],"contains":"CONTAINS","status":"ALL"},"detailedFilter":{"page":1,"pageSize":50}}},"response":{"timeentries":[{"_id":"000000000000000000000003","type":"REGULAR","isLocked":false,"approvalRequestId":"000000000000000000000004","approvalStatus":"APPROVED","currentApprovalLevel":1,"approvalDate":"00/00/0000","approvalTime":"00:00:00","approved_by":"Person 04"},{"_id":"000000000000000000000005","type":"REGULAR","isLocked":false,"approvalRequestId":"000000000000000000000004","approvalStatus":"APPROVED","currentApprovalLevel":1,"approvalDate":"00/00/0000","approvalTime":"00:00:00","approved_by":"Person 04"},{"_id":"000000000000000000000006","type":"REGULAR","isLocked":false,"approvalRequestId":"000000000000000000000004","approvalStatus":"APPROVED","currentApprovalLevel":1,"approvalDate":"00/00/0000","approvalTime":"00:00:00","approved_by":"Person 04"},{"_id":"000000000000000000000007","type":"REGULAR","isLocked":false,"approvalRequestId":"000000000000000000000004","approvalStatus":"APPROVED","currentApprovalLevel":1,"approvalDate":"00/00/0000","approvalTime":"00:00:00","approved_by":"Person 04"},{"_id":"000000000000000000000008","type":"REGULAR","isLocked":false,"approvalRequestId":"000000000000000000000004","approvalStatus":"APPROVED","currentApprovalLevel":1,"approvalDate":"00/00/0000","approvalTime":"00:00:00","approved_by":"Person 04"}]},"foreignFields":75,"existing":true},
+  {"case":"detailed.APPROVED","role":"owner","operationId":"generateDetailedReport","method":"POST","path":"/workspaces/{workspaceId}/reports/detailed","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":718,"receivedMs":964},"request":{"path":"/workspaces/000000000000000000000001/reports/detailed","body":{"dateRangeStart":"2026-10-05T00:00:00.000Z","dateRangeEnd":"2026-10-11T23:59:59Z","timeZone":"UTC","exportType":"JSON","amountShown":"EARNED","users":{"ids":["000000000000000000000002"],"contains":"CONTAINS","status":"ALL"},"detailedFilter":{"page":1,"pageSize":50},"approvalState":"APPROVED"}},"response":{"timeentries":[{"_id":"000000000000000000000003","type":"REGULAR","isLocked":false,"approvalRequestId":"000000000000000000000004","approvalStatus":"APPROVED","currentApprovalLevel":1,"approvalDate":"00/00/0000","approvalTime":"00:00:00","approved_by":"Person 04"},{"_id":"000000000000000000000005","type":"REGULAR","isLocked":false,"approvalRequestId":"000000000000000000000004","approvalStatus":"APPROVED","currentApprovalLevel":1,"approvalDate":"00/00/0000","approvalTime":"00:00:00","approved_by":"Person 04"},{"_id":"000000000000000000000006","type":"REGULAR","isLocked":false,"approvalRequestId":"000000000000000000000004","approvalStatus":"APPROVED","currentApprovalLevel":1,"approvalDate":"00/00/0000","approvalTime":"00:00:00","approved_by":"Person 04"},{"_id":"000000000000000000000007","type":"REGULAR","isLocked":false,"approvalRequestId":"000000000000000000000004","approvalStatus":"APPROVED","currentApprovalLevel":1,"approvalDate":"00/00/0000","approvalTime":"00:00:00","approved_by":"Person 04"},{"_id":"000000000000000000000008","type":"REGULAR","isLocked":false,"approvalRequestId":"000000000000000000000004","approvalStatus":"APPROVED","currentApprovalLevel":1,"approvalDate":"00/00/0000","approvalTime":"00:00:00","approved_by":"Person 04"}]},"foreignFields":75,"existing":true},
+  {"case":"detailed.UNAPPROVED","role":"owner","operationId":"generateDetailedReport","method":"POST","path":"/workspaces/{workspaceId}/reports/detailed","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":965,"receivedMs":1214},"request":{"path":"/workspaces/000000000000000000000001/reports/detailed","body":{"dateRangeStart":"2026-10-05T00:00:00.000Z","dateRangeEnd":"2026-10-11T23:59:59Z","timeZone":"UTC","exportType":"JSON","amountShown":"EARNED","users":{"ids":["000000000000000000000002"],"contains":"CONTAINS","status":"ALL"},"detailedFilter":{"page":1,"pageSize":50},"approvalState":"UNAPPROVED"}},"response":{"timeentries":[]},"existing":true},
+  {"case":"detailed.ALL","role":"owner","operationId":"generateDetailedReport","method":"POST","path":"/workspaces/{workspaceId}/reports/detailed","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1215,"receivedMs":1631},"request":{"path":"/workspaces/000000000000000000000001/reports/detailed","body":{"dateRangeStart":"2026-10-05T00:00:00.000Z","dateRangeEnd":"2026-10-11T23:59:59Z","timeZone":"UTC","exportType":"JSON","amountShown":"EARNED","users":{"ids":["000000000000000000000002"],"contains":"CONTAINS","status":"ALL"},"detailedFilter":{"page":1,"pageSize":50},"approvalState":"ALL"}},"response":{"timeentries":[{"_id":"000000000000000000000003","type":"REGULAR","isLocked":false,"approvalRequestId":"000000000000000000000004","approvalStatus":"APPROVED","currentApprovalLevel":1,"approvalDate":"00/00/0000","approvalTime":"00:00:00","approved_by":"Person 04"},{"_id":"000000000000000000000005","type":"REGULAR","isLocked":false,"approvalRequestId":"000000000000000000000004","approvalStatus":"APPROVED","currentApprovalLevel":1,"approvalDate":"00/00/0000","approvalTime":"00:00:00","approved_by":"Person 04"},{"_id":"000000000000000000000006","type":"REGULAR","isLocked":false,"approvalRequestId":"000000000000000000000004","approvalStatus":"APPROVED","currentApprovalLevel":1,"approvalDate":"00/00/0000","approvalTime":"00:00:00","approved_by":"Person 04"},{"_id":"000000000000000000000007","type":"REGULAR","isLocked":false,"approvalRequestId":"000000000000000000000004","approvalStatus":"APPROVED","currentApprovalLevel":1,"approvalDate":"00/00/0000","approvalTime":"00:00:00","approved_by":"Person 04"},{"_id":"000000000000000000000008","type":"REGULAR","isLocked":false,"approvalRequestId":"000000000000000000000004","approvalStatus":"APPROVED","currentApprovalLevel":1,"approvalDate":"00/00/0000","approvalTime":"00:00:00","approved_by":"Person 04"}]},"foreignFields":75,"existing":true},
+  {"case":"expense-report.no-filter","role":"owner","operationId":"generateDetailedReportV1","method":"POST","path":"/workspaces/{workspaceId}/reports/expenses/detailed","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":1632,"receivedMs":2313},"request":{"path":"/workspaces/000000000000000000000001/reports/expenses/detailed","body":{"dateRangeStart":"2026-10-14T00:00:00.000Z","dateRangeEnd":"2026-10-14T23:59:59Z","timeZone":"UTC","exportType":"JSON","amountShown":"EARNED","users":{"ids":["000000000000000000000002"],"contains":"CONTAINS","status":"ALL"},"page":1,"pageSize":50}},"response":{"expenses":[{"_id":"000000000000000000000009","isLocked":false,"approvalRequestId":"000000000000000000000010","approvalStatus":"APPROVED","currentApprovalLevel":1,"approvalDate":"00/00/0000","approvalTime":"0000-00-00T00:00:00Z","approved_by":"Person 04","invoicingInfo":{"invoiceId":null,"manuallyInvoiced":false}}]},"foreignFields":8,"existing":true},
+  {"case":"expense-report.APPROVED","role":"owner","operationId":"generateDetailedReportV1","method":"POST","path":"/workspaces/{workspaceId}/reports/expenses/detailed","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":2313,"receivedMs":2499},"request":{"path":"/workspaces/000000000000000000000001/reports/expenses/detailed","body":{"dateRangeStart":"2026-10-14T00:00:00.000Z","dateRangeEnd":"2026-10-14T23:59:59Z","timeZone":"UTC","exportType":"JSON","amountShown":"EARNED","users":{"ids":["000000000000000000000002"],"contains":"CONTAINS","status":"ALL"},"page":1,"pageSize":50,"approvalState":"APPROVED"}},"response":{"expenses":[{"_id":"000000000000000000000009","isLocked":false,"approvalRequestId":"000000000000000000000010","approvalStatus":"APPROVED","currentApprovalLevel":1,"approvalDate":"00/00/0000","approvalTime":"0000-00-00T00:00:00Z","approved_by":"Person 04","invoicingInfo":{"invoiceId":null,"manuallyInvoiced":false}}]},"foreignFields":8,"existing":true},
+  {"case":"expense-report.UNAPPROVED","role":"owner","operationId":"generateDetailedReportV1","method":"POST","path":"/workspaces/{workspaceId}/reports/expenses/detailed","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":2500,"receivedMs":2681},"request":{"path":"/workspaces/000000000000000000000001/reports/expenses/detailed","body":{"dateRangeStart":"2026-10-14T00:00:00.000Z","dateRangeEnd":"2026-10-14T23:59:59Z","timeZone":"UTC","exportType":"JSON","amountShown":"EARNED","users":{"ids":["000000000000000000000002"],"contains":"CONTAINS","status":"ALL"},"page":1,"pageSize":50,"approvalState":"UNAPPROVED"}},"response":{"expenses":[]},"existing":true},
+  {"case":"expense-report.ALL","role":"owner","operationId":"generateDetailedReportV1","method":"POST","path":"/workspaces/{workspaceId}/reports/expenses/detailed","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":2681,"receivedMs":2871},"request":{"path":"/workspaces/000000000000000000000001/reports/expenses/detailed","body":{"dateRangeStart":"2026-10-14T00:00:00.000Z","dateRangeEnd":"2026-10-14T23:59:59Z","timeZone":"UTC","exportType":"JSON","amountShown":"EARNED","users":{"ids":["000000000000000000000002"],"contains":"CONTAINS","status":"ALL"},"page":1,"pageSize":50,"approvalState":"ALL"}},"response":{"expenses":[{"_id":"000000000000000000000009","isLocked":false,"approvalRequestId":"000000000000000000000010","approvalStatus":"APPROVED","currentApprovalLevel":1,"approvalDate":"00/00/0000","approvalTime":"0000-00-00T00:00:00Z","approved_by":"Person 04","invoicingInfo":{"invoiceId":null,"manuallyInvoiced":false}}]},"foreignFields":8,"existing":true},
+  {"case":"own.entries","role":"owner","operationId":"getWorkspacesWorkspaceIdUserUserIdTimeEntries","method":"GET","path":"/workspaces/{workspaceId}/user/{userId}/time-entries","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":2872,"receivedMs":3070},"request":{"path":"/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries","query":{"page-size":"200","start":"2026-10-05T00:00:00Z","end":"2026-10-12T00:00:00Z"}},"response":[{"id":"000000000000000000000003","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},{"id":"000000000000000000000005","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},{"id":"000000000000000000000006","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},{"id":"000000000000000000000007","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},{"id":"000000000000000000000008","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null}],"foreignFields":35,"existing":true},
+  {"case":"own.entries-hydrated","role":"owner","operationId":"getWorkspacesWorkspaceIdUserUserIdTimeEntries","method":"GET","path":"/workspaces/{workspaceId}/user/{userId}/time-entries","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":3071,"receivedMs":3288},"request":{"path":"/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries","query":{"page-size":"200","start":"2026-10-05T00:00:00Z","end":"2026-10-12T00:00:00Z","hydrated":"true"}},"response":[{"id":"000000000000000000000003","type":"REGULAR","isLocked":false},{"id":"000000000000000000000005","type":"REGULAR","isLocked":false},{"id":"000000000000000000000006","type":"REGULAR","isLocked":false},{"id":"000000000000000000000007","type":"REGULAR","isLocked":false},{"id":"000000000000000000000008","type":"REGULAR","isLocked":false}],"foreignFields":75,"existing":true},
+  {"case":"own.entry","role":"owner","operationId":"getWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"GET","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":3289,"receivedMs":3475},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000003"},"response":{"id":"000000000000000000000003","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},"foreignFields":7,"existing":true},
+  {"case":"own.expense","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":200,"observed":{"sentMs":3477,"receivedMs":3649},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000009"},"response":{"id":"000000000000000000000009","locked":false},"existing":true},
+  {"case":"other.entries","role":"admin","operationId":"getWorkspacesWorkspaceIdUserUserIdTimeEntries","method":"GET","path":"/workspaces/{workspaceId}/user/{userId}/time-entries","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":3650,"receivedMs":3863},"request":{"path":"/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries","query":{"page-size":"200","start":"2026-10-05T00:00:00Z","end":"2026-10-12T00:00:00Z"}},"response":[{"id":"000000000000000000000003","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},{"id":"000000000000000000000005","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},{"id":"000000000000000000000006","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},{"id":"000000000000000000000007","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},{"id":"000000000000000000000008","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null}],"foreignFields":35,"existing":true},
+  {"case":"other.entries-hydrated","role":"admin","operationId":"getWorkspacesWorkspaceIdUserUserIdTimeEntries","method":"GET","path":"/workspaces/{workspaceId}/user/{userId}/time-entries","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":3863,"receivedMs":4097},"request":{"path":"/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries","query":{"page-size":"200","start":"2026-10-05T00:00:00Z","end":"2026-10-12T00:00:00Z","hydrated":"true"}},"response":[{"id":"000000000000000000000003","type":"REGULAR","isLocked":false},{"id":"000000000000000000000005","type":"REGULAR","isLocked":false},{"id":"000000000000000000000006","type":"REGULAR","isLocked":false},{"id":"000000000000000000000007","type":"REGULAR","isLocked":false},{"id":"000000000000000000000008","type":"REGULAR","isLocked":false}],"foreignFields":75,"existing":true},
+  {"case":"other.entry","role":"admin","operationId":"getWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"GET","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":4098,"receivedMs":4273},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000003"},"response":{"id":"000000000000000000000003","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},"foreignFields":7,"existing":true},
+  {"case":"other.expense","role":"admin","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":200,"observed":{"sentMs":4273,"receivedMs":4444},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000009"},"response":{"id":"000000000000000000000009","locked":false},"existing":true},
+  {"case":"other.entries","role":"team_manager","operationId":"getWorkspacesWorkspaceIdUserUserIdTimeEntries","method":"GET","path":"/workspaces/{workspaceId}/user/{userId}/time-entries","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":4445,"receivedMs":4671},"request":{"path":"/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries","query":{"page-size":"200","start":"2026-10-05T00:00:00Z","end":"2026-10-12T00:00:00Z"}},"response":[{"id":"000000000000000000000003","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},{"id":"000000000000000000000005","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},{"id":"000000000000000000000006","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},{"id":"000000000000000000000007","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},{"id":"000000000000000000000008","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null}],"foreignFields":35,"existing":true},
+  {"case":"other.entries-hydrated","role":"team_manager","operationId":"getWorkspacesWorkspaceIdUserUserIdTimeEntries","method":"GET","path":"/workspaces/{workspaceId}/user/{userId}/time-entries","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":4671,"receivedMs":4901},"request":{"path":"/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries","query":{"page-size":"200","start":"2026-10-05T00:00:00Z","end":"2026-10-12T00:00:00Z","hydrated":"true"}},"response":[{"id":"000000000000000000000003","type":"REGULAR","isLocked":false},{"id":"000000000000000000000005","type":"REGULAR","isLocked":false},{"id":"000000000000000000000006","type":"REGULAR","isLocked":false},{"id":"000000000000000000000007","type":"REGULAR","isLocked":false},{"id":"000000000000000000000008","type":"REGULAR","isLocked":false}],"foreignFields":35,"existing":true},
+  {"case":"other.entry","role":"team_manager","operationId":"getWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"GET","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":4901,"receivedMs":5533},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000003"},"response":{"id":"000000000000000000000003","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},"foreignFields":7,"existing":true},
+  {"case":"other.expense","role":"team_manager","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":200,"observed":{"sentMs":5534,"receivedMs":5729},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000009"},"response":{"id":"000000000000000000000009","locked":false},"existing":true},
+  {"case":"other.entries","role":"member","operationId":"getWorkspacesWorkspaceIdUserUserIdTimeEntries","method":"GET","path":"/workspaces/{workspaceId}/user/{userId}/time-entries","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":5730,"receivedMs":5947},"request":{"path":"/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries","query":{"page-size":"200","start":"2026-10-05T00:00:00Z","end":"2026-10-12T00:00:00Z"}},"response":[{"id":"000000000000000000000003","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},{"id":"000000000000000000000005","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},{"id":"000000000000000000000006","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},{"id":"000000000000000000000007","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},{"id":"000000000000000000000008","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null}],"foreignFields":35,"existing":true},
+  {"case":"other.entries-hydrated","role":"member","operationId":"getWorkspacesWorkspaceIdUserUserIdTimeEntries","method":"GET","path":"/workspaces/{workspaceId}/user/{userId}/time-entries","status":200,"headers":{"last-page":"true"},"observed":{"sentMs":5948,"receivedMs":6178},"request":{"path":"/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries","query":{"page-size":"200","start":"2026-10-05T00:00:00Z","end":"2026-10-12T00:00:00Z","hydrated":"true"}},"response":[{"id":"000000000000000000000003","type":"REGULAR","isLocked":false},{"id":"000000000000000000000005","type":"REGULAR","isLocked":false},{"id":"000000000000000000000006","type":"REGULAR","isLocked":false},{"id":"000000000000000000000007","type":"REGULAR","isLocked":false},{"id":"000000000000000000000008","type":"REGULAR","isLocked":false}],"foreignFields":35,"existing":true},
+  {"case":"other.entry","role":"member","operationId":"getWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"GET","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":6179,"receivedMs":6375},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000003"},"response":{"id":"000000000000000000000003","type":"REGULAR","isLocked":false,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},"foreignFields":7,"existing":true},
+  {"case":"other.expense","role":"member","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":200,"observed":{"sentMs":6376,"receivedMs":6562},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000009"},"response":{"id":"000000000000000000000009","locked":false},"existing":true}
+ ]
+}

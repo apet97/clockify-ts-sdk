@@ -2020,6 +2020,27 @@ test("a later row names the caller of an earlier one, but a row never names its 
     assert.deepEqual((await users(own, list))[0], [own.response.userId]);
 });
 
+test("a new entry of the caller shows its time zone to every other row, but not to its own", async () => {
+    const zoned = (timeZone) => call("timeEntries.create", { status: 201,
+        response: { id: project, userId: actor, timeInterval: { start: "2026-12-14T10:00:00Z", end: null, duration: null, timeZone } } });
+    const list = call("projects.list"), own = zoned("America/Los_Angeles");
+    const zones = async (...rows) => {
+        const seen = [];
+        await collect([snapshot, roster, ...rows], { wanted: action => [list.operationId, own.operationId].includes(action),
+            model: { createClockifyEmulator: modelOnly(list.operationId, undefined, seen) } });
+        return seen.map(({ seed, userId }) => seed.users.find(user => user.id === userId).settings?.timeZone);
+    };
+    assert.deepEqual(await zones(list, own), ["America/Los_Angeles", undefined]);
+    assert.deepEqual(await zones(own, list), [undefined, "America/Los_Angeles"]);
+    // An update keeps the zone that the entry has, and another person may have made the entry.
+    const update = call("timeEntries.update", { response: zoned("Europe/Belgrade").response,
+        request: { path: "/workspaces/" + workspaceId + "/time-entries/" + project, query: {}, body: {} } });
+    // A masked zone names none, and a caller with two zones in one recording has no known zone.
+    for (const rows of [[update], [zoned("redacted")], [own, zoned("Europe/Belgrade")]]) {
+        assert.equal((await zones(...rows, list)).at(-1), undefined);
+    }
+});
+
 test("item writes, time-off requests and receipts are known to the rows after them", async () => {
     const policy = "5".padStart(24, "0"), requestId = "6".padStart(24, "0"), category = "8".padStart(24, "0"), expense = "9".padStart(24, "0");
     const seeds = async (action, ...rows) => {

@@ -21,20 +21,24 @@ export function storedInput(action, body) {
     return trimmed.has(action) && body && typeof body === "object" && typeof body.name === "string" ? { ...body, name: body.name.trim() } : body;
 }
 
-// Every role reads the limits of projects and tasks, also a role that may not write (input-limits-member.json and the files of the
-// other roles).
+// Clockify compares the two times of an entry only after it has found the records that the entry names (emulator-entry-rules.mjs), so
+// each time is read alone here.
+const without = (body, key) => Array.isArray(body) ? body.map(entry => ({ ...entry, [key]: undefined })) : { ...body, [key]: undefined };
+
+// Clockify checks the limits before it looks at the role: each of the four other roles got the owner's answer (input-limits-<role>.json).
 export function limitForEveryRole(action, body) {
     if (action === "projects.updateTemplate" && typeof body?.isTemplate === "string" && !/^(true|True|TRUE|false|False|FALSE)$/.test(body.isTemplate)) {
         return { status: 400, code: 3002, message: `JSON parse error: Cannot deserialize value of type \`boolean\` from String "${body.isTemplate}": ` +
             'only "true"/"True"/"TRUE" or "false"/"False"/"FALSE" recognized' };
     }
-    return /^(projects|tasks)\./.test(action) ? inputLimitRefusal(action, body) : undefined;
+    // A stop reads its end as an update does (entries.stop-date-only in the same files).
+    if (action === "timeEntries.updateForUser") return inputLimitRefusal("timeEntries.update", { end: body?.end });
+    return !action.startsWith("timeEntries.") ? inputLimitRefusal(action, body) :
+        inputLimitRefusal(action, without(body, "end")) ?? inputLimitRefusal(action, without(body, "start"));
 }
 
-// Clockify's measured answer to a write whose input is past a limit or a duplicate name, or undefined.
-export function inputRefusal(action, body, state, params = {}) {
-    const limit = inputLimitRefusal(action, body);
-    if (limit) return { status: limit.status, body: { code: limit.code, message: limit.message } };
+// Clockify's measured refusal of a name that another record holds, or undefined.
+export function takenNameRefusal(action, body, state, params = {}) {
     const duplicate = duplicates[action];
     if (!duplicate || !body || typeof body !== "object" || typeof body.name !== "string") return undefined;
     if (duplicate.applies && !duplicate.applies(body, state)) return undefined;

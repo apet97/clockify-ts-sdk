@@ -219,13 +219,22 @@ test("an import that no recording decides is not answered and adds no line", asy
     }
 });
 
-test("a time entry or an expense is not written while an invoice line holds it", async () => {
+test("only the recorded writes to a time entry or an expense are answered while an invoice line holds it", async () => {
     const work = { start: workday.start, end: workday.end, projectId: ids.project, description: "Other", billable: true };
     const spent = { amount: "3", billable: "true", userId, categoryId: ids.category, date: "2026-12-10T00:00:00Z", notes: "Other", changeFields: "NOTES" };
     const entry = "/time-entries/" + ids.entry, own = "/user/" + userId + "/time-entries", expense = "/expenses/" + ids.expense;
+    // live-invoiced.json has the updates (rows 96 to 99) and `invoiced: false` (row 100).
+    const mark = invoiced => ["PATCH", "/time-entries/invoiced", { timeEntryIds: [ids.entry], invoiced }], held = importable();
+    assert.equal((await send(held, held, "POST", item + "/items/import", { ...importBody, ...withExpenses })).body.items.length, 2);
+    for (const write of [["PUT", expense, form(spent)], ["PUT", entry, work], mark(false)]) assert.equal((await send(held, held, ...write)).status, 200, write[1]);
+    // An entry that was taken off an invoice, or marked by hand, is neither imported again nor copied.
+    assert.equal(await parameter(held, held, "POST", item + "/items/import", { ...importBody, ...withExpenses }), "seed.entries");
+    const marked = importable();
+    assert.equal((await send(marked, marked, ...mark(true))).status, 200);
+    assert.equal(await parameter(marked, marked, "POST", item + "/items/import", { ...importBody, ...withExpenses }), "seed.entries");
+    assert.equal(await parameter(marked, marked, "POST", own + "/" + ids.entry + "/duplicate"), "seed.entries");
     for (const write of [
-        ["PUT", expense, form(spent)], ["DELETE", expense], ["PUT", entry, work], ["DELETE", entry], ["PUT", own, [{ ...work, id: ids.entry }]],
-        ["DELETE", own + "?time-entry-ids=" + ids.entry], ["PATCH", "/time-entries/invoiced", { timeEntryIds: [ids.entry], invoiced: true }],
+        ["DELETE", expense], ["DELETE", entry], ["PUT", own, [{ ...work, id: ids.entry }]], ["DELETE", own + "?time-entry-ids=" + ids.entry], mark(true),
     ]) {
         const name = write.slice(0, 2).join(" "), free = importable(), local = importable();
         assert.ok((await send(free, free, ...write)).status < 300, name);
