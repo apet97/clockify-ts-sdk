@@ -79,6 +79,9 @@ function session(file, { addon = false, others = {} } = {}) {
 const made = (rows, operationId) => rows.filter(row => row.operationId === operationId && row.status < 300).map(({ response }) => response);
 const between = (first, last) => Array.from({ length: last - first + 1 }, (_, index) => first + index);
 
+/** Three more policies of a person, which a list of balances counts. The recording leaves their rows out. */
+const earlierPolicies = (policy, person) => [1, 2, 3].map(index => ({ ...policy, id: String(index).repeat(24), name: "Before", userIds: [person] }));
+
 /**
  * The smaller cases of live-leave-answers.json from their first row, without the policies and the holidays that the workspace had before. The
  * counts of the balances of the member count three more policies.
@@ -86,8 +89,7 @@ const between = (first, last) => Array.from({ length: last - first + 1 }, (_, in
 function withAnswers(options) {
     const run = session("live-leave-answers", options), { state, rows, users } = run;
     state.policies.length = state.holidays.length = state.timeOffRequests.length = 0;
-    const before = [1, 2, 3].map(index => ({ ...rows[25].response, id: String(index).repeat(24), name: "Before", userIds: [users.member] }));
-    return { ...run, earlier: () => state.policies.push(...before) };
+    return { ...run, earlier: () => state.policies.push(...earlierPolicies(rows[25].response, users.member)) };
 }
 
 /** The recorded time-off policies, and the requests that the recording had made before the row. */
@@ -611,7 +613,6 @@ test("a policy whose balances expire gives a person one assignment for each peri
         ["body.value", "owner", "PATCH", policy, add(-1)], ["body.value", "owner", "PATCH", policy, add(0)],
         // The owner is in Belgrade, where the days begin at another time.
         ["body.userIds", "owner", "PATCH", policy, add(1, [users.owner])],
-        ["seed.policies", "member", "POST", "/time-off/policies/" + policyId + "/requests", { timeOffPeriod: { period: { start: "2027-06-09", days: 1 } } }],
     ]);
     // One period for two assignments, and more than one assignment holds. The dates of an update are those of the owner, who is in UTC here.
     const { settings } = state.users.find(user => user.id === users.owner), { timeZone } = settings;
@@ -631,6 +632,39 @@ test("a policy whose balances expire gives a person one assignment for each peri
     // No recording gives a person balances with and without dates.
     state.policies.find(({ id }) => id === policyId).hasExpiration = false;
     await unanswered(run, [["seed.policies", "owner", "PATCH", policy, add(1)], ["seed.policies", "owner", "POST", grants, { ...body, dateRange: undefined }]]);
+});
+
+test("a request takes its days from the balance whose dates hold it, and without negative balances no other balance helps", async () => {
+    const run = session("live-balances-that-expire"), { local, state, rows, users, senders } = run;
+    state.policies.splice(0, Infinity, ...earlierPolicies(rows[10].response, users.member));
+    state.timeOffRequests.length = 0;
+    // Grants of 1 day for 2028 and of 3 days for 2027, and requests of 2 days in 2027, 2028 and 2029: first with negative balances, then without.
+    await run.same(...between(10, 57));
+    const [negative, strict] = [10, 32].map(row => state.policies.find(({ id }) => id === rows[row].response.id)), requests = ({ id }) => "/time-off/policies/" + id + "/requests";
+    const days = (start, count) => ({ timeOffPeriod: { period: { start, days: count } } }), [, first] = rows[29].response;
+    const grant = "/time-off/balance/assignment/" + first.id + "/user/" + users.member + "/policy/" + negative.id;
+    await unanswered(run, [
+        // From a Friday in 2027 to a Monday in 2028, and 2 days where 1 is left and the policy allows a negative balance.
+        ["body.timeOffPeriod", "member", "POST", requests(negative), days("2027-12-31", 4)], ["seed.policies", "member", "POST", requests(negative), days("2027-06-14", 2)],
+        ["body.dateRange", "owner", "PUT", grant, { dateRange: { start: "2027-01-01", end: "2027-11-30" } }], ["seed.timeOffRequests", "owner", "DELETE", grant, { note: "zz" }],
+    ]);
+    negative.negativeBalance = { amount: 5, timeUnit: "DAYS", period: "YEAR", shouldReset: false };
+    await unanswered(run, [["seed.policies", "member", "POST", requests(negative), days("2029-06-11", 1)]]);
+    // Every recorded request was approved at once. What a waiting one leaves is inferred from the policies whose balances do not expire.
+    strict.approve.requiresApproval = true;
+    const fetched = async (role, path, body) => {
+        const reply = await senders[role].fetch("/workspaces/" + local.workspaceId + path, body && { method: "POST", body: JSON.stringify(body) });
+        assert.deepEqual([reply.status, reply.headers.get("X-Clockify-Emulator-Evidence")], [200, "inferred"], path);
+        return reply.json();
+    };
+    const { status, balance } = await fetched("member", requests(strict), days("2027-06-14", 1));
+    assert.deepEqual([status.statusType, balance], ["PENDING", 1]);
+    const { balances: [shown] } = await fetched("owner", "/time-off/balance/policy/" + strict.id);
+    assert.deepEqual([shown.balance, shown.negativeBalanceUsed, shown.used, shown.total], [1, 0, 3, 4]);
+    assert.deepEqual((await fetched("owner", "/time-off/balance/assignment/user/" + users.member + "/policy/" + strict.id)).map(row => [row.balance, row.accrued]), [[1, 1], [0, 3]]);
+    assert.deepEqual((await fetched("owner", "/time-off/requests", { users: [users.member] })).requests.map(row => row.balance), [1]);
+    await local.advance(Date.parse("2028-06-01T12:00:00Z") - Date.parse("2026-12-22T14:00:00Z"));
+    await unanswered(run, [["seed.balanceAssignments", "member", "POST", requests(strict), days("2028-06-05", 1)]]);
 });
 
 test("a balance is granted, changed and removed with Clockify's replies and refusals for each role", async () => {

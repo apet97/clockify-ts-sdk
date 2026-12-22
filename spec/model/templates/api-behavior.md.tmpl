@@ -760,6 +760,11 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
   with the same `dateRange` adds to it, and one with other dates makes a new one. `balances.update` makes one from
   today to the same day of the next year. Both balance lists show the sum, also of periods that have not begun
   (`live-leave-answers.json` rows 44 to 60).
+- A request on such a policy takes its days from the assignment whose dates hold them. Where negative balances are not
+  allowed and this assignment has too few, it is refused with 400 "Insufficient time off balance", also when another period
+  has days left (`live-balances-that-expire.json` rows 38 to 53). Where they are allowed, days outside every period are
+  accepted and count as `negativeBalanceUsed`. `balance` in the two lists is then what the assignments have left, and in the
+  reply to the request it is all that is granted less all that is used: 2 in the lists and 0 in the reply (rows 16 to 23).
 - The balances of a policy and of a person are open to an owner and an admin. Everybody else reads the own balance, and gets 403
   for a policy that does not hold the caller and for another person (`live-balances.json` rows 41 to 50). A team manager gets 200
   for a [person that it manages](../spec/evidence/cassettes/elevation/capabilities-sweep-project-creation-domains-20261216050220303.json#L69).

@@ -200,23 +200,42 @@ function policies(verb, { params, body }, ctx) {
 /** What an assignment gives its user. The `balance` of a reply is what the requests of the user leave of it. */
 const granted = row => Number(row?.accrued ?? row?.balance) || 0;
 
-/** The sum of the balance that the assignments give the user, and of the time that the requests use. */
-function balanceOf(policy, userId, state) {
-    const mine = rows => rows.filter(row => row.policyId === policy.id && row.userId === userId);
-    return { total: mine(state.balanceAssignments).reduce((sum, row) => sum + granted(row), 0),
-        used: mine(state.timeOffRequests).filter(row => ["PENDING", "APPROVED"].includes(row.status?.statusType))
-            .reduce((sum, row) => sum + (row.balanceDiff ?? 0), 0) };
+/** The assignment whose dates hold the whole period, null when no assignment has any of its days, or undefined with the reason. */
+function assignmentFor(rows, { start, end } = {}, where) {
+    const [from, to] = [start, end].map(Date.parse), touched = rows.map(row => [row, Date.parse(row.dateRange?.start), Date.parse(row.dateRange?.end)])
+        .filter(([, first, last]) => !(to < first || from > last));
+    if (!touched.length) return null;
+    const [[row, first, last]] = touched;
+    return touched.length === 1 && from >= first && to <= last ? row :
+        outside("A request is recorded only when the dates of one balance hold all its days, or when no balance has any of them.", where);
+}
+
+/**
+ * What the assignments of the policy give the user (`total`), what the requests use, how much of that no assignment covers, and what is
+ * `left` of an assignment. When the balances expire, a request takes its time from the assignment whose dates hold it, or from none
+ * (live-balances-that-expire.json rows 16 to 31). Undefined, with the reason, for requests that no recording shows.
+ */
+function balanceOf({ id }, userId, state) {
+    const rows = assignedTo(id, userId, state).filter(row => granted(row) !== 0), requests = state.timeOffRequests.filter(row =>
+        row.policyId === id && row.userId === userId && ["PENDING", "APPROVED"].includes(row.status?.statusType));
+    const sum = (list, value) => list.reduce((all, row) => all + value(row), 0), time = row => row.balanceDiff ?? 0;
+    const total = sum(rows, granted), used = sum(requests, time), ending = rows.some(row => plain(row.dateRange));
+    if (!ending) return { rows, ending, total, used, uncovered: Math.max(used - total, 0), left: row => Math.max(granted(row) - used, 0) };
+    const sources = requests.map(row => assignmentFor(rows, row.timeOffPeriod?.period, "seed.timeOffRequests"));
+    const takenFrom = source => sum(requests.filter((_, index) => sources[index] === source), time);
+    if (sources.includes(undefined)) return;
+    if (rows.some(row => takenFrom(row) > granted(row))) return outside("No recording shows a request that takes more than the balance of its days has left.", "seed.timeOffRequests");
+    // The recorded requests were approved at once.
+    return { rows, ending, total, used, uncovered: takenFrom(null), left: row => granted(row) - takenFrom(row), inferred: requests.some(row => row.status.statusType === "PENDING") };
 }
 
 // reads-r13-admin.json rows 29 and 30: 4 hours used without a balance show balance 0 and negativeBalanceUsed 4. The ID stays the same for a
 // policy and a person.
-function balanceRow(policy, userId, { state, workspaceId }) {
-    const { total, used } = balanceOf(policy, userId, state);
+function balanceRow(policy, userId, { total, used, uncovered }, { state, workspaceId }) {
     const limited = policy.allowNegativeBalance === true && plain(policy.negativeBalance);
     return { id: createHash("sha256").update(policy.id + userId).digest("hex").slice(0, 24), workspaceId, policyId: policy.id, policyName: policy.name, policyTimeUnit: policy.timeUnit,
         negativeBalanceLimit: limited, negativeBalanceAmount: limited ? policy.negativeBalance.amount : 0, policyArchived: policy.archived === true,
-        userId, userName: find(state.users, userId)?.name ?? "", balance: Math.max(total - used, 0),
-        negativeBalanceUsed: Math.max(used - total, 0), used, total };
+        userId, userName: find(state.users, userId)?.name ?? "", balance: total - used + uncovered, negativeBalanceUsed: uncovered, used, total };
 }
 
 const HOUR = 3_600_000, wholePeriod = "body.timeOffPeriod.period", fullTime = /T\d\d:\d\d:\d\d(?:\.\d{3})?(?:Z|[+-]\d\d:\d\d)$/;
@@ -310,6 +329,22 @@ function halfOf({ isHalfDay, halfDayPeriod }, dates, user, { state, workspace })
     return typeof works === "string" ? undefined : { halfDay: true, halfDayPeriod, halfDayHours: { start: at(dates[0], half), end: at(dates.at(-1), half + 1) } };
 }
 
+/** Whether none of these balances has passed its last day, or undefined with the reason. */
+const unended = (rows, now) => !rows.some(row => Date.parse(row.dateRange?.end) < now) || outside("No recording reads a balance after its last day.", "seed.balanceAssignments");
+
+/**
+ * Whether a request takes more than the policy allows, or undefined with the reason. When the balances expire, `period` is the one of the
+ * request, and only the balance whose dates hold it counts, also when another balance has time left (live-balances-that-expire.json rows 16 to 50).
+ */
+function exceedsBalance(policy, { rows, total, used, left }, period, balanceDiff) {
+    const limit = !policy.allowNegativeBalance ? 0 : plain(policy.negativeBalance) ? policy.negativeBalance.amount : Infinity;
+    if (!period) return total - used - balanceDiff < -limit;
+    const source = assignmentFor(rows, period, "body.timeOffPeriod"), rest = (source ? left(source) : 0) - balanceDiff;
+    if (source === undefined || rest >= 0 || !limit) return source === undefined ? undefined : rest < 0;
+    return source || limit !== Infinity ? outside("When balances expire and may be negative, a request is recorded only within the balance of its days, " +
+        "or for days that no balance has and without a limit.", "seed.policies") : false;
+}
+
 function submit({ params, body }, ctx) {
     const { state, userId, role, workspaceId, nextId, now } = ctx, { timeOffPeriod, note = null } = body, asked = timeOffPeriod?.period;
     const target = params.userId ?? userId, forUser = params.userId !== undefined, itself = target === userId;
@@ -335,16 +370,15 @@ function submit({ params, body }, ctx) {
     if (!onWeekdays(target, ctx, "Time off is")) return;
     if (note !== null && typeof note !== "string") return outside("The note of a request is recorded only as text.", "body.note");
     if (!dated(state)) return;
-    const active = activePeople([target], ctx, "path.userId"), ending = expires(policy);
-    if (!active || ending === undefined) return;
-    if (ending) return outside("No recording requests time off from a policy whose balances expire.", "seed.policies");
+    const active = activePeople([target], ctx, "path.userId"), sums = balanceOf(policy, target, state), flag = expires(policy), ending = flag || sums?.ending;
+    if (!active || !sums || flag === undefined || !unended(sums.rows, now)) return;
     const request = (policy.timeUnit === "HOURS" ? inHours : inDays)(asked, user, state), noHalves = timeOffPeriod.isHalfDay === true && !policy.allowHalfDay;
     const wrong = wrongHalf(timeOffPeriod);
     if (!request || wrong === undefined) return;
     const half = request.refused || wrong || noHalves ? {} : halfOf(timeOffPeriod, request.dates, user, ctx);
     if (!half) return;
-    const balanceDiff = request.balanceDiff * (half.halfDay ? 0.5 : 1), { total, used } = balanceOf(policy, target, state), balance = total - used - balanceDiff;
-    const limit = !policy.allowNegativeBalance ? 0 : plain(policy.negativeBalance) ? policy.negativeBalance.amount : Infinity;
+    const balanceDiff = request.balanceDiff * (half.halfDay ? 0.5 : 1), balance = sums.total - sums.used - balanceDiff;
+    const tooMuch = !request.refused && exceedsBalance(policy, sums, ending && request.period, balanceDiff);
     // Without an approver the request is approved at once.
     const writeEntries = policy.approve?.requiresApproval || request.refused || wrong || noHalves ? () => undefined :
         entriesOfApproval({ userId: target, timeUnit: policy.timeUnit, timeOffPeriod: { period: request.period, ...half } }, policy, ctx);
@@ -356,9 +390,9 @@ function submit({ params, body }, ctx) {
         !active.length && ![noDays, noDate].includes(request.refused) && refusal(400, 400, "Can't request time off for inactive user."),
         wrong,
         noHalves && refusal(400, 400, "Half day time off is only available for policies with Days as time unit"),
-        balance < -limit && refusal(400, 400, "Insufficient time off balance"),
+        tooMuch && refusal(400, 400, "Insufficient time off balance"),
         noNote,
-    ], "body", writeEntries && success(200, "live-time-off.json#/rows/" + (forUser ? 45 : 7), () => {
+    ], "body", tooMuch !== undefined && writeEntries && success(200, ending ? "live-balances-that-expire.json#/rows/16" : "live-time-off.json#/rows/" + (forUser ? 45 : 7), () => {
         const { name: caller = "" } = find(state.users, userId) ?? {}, record = {
             id: nextId(), workspaceId, policyId: policy.id, policyName: policy.name, timeUnit: policy.timeUnit, userId: target, userName: user.name ?? "",
             userEmail: user.email ?? "", userTimeZone: user.settings?.timeZone ?? "UTC", timeOffPeriod: { period: request.period, ...half }, note,
@@ -369,7 +403,7 @@ function submit({ params, body }, ctx) {
         state.timeOffRequests.push(record);
         writeEntries(record.id);
         return record;
-    }));
+    }, ending && policy.approve?.requiresApproval === true));
 }
 
 // The replies to a withdrawal and to a status change leave these fields out (reads-r13-admin.json row 31, reads-effect-e2-admin.json row 130).
@@ -571,10 +605,9 @@ function balancesOf(action, { policyId, userId: person }, ctx) {
         if (!people) return;
         pairs = people.map(id => [policy, id]);
     }
-    if (pairs.some(([item, id]) => state.balanceAssignments.some(row => row.policyId === item.id && row.userId === id && Date.parse(row.dateRange?.end) < now))) {
-        return outside("No recording reads a balance after its last day.", "seed.balanceAssignments");
-    }
-    return { rows: pairs.map(([item, id]) => balanceRow(item, id, ctx)), inferred: unlisted,
+    const sums = pairs.map(([item, id]) => balanceOf(item, id, state));
+    if (sums.includes(undefined) || !unended(sums.flatMap(({ rows }) => rows), now)) return;
+    return { rows: pairs.map(([item, id], index) => balanceRow(item, id, sums[index], ctx)), inferred: unlisted || sums.some(({ inferred }) => inferred),
         managed: !administers(role) && (ofUser ? person !== userId : pairs.length > 1) };
 }
 
@@ -639,17 +672,17 @@ const assignments = {
         if (!objectId(userId) || !objectId(policyId)) return outside("No recording reads balance assignments with a malformed ID.", objectId(userId) ? "path.policyId" : "path.userId");
         const allowed = userId === ctx.userId || actsFor(ctx, userId);
         if (allowed !== true) return allowed === false ? denied : undefined;
-        // The latest last day comes first (live-leave-answers.json rows 49 to 60). In these rows the largest balance first would be the same order.
+        // The latest last day comes first (live-leave-answers.json rows 49 to 60), whatever the balances (live-balances-that-expire.json row 13).
         const lastDay = row => Date.parse(row.dateRange?.end), rows = assignedTo(policyId, userId, ctx.state).filter(row => granted(row) !== 0).sort((a, b) => lastDay(b) - lastDay(a));
         if (rows.length > 1 && new Set(rows.map(lastDay).filter(Number.isFinite)).size < rows.length) {
             return outside("No recording shows the order of two balances that do not end on different days.", "seed.balanceAssignments");
         }
-        const { used } = balanceOf({ id: policyId }, userId, ctx.state);
-        if (used && (rows.length > 1 || rows[0]?.dateRange)) return outside("No recording shows what a request leaves of a balance that expires.", "seed.timeOffRequests");
+        const sums = balanceOf({ id: policyId }, userId, ctx.state);
+        if (!sums) return;
         // 12 of 14 with 2 used (reads-role-team-manager-nulls.json rows 27 and 37), and 0 of 2 with 5 used.
-        const shown = rows.map(row => ({ ...row, balance: Math.max(granted(row) - used, 0) }));
+        const shown = rows.map(row => ({ ...row, balance: sums.left(row) }));
         if (!administers(ctx.role) && userId !== ctx.userId) return ofManaged(409, shown);
-        return success(200, used ? "live-settings-time-off.json#/rows/26" : "live-balances.json#/rows/94", shown);
+        return success(200, !sums.used ? "live-balances.json#/rows/94" : sums.ending ? "live-balances-that-expire.json#/rows/17" : "live-settings-time-off.json#/rows/26", shown, sums.inferred);
     },
     // live-balances.json rows 90 to 128.
     createBalanceAssignment({ body }, ctx) {
@@ -686,9 +719,10 @@ const assignments = {
         if (row && !holds(row)) return;
         const policy = row && find(state.policies, row.policyId), change = amount(body.balanceChange, "balanceChange"), range = rangeRefusals(body.dateRange, policy, false);
         if (change === undefined || !range) return;
-        const refusals = [!row && notFound(id), ...range], { used = 0 } = row ? balanceOf(policy, row.userId, state) : {}, left = granted(row) + change;
+        const refusals = [!row && notFound(id), ...range], sums = row && balanceOf(policy, row.userId, state), left = granted(row) + change;
+        if (row && !sums) return;
         const others = row ? assignedTo(row.policyId, row.userId, state).filter(item => item !== row && granted(item) !== 0) : [];
-        if (row && change < 0 && left - used <= 0) {
+        if (row && change < 0 && sums.left(row) + change <= 0) {
             const limit = !policy.allowNegativeBalance ? 0 : plain(policy.negativeBalance) ? policy.negativeBalance.amount : Infinity;
             if (others.length || left >= -limit) return outside("No recording takes the last of a balance, or time that a request uses.", "body.balanceChange");
             refusals.push(refusal(400, 400, "Insufficient time off balance"));
@@ -697,6 +731,7 @@ const assignments = {
         const deciding = state.users.filter(user => user.id === userId || namedOwner(user));
         const dates = plain(body.dateRange) && !refusals.some(Boolean) ? storedRange(body.dateRange, deciding.map(zoneOf)) : row?.dateRange;
         if (dates && others.some(item => sameDates(item.dateRange, dates))) return outside("No recording gives two balances of a person the same dates.", "body.dateRange");
+        if (dates && sums.left(row) < granted(row) && !sameDates(row.dateRange, dates)) return outside("No recording changes the dates of a balance that a request uses.", "body.dateRange");
         return dates === undefined && row ? undefined : unless(refusals, "body", success(204, "live-balances.json#/rows/132", () => {
             Object.assign(row, { balance: left, accrued: left, dateRange: dates });
             return null;
@@ -712,6 +747,9 @@ const assignments = {
         if (!administers(role)) return denied;
         if ((note ?? "") !== "" && typeof note !== "string") return outside("The note of a deletion is recorded only as text.", "body.note");
         if (((row ?? gone) && !ownPath(row ?? gone, params)) || (row && !holds(row))) return;
+        if (row?.dateRange && balanceOf({ id: row.policyId }, row.userId, state)?.left(row) !== granted(row)) {
+            return outside("No recording deletes a balance that expires and that a request uses.", "seed.timeOffRequests");
+        }
         return unless([!objectId(id) && refusal(400, 501, "Invalid ObjectId provided for field 'balanceAssignmentId'"),
             (note ?? "") === "" && refusal(400, 501, "Note field can't be empty."), objectId(id) && !row && !gone && notFound(id),
         ], "body", gone ? success(200, "repeats-timeoff.json#/rows/23", null) : success(200, "live-balances.json#/rows/163", () => {
@@ -786,7 +824,8 @@ function list({ body }, ctx) {
         pageSize < 1 && refusal(400, 501, "Page size must be a positive value."),
         pageSize > 200 && refusal(400, 501, "Page size cannot be larger than 200."),
         allowed !== true && allowed,
-    ], "body", success(200, listedFor[ctx.role]));
+        // live-balances-that-expire.json row 16 shows such a balance in the reply to a new request, and no list shows one.
+    ], "body", success(200, listedFor[ctx.role], undefined, timeOffRequests({ body }, ctx)?.some(row => assignedTo(row.policyId, row.userId, ctx.state).some(({ dateRange }) => plain(dateRange)))));
 }
 
 /**
@@ -813,8 +852,9 @@ export function timeOffRequests({ body = {} }, ctx) {
             if (managed) return outside("No recording lists the time-off request of a managed user for the team manager.", "role");
             continue;
         }
-        const policy = find(state.policies, row.policyId), { total, used } = policy ? balanceOf(policy, row.userId, state) : {};
-        rows.push(policy ? { ...row, balance: total - used } : row);
+        const policy = find(state.policies, row.policyId), sums = policy && balanceOf(policy, row.userId, state);
+        if (policy && !sums) return;
+        rows.push(policy ? { ...row, balance: sums.total - sums.used } : row);
     }
     return rows.sort((a, b) => began(b) - began(a));
 }
