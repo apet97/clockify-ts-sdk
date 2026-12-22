@@ -609,6 +609,24 @@ async function projectAmounts(run) {
     }
 }
 
+/** Lists of entries that belong to two people, an empty list for another person, and IDs that are none, as a member and as a team manager. */
+async function mixedEntries({ call, make, name, users }) {
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true });
+    let hour = 0;
+    const work = (role, label) => { const body = { ...span("2016-10-10T" + String(hour++ % 24).padStart(2, "0") + ":00:00Z", HOURS), projectId: project.id, description: name(label), billable: true }; return make("entry", role, "entry." + label, body).then(({ id }) => ({ id, ...body })); };
+    for (const role of LOWER_ROLES) {
+        const at = "/user/" + users[role] + "/time-entries";
+        for (const order of ["own-first", "other-first"]) for (const method of ["PUT", "DELETE"]) {
+            const own = await work(role, "own"), other = await work("owner", "of-owner"), both = order === "own-first" ? [own, other] : [other, own], label = [method.toLowerCase(), order].join(".");
+            await call(role, label, method, at, method === "PUT" ? { body: both.map((entry) => ({ ...entry, description: name("changed-by-" + role) })) } : { query: both.map(({ id }) => ["time-entry-ids", id]) });
+            for (const [whose, { id }] of [["own", own], ["of-owner", other]]) await call("owner", label + ".read-" + whose, "GET", "/time-entries/" + id);
+        }
+        await call(role, "put.empty.own", "PUT", at, { body: [] });
+        for (const who of ALL_ROLES) if (who !== role) await call(role, "put.empty.of-" + who, "PUT", "/user/" + users[who] + "/time-entries", { body: [] });
+        for (const tail of ["/user/not-an-id/time-entries", "/projects/not-an-id", "/projects/not-an-id/tasks"]) await call(role, "no-id." + tail.split("/").at(-1), "GET", tail, { query: tail.endsWith("s") ? PAGE : undefined });
+    }
+}
+
 export const topics = {
     "project-writes": { description: "Projects: estimate, members, rates of a member, template mark, a copy of a template, lists by a person or a group, and tasks, with what each role is refused.", run: projectWrites },
     fields: { description: "Custom fields made and changed by an admin, on the workspace and on a project, with what each role is refused.", run: fields },
@@ -622,6 +640,7 @@ export const topics = {
     "user-field-defaults": { description: "User fields with a default value: what a profile, the list of people and a person's own record show, before and after the default changes. No value of a person is set.", run: userFieldDefaults },
     "project-details": { description: "Smaller questions about projects, fields and entries: what an estimate leaves behind, the setting of a field on a project, a private project that a group shares, the pages of a person's entries, and the entries of nobody.", run: projectDetails },
     "list-pages": { description: "Lists with two records, one on a page: which records the pages 0, 1, 2 and 3 hold.", run: listPages },
+    "mixed-entries": { description: "Bulk writes to entries of two people, an empty bulk edit of another person, and IDs that are none, as a member and as a team manager.", run: mixedEntries },
     "project-amounts": { description: "Who sees the budget and the rates of a project, of its members and of a task, for five projects: with a budget, with a cost rate, with rates of a member, private, and archived.", run: projectAmounts },
     "manager-attendance": { description: "The report of attendance as a team manager, in a week where the manager and a member each have one entry. The manager does not manage this member, but two other people of the workspace.", run: managerAttendance },
     "report-ranges": { description: "How long the range of a report may be: a weekly report around seven days, and the other reports over 5 to 130 years.", run: reportRanges },
