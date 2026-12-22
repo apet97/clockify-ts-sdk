@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { accountRefusal, matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility, unmatched, untoldRefusal } from "./emulator-admission.mjs";
+import { accountRefusal, bodyAnswer, matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility, unmatched, untoldRefusal } from "./emulator-admission.mjs";
 import { administrationDecision } from "./emulator-administration.mjs";
 import { inApprovedWeek, keepSubmissions } from "./emulator-approval-records.mjs";
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
@@ -535,7 +535,7 @@ function listener(dispatch, held, failed) {
                 res.once("close", () => held.delete(res));
                 return;
             }
-            response = failed(req.method, new URL(req.url, origin));
+            response = failed(req.method, new URL(req.url, origin), error);
         }
         res.writeHead(response.status, Object.fromEntries(response.headers));
         res.end(Buffer.from(await response.arrayBuffer()));
@@ -825,11 +825,12 @@ export function createClockifyEmulator(options = {}, addon) {
     }
 
     /** The refusal for a request that made the twin throw. The HTTP listener has no caller of its own, so the log names the primary one. */
-    function failed(method, url) {
+    function failed(method, url, error, actor = primary) {
         const path = addon ? addon.operationPath(url) : url.pathname;
         const route = matchRoute({ method, path });
-        return logged(unknown(route?.action ?? null, { reason: "The twin raised an error while it answered " + method + " " + path +
-            ". An invalid seed record or a defect of the twin causes this. It is not an answer of Clockify." }), { ...identity, method, path, route, query: queryObject(url.searchParams) });
+        return logged(unknown(route?.action ?? null, { reason: "The twin raised an error while it answered " + method + " " + path + ": " +
+            String(error).split("\n")[0] + ". An invalid seed record or a defect of the twin causes this. It is not an answer of Clockify." }),
+        { ...actor.identity, method, path, route, query: queryObject(url.searchParams) });
     }
 
     async function dispatch(method, url, bytes, incoming, bound = primary, signal) {
@@ -945,6 +946,11 @@ export function createClockifyEmulator(options = {}, addon) {
         signal?.throwIfAborted();
         if (users.get(actor.key) !== actor || !valid(actor, assignment(userId))) {
             return finish(refuse("The roster no longer gives this caller the role that it was bound with. Bind the caller again with asUser or asRole.", "role"));
+        }
+        const unread = method !== "GET" && bodyAnswer(route.action, request.body);
+        if (unread) {
+            const { why, status, code, message } = unread;
+            return (why ? undefined : planReply({ status, body: { code, message }, label: "inferred" })) ?? measured(unread);
         }
         const seed = { ...state };
         if (!self && method === "GET") {
@@ -1233,7 +1239,14 @@ export function createClockifyEmulator(options = {}, addon) {
         request.signal.throwIfAborted();
         const bytes = Buffer.from(await request.arrayBuffer());
         request.signal.throwIfAborted();
-        return dispatch(request.method, new URL(request.url), bytes.length > maxBodyBytes ? null : bytes, request.headers, actor, request.signal);
+        const url = new URL(request.url);
+        try {
+            return await dispatch(request.method, url, bytes.length > maxBodyBytes ? null : bytes, request.headers, actor, request.signal);
+        } catch (error) {
+            // A rejected fetch means a lost connection to the add-on under test. An error of the twin is none.
+            if (request.signal.aborted || error instanceof ConnectionClosed || error instanceof CommittedTimeout) throw error;
+            return failed(request.method, url, error, actor);
+        }
     }
 
     const usable = wanted => state.users.find(user => user.id !== userId && assignment(user.id)?.role === wanted && assignment(user.id).named);

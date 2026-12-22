@@ -23,8 +23,9 @@ import { measuredRefusal } from "./emulator-measured-refusals.generated.mjs";
 import { answeredReport, reportKind, reportRefusal } from "./emulator-report-rules.mjs";
 import { sharedReportRefusal } from "./emulator-shared-reports.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
+import { catalogued } from "./emulator-plans.mjs";
 import { enabledWebhook, modeledWebhookInput } from "./emulator-webhooks.mjs";
-import { basePaths, explained, nameTaken, operationPath, outside, plain, templateProjects, unaccepted } from "./emulator-values.mjs";
+import { basePaths, explained, nameTaken, operationPath, outside, plain, templateProjects, unaccepted, unseen } from "./emulator-values.mjs";
 
 let compiled;
 function model() {
@@ -243,6 +244,27 @@ export function unmatched({ method, path }) {
     const rest = "/" + parts.slice(parts.findIndex(part => starts.has(part))).join("/"), route = matchRoute({ method, path: rest });
     return route ? `No base URL of Clockify explains the start of ${method} ${path}. The base URL of ${route.action} ends in ${basePaths(rest).join(" or ")}.` :
         `No operation of the Clockify API matches ${method} ${path}.`;
+}
+
+// Clockify refuses a request without its body in the same words each time: a list (for four roles), a deletion and a role.
+const bodiless = {
+    "balanceAssignment.deleteBalanceAssignment": "live-balances.json#/rows/157",
+    "timeOff.list": "live-time-off-details.json#/rows/89",
+    "users.removeRole": "addon-scopes-partial.json#/answers/155",
+};
+/**
+ * The answer to a request whose body is missing or is no JSON object, before a rule reads a field of it: Clockify's recorded refusal, or the reason that
+ * there is none. Undefined when the operation can read the body: it takes a list and got one, or the SDK's catalogue does not require a body.
+ */
+export function bodyAnswer(action, body) {
+    if (plain(body)) return;
+    const { properties, required = [] } = catalogued(action)?.input ?? {}, type = properties?.body?.type;
+    if (!type || (Array.isArray(body) ? type === "array" : body === undefined && !required.includes("body"))) return;
+    if (body === undefined && Object.hasOwn(bodiless, action)) {
+        return { status: 400, code: 3002, message: "Required request body is missing.", source: "spec/evidence/recordings/" + bodiless[action] };
+    }
+    const kind = body === null ? "null" : Array.isArray(body) ? "a list" : "a " + typeof body;
+    return unseen(`No recording shows ${action} ${body === undefined ? "without a body" : `with ${kind} as its body`}.`, "body");
 }
 
 const nonempty = (text) => typeof text === "string" && text.trim().length > 0;
