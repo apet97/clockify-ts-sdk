@@ -74,8 +74,8 @@ test("a refusal from each part of the twin names its operation and the parameter
         ["router", local, ws + "/time-entries", json({ ...entry, customFields: [{ customFieldId: absent, value: "x" }] }),
             "timeEntries.create", "body.customFields", /custom field the workspace does not have/],
         // The admission of the request: a list parameter, a value, a target, a body field.
-        ["admission", local, own + "?get-week-before=2026-12-01T00:00:00Z", undefined, "timeEntries.listForUser",
-            "query.get-week-before", /does not answer this list with the query parameter get-week-before/],
+        ["admission", local, own + "?consider-duration-format=true", undefined, "timeEntries.listForUser",
+            "query.consider-duration-format", /does not answer this list with the query parameter consider-duration-format/],
         ["admission", local, ws + "/projects?archived=maybe", undefined, "projects.list", "query.archived", /archived=maybe/],
         ["admission", member, ws + "/time-entries/" + absent, undefined, "timeEntries.get", "path.timeEntryId", /seed holds no single record in entries/],
         ["admission", local, ws + "/time-entries", json({ ...entry, zzExtra: 1 }), "timeEntries.create", "body.zzExtra", /body key zzExtra/],
@@ -112,8 +112,8 @@ test("a refusal from each part of the twin names its operation and the parameter
     assert.deepEqual([...sources], ["router", "admission", "capabilities", "records", "controls", "reports"]);
 
     // What the twin answers instead, where its own tables say so: the parameters that the list accepts.
-    const { closest } = await refusal(local, await local.fetch(own + "?get-week-before=x"), "closest");
-    assert.ok(closest.includes("query.start") && closest.includes("query.page-size") && !closest.includes("query.get-week-before"));
+    const { closest } = await refusal(local, await local.fetch(own + "?consider-duration-format=x"), "closest");
+    assert.ok(closest.includes("query.start") && closest.includes("query.page-size") && !closest.includes("query.consider-duration-format"));
     for (const parameter of closest) {
         const name = parameter.slice("query.".length);
         const value = { page: "1", "page-size": "5", start: entry.start, end: entry.end, hydrated: "false", "in-progress": "true",

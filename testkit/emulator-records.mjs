@@ -6,6 +6,7 @@ import {
 import { administrationReads, administrationWrite } from "./emulator-administration.mjs";
 import { administers } from "./emulator-controls.mjs";
 import { report } from "./emulator-reports.mjs";
+import { hydratedEntry } from "./emulator-entry-list.mjs";
 import { entriesInListWindow } from "./report-rows.mjs";
 import { calendarAction, calendarRequest } from "./emulator-calendar.mjs";
 import { projectControl, projectRateView } from "./emulator-project-controls.mjs";
@@ -430,30 +431,39 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
         return page(timers)?.map(shown);
     }
     if (verb === "listForUser") {
-        let rows = visible.filter((r) => r.userId === params.userId);
+        // get-week-before replaces the page number and every other filter except in-progress=true (probe-entry-list-bounds.json).
+        const week = query["get-week-before"] !== undefined && query["in-progress"] !== "true";
+        const filters = week ? { "get-week-before": query["get-week-before"] } : query;
+        // An empty get-week-before lists nothing, also beside a start and an end that hold entries.
+        let rows = visible.filter((r) => r.userId === params.userId && filters["get-week-before"] !== "");
         if (rows.some(row => !listInstant(row.timeInterval?.start))) return badInstants();
         for (const key of ["project", "task"]) {
-            if (query[key] === undefined && query[key + "-required"] !== "true") continue;
+            if (filters[key] === undefined && filters[key + "-required"] !== "true") continue;
             const field = key + "Id";
             if (rows.some(row => row[field] !== null && typeof row[field] !== "string")) return unfiltered(field, "entries", "text or null");
-            rows = rows.filter(row => query[key] ? row[field] === query[key] : Boolean(row[field]));
+            rows = rows.filter(row => filters[key] ? row[field] === filters[key] : Boolean(row[field]));
         }
-        if (query.tags) {
+        if (filters.tags) {
             if (rows.some(row => row.tagIds !== null && !Array.isArray(row.tagIds))) return unfiltered("tagIds", "entries", "a list or null");
-            rows = rows.filter(row => row.tagIds?.includes(query.tags));
+            // An entry is listed only with every tag of the request (probe-entry-list.json).
+            rows = rows.filter(row => [filters.tags].flat().every(id => row.tagIds?.includes(id)));
         }
-        if (query["in-progress"] === "true") {
+        if (filters["in-progress"] === "true") {
             if (rows.some(row => row.timeInterval.end !== null && !listInstant(row.timeInterval.end))) return badInstants();
             rows = rows.filter(row => row.timeInterval.end === null);
         }
-        rows = matching(rows, "description", query.description, "entries");
+        rows = matching(rows, "description", filters.description, "entries");
         if (!rows) return;
         // The caller's zone reads the bounds, whoever is listed.
-        const listed = entriesInListWindow(rows, query, find(state.users, userId)?.settings?.timeZone);
+        const listed = entriesInListWindow(rows, filters, find(state.users, userId)?.settings?.timeZone);
         if (listed.refused) return outside(...listed.refused);
         rows = listed.rows;
-        rows.sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
-        return page(rows)?.map(shown);
+        // Of two entries with the same start the later created one comes first, also after an update (probe-entry-list.json).
+        rows.reverse().sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
+        const replies = page(rows, false, week ? { ...query, page: 1 } : query)?.map(shown);
+        if (query.hydrated !== "true") return replies;
+        const hydrated = replies?.map(reply => hydratedEntry(reply, ctx));
+        return hydrated?.every(Boolean) ? hydrated : undefined;
     }
     if (verb === "getMultipleTimeEntries") return visible.filter((e) => body.timeEntryIds.includes(e.id)).map(shown);
     if (verb === "markInvoiced") return () => null;

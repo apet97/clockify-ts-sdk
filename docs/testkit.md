@@ -131,15 +131,21 @@ The [list tests](../testkit/test/emulator-list.test.mjs) exercise the emulator t
   Request `"include-roles": true` to include roles.
 - For [entries](../spec/official/clockify.official.openapi.yaml#L7735), combine a single
   project, task and tag ID with a description or a requirement for a linked project
-  or task. Use UTC timestamps ending in `Z` for date filters. Clockify reads them
+  or task. A `tags` parameter sent more than once lists the entries that have every
+  tag. Write a time bound as `2024-03-04T08:00:00Z` or with an offset such as `+02:00`;
+  another form, such as `+0200` or a date alone, gets Clockify's 400. Clockify reads bounds
   as wall-clock time in the caller's [time zone](./api-behavior.md#dates-and-time-zones),
   and the emulator does the same. When the caller's zone is unknown and an entry starts
-  within 14 hours of a bound, the emulator answers 501.
+  within 14 hours of a bound, the emulator answers 501. `get-week-before` lists the
+  168 hours before its instant and replaces the other filters and the page number.
+  `hydrated=true` returns the project, task, tags and user as records; a caller who
+  is no administrator sees less of them in another user's entry. Of two entries with the
+  same start, the one created later comes first.
 - Other supported filters include task activity, project visibility, template status,
   billable projects, archived records, a single excluded tag ID and time-off policy status.
 
 A query requiring absent data, an ambiguous case comparison, repeated scalar
-parameters, multiple tags, hydration or an unmodeled sort returns an unknown response.
+parameters or an unmodeled sort returns an unknown response.
 An unknown local response uses HTTP 501 and does not consume the simulated request budget.
 A `page-size` above 200 gets one too, although Clockify [answered larger pages](./api-behavior.md#lists)
 from the time-entry, project, client and tag lists.

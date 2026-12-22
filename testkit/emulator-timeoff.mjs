@@ -91,7 +91,12 @@ export function timeOff(action, { params, query, body = {} }, ctx) {
                 return record;
             };
         }
-        case "timeOffPolicies.get": return policy ? policyRecord({}, policy, ctx) : absent("policies");
+        case "timeOffPolicies.get": {
+            if (!policy) return absent("policies");
+            // Another caller than an administrator reads no color, approval rule or assignment (probe-reads-by-id.json).
+            return { ...policyRecord({}, policy, ctx), ...(!administers(role) &&
+                { color: null, approve: null, userIds: null, userGroupIds: null, automaticTimeEntryCreation: null }) };
+        }
         case "timeOffPolicies.update": {
             if (!policy) return absent("policies");
             if (!text(body.name)) return wants("body.name", filled);
