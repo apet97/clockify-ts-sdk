@@ -5,11 +5,26 @@ import { z } from "zod";
 
 import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize, zStringList } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
-import { checkedWrite, dispatchedWrite, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../../result.js";
+import { checkedWrite, dispatchedWrite, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt, type Warning } from "../../result.js";
+import { keptFlags } from "../kept-flags.js";
 import { resolveAssignees } from "../user-refs.js";
 
 function policyScope(ids: string[]): ClockifyApi.PoliciesUserIdsSchema {
     return { contains: "CONTAINS", ids: [...ids], status: "ACTIVE" };
+}
+
+/**
+ * Clockify can answer 200 and apply the policy to other people than the update names: live-policies.json row 52 leaves out a
+ * user that it does not know. The lists of a policy for everyone name everyone, so they are compared only for another one.
+ */
+function scopeNotKept(sent: ClockifyApi.UpdateTimeOffPoliciesRequest, stored: ClockifyApi.TimeOffPolicy): Warning[] {
+    const flag = keptFlags(sent, stored, { everyoneIncludingNew: "Read the policy to see who it applies to." });
+    if (flag.length > 0 || sent.everyoneIncludingNew) return flag;
+    const lists = [["users", sent.users?.ids, stored.userIds], ["user groups", sent.userGroups?.ids, stored.userGroupIds]] as const;
+    return lists.flatMap(([kind, ids, kept]) => {
+        if (!ids || !kept || [...new Set(ids)].sort().join() === [...kept].sort().join()) return [];
+        return [{ code: "value_not_kept", message: `Clockify did not keep the ${kind} that the update sent: the policy has ${kept.length} ${kind} now. Read the policy to see who it applies to.` }];
+    });
 }
 
 export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): void {
@@ -198,7 +213,7 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                         workspaceId: preview.request.workspaceId,
                         policyId: preview.id,
                     },
-                    writeReceipt("updated", "time_off_policy", preview.id),
+                    writeReceipt("updated", "time_off_policy", preview.id, { warnings: scopeNotKept(preview.request, updated) }),
                 );
             },
         },
