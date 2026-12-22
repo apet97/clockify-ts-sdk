@@ -1049,7 +1049,9 @@ export function createClockifyEmulator(options = {}, addon) {
         if (refusedEmpty) return rule(refusedEmpty);
         // Time off, holidays and approval requests: every check and every state change is measured, or the twin has no answer.
         const [answer, noAnswer] = !answersPeople(route.action) || prediction.requiredPlan ? [] : askPeople();
-        if (answer?.status >= 400) return rule(json(answer.status, answer.body, {}, "observed"), answer.source);
+        // `inferred`: the recording shows the status of this answer, and not all of its body.
+        const inferredBody = answer?.inferred ? { "X-Clockify-Emulator-Evidence": "inferred" } : {};
+        if (answer?.status >= 400) return rule(json(answer.status, answer.body, inferredBody, "observed"), answer.source);
         if (answer) prediction = { status: "supported", http: answer.status, source: answer.source, entity: prediction.entity };
         const gated = (prediction.http === null || prediction.http < 400) && planReply(bodyRefusal(route.action, method, request.body), prediction);
         if (gated) return gated;
@@ -1115,8 +1117,7 @@ export function createClockifyEmulator(options = {}, addon) {
         if (http === null && !absent) return finish(unknown(route.action, unmeasured(prediction, role)), prediction);
         const headers = {};
         let prepared;
-        // The recording shows the status of this success, and not all of its body.
-        if (answer?.inferred) headers["X-Clockify-Emulator-Evidence"] = "inferred";
+        Object.assign(headers, inferredBody);
         if (route.action === "workspaces.list") {
             prepared = [listedWorkspace(workspace, state)];
         } else if (self) {

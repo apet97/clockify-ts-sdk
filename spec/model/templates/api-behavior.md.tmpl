@@ -800,6 +800,8 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 - `GET /holidays/in-period` reads `start` and `end` as calendar days in the caller's time zone, not in that of the
   person in `assigned-to` (`live-holiday-days.json`). An owner in Belgrade gets the holiday of 6 October for a period
   until 2027-10-05T23:59:59Z, which is 6 October there; a member in UTC does not. Every role can name every person.
+  A bound with an offset counts as its moment: until `2015-10-19T20:00:00-05:00` includes 20 October
+  (`live-offset-days.json`).
 - A yearly holiday has one row there for each year of the period, with that year's date; 29 February becomes
   28 February in another year (`live-holidays.json` rows 64, 70 and 71). The holiday list keeps the stored date, and
   the reply to a create shows the date in the current year.

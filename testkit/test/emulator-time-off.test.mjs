@@ -455,16 +455,26 @@ test("the holidays in a period are found by the days in the time zone of the cal
     await forms.same(...between(72, 81));
 });
 
+test("the offset of a bound counts before the day of a holiday is read, and a refusal has both times as they were sent", async () => {
+    for (const options of [{}, { addon: true }]) {
+        const run = session("live-offset-days", options);
+        run.state.holidays = [run.rows[10].response];
+        await run.same(...between(11, 34));
+    }
+    // The status is recorded, and not how the text has a part of a second that ends in 0.
+    const { local, users } = session("live-offset-days");
+    const turned = async start => {
+        const reply = await local.fetch("/workspaces/" + local.workspaceId + "/holidays/in-period?" + new URLSearchParams({ "assigned-to": users.member, start, end: "2015-10-19T10:00:00Z" }));
+        return [reply.status, (await reply.json()).code, reply.headers.get("X-Clockify-Emulator-Evidence")];
+    };
+    assert.deepEqual([await turned("2015-10-20T10:00:00.123Z"), await turned("2015-10-20T10:00:00.000Z")], [[400, 501, null], [400, 501, "inferred"]]);
+});
+
 test("a list of holidays that no recording shows gets a 501 that names what decides", async () => {
     const run = session("live-holidays"), person = "assigned-to=" + run.users.member, month = "start=2099-03-01T00:00:00Z&end=2099-03-31T23:59:59Z";
     await unanswered(run, [
         ["query.page", "?page=zz"], ["query.page-size", "?page-size=-1"], ["query.name", "?name=zz"], ["query.assigned-to", "?" + person + "&" + person],
-        ["query.start", "/in-period?" + person + "&start=2099-03-01T00:00:00%2B02:00&end=2099-03-31T23:59:59Z"],
         ["query.end", "/in-period?" + person + "&start=2099-03-01T00:00:00Z&end=2099-03-31T23:59:59"], ["query.page", "/in-period?page=1&" + person + "&" + month],
-        // The offset decides the day, or stands in the text of a refusal.
-        ["query.end", "/in-period?" + person + "&start=2099-03-01T00:00:00Z&end=2099-03-11T20:00:00-05:00"],
-        ["query.start", "/in-period?" + person + "&start=2099-03-12T10:00:00%2B01:00&end=2099-03-11T10:00:00Z"],
-        ["query.end", "/in-period?" + person + "&start=2099-03-12T10:00:00Z&end=2099-03-12T09:00:00.123456789Z"],
         // Two wrong values.
         ["query", "/in-period?assigned-to=zz&start=2099-03-01&end=2099-03-31"], ["query", "/in-period"],
     ].map(([parameter, query]) => [parameter, "owner", "GET", "/holidays" + query]));
