@@ -3,6 +3,12 @@ export const text = value => typeof value === "string" && value.trim() !== "";
 export const instant = value => typeof value === "string" && Number.isFinite(Date.parse(value));
 export const plain = value => value !== null && typeof value === "object" && !Array.isArray(value);
 export const find = (rows, id) => rows?.find(row => row.id === id);
+/** The project of each tuple of a list of new templates, or undefined when a template has no tuple or one names no project. */
+export const templateProjects = (templates, projects) => {
+    if (!Array.isArray(templates) || !templates.every(item => Array.isArray(item?.projectsAndTasks) && item.projectsAndTasks.length)) return undefined;
+    const named = templates.flatMap(item => item.projectsAndTasks.map(tuple => find(projects, tuple?.projectId)));
+    return named.every(Boolean) ? named : undefined;
+};
 
 let noted;
 /**
@@ -14,6 +20,9 @@ let noted;
 export function outside(reason, parameter, closest) {
     noted ??= { reason, ...(parameter !== undefined && { parameter }), ...(closest !== undefined && { closest }) };
 }
+
+/** The same for a rule that returns its answer: the reason of the 501, and the parameter that decides. */
+export const unseen = (reason, parameter) => ({ why: { reason, parameter } });
 
 /**
  * The reason for a query or body that is no object, or that holds a key outside `keys`. It names that key, and gives the

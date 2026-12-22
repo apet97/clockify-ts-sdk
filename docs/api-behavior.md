@@ -58,10 +58,52 @@ Token facts measured on `developer.clockify.me` on 2026-12-20 with an add-on the
 ([recording](../spec/evidence/recordings/addon-token.json)):
 
 - A call outside the manifest's scopes answers 401 `Addon with id <id> does not have permission TAG_READ.`, not 403.
-- The installation token lives 100 years and acts as the add-on's own user, not the installing owner. The owner's
-  component (iframe) token lives 30 minutes and adds `language`, `theme` and `workspaceRole`; it has no time zone.
 - Uninstall revokes the installation token at once (401, code 4017). A reinstall issues a new token with a new
   `addonId` and the same `user`. Store the token from each `INSTALLED`, and do not key data by `addonId`.
+
+### Who an add-on token acts as
+
+Measured on `developer.clockify.me` on 2026-12-22 with an add-on that holds every scope
+([recording](../spec/evidence/recordings/addon-user-tokens.json),
+[expenses](../spec/evidence/recordings/addon-user-tokens-expenses.json)). Each compared request went out with a person's
+API key and directly after it with that person's user token.
+
+| Token | Who acts | With which rights | How long | Label |
+| --- | --- | --- | --- | --- |
+| Installation token, from `INSTALLED` | The workspace owner. `GET /user` answers the owner's profile, and an entry or a timer without a user belongs to the owner. The token's `user` claim names the add-on's own user, who is no member and holds no entries. | The owner's, within the scopes of the manifest. Shared reports are refused with 403. | 100 years, until uninstall | Measured. The owner had also installed the add-on, so the recording does not tell the owner from the person who installs. |
+| User token, from a page's `auth_token` or from the exchange | The person whom `user` names | That person's. 52 of 54 compared pairs that did not list expenses had the same status and body. The other two are `webhooks.list`, below. | 30 minutes | Measured for an owner, an admin, a team manager and a member. Inferred for a project manager. |
+| Webhook and lifecycle signature | Nobody | None. It proves who sent a request. | | Documented by Clockify |
+
+- A missing rights check is open to every viewer when the add-on uses the installation token. With the user token,
+  Clockify refuses what the person may not do: a member's change or delete of another person's entry answers 403.
+- `workspaceRole` is `OWNER`, `ADMIN` or `REGULAR_USER`. A team manager's token says `REGULAR_USER`, like a member's.
+  Read a manager's role from `GET /workspaces/{workspaceId}/users?include-roles=true`.
+- `expenses.list` without `user-id` answers a user token in another way than an API key. An API key lists the caller's
+  own expenses. A user token lists everybody's to an owner or an admin, and a team manager and a member get 403
+  `Access Denied`. With `user-id` both credentials give the same list, also to a member who asks for their own.
+- `webhooks.list` answers an owner's and an admin's user token with 401 `API is not accessible.`
+- To log time for a person from a job, name the person: `timeEntries.createForUser` with the installation token
+  answered 201 for a member. To stop a timer that the installation token started, use the owner's user ID. The add-on's
+  own user ID answers 404.
+
+`POST {backendUrl}/addon/user/{userId}/token` turns the installation token into the user token of one person. Clockify
+documents this route in the add-on guide. The OpenAPI document does not hold it, so the SDK has no operation for it.
+`backendUrl` is the claim of the token: with `/v1` in front of `/addon` the route answers 404. The answer is the token as
+plain text.
+
+| Request | Answer |
+| --- | --- |
+| The installation token, or the user token of an owner or an admin | 200. An admin also gets the owner's token. |
+| The user token of a team manager or a member, or an API key | 403, code 501, `Access Denied` |
+| An ID that no user of the workspace has | 400, code 501, `User doesn't belong to Workspace` |
+| A malformed ID | 400, code 501, `state should be: hexString has 24 characters` |
+| A token that Clockify did not sign | 401, code 4017 |
+| No credential | 401, code 1000 |
+
+Not measured: whether the exchange needs a scope, what a user token still allows after its person's role changes or the
+person leaves, a user token without the scope of an operation, and the user token of a project manager.
+
+### Scope refusals
 
 Clockify documents 403 for a missing scope. The probe received 401. In 148 cases, that response named
 a required scope. Each follow-up token carried 15 scopes together, either all read scopes or all write scopes.
@@ -112,6 +154,13 @@ Five operations are `unverified`. Their answers left the scope requirement open.
   Workspace", not 404. `classifyClockifyError` says `not_found`.
 - An endpoint that the plan does not include can answer 401 or 403 with `Wrong subscription plan` instead of 402.
   `classifyClockifyError` says `feature_unavailable`, and only when that text is a line of its own.
+- A `FREE` workspace refused with other answers (recorded 2026-12-22, `spec/evidence/plan-free-20261222.json`). Each group
+  of operations has its own status, code and sentence: 400 with code 400 and
+  `This feature (BILLABLE_HOURS) is not available on your current plan. …` for a new billable project, 400 with code 402
+  for shared reports, 400 with code 501 for a CSV export, 403 with code 501 and `Access Denied` for
+  invoices, expenses, time off, holidays, scheduling and custom fields, 403 for project settings and rates. The 403
+  answers speak of a permission, not of the plan, so read the workspace's `features` to tell the two apart.
+  The [plan table](../spec/model/plans.md#recorded-on-the-free-plan) has every recorded refusal.
 - HTTP 403 can also indicate a workspace setting. Code 4030 means [Force timer](./capabilities.md#force-timer)
   blocked that request. Current timers could still be stopped. Code 1003 indicates a locked time entry and 1006
   a locked expense. Code 4005 indicates an approved period (see [Approvals](#approvals)). Code 501 can occur
@@ -278,7 +327,8 @@ waits, readbacks and selective rate corrections. `lag.confirmProjectMemberRates`
   page size has other names too: `limit` for the entity changes, `size` for the delivery log, `pageSize` for shared
   reports. The web app reads the first rows of the log as page 0. `undeliveredWebhookEvents` and
   `clk115 api --all` allow for all of it, and the first refuses a `pageSize` above 200.
-- The holidays and the custom fields come as one list, whatever `page-size` says, without `Last-Page`.
+- The holidays and the custom fields come as one list, whatever `page-size` says, without `Last-Page`
+  (holidays: `reads-holidays-paging.json`).
 - Without `archived`, a list returns archived and active rows. Only `archived=false` leaves the archived ones out.
 - Some lists come in an envelope: time-off requests `{count, requests}`, webhooks `{workspaceWebhookCount, webhooks}`,
   expenses `{expenses: {expenses, count}}`. The three entity-change lists are plain arrays.
@@ -341,7 +391,7 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 | Record | A PUT without the field |
 |---|---|
-| Time entry | clears task, tags, description and custom fields. Where the workspace requires a project, a PUT without `projectId` answers 400; that it clears the project elsewhere was not measured |
+| Time entry | clears task, tags and description. A member's PUT also sets each custom field back to its default, and the owner's kept the values; no recording shows another role. Where the workspace requires a project, a PUT without `projectId` answers 400; that it clears the project elsewhere was not measured |
 | Tag | resets `archived` to false, so a rename restores an archived tag |
 | Client | clears `ccEmails`. Two observations of the currency contradict each other, so it is carried |
 | Project | resets `isPublic` and `billable` to false and keeps the rates. Color, note, client and the archived flag are unconfirmed, so they are carried |
@@ -369,8 +419,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - The update builders cover time entries, tags, clients, tasks, projects, custom fields, expense categories,
   expenses, time-off policies, holidays, invoices, webhooks, recurring assignments (`recurringAssignmentUpdate`),
   shared reports (`sharedReportUpdate`) and a custom field's default on a project (`projectCustomFieldUpdate`). Each carries the fields a PUT or PATCH would reset when left out.
-- On the Free plan a project PUT must send `isPublic: true`, because Free has no private projects (owner-stated,
-  claim `updateProject.free-plan-public`; the refusal's status and text are not measured). Pass the plan:
+- On the Free plan a project PUT must send `isPublic: true`, because Free has no private projects (claim
+  `updateProject.free-plan-public`; without it Clockify answers 403 with code 403). Pass the plan:
   `projectUpdate.body(project, patch, { plan: "FREE" })` sends `isPublic: true`, and an explicit `isPublic: false`
   throws `FreePlanProjectError` before anything is sent.
 - When the owner created a time entry field with `required: true`, both the POST response and the next
@@ -544,7 +594,9 @@ PUT accepts, and applies only your change. A record without a field that the liv
   and for the owner.
 - A request is set to APPROVED or REJECTED through its policy; the field is `status`.
 - A balance assignment adds. Create adds to what is there, update applies a difference, delete needs a note, and create
-  answers 201 with an empty body. `balances.update` replaces.
+  answers 201 with an empty body. `balances.update` adds too: with a balance of 3, `value: 7` read back 10
+  (`effects-m-gap2b.json` row 12), and the same request sent twice changed the balance twice (`repeats-timeoff.json`
+  rows 8 to 11).
 - Measured on 2026-12-10: a grant of 1 updated with `balanceChange: 2` read 3 (204, then the user's balance was 3).
   Update and delete of a grant are for owners and admins: a member, a project manager and a team manager were each
   answered 403 "Access Denied" (code 501) on both.
@@ -612,11 +664,46 @@ PUT accepts, and applies only your change. A record without a field that the liv
 ## Webhooks
 
 - Use `decodeWebhookPayload` from `@apet97/clockify115-sdk/webhook-codecs` after verifying the delivery.
-  `WEBHOOK_PAYLOAD_EVIDENCE` labels the [fixtures](../wrapper/tests/fixtures/webhook-events/) for each event.
-  `NEW_TAG` and `NEW_TIME_ENTRY` have recorded deliveries. `NEW_PROJECT`, `TIMER_STOPPED` and
-  `APPROVAL_REQUEST_STATUS_UPDATED` have constructed examples. The other 46 shapes are unverified.
-- A time-entry delivery leaves out `tagIds` and `taskId` when the entry has none and sends `task: null`. An entry
-  without a project sends `project: null`, and one created through the API without a description sends
+  `WEBHOOK_PAYLOAD_EVIDENCE` says for each event whether a delivery was recorded. 43 of the 51 events have a recorded
+  body: in [`webhook-deliveries`](../spec/evidence/webhook-deliveries/), in
+  [`webhook-log`](../spec/evidence/webhook-log/) and in the SDK's
+  [fixtures](../wrapper/tests/fixtures/webhook-events/). The other 8 shapes are unverified: the start and the change of a
+  time-off request, and six events about users.
+- In a time-entry delivery the tags and the task are records: `tags` is a list, empty for an entry without tags, and
+  `task` is null for an entry without a task. Only `TIME_ENTRY_SPLIT` also has `tagIds` and `taskId`, null for an entry
+  without them. `entryLacks` and `timeEntryUpdate` of the SDK read both forms. `customFieldValues` has one item for each
+  time-entry field of the workspace. Where the entry has no value, the item has the default of the field, or null.
+  `TIME_ENTRY_RESTORED` lists only the visible fields. `hourlyRate` is 0 for an entry that is not billable, and a
+  deletion sends null for both rates.
+- One change can raise several events. Measured on 2026-12-22 with
+  [`webhook-events-probe`](../scripts/live/webhook-events-probe.mjs):
+  - A timer that starts while another one runs raises `TIMER_STOPPED` and `NEW_TIMER_STARTED`. The first timer ends at
+    the time of the request, also when the new one starts earlier. A `PUT` that gives a running timer an end raises
+    `TIMER_STOPPED`, not `TIME_ENTRY_UPDATED`.
+  - A member's rate raises `PROJECT_UPDATED` and the rate event. A project update that changes a rate raises both for
+    each changed rate, and `PROJECT_UPDATED` once more. A project update with the same project rate again raises only
+    `PROJECT_UPDATED`. What a repeated rate of a member raises is not measured, and neither is the rate of a task.
+  - `modifiedEntity` of a rate event is the membership for `PROJECT_MEMBER` and the whole project for `PROJECT`.
+  - The deletion of a project raises `TASK_DELETED` for each of its tasks, and nothing for its entries. The deletion or
+    rename of a tag, a task or a project raises no event for the entries that use it.
+  - The invoiced mark of an entry, a new invoice item and the deletion of an invoice raise no event.
+- Only Clockify's page can split an entry or undo a deletion. A person made
+  [these changes](../spec/evidence/webhook-log/page.json) on 2026-12-22:
+
+  | Change on the page | Events in order |
+  |---|---|
+  | Split a finished entry or a break | `TIME_ENTRY_UPDATED` (the old ID, with the new end), `TIME_ENTRY_SPLIT` (the old ID), `NEW_TIME_ENTRY` (a new ID, with the rest) |
+  | Split a running timer | `TIME_ENTRY_UPDATED` (the old ID, now with an end), `NEW_TIME_ENTRY` (a new ID that still runs, `end` is null), `TIME_ENTRY_SPLIT` (the old ID) |
+  | Undo the deletion of an entry | `TIME_ENTRY_RESTORED`, `NEW_TIME_ENTRY` (both with the old ID) |
+  | Undo the deletion of an expense | `EXPENSE_RESTORED` (the old ID) |
+
+  The last two events of a split came 2 to 19 ms apart, so do not rely on their order. The split of a timer raises no
+  `TIMER_STOPPED` and no `NEW_TIMER_STARTED`. For an add-on this means:
+  - `NEW_TIME_ENTRY` together with `TIME_ENTRY_UPDATED` covers both parts of a split, and an entry that is back after an
+    undo. `TIME_ENTRY_SPLIT` alone never tells of the second part.
+  - `NEW_TIME_ENTRY` can name an entry that still runs, and an ID that the add-on already knows.
+  - Only `EXPENSE_RESTORED` tells that an expense is back.
+- An entry without a project sends `project: null`, and one created through the API without a description sends
   `description: null`. An add-on delivery in the developer environment had the same body as a workspace webhook.
 - A delivery carries the webhook's secret in `Clockify-Signature`: a shared secret to compare, not a signature of the
   body. The event's name is in `Clockify-Webhook-Event-Type`, and the body is the record itself, without an envelope.

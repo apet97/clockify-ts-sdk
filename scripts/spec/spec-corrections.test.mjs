@@ -52,6 +52,16 @@ test("S5: a response tightening is refused as a correction", ()=>{
         exists:file=>existsSync(resolve(ROOT,file)),read:file=>readFileSync(resolve(ROOT,file),"utf8")}),[]);
 });
 
+test("S5: a regularity is narrower than the capture", ()=>{
+    const wider=id=>rules(evidenceFindings({input:{...input.corrections,corrections:[],deviations:[],prose:[],regularities:id},
+        captureDoc:loaded.capture.doc,proposalDoc:proposal,byEntry:new Map(),claims:new Map(),audit:{}}));
+    const {regularities}=input.corrections;
+    assert.deepEqual(wider(regularities),[]);
+    const entry=structuredClone(regularities.find(e=>e.id==="update-custom-field-request-source-type-enum-regularity"));
+    entry.after.value.push("OVERTIME");
+    assert.deepEqual(wider([entry]),["regularity-wider"]);
+});
+
 test("S4: generation is compared twice and with the committed set; edits, deletions and orphans fail", ()=>{
     const root=mkdtempSync(join(tmpdir(),"handover-"));
     try {

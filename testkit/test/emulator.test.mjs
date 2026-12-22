@@ -305,7 +305,7 @@ test("a seeded entry reads back with the recorded duration form", async () => {
     assert.deepEqual([read.projectId, read.taskId, read.type, read.customFieldValues], [null, null, "REGULAR", []]);
 });
 
-test("an owner's API-key read of a missing or malformed ID answers the measured 400, a member's entry read answers it too and its other reads abstain", async () => {
+test("an owner's API-key read of a missing or malformed ID answers the measured 400, and a member's entry and project reads answer as recorded", async () => {
     const e = createClockifyEmulator();
     const project = e.fixtures.projects.public.id;
     for (const id of ["64b7f0c0000000000000dead", "not-an-id"]) {
@@ -317,7 +317,8 @@ test("an owner's API-key read of a missing or malformed ID answers the measured 
     }
     const member = createClockifyEmulator({ role: "member" });
     assert.equal((await json(get(member, "/time-entries/64b7f0c0000000000000dead"), 400)).message, "Time entry doesn't belong to Workspace");
-    assert.equal((await json(get(member, "/projects/64b7f0c0000000000000dead"), 501)).code, "emulator_unknown");
+    assert.deepEqual(await json(get(member, "/projects/64b7f0c0000000000000dead"), 403), { code: 501, message: "Access Denied" });
+    assert.equal((await json(get(member, "/projects/64b7f0c0000000000000dead/tasks"), 501)).code, "emulator_unknown");
 });
 
 test("an owner's replace update without its needed field answers the measured 400 and changes nothing", async () => {
@@ -339,8 +340,8 @@ test("an owner's replace update without its needed field answers the measured 40
     assert.equal((await json(get(e, "/tags/" + tag.id), 200)).archived, false);
     assert.equal((await json(submit(e, "/tags/" + tag.id, { name: "Sprint", archived: true }, "PUT"), 200)).archived, true);
     const member = createClockifyEmulator({ role: "member" });
-    const refusal = await json(submit(member, "/tags/" + member.fixtures.tag.id, { archived: true }, "PUT"), 501);
-    assert.equal(refusal.code, "emulator_unknown");
+    // The name comes before the role (directory-tags.json rows update.role-no-name).
+    assert.deepEqual(await json(submit(member, "/tags/" + member.fixtures.tag.id, { archived: true }, "PUT"), 400), { code: 501, message: "Tag name is required" });
 });
 
 test("an owner's write with an empty body answers the measured refusal, other roles only where measured", async () => {
@@ -396,7 +397,8 @@ test("an owner's write past a measured input limit or with a taken name answers 
         assert.ok(e.state.entries.some(row => row.id === entry.id));
     }
     const member = createClockifyEmulator({ role: "member" });
-    assert.notEqual((await submit(member, "/tags", { name: "x".repeat(101) })).status, 400);
+    // The length comes before the role too (input-limits-member.json).
+    assert.equal((await submit(member, "/tags/" + member.fixtures.tag.id, { name: "x".repeat(101) }, "PUT")).status, 400);
 });
 
 test("an owner's write that names no record, leaves out the name, reuses a name or deletes an active record answers the measured refusal", async () => {
@@ -667,7 +669,7 @@ test("unmodeled detail options never consume the caller's allowance for plain re
     const entry = "/time-entries/" + e.fixtures.entries.own.id;
     const project = "/projects/" + e.fixtures.projects.public.id;
     for (const query of [entry + "?hydrated=true", entry + "?consider-duration-format=true",
-        project + "?expense-limit=3"]) assert.equal((await get(e, query)).status, 501);
+        project + "?expense-limit=many"]) assert.equal((await get(e, query)).status, 501);
     assert.equal((await get(e, entry)).status, 200);
     assert.equal((await get(e, project)).status, 200);
     assert.equal((await get(e, entry)).status, 429);

@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { operationIndex } from "../emulator-agreement-recordings.mjs";
-import { requestFor, runWalk } from "./live-walk.mjs";
+import { cleanWalk, requestFor, runWalk } from "./live-walk.mjs";
 import { scoreSet } from "./score.mjs";
 import { ROLES, generateWalk } from "./walk.mjs";
 
@@ -109,7 +109,9 @@ const ROSTER = [{ id: USERS.owner, roles: [{ role: "WORKSPACE_OWN" }] }, { id: U
     // The key named "admin" belongs to a user without that role.
     { id: USERS.admin, roles: [] }];
 
-function workspace({ failAt, broken } = {}) {
+// `refuse` gives the status of a request that Clockify refuses.
+// `loseAnswer` names the request that Clockify carries out, but whose answer never arrives.
+function workspace({ failAt, broken, refuse, loseAnswer } = {}) {
     const records = new Map(), sent = [];
     let ids = 100, recorded = 0;
     const answer = (status, data) => ({ status, data });
@@ -124,11 +126,13 @@ function workspace({ failAt, broken } = {}) {
                 if (sent.length === failAt) throw new Error("boom");
                 rows.push({ role, method });
             }
+            const refused = refuse?.(method, path);
+            if (refused) return answer(refused, null);
             if (path === "") return answer(200, { id: hex(0) });
             if (path === "/users") return answer(200, ROSTER);
-            if (path === "/custom-fields") return answer(200, []);
             const COLLECTIONS = ["expenses/categories", "time-off/policies", "scheduling/assignments/recurring", "scheduling/assignments/all"];
-            const kind = parts[0] === "user" ? "time-entries" : COLLECTIONS.find((name) => path.startsWith("/" + name))?.replace(/all$/, "recurring") ?? parts[0];
+            // The answer of a copy is a new assignment. This one names no project, so only its ID can find it.
+            const kind = parts[0] === "user" ? "time-entries" : path.endsWith("/copy") ? COLLECTIONS[2] : COLLECTIONS.find((name) => path.startsWith("/" + name))?.replace(/all$/, "recurring") ?? parts[0];
             const id = parts[0] === "user" ? undefined : path.split("/").slice(1 + kind.split("/").length)[0];
             if (broken === kind && method === "GET") return answer(500, null);
             if (kind === "expenses/categories" && path.endsWith("/status")) return answer(200, Object.assign(records.get(id), body));
@@ -136,6 +140,7 @@ function workspace({ failAt, broken } = {}) {
                 const record = { ...body, id: hex(ids++), kind, ...(kind === "time-entries" && { userId: USERS[role] }),
                     ...(body.projectId && records.has(body.projectId) && { projectName: records.get(body.projectId).name }) };
                 records.set(record.id, record);
+                if (loseAnswer === path) throw new Error("terminated");
                 return answer(201, record);
             }
             if (!id) {
@@ -205,7 +210,8 @@ test("the records of the wider families are removed too, and a search that fails
         step("owner", "POST", "/invoices", { body: { number: prefix + "number" } }),
         step("owner", "POST", "/holidays", { body: name("holiday") }),
         step("owner", "POST", "/time-off/policies", { body: name("policy") }),
-        step("owner", "POST", "/scheduling/assignments/recurring", { body: { projectId: { ref: "project" } } }),
+        step("owner", "POST", "/scheduling/assignments/recurring", { body: { projectId: { ref: "project" } }, bind: "assignment" }),
+        step("owner", "POST", "/scheduling/assignments/{assignmentId}/copy", { params: { assignmentId: { ref: "assignment" } }, body: { seriesUpdateOption: "THIS_ONE" } }),
         step("owner", "POST", "/shared-reports", { body: name("report") }),
         step("owner", "POST", "/user-groups", { body: name("group") }),
         step("owner", "POST", "/custom-fields", { body: name("field"), bind: "field" }),
@@ -218,6 +224,47 @@ test("the records of the wider families are removed too, and a search that fails
     assert.equal(result.cleanup.left, 0);
     const blind = workspace({ broken: "holidays" });
     assert.ok((await runWalk({ walk, keys: KEYS, feature: "developer-walk", open: blind.open })).cleanup.left > 0);
+});
+
+test("a record whose delete fails is left, also when it does not carry the walk's prefix", async () => {
+    const kinds = ["holidays", "scheduling/assignments/recurring", "shared-reports", "user-groups", "expenses/categories", "custom-fields"];
+    const cleanupOf = async (path, refuse) => {
+        const live = workspace({ refuse });
+        const walk = walkOf([step("member", "POST", "/" + path, { body: { note: "no name" }, intent: "refuse:missing-field" })]);
+        const { cleanup } = await runWalk({ walk, keys: KEYS, feature: "developer-walk", open: live.open });
+        return { cleanup, records: live.records.size };
+    };
+    for (const kind of kinds) {
+        assert.deepEqual(await cleanupOf(kind, (method) => method === "DELETE" && 500), { cleanup: { deleted: 0, left: 1 }, records: 1 }, kind);
+    }
+    // A read that fails does not show that the record is gone.
+    assert.deepEqual(await cleanupOf("tags", (method, path) => (method === "DELETE" || /^\/tags\/./.test(path)) && 500),
+        { cleanup: { deleted: 0, left: 1 }, records: 1 });
+});
+
+test("a record that Clockify removed by itself is not left, although its delete is refused", async () => {
+    const live = workspace({ refuse: (method, path) => {
+        if (method !== "DELETE" || !path.startsWith("/holidays/")) return undefined;
+        live.records.delete(path.split("/")[2]);
+        return 400;
+    } });
+    const walk = walkOf([step("owner", "POST", "/holidays", { body: { note: "no name" } })]);
+    const { cleanup } = await runWalk({ walk, keys: KEYS, feature: "developer-walk", open: live.open });
+    assert.equal(cleanup.left, 0);
+});
+
+test("a record is removed when the answer to its create was lost before the walk knew the user", async () => {
+    const prefix = "zz-sdk-test-fake-";
+    for (const [role, path, body] of [["member", "/time-entries", entry(prefix, "one")], ["owner", "/expenses", { notes: prefix + "notes", amount: 5 }]]) {
+        const walk = walkOf([step(role, "POST", path, { body })]);
+        const live = workspace({ loseAnswer: path });
+        const result = await runWalk({ walk, keys: KEYS, feature: "developer-walk", open: live.open });
+        assert.equal(result.stopped, "terminated");
+        assert.deepEqual([result.cleanup, live.records.size], [{ deleted: 1, left: 0 }, 0], path);
+        // Without the list of users nothing shows that no record is left.
+        const blind = workspace({ loseAnswer: path, refuse: (method, tail) => tail === "/users" && 500 });
+        assert.ok((await runWalk({ walk, keys: KEYS, feature: "developer-walk", open: blind.open })).cleanup.left > 0, path);
+    }
 });
 
 test("a list without a filter is sent only when the workspace holds no other record of that kind", async () => {
@@ -258,6 +305,57 @@ test("a key whose user does not hold the role is left out with its rows", async 
     assert.ok(result.run.rows.every((row) => row.role !== "admin"));
     assert.equal(result.skipped.role, 1);
     assert.equal(live.records.size, 0);
+});
+
+// The scripts, ended in the middle of a run. scripts/sealed/fake-clockify.mjs stands in for the network.
+
+function script(home, args, signals) {
+    const file = join(home, "workspace.json");
+    const done = spawnSync(process.execPath, ["--import", "./scripts/sealed/fake-clockify.mjs", ...args], { cwd: root, encoding: "utf8",
+        env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home, CLOCKIFY_OWNER_API_KEY: "fake-key", FAKE_FILE: file, FAKE_SIGNALS: JSON.stringify(signals) } });
+    return { ...done, left: JSON.parse(readFileSync(file, "utf8")).length };
+}
+
+test("a closed terminal and a second interrupt do not stop the cleanup", () => {
+    const home = mkdtempSync(join(tmpdir(), "sealed-")), seed = "ended-" + process.pid;
+    const note = join(root, "output/walks", generateWalk({ seed, steps: 1 }).prefix + "walk.json");
+    for (const args of [["scripts/sealed/record.mjs", "--out", join(home, "set"), "--steps", "60"], ["scripts/live/differential.mjs", "--seed", seed]]) {
+        for (const first of ["SIGHUP", "SIGINT"]) {
+            rmSync(join(home, "set"), { recursive: true, force: true });
+            const done = script(home, args, { 20: [first], cleanup: [first, "SIGINT", "SIGTERM"] });
+            assert.deepEqual([done.signal, done.status, done.left], [null, 1, 0], args[0] + " " + first + "\n" + done.stderr);
+            assert.match(done.stdout, /cleanup complete: [1-9]\d* records deleted, 0 left/);
+            assert.match(done.stderr, /the run stopped \(interrupted\)/);
+        }
+    }
+    assert.ok(!existsSync(note), "the note of a clean run is removed");
+});
+
+test("the records of a run that was killed are deleted from its note", () => {
+    const home = mkdtempSync(join(tmpdir(), "sealed-")), seed = "killed-" + process.pid;
+    const note = join(root, "output/walks", generateWalk({ seed, steps: 1 }).prefix + "walk.json");
+    for (const [file, args] of [[join(home, "set/walk.json"), ["scripts/sealed/record.mjs", "--out", join(home, "set"), "--steps", "60"]],
+        [note, ["scripts/live/differential.mjs", "--seed", seed]]]) {
+        const killed = script(home, args, { 20: ["SIGKILL"] });
+        assert.equal(killed.signal, "SIGKILL");
+        assert.ok(killed.left > 0);
+        const cleaned = script(home, ["scripts/sealed/clean.mjs", file], {});
+        assert.deepEqual([cleaned.status, cleaned.left], [0, 0], cleaned.stderr);
+        assert.match(cleaned.stdout, /^cleanup complete: [1-9]\d* records deleted, 0 left\n$/);
+    }
+    rmSync(note);
+});
+
+test("a cleanup from a note deletes the records of that walk only", async () => {
+    const live = workspace(), prefix = "zz-sdk-test-fake-";
+    for (const [id, name] of [[hex(90), prefix + "tag"], [hex(91), "zz-sdk-test-other-tag"], [hex(92), "Design"]]) live.records.set(id, { id, kind: "tags", name });
+    assert.deepEqual(await cleanWalk({ walk: walkOf([]), keys: KEYS, open: live.open }), { deleted: 1, left: 0 });
+    assert.deepEqual([...live.records.keys()], [hex(91), hex(92)]);
+    // A prefix that is not the prefix of one walk would match other records.
+    for (const wide of ["", "zz-sdk-test-", "zz-", undefined]) {
+        await assert.rejects(cleanWalk({ walk: { ...walkOf([]), prefix: wide }, keys: KEYS, open: live.open }), /not_a_walk/);
+    }
+    assert.equal(live.records.size, 2);
 });
 
 // The scorer.

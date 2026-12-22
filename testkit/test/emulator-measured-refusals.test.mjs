@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { createClockifyEmulator } from "../index.mjs";
+import { measuredRefusal } from "../emulator-measured-refusals.generated.mjs";
 import { EMPTY_BODY_REFUSALS, MISSING_ID_REFUSALS } from "../emulator-write-refusals.mjs";
 
 // The role keys' measured answers (spec/evidence/recordings/write-errors-*.json, reads-*.json, effects-*.json and
@@ -14,7 +15,8 @@ test("a role refusal reads Access Denied with body code 501, as Clockify answers
     const e = createClockifyEmulator({ plan: "ENTERPRISE", decisions: "model", rateLimit: false });
     try {
         for (const role of ["team_manager", "member"]) {
-            const reply = await send(e.asRole(role), e.workspaceId, "POST", "/holidays", { name: "Measured holiday" });
+            const reply = await send(e.asRole(role), e.workspaceId, "POST", "/holidays",
+                { name: "Measured holiday", datePeriod: { startDate: "2026-12-24", endDate: "2026-12-24" } });
             assert.deepEqual(await answer(reply), { status: 403, code: 501, message: "Access Denied" }, role);
         }
     } finally {
@@ -86,7 +88,7 @@ test("a project PUT of archived alone archives it, so the cleanup delete that fo
     }
 });
 
-test("a workspace custom-field list with several fields, or a field created without type facts, lists them by name", async () => {
+test("a workspace custom-field list with several fields, or a field created without type facts, lists them by name and type", async () => {
     const e = createClockifyEmulator({ plan: "ENTERPRISE", decisions: "model", rateLimit: false });
     try {
         for (const name of ["re-lag-a", "re-lag-b"]) {
@@ -96,9 +98,18 @@ test("a workspace custom-field list with several fields, or a field created with
         assert.deepEqual((await all.json()).map(field => field.name), ["re-lag-a", "re-lag-b"]);
         const named = await send(e, e.workspaceId, "GET", "/custom-fields?name=re-lag-b");
         assert.deepEqual((await named.json()).map(field => field.name), ["re-lag-b"]);
-        // A filter on entity type or status needs the facts no recording gave these fields: the twin abstains.
-        assert.equal((await send(e, e.workspaceId, "GET", "/custom-fields?entity-type=TIMEENTRY")).status, 501);
+        // A create without type and status makes an inactive time-entry field (directory-custom-fields.json#/rows/0).
+        const typed = await send(e, e.workspaceId, "GET", "/custom-fields?entity-type=TIMEENTRY&status=INACTIVE");
+        assert.deepEqual((await typed.json()).map(field => field.name), ["re-lag-a", "re-lag-b"]);
     } finally {
         await e.close();
     }
+});
+
+test("every refusal in the tables of the twin has a recording row to cite", () => {
+    const answers = [...Object.entries(EMPTY_BODY_REFUSALS),
+        ...Object.entries(MISSING_ID_REFUSALS).flatMap(([action, parameters]) =>
+            Object.values(parameters).flatMap(roles => Object.values(roles).map(answer => [action, answer])))];
+    assert.ok(answers.length > 100);
+    for (const [action, { status, code }] of answers) assert.ok(measuredRefusal(action, status, code), [action, status, code].join(" "));
 });

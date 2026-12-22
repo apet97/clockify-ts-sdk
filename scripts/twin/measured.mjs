@@ -3,7 +3,8 @@
 // through the twin and count how often it gives Clockify's answer: the same status and, for a refusal,
 // the same body code and a message Clockify gave for the same request. twin:fidelity does not replay
 // these files; this is their own agreement measure. Rows that name a record the recording did not
-// create (pre-existing workspace data the twin cannot hold) are counted as unbound, outside the score.
+// create (pre-existing workspace data the twin cannot hold) are counted as unbound, outside the score, and so are rows
+// whose body the recorder dropped (withheldBody in replay.mjs).
 //
 // Binding. A path ID is bound three ways, all from what the recording knew before the row was sent:
 // - created: an earlier row's create answer, matched to the record the twin created for the same request;
@@ -26,12 +27,14 @@ import { matchRoute } from "../../testkit/emulator-admission.mjs";
 import { activeMembership } from "../../testkit/entry-shapes.mjs";
 import { splitOf } from "./split.mjs";
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
+import { grants, withheldBody } from "./replay.mjs";
 
 const root = new URL("../../", import.meta.url);
 const read = path => JSON.parse(readFileSync(new URL(path, root), "utf8"));
 const workspaceId = "000000000000000000000001";
 const objectId = /^[0-9a-f]{24}$/;
-export const measuredPattern = /^(?:write-errors|reads|repeats|lag|omissions|effects|input-limits|settings|clears-roles|probe|live)-?.*\.json$|^write-errors\.json$/;
+const unboundId = "<unbound ID>";
+export const measuredPattern = /^(?:write-errors|reads|repeats|lag|omissions|effects|input-limits|settings|clears-roles|probe|directory|money|live)-?.*\.json$|^write-errors\.json$/;
 
 export function measuredFiles() {
     const recordings = readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => measuredPattern.test(name))
@@ -82,7 +85,8 @@ const routes = (() => {
     return new Map(operations.map(op => [op.method + " " + op.path, op.operationId]));
 })();
 const operationOf = row => row.operationId ?? routes.get(row.method + " " + (row.path ?? "").split("?")[0]) ?? row.method + " " + row.path;
-const roleOf = (row, context) => (row.role ?? context?.role ?? "owner").replaceAll("-", "_");
+// A row that names an actor was sent by that caller instead: the owner prepares and removes the records of a role recording.
+const roleOf = (row, context) => (row.role ?? row.actor ?? context?.role ?? "owner").replaceAll("-", "_");
 const keyOf = (file, row, context) => [operationOf(row), row.case ?? "", roleOf(row, context), row.status].join("|");
 // The recorder replaced some messages with "redacted"; those rows compare status and code only.
 const messageOf = body => body && typeof body === "object" && !Array.isArray(body) && typeof body.message === "string" &&
@@ -146,8 +150,7 @@ function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
             return keep(local, "member");
         }
         if (!table || !record || !Array.isArray(twin.state[table])) return;
-        const local = { ...translate(structuredClone(record), known), id: fresh("5eed") };
-        if (local.workspaceId !== undefined) local.workspaceId = workspaceId;
+        const local = { ...translate(structuredClone(record), known), id: fresh("5eed"), workspaceId };
         twin.state[table].push(local);
         keep(local.id, "seeded");
     };
@@ -201,10 +204,10 @@ export async function replaySession(file, run, messages, accept) {
     let counter = 0;
     const fresh = prefix => prefix + (++counter).toString(16).padStart(20, "0");
     const split = splitOf(file);
-    const actors = new Map(), callers = new Map();
+    const actors = new Map(), callers = new Map(), scope = grants[run.environment];
     const actor = role => {
         if (role === "owner") return twin;
-        if (!actors.has(role)) actors.set(role, twin.asRole(role));
+        if (!actors.has(role)) actors.set(role, twin.asRole(role, scope && { scope }));
         return actors.get(role);
     };
     Object.assign(twin.workspace, structuredClone(context.rates?.workspace));
@@ -244,14 +247,16 @@ export async function replaySession(file, run, messages, accept) {
             // An entry that a caller creates without naming a user belongs to the caller.
             if (row.status === 201 && /\/workspaces\/[^/]+\/time-entries$/.test(row.path) && objectId.test(answer?.userId)) callers.set(role, answer.userId);
             const recordedCode = codeOf(row.response), recordedMessage = messageOf(row.response);
-            // A message that quotes an ID quotes the twin's; read it back as the recorded ID it stands for.
+            // A message that quotes an ID quotes the twin's; read it back as the recorded ID it stands for. An ID that the replay
+            // never bound (the caller's own) has no counterpart to compare with.
             const recordedIds = new Map([...known].map(([recorded, local]) => [local, recorded]));
-            const twinMessage = messageOf(body)?.replace(/\b[0-9a-f]{24}\b/g, id => recordedIds.get(id) ?? id) ?? null;
+            const twinMessage = messageOf(body)?.replace(/\b[0-9a-f]{24}\b/g, id => recordedIds.get(id) ?? unboundId) ?? null;
+            const comparable = message => message.replace(/\b[0-9a-f]{24}\b/g, id => known.has(id) ? id : unboundId);
             const same = { status: status === row.status,
                 code: row.status < 400 || recordedCode === null || codeOf(body) === recordedCode,
                 message: row.status < 400 || recordedMessage === null ||
-                    (messages.get(keyOf(file, row, context)) ?? new Set([recordedMessage])).has(twinMessage) };
-            accept({ file, split, index, operationId: operationOf(row), role, case: row.case ?? null, unbound: row.existing === true || unbound.length > 0, binding,
+                    [...messages.get(keyOf(file, row, context)) ?? [recordedMessage]].some(message => comparable(message) === twinMessage) };
+            accept({ file, split, index, operationId: operationOf(row), role, case: row.case ?? null, unbound: row.existing === true || unbound.length > 0 || withheldBody({ ...row, role }), binding,
                 recorded: { status: row.status, code: recordedCode, message: recordedMessage },
                 twin: { status, code: codeOf(body), message: twinMessage }, same,
                 matched: same.status && same.code && same.message }, row, { status, body,

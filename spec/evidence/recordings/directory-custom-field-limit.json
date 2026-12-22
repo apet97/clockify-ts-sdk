@@ -1,0 +1,988 @@
+{
+  "description": "Custom fields in the developer workspace: the limit of visible fields, the fields that count and the requests that it refuses.",
+  "environment": "developer",
+  "recordedAt": "2026-12-22T01:52:52.975Z",
+  "producer": "scripts/live/directory-probe.mjs",
+  "context": {
+    "plan": "ENTERPRISE",
+    "tokenType": "apiKey",
+    "workspaceSettings": {
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsCreateTag": false,
+      "onlyAdminsCreateTask": false,
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "forceProjects": true,
+      "isProjectPublicByDefault": true
+    }
+  },
+  "rows": [
+    {
+      "case": "project",
+      "role": "owner",
+      "operationId": "createProject",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects",
+        "body": {
+          "name": "zz-dir-mxy1ubxe-project",
+          "isPublic": true
+        }
+      },
+      "response": {
+        "id": "000000000000000000000002",
+        "name": "zz-dir-mxy1ubxe-project",
+        "hourlyRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "clientId": "",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000003",
+            "hourlyRate": null,
+            "costRate": null,
+            "targetId": "000000000000000000000002",
+            "membershipType": "PROJECT",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "color": "#5C6BC0",
+        "estimate": {
+          "estimate": "PT0S",
+          "type": "AUTO"
+        },
+        "archived": false,
+        "duration": "PT0S",
+        "clientName": "",
+        "note": "",
+        "costRate": null,
+        "timeEstimate": {
+          "estimate": "PT0S",
+          "type": "AUTO",
+          "resetOption": null,
+          "active": false,
+          "includeNonBillable": true
+        },
+        "budgetEstimate": null,
+        "estimateReset": null,
+        "template": false,
+        "public": true
+      }
+    },
+    {
+      "case": "create.hidden",
+      "role": "owner",
+      "operationId": "createWorkspaceCustomField",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "body": {
+          "name": "zz-dir-mxy1ubxe-hidden",
+          "type": "TXT",
+          "status": "INVISIBLE"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000004",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-dir-mxy1ubxe-hidden",
+        "description": null,
+        "type": "TXT",
+        "placeholder": null,
+        "allowedValues": [],
+        "workspaceDefaultValue": null,
+        "onlyAdminCanEdit": false,
+        "required": false,
+        "status": "INVISIBLE",
+        "entityType": "TIMEENTRY",
+        "projectDefaultValues": []
+      }
+    },
+    {
+      "case": "create.link",
+      "role": "owner",
+      "operationId": "createWorkspaceCustomField",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "body": {
+          "name": "zz-dir-mxy1ubxe-link",
+          "type": "LINK",
+          "status": "INVISIBLE"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000005",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-dir-mxy1ubxe-link",
+        "description": null,
+        "type": "LINK",
+        "placeholder": null,
+        "allowedValues": [],
+        "workspaceDefaultValue": null,
+        "onlyAdminCanEdit": false,
+        "required": false,
+        "status": "INVISIBLE",
+        "entityType": "TIMEENTRY",
+        "projectDefaultValues": []
+      }
+    },
+    {
+      "case": "create.single",
+      "role": "owner",
+      "operationId": "createWorkspaceCustomField",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "body": {
+          "name": "zz-dir-mxy1ubxe-single",
+          "type": "DROPDOWN_SINGLE",
+          "status": "INVISIBLE",
+          "allowedValues": [
+            "zz-1"
+          ]
+        }
+      },
+      "response": {
+        "id": "000000000000000000000006",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-dir-mxy1ubxe-single",
+        "description": null,
+        "type": "DROPDOWN_SINGLE",
+        "placeholder": null,
+        "allowedValues": [
+          "zz-1"
+        ],
+        "workspaceDefaultValue": null,
+        "onlyAdminCanEdit": false,
+        "required": false,
+        "status": "INVISIBLE",
+        "entityType": "TIMEENTRY",
+        "projectDefaultValues": []
+      }
+    },
+    {
+      "case": "project.set.link-number",
+      "role": "owner",
+      "operationId": "updateProjectCustomField",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/custom-fields/000000000000000000000005",
+        "body": {
+          "defaultValue": 5
+        }
+      },
+      "response": {
+        "message": "zz-dir-mxy1ubxe-link custom field expects link",
+        "code": 501
+      }
+    },
+    {
+      "case": "project.set.single-number",
+      "role": "owner",
+      "operationId": "updateProjectCustomField",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/custom-fields/000000000000000000000006",
+        "body": {
+          "defaultValue": 5
+        }
+      },
+      "response": {
+        "message": "zz-dir-mxy1ubxe-single custom field expects dropdown_single",
+        "code": 501
+      }
+    },
+    {
+      "case": "project.set.single-list",
+      "role": "owner",
+      "operationId": "updateProjectCustomField",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/custom-fields/000000000000000000000006",
+        "body": {
+          "defaultValue": [
+            "zz-1"
+          ]
+        }
+      },
+      "response": {
+        "message": "zz-dir-mxy1ubxe-single custom field expects dropdown_single",
+        "code": 501
+      }
+    },
+    {
+      "case": "before.TIMEENTRY",
+      "role": "owner",
+      "operationId": "listWorkspaceCustomFields",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "query": {
+          "entity-type": "TIMEENTRY",
+          "status": "VISIBLE"
+        }
+      },
+      "response": [],
+      "dropped": 2
+    },
+    {
+      "case": "before.USER",
+      "role": "owner",
+      "operationId": "listWorkspaceCustomFields",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "query": {
+          "entity-type": "USER",
+          "status": "VISIBLE"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000007",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-measure-m-repeat-projects-mxwg85o7-ufield",
+          "description": null,
+          "type": "TXT",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "VISIBLE",
+          "entityType": "USER",
+          "projectDefaultValues": []
+        },
+        {
+          "id": "000000000000000000000008",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-measure-m-repeat-projects-mxwg85ob-ufield",
+          "description": null,
+          "type": "TXT",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "VISIBLE",
+          "entityType": "USER",
+          "projectDefaultValues": []
+        },
+        {
+          "id": "000000000000000000000009",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-measure-m-repeat-projects-mxwg85o5-ufield",
+          "description": null,
+          "type": "TXT",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "VISIBLE",
+          "entityType": "USER",
+          "projectDefaultValues": []
+        },
+        {
+          "id": "000000000000000000000010",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-measure-m-repeat-projects-mxwg85o2-ufield",
+          "description": null,
+          "type": "TXT",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "VISIBLE",
+          "entityType": "USER",
+          "projectDefaultValues": []
+        },
+        {
+          "id": "000000000000000000000011",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-measure-m-repeat-projects-mxwgb5mo-ufield",
+          "description": null,
+          "type": "TXT",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "VISIBLE",
+          "entityType": "USER",
+          "projectDefaultValues": []
+        },
+        {
+          "id": "000000000000000000000012",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-measure-m-repeat-projects-mxwgbi63-ufield",
+          "description": null,
+          "type": "TXT",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "VISIBLE",
+          "entityType": "USER",
+          "projectDefaultValues": []
+        },
+        {
+          "id": "000000000000000000000013",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-measure-m-repeat-projects-mxwgbvcd-ufield",
+          "description": null,
+          "type": "TXT",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "VISIBLE",
+          "entityType": "USER",
+          "projectDefaultValues": []
+        }
+      ]
+    },
+    {
+      "case": "create.visible-0",
+      "role": "owner",
+      "operationId": "createWorkspaceCustomField",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "body": {
+          "name": "zz-dir-mxy1ubxe-visible-0",
+          "type": "TXT",
+          "status": "VISIBLE"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000014",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-dir-mxy1ubxe-visible-0",
+        "description": null,
+        "type": "TXT",
+        "placeholder": null,
+        "allowedValues": [],
+        "workspaceDefaultValue": null,
+        "onlyAdminCanEdit": false,
+        "required": false,
+        "status": "VISIBLE",
+        "entityType": "TIMEENTRY",
+        "projectDefaultValues": []
+      }
+    },
+    {
+      "case": "create.visible-1",
+      "role": "owner",
+      "operationId": "createWorkspaceCustomField",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "body": {
+          "name": "zz-dir-mxy1ubxe-visible-1",
+          "type": "TXT",
+          "status": "VISIBLE"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000015",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-dir-mxy1ubxe-visible-1",
+        "description": null,
+        "type": "TXT",
+        "placeholder": null,
+        "allowedValues": [],
+        "workspaceDefaultValue": null,
+        "onlyAdminCanEdit": false,
+        "required": false,
+        "status": "VISIBLE",
+        "entityType": "TIMEENTRY",
+        "projectDefaultValues": []
+      }
+    },
+    {
+      "case": "create.visible-2",
+      "role": "owner",
+      "operationId": "createWorkspaceCustomField",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "body": {
+          "name": "zz-dir-mxy1ubxe-visible-2",
+          "type": "TXT",
+          "status": "VISIBLE"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000016",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-dir-mxy1ubxe-visible-2",
+        "description": null,
+        "type": "TXT",
+        "placeholder": null,
+        "allowedValues": [],
+        "workspaceDefaultValue": null,
+        "onlyAdminCanEdit": false,
+        "required": false,
+        "status": "VISIBLE",
+        "entityType": "TIMEENTRY",
+        "projectDefaultValues": []
+      }
+    },
+    {
+      "case": "create.visible-3",
+      "role": "owner",
+      "operationId": "createWorkspaceCustomField",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "body": {
+          "name": "zz-dir-mxy1ubxe-visible-3",
+          "type": "TXT",
+          "status": "VISIBLE"
+        }
+      },
+      "response": {
+        "message": "You reached the limit of 5 visible custom fields.",
+        "code": 4033
+      }
+    },
+    {
+      "case": "full.TIMEENTRY",
+      "role": "owner",
+      "operationId": "listWorkspaceCustomFields",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "query": {
+          "entity-type": "TIMEENTRY",
+          "status": "VISIBLE"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000014",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-dir-mxy1ubxe-visible-0",
+          "description": null,
+          "type": "TXT",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "VISIBLE",
+          "entityType": "TIMEENTRY",
+          "projectDefaultValues": []
+        },
+        {
+          "id": "000000000000000000000015",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-dir-mxy1ubxe-visible-1",
+          "description": null,
+          "type": "TXT",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "VISIBLE",
+          "entityType": "TIMEENTRY",
+          "projectDefaultValues": []
+        },
+        {
+          "id": "000000000000000000000016",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-dir-mxy1ubxe-visible-2",
+          "description": null,
+          "type": "TXT",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "VISIBLE",
+          "entityType": "TIMEENTRY",
+          "projectDefaultValues": []
+        }
+      ],
+      "dropped": 2
+    },
+    {
+      "case": "full.USER",
+      "role": "owner",
+      "operationId": "listWorkspaceCustomFields",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "query": {
+          "entity-type": "USER",
+          "status": "VISIBLE"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000007",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-measure-m-repeat-projects-mxwg85o7-ufield",
+          "description": null,
+          "type": "TXT",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "VISIBLE",
+          "entityType": "USER",
+          "projectDefaultValues": []
+        },
+        {
+          "id": "000000000000000000000008",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-measure-m-repeat-projects-mxwg85ob-ufield",
+          "description": null,
+          "type": "TXT",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "VISIBLE",
+          "entityType": "USER",
+          "projectDefaultValues": []
+        },
+        {
+          "id": "000000000000000000000009",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-measure-m-repeat-projects-mxwg85o5-ufield",
+          "description": null,
+          "type": "TXT",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "VISIBLE",
+          "entityType": "USER",
+          "projectDefaultValues": []
+        },
+        {
+          "id": "000000000000000000000010",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-measure-m-repeat-projects-mxwg85o2-ufield",
+          "description": null,
+          "type": "TXT",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "VISIBLE",
+          "entityType": "USER",
+          "projectDefaultValues": []
+        },
+        {
+          "id": "000000000000000000000011",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-measure-m-repeat-projects-mxwgb5mo-ufield",
+          "description": null,
+          "type": "TXT",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "VISIBLE",
+          "entityType": "USER",
+          "projectDefaultValues": []
+        },
+        {
+          "id": "000000000000000000000012",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-measure-m-repeat-projects-mxwgbi63-ufield",
+          "description": null,
+          "type": "TXT",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "VISIBLE",
+          "entityType": "USER",
+          "projectDefaultValues": []
+        },
+        {
+          "id": "000000000000000000000013",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-measure-m-repeat-projects-mxwgbvcd-ufield",
+          "description": null,
+          "type": "TXT",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "VISIBLE",
+          "entityType": "USER",
+          "projectDefaultValues": []
+        }
+      ]
+    },
+    {
+      "case": "create.user",
+      "role": "owner",
+      "operationId": "createWorkspaceCustomField",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "body": {
+          "name": "zz-dir-mxy1ubxe-user",
+          "type": "TXT",
+          "status": "VISIBLE",
+          "entityType": "USER"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000017",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-dir-mxy1ubxe-user",
+        "description": null,
+        "type": "TXT",
+        "placeholder": null,
+        "allowedValues": [],
+        "workspaceDefaultValue": null,
+        "onlyAdminCanEdit": false,
+        "required": false,
+        "status": "VISIBLE",
+        "entityType": "USER",
+        "projectDefaultValues": []
+      }
+    },
+    {
+      "case": "create.invisible",
+      "role": "owner",
+      "operationId": "createWorkspaceCustomField",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "body": {
+          "name": "zz-dir-mxy1ubxe-invisible",
+          "type": "TXT",
+          "status": "INVISIBLE"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000018",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-dir-mxy1ubxe-invisible",
+        "description": null,
+        "type": "TXT",
+        "placeholder": null,
+        "allowedValues": [],
+        "workspaceDefaultValue": null,
+        "onlyAdminCanEdit": false,
+        "required": false,
+        "status": "INVISIBLE",
+        "entityType": "TIMEENTRY",
+        "projectDefaultValues": []
+      }
+    },
+    {
+      "case": "create.taken",
+      "role": "owner",
+      "operationId": "createWorkspaceCustomField",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "body": {
+          "name": "zz-dir-mxy1ubxe-hidden",
+          "type": "TXT",
+          "status": "VISIBLE"
+        }
+      },
+      "response": {
+        "message": "You reached the limit of 5 visible custom fields.",
+        "code": 4033
+      }
+    },
+    {
+      "case": "create.role",
+      "role": "member",
+      "operationId": "createWorkspaceCustomField",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "body": {
+          "name": "zz-dir-mxy1ubxe-role",
+          "type": "TXT",
+          "status": "VISIBLE"
+        }
+      },
+      "response": {
+        "message": "Access Denied",
+        "code": 501
+      }
+    },
+    {
+      "case": "update.hidden-visible",
+      "role": "owner",
+      "operationId": "updateWorkspaceCustomField",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000004",
+        "body": {
+          "name": "zz-dir-mxy1ubxe-hidden",
+          "type": "TXT",
+          "status": "VISIBLE"
+        }
+      },
+      "response": {
+        "message": "You reached the limit of 5 visible custom fields.",
+        "code": 4033
+      }
+    },
+    {
+      "case": "update.visible",
+      "role": "owner",
+      "operationId": "updateWorkspaceCustomField",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000014",
+        "body": {
+          "name": "zz-dir-mxy1ubxe-visible-0b",
+          "type": "TXT",
+          "status": "VISIBLE"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000014",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-dir-mxy1ubxe-visible-0b",
+        "description": null,
+        "type": "TXT",
+        "placeholder": null,
+        "allowedValues": [],
+        "workspaceDefaultValue": null,
+        "onlyAdminCanEdit": false,
+        "required": false,
+        "status": "VISIBLE",
+        "entityType": "TIMEENTRY",
+        "projectDefaultValues": []
+      }
+    },
+    {
+      "case": "project.set.hidden-visible",
+      "role": "owner",
+      "operationId": "updateProjectCustomField",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/custom-fields/000000000000000000000004",
+        "body": {
+          "status": "VISIBLE"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000004",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-dir-mxy1ubxe-hidden",
+        "description": null,
+        "type": "TXT",
+        "placeholder": null,
+        "allowedValues": [],
+        "workspaceDefaultValue": null,
+        "onlyAdminCanEdit": false,
+        "required": false,
+        "status": "INVISIBLE",
+        "entityType": "TIMEENTRY",
+        "projectDefaultValues": [
+          {
+            "projectId": "000000000000000000000002",
+            "value": null,
+            "status": "VISIBLE"
+          }
+        ]
+      }
+    },
+    {
+      "case": "project.list",
+      "role": "owner",
+      "operationId": "listProjectCustomFields",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/custom-fields"
+      },
+      "response": [
+        {
+          "id": "000000000000000000000005",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-dir-mxy1ubxe-link",
+          "description": null,
+          "type": "LINK",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "INVISIBLE",
+          "entityType": "TIMEENTRY",
+          "projectDefaultValues": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-dir-mxy1ubxe-single",
+          "description": null,
+          "type": "DROPDOWN_SINGLE",
+          "placeholder": null,
+          "allowedValues": [
+            "zz-1"
+          ],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "INVISIBLE",
+          "entityType": "TIMEENTRY",
+          "projectDefaultValues": []
+        },
+        {
+          "id": "000000000000000000000014",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-dir-mxy1ubxe-visible-0b",
+          "description": null,
+          "type": "TXT",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "VISIBLE",
+          "entityType": "TIMEENTRY",
+          "projectDefaultValues": []
+        },
+        {
+          "id": "000000000000000000000015",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-dir-mxy1ubxe-visible-1",
+          "description": null,
+          "type": "TXT",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "VISIBLE",
+          "entityType": "TIMEENTRY",
+          "projectDefaultValues": []
+        },
+        {
+          "id": "000000000000000000000016",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-dir-mxy1ubxe-visible-2",
+          "description": null,
+          "type": "TXT",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "VISIBLE",
+          "entityType": "TIMEENTRY",
+          "projectDefaultValues": []
+        },
+        {
+          "id": "000000000000000000000018",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-dir-mxy1ubxe-invisible",
+          "description": null,
+          "type": "TXT",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "INVISIBLE",
+          "entityType": "TIMEENTRY",
+          "projectDefaultValues": []
+        },
+        {
+          "id": "000000000000000000000004",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-dir-mxy1ubxe-hidden",
+          "description": null,
+          "type": "TXT",
+          "placeholder": null,
+          "allowedValues": [],
+          "workspaceDefaultValue": null,
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "INVISIBLE",
+          "entityType": "TIMEENTRY",
+          "projectDefaultValues": [
+            {
+              "projectId": "000000000000000000000002",
+              "value": null,
+              "status": "VISIBLE"
+            }
+          ]
+        }
+      ],
+      "dropped": 7
+    }
+  ]
+}

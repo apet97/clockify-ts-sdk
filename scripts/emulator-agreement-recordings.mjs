@@ -8,6 +8,7 @@ import { expenseFacts, expenseInput } from "../testkit/emulator-expenses.mjs";
 import { fieldDefaults, fieldRequest } from "../testkit/emulator-fields.mjs";
 import { fieldInstant } from "../testkit/entry-shapes.mjs";
 import { lockProfile } from "../testkit/fixtures.mjs";
+import { asRecorded } from "./twin/projection.mjs";
 import { withheldBody } from "./twin/replay.mjs";
 
 const ok = (status) => status >= 200 && status < 300;
@@ -84,7 +85,7 @@ const collections = new Map([
     ["timeEntries", "entries"], ["users", "users"], ["memberProfiles", "memberProfiles"], ["expenses", "expenses"], ["invoices", "invoices"],
     ["customFields", "customFields"], ["webhooks", "webhooks"], ["approvals", "approvals"],
     ["scheduling", "assignments"], ["expenseCategories", "expenseCategories"], ["userGroups", "groups"], ["sharedReports", "sharedReports"],
-    ["timeOff", "timeOffRequests"],
+    ["timeOff", "timeOffRequests"], ["templateDeprecated", "templates"],
 ]);
 
 /**
@@ -199,6 +200,26 @@ function rememberLines({ invoiceLines }, action, { path, request, response }) {
     } else if (action.startsWith("invoiceItems.")) invoiceLines.delete(invoiceId);
 }
 
+/**
+ * The templates that the recording shows, and the roles in `listedTemplates`: the replay knows each template of such a
+ * role, from an empty unfiltered list on. A reply with a template that nobody created here ends that.
+ */
+function rememberTemplates(state, verb, { role, path, request, response, lastPage }) {
+    const { seed: { templates }, deleted, workspace } = state;
+    const { templateId } = routeParams(path, request.path);
+    if (verb === "delete1") {
+        templates.delete(templateId);
+        deleted.add("templateDeprecated/" + templateId);
+        return;
+    }
+    const items = [response].flat(), known = items.every(item => id(item?.id));
+    const foreign = known && verb !== "createMany" && items.some(item => !templates.has(item.id));
+    for (const item of items) if (id(item?.id) && !deleted.has("templateDeprecated/" + item.id)) templates.set(item.id, item);
+    if (foreign || (verb === "createMany" && !known)) workspace?.listedTemplates.delete(role);
+    else if (verb === "getTemplates" && !Object.keys(request.query).length && lastPage !== false && Array.isArray(response) &&
+        !response.length && state.actor.has(role)) workspace?.listedTemplates.add(role);
+}
+
 function remember(state, action, row, run, index) {
     const { response, role, status, entity, request } = row;
     if (holdsRole(role, "team_manager") && typeof entity?.teamManagerCreation === "boolean" &&
@@ -239,7 +260,7 @@ function remember(state, action, row, run, index) {
                 currencyId: singleUsd ? response.currencies[0].id : undefined, createdClients: new Set(),
                 createdProjects: same && confirmed ? current.createdProjects : new Set(),
                 unlinked: same && confirmed ? current.unlinked : new Map(),
-                emptyTemplates: same && confirmed ? current.emptyTemplates : new Set(),
+                listedTemplates: same && confirmed ? current.listedTemplates : new Set(),
                 createdTasks: same && confirmed ? current.createdTasks : new Map() };
         } else if (same) {
             const own = response?.workspaceSettings;
@@ -290,15 +311,7 @@ function remember(state, action, row, run, index) {
             return;
         }
     }
-    if (family === "templateDeprecated") {
-        const prior = state.workspace?.emptyTemplates;
-        if (prior && role && state.actor.has(role)) {
-            if (verb === "getTemplates" && !Object.keys(request.query).length && row.lastPage !== false &&
-                Array.isArray(response) && !response.length) prior.add(role);
-            else if (verb !== "getTemplates" || response?.length) prior.delete(role);
-        }
-        return;
-    }
+    if (family === "templateDeprecated") return rememberTemplates(state, verb, row);
     if (family === "projects" && row.method !== "GET" &&
         !["create", "updateTemplate", "setMembers", "updateMemberships"].includes(verb)) {
         state.workspace?.unlinked.delete(routeParams(row.path, request.path).projectId);
@@ -317,6 +330,13 @@ function remember(state, action, row, run, index) {
             state.seed.customFields.get(item.customFieldId)?.entityType === "USER") {
             state.seed.memberProfiles.set(userId, { id: userId, customFieldId: item.customFieldId, value: item.value });
         }
+        return;
+    }
+    if (action === "workspaces.updateUserStatus") {
+        // The recordings hold no person in the reply. Clockify accepted the write, so the person has the status that it names.
+        const { userId } = routeParams(row.path, request.path);
+        const person = state.seed.users.get(userId);
+        if (person) state.seed.users.set(userId, { ...person, status: request.body.status });
         return;
     }
     const objects = state.seed[collections.get(family)];
@@ -674,7 +694,7 @@ async function transport({ model, claims }, action, request, context, workspace,
     const requestLog = emulator.requests.at(-1);
     if (requestLog?.action !== action) throw new Error("transport matched a different operation");
     const source = modeled ? claims.cite(action, context.role, response.status) : requestLog.source;
-    if (!source) return { reason: "uncited-answer" };
+    if (!source && !modeled) return { reason: "uncited-answer" };
     const { projectId, taskId } = pathParams;
     const totalTarget = action === "projects.get" && workspace.createdProjects.has(projectId) &&
         context.seed.projects.some(item => item.id === projectId) ? projectId :
@@ -701,14 +721,14 @@ function durationDifferences({ totalTarget, body }, { response }) {
     return differences;
 }
 
-function invoiceDifferences(action, trial, row) {
+function invoiceDifferences(action, trial, row, kept) {
     if (!ok(trial.http)) return;
     const { response } = row;
     if (action === "invoicePayments.list" || action === "invoices.filter") {
         const filtered = action === "invoices.filter";
         const items = filtered ? response?.invoices : response;
         if (!Array.isArray(items)) return;
-        const predicted = filtered ? trial.body?.invoices : trial.body;
+        const predicted = filtered ? kept(trial.body)?.invoices : kept(trial.body);
         const differences = [];
         if (!isDeepStrictEqual(items, predicted)) differences.push(filtered ? "invoices" : "payments");
         if (filtered && response.total !== trial.body?.total) differences.push("total");
@@ -720,25 +740,34 @@ function invoiceDifferences(action, trial, row) {
         "containsImportedTimes", "containsImportedExpenses"];
     if (action !== "invoices.create") keys.push("id");
     const retained = keys.filter(key => Object.hasOwn(response, key) && response[key] !== "redacted");
-    if (retained.length) return retained.filter(key => !isDeepStrictEqual(response[key], trial.body?.[key]));
+    const body = kept(trial.body);
+    if (retained.length) return retained.filter(key => !isDeepStrictEqual(response[key], body?.[key]));
 }
 
-function reportDifferences(action, trial, row) {
+/** Drops each value that the recording masks, from the recording and from the prediction. It is no evidence. */
+function unmasked(predicted, recorded) {
+    if (Array.isArray(predicted) && Array.isArray(recorded)) {
+        const items = recorded.map((item, index) => unmasked(predicted[index], item));
+        return [[...items.map(([item]) => item), ...predicted.slice(recorded.length)], items.map(([, item]) => item)];
+    }
+    if (!record(predicted) || !record(recorded)) return [predicted, recorded];
+    const masked = (key) => recorded[key] === "redacted" || (key === "name" && recorded[key] === "Example");
+    const left = { ...predicted }, right = { ...recorded };
+    for (const key of Object.keys(recorded)) {
+        if (masked(key)) {
+            delete left[key];
+            delete right[key];
+        } else if (Object.hasOwn(predicted, key)) [left[key], right[key]] = unmasked(predicted[key], recorded[key]);
+    }
+    return [left, right];
+}
+
+function reportDifferences(action, trial, row, kept) {
     if (!ok(trial.http) || !Array.isArray(row.response?.totals)) return;
     const keys = action === "reports.detailed" ? ["totals", "timeentries"] :
         action === "reports.weekly" ? ["totals", "groupOne", "totalsByDay"] : ["totals", "groupOne"];
-    const retained = (items) => items === undefined ? undefined :
-        JSON.parse(JSON.stringify(items, (key, value) =>
-            value === "redacted" || (key === "name" && value === "Example") ? undefined : value));
-    // A field the recording redacted is not evidence, so the prediction's copy is dropped too.
-    const unredacted = (predicted, recorded) => {
-        if (Array.isArray(predicted) && Array.isArray(recorded)) return predicted.map((item, index) => unredacted(item, recorded[index]));
-        if (!record(predicted) || !record(recorded)) return predicted;
-        return Object.fromEntries(Object.entries(predicted).filter(([key]) => recorded[key] !== "redacted")
-            .map(([key, value]) => [key, unredacted(value, recorded[key])]));
-    };
-    const differences = keys.filter((key) =>
-        !isDeepStrictEqual(retained(row.response?.[key]), retained(unredacted(trial.body?.[key], row.response?.[key]))));
+    const body = kept(trial.body);
+    const differences = keys.filter((key) => !isDeepStrictEqual(...unmasked(body?.[key], row.response[key])));
     if (row.lastPage !== undefined && String(row.lastPage) !== trial.lastPage) differences.push("Last-Page");
     return differences;
 }
@@ -749,7 +778,7 @@ function alignTargets(predicted, observed) {
     if (aligned.every(Boolean)) return aligned;
 }
 
-function assignmentDifferences(action, predicted, observed) {
+function assignmentDifferences(action, predicted, observed, kept) {
     if (!Array.isArray(observed) || observed.some(row => !id(row?.id))) return;
     if (!Array.isArray(predicted) || predicted.length !== observed.length) return ["length"];
     const generated = action === "scheduling.copy" || action === "scheduling.createRecurring";
@@ -758,7 +787,7 @@ function assignmentDifferences(action, predicted, observed) {
     if (!items) return ["id"];
     const differences = new Set();
     for (const [index, row] of observed.entries()) {
-        const result = items[index];
+        const result = kept(items[index]);
         if (!result) return ["id"];
         for (const field of ["workspaceId", "userId", "projectId", "taskId", "hoursPerDay", "period",
             "published", "recurring", "billable"]) {
@@ -770,16 +799,17 @@ function assignmentDifferences(action, predicted, observed) {
     return [...differences];
 }
 
-function fieldDifferences(action, predicted, observed) {
+/** `kept` reduces an item of the prediction to what the recorder keeps, for each value that is compared whole. */
+function fieldDifferences(action, predicted, observed, kept) {
     if (action === "balanceAssignment.getBalanceAssignmentsForUserAndPolicy" && Array.isArray(observed)) {
-        return isDeepStrictEqual(predicted, observed) ? [] : ["assignments"];
+        return isDeepStrictEqual(kept(predicted), observed) ? [] : ["assignments"];
     }
     if (action === "balances.listForPolicy" && Number.isInteger(observed?.count)) {
         return predicted?.count === observed.count ? [] : ["count"];
     }
     if (action.startsWith("memberProfiles.")) {
         if (!Array.isArray(observed?.userCustomFieldValues)) return;
-        return isDeepStrictEqual(predicted?.userCustomFieldValues, observed.userCustomFieldValues) ? [] : ["userCustomFieldValues"];
+        return isDeepStrictEqual(kept(predicted)?.userCustomFieldValues, observed.userCustomFieldValues) ? [] : ["userCustomFieldValues"];
     }
     if (action === "users.updateUserCustomFieldValue") {
         if (id(observed?.customFieldId) && id(observed.userId) && typeof observed.value === "string" && observed.value !== "redacted") {
@@ -787,7 +817,7 @@ function fieldDifferences(action, predicted, observed) {
         }
         return;
     }
-    if (action.startsWith("scheduling.")) return assignmentDifferences(action, predicted, observed);
+    if (action.startsWith("scheduling.")) return assignmentDifferences(action, predicted, observed, kept);
     const categories = action === "expenseCategories.list";
     if (categories || action === "customFields.listForWorkspace" || action === "customFields.listForProject") {
         if (categories) {
@@ -803,7 +833,7 @@ function fieldDifferences(action, predicted, observed) {
         if (!items) return ["id"];
         const differences = observed.flatMap((item, index) =>
             fieldDifferences(categories ? "expenseCategories.update" : "customFields.updateForWorkspace",
-                items[index], item) ?? []);
+                items[index], item, kept) ?? []);
         return [...new Set(differences)];
     }
     if (action === "timeEntries.startTimer" || action === "timeEntries.deleteMany") {
@@ -812,7 +842,7 @@ function fieldDifferences(action, predicted, observed) {
         const items = alignTargets(predicted, observed);
         if (!items) return ["id"];
         const differences = observed.flatMap((item, index) =>
-            fieldDifferences("timeEntries.update", items[index], item) ?? []);
+            fieldDifferences("timeEntries.update", items[index], item, kept) ?? []);
         return [...new Set(differences)];
     }
     const [family, verb] = action.split(".");
@@ -838,7 +868,11 @@ function fieldDifferences(action, predicted, observed) {
         const value = read(observed, key);
         return value !== undefined && value !== "redacted" && value !== "Example" && !Number.isNaN(value);
     });
-    if (fields.length) return fields.filter((key) => !isDeepStrictEqual(read(predicted, key), read(observed, key)));
+    const whole = fields.some(key => typeof read(observed, key) === "object") ? kept(predicted) : predicted;
+    if (fields.length) return fields.filter((key) => {
+        const value = read(observed, key);
+        return !isDeepStrictEqual(read(typeof value === "object" ? whole : predicted, key), value);
+    });
 }
 
 export function observedSupport(action, row, previous) {
@@ -914,7 +948,7 @@ export function transientReply(rows, index) {
 }
 
 /** Without the behaviour model's claims, no answer has a citation beyond the emulator's own. */
-const noClaims = { cite: () => undefined, always: () => undefined };
+const noClaims = { cite: () => undefined };
 
 export const metrics = ["http", "support", "code", "transport", "fields"];
 
@@ -945,7 +979,8 @@ async function answered({ model, claims }, state, action, row, run) {
     const params = routeParams(row.path, path);
     const userId = state.actor.get(role);
     const seed = snapshot(state);
-    if (workspace.emptyTemplates.has(role)) seed.templates = [];
+    const listed = workspace.listedTemplates.has(role);
+    if (!listed && !seed.templates.length) delete seed.templates;
     if (["projects.updateTemplate", "projects.setMembers", "projects.updateMemberships"].includes(action)) {
         seed.projects = seed.projects.map(project => {
             if (project.id !== params.projectId || project.clientId !== "redacted" ||
@@ -980,7 +1015,7 @@ async function answered({ model, claims }, state, action, row, run) {
                     state.seed.expenses.get(params.expenseId)?.userId);
         }
         if (action === "reports.weekly" && (body?.dateRangeStart || body?.dateRangeEnd)) {
-            permission = provenance(prediction);
+            permission = { ...provenance(prediction), http: prediction.http, ...(prediction.httpSource && { httpSource: prediction.httpSource }) };
             prediction = model.predictClockifyRequest(request, wire);
         }
     } else if (action === "expenses.create" && role === "owner" && id(userId) && id(body?.userId) &&
@@ -997,6 +1032,9 @@ async function answered({ model, claims }, state, action, row, run) {
     } else if (withheldBody(row)) {
         // The recorder kept no field of the body, so `{}` is not the request that Clockify accepted.
         trial = { reason: "request-body-withheld" };
+    } else if (params.templateId && !listed && !state.seed.templates.has(params.templateId)) {
+        // The emulator takes a template that its seed lacks as one that does not exist.
+        trial = { reason: "unrecorded-state" };
     } else trial = await transport({ model, claims }, action, request, wire, workspace, params);
     // The amounts of a report depend on the currencies of the workspace.
     if (reports.has(action) && !workspace.singleUsd) trial.uncompared = true;
@@ -1004,29 +1042,28 @@ async function answered({ model, claims }, state, action, row, run) {
 }
 
 /**
- * The strict admission may have no HTTP status for a request. Then the emulator's own reply is the prediction. When the
- * emulator cannot be asked or gives no reply, a read has the status that every recorded outcome for the role shows. A
- * query can be invalid by itself, which no claim about the role decides, so such a read gets no prediction.
+ * The strict admission may have no HTTP status for a request. Then the emulator's own reply is the prediction. A request
+ * that the emulator was not asked, or did not answer, has none: the recordings may agree about it, but that says nothing
+ * about the emulator.
  */
-function completed({ prediction, permission, trial }, claims, action, row) {
+function completed({ prediction, permission, trial }) {
     if (prediction.http !== null) return { prediction, permission, decision: "recorded" };
-    const { method, role, plan, request: { query } } = row;
-    const status = trial.http ?? (method === "GET" && !Object.keys(query).length ? claims.always(action, role, plan) : undefined);
-    const source = trial.http ? trial.source : status && claims.cite(action, role, status);
-    if (!source) return { prediction, permission };
-    const answer = trial.http ? trial : { source, code: null };
+    if (trial.http === undefined) return { prediction, permission };
     return {
-        prediction: { status: ok(status) ? "supported" : "restricted", http: status, code: answer.code, source,
-            ...(answer.httpSource && { httpSource: answer.httpSource }),
-            ...(answer.entryReceiptSource && { entryReceiptSource: answer.entryReceiptSource }) },
+        prediction: { status: ok(trial.http) ? "supported" : "restricted", http: trial.http, code: trial.code, source: trial.source,
+            ...(trial.httpSource && { httpSource: trial.httpSource }),
+            ...(trial.entryReceiptSource && { entryReceiptSource: trial.entryReceiptSource }) },
         // The admission's own answer about the permission stays scored.
         permission: [permission, provenance(prediction)].find(own => own && own.status !== "unknown"),
-        decision: !trial.http ? "claims" : trial.modeled ? "model" : "recorded",
+        decision: trial.modeled ? "model" : "recorded",
     };
 }
 
-/** With `wanted`, a row of another operation only changes what the replay remembers. It gets no prediction. */
-export async function* compareRecording({ run, historical = false, actionFor, model, claims = noClaims, wanted = () => true }) {
+/**
+ * With `wanted`, a row of another operation only changes what the replay remembers. It gets no prediction. `source` is the
+ * registered entry of the recording. It tells which keys the recorder kept.
+ */
+export async function* compareRecording({ run, source, historical = false, actionFor, model, claims = noClaims, wanted = () => true }) {
     const state = memory();
     const actors = historical ? undefined : callers(run, actionFor);
     for (const [index, row] of run.rows.entries()) {
@@ -1059,14 +1096,17 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
             reply = ignored ? unanswered("unverified-workspace-change") : await answered({ model, claims }, state, action, row, run);
             if (!ignored) remember(state, action, row, run);
         }
+        // The row itself disproves another status. Only an answer that equals the recorded one needs a second row that shows it.
+        if (reply.trial.modeled && !reply.trial.source && reply.trial.http === row.status) reply.trial = { reason: "uncited-answer" };
         const { trial } = reply;
         if (!["supported", "restricted", "unknown"].includes(reply.prediction.status) ||
             (reply.prediction.action && reply.prediction.action !== action)) throw new Error("invalid benchmark prediction");
-        const { prediction, permission, decision } = historical ? { ...reply, decision: "recorded" } : completed(reply, claims, action, row);
+        const { prediction, permission, decision } = historical ? { ...reply, decision: "recorded" } : completed(reply);
+        const kept = source && !historical ? asRecorded(source, row, run) : data => data;
         if (trial.totalTarget && ok(row.status) && ok(trial.http)) trial.differences = durationDifferences(trial, row);
         else if (ok(row.status) && trial.http && !trial.uncompared) trial.differences = reports.has(action) ?
-            reportDifferences(action, trial, row) : drafts.has(action) ?
-                invoiceDifferences(action, trial, row) : fieldDifferences(action, trial.body, row.response);
+            reportDifferences(action, trial, row, kept) : drafts.has(action) ?
+                invoiceDifferences(action, trial, row, kept) : fieldDifferences(action, trial.body, row.response, kept);
         const results = outcomes(action, row, run.rows[index - 1], prediction, trial, permission, historical);
         yield {
             index, kind, action, role,

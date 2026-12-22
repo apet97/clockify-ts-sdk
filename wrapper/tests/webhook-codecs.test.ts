@@ -55,7 +55,7 @@ const examples = {
     TIME_ENTRY_UPDATED: fullEntry,
     TIME_ENTRY_DELETED: fullEntry,
     TIME_ENTRY_RESTORED: fullEntry,
-    TIME_ENTRY_SPLIT: fullEntry,
+    TIME_ENTRY_SPLIT: { ...fullEntry, taskId: null, tagIds: ["tag"] },
     NEW_PROJECT: project,
     PROJECT_UPDATED: { ...project, hourlyRate: { amount: 500, currency: "USD" } },
     PROJECT_DELETED: { id: "project" },
@@ -106,10 +106,11 @@ describe("webhook payload codecs", () => {
     it("reports evidence for each event without transferring it to other events in the same family", () => {
         expect(Object.keys(WEBHOOK_PAYLOAD_EVIDENCE)).toEqual(CLOCKIFY_WEBHOOK_EVENT_NAMES);
         expect(Object.isFrozen(WEBHOOK_PAYLOAD_EVIDENCE)).toBe(true);
-        expect(Object.values(WEBHOOK_PAYLOAD_EVIDENCE).filter((e) => e === "unverified")).toHaveLength(11);
+        expect(Object.values(WEBHOOK_PAYLOAD_EVIDENCE).filter((e) => e === "unverified")).toHaveLength(8);
         expect(WEBHOOK_PAYLOAD_EVIDENCE.NEW_TAG).toBe("recorded");
         expect(WEBHOOK_PAYLOAD_EVIDENCE.TAG_UPDATED).toBe("recorded");
-        expect(WEBHOOK_PAYLOAD_EVIDENCE.TIME_ENTRY_SPLIT).toBe("unverified");
+        expect(WEBHOOK_PAYLOAD_EVIDENCE.TIME_ENTRY_SPLIT).toBe("recorded");
+        expect(WEBHOOK_PAYLOAD_EVIDENCE.USER_JOINED_WORKSPACE).toBe("unverified");
     });
 
     it.each(CLOCKIFY_WEBHOOK_EVENT_NAMES)("%s validates the matching structure", (event) => {
@@ -151,7 +152,7 @@ describe("webhook payload codecs", () => {
     it.each(["NEW_TIMER_STARTED", "TIME_ENTRY_UPDATED", "TIME_ENTRY_DELETED", "TIME_ENTRY_RESTORED", "TIME_ENTRY_SPLIT"] as const)(
         "%s requires each field omitted by the sparse examples", event => {
             for (const key of ["isLocked", "hourlyRate", "costRate", "customFieldValues"]) {
-                expect(decodeWebhookPayload(event, { ...fullEntry, [key]: undefined }).ok).toBe(false);
+                expect(decodeWebhookPayload(event, { ...examples[event], [key]: undefined }).ok).toBe(false);
             }
         },
     );
@@ -160,10 +161,18 @@ describe("webhook payload codecs", () => {
         "%s accepts an entry without a description, project, tags or task as Clockify sends it", event => {
             const bare = {
                 ...fullEntry, description: null, projectId: null, project: null, task: null, tags: [],
+                ...(event === "TIME_ENTRY_SPLIT" && { taskId: null, tagIds: null }),
             };
             expect(decodeWebhookPayload(event, bare).ok).toBe(true);
         },
     );
+
+    it("checks taskId and tagIds only on TIME_ENTRY_SPLIT, the one entry event that has them", () => {
+        for (const wrong of [{ tagIds: 42 }, { tagIds: [42] }, { taskId: 42 }, { tagIds: undefined }, { taskId: undefined }]) {
+            expect(decodeWebhookPayload("TIME_ENTRY_SPLIT", { ...examples.TIME_ENTRY_SPLIT, ...wrong }).ok).toBe(false);
+        }
+        expect(decodeWebhookPayload("TIME_ENTRY_UPDATED", { ...fullEntry, tagIds: 42 }).ok).toBe(true);
+    });
 
     it("requires payload fields to come from the delivery itself", () => {
         const inherited: unknown = Object.create(named);

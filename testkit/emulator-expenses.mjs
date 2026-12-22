@@ -1,5 +1,7 @@
-import { administers, rosterAssignment } from "./emulator-controls.mjs";
-import { outside } from "./emulator-values.mjs";
+import { administers, holdsRole, rosterAssignment } from "./emulator-controls.mjs";
+import { categoryView } from "./emulator-categories.mjs";
+import { absent, cents, dated, decimal, denied, first, firstPage, invalidChoice, moment, pageRefusal, refusal, required, stamp } from "./emulator-money.mjs";
+import { find, outside } from "./emulator-values.mjs";
 
 const nonempty = value => typeof value === "string" && value.trim() !== "";
 const only = (record, keys) => Object.keys(record).every(key => keys.includes(key));
@@ -22,18 +24,21 @@ function one(rows, id) {
     if (matches?.length === 1) return matches[0];
 }
 
+/** The parts of a multipart body, or undefined for another body. A number and a flag are read; a part that repeats is a list. */
 export async function expenseForm(bytes, contentType) {
     if (!/^multipart\/form-data\s*;/i.test(contentType)) return;
     const data = await new Response(bytes, { headers: { "content-type": contentType } }).formData();
     const fields = Object.create(null);
     for (const [key, value] of data) {
-        if (Object.hasOwn(fields, key)) return;
         // A receipt arrives as one file part named "file"; every other part is text.
-        if (key === "file" ? typeof value === "string" || value.size === 0 : typeof value !== "string") return;
-        fields[key] = key === "file" ? { type: value.type, bytes: new Uint8Array(await value.arrayBuffer()) } : value;
+        if ((key === "file") === (typeof value === "string") || (Object.hasOwn(fields, key) && key !== "changeFields")) return;
+        const part = key === "file" ? { name: value.name, type: value.type, bytes: new Uint8Array(await value.arrayBuffer()) } : value;
+        fields[key] = Object.hasOwn(fields, key) ? [fields[key], part].flat() : part;
     }
-    if (fields.amount !== "1" || fields.billable !== "false" || !validNotes(fields.notes)) return;
-    return { ...fields, amount: 1, billable: false };
+    const amount = decimal(fields.amount);
+    if (typeof amount === "number") fields.amount = amount;
+    if (Object.hasOwn(flags, fields.billable)) fields.billable = flags[fields.billable];
+    return fields;
 }
 
 function noUnitPrice(category, workspaceId) {
@@ -57,7 +62,7 @@ export function expenseInput(verb, body, redacted = false) {
 
 // A read also shows an expense with a receipt; no recording edits or deletes one.
 function simpleTarget(item, verb) {
-    return only(item, ["id", "workspaceId", "userId", "categoryId", "date", "notes", "quantity", "billable",
+    return only(item, ["id", "workspaceId", "userId", "categoryId", "date", "notes", "quantity", "total", "billable",
         "projectId", "taskId", "fileId", "locked"]) && date(item.date) && item.quantity === 1 &&
         (item.fileId === null || (verb === "get" && nonempty(item.fileId))) && (item.notes === undefined || validNotes(item.notes));
 }
@@ -122,35 +127,240 @@ export function expenseFacts(verb, params, request, { seed, settings, role }, re
     return { userId: target.userId, facts };
 }
 
-export function expense({ verb, params, body }, { state, workspaceId, nextId }) {
-    const rows = state.expenses;
+// The answers below come from spec/evidence/recordings/money-expenses.json, money-expense-lists.json and money-roles.json,
+// and from write-errors-expenses.json for the names of the refusals.
+const flags = { true: true, false: false };
+const changes = ["USER", "DATE", "PROJECT", "TASK", "CATEGORY", "NOTES", "AMOUNT", "BILLABLE", "FILE"];
+const receipts = ["image/png", "application/pdf"];
+const forbidden = refusal("You don't have permission to perform this action.", 403, 403);
+const missing = expenseId => refusal("EXPENSE with ID '" + expenseId + "' not found", 404);
+const listOf = value => absent(value) ? [] : [value].flat().flatMap(item => item.split(","));
+
+/** The type that Clockify reads from the content of a file, or undefined for content that no recording shows. */
+function contentType(bytes) {
+    const head = Buffer.from(bytes.subarray(0, 8)).toString("latin1");
+    if (head.startsWith("\x89PNG\r\n\x1a\n")) return "image/png";
+    if (head.startsWith("%PDF-")) return "application/pdf";
+    return bytes.length && bytes.every(byte => byte === 9 || byte === 10 || byte === 13 || (byte >= 32 && byte < 127)) ? "text/plain" : undefined;
+}
+
+// Both the declared type and the content must be a type that Clockify takes; the refusal names the content.
+function receiptRefusal(file) {
+    if (!file) return;
+    const found = contentType(file.bytes);
+    const declared = file.type.split(";")[0];
+    if (!found || ![...receipts, "text/plain"].includes(declared)) {
+        return outside("Receipts are recorded only as PNG, PDF and plain text files.", "body.file");
+    }
+    return receipts.includes(found) && receipts.includes(declared) ? undefined :
+        refusal("Uploading files of type " + found + " is not allowed", 400, 4015);
+}
+
+/** Whether the form has a number or a flag in a spelling that no recording shows. Says so. */
+export function unreadForm({ amount, billable }) {
+    if (typeof amount === "string" && amount !== "" && !decimal(amount)?.status) {
+        outside("An amount is recorded only as a plain number, and as a word, which Clockify refuses.", "body.amount");
+        return true;
+    }
+    // Java also reads these words, in any letter case, as a flag.
+    if (typeof billable !== "string" || !/^(true|on|yes|1|false|off|no|0|)$/i.test(billable.trim())) return false;
+    outside("The billable flag is recorded only as true or false, and as another word, which Clockify refuses.", "body.billable");
+    return true;
+}
+
+function formRefusal(verb, body) {
+    return first(
+        required(body.userId, verb === "create" ? "User ID is required" : "{validation.expense.userid_required}"),
+        required(body.amount, "Amount is required"),
+        () => typeof body.amount === "string" ? refusal("Failed to convert value of type 'java.lang.String' to required type 'java.lang.Double'; For input string: \"" + body.amount + "\"") : undefined,
+        () => typeof body.billable === "string" ? refusal("Failed to convert value of type 'java.lang.String' to required type 'java.lang.Boolean'; Invalid boolean value [" + body.billable + "]") : undefined,
+        dated(body.date, "date"),
+        () => body.notes?.length > maxNotesLength ? refusal("Expense note cannot be longer than 3000 characters") : undefined,
+        ...listOf(body.changeFields).map(field => () => changes.includes(field) ? undefined : changes.includes(field.toUpperCase()) ?
+            refusal("No enum constant com.clockify.adapter.http.expense.ExpenseChangeField." + field) : invalidChoice("changeFields", changes)),
+        () => receiptRefusal(body.file));
+}
+
+/** The records that a write names. An archived category is refused only for a new expense, an archived project never. */
+function referenceRefusal(verb, body, state, inactive) {
+    const category = find(state.expenseCategories, body.categoryId);
+    if (absent(body.categoryId)) return refusal("EXPENSE_CATEGORY with ID 'null' not found.", 404);
+    if (!category) return refusal("Category doesn't belong to Workspace");
+    if (verb === "create" && category.archived === true) return refusal("Archived category cannot be used");
+    if (body.projectId && !find(state.projects, body.projectId)) return refusal("Project doesn't belong to Workspace");
+    if (!find(state.users, body.userId)) return refusal("User doesn't belong to Workspace");
+    if (inactive(body.userId)) return outside("No recording gives an expense to a user without an active role.", "seed.users");
+    // The task may belong to any project of the workspace, and needs no project.
+    if (body.taskId && !find(state.tasks, body.taskId)) return refusal("Task doesn't belong to Workspace");
+}
+
+/** Whether the user sees the project, or undefined when the twin cannot tell. */
+function visible(project, userId) {
+    if (!project || project.public === true) return Boolean(project);
+    if (project.memberships?.some(row => row.userId === userId)) return true;
+    return project.public === false && Array.isArray(project.memberships) && !project.userGroups?.length ? false : undefined;
+}
+
+/** Whether a team manager may manage the user: the role in the seed names the user, or does not say whom it covers. */
+const mayManage = (userId, target, users) =>
+    (find(users, userId)?.roles ?? []).some(binding => binding.role === "TEAM_MANAGER" && (!binding.entities || binding.entities.some(entity => entity.id === target)));
+
+/**
+ * The refusal of an expense request. Undefined admits it, unless the check gave a reason through `outside`. Every role reads
+ * each expense; a member or a team manager writes only their own, and only on a project that they see. A project manager
+ * gets an answer only where a recording has one: money-roles.json and money-expense-lists.json have no project manager.
+ */
+export function expenseRefusal(verb, params, { query = {}, body = {} }, { state, workspaceId, userId, role, settings, scope, recorded }) {
+    const own = id => administers(role) || id === userId;
+    const inactive = id => find(state.users, id) && !rosterAssignment(state.users, id, workspaceId);
+    const noRole = () => outside("The user of the expense has no active role in the twin.", "seed.users");
+    // Only the recorded decisions say what a team manager may do for a user that they manage.
+    const refused = (holder, answer) => !holdsRole(role, "team_manager") || (scope?.managedUser === undefined && !mayManage(userId, holder, state.users)) ? answer :
+        outside("What a team manager may do for another user is known only for the recorded requests. Say in the seed whom the TEAM_MANAGER role covers, as entities.",
+            "scope.managedUser");
+    const unmeasured = () => role === "project_manager" &&
+        (outside("This request is recorded for a member and a team manager, and not for a project manager.", "role"), true);
+    if (verb === "list") {
+        const wanted = query["user-id"];
+        if (settings.expensesEnabled === false) return denied;
+        if (own(wanted) && inactive(wanted)) return noRole();
+        const invalid = pageRefusal(query["page-size"]);
+        if (invalid || wanted === undefined) return invalid;
+        if (own(wanted)) return find(state.users, wanted) ? undefined : forbidden;
+        return unmeasured() ? undefined : refused(wanted, forbidden);
+    }
+    const write = ["create", "update"].includes(verb), current = find(state.expenses, params.expenseId);
+    const invalid = write && formRefusal(verb, body);
+    if (invalid) return invalid;
+    if (settings.expensesEnabled === false) return denied;
+    if (verb !== "create" && !current) return verb === "get" ? refusal("Expense doesn't belong to Workspace") : missing(params.expenseId);
+    if (verb === "get") return;
+    if (verb === "downloadReceipt") {
+        // The recorded decision for a manager does not say whom the manager covers.
+        if (own(current.userId) && recorded !== 200 && unmeasured()) return;
+        if (own(current.userId) || (recorded === 200 && scope?.managedUser)) return current.fileId === params.fileId ? undefined : forbidden;
+        return refused(current.userId, forbidden);
+    }
+    if (settings.lockTimeEntries != null || settings.automaticLock != null) {
+        return outside(unlocked, settings.lockTimeEntries != null ? "settings.lockTimeEntries" : "settings.automaticLock");
+    }
+    if (current && (current.locked || current.isLocked || current.invoiced || ![undefined, null, "UNSUBMITTED"].includes(current.approvalStatus))) {
+        return outside("No recording writes to an expense that is locked, submitted or invoiced.", table);
+    }
+    const holder = (current ?? body).userId;
+    if (!own(holder)) {
+        return recorded === 200 ? undefined : refused(holder, denied);
+    }
+    if (inactive(holder)) return noRole();
+    if (!write) return;
+    const problem = referenceRefusal(verb, body, state, inactive);
+    if (problem) return problem;
+    const named = listOf(body.changeFields), moves = verb === "create" || named.includes("PROJECT");
+    if (verb === "update" && moves && !body.projectId) return refusal("ProjectId cannot be null or empty.", 400, 404);
+    if (administers(role)) return;
+    if (body.userId !== userId) {
+        if (unmeasured()) return;
+        return named.includes("USER") ? forbidden : outside("A member or manager is recorded only with their own user ID in the update.", "body.userId");
+    }
+    const seen = visible(find(state.projects, moves ? body.projectId : current.projectId), userId);
+    if (seen === undefined) return outside("The twin does not know if this caller sees the project of the expense.", "seed.projects");
+    if (!seen) {
+        // Without a project the refusal is recorded for a project manager too.
+        if (verb === "create" && body.projectId && unmeasured()) return;
+        return verb === "create" ? refusal("User assigned to expense does not have permissions to view the expense's project", 403, 403) :
+            outside("The refusal text is not recorded for a member or manager who changes an expense without a project that they see.", "body.projectId");
+    }
+}
+
+/** An amount is a count of units for a category with a unit price, and money otherwise. The total is in cents. */
+function priced({ categoryId, amount }, state) {
+    const category = find(state.expenseCategories, categoryId);
+    return category?.hasUnitPrice ? { quantity: amount, total: cents(amount * category.priceInCents) } : { quantity: 1, total: cents(amount * 100) };
+}
+
+/** What each value of changeFields takes from the body. An amount or a category sets both the quantity and the total. */
+const taken = {
+    USER: body => ({ userId: body.userId }), DATE: body => ({ date: stamp(moment(body.date)) }), PROJECT: body => ({ projectId: body.projectId }),
+    TASK: body => ({ taskId: body.taskId || null }), NOTES: body => ({ notes: body.notes ?? null }), BILLABLE: body => ({ billable: body.billable === true }),
+    CATEGORY: (body, state) => ({ categoryId: body.categoryId, ...priced(body, state) }), AMOUNT: priced, FILE: () => ({}),
+};
+
+const dayMs = 86_400_000;
+const weekdays = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+const dayOf = time => Math.floor(time / dayMs) * dayMs;
+const dayText = time => new Date(time).toISOString().slice(0, 10);
+
+/**
+ * The list of one user's expenses, the newest date first. The totals cover each week of the caller's calendar that the page touches.
+ * Without a user, an API key lists the caller's expenses and an add-on token lists everybody's (addon-user-tokens-expenses.json).
+ */
+function listed({ query, page }, { state, userId, addonToken }) {
+    const wanted = query["user-id"] ?? (addonToken ? undefined : userId);
+    const rows = state.expenses.map((row, order) => ({ row, order, time: Date.parse(row.date) }))
+        .filter(({ row }) => wanted === undefined || row.userId === wanted).sort((a, b) => b.time - a.time || b.order - a.order);
+    const unknown = rows.find(({ row, time }) => !Number.isFinite(row.total) || !Number.isFinite(time));
+    if (unknown) return outside("The list needs a date and a total in cents for each seed expense. Expense " + unknown.row.id + " has none.", table);
+    const shown = page(rows, false, firstPage(query));
+    if (!shown) return;
+    const start = Math.max(0, weekdays.indexOf(find(state.users, userId)?.settings?.weekStart ?? "MONDAY"));
+    const weekOf = time => dayOf(time) - (new Date(time).getUTCDay() - start + 7) % 7 * dayMs;
+    const weeks = new Set(shown.map(({ time }) => weekOf(time)));
+    const sums = key => {
+        const totals = new Map();
+        for (const { row, time } of rows) if (weeks.has(weekOf(time))) totals.set(key(time), (totals.get(key(time)) ?? 0) + row.total);
+        return [...totals].sort(([a], [b]) => a - b);
+    };
+    return {
+        expenses: { expenses: shown.map(({ row }) => listRow(row, state)), count: rows.length },
+        weeklyTotals: sums(weekOf).map(([time, total]) => ({ date: dayText(time), total })),
+        dailyTotals: sums(dayOf).map(([time, total]) => ({ date: dayText(time), total, dateAsInstant: stamp(time) })),
+    };
+}
+
+function listRow({ projectId, taskId, categoryId, ...row }, state) {
+    const project = find(state.projects, projectId), task = find(state.tasks, taskId), category = find(state.expenseCategories, categoryId);
+    return { id: row.id, workspaceId: row.workspaceId, userId: row.userId, date: row.date,
+        project: project ? { id: project.id, name: project.name, color: project.color, clientId: project.clientId || "",
+            clientName: find(state.clients, project.clientId)?.name ?? "" } : null,
+        task: task ? { id: task.id, name: task.name } : null, category: category ? categoryView(category, row.workspaceId) : null,
+        notes: row.notes ?? null,
+        // Without a unit price the list shows the total as the quantity; a read of the expense shows 1.
+        quantity: category?.hasUnitPrice ? row.quantity : row.total,
+        billable: row.billable, fileId: row.fileId ?? null, fileName: state.receipts?.get(row.fileId)?.name ?? null, total: row.total, locked: row.locked ?? false };
+}
+
+export function expense({ verb, params, query, body, page }, ctx) {
+    const { state, workspaceId, nextId } = ctx;
+    const keep = file => {
+        const fileId = nextId();
+        (state.receipts ??= new Map()).set(fileId, file);
+        return fileId;
+    };
+    if (verb === "list") return listed({ query, page }, ctx);
     if (verb === "create") return () => {
-        const { userId, categoryId, date, notes, amount, billable, file } = body;
-        const item = { id: nextId(), workspaceId, userId, categoryId, date, notes, quantity: amount, billable,
-            projectId: null, taskId: null, fileId: file ? nextId() : null, locked: false };
-        if (file) (state.receipts ??= new Map()).set(item.fileId, file);
-        rows.push(item);
+        const item = { id: nextId(), workspaceId, userId: body.userId, ...taken.DATE(body), projectId: body.projectId || null, ...taken.TASK(body), categoryId: body.categoryId,
+            ...taken.NOTES(body), ...priced(body, state), ...taken.BILLABLE(body), fileId: body.file ? keep(body.file) : null, locked: false };
+        state.expenses.push(item);
         return item;
     };
-    const index = rows.findIndex(item => item.id === params.expenseId);
-    if (index < 0) {
-        return params.expenseId === undefined ? outside(noAnswer) :
-            outside("The twin holds no expense with the ID of the path.", "path.expenseId");
+    const index = state.expenses.findIndex(item => item.id === params.expenseId), current = state.expenses[index];
+    switch (verb) {
+        case "get": return current;
+        case "downloadReceipt": {
+            const receipt = state.receipts?.get(params.fileId);
+            return receipt ? new Blob([receipt.bytes], { type: "application/octet-stream" }) :
+                outside("The twin holds only the receipts that were uploaded to it, not the file of a seed expense.", "path.fileId");
+        }
+        case "update": return () => {
+            const named = listOf(body.changeFields);
+            const next = Object.assign({ ...current }, ...named.map(field => taken[field](body, state)));
+            if (named.includes("FILE") && body.file) next.fileId = keep(body.file);
+            return state.expenses[index] = next;
+        };
+        case "delete": return () => {
+            state.expenses.splice(index, 1);
+            return null;
+        };
     }
-    if (verb === "get") return rows[index];
-    // A receipt download returns the uploaded file itself.
-    if (verb === "downloadReceipt") {
-        const receipt = rows[index].fileId === params.fileId ? state.receipts?.get(params.fileId) : undefined;
-        if (!receipt) outside("The twin holds no receipt file with the file ID of the path for this expense.", "path.fileId");
-        return receipt && new Blob([receipt.bytes], { type: receipt.type || "application/octet-stream" });
-    }
-    if (verb === "update") return () => {
-        rows[index] = { ...rows[index], notes: body.notes };
-        return rows[index];
-    };
-    if (verb === "delete") return () => {
-        rows.splice(index, 1);
-        return null;
-    };
     return outside(noAnswer);
 }

@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+
 import { describe, expect, it, vi } from "vitest";
 
 import { errorCodeForMessage, recoveryForCode } from "../error-codes.js";
@@ -9,7 +11,9 @@ import {
     classifyClockifyError,
     classifyWriteOutcome,
     clockifyErrorDetail,
+    ClockifyResponseDecodeError,
     ConflictError,
+    ForbiddenError,
     getErrorCode,
     getRequestIdFromError,
     getStableErrorCode,
@@ -22,6 +26,8 @@ import {
     isRateLimitError,
     isServiceUnavailableError,
     mapAddonTokenRestriction,
+    MethodNotAllowedError,
+    NotFoundError,
     PartialOperationError,
     promoteApiError,
     RateLimitError,
@@ -29,6 +35,7 @@ import {
 } from "../errors.js";
 import { RedirectNotAllowedError } from "../internal/redirect-not-allowed-error.js";
 import { UnauthorizedError } from "../src/api/errors/index.js";
+import { ResponseTooLargeError } from "../src/core/request.js";
 import { ClockifyApiError, ClockifyApiTimeoutError } from "../src/errors/index.js";
 
 function H(map: Record<string, string>): { headers: { get(name: string): string | null } } {
@@ -349,6 +356,46 @@ describe("ClockifyConnectionError", () => {
         expect(err.statusCode).toBeUndefined();
     });
 
+    // classifyClockifyError is the reference: a guard and the stable code never disagree about one error.
+    it.each<[string, unknown, boolean]>([
+        ["ClockifyApiTimeoutError", new ClockifyApiTimeoutError("timed out"), false],
+        ["ClockifyApiTimeoutError after a 2xx", new ClockifyApiTimeoutError("timed out", { statusCode: 200 }), false],
+        ["ClockifyConnectionError", new ClockifyConnectionError({ cause: new TypeError("fetch failed") }), true],
+        ["ClockifyApiError of a failed fetch", new ClockifyApiError({ message: "fetch failed", cause: new TypeError("fetch failed") }), true],
+        ["ClockifyAbortError", new ClockifyAbortError({}), true],
+        ["ClockifyApiError of an abort", new ClockifyApiError({ cause: new DOMException("aborted", "AbortError") }), true],
+        ["ClockifyApiError", new ClockifyApiError({ statusCode: 418 }), true],
+        ["ClockifyResponseDecodeError", new ClockifyResponseDecodeError({ statusCode: 200, cause: new SyntaxError("bad") }), true],
+        ["BadRequestError", new BadRequestError({}), true],
+        ["UnauthorizedError", new UnauthorizedError({}), true],
+        ["ForbiddenError", new ForbiddenError({}), true],
+        ["NotFoundError", new NotFoundError({}), true],
+        ["MethodNotAllowedError", new MethodNotAllowedError({}), true],
+        ["AddonTokenRestrictionError", new AddonTokenRestrictionError({ statusCode: 401, method: "GET", path: "/x" }), true],
+        ["ConflictError", new ConflictError({ statusCode: 409 }), true],
+        ["RateLimitError", new RateLimitError({ statusCode: 429 }), true],
+        ["InternalServerError", new InternalServerError({ statusCode: 500 }), true],
+        ["ServiceUnavailableError", new ServiceUnavailableError({ statusCode: 503 }), true],
+        ["PartialOperationError", new PartialOperationError("partly done",
+            { entity: "project", id: "p1", applied: [], failed: "delete", failedOutcome: "unknown" }), false],
+        ["ResponseTooLargeError", new ResponseTooLargeError(1), false],
+        ["Error", new Error("plain"), false],
+    ])("every guard agrees with classifyClockifyError about %s", (_name, err, apiError) => {
+        const classified = classifyClockifyError(err);
+        const status = classified?.statusCode;
+        expect({
+            connection: isConnectionError(err), abort: isAbortError(err), api: isClockifyApiError(err),
+            rateLimit: isRateLimitError(err), conflict: isConflictError(err),
+            server: isInternalServerError(err), unavailable: isServiceUnavailableError(err),
+        }).toEqual({
+            connection: classified?.code === "connection_error", abort: classified?.code === "aborted", api: apiError,
+            rateLimit: status === 429, conflict: status === 409, server: status === 500, unavailable: status === 503,
+        });
+        // Whatever has a stable code is named by a guard, so a handler that asks both misses nothing.
+        expect(isConnectionError(err) || isClockifyApiError(err)).toBe(classified !== undefined);
+        expect(isConnectionError(promoteApiError(err))).toBe(isConnectionError(err));
+    });
+
     it("isConnectionError narrows the union", () => {
         const err: unknown = new ClockifyConnectionError({
             message: "ENETUNREACH",
@@ -487,11 +534,32 @@ describe("error code extraction", () => {
         });
     });
 
-    it("clockifyErrorDetail appends the upstream explanation to the message", () => {
-        const err = new BadRequestError({ message: "Client name is required" });
-        expect(clockifyErrorDetail(err)).toBe(
-            "BadRequestError\nStatus code: 400\nClient name is required",
-        );
+    it("clockifyErrorDetail returns Clockify's sentence alone, for every recorded refusal body", () => {
+        const folder = new URL("../../spec/evidence/recordings/", import.meta.url);
+        type Row = { status?: number; response?: { code?: number; message?: string; text?: string } | null };
+        const refusals = readdirSync(folder).filter((name) => name.endsWith(".json"))
+            .flatMap((name) => (JSON.parse(readFileSync(new URL(name, folder), "utf8")) as { rows?: Row[] }).rows ?? [])
+            .filter(({ status }) => status !== undefined && status >= 400);
+        let sentences = 0, without = 0;
+        for (const { status, response } of refusals) {
+            // The recorder keeps a body that is not JSON as { text }; the client keeps it as a string.
+            const err = new ClockifyApiError({ message: "Refused", statusCode: status, body: response?.text ?? response });
+            const sentence = response?.message;
+            if (sentence) sentences++;
+            else without++;
+            expect(clockifyErrorDetail(err)).toBe(sentence ? sentence.trim() : `Refused\nStatus code: ${status}`);
+        }
+        expect(sentences).toBeGreaterThan(0);
+        expect(without).toBeGreaterThan(0);
+        expect(refusals.some(({ response }) => response?.text?.startsWith("<!doctype html>"))).toBe(true);
+        expect(clockifyErrorDetail(new ForbiddenError({ message: "Can't edit locked time entry.", code: 4030 })))
+            .toBe("Can't edit locked time entry.");
+    });
+
+    it("clockifyErrorDetail keeps what a partial operation applied before Clockify's sentence", () => {
+        const err = PartialOperationError.wrap(new ForbiddenError({ message: "Access Denied" }), "The client was archived, but the delete failed.",
+            { entity: "client", id: "c1", applied: ["archive"], failed: "delete", failedOutcome: "unknown" });
+        expect(clockifyErrorDetail(err)).toBe("The client was archived, but the delete failed.\nAccess Denied");
     });
 
     it("clockifyErrorDetail reads a nested body.error.message envelope", () => {

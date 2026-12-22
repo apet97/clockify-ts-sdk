@@ -21,9 +21,9 @@ const message = value => value?.replace(/^(Time entry with ID \S+ doesn't belong
 /** The parts of an entry that the write rules decide. Tag lists show null or [] by role; the other tests hold that. */
 function facts(entry) {
     if (Array.isArray(entry)) return entry.map(facts).sort((a, b) => (a.id < b.id ? -1 : 1));
-    const { id, projectId, taskId, tagIds, type, timeInterval, customFieldValues = [] } = entry;
+    const { id, projectId, taskId, tagIds, type, description, timeInterval, customFieldValues = [] } = entry;
     const { start, end, duration } = timeInterval;
-    return { id, projectId, taskId, tagIds: tagIds ?? [], type, start, end, duration,
+    return { id, projectId, taskId, tagIds: tagIds ?? [], type, description, start, end, duration,
         fields: Object.fromEntries(customFieldValues.map(item => [item.customFieldId, [item.name, item.type, item.value, item.timeEntryId]])) };
 }
 
@@ -41,7 +41,7 @@ async function stage(role) {
             ({ id, name, type, entityType: "TIMEENTRY", status: "VISIBLE", required: false, workspaceDefaultValue: value })),
     } });
     const actor = role === "owner" ? e : e.asRole(role);
-    const ids = new Map([[first.userId, actor.userId], [other, role === "owner" ? e.fixtures.otherUserId : e.userId], [missing, "f".repeat(24)]]);
+    const ids = new Map([["000000000000000000000001", e.workspaceId], [first.userId, actor.userId], [other, role === "owner" ? e.fixtures.otherUserId : e.userId], [missing, "f".repeat(24)]]);
     const local = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value).replace(idIn, id => ids.get(id) ?? id));
     const held = (id, userId) => ({ id, userId, projectId: open, taskId: null, tagIds: [], billable: false, type: "REGULAR", description: "",
         timeInterval: past, isLocked: false, customFieldValues: first.customFieldValues.map(item => ({ ...item, timeEntryId: id })) });
@@ -50,7 +50,8 @@ async function stage(role) {
     const send = async (recorded) => {
         const { method, request } = recorded;
         const sent = local(request.body);
-        const response = await actor.fetch("/workspaces/" + e.workspaceId + local(request.path), {
+        const query = new URLSearchParams(Object.entries(local(request.query) ?? {}).flatMap(([key, value]) => [value].flat().map(item => [key, item])));
+        const response = await actor.fetch(local(request.path) + (query.size ? "?" + query : ""), {
             method, ...(sent && { body: JSON.stringify(sent), headers: { "Content-Type": "application/json" } }) });
         const text = await response.text();
         const reply = text ? JSON.parse(text) : null;
@@ -133,7 +134,7 @@ test("an entry keeps the value of an inactive field and loses it when the field 
 });
 
 test("an update without billable keeps the entry's flag", async () => {
-    // developer-walk-001-20261221210901542.json: rows 132, 602, 1361 and 1528 kept true; 19 other updates there kept false.
+    // omit-defaults-roles.json#rows/31, 54, 82 and 100 kept true; entry-rules-2026-12-22.json#rows/37 kept false.
     for (const billable of [true, false]) {
         const e = createClockifyEmulator({ rateLimit: false });
         const send = async (path, method, value) => {

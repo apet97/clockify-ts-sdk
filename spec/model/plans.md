@@ -48,7 +48,7 @@ The [free trial](https://clockify.me/learn/resources/discovering-clockifys-extra
 | `expenseCategories.delete` | PRO | `expenses` | — | — |
 | `expenseCategories.list` | PRO | `expenses` | — | — |
 | `expenseCategories.update` | PRO | `expenses` | — | — |
-| `expenseReport.generateDetailedReportV1` | PRO | `expenses`, `expense-reports` | — | The expense report guide specifies Pro. The OpenAPI date range note for Free describes a limit without establishing access. |
+| `expenseReport.generateDetailedReportV1` | FREE | `reports` | — | The expense report guide specifies Pro, but a FREE workspace answers 200 (spec/evidence/plan-free-20261222.json). |
 | `expenses.create` | PRO | `expenses` | — | — |
 | `expenses.delete` | PRO | `expenses` | — | — |
 | `expenses.downloadReceipt` | PRO | `expenses` | — | — |
@@ -80,22 +80,22 @@ The [free trial](https://clockify.me/learn/resources/discovering-clockifys-extra
 | `invoices.updateStatus` | STANDARD | `invoicing` | — | — |
 | `memberProfiles.get` | FREE | `team` | — | — |
 | `memberProfiles.update` | FREE | `team` | `fieldTarget = USER` → PRO (`user-fields`) | Week start and capacity can be updated without writing a custom field. |
-| `projects.create` | FREE | `projects` | `visibility = private` → BASIC (`private-projects`)<br>`costRate = true` → PRO (`labor-cost`)<br>`hourlyRate = true` → BASIC (`billable-rates`)<br>`billable = true` → BASIC (`billable-rates`)<br>`projectAccess = true` → BASIC (`project-access`)<br>`taskRate = true` → STANDARD (`task-rates`)<br>`timeEstimate = true` → BASIC (`time-estimates`)<br>`budget = true` → PRO (`project-budgets`)<br>`userGroups = true` → BASIC (`user-groups`) | Use visibility for an explicit private request. Include features requested by nested tasks or memberships. taskRate covers an embedded task’s own billability or rate. A task cost rate also uses costRate. |
+| `projects.create` | FREE | `projects` | `visibility = private` → BASIC (`private-projects`)<br>`costRate = true` → PRO (`labor-cost`)<br>`hourlyRate = true` → BASIC (`billable-rates`)<br>`billable = true` → BASIC (`billable-rates`)<br>`taskRate = true` → STANDARD (`task-rates`)<br>`timeEstimate = true` → BASIC (`time-estimates`)<br>`budget = true` → PRO (`project-budgets`)<br>`userGroups = true` → BASIC (`user-groups`) | Use visibility for an explicit private request. Include features requested by nested tasks or memberships. taskRate covers an embedded task’s own billability or rate. A task cost rate also uses costRate. |
 | `projects.createFromTemplate` | BASIC | `project-templates` | — | — |
 | `projects.delete` | FREE | `projects` | — | — |
 | `projects.get` | FREE | `projects` | — | — |
 | `projects.list` | FREE | `projects` | `userGroups = true` → BASIC (`user-groups`) | An explicit filter by group IDs uses groups. An omitted or empty filter has no such minimum. |
-| `projects.setMembers` | BASIC | `project-access` | — | — |
+| `projects.setMembers` | FREE | `projects` | — | — |
 | `projects.update` | FREE | `projects` | `requestedVisibility = private` → BASIC (`private-projects`)<br>`costRate = true` → PRO (`labor-cost`)<br>`hourlyRate = true` → BASIC (`billable-rates`)<br>`changesBillable = true` → BASIC (`billable-rates`) | Visibility describes the existing target. Only requestedVisibility specifies a change to private. |
 | `projects.updateEstimate` | BASIC | `time-estimates` | `budget = true` → PRO (`project-budgets`) | Set budget to true for a monetary budget. A time estimate alone requires Basic. |
-| `projects.updateMemberships` | BASIC | `project-access` | `costRate = true` → PRO (`labor-cost`) | — |
+| `projects.updateMemberships` | FREE | `projects` | `costRate = true` → PRO (`labor-cost`) | — |
 | `projects.updateTemplate` | BASIC | `project-templates` | — | — |
 | `projects.updateUserCostRate` | PRO | `labor-cost` | — | — |
 | `projects.updateUserHourlyRate` | BASIC | `billable-rates` | — | — |
 | `reports.attendance` | STANDARD | `attendance` | `fieldTarget = TIMEENTRY` → PRO (`custom-fields`)<br>`measure = COST` → PRO (`labor-cost`)<br>`measure = PROFIT` → PRO (`labor-cost`) | — |
-| `reports.detailed` | FREE | `reports` | `filterByApproval = true` → STANDARD (`approvals`)<br>`filterByInvoice = true` → STANDARD (`invoicing`)<br>`measure = EARNED` → BASIC (`billable-rates`)<br>`measure = COST` → PRO (`labor-cost`)<br>`measure = PROFIT` → PRO (`labor-cost`)<br>`exportType = CSV` → BASIC (`report-exports`)<br>`exportType = XLSX` → BASIC (`report-exports`)<br>`over31Days = true` → BASIC (`extended-report-range`)<br>`timeAudit = true` → BASIC (`time-audit`)<br>`rounding = true` → STANDARD (`rounding`)<br>`userGroups = true` → BASIC (`user-groups`)<br>`fieldTarget = TIMEENTRY` → PRO (`custom-fields`)<br>`fieldTarget = USER` → PRO (`user-fields`) | — |
-| `reports.summary` | FREE | `reports` | `filterByApproval = true` → STANDARD (`approvals`)<br>`filterByInvoice = true` → STANDARD (`invoicing`)<br>`measure = EARNED` → BASIC (`billable-rates`)<br>`measure = COST` → PRO (`labor-cost`)<br>`measure = PROFIT` → PRO (`labor-cost`)<br>`exportType = CSV` → BASIC (`report-exports`)<br>`exportType = XLSX` → BASIC (`report-exports`)<br>`over31Days = true` → BASIC (`extended-report-range`)<br>`rounding = true` → STANDARD (`rounding`)<br>`userGroups = true` → BASIC (`user-groups`)<br>`fieldTarget = TIMEENTRY` → PRO (`custom-fields`)<br>`fieldTarget = USER` → PRO (`user-fields`) | — |
-| `reports.weekly` | FREE | `reports` | `filterByApproval = true` → STANDARD (`approvals`)<br>`filterByInvoice = true` → STANDARD (`invoicing`)<br>`measure = EARNED` → BASIC (`billable-rates`)<br>`measure = COST` → PRO (`labor-cost`)<br>`measure = PROFIT` → PRO (`labor-cost`)<br>`exportType = CSV` → BASIC (`report-exports`)<br>`exportType = XLSX` → BASIC (`report-exports`)<br>`rounding = true` → STANDARD (`rounding`)<br>`userGroups = true` → BASIC (`user-groups`)<br>`fieldTarget = TIMEENTRY` → PRO (`custom-fields`)<br>`fieldTarget = USER` → PRO (`user-fields`) | — |
+| `reports.detailed` | FREE | `reports` | `filterByApproval = true` → STANDARD (`approvals`)<br>`filterByInvoice = true` → STANDARD (`invoicing`)<br>`measure = COST` → PRO (`labor-cost`)<br>`measure = PROFIT` → PRO (`labor-cost`)<br>`exportType = CSV` → BASIC (`report-exports`)<br>`exportType = XLSX` → BASIC (`report-exports`)<br>`over31Days = true` → BASIC (`extended-report-range`)<br>`timeAudit = true` → BASIC (`time-audit`)<br>`rounding = true` → STANDARD (`rounding`)<br>`userGroups = true` → BASIC (`user-groups`)<br>`fieldTarget = TIMEENTRY` → PRO (`custom-fields`)<br>`fieldTarget = USER` → PRO (`user-fields`) | — |
+| `reports.summary` | FREE | `reports` | `filterByApproval = true` → STANDARD (`approvals`)<br>`filterByInvoice = true` → STANDARD (`invoicing`)<br>`measure = COST` → PRO (`labor-cost`)<br>`measure = PROFIT` → PRO (`labor-cost`)<br>`exportType = CSV` → BASIC (`report-exports`)<br>`exportType = XLSX` → BASIC (`report-exports`)<br>`over31Days = true` → BASIC (`extended-report-range`)<br>`rounding = true` → STANDARD (`rounding`)<br>`userGroups = true` → BASIC (`user-groups`)<br>`fieldTarget = TIMEENTRY` → PRO (`custom-fields`)<br>`fieldTarget = USER` → PRO (`user-fields`) | — |
+| `reports.weekly` | FREE | `reports` | `filterByApproval = true` → STANDARD (`approvals`)<br>`filterByInvoice = true` → STANDARD (`invoicing`)<br>`measure = COST` → PRO (`labor-cost`)<br>`measure = PROFIT` → PRO (`labor-cost`)<br>`exportType = CSV` → BASIC (`report-exports`)<br>`exportType = XLSX` → BASIC (`report-exports`)<br>`rounding = true` → STANDARD (`rounding`)<br>`userGroups = true` → BASIC (`user-groups`)<br>`fieldTarget = TIMEENTRY` → PRO (`custom-fields`)<br>`fieldTarget = USER` → PRO (`user-fields`) | — |
 | `scheduling.changeRecurringPeriod` | PRO | `scheduling` | — | — |
 | `scheduling.copy` | PRO | `scheduling` | — | — |
 | `scheduling.createRecurring` | PRO | `scheduling` | — | — |
@@ -118,11 +118,11 @@ The [free trial](https://clockify.me/learn/resources/discovering-clockifys-extra
 | `tags.get` | FREE | `projects` | — | — |
 | `tags.list` | FREE | `projects` | — | — |
 | `tags.update` | FREE | `projects` | — | — |
-| `tasks.create` | FREE | `projects` | `timeEstimate = true` → BASIC (`time-estimates`)<br>`budget = true` → PRO (`project-budgets`)<br>`userGroups = true` → BASIC (`user-groups`)<br>`billable = true` → STANDARD (`task-rates`) | — |
+| `tasks.create` | FREE | `projects` | `budget = true` → PRO (`project-budgets`)<br>`userGroups = true` → BASIC (`user-groups`) | — |
 | `tasks.delete` | FREE | `projects` | — | — |
 | `tasks.get` | FREE | `projects` | — | — |
 | `tasks.list` | FREE | `projects` | — | — |
-| `tasks.update` | FREE | `projects` | `timeEstimate = true` → BASIC (`time-estimates`)<br>`budget = true` → PRO (`project-budgets`)<br>`userGroups = true` → BASIC (`user-groups`)<br>`changesBillable = true` → STANDARD (`task-rates`) | — |
+| `tasks.update` | FREE | `projects` | `budget = true` → PRO (`project-budgets`)<br>`userGroups = true` → BASIC (`user-groups`) | — |
 | `tasks.updateBillableRate` | STANDARD | `task-rates` | — | — |
 | `tasks.updateCostRate` | PRO | `task-rates`, `labor-cost` | — | — |
 | `templateDeprecated.createMany` | FREE | `timesheets` | — | These are timesheet templates. Project templates use the projects API. |
@@ -154,14 +154,14 @@ The [free trial](https://clockify.me/learn/resources/discovering-clockifys-extra
 | `timeOffPolicies.list` | STANDARD | `time-off` | — | — |
 | `timeOffPolicies.update` | STANDARD | `time-off` | — | — |
 | `timeOffPolicies.updateStatus` | STANDARD | `time-off` | — | — |
-| `userGroups.addMembers` | BASIC | `user-groups` | — | — |
-| `userGroups.create` | BASIC | `user-groups` | — | — |
-| `userGroups.delete` | BASIC | `user-groups` | — | — |
-| `userGroups.list` | BASIC | `user-groups` | — | — |
-| `userGroups.removeMember` | BASIC | `user-groups` | — | — |
-| `userGroups.update` | BASIC | `user-groups` | — | — |
+| `userGroups.addMembers` | FREE | `team` | — | — |
+| `userGroups.create` | FREE | `team` | — | — |
+| `userGroups.delete` | FREE | `team` | — | — |
+| `userGroups.list` | FREE | `team` | — | — |
+| `userGroups.removeMember` | FREE | `team` | — | — |
+| `userGroups.update` | FREE | `team` | — | — |
 | `users.filterWorkspaceUsers` | FREE | `team` | `userGroups = true` → BASIC (`user-groups`) | — |
-| `users.findUserTeamManagers` | STANDARD | `team-managers` | — | — |
+| `users.findUserTeamManagers` | FREE | `team` | — | — |
 | `users.getCurrentUser` | FREE | `team` | — | — |
 | `users.giveRole` | FREE | `team` | `assignedRole = PROJECT_MANAGER` → BASIC (`project-managers`)<br>`assignedRole = TEAM_MANAGER` → STANDARD (`team-managers`) | The assigned role is independent of the caller. WORKSPACE_ADMIN is available on Free. |
 | `users.list` | FREE | `team` | — | — |
@@ -455,24 +455,55 @@ Every WorkspaceSettingsDtoV1 property and the feature it belongs to. feature nul
 
 ## Answers when a feature is unavailable
 
-What Clockify answers when a feature is unavailable. featureOff: recorded on Enterprise with the feature's switch off; every role gets 403 code 501 Access Denied, but request validation (400) runs before that gate (spec/evidence/plan-unavailable-20261220.json#/rows/9). settingOn: recorded with a restricting setting on. plan: the answer on a plan without the feature. No recording holds a lower-plan answer, so plan is inferred from featureOff where one exists, else the documented text.plan body with a synthetic 403.
+What Clockify answers when a feature is unavailable. onPlan: recorded on the FREE plan, one request for each case; a refusal has its own status, code and sentence for each group of operations. An operation without a recording takes the recorded answer of the same feature, labelled inferred; a feature without a recording has no answer. featureOff: recorded on Enterprise with the feature's switch off; every role gets 403 code 501 Access Denied, but request validation (400) runs before that gate (spec/evidence/plan-unavailable-20261220.json#/rows/9). settingOn: recorded with a restricting setting on.
 
-| Feature | Switch | Recorded answer | Evidence | Answer on a plan without it |
+| Feature | Switch | Recorded answer with the switch off or the setting on | Evidence |
+| --- | --- | --- | --- |
+| `approvals` | `timeApprovalEnabled` | 403 `{"code":501,"message":"Access Denied"}` (`approvals.list`) | spec/evidence/plan-unavailable-20261220.json#/rows/0 |
+| `expenses` | `expensesEnabled` | 403 `{"code":501,"message":"Access Denied"}` (`expenses.list`) | spec/evidence/plan-unavailable-20261220.json#/rows/3 |
+| `invoicing` | `invoicingEnabled` | 403 `{"code":501,"message":"Access Denied"}` (`invoices.list`) | spec/evidence/plan-unavailable-20261220.json#/rows/4 |
+| `scheduling` | `schedulingEnabled` | 403 `{"code":501,"message":"Access Denied"}` (`scheduling.list`) | spec/evidence/plan-unavailable-20261220.json#/rows/6 |
+| `task-rates` | `taskRateEnabled` | 403 `{"code":501}` (`tasks.updateBillableRate`) | spec/evidence/cassettes/elevation/capabilities-sweep-task-rates-off-20261214010011932.json#rows/756 |
+| `labor-cost` | `isCostRateActive` | 403 `{"code":501}` (`projects.updateUserCostRate`) | spec/evidence/cassettes/elevation/capabilities-sweep-cost-rates-off-20261214011217437.json#rows/762 |
+| `force-timer` | `timeTrackingMode` | 403 `{"code":4030,"message":"Manual time tracking disabled on '<workspace>' workspace. Creating time entry with 'end' value is not allowed"}` (`timeEntries.create`) | spec/evidence/plan-unavailable-20261220.json#/rows/1 |
+| `lock-time` | `lockTimeEntries` | 403 `{"code":1003,"message":"Can't edit locked time entry."}` (`timeEntries.update`) | spec/evidence/plan-unavailable-20261220.json#/rows/2 |
+| `time-off` | `timeOff.active` | 403 `{"code":501,"message":"Access Denied"}` (`timeOffPolicies.list`) | spec/evidence/plan-unavailable-20261220.json#/rows/5 |
+| `required-fields` | `forceTags` | 400 `{"code":501,"message":"Time entry couldn't be created. Tags are either required or one of the given tags is archived. Please change your input or update your workspace settings."}` (`timeEntries.updateForUser`) | spec/evidence/plan-unavailable-20261220.json#/rows/7 |
+| `role-permissions` | `entityCreationPermissions` | 403 `{"code":501,"message":"Access Denied"}` (`projects.create`) | spec/evidence/plan-unavailable-20261220.json#/rows/8 |
+
+### Recorded on the FREE plan
+
+| SDK action | Request | Feature | Answer | Evidence |
 | --- | --- | --- | --- | --- |
-| `approvals` | `timeApprovalEnabled` | 403 `{"code":501,"message":"Access Denied"}` (`approvals.list`) | spec/evidence/plan-unavailable-20261220.json#/rows/0 | same body, inferred |
-| `expenses` | `expensesEnabled` | 403 `{"code":501,"message":"Access Denied"}` (`expenses.list`) | spec/evidence/plan-unavailable-20261220.json#/rows/3 | same body, inferred |
-| `invoicing` | `invoicingEnabled` | 403 `{"code":501,"message":"Access Denied"}` (`invoices.list`) | spec/evidence/plan-unavailable-20261220.json#/rows/4 | same body, inferred |
-| `scheduling` | `schedulingEnabled` | 403 `{"code":501,"message":"Access Denied"}` (`scheduling.list`) | spec/evidence/plan-unavailable-20261220.json#/rows/6 | same body, inferred |
-| `task-rates` | `taskRateEnabled` | 403 `{"code":501}` (`tasks.updateBillableRate`) | spec/evidence/cassettes/elevation/capabilities-sweep-task-rates-off-20261214010011932.json#rows/756 | same body, inferred |
-| `labor-cost` | `isCostRateActive` | 403 `{"code":501}` (`projects.updateUserCostRate`) | spec/evidence/cassettes/elevation/capabilities-sweep-cost-rates-off-20261214011217437.json#rows/762 | same body, inferred |
-| `force-timer` | `timeTrackingMode` | 403 `{"code":4030,"message":"Manual time tracking disabled on '<workspace>' workspace. Creating time entry with 'end' value is not allowed"}` (`timeEntries.create`) | spec/evidence/plan-unavailable-20261220.json#/rows/1 | 403 `{"code":403,"message":"Wrong subscription plan"}`, documented text, synthetic status |
-| `lock-time` | `lockTimeEntries` | 403 `{"code":1003,"message":"Can't edit locked time entry."}` (`timeEntries.update`) | spec/evidence/plan-unavailable-20261220.json#/rows/2 | 403 `{"code":403,"message":"Wrong subscription plan"}`, documented text, synthetic status |
-| `time-off` | `timeOff.active` | 403 `{"code":501,"message":"Access Denied"}` (`timeOffPolicies.list`) | spec/evidence/plan-unavailable-20261220.json#/rows/5 | same body, inferred |
-| `required-fields` | `forceTags` | 400 `{"code":501,"message":"Time entry couldn't be created. Tags are either required or one of the given tags is archived. Please change your input or update your workspace settings."}` (`timeEntries.updateForUser`) | spec/evidence/plan-unavailable-20261220.json#/rows/7 | 403 `{"code":403,"message":"Wrong subscription plan"}`, documented text, synthetic status |
-| `role-permissions` | `entityCreationPermissions` | 403 `{"code":501,"message":"Access Denied"}` (`projects.create`) | spec/evidence/plan-unavailable-20261220.json#/rows/8 | 403 `{"code":403,"message":"Wrong subscription plan"}`, documented text, synthetic status |
-
-Other features: 403 `{"code":403,"message":"Wrong subscription plan"}` (documented text, synthetic status).
+| `projects.create` | `billable = true` | `billable-rates` | 400 `{"code":400,"message":"This feature (BILLABLE_HOURS) is not available on your current plan. Please upgrade to continue."}` | spec/evidence/plan-free-20261222.json#/rows/0 |
+| `reports.summary` | `exportType = CSV` | `report-exports` | 400 `{"code":501,"message":"Export type: CSV is not supported on current plan. Please upgrade your subscription plan."}` | spec/evidence/plan-free-20261222.json#/rows/2 |
+| `sharedReports.list` | — | `shared-reports` | 400 `{"code":402,"message":"You don't have access to shared reports. To access shared reports upgrade to Basic plan"}` | spec/evidence/plan-free-20261222.json#/rows/3 |
+| `sharedReports.create` | — | `shared-reports` | 400 `{"code":402,"message":"You don't have access to shared reports. To access shared reports upgrade to Basic plan"}` | spec/evidence/plan-free-20261222.json#/rows/4 |
+| `reports.attendance` | — | `attendance` | 400 `{"code":501,"message":"You don't have a permission for attendance reports."}` | spec/evidence/plan-free-20261222.json#/rows/5 |
+| `projects.update` | — | `private-projects` | 403 `{"code":403,"message":"You don't have permission to perform this action."}` | spec/evidence/plan-free-20261222.json#/rows/7 |
+| `projects.update` | `changesBillable = true` | `billable-rates` | 403 `{"code":403,"message":"You don't have permission to update project with id {id}."}` | spec/evidence/plan-free-20261222.json#/rows/8 |
+| `projects.update` | `requestedVisibility = private` | `private-projects` | 403 `{"code":403,"message":"You don't have permission to perform this action."}` | spec/evidence/plan-free-20261222.json#/rows/9 |
+| `timeEntries.update` | `changesBillable = true` | `billable-rates` | 400 `{"code":501,"message":"You don't have permission to update time entry billability."}` | spec/evidence/plan-free-20261222.json#/rows/10 |
+| `projects.updateUserHourlyRate` | — | `billable-rates` | 403 `{"code":501,"message":"Action not allowed. Enable rates in your workspace settings."}` | spec/evidence/plan-free-20261222.json#/rows/14 |
+| `projects.updateUserCostRate` | — | `labor-cost` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/15 |
+| `tasks.updateBillableRate` | — | `task-rates` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/16 |
+| `tasks.updateCostRate` | — | `task-rates` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/17 |
+| `projects.updateEstimate` | — | `time-estimates` | 403 `{"code":403,"message":"You don't have permission to perform this action."}` | spec/evidence/plan-free-20261222.json#/rows/18 |
+| `projects.updateTemplate` | — | `project-templates` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/21 |
+| `invoices.create` | — | `invoicing` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/25 |
+| `invoices.get` | — | `invoicing` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/26 |
+| `invoiceSettings.get` | — | `invoicing` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/27 |
+| `timeEntries.markInvoiced` | — | `invoicing` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/28 |
+| `timeOffPolicies.create` | — | `time-off` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/29 |
+| `timeOff.list` | — | `time-off` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/30 |
+| `balances.getForUser` | — | `time-off` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/31 |
+| `holidays.create` | — | `time-off` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/32 |
+| `expenses.create` | — | `expenses` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/34 |
+| `expenseCategories.create` | — | `expenses` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/35 |
+| `customFields.createForWorkspace` | — | `custom-fields` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/36 |
+| `customFields.listForProject` | — | `custom-fields` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/37 |
+| `scheduling.createRecurring` | — | `scheduling` | 403 `{"code":501,"message":"Access Denied"}` | spec/evidence/plan-free-20261222.json#/rows/38 |
 
 ## Owner-stated facts
 
-- FREE, `projects.update`: On Free a project PUT must send isPublic true: Free has public projects only.
+- FREE, `projects.update`: On Free a project PUT must send isPublic true: Free has public projects only. Recorded: a PUT without it answers 403.

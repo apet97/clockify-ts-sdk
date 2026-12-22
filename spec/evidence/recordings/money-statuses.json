@@ -1,0 +1,4186 @@
+{
+ "description": "Every change of an invoice status to every other one with one owner key, with the status, the paid amount and the balance that a read shows after it.",
+ "environment": "developer",
+ "recordedAt": "2026-12-22T00:24:29.702Z",
+ "producer": "scripts/live/money-probe.mjs statuses",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "settings": {
+   "expensesEnabled": true,
+   "invoicingEnabled": true,
+   "lockTimeEntries": null,
+   "automaticLock": null,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeeBillableRates": true,
+   "timeRoundingInReports": false,
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "decimalFormat": false
+  },
+  "currencies": [
+   {
+    "code": "USD",
+    "isDefault": true
+   }
+  ],
+  "users": {
+   "owner": "000000000000000000000002",
+   "admin": "000000000000000000000003",
+   "team_manager": "000000000000000000000004",
+   "second_member": "000000000000000000000005",
+   "member": "000000000000000000000006"
+  }
+ },
+ "rows": [
+  {
+   "case": "fixture.client",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "query": {},
+    "body": {
+     "name": "zz-money-statuses-mxxymn94-client1"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-money-statuses-mxxymn94-client1",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": false,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008",
+    "currencyCode": "USD"
+   }
+  },
+  {
+   "case": "fixture.invoice",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {},
+    "body": {
+     "currency": "USD",
+     "number": "zz-money-statuses-mxxymn94-inv2",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "clientId": "000000000000000000000007"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000009",
+    "clientId": "000000000000000000000007",
+    "currency": "USD",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "fixture.line",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/items",
+    "query": {},
+    "body": {
+     "description": "zz-money-line",
+     "itemType": "Service",
+     "quantity": 100,
+     "unitPrice": 1001,
+     "applyTaxes": "NONE"
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "UNSENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "start.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "UNSENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.UNSENT",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "UNSENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.UNSENT.UNSENT.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "UNSENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.UNSENT.UNSENT.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "UNSENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.UNSENT",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "UNSENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.UNSENT.SENT.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.UNSENT.SENT.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "SENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.UNSENT",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "UNSENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.UNSENT.PAID.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "read.UNSENT.PAID.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "UNSENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.UNSENT",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "UNSENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.UNSENT.PARTIALLY_PAID.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PARTIALLY_PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "read.UNSENT.PARTIALLY_PAID.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "UNSENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.UNSENT",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "UNSENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.UNSENT.VOID.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "VOID"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.UNSENT.VOID.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "VOID",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.UNSENT",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "UNSENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.UNSENT.OVERDUE.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "OVERDUE"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.UNSENT.OVERDUE.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "SENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.SENT",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.SENT.UNSENT.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "UNSENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.SENT.UNSENT.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "UNSENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.SENT",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.SENT.SENT.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.SENT.SENT.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "SENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.SENT",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.SENT.PAID.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "read.SENT.PAID.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "SENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.SENT",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.SENT.PARTIALLY_PAID.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PARTIALLY_PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "read.SENT.PARTIALLY_PAID.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "SENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.SENT",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.SENT.VOID.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "VOID"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.SENT.VOID.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "VOID",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.SENT",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.SENT.OVERDUE.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "OVERDUE"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.SENT.OVERDUE.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "SENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.PAID",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "to.PAID.UNSENT.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "UNSENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.PAID.UNSENT.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "UNSENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.PAID",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "to.PAID.SENT.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.PAID.SENT.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "SENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.PAID",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "to.PAID.PAID.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "read.PAID.PAID.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "SENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.PAID",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "to.PAID.PARTIALLY_PAID.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PARTIALLY_PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "read.PAID.PARTIALLY_PAID.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "SENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.PAID",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "to.PAID.VOID.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "VOID"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.PAID.VOID.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "VOID",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.PAID",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "to.PAID.OVERDUE.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "OVERDUE"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.PAID.OVERDUE.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "SENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.PARTIALLY_PAID",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PARTIALLY_PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "to.PARTIALLY_PAID.UNSENT.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "UNSENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.PARTIALLY_PAID.UNSENT.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "UNSENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.PARTIALLY_PAID",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PARTIALLY_PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "to.PARTIALLY_PAID.SENT.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.PARTIALLY_PAID.SENT.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "SENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.PARTIALLY_PAID",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PARTIALLY_PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "to.PARTIALLY_PAID.PAID.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "read.PARTIALLY_PAID.PAID.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "SENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.PARTIALLY_PAID",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PARTIALLY_PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "to.PARTIALLY_PAID.PARTIALLY_PAID.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PARTIALLY_PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "read.PARTIALLY_PAID.PARTIALLY_PAID.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "SENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.PARTIALLY_PAID",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PARTIALLY_PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "to.PARTIALLY_PAID.VOID.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "VOID"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.PARTIALLY_PAID.VOID.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "VOID",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.PARTIALLY_PAID",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PARTIALLY_PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "to.PARTIALLY_PAID.OVERDUE.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "OVERDUE"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.PARTIALLY_PAID.OVERDUE.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "SENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.VOID",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "VOID"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.VOID.UNSENT.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "UNSENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.VOID.UNSENT.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "UNSENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.VOID",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "VOID"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.VOID.SENT.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.VOID.SENT.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "SENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.VOID",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "VOID"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.VOID.PAID.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "read.VOID.PAID.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "VOID",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.VOID",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "VOID"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.VOID.PARTIALLY_PAID.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PARTIALLY_PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "read.VOID.PARTIALLY_PAID.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "VOID",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.VOID",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "VOID"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.VOID.VOID.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "VOID"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.VOID.VOID.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "VOID",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.VOID",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "VOID"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.VOID.OVERDUE.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "OVERDUE"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.VOID.OVERDUE.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "SENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.OVERDUE",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "OVERDUE"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.OVERDUE.UNSENT.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "UNSENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.OVERDUE.UNSENT.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "UNSENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.OVERDUE",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "OVERDUE"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.OVERDUE.SENT.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.OVERDUE.SENT.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "SENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.OVERDUE",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "OVERDUE"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.OVERDUE.PAID.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "read.OVERDUE.PAID.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "SENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.OVERDUE",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "OVERDUE"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.OVERDUE.PARTIALLY_PAID.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PARTIALLY_PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "read.OVERDUE.PARTIALLY_PAID.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "SENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.OVERDUE",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "OVERDUE"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.OVERDUE.VOID.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "VOID"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.OVERDUE.VOID.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "VOID",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "from.OVERDUE",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "OVERDUE"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "to.OVERDUE.OVERDUE.ahead",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "OVERDUE"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.OVERDUE.OVERDUE.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "number": "zz-money-statuses-mxxymn94-inv2",
+    "status": "SENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "payments.ahead",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009/payments",
+    "query": {}
+   },
+   "status": 200,
+   "response": [],
+   "lastPage": true
+  },
+  {
+   "case": "fixture.invoice",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {},
+    "body": {
+     "currency": "USD",
+     "number": "zz-money-statuses-mxxymn94-inv3",
+     "issuedDate": "2023-03-01T00:00:00Z",
+     "dueDate": "2023-03-31T00:00:00Z",
+     "clientId": "000000000000000000000007"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000011",
+    "clientId": "000000000000000000000007",
+    "currency": "USD",
+    "issuedDate": "2023-03-01T00:00:00Z",
+    "dueDate": "2023-03-31T00:00:00Z",
+    "number": "zz-money-statuses-mxxymn94-inv3",
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "fixture.line",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011/items",
+    "query": {},
+    "body": {
+     "description": "zz-money-line",
+     "itemType": "Service",
+     "quantity": 100,
+     "unitPrice": 1001,
+     "applyTaxes": "NONE"
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000011",
+    "number": "zz-money-statuses-mxxymn94-inv3",
+    "status": "UNSENT",
+    "issuedDate": "2023-03-01T00:00:00Z",
+    "dueDate": "2023-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "start.behind",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000011",
+    "number": "zz-money-statuses-mxxymn94-inv3",
+    "status": "UNSENT",
+    "issuedDate": "2023-03-01T00:00:00Z",
+    "dueDate": "2023-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "to.UNSENT.UNSENT.behind",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "UNSENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.UNSENT.UNSENT.behind",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000011",
+    "number": "zz-money-statuses-mxxymn94-inv3",
+    "status": "UNSENT",
+    "issuedDate": "2023-03-01T00:00:00Z",
+    "dueDate": "2023-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "to.UNSENT.SENT.behind",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.UNSENT.SENT.behind",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000011",
+    "number": "zz-money-statuses-mxxymn94-inv3",
+    "status": "OVERDUE",
+    "issuedDate": "2023-03-01T00:00:00Z",
+    "dueDate": "2023-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "to.UNSENT.PAID.behind",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "read.UNSENT.PAID.behind",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000011",
+    "number": "zz-money-statuses-mxxymn94-inv3",
+    "status": "OVERDUE",
+    "issuedDate": "2023-03-01T00:00:00Z",
+    "dueDate": "2023-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "to.UNSENT.PARTIALLY_PAID.behind",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PARTIALLY_PAID"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+    "code": 501
+   }
+  },
+  {
+   "case": "read.UNSENT.PARTIALLY_PAID.behind",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000011",
+    "number": "zz-money-statuses-mxxymn94-inv3",
+    "status": "OVERDUE",
+    "issuedDate": "2023-03-01T00:00:00Z",
+    "dueDate": "2023-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "to.UNSENT.VOID.behind",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "VOID"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.UNSENT.VOID.behind",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000011",
+    "number": "zz-money-statuses-mxxymn94-inv3",
+    "status": "VOID",
+    "issuedDate": "2023-03-01T00:00:00Z",
+    "dueDate": "2023-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "to.UNSENT.OVERDUE.behind",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "OVERDUE"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "read.UNSENT.OVERDUE.behind",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000011",
+    "number": "zz-money-statuses-mxxymn94-inv3",
+    "status": "OVERDUE",
+    "issuedDate": "2023-03-01T00:00:00Z",
+    "dueDate": "2023-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1001,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1001,
+    "paid": null,
+    "balance": 1001,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1001,
+      "amount": 1001,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "payments.behind",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011/payments",
+    "query": {}
+   },
+   "status": 200,
+   "response": [],
+   "lastPage": true
+  },
+  {
+   "case": "fixture.invoice",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {},
+    "body": {
+     "currency": "USD",
+     "number": "zz-money-statuses-mxxymn94-inv4",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "clientId": "000000000000000000000007"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000012",
+    "clientId": "000000000000000000000007",
+    "currency": "USD",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "number": "zz-money-statuses-mxxymn94-inv4",
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "lower-case",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000012/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "sent"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "unknown-invoice",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000013/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Invoice doesn't belong to Workspace",
+    "code": 501
+   }
+  },
+  {
+   "case": "empty.paid",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000012/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "PAID"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "empty.paid.read",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000012",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000012",
+    "number": "zz-money-statuses-mxxymn94-inv4",
+    "status": "PAID",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 0,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 0,
+    "paid": 0,
+    "balance": 0,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-statuses-mxxymn94-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000010",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "cleanup.invoice",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000012",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.invoice",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.invoice",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.client-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000007",
+    "query": {},
+    "body": {
+     "name": "zz-money-statuses-mxxymn94-client1",
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-money-statuses-mxxymn94-client1",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": true,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "cleanup.client",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000007",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-money-statuses-mxxymn94-client1",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": true,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008"
+   }
+  }
+ ]
+}

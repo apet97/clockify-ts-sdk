@@ -3,7 +3,8 @@
 //
 // Usage: node scripts/sealed/record.mjs --out <new folder> --steps <count> [--seed <text>]
 // Without --seed the seed is random and is written to the folder only, so nobody can rebuild the requests of a
-// sealed set from the repository. The folder gets rows.json (the recording, redacted like every other one) and
+// sealed set from the repository. The folder gets walk.json before the first call: when a run ends without a complete
+// cleanup, "node scripts/sealed/clean.mjs <folder>/walk.json" deletes the rest. Then it gets rows.json (the recording, redacted like every other one) and
 // set.json (seed, counts, roles, cleanup result). The output shows counts only. Nobody reads a sealed set:
 // see the sealed-set rule in AGENTS.md. To debug this script, give a --seed and a scratch folder.
 import { createHash, randomBytes } from "node:crypto";
@@ -12,7 +13,7 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 import { evidenceText } from "../live/developer-recording.mjs";
-import { cleanupLine, roleKeys, runWalk } from "./live-walk.mjs";
+import { cleanupLine, noteWalk, roleKeys, runWalk, stopSignal } from "./live-walk.mjs";
 import { generateWalk } from "./walk.mjs";
 
 const { values } = parseArgs({ options: { out: { type: "string" }, steps: { type: "string" }, seed: { type: "string" } } });
@@ -22,9 +23,10 @@ const out = resolve(values.out);
 mkdirSync(out, { recursive: false });
 
 const seed = values.seed ?? randomBytes(16).toString("hex");
-const stop = new AbortController();
-for (const name of ["SIGINT", "SIGTERM"]) process.once(name, () => stop.abort());
-const result = await runWalk({ walk: generateWalk({ seed, steps: count }), keys: roleKeys(), feature: "developer-walk", signal: stop.signal });
+const signal = stopSignal();
+const walk = generateWalk({ seed, steps: count });
+noteWalk(out + "/walk.json", walk);
+const result = await runWalk({ walk, keys: roleKeys(), feature: "developer-walk", signal });
 const { run, roles, excluded, skipped, withheld, cleanup, stopped } = result;
 
 console.log(cleanupLine(cleanup));

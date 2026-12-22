@@ -68,7 +68,7 @@
       "evidence": [],
       "enforcement": [
         {"layer": "sdk-runtime", "where": {"path": "wrapper/updates.ts", "symbol": "FreePlanProjectError"}},
-        {"layer": "twin", "where": {"path": "testkit/emulator-plans.mjs", "symbol": "ownerStatedRefusal"}},
+        {"layer": "twin", "where": {"path": "testkit/emulator-plans.mjs", "symbol": "planRefusal"}},
         {"layer": "docs", "where": {"path": "docs/api-behavior.md", "symbol": "updateProject.free-plan-public"}}
       ]
     },
@@ -108,7 +108,7 @@
         {"layer": "sdk-runtime", "where": {"path": "wrapper/role-guard.ts", "symbol": "checkRole"}},
         {"layer": "sdk-runtime", "where": {"path": "wrapper/capabilities.ts", "symbol": "canPerform"}},
         {"layer": "twin", "where": {"path": "testkit/emulator-roles.generated.mjs", "symbol": "ROLE_DATA"}},
-        {"layer": "twin", "where": {"path": "testkit/emulator-plans.mjs", "symbol": "planAnswer"}},
+        {"layer": "twin", "where": {"path": "testkit/emulator-plans.mjs", "symbol": "planRefusal"}},
         {"layer": "creator-check", "where": {"repository": "addon-ts-sdk", "path": "create-clockify-addon/src/ready.mjs", "symbol": "canPerform"}},
         {"layer": "creator-check", "where": {"repository": "addon-ts-sdk", "path": "create-clockify-addon/src/compile.mjs", "symbol": "E_OPERATION_UNREACHABLE"}},
         {"layer": "docs", "where": {"path": "docs/api-behavior.md", "symbol": "## People and roles"}}

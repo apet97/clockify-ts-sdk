@@ -46,10 +46,7 @@ test("POST adds an empty group, PATCH replaces the owner, and both survive a fre
         assert.deepEqual(await send(local, 200, "GET", resource), saved);
         assert.deepEqual(local.state.groups.find(row => row.id === created.id), created);
         await send(local, 501, method, resource + "/memberships", input);
-        await send(local, 501, "PUT", groupPath, { name: "Renamed" });
-        await send(local, 501, "DELETE", groupPath);
         await send(local, 200, "PUT", resource, { name: fresh.name, archived: true, isPublic: true });
-        await send(local, 501, "DELETE", groupPath);
         await send(local, 200, "DELETE", resource);
     }
     await send(local, 200, "DELETE", groupPath);
@@ -144,6 +141,20 @@ test("unverified targets and unmeasured edits have no project transition", async
     local.state.tasks.push({ id: "task", projectId: project.id, name: "Attached" });
     await send(local, 501, "PATCH", path + "/template", { isTemplate: true });
     assert.deepEqual(await send(local, 200, "GET", path), project);
+});
+
+test("a seeded personal template is known to the behaviour model, which reads, renames and deletes it", async () => {
+    const { workspaceId, userId, fixtures } = createClockifyEmulator();
+    const template = { id: "b".repeat(24), name: "Week", userId, workspaceId, projectsAndTasks: [{ projectId: fixtures.projects.public.id, taskId: null }], weekStart: null, entries: [] };
+    const local = createClockifyEmulator({ decisions: "model", workspaceId, userId, seed: { templates: [template] } });
+    const send = async (method, body) => {
+        const response = await local.fetch("/workspaces/" + workspaceId + "/templates/" + template.id, { method, ...(body && { body: JSON.stringify(body) }) });
+        return [response.status, response.ok && (await response.json()).name];
+    };
+    assert.deepEqual(await send("GET"), [200, "Week"]);
+    assert.deepEqual(await send("PATCH", { name: "Month" }), [200, "Month"]);
+    assert.deepEqual(await send("DELETE"), [200, "Month"]);
+    assert.equal((await send("GET"))[1], false);
 });
 
 test("an empty personal template list must be explicit and is independent of project template flags", async () => {

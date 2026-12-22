@@ -1,0 +1,3442 @@
+{
+ "description": "Expenses with one owner key: whole answers, amounts and their rounding with and without a unit price, receipts, and which fields each value of changeFields takes.",
+ "environment": "developer",
+ "recordedAt": "2026-12-22T00:36:16.943Z",
+ "producer": "scripts/live/money-probe.mjs expenses",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "settings": {
+   "expensesEnabled": true,
+   "invoicingEnabled": true,
+   "lockTimeEntries": null,
+   "automaticLock": null,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeeBillableRates": true,
+   "timeRoundingInReports": false,
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "decimalFormat": false,
+   "forceProjects": true
+  },
+  "currencies": [
+   {
+    "code": "USD",
+    "isDefault": true
+   }
+  ],
+  "users": {
+   "owner": "000000000000000000000002",
+   "admin": "000000000000000000000003",
+   "team_manager": "000000000000000000000004",
+   "second_member": "000000000000000000000005",
+   "member": "000000000000000000000006"
+  },
+  "calendars": {
+   "owner": {
+    "weekStart": "WEDNESDAY",
+    "timeZone": "Europe/Belgrade",
+    "dateFormat": "DD/MM/YYYY"
+   },
+   "admin": {
+    "weekStart": "MONDAY",
+    "timeZone": "Etc/UTC",
+    "dateFormat": "DD/MM/YYYY"
+   },
+   "team_manager": {
+    "weekStart": "MONDAY",
+    "timeZone": "Etc/UTC",
+    "dateFormat": "DD/MM/YYYY"
+   },
+   "second_member": {
+    "weekStart": "MONDAY",
+    "timeZone": "Etc/UTC",
+    "dateFormat": "DD/MM/YYYY"
+   },
+   "member": {
+    "weekStart": "MONDAY",
+    "timeZone": "Etc/UTC",
+    "dateFormat": "DD/MM/YYYY"
+   }
+  }
+ },
+ "rows": [
+  {
+   "case": "fixture.client",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "query": {},
+    "body": {
+     "name": "zz-money-expenses-mxxz20vt-client1"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-money-expenses-mxxz20vt-client1",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": false,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008",
+    "currencyCode": "USD"
+   }
+  },
+  {
+   "case": "fixture.project",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {},
+    "body": {
+     "name": "zz-money-expenses-mxxz20vt-project2",
+     "isPublic": true,
+     "clientId": "000000000000000000000007",
+     "billable": true
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000009",
+    "name": "zz-money-expenses-mxxz20vt-project2",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000007",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000002",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000009",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#AB47BC",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "zz-money-expenses-mxxz20vt-client1",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": true
+   }
+  },
+  {
+   "case": "fixture.project",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {},
+    "body": {
+     "name": "zz-money-expenses-mxxz20vt-project3",
+     "isPublic": true
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000010",
+    "name": "zz-money-expenses-mxxz20vt-project3",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000002",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000010",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#AB47BC",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": true
+   }
+  },
+  {
+   "case": "fixture.task",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000009/tasks",
+    "query": {},
+    "body": {
+     "name": "zz-money-expenses-mxxz20vt-task"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000011",
+    "name": "zz-money-expenses-mxxz20vt-task",
+    "projectId": "000000000000000000000009",
+    "assigneeIds": [],
+    "assigneeId": null,
+    "userGroupIds": [],
+    "estimate": "PT0S",
+    "status": "ACTIVE",
+    "budgetEstimate": 0,
+    "duration": "PT0S",
+    "billable": true,
+    "hourlyRate": null,
+    "costRate": null
+   }
+  },
+  {
+   "case": "category.create",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {},
+    "body": {
+     "name": "zz-money-expenses-mxxz20vt-category4"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000012",
+    "name": "zz-money-expenses-mxxz20vt-category4",
+    "hasUnitPrice": false,
+    "priceInCents": 0,
+    "unit": "",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "category.create.priced",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {},
+    "body": {
+     "name": "zz-money-expenses-mxxz20vt-category5",
+     "hasUnitPrice": true,
+     "unit": "km",
+     "priceInCents": 73
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000013",
+    "name": "zz-money-expenses-mxxz20vt-category5",
+    "hasUnitPrice": true,
+    "priceInCents": 73,
+    "unit": "km",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "category.create.half",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {},
+    "body": {
+     "name": "zz-money-expenses-mxxz20vt-category6",
+     "hasUnitPrice": true,
+     "unit": "zz-money-unit",
+     "priceInCents": 25
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000014",
+    "name": "zz-money-expenses-mxxz20vt-category6",
+    "hasUnitPrice": true,
+    "priceInCents": 25,
+    "unit": "zz-money-unit",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "create.all",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 12.5,
+     "date": "2031-03-05T13:14:15Z",
+     "notes": "zz-money-expenses-mxxz20vt-note7",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "projectId": "000000000000000000000009",
+     "taskId": "000000000000000000000011",
+     "billable": true
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000009",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-expenses-mxxz20vt-note7",
+    "quantity": 1,
+    "billable": true,
+    "fileId": null,
+    "total": 1250,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.all.read",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000009",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-expenses-mxxz20vt-note7",
+    "quantity": 1,
+    "billable": true,
+    "fileId": null,
+    "total": 1250,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.minimal",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 10,
+     "date": "2031-03-05T00:00:00Z",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000016",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000012",
+    "notes": null,
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 1000,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.amount.12.345",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": "12.345",
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note9",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000017",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-expenses-mxxz20vt-note9",
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 1235,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.amount.12.355",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": "12.355",
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note10",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000018",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-expenses-mxxz20vt-note10",
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 1236,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.amount.0.005",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": "0.005",
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note11",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000019",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-expenses-mxxz20vt-note11",
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 1,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.amount.0.015",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": "0.015",
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note12",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000020",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-expenses-mxxz20vt-note12",
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 2,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.amount.1.005",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": "1.005",
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note13",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000021",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-expenses-mxxz20vt-note13",
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 100,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.amount.-0.005",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": "-0.005",
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note14",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000022",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-expenses-mxxz20vt-note14",
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 0,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.amount.-12.345",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": "-12.345",
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note15",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000023",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-expenses-mxxz20vt-note15",
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": -1234,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.amount.abc",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": "abc",
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note16",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Failed to convert value of type 'java.lang.String' to required type 'java.lang.Double'; For input string: \"abc\"",
+    "code": 501
+   }
+  },
+  {
+   "case": "create.amount.",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": "",
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note17",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Amount is required",
+    "code": 501
+   }
+  },
+  {
+   "case": "create.priced.3",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": "3",
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note18",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000013"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000024",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000013",
+    "notes": "zz-money-expenses-mxxz20vt-note18",
+    "quantity": 3,
+    "billable": false,
+    "fileId": null,
+    "total": 219,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.priced.2.5",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": "2.5",
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note19",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000013"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000025",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000013",
+    "notes": "zz-money-expenses-mxxz20vt-note19",
+    "quantity": 2.5,
+    "billable": false,
+    "fileId": null,
+    "total": 183,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.priced.0.5",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": "0.5",
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note20",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000013"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000026",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000013",
+    "notes": "zz-money-expenses-mxxz20vt-note20",
+    "quantity": 0.5,
+    "billable": false,
+    "fileId": null,
+    "total": 37,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.priced.1.499",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": "1.499",
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note21",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000013"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000027",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000013",
+    "notes": "zz-money-expenses-mxxz20vt-note21",
+    "quantity": 1.499,
+    "billable": false,
+    "fileId": null,
+    "total": 109,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.priced.-2",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": "-2",
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note22",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000013"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000028",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000013",
+    "notes": "zz-money-expenses-mxxz20vt-note22",
+    "quantity": -2,
+    "billable": false,
+    "fileId": null,
+    "total": -146,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.half.0.5",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": "0.5",
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note23",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000014"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000029",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000014",
+    "notes": "zz-money-expenses-mxxz20vt-note23",
+    "quantity": 0.5,
+    "billable": false,
+    "fileId": null,
+    "total": 13,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.half.0.1",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": "0.1",
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note24",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000014"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000030",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000014",
+    "notes": "zz-money-expenses-mxxz20vt-note24",
+    "quantity": 0.1,
+    "billable": false,
+    "fileId": null,
+    "total": 3,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.half.0.02",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": "0.02",
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note25",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000014"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000031",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000014",
+    "notes": "zz-money-expenses-mxxz20vt-note25",
+    "quantity": 0.02,
+    "billable": false,
+    "fileId": null,
+    "total": 1,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.half.1.5",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": "1.5",
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note26",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000014"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000032",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000014",
+    "notes": "zz-money-expenses-mxxz20vt-note26",
+    "quantity": 1.5,
+    "billable": false,
+    "fileId": null,
+    "total": 38,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.task-without-project",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 10,
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note27",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "taskId": "000000000000000000000011"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000033",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-expenses-mxxz20vt-note27",
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 1000,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.task-of-other-project",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 10,
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note28",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "taskId": "000000000000000000000011",
+     "projectId": "000000000000000000000010"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000034",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": "000000000000000000000010",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-expenses-mxxz20vt-note28",
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 1000,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.unknown-task",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 10,
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note29",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "taskId": "000000000000000000000035",
+     "projectId": "000000000000000000000009"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Task doesn't belong to Workspace",
+    "code": 501
+   }
+  },
+  {
+   "case": "create.milliseconds",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 10,
+     "date": "2031-03-05T13:14:15.678Z",
+     "notes": "zz-money-expenses-mxxz20vt-note30",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000036",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15.678Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-expenses-mxxz20vt-note30",
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 1000,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.billable-word",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 10,
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note31",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "billable": "maybe"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Failed to convert value of type 'java.lang.String' to required type 'java.lang.Boolean'; Invalid boolean value [maybe]",
+    "code": 501
+   }
+  },
+  {
+   "case": "create.empty-notes",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 10,
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000037",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000012",
+    "notes": "",
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 1000,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.receipt",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 10,
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note33",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "file": {
+      "name": "zz-money.png",
+      "type": "image/png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000038",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-expenses-mxxz20vt-note33",
+    "quantity": 1,
+    "billable": false,
+    "fileId": "000000000000000000000039",
+    "total": 1000,
+    "locked": false
+   }
+  },
+  {
+   "case": "receipt.read",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000038",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000038",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-expenses-mxxz20vt-note33",
+    "quantity": 1,
+    "billable": false,
+    "fileId": "000000000000000000000039",
+    "total": 1000,
+    "locked": false
+   }
+  },
+  {
+   "case": "receipt.download",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}/files/{fileId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000038/files/000000000000000000000039",
+    "query": {}
+   },
+   "status": 200,
+   "response": null,
+   "contentType": "application/octet-stream",
+   "bytes": "�PNG\r"
+  },
+  {
+   "case": "receipt.unknown-file",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}/files/{fileId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000038/files/000000000000000000000035",
+    "query": {}
+   },
+   "status": 403,
+   "response": {
+    "message": "You don't have permission to perform this action.",
+    "code": 403
+   }
+  },
+  {
+   "case": "create.file.text",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 10,
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note34",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "file": {
+      "name": "zz-money.txt",
+      "type": "text/plain",
+      "base64": "enotbW9uZXk="
+     }
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Uploading files of type text/plain is not allowed",
+    "code": 4015
+   }
+  },
+  {
+   "case": "create.file.png-as-txt",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 10,
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note35",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "file": {
+      "name": "zz-money.txt",
+      "type": "image/png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000040",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-expenses-mxxz20vt-note35",
+    "quantity": 1,
+    "billable": false,
+    "fileId": "000000000000000000000041",
+    "total": 1000,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.file.png-as-text-type",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 10,
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note36",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "file": {
+      "name": "zz-money.png",
+      "type": "text/plain",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Uploading files of type image/png is not allowed",
+    "code": 4015
+   }
+  },
+  {
+   "case": "create.file.text-as-png",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 10,
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note37",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "file": {
+      "name": "zz-money.png",
+      "type": "image/png",
+      "base64": "enotbW9uZXk="
+     }
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Uploading files of type text/plain is not allowed",
+    "code": 4015
+   }
+  },
+  {
+   "case": "create.file.pdf",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 10,
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-expenses-mxxz20vt-note38",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "file": {
+      "name": "zz-money.pdf",
+      "type": "application/pdf",
+      "base64": "JVBERi0xLjQKJSVFT0YK"
+     }
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000042",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-expenses-mxxz20vt-note38",
+    "quantity": 1,
+    "billable": false,
+    "fileId": "000000000000000000000043",
+    "total": 1000,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.NOTES",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000003",
+     "categoryId": "000000000000000000000013",
+     "amount": 7,
+     "date": "2031-04-01T00:00:00Z",
+     "projectId": "000000000000000000000010",
+     "billable": false,
+     "notes": "zz-money-changed",
+     "changeFields": [
+      "NOTES"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000009",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-changed",
+    "quantity": 1,
+    "billable": true,
+    "fileId": null,
+    "total": 1250,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.restore",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "amount": 12.5,
+     "date": "2031-03-05T13:14:15Z",
+     "projectId": "000000000000000000000009",
+     "taskId": "000000000000000000000011",
+     "billable": true,
+     "notes": "zz-money-note",
+     "changeFields": [
+      "USER",
+      "DATE",
+      "PROJECT",
+      "TASK",
+      "CATEGORY",
+      "NOTES",
+      "AMOUNT",
+      "BILLABLE"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000009",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-note",
+    "quantity": 1,
+    "billable": true,
+    "fileId": null,
+    "total": 1250,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.AMOUNT",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000003",
+     "categoryId": "000000000000000000000013",
+     "amount": 7,
+     "date": "2031-04-01T00:00:00Z",
+     "projectId": "000000000000000000000010",
+     "billable": false,
+     "notes": "zz-money-changed",
+     "changeFields": [
+      "AMOUNT"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000009",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-note",
+    "quantity": 7,
+    "billable": true,
+    "fileId": null,
+    "total": 511,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.restore",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "amount": 12.5,
+     "date": "2031-03-05T13:14:15Z",
+     "projectId": "000000000000000000000009",
+     "taskId": "000000000000000000000011",
+     "billable": true,
+     "notes": "zz-money-note",
+     "changeFields": [
+      "USER",
+      "DATE",
+      "PROJECT",
+      "TASK",
+      "CATEGORY",
+      "NOTES",
+      "AMOUNT",
+      "BILLABLE"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000009",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-note",
+    "quantity": 1,
+    "billable": true,
+    "fileId": null,
+    "total": 1250,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.DATE",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000003",
+     "categoryId": "000000000000000000000013",
+     "amount": 7,
+     "date": "2031-04-01T00:00:00Z",
+     "projectId": "000000000000000000000010",
+     "billable": false,
+     "notes": "zz-money-changed",
+     "changeFields": [
+      "DATE"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-04-01T00:00:00Z",
+    "projectId": "000000000000000000000009",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-note",
+    "quantity": 1,
+    "billable": true,
+    "fileId": null,
+    "total": 1250,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.restore",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "amount": 12.5,
+     "date": "2031-03-05T13:14:15Z",
+     "projectId": "000000000000000000000009",
+     "taskId": "000000000000000000000011",
+     "billable": true,
+     "notes": "zz-money-note",
+     "changeFields": [
+      "USER",
+      "DATE",
+      "PROJECT",
+      "TASK",
+      "CATEGORY",
+      "NOTES",
+      "AMOUNT",
+      "BILLABLE"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000009",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-note",
+    "quantity": 1,
+    "billable": true,
+    "fileId": null,
+    "total": 1250,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.BILLABLE",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000003",
+     "categoryId": "000000000000000000000013",
+     "amount": 7,
+     "date": "2031-04-01T00:00:00Z",
+     "projectId": "000000000000000000000010",
+     "billable": false,
+     "notes": "zz-money-changed",
+     "changeFields": [
+      "BILLABLE"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000009",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-note",
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 1250,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.restore",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "amount": 12.5,
+     "date": "2031-03-05T13:14:15Z",
+     "projectId": "000000000000000000000009",
+     "taskId": "000000000000000000000011",
+     "billable": true,
+     "notes": "zz-money-note",
+     "changeFields": [
+      "USER",
+      "DATE",
+      "PROJECT",
+      "TASK",
+      "CATEGORY",
+      "NOTES",
+      "AMOUNT",
+      "BILLABLE"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000009",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-note",
+    "quantity": 1,
+    "billable": true,
+    "fileId": null,
+    "total": 1250,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.USER",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000003",
+     "categoryId": "000000000000000000000013",
+     "amount": 7,
+     "date": "2031-04-01T00:00:00Z",
+     "projectId": "000000000000000000000010",
+     "billable": false,
+     "notes": "zz-money-changed",
+     "changeFields": [
+      "USER"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000003",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000009",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-note",
+    "quantity": 1,
+    "billable": true,
+    "fileId": null,
+    "total": 1250,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.restore",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "amount": 12.5,
+     "date": "2031-03-05T13:14:15Z",
+     "projectId": "000000000000000000000009",
+     "taskId": "000000000000000000000011",
+     "billable": true,
+     "notes": "zz-money-note",
+     "changeFields": [
+      "USER",
+      "DATE",
+      "PROJECT",
+      "TASK",
+      "CATEGORY",
+      "NOTES",
+      "AMOUNT",
+      "BILLABLE"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000009",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-note",
+    "quantity": 1,
+    "billable": true,
+    "fileId": null,
+    "total": 1250,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.TASK",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000003",
+     "categoryId": "000000000000000000000013",
+     "amount": 7,
+     "date": "2031-04-01T00:00:00Z",
+     "projectId": "000000000000000000000010",
+     "billable": false,
+     "notes": "zz-money-changed",
+     "changeFields": [
+      "TASK"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000009",
+    "taskId": null,
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-note",
+    "quantity": 1,
+    "billable": true,
+    "fileId": null,
+    "total": 1250,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.restore",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "amount": 12.5,
+     "date": "2031-03-05T13:14:15Z",
+     "projectId": "000000000000000000000009",
+     "taskId": "000000000000000000000011",
+     "billable": true,
+     "notes": "zz-money-note",
+     "changeFields": [
+      "USER",
+      "DATE",
+      "PROJECT",
+      "TASK",
+      "CATEGORY",
+      "NOTES",
+      "AMOUNT",
+      "BILLABLE"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000009",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-note",
+    "quantity": 1,
+    "billable": true,
+    "fileId": null,
+    "total": 1250,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.PROJECT",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000003",
+     "categoryId": "000000000000000000000013",
+     "amount": 7,
+     "date": "2031-04-01T00:00:00Z",
+     "projectId": "000000000000000000000010",
+     "billable": false,
+     "notes": "zz-money-changed",
+     "changeFields": [
+      "PROJECT"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000010",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-note",
+    "quantity": 1,
+    "billable": true,
+    "fileId": null,
+    "total": 1250,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.restore",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "amount": 12.5,
+     "date": "2031-03-05T13:14:15Z",
+     "projectId": "000000000000000000000009",
+     "taskId": "000000000000000000000011",
+     "billable": true,
+     "notes": "zz-money-note",
+     "changeFields": [
+      "USER",
+      "DATE",
+      "PROJECT",
+      "TASK",
+      "CATEGORY",
+      "NOTES",
+      "AMOUNT",
+      "BILLABLE"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000009",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-note",
+    "quantity": 1,
+    "billable": true,
+    "fileId": null,
+    "total": 1250,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.CATEGORY",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000003",
+     "categoryId": "000000000000000000000013",
+     "amount": 7,
+     "date": "2031-04-01T00:00:00Z",
+     "projectId": "000000000000000000000010",
+     "billable": false,
+     "notes": "zz-money-changed",
+     "changeFields": [
+      "CATEGORY"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000009",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000013",
+    "notes": "zz-money-note",
+    "quantity": 7,
+    "billable": true,
+    "fileId": null,
+    "total": 511,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.restore",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "amount": 12.5,
+     "date": "2031-03-05T13:14:15Z",
+     "projectId": "000000000000000000000009",
+     "taskId": "000000000000000000000011",
+     "billable": true,
+     "notes": "zz-money-note",
+     "changeFields": [
+      "USER",
+      "DATE",
+      "PROJECT",
+      "TASK",
+      "CATEGORY",
+      "NOTES",
+      "AMOUNT",
+      "BILLABLE"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000009",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-note",
+    "quantity": 1,
+    "billable": true,
+    "fileId": null,
+    "total": 1250,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.FILE",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000003",
+     "categoryId": "000000000000000000000013",
+     "amount": 7,
+     "date": "2031-04-01T00:00:00Z",
+     "projectId": "000000000000000000000010",
+     "billable": false,
+     "notes": "zz-money-changed",
+     "changeFields": [
+      "FILE"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000009",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-note",
+    "quantity": 1,
+    "billable": true,
+    "fileId": null,
+    "total": 1250,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.restore",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "amount": 12.5,
+     "date": "2031-03-05T13:14:15Z",
+     "projectId": "000000000000000000000009",
+     "taskId": "000000000000000000000011",
+     "billable": true,
+     "notes": "zz-money-note",
+     "changeFields": [
+      "USER",
+      "DATE",
+      "PROJECT",
+      "TASK",
+      "CATEGORY",
+      "NOTES",
+      "AMOUNT",
+      "BILLABLE"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000009",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-note",
+    "quantity": 1,
+    "billable": true,
+    "fileId": null,
+    "total": 1250,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.two-fields",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000003",
+     "categoryId": "000000000000000000000013",
+     "amount": 7,
+     "date": "2031-04-01T00:00:00Z",
+     "projectId": "000000000000000000000010",
+     "billable": false,
+     "notes": "zz-money-changed",
+     "changeFields": [
+      "NOTES",
+      "BILLABLE"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000009",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-changed",
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 1250,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.no-change-fields",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000003",
+     "categoryId": "000000000000000000000013",
+     "amount": 7,
+     "date": "2031-04-01T00:00:00Z",
+     "projectId": "000000000000000000000010",
+     "billable": false,
+     "notes": "zz-money-changed"
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000009",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-changed",
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 1250,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.unknown-field",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "amount": 12.5,
+     "date": "2031-03-05T13:14:15Z",
+     "projectId": "000000000000000000000009",
+     "taskId": "000000000000000000000011",
+     "billable": true,
+     "notes": "zz-money-note",
+     "changeFields": [
+      "COLOR"
+     ]
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "You entered invalid value for field: [changeFields]. This field can't be empty and can't be null. Make sure that every value representing: [changeFields] must be from the following set: USER, DATE, PROJECT, TASK, CATEGORY, NOTES, AMOUNT, BILLABLE, FILE.",
+    "code": 501
+   }
+  },
+  {
+   "case": "update.lower-case-field",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "amount": 12.5,
+     "date": "2031-03-05T13:14:15Z",
+     "projectId": "000000000000000000000009",
+     "taskId": "000000000000000000000011",
+     "billable": true,
+     "notes": "zz-money-note",
+     "changeFields": [
+      "notes"
+     ]
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "No enum constant com.clockify.adapter.http.expense.ExpenseChangeField.notes",
+    "code": 501
+   }
+  },
+  {
+   "case": "update.no-project",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "amount": 12.5,
+     "date": "2031-03-05T13:14:15Z",
+     "billable": true,
+     "notes": "zz-money-note",
+     "changeFields": [
+      "NOTES"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000009",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-note",
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 1250,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.clear-project",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "amount": 12.5,
+     "date": "2031-03-05T13:14:15Z",
+     "billable": true,
+     "notes": "zz-money-note",
+     "changeFields": [
+      "PROJECT"
+     ]
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "ProjectId cannot be null or empty.",
+    "code": 404
+   }
+  },
+  {
+   "case": "update.read",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T13:14:15Z",
+    "projectId": "000000000000000000000009",
+    "taskId": "000000000000000000000011",
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-note",
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 1250,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.no-amount.notes",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "date": "2031-03-05T13:14:15Z",
+     "projectId": "000000000000000000000009",
+     "taskId": "000000000000000000000011",
+     "billable": true,
+     "notes": "zz-money-note",
+     "changeFields": [
+      "NOTES"
+     ]
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Amount is required",
+    "code": 501
+   }
+  },
+  {
+   "case": "update.no-date.notes",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "amount": 12.5,
+     "projectId": "000000000000000000000009",
+     "taskId": "000000000000000000000011",
+     "billable": true,
+     "notes": "zz-money-note",
+     "changeFields": [
+      "NOTES"
+     ]
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "You entered invalid value for field : [date]. Values that represent [date] can't be null and can't be empty. Please make sure that the [date] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [date] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z.",
+    "code": 501
+   }
+  },
+  {
+   "case": "update.no-category.notes",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000002",
+     "amount": 12.5,
+     "date": "2031-03-05T13:14:15Z",
+     "projectId": "000000000000000000000009",
+     "taskId": "000000000000000000000011",
+     "billable": true,
+     "notes": "zz-money-note",
+     "changeFields": [
+      "NOTES"
+     ]
+    }
+   },
+   "status": 404,
+   "response": {
+    "message": "EXPENSE_CATEGORY with ID 'null' not found.",
+    "code": 501
+   }
+  },
+  {
+   "case": "update.no-user.notes",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "categoryId": "000000000000000000000012",
+     "amount": 12.5,
+     "date": "2031-03-05T13:14:15Z",
+     "projectId": "000000000000000000000009",
+     "taskId": "000000000000000000000011",
+     "billable": true,
+     "notes": "zz-money-note",
+     "changeFields": [
+      "NOTES"
+     ]
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "{validation.expense.userid_required}",
+    "code": 501
+   }
+  },
+  {
+   "case": "update.unknown-category.notes",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000035",
+     "amount": 12.5,
+     "date": "2031-03-05T13:14:15Z",
+     "projectId": "000000000000000000000009",
+     "taskId": "000000000000000000000011",
+     "billable": true,
+     "notes": "zz-money-note",
+     "changeFields": [
+      "NOTES"
+     ]
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Category doesn't belong to Workspace",
+    "code": 501
+   }
+  },
+  {
+   "case": "update.unknown-user.notes",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000035",
+     "categoryId": "000000000000000000000012",
+     "amount": 12.5,
+     "date": "2031-03-05T13:14:15Z",
+     "projectId": "000000000000000000000009",
+     "taskId": "000000000000000000000011",
+     "billable": true,
+     "notes": "zz-money-note",
+     "changeFields": [
+      "NOTES"
+     ]
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "User doesn't belong to Workspace",
+    "code": 501
+   }
+  },
+  {
+   "case": "update.unknown-task.notes",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "amount": 12.5,
+     "date": "2031-03-05T13:14:15Z",
+     "projectId": "000000000000000000000009",
+     "taskId": "000000000000000000000035",
+     "billable": true,
+     "notes": "zz-money-note",
+     "changeFields": [
+      "NOTES"
+     ]
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Task doesn't belong to Workspace",
+    "code": 501
+   }
+  },
+  {
+   "case": "update.unknown-project.notes",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "amount": 12.5,
+     "date": "2031-03-05T13:14:15Z",
+     "projectId": "000000000000000000000035",
+     "taskId": "000000000000000000000011",
+     "billable": true,
+     "notes": "zz-money-note",
+     "changeFields": [
+      "NOTES"
+     ]
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Project doesn't belong to Workspace",
+    "code": 501
+   }
+  },
+  {
+   "case": "update.receipt-notes",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000038",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "amount": 10,
+     "date": "2031-03-05T00:00:00Z",
+     "notes": "zz-money-changed",
+     "changeFields": [
+      "NOTES"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000038",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-changed",
+    "quantity": 1,
+    "billable": false,
+    "fileId": "000000000000000000000039",
+    "total": 1000,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.receipt-replace",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000038",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "amount": 10,
+     "date": "2031-03-05T00:00:00Z",
+     "file": {
+      "name": "zz-money.png",
+      "type": "image/png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+     },
+     "changeFields": [
+      "FILE"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000038",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2031-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000012",
+    "notes": "zz-money-changed",
+    "quantity": 1,
+    "billable": false,
+    "fileId": "000000000000000000000044",
+    "total": 1000,
+    "locked": false
+   }
+  },
+  {
+   "case": "update.unknown",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000035",
+    "query": {},
+    "body": {
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000012",
+     "amount": 12.5,
+     "date": "2031-03-05T13:14:15Z",
+     "projectId": "000000000000000000000009",
+     "taskId": "000000000000000000000011",
+     "billable": true,
+     "notes": "zz-money-note"
+    }
+   },
+   "status": 404,
+   "response": {
+    "message": "EXPENSE with ID '000000000000000000000035' not found",
+    "code": 501
+   }
+  },
+  {
+   "case": "read.unknown",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000035",
+    "query": {}
+   },
+   "status": 400,
+   "response": {
+    "message": "Expense doesn't belong to Workspace",
+    "code": 501
+   }
+  },
+  {
+   "case": "read.malformed",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/not-an-id",
+    "query": {}
+   },
+   "status": 400,
+   "response": {
+    "message": "Expense doesn't belong to Workspace",
+    "code": 501
+   },
+   "entity": {
+    "malformedId": true
+   }
+  },
+  {
+   "case": "delete.receipt",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000038",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "receipt.after-delete",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}/files/{fileId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000038/files/000000000000000000000039",
+    "query": {}
+   },
+   "status": 404,
+   "response": {
+    "message": "EXPENSE with ID '000000000000000000000038' not found",
+    "code": 501
+   }
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000042",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000040",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000038",
+    "query": {}
+   },
+   "status": 404,
+   "response": {
+    "message": "EXPENSE with ID '000000000000000000000038' not found",
+    "code": 501
+   }
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000037",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000036",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000034",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000033",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000032",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000031",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000030",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000029",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000028",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000027",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000026",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000025",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000024",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000023",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000022",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000021",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000020",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000019",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000018",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000017",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000016",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.category-archive",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000014/status",
+    "query": {},
+    "body": {
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000014",
+    "name": "zz-money-expenses-mxxz20vt-category6",
+    "hasUnitPrice": true,
+    "priceInCents": 25,
+    "unit": "zz-money-unit",
+    "workspaceId": "000000000000000000000001",
+    "archived": true
+   }
+  },
+  {
+   "case": "cleanup.category",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000014",
+    "query": {}
+   },
+   "status": 204,
+   "response": null
+  },
+  {
+   "case": "cleanup.category-archive",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000013/status",
+    "query": {},
+    "body": {
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000013",
+    "name": "zz-money-expenses-mxxz20vt-category5",
+    "hasUnitPrice": true,
+    "priceInCents": 73,
+    "unit": "km",
+    "workspaceId": "000000000000000000000001",
+    "archived": true
+   }
+  },
+  {
+   "case": "cleanup.category",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000013",
+    "query": {}
+   },
+   "status": 204,
+   "response": null
+  },
+  {
+   "case": "cleanup.category-archive",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000012/status",
+    "query": {},
+    "body": {
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000012",
+    "name": "zz-money-expenses-mxxz20vt-category4",
+    "hasUnitPrice": false,
+    "priceInCents": 0,
+    "unit": "",
+    "workspaceId": "000000000000000000000001",
+    "archived": true
+   }
+  },
+  {
+   "case": "cleanup.category",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000012",
+    "query": {}
+   },
+   "status": 204,
+   "response": null
+  },
+  {
+   "case": "cleanup.project-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000010",
+    "query": {},
+    "body": {
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000010",
+    "name": "zz-money-expenses-mxxz20vt-project3",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "",
+    "workspaceId": "000000000000000000000001",
+    "billable": false,
+    "memberships": [
+     {
+      "userId": "000000000000000000000002",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000010",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#AB47BC",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": true,
+    "duration": "PT0S",
+    "clientName": "",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": false
+   }
+  },
+  {
+   "case": "cleanup.project",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000010",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000010",
+    "name": "zz-money-expenses-mxxz20vt-project3",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "",
+    "workspaceId": "000000000000000000000001",
+    "billable": false,
+    "memberships": [
+     {
+      "userId": "000000000000000000000002",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000010",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#AB47BC",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": true,
+    "duration": "PT0S",
+    "clientName": "",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": false
+   }
+  },
+  {
+   "case": "cleanup.project-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000009",
+    "query": {},
+    "body": {
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "name": "zz-money-expenses-mxxz20vt-project2",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000007",
+    "workspaceId": "000000000000000000000001",
+    "billable": false,
+    "memberships": [
+     {
+      "userId": "000000000000000000000002",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000009",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#AB47BC",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": true,
+    "duration": "PT0S",
+    "clientName": "zz-money-expenses-mxxz20vt-client1",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": false
+   }
+  },
+  {
+   "case": "cleanup.project",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "name": "zz-money-expenses-mxxz20vt-project2",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000007",
+    "workspaceId": "000000000000000000000001",
+    "billable": false,
+    "memberships": [
+     {
+      "userId": "000000000000000000000002",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000009",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#AB47BC",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": true,
+    "duration": "PT0S",
+    "clientName": "zz-money-expenses-mxxz20vt-client1",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": false
+   }
+  },
+  {
+   "case": "cleanup.client-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000007",
+    "query": {},
+    "body": {
+     "name": "zz-money-expenses-mxxz20vt-client1",
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-money-expenses-mxxz20vt-client1",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": true,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "cleanup.client",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000007",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-money-expenses-mxxz20vt-client1",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": true,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008"
+   }
+  }
+ ]
+}

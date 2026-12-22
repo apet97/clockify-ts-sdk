@@ -7,11 +7,13 @@ import {
     PlanUnavailableError, SettingsConflictError, checkPlan, checkSetting, checkSettings, featureAvailable, normalizePlan,
     planGuard, workspacePlanFacts,
 } from "../index.js";
-import { PLAN_FEATURE_FLAGS, PLAN_SETTINGS } from "../internal/capability-data.js";
+import { PLAN_FEATURE_FLAGS, PLAN_REQUIREMENTS, PLAN_SETTINGS } from "../internal/capability-data.js";
 
 const json = (file: string) => JSON.parse(readFileSync(new URL("../../" + file, import.meta.url), "utf8"));
 const official = json("spec/official/clockify.official.2026-12-18.openapi.json");
 const observed = json("spec/evidence/plan-workspace-20261220.json") as { featureSubscriptionType: string; features: string[] };
+const recorded = json("spec/evidence/plan-free-20261222.json") as { rows: { case: string; when?: Record<string, unknown>;
+    request: { body?: Record<string, unknown> }; status: number; response?: Record<string, unknown>; outcome: string }[] };
 const caught = (run: () => void): unknown => {
     try {
         run();
@@ -78,23 +80,92 @@ describe("plan × representative feature", () => {
                     expect(refusal.code).toBe("plan_feature_unavailable");
                     expect(refusal.requiredPlan).toBe(minimum);
                     expect(refusal.features).toContain(feature);
-                    expect(refusal.answer.status).toBe(403);
                 }
             });
         }
     }
 
-    it("answers an unavailable approvals plan as the recorded feature-off answer, labelled inferred", () => {
-        const error = caught(() => checkPlan("approvals.list", facts("BASIC"))) as PlanUnavailableError;
-        expect(error.answer).toMatchObject({ status: 403, body: { code: 501, message: "Access Denied" }, label: "inferred" });
+    it("carries the recorded answer of the FREE plan, and the same answer as inferred for another request or plan", () => {
+        const answer = (action: Parameters<typeof checkPlan>[0], plan: string, body: Record<string, unknown>) =>
+            (caught(() => checkPlan(action, facts(plan), { body })) as PlanUnavailableError).answer;
+        const refused = recorded.rows.find((row) => row.case === "projects.create" && row.when?.billable)!;
+        const billable = { status: refused.status, body: refused.response };
+        expect(answer("projects.create", "FREE", { name: "p", billable: true })).toMatchObject({ ...billable, label: "recorded",
+            source: "spec/evidence/plan-free-20261222.json#/rows/" + String(recorded.rows.indexOf(refused)) });
+        expect(answer("projects.create", "FREE", { name: "p", hourlyRate: { amount: 100 } })).toMatchObject({ ...billable, label: "inferred" });
+        const entry = recorded.rows.find((row) => row.case === "timeEntries.update" && row.when?.changesBillable)!;
+        // The feature refuses each kind of record with its own answer, so another operation on time entries takes that one.
+        expect(answer("timeEntries.createForUser", "FREE", { billable: true })).toMatchObject({ status: entry.status, body: entry.response, label: "inferred" });
+        expect(answer("reports.summary", "FREE", { exportType: "XLSX" })).toMatchObject({ status: 400, label: "inferred",
+            body: { code: 501, message: "Export type: XLSX is not supported on current plan. Please upgrade your subscription plan." } });
     });
 
-    it("answers a feature without a recording with the documented text.plan body", () => {
+    it("labels the answer inferred when the request meets two gates, because each recording holds one", () => {
+        const answer = (action: Parameters<typeof checkPlan>[0], body: Record<string, unknown>) =>
+            (caught(() => checkPlan(action, facts("FREE"), { body })) as PlanUnavailableError).answer;
+        expect(answer("projects.create", { billable: true })).toMatchObject({ status: 400, label: "recorded" });
+        expect(answer("projects.create", { billable: true, isPublic: false })).toMatchObject({ status: 400, label: "inferred" });
+        expect(answer("projects.create", { billable: true, costRate: { amount: 1 } })).toMatchObject({ status: 400, label: "inferred" });
+        // isPublic false is one gate, whichever rule names it.
+        expect(answer("projects.update", { isPublic: false })).toMatchObject({ status: 403, label: "recorded" });
+        expect(answer("projects.update", {})).toMatchObject({ status: 403, label: "recorded" });
+    });
+
+    it("lets a request through that the FREE plan answered, whatever the documents say", () => {
+        const accepted = recorded.rows.filter((row) => row.outcome === "answered");
+        expect(accepted.length).toBeGreaterThan(0);
+        for (const { case: action, request } of accepted) {
+            expect(caught(() => checkPlan(action as Parameters<typeof checkPlan>[0], facts("FREE"), request)), action).toBeUndefined();
+        }
+    });
+
+    it("has no answer for a feature without a recording", () => {
         const error = caught(() => checkPlan("auditLogReport.search", facts("PRO"))) as PlanUnavailableError;
-        expect(error.answer).toMatchObject({ status: 403, body: { message: "Wrong subscription plan" }, label: "documented-text" });
+        expect(error.features).toEqual(["audit-log"]);
+        expect(error.answer).toBeUndefined();
     });
 
-    it("requires isPublic true on a Free project PUT (owner-stated)", () => {
+    it("tells a change from a value that an update sends back", () => {
+        const update = (current?: Record<string, unknown>) =>
+            caught(() => checkPlan("projects.update", facts("FREE"), { body: { name: "p", isPublic: true, billable: true } }, undefined, current));
+        expect(update()).toBeUndefined();
+        expect(update({ billable: true })).toBeUndefined();
+        expect(update({ billable: false })).toBeInstanceOf(PlanUnavailableError);
+    });
+
+    it("compares a rate, an entry type and custom field values of an update with the stored record", () => {
+        const refused = (action: Parameters<typeof checkPlan>[0], body: Record<string, unknown>, current?: Record<string, unknown>) =>
+            (caught(() => checkPlan(action, facts("FREE"), { body }, undefined, current)) as PlanUnavailableError | undefined)?.features;
+        const project = { name: "p", isPublic: true };
+        // A stored rate has a currency, and a request rate has none.
+        const stored = { hourlyRate: { amount: 5000, currency: "USD" }, costRate: null };
+        expect(refused("projects.update", { ...project, hourlyRate: { amount: 5000 } }, stored)).toBeUndefined();
+        expect(refused("projects.update", { ...project, hourlyRate: { amount: 5001 } }, stored)).toEqual(["billable-rates"]);
+        expect(refused("projects.update", { ...project, hourlyRate: { amount: 5000, since: "2026-01-01T00:00:00Z" } }, stored)).toEqual(["billable-rates"]);
+        expect(refused("projects.update", { ...project, costRate: { amount: 1 } }, stored)).toEqual(["labor-cost"]);
+        expect(refused("projects.create", { ...project, hourlyRate: null, costRate: null })).toBeUndefined();
+        expect(refused("timeEntries.update", { type: "BREAK" }, { type: "BREAK" })).toBeUndefined();
+        expect(refused("timeEntries.update", { type: "BREAK" }, { type: "REGULAR" })).toEqual(["breaks"]);
+        const values = { customFieldValues: [{ customFieldId: "1", timeEntryId: "e", value: "v" }] };
+        expect(refused("timeEntries.update", { customFields: [{ customFieldId: "1", value: "v" }] }, values)).toBeUndefined();
+        for (const field of [{ customFieldId: "1", value: "w" }, { customFieldId: "2", value: "v" }]) {
+            expect(refused("timeEntries.update", { customFields: [field] }, values)).toEqual(["custom-fields"]);
+        }
+        // Without the stored record the guard cannot tell, so the value counts as a change.
+        expect(refused("timeEntries.update", { type: "BREAK" })).toEqual(["breaks"]);
+    });
+
+    it("reads the conditions of a create from its body", () => {
+        const refused = (action: Parameters<typeof checkPlan>[0], plan: string, body: Record<string, unknown>) =>
+            (caught(() => checkPlan(action, facts(plan), { body })) as PlanUnavailableError | undefined)?.features;
+        expect(refused("timeEntries.create", "FREE", { type: "BREAK" })).toEqual(["breaks"]);
+        expect(refused("timeEntries.createForUser", "STANDARD", { customFields: [{ customFieldId: "c", value: 1 }] })).toEqual(["custom-fields"]);
+        expect(refused("timeEntries.createForUser", "FREE", { customFields: [] })).toBeUndefined();
+        expect(refused("tasks.create", "FREE", { name: "t", userGroupIds: ["g"] })).toEqual(["user-groups"]);
+        expect(refused("tasks.create", "FREE", { name: "t" })).toBeUndefined();
+    });
+
+    it("requires isPublic true on a Free project PUT", () => {
         expect(() => checkPlan("projects.update", facts("FREE"), { body: { name: "p" } })).toThrow(PlanUnavailableError);
         expect(() => checkPlan("projects.update", facts("FREE"), { body: { name: "p", isPublic: true } })).not.toThrow();
         expect(() => checkPlan("projects.update", facts("BASIC"), { body: { name: "p" } })).not.toThrow();
@@ -109,6 +180,81 @@ describe("plan × representative feature", () => {
     it("prefers the workspace features list over the tier", () => {
         const listed = workspacePlanFacts({ featureSubscriptionType: "ENTERPRISE_YEAR_2021", features: ["TIME_TRACKING"] });
         expect(() => checkPlan("approvals.list", listed)).toThrow(PlanUnavailableError);
+    });
+});
+
+describe("each condition of the plan table", () => {
+    type Input = NonNullable<Parameters<typeof checkPlan>[2]>;
+    interface Case { readonly sends: Input; readonly without: Input; readonly current?: Record<string, unknown> }
+    const body = (sends: Record<string, unknown>, without: Record<string, unknown> = {}, current?: Record<string, unknown>): Case =>
+        ({ sends: { body: sends }, without: { body: without }, ...(current && { current }) });
+    const range = (dateRangeStart: string, dateRangeEnd: string) => ({ dateRangeStart, dateRangeEnd });
+    const project = { name: "p", isPublic: true };
+    // One request that meets the condition and one that does not, by field, or by action and field where the request differs.
+    const cases: Record<string, (value: unknown) => Case> = {
+        approvalType: (value) => ({ sends: { body: { approvalType: value } }, without: { body: { approvalType: "TIMESHEET" } } }),
+        clientCurrency: () => body({ name: "c", currencyId: "2" }, { name: "c", currencyId: "1" }, { currencyId: "1" }),
+        importExpenses: () => body({ importExpenses: true }, { importExpenses: false }),
+        visibility: () => body({ name: "p", isPublic: false }, project),
+        requestedVisibility: () => body({ name: "p", isPublic: false }, project),
+        hourlyRate: () => body({ ...project, hourlyRate: { amount: 2 } }, project, { hourlyRate: { amount: 1, currency: "USD" } }),
+        costRate: () => body({ ...project, costRate: { amount: 2 } }, project, { costRate: { amount: 1, currency: "USD" } }),
+        "projects.updateMemberships costRate": () => body({ memberships: [{ userId: "u", costRate: { amount: 1 } }] }, { memberships: [{ userId: "u" }] }),
+        "workspaces.addLimitedUsersWithInfo costRate": () => body({ users: [{ name: "u", costRate: 1 }] }, { users: [{ name: "u" }] }),
+        billable: () => body({ billable: true }, { billable: false }),
+        changesBillable: () => body({ ...project, billable: true }, { ...project, billable: false }, { billable: false }),
+        taskRate: () => body({ ...project, tasks: [{ name: "t", hourlyRate: { amount: 1 } }] }, { ...project, tasks: [{ name: "t" }] }),
+        timeEstimate: () => body({ ...project, estimate: { estimate: "PT1H", type: "MANUAL" } }, project),
+        "projects.create budget": () => body({ ...project, tasks: [{ name: "t", budgetEstimate: 1 }] }, { ...project, tasks: [{ name: "t" }] }),
+        "projects.updateEstimate budget": () => body({ budgetEstimate: { active: true } }, { budgetEstimate: { active: false } }),
+        "tasks.create budget": () => body({ name: "t", budgetEstimate: 1 }, { name: "t" }),
+        budget: () => body({ name: "t", budgetEstimate: 2 }, { name: "t", budgetEstimate: 1 }, { budgetEstimate: 1 }),
+        "projects.list userGroups": () => ({ sends: { query: { userGroups: ["g"] } }, without: { query: { userGroups: [] } } }),
+        "projects.create userGroups": () => body({ ...project, tasks: [{ name: "t", userGroupIds: ["g"] }] }, { ...project, tasks: [{ name: "t", userGroupIds: [] }] }),
+        "tasks.create userGroups": () => body({ name: "t", userGroupIds: ["g"] }, { name: "t", userGroupIds: [] }),
+        "tasks.update userGroups": () => body({ name: "t", userGroupIds: ["g", "h"] }, { name: "t", userGroupIds: ["g"] }, { userGroupIds: ["g"] }),
+        "users.filterWorkspaceUsers userGroups": () => body({ userGroups: ["g"] }, { userGroups: [] }),
+        userGroups: () => body({ userGroups: { ids: ["g"] } }, { userGroups: { ids: [] } }),
+        filterByApproval: () => body({ approvalState: "APPROVED" }, { approvalState: "ALL" }),
+        filterByInvoice: () => body({ invoicingState: "UNINVOICED" }, { invoicingState: "ALL" }),
+        measure: (value) => body({ amountShown: value }, { amountShown: "EARNED" }),
+        exportType: (value) => body({ exportType: value }, { exportType: "JSON" }),
+        over31Days: () => body(range("2026-10-01T00:00:00Z", "2026-11-01T00:00:01Z"), range("2026-10-01T00:00:00Z", "2026-10-31T23:59:59.999Z")),
+        timeAudit: () => body({ detailedFilter: { auditFilter: { withoutProject: true } } }, { detailedFilter: { page: 1 } }),
+        rounding: () => body({ rounding: true }, { rounding: false }),
+        "memberProfiles.update fieldTarget": () => body({ userCustomFields: [{ customFieldId: "f", value: 1 }] }, { userCustomFields: [] }),
+        "workspaces.addLimitedUsersWithInfo fieldTarget": () => body({ users: [{ name: "u", userCustomFields: [{ customFieldId: "f" }] }] }, { users: [{ name: "u" }] }),
+        fieldTarget: (value) => body({ [value === "USER" ? "userCustomFields" : "customFields"]: [{ id: "f" }] }, { customFields: [], userCustomFields: [] }),
+        reportType: (value) => body({ type: value }, { type: "SUMMARY" }),
+        entryType: () => body({ type: "BREAK" }, { type: "REGULAR" }, { type: "REGULAR" }),
+        customFieldSupplied: () => body({ customFields: [{ customFieldId: "f", value: 1 }] }, { customFields: [] }),
+        assignedRole: (value) => body({ role: value }, { role: "WORKSPACE_ADMIN" }),
+    };
+    // The request does not show these: who the caller is, and the stored entries that a bulk update replaces.
+    const unread = (action: string, field: string) => field === "subject" || (action === "timeEntries.startTimer" && field === "changesBillable");
+
+    for (const [action, rule] of Object.entries(PLAN_REQUIREMENTS)) {
+        for (const { field, value, plan, features } of rule.when ?? []) {
+            if (unread(action, field)) continue;
+            it(`${action}: ${field} = ${String(value)} needs ${plan}`, () => {
+                const { sends, without, current } = (cases[`${action} ${field}`] ?? cases[field]!)(value);
+                const lower = facts(plans[plans.indexOf(plan) - 1]!);
+                const check = (input: Input, on = lower) =>
+                    (caught(() => checkPlan(action as Parameters<typeof checkPlan>[0], on, input, undefined, current)) as PlanUnavailableError | undefined)?.features;
+                expect(check(sends)).toEqual(expect.arrayContaining([...features]));
+                expect(check(sends, facts("ENTERPRISE"))).toBeUndefined();
+                expect(check(without) ?? []).not.toEqual(expect.arrayContaining([...features]));
+            });
+        }
+    }
+
+    it("reads the days of a report as the digits of its two bounds, and only for a range that the bounds give", () => {
+        const refused = (request: Record<string, unknown>) =>
+            (caught(() => checkPlan("reports.detailed", facts("FREE"), { body: request })) as PlanUnavailableError | undefined)?.features;
+        expect(refused(range("2026-10-01T00:00:00Z", "2026-12-02T00:00:00Z"))).toEqual(["extended-report-range"]);
+        expect(refused(range("2026-10-01T00:00:00Z", "2026-11-01T00:00:00Z"))).toBeUndefined();
+        expect(refused({ ...range("2026-10-01T00:00:00Z", "2026-12-02T00:00:00Z"), dateRangeType: "TODAY" })).toBeUndefined();
+        expect(refused({ amounts: ["COST"] })).toEqual(["labor-cost"]);
     });
 });
 

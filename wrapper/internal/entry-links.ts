@@ -1,6 +1,6 @@
 import { isRecord } from "./is-record.js";
 
-/** What a record of a time entry says about its task and tags. A webhook delivery has no taskId and no tagIds. */
+/** What a record of a time entry says about its task and tags. Most webhook deliveries have no taskId and no tagIds. */
 export interface EntryLinks {
     taskId?: unknown;
     tagIds?: unknown;

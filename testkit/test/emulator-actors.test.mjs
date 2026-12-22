@@ -178,7 +178,7 @@ test("a compact primary caller never opts another caller's raw settings into rep
     const recordedSettings = "0.11";
     const settings = emulatorSettings({ recordedSettings });
     const e = createClockifyEmulator({ recordedSettings });
-    const id = e.fixtures.otherUserId, path = url(e) + "/tags";
+    const id = e.fixtures.otherUserId, path = url(e) + "/projects";
     const raw = e.asUser(id, { settings });
     assert.equal((await raw.fetch(path)).status, modern ? 501 : 200);
     const replay = e.asUser(id, { settings, recordedSettings });

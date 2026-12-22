@@ -44,17 +44,22 @@ test("a test delivery only accepts the payload of its event", () => {
     createTestDelivery({ event: "NEW_TAG", payload: { name: 1 }, token: "x" });
 });
 
-test("a delivered entry has its task and tags only as records", () => {
+test("a delivered entry has its task and tags as records, and only a split also by ID", () => {
     createWebhookReceiver({
         expectedToken: "token",
         handlers: {
             TIME_ENTRY_UPDATED: (entry) => {
-                // @ts-expect-error: no delivery has tagIds
+                // @ts-expect-error: only TIME_ENTRY_SPLIT has tagIds
                 void entry.tagIds;
-                // @ts-expect-error: no delivery has a taskId
+                // @ts-expect-error: only TIME_ENTRY_SPLIT has a taskId
                 void entry.taskId;
                 expectTypeOf(entry.tags?.[0]?.id).toEqualTypeOf<string | undefined>();
                 expectTypeOf(entry.task?.id).toEqualTypeOf<string | undefined>();
+                expectTypeOf(entryLacks(["tag"], entry)).toBeArray();
+            },
+            TIME_ENTRY_SPLIT: (entry) => {
+                expectTypeOf(entry.tagIds).toEqualTypeOf<string[] | null>();
+                expectTypeOf(entry.taskId).toEqualTypeOf<string | null>();
                 expectTypeOf(entryLacks(["tag"], entry)).toBeArray();
             },
             BILLABLE_RATE_UPDATED: ({ modifiedEntity }) => {
@@ -64,4 +69,6 @@ test("a delivered entry has its task and tags only as records", () => {
         },
     });
     expectTypeOf<Extract<keyof WebhookPayloadTimeEntry, "tagIds" | "taskId">>().toEqualTypeOf<never>();
+    type With = { [Name in WebhookEventName]: "tagIds" extends keyof WebhookEventOf<Name> ? Name : never }[WebhookEventName];
+    expectTypeOf<With>().toEqualTypeOf<"TIME_ENTRY_SPLIT">();
 });

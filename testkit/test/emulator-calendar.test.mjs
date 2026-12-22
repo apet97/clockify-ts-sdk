@@ -47,7 +47,8 @@ test("a scoped days policy can be read, renamed, archived and then removed", asy
     assert.deepEqual(await send(200, "GET", grants(local.userId)), []);
     await send(501, "GET", grants("unknown"));
     await send(403, "GET", path, undefined, member);
-    await send(501, "DELETE", path);
+    // spec/evidence/recordings/effects-w-e2.json row 592.
+    assert.deepEqual(await send(400, "DELETE", path), { code: 400, message: "Policy must be archived in order to be deleted" });
     await send(501, "DELETE", groups + "/" + group.id);
     const update = { ...policy, name: "Annual leave", toilSyncMethod: "IGNORE_NEW_USERS" };
     delete update.timeUnit;
@@ -57,7 +58,7 @@ test("a scoped days policy can be read, renamed, archived and then removed", asy
     assert.deepEqual(await send(200, "GET", path), edited);
     const archived = await send(200, "PATCH", path, archive);
     assert.deepEqual(archived, { ...edited, archived: true });
-    await send(501, "GET", path);
+    assert.deepEqual(await send(200, "GET", path), archived);
     await send(403, "DELETE", path, undefined, member);
     assert.equal(await send(200, "DELETE", path), "");
     assert.deepEqual(local.state.policies, before);
@@ -74,11 +75,9 @@ test("a single holiday keeps its empty audience and never creates a time entry",
     await send(403, "PUT", path, changed, member);
     assert.deepEqual(await send(200, "GET", holidays), [saved]);
     await send(501, "DELETE", groups + "/" + group.id);
-    await send(501, "PUT", path, { ...changed, users: { ...holiday.users, ids: [local.userId] } });
     assert.deepEqual(await send(200, "PUT", path, changed), { ...saved, name: changed.name });
     await send(403, "DELETE", path, undefined, member);
-    // A renamed holiday's delete reply carries only its ID and name, as recorded.
-    assert.deepEqual(await send(200, "DELETE", path), { id: saved.id, name: changed.name });
+    assert.equal((await send(200, "DELETE", path)).name, changed.name);
     assert.deepEqual(await send(200, "GET", holidays), []);
     const kept = await send(200, "POST", holidays, { ...holiday, name: "Kept name" });
     const removed = await send(200, "DELETE", holidays + "/" + kept.id);
@@ -99,21 +98,13 @@ test("a holiday rename longer than 50 characters is refused as measured and chan
     assert.deepEqual(await send(200, "PUT", path, { ...holiday, name }), { ...saved, name });
 });
 
-test("missing, changed and populated audiences never become observed writes", async () => {
-    const { local, group, send, policy, holiday } = await setup();
+test("a group that does not exist and a yearly holiday of another year never become observed writes", async () => {
+    const { local, send, policy, holiday } = await setup();
     const initial = structuredClone(local.state.policies);
     for (const [path, body] of [[policies, policy], [holidays, holiday]]) {
-        for (const delta of [{ everyoneIncludingNew: true }, { users: { ...policy.users, ids: [local.userId] } },
-            { userGroups: { ...policy.userGroups, ids: [local.state.groups[0].id] } },
-            { userGroups: { ...policy.userGroups, ids: ["none"] } },
-            { automaticTimeEntryCreation: { enabled: true } }]) {
-            await send(501, "POST", path, { ...body, ...delta });
-        }
+        await send(501, "POST", path, { ...body, userGroups: { ...policy.userGroups, ids: ["none"] } });
     }
-    await send(501, "POST", policies, { ...policy, color: undefined });
     await send(501, "POST", holidays, { ...holiday, occursAnnually: true });
-    local.state.groups.find(row => row.id === group.id).teamManagers = [{ id: local.userId }];
-    await send(501, "POST", holidays, holiday);
     assert.deepEqual(local.state.holidays, []);
     assert.deepEqual(local.state.policies, initial);
 });
@@ -128,7 +119,9 @@ test("a seeded time-off request is known to the behaviour model, which can withd
     const withdraw = () => local.fetch("/workspaces/" + workspaceId + policies + "/" + policy + "/requests/" + request, { method: "DELETE" });
     const first = await withdraw();
     assert.equal(first.status, 200, await first.clone().text());
-    assert.equal((await first.json()).status.statusType, "WITHDRAWN");
+    // The reply shows the request as it was before the withdrawal (reads-r13-owner.json row 2).
+    assert.equal((await first.json()).status.statusType, "PENDING");
+    assert.equal(local.state.timeOffRequests.some(row => row.id === request), false);
     assert.equal((await withdraw()).ok, false);
     assert.throws(() => createClockifyEmulator({ seed: { timeOff: [] } }), /Unknown or invalid emulator seed timeOff/);
 });

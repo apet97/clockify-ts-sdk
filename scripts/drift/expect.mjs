@@ -179,6 +179,24 @@ function listedAnswer(variant, reply) {
     return new RegExp(`^${pattern}$`).test(message);
 }
 
+/** Replace the run's markers, IDs and addresses. */
+export const maskText = (value) => value.replace(/clockify-drift-probe-\d{13}-[0-9a-f]{8}/g, "{name}")
+    .replace(/[0-9a-f]{24}/gi, "{id}").replace(/[^\s"']+@[^\s"']+/g, "{address}");
+
+/**
+ * Why Clockify refused: its numeric code and its sentence. The sentence can repeat what the request sent, so IDs,
+ * addresses and the run's markers are replaced here, and the runner replaces the key and the workspace ID.
+ */
+export function refusalSentence(reply) {
+    const { code, message } = reply.body ?? {};
+    return {
+        ...(Number.isInteger(code) && { code }),
+        ...(reply.status >= 400 && typeof message === "string" && {
+            message: maskText(message).slice(0, 200),
+        }),
+    };
+}
+
 const TRANSIENT = new Set([401, 408, 425, 429]);
 export const isTransient = (status) => TRANSIENT.has(status) || status >= 500;
 
@@ -198,14 +216,8 @@ export function compareReply(op, context, reply, transfer) {
         context,
     );
     const expected = [...new Set(outcomes.flatMap(statusesOf))].sort();
-    // Why Clockify refused: its numeric code and its sentence. The sentence can repeat what the request sent,
-    // so IDs and addresses are replaced here, and the runner replaces the key, the workspace ID and the run marker.
-    const observedCode = {
-        ...(Number.isInteger(reply.body?.code) ? { observedCode: reply.body.code } : {}),
-        ...(reply.status >= 400 && typeof reply.body?.message === "string"
-            ? { observedMessage: reply.body.message.replace(/[0-9a-f]{24}/gi, "{id}").replace(/\S+@\S+/g, "{address}").slice(0, 200) }
-            : {}),
-    };
+    const { code, message } = refusalSentence(reply);
+    const observedCode = { ...(code !== undefined && { observedCode: code }), ...(message !== undefined && { observedMessage: message }) };
     if (new Set(outcomes.map((c) => statusesOf(c).join())).size > 1) {
         add({ check: "status", claim: outcomes[0].id, label: "unknown", result: "inconclusive", expected, observed: reply.status,
             reason: "the most specific model outcomes disagree for this context" });
@@ -219,7 +231,7 @@ export function compareReply(op, context, reply, transfer) {
         } else if (expected.includes(reply.status)) {
             add({ check: "status", claim: claim.id, label: claim.label, result: "pass", expected, observed: reply.status });
         } else if (isTransient(reply.status)) {
-            add({ check: "status", claim: claim.id, label: claim.label, result: "inconclusive", expected, observed: reply.status,
+            add({ check: "status", claim: claim.id, label: claim.label, result: "inconclusive", expected, observed: reply.status, ...observedCode,
                 reason: "transient or credential status; the model cannot be judged on it" });
             return checks;
         } else {
@@ -235,9 +247,11 @@ export function compareReply(op, context, reply, transfer) {
         add({ check: "body", result: "inconclusive", observed: reply.status, reason: "empty reply where a JSON body was expected" });
         return checks;
     }
+    // A page past the end is expected empty, so it has no item to judge.
+    const itemless = context.pastEnd && Array.isArray(reply.body) && !reply.body.length;
     for (const claim of op.claims) {
         const placed = applicable(claim, context, transfer);
-        if (!placed) continue;
+        if (!placed || (itemless && String(placed.value.field ?? placed.field).startsWith("response[]"))) continue;
         const note = placed.transferredFrom === undefined ? (c) => c : (c) => ({ ...c, transferredFrom: placed.transferredFrom });
         const kind = subjectOf(placed);
         if (kind === "presence" && placed.value.presence === "always") add(fieldCheck(placed, reply.body, "presence"));

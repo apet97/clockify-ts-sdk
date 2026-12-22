@@ -1,6 +1,7 @@
 // Reads and small writes that need only local state: user directories, holidays in a period,
-// scheduling capacity, deprecated templates, expense and invoice lists, invoice items.
+// scheduling capacity, deprecated templates.
 // Admission and the behaviour model decide the status; these handlers compute the body.
+import { managesProjects } from "./emulator-administration.mjs";
 import { administers, holdsRole } from "./emulator-controls.mjs";
 import { find, instant, outside, text, unaccepted } from "./emulator-values.mjs";
 
@@ -15,21 +16,6 @@ const noTemplate = () => outside("The twin holds no template with this ID.", "pa
 const whole = "a whole number from 1";
 const wants = (parameter, form) => outside("The twin answers this request only when " + parameter + " is " + form + ".", parameter);
 const period = (input, at) => wants(at + (instant(input.start) ? ".end" : ".start"), "an instant");
-const adminOnly = () => outside("The twin answers this operation from state only for the owner or an admin.", "role");
-
-/** Billable and cost amounts of the entries an approval request covers. */
-function approvalAmounts(row, state) {
-    const start = Date.parse(row.dateRange?.start), end = Date.parse(row.dateRange?.end);
-    let billableAmount = 0, costAmount = 0;
-    for (const entry of state.entries) {
-        const at = Date.parse(entry.timeInterval?.start), until = Date.parse(entry.timeInterval?.end);
-        if (entry.userId !== row.owner?.userId || !(at >= start && at <= end) || !Number.isFinite(until)) continue;
-        const hours = (until - at) / 3_600_000;
-        if (entry.billable) billableAmount += Math.round(hours * (entry.hourlyRate?.amount ?? 0));
-        costAmount += Math.round(hours * (entry.costRate?.amount ?? 0));
-    }
-    return { billableAmount, costAmount };
-}
 
 /** The records of one change type that this twin created and still holds, as they are now. A seeded record has no creation time. */
 function createdRecords(type, { journal, view }) {
@@ -51,14 +37,11 @@ export function memberView(user) {
     return { customFields: [], ...shown, memberships: [] };
 }
 
-/** An invoice as item writes return it, without its item list. */
-const invoiceView = invoice => Object.fromEntries(Object.entries(invoice).filter(([key]) => key !== "items"));
-
-/** One page of rows, or undefined when the page or its size is not valid. Give `at` (query or body) where that refuses the request. */
+/** One page of rows, or undefined when the page or its size is not valid. `at` is query or body, where the request holds them. */
 function sized(rows, page, size, at) {
     const number = Number(page ?? 1), limit = Number(size ?? 50);
-    if (!Number.isSafeInteger(number) || number < 1) return at && wants(at + ".page", whole);
-    if (!Number.isSafeInteger(limit) || limit < 1) return at && wants(at + (at === "body" ? ".pageSize" : ".page-size"), whole);
+    if (!Number.isSafeInteger(number) || number < 1) return wants(at + ".page", whole);
+    if (!Number.isSafeInteger(limit) || limit < 1) return wants(at + (at === "body" ? ".pageSize" : ".page-size"), whole);
     return rows.slice((number - 1) * limit, number * limit);
 }
 
@@ -129,27 +112,24 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
         case "entityChangesExperimental.listCreated":
         case "entityChangesExperimental.listUpdated":
         case "entityChangesExperimental.listDeleted": {
-            // Every recorded list of updated or deleted records is empty: over four years of the developer workspace, and right
-            // after an update and a delete (admin-domain-changes.json).
-            if (action !== "entityChangesExperimental.listCreated") return [];
             const types = [query.type].flat();
             const from = query.start === undefined ? -Infinity : Date.parse(query.start);
             const to = query.end === undefined ? Infinity : Date.parse(query.end);
-            if (Number.isNaN(from) || Number.isNaN(to)) return period(query, "query");
+            if (Number.isNaN(from)) return wants("query.start", "an instant");
+            if (Number.isNaN(to)) return wants("query.end", "an instant");
+            const size = Number(query.limit ?? 50), number = Number(query.page ?? 1);
+            if (!Number.isSafeInteger(size) || size < 1) return wants("query.limit", whole);
+            if (!Number.isSafeInteger(number) || number < 0) return wants("query.page", "a whole number from 0");
+            // Every recorded list of updated or deleted records is empty: over four years of the developer workspace, and right
+            // after an update and a delete (admin-domain-changes.json).
+            if (action !== "entityChangesExperimental.listCreated") return [];
             if (types.some(type => !changeTables[type]) && !(to < ctx.journal.since)) {
                 return outside("The twin follows new records of the types " + Object.keys(changeTables).join(", ") + " only. " +
                     "For another documented type it answers only a period that ends before the twin started.", "query.type");
             }
             const rows = types.flatMap(type => createdRecords(type, ctx)).filter(({ createdAt }) => createdAt >= from && createdAt <= to);
-            const size = Number(query.limit ?? 50), number = Number(query.page ?? 1);
-            if (rows.length && !(Number.isSafeInteger(number) && number >= 1)) return wants("query.page", whole);
+            if (rows.length && number < 1) return wants("query.page", whole);
             return rows.slice((number - 1) * size, number * size).map(({ row }) => row);
-        }
-        case "approvals.list": {
-            const status = query.status;
-            const rows = state.approvals.filter(row => (!status || status === "ALL" || row.status?.state === status) &&
-                (administers(role) || holdsRole(role, "team_manager") || row.owner?.userId === userId));
-            return sized(rows, query.page, query["page-size"], "query")?.map(row => ({ ...row, ...approvalAmounts(row, state) }));
         }
         case "users.filterWorkspaceUsers": {
             const known = ["page", "pageSize", "name", "email", "status", "includeRoles"];
@@ -172,6 +152,10 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             const target = query["assigned-to"] ?? userId;
             if (!instant(query.start) || !instant(query.end)) return period(query, "query");
             const groups = state.groups.filter(group => group.userIds?.includes(target)).map(group => group.id);
+            const years = [query.start, query.end].map(time => time.slice(0, 4));
+            if (state.holidays.some(row => row.occursAnnually && !years.every(year => row.datePeriod?.startDate.startsWith(year)))) {
+                return outside("No recording lists the holidays of a period when a yearly holiday began in another year.", "seed.holidays");
+            }
             return state.holidays.filter(row => (row.everyoneIncludingNew || row.userIds?.includes(target) ||
                 row.userGroupIds?.some(id => groups.includes(id))) &&
                 (!row.datePeriod || (row.datePeriod.endDate >= query.start.slice(0, 10) &&
@@ -183,7 +167,7 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             if (!instant(query.start) || !instant(query.end)) return period(query, "query");
             const answer = capacity(user, state.assignments, query, workspaceId);
             // Without an assigned day in the period the recorded reply is null, not an empty list of days.
-            if (!answer.totalHoursPerDay.length) return null;
+            if (!answer.totalHoursPerDay.length) return page([]) && null;
             const rows = page(answer.totalHoursPerDay);
             if (rows && !rows.length) return outside("No recording shows a page of the days of one person past the last day.", "query.page");
             return rows && { ...answer, totalHoursPerDay: rows };
@@ -196,6 +180,14 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             if (statusFilter !== "ALL" || (filter && (filter.contains !== "CONTAINS" || !Array.isArray(filter.ids) || ![undefined, "ALL", "ACTIVE"].includes(filter.status)))) {
                 return outside("The twin filters this list only by user IDs, with userFilter.contains CONTAINS, userFilter.status ALL or ACTIVE and statusFilter ALL.",
                     statusFilter === "ALL" ? "body.userFilter" : "body.statusFilter");
+            }
+            // A project manager who manages a project reads the schedule of others, and gets no own row without an assigned day
+            // (capabilities-access-20261213044300889.json rows 71 and 74, with a roster that names no project). One who manages no
+            // project gets the own row, as a member does (reads-role-project-manager-nulls.json rows 34 and 44).
+            if (holdsRole(role, "project_manager") && managesProjects({ role, seed: state, userId }) !== false) {
+                return state.assignments.some(row => overlaps(row, body.start, body.end)) ?
+                    outside("The hours of all people are recorded for a manager of a project only when nobody is assigned in the period.", "role") :
+                    page([], false, body);
             }
             // Administrators see each person who has an assigned day. Another role sees the own row, also without such a day, and a
             // team manager the rows of the people it manages.
@@ -257,56 +249,6 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             return () => {
                 state.templates.splice(state.templates.indexOf(current), 1);
                 return current;
-            };
-        }
-        case "expenses.list": {
-            // Measured (addon-user-tokens-expenses.json): without a user, an API key lists the caller's expenses and an
-            // add-on token lists everybody's.
-            const wanted = query["user-id"] ?? (ctx.addonToken ? undefined : userId);
-            const rows = state.expenses.filter(row => (!wanted || row.userId === wanted) &&
-                (administers(role) || holdsRole(role, "team_manager") || row.userId === userId));
-            const page = sized(rows, query.page, query["page-size"], "query");
-            return page && { expenses: page };
-        }
-        case "invoices.list":
-            if (!administers(role)) return adminOnly();
-            return { total: state.invoices.length, invoices: sized(state.invoices, query.page, query["page-size"]) ?? [] };
-        case "invoices.filter": {
-            if (!administers(role)) return adminOnly();
-            const clients = Array.isArray(body.clients?.ids) && body.clients.ids.length ? body.clients.ids : undefined;
-            const rows = state.invoices.filter(row => !clients || clients.includes(row.clientId));
-            return { total: rows.length, invoices: sized(rows, body.page, body.pageSize) ?? [] };
-        }
-        case "invoiceSettings.get":
-            if (!administers(role)) return adminOnly();
-            return state.invoiceSettings ??= { defaults: { companyId: null, defaultImportExpenseType: "CATEGORY",
-                defaultImportTimeType: "PROJECT", dueDays: 30, itemTypeId: null, notes: "", subject: "", tax: 0, tax2: 0,
-                taxType: "SIMPLE" }, exportFields: {}, labels: {} };
-        case "invoiceItems.create":
-        case "invoiceItems.delete": {
-            const invoice = find(state.invoices, params.invoiceId);
-            if (!invoice) return absent("invoices");
-            if (!administers(role)) return adminOnly();
-            const items = invoice.items ??= [];
-            const total = rows => rows.reduce((sum, item) => sum + Math.round((item.unitPrice ?? 0) * (item.quantity ?? 0) / 100), 0);
-            if (action === "invoiceItems.create") {
-                if (typeof body.quantity !== "number" || typeof body.unitPrice !== "number") {
-                    return wants("body." + (typeof body.quantity === "number" ? "unitPrice" : "quantity"), "a number");
-                }
-                return () => {
-                    items.push({ order: items.length + 1, description: body.description ?? "", quantity: body.quantity,
-                        unitPrice: body.unitPrice, itemType: body.itemType ?? null });
-                    invoice.amount = total(items);
-                    return invoiceView(invoice);
-                };
-            }
-            const order = Number(params.order);
-            if (!Number.isSafeInteger(order) || order < 1 || order > items.length) return wants("path.order", "the position of an item of this invoice");
-            return () => {
-                items.splice(order - 1, 1);
-                items.forEach((item, index) => { item.order = index + 1; });
-                invoice.amount = total(items);
-                return invoiceView(invoice);
             };
         }
     }

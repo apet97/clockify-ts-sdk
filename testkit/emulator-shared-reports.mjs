@@ -49,6 +49,11 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
     if (verb === "list") {
         if (strayQuery(query, ["page", "pageSize", "sharedReportsFilter"])) return null;
         if (query.sharedReportsFilter !== undefined && !listFilters.includes(query.sharedReportsFilter)) return failed;
+        // cassettes/elevation/capabilities-sweep-member-rates-on-20261214044552030.json row 1606: his own report, when there is no other.
+        if (role === "project_manager" && (query.sharedReportsFilter !== undefined || seed.sharedReports?.some((row) => row.userId !== userId))) {
+            return unknown("A project manager's list is recorded without sharedReportsFilter, in a workspace without shared reports of other users.",
+                query.sharedReportsFilter === undefined ? "seed.sharedReports" : "query.sharedReportsFilter");
+        }
         if (query.pageSize === "0") return refuse(400, "getSharedReportsV1.arg2: Page size must be a positive value.");
         return [query.page, query.pageSize].every(wholePage) ? undefined : unknown("Recorded pages are whole numbers.", "query.page");
     }
@@ -65,6 +70,7 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
         if (name != null && (!text(name) || name.length < 3)) return unknown("Recorded names have three or more characters.", "body.name");
         // write-errors-config.json rows 45 to 49 give the refusals above to every role, before the check of the amounts that a filter asks for.
         const refusal = reportRefusal(kinds[type], filter, { role, settings });
+        if (refusal === null) return null;
         if (refusal && ![403, 501].includes(refusal.code)) return unknown("No recording shows this filter in a shared report.", "body.filter");
         if (refusal) return refuse(refusal.code, refusal.message, refusal.status);
         if (!administers(role) && (type === "EXPENSE_DETAILED" || filter.amountShown === "HIDE_AMOUNT")) {
@@ -81,7 +87,8 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
         if (query.exportType !== "JSON") {
             return unknown("Opening a shared report is recorded with exportType JSON, page and pageSize.", "query.exportType");
         }
-        // reports.json rows 138 and 140, reads-uncalled-*.json: a public report opens for every role, a private one for its author.
+        if (role === "project_manager") return unknown("No recording shows a project manager who opens a shared report.", "role");
+        // reports.json rows 137 to 140, reads-uncalled-*.json: a public report opens for the other roles, a private one for its author.
         return target.isPublic === true || own ? undefined : unknown("No recording opens a private shared report of another user.", "seed.sharedReports");
     }
     if (!text(target.userId)) return unknown("The seeded shared report needs the user who made it.", "seed.sharedReports");
@@ -135,7 +142,7 @@ function listReports({ query, page }, ctx) {
 }
 
 /**
- * The report behind a link, computed as its author sees it: reads-uncalled-project-manager.json row 6 shows amounts to a role that may not see them itself.
+ * The report behind a link, computed as its author sees it: reads-uncalled-member.json row 5 shows amounts to a role that may not see them itself.
  * filters holds what the twin stores of the report; Clockify adds the export columns and a copy of the workspace settings.
  */
 function openReport(row, { query, page }, ctx) {

@@ -327,13 +327,14 @@ async function rawApiError(response: Response, body: unknown, page?: number, cau
     const { ClockifyApiError } = await import("@apet97/clockify115-sdk");
     const { headers, redirected, status, statusText, type, url } = response;
     const rawResponse = { headers, redirected, status, statusText, type, url, [BODY_READ_FAILED]: cause !== undefined };
-    return new ClockifyApiError({
+    const error = new ClockifyApiError({
         message: `HTTP ${response.status}${page === undefined ? "" : ` on page ${page}`}`,
         statusCode: response.status,
         rawResponse,
         body,
         ...(cause && { cause }),
     });
+    return page === undefined ? error : Object.assign(error, { page });
 }
 
 function isBinaryResponse(response: Response): boolean {

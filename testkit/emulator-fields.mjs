@@ -1,7 +1,10 @@
 import { isDeepStrictEqual } from "node:util";
-import { outside, unaccepted } from "./emulator-values.mjs";
+import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
+import { administers, holdsRole } from "./emulator-controls.mjs";
+import { denied, refused, seesProject, unseenProject, unseenRepeat, unseenType } from "./emulator-entities.mjs";
+import { find, outside, plain, unaccepted, unseen } from "./emulator-values.mjs";
 
-const entryTypes = new Set(["TXT", "NUMBER", "LINK", "DROPDOWN_SINGLE", "DROPDOWN_MULTIPLE", "CHECKBOX"]);
+const entryTypes = new Set(["TXT", "NUMBER", "DROPDOWN_SINGLE", "DROPDOWN_MULTIPLE", "CHECKBOX", "LINK"]);
 const text = value => typeof value === "string" && Boolean(value.trim()) && value !== "redacted";
 const only = (row, names) => row && typeof row === "object" && !Array.isArray(row) &&
     Object.keys(row).every(key => names.includes(key));
@@ -244,37 +247,197 @@ export function fieldDefaults(verb, params, body, field, prior) {
     return {};
 }
 
+const statuses = ["INACTIVE", "VISIBLE", "INVISIBLE"], entities = ["TIMEENTRY", "USER"];
+const maxVisible = 5;
+const fits = {
+    NUMBER: value => typeof value === "number", CHECKBOX: value => typeof value === "boolean", DROPDOWN_MULTIPLE: Array.isArray,
+};
+const wrongChoice = (name, can, values, code) => refused(`You entered invalid value for field: [${name}]. This field can${can[0]} be empty and can${can[1]} be null. ` +
+    `Make sure that every value representing: [${name}] must be from the following set: ${values.join(", ")}.`, code);
+const upper = value => typeof value === "string" ? value.toUpperCase() : value;
+const queried = value => [value ?? []].flat().filter(Boolean).map(upper);
+const allowedOf = (field, value) => value == null || !dropdown(field.type) || [value].flat().every(item => field.allowedValues.includes(item));
+
+/** A default value of the wrong type, or one that a dropdown does not offer. */
+function defaultRefusal(field, value) {
+    if (value == null) return undefined;
+    if (!(fits[field.type] ?? (item => typeof item === "string"))(value)) {
+        return refused(`${field.name} custom field expects ${field.type === "NUMBER" ? field.type : field.type.toLowerCase()}`);
+    }
+    return allowedOf(field, value) ? undefined : refused(`You entered invalid default value, value must be in [${field.allowedValues.join(", ")}]`);
+}
+
+// The JSON types that a recorded write has for each key of its body.
+const writeTypes = { name: ["string"], type: ["string"], allowedValues: ["strings"], description: ["string"], placeholder: ["string"],
+    onlyAdminCanEdit: ["boolean"], status: ["string"], entityType: ["string"], required: ["boolean"], workspaceDefaultValue: ["string", "strings", "number", "boolean"] };
+const projectTypes = { status: ["string"], defaultValue: ["string", "strings", "number", "boolean", "null"] };
+// The lists that are recorded with a repeated parameter (directory-custom-fields.json row 40, directory-custom-field-use.json row 22).
+const repeated = { listForWorkspace: ["entity-type", "status"] };
+
+/** An update to a required field that no recording decides. */
+function unseenRequired(body, field, settings) {
+    if (body.required !== true || upper(body.status) !== visible) return undefined;
+    if (settings.kioskEnabled !== false) return unseen("A field is recorded as required only with the kiosk off.", "settings.kioskEnabled");
+    return field.entityType === "USER" && body.onlyAdminCanEdit !== false ?
+        unseen("A USER field is recorded with required only when onlyAdminCanEdit is false.", "body.onlyAdminCanEdit") : undefined;
+}
+
+// The first recorded success of each operation. The request log cites it.
+const success = (http, file, row) => ({ status: http, source: `spec/evidence/recordings/directory-custom-field${file}.json#/rows/${row}` });
+const successes = {
+    createForWorkspace: success(201, "s", 0), listForWorkspace: success(200, "s", 33), updateForWorkspace: success(200, "s", 113), deleteForWorkspace: success(204, "s", 133),
+    listForProject: success(200, "s", 64), updateForProject: success(200, "s", 75), removeFromProject: success(200, "s", 106),
+};
+
 /**
- * Keep mutations inside the closure returned to the caller. A quota refusal
- * must leave both the workspace and its next synthetic ID untouched.
+ * Clockify's measured answer to a custom-field request, in the form of `entityAnswer`. Each check has its recorded place
+ * (spec/evidence/recordings/directory-custom-fields.json, directory-custom-field-use.json, directory-custom-field-required.json,
+ * directory-custom-field-limit.json).
  */
-export function prepareField(verb, params, request, ctx, entity) {
-    if (verb.startsWith("list")) return fieldRequest(verb, params, request, ctx.state, entity)?.list;
-    const { body } = request;
-    const fields = ctx.state.customFields;
+export function fieldAnswer({ action, params }, { query, body }, ctx) {
+    const [resource, verb] = action.split(".");
+    if (resource !== "customFields") return undefined;
+    const { seed, role } = ctx;
+    const create = verb === "createForWorkspace", update = verb === "updateForWorkspace", set = verb === "updateForProject";
+    const project = params.projectId && find(seed.projects, params.projectId), field = find(seed.customFields, params.customFieldId);
+    if ((create || update || set) && !plain(body)) return undefined;
+    const unmeasured = unseenRepeat(query, repeated[verb]) ?? ((create || update || set) ? unseenType(body, set ? projectTypes : writeTypes) : undefined);
+    if (unmeasured) return unmeasured;
+    const noProject = params.projectId && !project && refused("Project doesn't belong to Workspace");
+    if (verb.startsWith("list")) {
+        if (noProject) return noProject;
+        if (project && !administers(role) && unseenProject(project, seed, ctx.userId)) {
+            return unseen("No recording shows the fields of a private project to a manager who is not a member of it.", "seed.projects");
+        }
+        if ([query.status].flat().length > 1 || queried(query.status).some(value => !statuses.includes(value))) return wrongChoice("status", ["", ""], statuses);
+        if (queried(query["entity-type"]).some(value => !entities.includes(value))) return wrongChoice("entityType", ["", ""], entities);
+        return !project || administers(role) || project.public === true || seesProject(project, seed, ctx.userId) ? successes[verb] :
+            refused(`You are not allowed to see the project with ID ${project.id}.`, 403, 403);
+    }
+    const type = upper(body?.type);
+    if (create) {
+        if (type == null) return refused('Cannot invoke "String.toUpperCase()" because "type" is null', 3002);
+        if (!entryTypes.has(type)) return wrongChoice("type", ["'t", "'t"], [...entryTypes], 3002);
+    }
+    if (create || update) {
+        if (!body.name) return refused("Name can't be empty");
+        const limit = inputLimitRefusal(action, body);
+        if (limit) return refused(limit.message, limit.code, limit.status);
+    }
+    if (!administers(role)) return denied;
+    if (noProject) return noProject;
+    if (!create && !field) return refused("Custom field doesn't belong to Workspace");
+    const unseenUpdate = update && unseenRequired(body, field, ctx.settings);
+    if (unseenUpdate) return unseenUpdate;
+    if (body?.status != null && !statuses.includes(upper(body.status))) return wrongChoice("status", ["'t", ""], statuses);
+    if (create && body.entityType != null && !entities.includes(upper(body.entityType))) return wrongChoice("entityType", ["'t", ""], entities);
+    // Only time-entry fields count, and a visible field stays visible.
+    const visibleFields = seed.customFields.filter(row => row.entityType === "TIMEENTRY" && row.status === visible);
+    if ((create || update) && upper(body.status) === visible && field?.status !== visible && upper(field?.entityType ?? body.entityType) !== "USER" &&
+        visibleFields.length >= maxVisible) return refused(`You reached the limit of ${maxVisible} visible custom fields.`, 4033);
+    // A name is taken inside one entity type (row 14). An update to a name of the other entity type passes (row 121).
+    const namesakes = create || (update && field.name !== body.name) ? seed.customFields.filter(row => row !== field && row.name === body.name) : [];
+    const sameType = namesakes.some(row => row.entityType === (field?.entityType ?? upper(body.entityType) ?? "TIMEENTRY"));
+    if (create && sameType) return refused(`Custom field with name '${body.name}' already exists`);
+    if (create ? namesakes.length : sameType) {
+        return unseen(create ? "No recording creates a field under a name that only a field of the other entity type holds." :
+            "No recording renames a field to the name of another field of the same entity type.", "body.name");
+    }
+    if (set) return projectRefusal(field, body) ?? successes[verb];
+    if (verb === "removeFromProject" && field.status === visible) return refused("Can't delete workspace visible custom field");
+    if (create || update) return definitionRefusal({ ...body, type: update ? field.type : type }, field) ?? successes[verb];
+    return successes[verb];
+}
+
+function projectRefusal(field, { status, defaultValue }) {
+    const wanted = upper(status);
+    if (wanted === "INACTIVE" && field.status === visible) return refused("Workspace default is ACTIVE/VISIBLE. Can't change custom field to INACTIVE");
+    if (wanted === "INVISIBLE" && field.required && defaultValue == null) return refused("Set default value for the required field to set it as Invisible", 400);
+    return defaultRefusal(field, defaultValue);
+}
+
+/** `current` is the stored field of an update, and undefined for a create. */
+function definitionRefusal(body, current) {
+    if (dropdown(body.type)) {
+        const values = body.allowedValues;
+        if (!Array.isArray(values) || !values.length) {
+            return current || values ? refused("Invalid value for field allowedValues") : refused("Internal server error.", 500, 500);
+        }
+        const twice = values.find((value, index) => values.indexOf(value) !== index);
+        if (twice !== undefined) return refused(`Option with name "${twice}" already exist.`);
+    }
+    if (current && body.required === true && upper(body.status) === visible) {
+        if (current.entityType === "USER") return refused("Required custom fields not available for this entity type.");
+        if (body.onlyAdminCanEdit === true && body.workspaceDefaultValue == null) return refused("Can\u2019t require this field. Either set its default value or allow everyone to edit it.");
+        if (body.onlyAdminCanEdit == null) return refused("Internal server error.", 500, 500);
+    }
+    const refusal = defaultRefusal({ ...body, allowedValues: body.allowedValues ?? [] }, body.workspaceDefaultValue);
+    // An update drops a default that the dropdown does not offer.
+    return current && dropdown(body.type) && !allowedOf(body, body.workspaceDefaultValue) ? undefined : refusal;
+}
+
+/** The fields a list shows. A project's list ignores the name filter and holds the fields without a setting of that project first. */
+function listedFields(rows, { query }, projectId, role) {
+    const kinds = queried(query["entity-type"]), [status] = queried(query.status), name = [query.name].flat()[0]?.toLowerCase();
+    const link = field => field.projectDefaultValues?.find(row => row.projectId === projectId);
+    const state = field => link(field)?.status ?? field.status;
+    if (rows.some(row => row.status === undefined) && (projectId || status || !administers(role))) {
+        return outside("The twin filters on status only when each seeded field holds one.", table);
+    }
+    // A project manager was recorded only in a workspace without fields: whether it sees a hidden one is not measured.
+    const hides = row => {
+        if (projectId || administers(role) || row.status === visible) return false;
+        return holdsRole(role, "project_manager") ? undefined : true;
+    };
+    const asked = rows.filter(row => (kinds.length ? kinds : ["TIMEENTRY"]).includes(row.entityType ?? "TIMEENTRY") &&
+        (!name || projectId || row.name.toLowerCase().includes(name)) && (status ? state(row) === status : !projectId || state(row) !== "INACTIVE"));
+    if (asked.some(row => hides(row) === undefined)) return outside("No recording shows the list of a workspace with a hidden field to a project manager.", "role");
+    const shown = asked.filter(row => !hides(row));
+    if (!projectId) return shown;
+    return [...shown.filter(row => !link(row)), ...shown.filter(link).map(row => ({ ...row, projectDefaultValues: [link(row)] }))];
+}
+
+/** The list or the change behind a success of `fieldAnswer`. A quota refusal must leave the state and the next ID untouched. */
+export function fieldResult(verb, params, request, ctx) {
+    const { state, role, workspaceId, nextId } = ctx, { body } = request, fields = state.customFields;
+    const field = find(fields, params.customFieldId), project = params.projectId && find(state.projects, params.projectId);
+    if (verb.startsWith("list")) return listedFields(fields, request, params.projectId, role);
     if (verb === "deleteForWorkspace") return () => {
-        const removed = fields.pop();
+        fields.splice(fields.indexOf(field), 1);
         // An entry keeps the values of a field that is only inactive, and loses those of a deleted one
         // (entry-rules-2026-12-22.json, field.inactive.read and field.deleted.read).
-        ctx.state.entries = ctx.state.entries.map(entry => entry.customFieldValues?.some(value => value?.customFieldId === removed.id) ?
-            { ...entry, customFieldValues: entry.customFieldValues.filter(value => value?.customFieldId !== removed.id) } : entry);
-        if (removed.entityType === "USER") {
-            ctx.state.memberProfiles = ctx.state.memberProfiles.filter(value => value.customFieldId !== removed.id);
-        }
+        state.entries = state.entries.map(entry => entry.customFieldValues?.some(value => value?.customFieldId === field.id) ?
+            { ...entry, customFieldValues: entry.customFieldValues.filter(value => value?.customFieldId !== field.id) } : entry);
+        // A profile loses the value of the deleted field and keeps the person's working week.
+        state.memberProfiles = state.memberProfiles.flatMap(profile => {
+            if (profile.customFieldId !== field.id) return [profile];
+            const { customFieldId, value, ...rest } = profile;
+            return Object.keys(rest).length > 1 ? [rest] : [];
+        });
         return null;
     };
-    if (verb === "createForWorkspace") return () => {
-        const field = { ...body, id: ctx.nextId(), workspaceId: ctx.workspaceId,
-            description: null, onlyAdminCanEdit: body.onlyAdminCanEdit ?? false, required: false };
-        Object.assign(field, fieldDefaults(verb, params, body, field));
-        fields.push(field);
-        return field;
+    if (params.projectId) {
+        const others = (field.projectDefaultValues ?? []).filter(row => row.projectId !== project.id);
+        const status = upper(body?.status) ?? null, link = { projectId: project.id, value: body?.defaultValue ?? null, status };
+        // An inactive status, like a removal, leaves no setting on the project. A setting without a status takes the status of
+        // the field at that time, and the answer to this request still shows null.
+        const links = verb === "removeFromProject" || status === "INACTIVE" ? [] : [link];
+        return () => {
+            field.projectDefaultValues = [...others, ...links.map(row => ({ ...row, status: status ?? field.status }))];
+            return { ...field, projectDefaultValues: links };
+        };
+    }
+    const type = field?.type ?? upper(body.type), status = upper(body.status) ?? "INACTIVE";
+    const allowedValues = dropdown(type) ? body.allowedValues : [];
+    const kept = value => allowedOf({ type, allowedValues }, value) ? value ?? null : null;
+    const record = { ...field, workspaceId, name: body.name, description: body.description ?? null, type, placeholder: body.placeholder ?? null, allowedValues,
+        workspaceDefaultValue: kept(body.workspaceDefaultValue) ?? (!field && type === "CHECKBOX" ? false : null),
+        onlyAdminCanEdit: body.onlyAdminCanEdit ?? false, required: Boolean(field) && body.required === true && status === visible, status,
+        entityType: field?.entityType ?? upper(body.entityType) ?? "TIMEENTRY", projectDefaultValues: field?.projectDefaultValues ?? [] };
+    return () => {
+        if (!field) fields.push(Object.assign(record, { id: nextId() }));
+        else Object.assign(field, record);
+        // The answer hides a project value that the dropdown no longer offers. The stored value stays.
+        return { ...record, projectDefaultValues: record.projectDefaultValues.map(row => ({ ...row, value: kept(row.value) })) };
     };
-    if (verb === "updateForWorkspace") {
-        const updated = { ...fields[0], ...body };
-        return () => Object.assign(fields[0], updated, fieldDefaults(verb, params, body, updated, fields[0]));
-    }
-    if (verb === "updateForProject" || verb === "removeFromProject") {
-        return () => Object.assign(fields[0], fieldDefaults(verb, params, body, fields[0]));
-    }
 }

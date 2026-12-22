@@ -629,7 +629,7 @@ status, so they also match the base `ClockifyApiError`. Only a promoted
 ```typescript
 try { await client.tags.list({ workspaceId }); }
 catch (err) {
-    if (!isClockifyApiError(err)) throw err; // not from the SDK
+    if (!isClockifyApiError(err)) throw err; // a timeout (isConnectionError) or not from the SDK
     if (isRateLimitError(err)) {
         const resetAt = getRateLimitFromError(err)?.resetAt;
         await sleep(resetAt != null ? Math.max(0, resetAt.getTime() - Date.now()) : 1000);
@@ -666,7 +666,7 @@ A non-HTTP failure has one of three forms:
 | ----- | ----- | ------------- |
 | `ClockifyConnectionError` after `promoteApiError` | The underlying `fetch` failed before getting a response (DNS, TLS, ECONNRESET, `TypeError: fetch failed`), or the connection dropped while the body of a 2xx was read (`TypeError: terminated`). In the second case `statusCode` and `rawResponse` keep the status the server sent. | Retry with backoff; surface as an offline state. Check `classifyWriteOutcome` before repeating a write. |
 | The exact `AbortSignal.reason` (`AbortError` for a default `controller.abort()`) | The caller cancelled the operation. | Do not retry. |
-| `ClockifyApiTimeoutError` | The request exceeded `timeoutInSeconds`. | Retry with backoff when appropriate. |
+| `ClockifyApiTimeoutError` | The request exceeded `timeoutInSeconds`. Clockify may still have done it. | Repeat a read with backoff. Check `classifyWriteOutcome` before repeating a write. |
 
 ```typescript
 import {
@@ -684,12 +684,21 @@ try {
 } catch (err) {
     const e = promoteApiError(err);
     if (isAbortError(e)) return; // default abort reason or promoted abort
-    if (isConnectionError(e)) {
-        // backoff and retry, or fail fast
+    if (isConnectionError(e)) { // a failed connection or the client's timeout
+        // This is a read: back off and repeat it, or fail fast.
     }
     throw e;
 }
 ```
+
+`isConnectionError` is true for each error that `classifyClockifyError` calls
+`connection_error`: a failed connection, a lost body and `ClockifyApiTimeoutError`.
+`isClockifyApiError` is false for a timeout, because the timeout has no reply. A
+handler that catches Clockify's failures asks both.
+
+Repeat only a read after such an error. Clockify may have done a write whose
+answer was lost: ask [`classifyWriteOutcome`](#classifying-write-outcomes), and
+read the record back unless it says `definitely-failed`.
 
 The generated request keeps `signal.reason` unchanged. `isAbortError` knows the
 default `AbortError` shape and `ClockifyAbortError`. After
@@ -1204,8 +1213,8 @@ const body = projectMembershipsBody(project, { memberships: [{ userId: newMember
 await client.projects.updateMemberships({ workspaceId, projectId, body }); // existing members stay
 ```
 
-On the Free plan a project update must send `isPublic: true` (owner-stated,
-not measured). Pass the plan, for example the workspace's
+On the Free plan a project update must send `isPublic: true`; Clockify answers
+403 to one without it. Pass the plan, for example the workspace's
 `featureSubscriptionType`: `projectUpdate.body(project, patch, { plan })` and
 `projectUpdate.apply(client, ref, patch, { plan })` then send `isPublic: true`,
 and an explicit `isPublic: false` throws `FreePlanProjectError` before sending.
@@ -1222,7 +1231,10 @@ sent, and `call(action, input)` checks and sends:
 
 - `PlanUnavailableError` (`code: "plan_feature_unavailable"`) when the plan
   lacks a feature the call needs. It carries `requiredPlan`, `features`,
-  `recovery` and `answer`, what Clockify would reply.
+  `recovery` and `answer`, what Clockify would reply: `recorded` for this
+  request on this plan, `inferred` from the same feature elsewhere or when
+  the request lacks two features, or
+  undefined when no recording shows it.
 - `SettingsConflictError` (`code: "settings_conflict"`) when a workspace setting
   refuses the call: a switched-off feature, an end time under Force timer, or a
   timer started without a project, task, tag or description the workspace
@@ -1641,9 +1653,10 @@ After verifying the delivery, use `decodeWebhookPayload(event, payload, { worksp
 from `@apet97/clockify115-sdk/webhook-codecs`. The optional workspace check requires a
 matching top-level `workspaceId`. On success the decoder returns the original payload
 and its evidence level. A failure reports `invalid-payload`, `event-mismatch` or
-`workspace-mismatch`. `WEBHOOK_PAYLOAD_EVIDENCE` covers all 51 events. 40 shapes
-have recorded deliveries (redacted copies in `spec/evidence/webhook-deliveries/`) and
-11 remain unverified. Recorded invoice and user-status deliveries (`NEW_INVOICE`,
+`workspace-mismatch`. `WEBHOOK_PAYLOAD_EVIDENCE` covers all 51 events. 43 shapes
+have recorded deliveries (redacted copies in `spec/evidence/webhook-deliveries/` and
+`spec/evidence/webhook-log/`) and 8 remain unverified. A time-entry delivery names its task and
+tags as records (`entry.task`, `entry.tags`); only `TIME_ENTRY_SPLIT` also has `taskId` and `tagIds`. Recorded invoice and user-status deliveries (`NEW_INVOICE`,
 `INVOICE_UPDATED`, `USER_ACTIVATED_ON_WORKSPACE`, `USER_DEACTIVATED_ON_WORKSPACE`) carry no
 top-level `workspaceId`. With the `workspaceId` option the decoder accepts a missing field for
 those four and for `USER_JOINED_WORKSPACE`, `USER_DELETED_FROM_WORKSPACE`, `USER_EMAIL_CHANGED` and

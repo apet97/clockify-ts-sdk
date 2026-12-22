@@ -33,22 +33,20 @@ test("the owner creates an empty USD draft, edits the note, and verifies deletio
     const verify = () => send(local, 200, "POST", base + "/info", filter(input.clientId));
     assert.deepEqual(await verify(), { total: 0, invoices: [] });
     const created = await send(local, 201, "POST", base, input);
-    assert.deepEqual(created, { id: created.id, clientId: input.clientId, currency: "USD" });
+    assert.deepEqual(created, { ...input, id: created.id, billFrom: local.workspace.name });
     const path = base + "/" + created.id;
     const current = await send(local, 200, "GET", path);
-    assert.deepEqual(current, {
-        ...input, id: created.id, userId: local.userId, status: "UNSENT", amount: 0, paid: null,
-        containsImportedTimes: false, containsImportedExpenses: false, items: [],
-    });
+    assert.deepEqual([current.status, current.amount, current.paid, current.note, current.items], ["UNSENT", 0, null, "", []]);
     assert.deepEqual(await send(local, 200, "GET", path + payments), []);
     assert.equal(await send(local, 200, "PATCH", path + "/status", unchanged), null);
     const edit = { ...input, note: "Local review" };
     const saved = await send(local, 200, "PUT", path, edit);
-    assert.deepEqual(saved, { ...current, note: edit.note });
+    // The update replaces the header, so the subject and the company that it leaves out are gone.
+    assert.deepEqual(saved, { ...current, note: edit.note, subject: null, companyId: null, billFrom: null });
     assert.deepEqual(await send(local, 200, "GET", path), saved);
     assert.equal(await send(local, 200, "DELETE", path), null);
     assert.deepEqual(await verify(), { total: 0, invoices: [] });
-    await send(local, 501, "GET", path);
+    await send(local, 400, "GET", path);
     assert.equal(local.events.length, 0);
 });
 
@@ -69,10 +67,11 @@ test("managers and members see the measured draft refusals without modifying the
         await send(actor, 403, "PUT", path, { ...input, note: "Not saved" });
         await send(actor, 403, "PATCH", path + "/status", unchanged);
         await send(actor, 403, "DELETE", path);
-        await send(actor, 501, "PATCH", path + "/status", { invoiceStatus: "SENT" });
-        await send(actor, 501, "POST", path + "/payments", { amount: 1 });
+        await send(actor, 403, "PATCH", path + "/status", { invoiceStatus: "SENT" });
+        // The body is checked before the role.
+        await send(actor, 400, "POST", path + "/payments", { amount: 1 });
     }
-    assert.deepEqual(local.state.invoices, [original]);
+    assert.deepEqual(await send(local, 200, "GET", path), original);
 });
 
 test("a disabled module only reports an HTTP denial with matching settings evidence", async () => {
@@ -92,99 +91,79 @@ test("a disabled module only reports an HTTP denial with matching settings evide
     assert.deepEqual(local.state.invoices, original);
 });
 
-test("an incomplete or extended invoice request never turns a permission into a transport success", async () => {
+test("an invoice request outside the recordings is not answered and changes nothing", async () => {
     const local = createClockifyEmulator({ rateLimit: false });
     const base = url(local), input = form(local);
     const context = { role: "owner", plan: "TRIAL", region: "global", tokenType: "apiKey",
         settings: emulatorSettings(), workspaceId: local.workspaceId, userId: local.userId, seed: local.state };
     assert.equal(predictClockifyResponse("invoices.create", { ...context, entity: {} }).http, 201);
-    for (const invalid of [
-        { clientId: input.clientId, currency: "USD" }, { ...input, currency: "EUR" }, { ...input, number: "" },
-        { ...input, dueDate: input.issuedDate }, { ...input, issuedDate: "2026-02-31T12:00:00Z" },
-        { ...input, clientId: "9".repeat(24) }, { ...input, timeViewMode: "DECIMAL" }, { ...input, note: "Early" },
-    ]) {
+    for (const invalid of [{ ...input, currency: "EUR" }, { ...input, number: "" }, { ...input, clientId: "9".repeat(24) }]) {
         assert.equal(predictClockifyRequest({ method: "POST", path: base, body: invalid }, context).http, null);
-        // An empty invoice number is refused as recorded (spec/evidence/recordings/input-limits.json).
-        await send(local, invalid.number === "" ? 400 : 501, "POST", base, invalid);
     }
     const { id } = await send(local, 201, "POST", base, input);
-    const path = base + "/" + id;
-    const original = structuredClone(local.state.invoices);
-    const body = { ...input, note: "Edit" };
-    for (const [method, route, data] of [
-        ["POST", base, input], ["POST", base + "/info", filter(input.clientId)], ["GET", base],
-        ["PUT", path, input], ["PUT", path, { ...body, number: "Different" }], ["PUT", path, { ...body, taxPercent: 0 }],
-        ["PUT", path, { ...body, clientAddress: "elsewhere" }], ["PUT", path, { ...body, subject: "extra" }],
-        ["PATCH", path + "/status", { invoiceStatus: "SENT" }], ["PATCH", path + "/status", { invoiceStatus: "PAID" }],
-        ["POST", path + "/duplicate"], ["GET", path + "/export"], ["GET", path + "/payments"], ["GET", path + "/payments?page-size=10"],
-        ["DELETE", path + "?notify=true"], ["DELETE", path, { extra: true }],
-    ]) await send(local, 501, method, route, data);
-    // Empty item and payment bodies are refused as recorded (testkit/emulator-write-refusals.mjs, write-errors-invoices.json).
-    assert.equal((await send(local, 400, "POST", path + "/items", {})).message, "Description is required.");
-    assert.match((await send(local, 400, "POST", path + "/payments", {})).message, /\[paymentDate\]/);
+    const path = base + "/" + id, original = structuredClone(local.state.invoices);
+    for (const [method, route, data, parameter] of [
+        ["POST", base, { ...input, issuedDate: "2026-02-31T12:00:00Z" }, "body.issuedDate"], ["POST", base, { ...input, timeViewMode: "DECIMAL" }, "body.timeViewMode"],
+        ["POST", base, [input], "body"], ["POST", base + "/info", { ...filter(input.clientId), companies: {} }, "body.companies"],
+        ["POST", base + "/info", { clients: { contains: "CONTAINS", status: "ALL" } }, "body.clients.ids"],
+        ["PUT", path, { ...input, visibleZeroFields: {} }, "body.visibleZeroFields"], ["POST", path + "/payments", { paymentDate: input.dueDate }, "body.amount"],
+        ["POST", path + "/items", { description: "Line", itemType: "service", quantity: 100, unitPrice: 1, applyTaxes: "NONE" }, "body.itemType"],
+        ["DELETE", path + "?notify=true", undefined, "query.notify"], ["DELETE", path, { extra: true }, "body"],
+    ]) assert.equal((await send(local, 501, method, route, data)).parameter, parameter, method + " " + route);
     assert.deepEqual(local.state.invoices, original);
     assert.equal(local.events.length, 0);
 });
 
-test("seeded invoice reads require an explicit empty, unpaid draft and an active, local client", async () => {
-    const first = createClockifyEmulator();
-    const header = form(first);
-    const draft = {
-        id: "6".repeat(24), userId: first.userId, clientId: header.clientId, status: "UNSENT", currency: "USD",
-        amount: 0, paid: null, items: [], containsImportedTimes: false, containsImportedExpenses: false,
-    };
-    const local = createClockifyEmulator({ seed: { invoices: [draft] }, rateLimit: false });
-    const path = url(local) + "/" + draft.id;
-    assert.deepEqual(await send(local, 200, "GET", path), draft);
-    await send(local, 501, "PUT", path, { ...header, note: "No prior header" });
-    for (const patch of [
-        { items: undefined }, { items: [{ amount: 0 }] }, { status: "SENT" }, { status: "PAID" },
-        { userId: local.fixtures.otherUserId }, { amount: 100 }, { paid: 1 }, { containsImportedExpenses: true },
-        { containsImportedTimes: true }, { currency: "EUR" }, { payments: [] },
-    ]) {
-        local.state.invoices[0] = { ...draft, ...patch };
-        await send(local, 501, "GET", path);
-        await send(local, 501, "GET", path + payments);
-        await send(local, 501, "DELETE", path);
-        assert.deepEqual(local.state.invoices[0], { ...draft, ...patch });
-    }
-    local.state.invoices[0] = draft;
-    const [client] = local.state.clients;
-    for (const patch of [{ archived: true }, { currencyCode: "EUR" }, { currencyId: "other" }, { ccEmails: ["local"] }]) {
-        local.state.clients[0] = { ...client, ...patch };
-        await send(local, 501, "DELETE", path);
-    }
-    local.state.clients[0] = client;
-    local.workspace.currencies.push({ id: "8".repeat(24), code: "EUR", isDefault: false });
-    await send(local, 501, "DELETE", path);
-    assert.deepEqual(local.state.invoices, [draft]);
+test("a seed invoice may leave fields out, and what the twin cannot know about it is not answered", async () => {
+    const { userId, state: { clients: [{ id: clientId, name }] } } = createClockifyEmulator();
+    const id = "6".repeat(24), dates = { issuedDate: "2026-11-16T00:00:00Z", dueDate: "2026-12-15T00:00:00Z" };
+    const twin = row => createClockifyEmulator({ seed: { invoices: [{ id, userId, clientId, number: "A-1", currency: "USD", ...dates, ...row }] }, rateLimit: false });
+    const plain = twin({ items: [{ order: 1, description: "Work", quantity: 150, unitPrice: 333 }], amount: 500 }), path = url(plain) + "/" + id;
+    const read = await send(plain, 200, "GET", path);
+    assert.deepEqual([read.status, read.amount, read.balance, read.clientName], ["UNSENT", 500, 500, name]);
+    const line = { description: "More", itemType: "Service", quantity: 100, unitPrice: 200, applyTaxes: "NONE" };
+    // The seed line has no amount: 1.5 hours of 3.33 are 5.00.
+    assert.equal((await send(plain, 200, "POST", path + "/items", line)).amount, 700);
+    // A sent invoice whose due date has passed is overdue, whatever the seed calls it.
+    assert.equal((await send(twin({ status: "SENT" }), 200, "GET", path)).status, "OVERDUE");
+    const paid = twin({ status: "PAID", amount: 100, paid: 100 });
+    assert.equal((await send(paid, 501, "GET", path + "/payments")).parameter, "seed.invoices");
+    assert.equal((await send(paid, 501, "POST", path + "/payments", { amount: 1, paymentDate: dates.dueDate })).parameter, "seed.invoices");
+    const stranger = twin({ clientId: "9".repeat(24) });
+    assert.equal((await send(stranger, 501, "GET", path)).parameter, "seed.clients");
+    assert.equal((await send(stranger, 501, "GET", url(stranger))).parameter, "seed.clients");
+    await send(stranger, 200, "DELETE", path);
+    // The list has the order of the numbers, a read names the creator, and a sent invoice can be overdue.
+    assert.match((await send(twin({ number: undefined }), 501, "GET", url(plain))).reason, /no number/);
+    assert.match((await send(twin({ userId: undefined }), 501, "GET", path)).reason, /no userId/);
+    assert.match((await send(twin({ status: "SENT", dueDate: undefined }), 501, "GET", path)).reason, /no dueDate/);
 });
 
 test("quota checks precede draft writes and abstentions leave the budget untouched", async () => {
     const local = createClockifyEmulator({ rateLimit: { limit: 1, windowMs: 5000 } });
     const base = url(local), input = form(local);
-    await send(local, 501, "POST", base, { ...input, clientId: "" });
+    await send(local, 501, "POST", base, { ...input, timeViewMode: "DECIMAL" });
     const { id } = await send(local, 201, "POST", base, input);
     const path = base + "/" + id;
     await send(local, 429, "POST", base, { ...input, number: "INV-02" });
     await send(local, 429, "PUT", path, { ...input, note: "Should not persist" });
     await send(local, 429, "DELETE", path);
     await local.advance(5000);
-    assert.equal((await send(local, 200, "GET", path)).note, undefined);
+    assert.equal((await send(local, 200, "GET", path)).note, "");
     assert.equal(local.state.invoices.length, 1);
     await local.advance(5000);
     await send(local, 200, "DELETE", path);
     assert.deepEqual(local.state.invoices, []);
 });
 
-test("model decisions export a draft as a PDF and import an empty range without changing it", async () => {
+test("model decisions export a draft as a PDF and import a range without time without changing it", async () => {
     const local = createClockifyEmulator({ rateLimit: false, decisions: "model" });
     const base = url(local), input = form(local);
     const created = await send(local, 201, "POST", base, input);
     const path = base + "/" + created.id;
     const exported = await local.fetch(path + "/export?userLocale=en-US");
     assert.equal(exported.status, 200);
-    assert.equal(exported.headers.get("Content-Type"), "application/pdf");
+    assert.equal(exported.headers.get("Content-Type"), "application/octet-stream");
     assert.match(await exported.text(), /^%PDF-/);
     const range = { from: "2099-11-03T00:00:00Z", to: "2099-11-04T00:00:00Z", importExpenses: false,
         projectFilter: { contains: "CONTAINS", ids: [local.state.projects[0].id], status: "ACTIVE" },

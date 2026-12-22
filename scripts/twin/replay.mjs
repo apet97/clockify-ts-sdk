@@ -8,17 +8,29 @@ import { observe } from "./seed.mjs";
 import { matchRoute } from "../../testkit/emulator-admission.mjs";
 import { EMPTY_BODY_REFUSALS } from "../../testkit/emulator-write-refusals.mjs";
 
+// A field that the recorder dropped from the body it kept. Clockify refuses a body without it with 400 for every role, before any other
+// check (spec/evidence/recordings/omissions-holiday-*.json, spec/evidence/samples/write-refusals-repeat-timeoff-10.json).
+const droppedField = { "holidays.create": "datePeriod", "holidays.update": "datePeriod", "balanceAssignment.createBalanceAssignment": "balance" };
+
 /**
- * A recorded write whose body is `{}` and that Clockify accepted, for an operation whose truly empty body Clockify
- * refuses (spec/evidence/samples/write-refusals-repeat-*.json, testkit/emulator-write-refusals.mjs): the recorder kept
- * no fields of the body it sent, so replaying `{}` would not repeat the recorded request.
+ * A recorded write whose body is `{}` and that Clockify answered otherwise than it answers a truly empty body
+ * (spec/evidence/samples/write-refusals-repeat-*.json, testkit/emulator-write-refusals.mjs): it accepted the write, or it
+ * refused with another status or body code than the empty body's refusal, which is measured for the row's role. The
+ * recorder kept no fields of the body it sent, so replaying `{}` would not repeat the recorded request. The same holds for a body
+ * without a field that the recorder drops, when Clockify answered otherwise than it answers a body without that field.
  */
 export function withheldBody(row) {
     const body = row.request?.body;
-    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length) return false;
-    if (!(row.status >= 200 && row.status < 300)) return false;
+    if (!body || typeof body !== "object" || Array.isArray(body)) return false;
     const action = matchRoute({ method: row.method, path: row.request.path })?.action;
-    return Boolean(action && EMPTY_BODY_REFUSALS[action]);
+    if (Object.keys(body).length) {
+        return Object.hasOwn(droppedField, action) && !Object.hasOwn(body, droppedField[action]) && row.status !== 400;
+    }
+    const empty = action && EMPTY_BODY_REFUSALS[action];
+    if (!empty) return false;
+    if (row.status >= 200 && row.status < 300) return true;
+    const code = row.response?.code ?? row.code;
+    return empty.roles.includes(row.role) && (row.status !== empty.status || (Number.isInteger(code) && code !== empty.code));
 }
 
 const roster = new Map(emulatorRoles.slice(1).map((role, index) => [role, {
@@ -29,7 +41,7 @@ const roster = new Map(emulatorRoles.slice(1).map((role, index) => [role, {
 }]));
 // Roles & permissions of the developer workspace leave team managers out of creating projects and clients: each of the 18
 // creates that spec/evidence/role-rows/ and recordings/ hold for one answers 403. No reply of the API names the switch.
-const grants = { developer: { teamManagerCreation: false } };
+export const grants = { developer: { teamManagerCreation: false } };
 const compact = Object.keys(lockProfile).sort();
 const profile = settings => ({ settings,
     ...(isDeepStrictEqual(Object.keys(settings).sort(), compact) && { recordedSettings: "0.11" }) });

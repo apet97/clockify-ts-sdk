@@ -1,6 +1,6 @@
 // The measured rules of the time-entry operations: which request Clockify refuses, in the order it checks, and what
 // a timer start keeps. Recorded with each role's API key (spec/evidence/recordings/entry-rules-2026-12-22.json and
-// write-errors*.json) and in the walk developer-walk-001-20261221210901542; a rule from elsewhere names its file.
+// write-errors*.json); a rule from elsewhere names its file.
 import { listInstant } from "./emulator-admission.mjs";
 import { administers, assignedTask, holdsRole, rosterAssignment } from "./emulator-controls.mjs";
 import { isApproved } from "./emulator-entry-controls.mjs";
@@ -47,6 +47,22 @@ function badReference({ projectId, taskId, tagIds, end }, { state }, created) {
     if (created && given(end) && tags.some(tag => tag.archived === true)) return refusal("You can not create entities for archived tag");
 }
 
+/** A body whose tags are a list of IDs and whose field values name a field. No recording holds another form. */
+const wellFormed = body => plain(body) && (body.tagIds == null || (Array.isArray(body.tagIds) && body.tagIds.every(id => typeof id === "string"))) &&
+    (body.customFields == null || (Array.isArray(body.customFields) && body.customFields.every(plain)));
+const wellFormedBodies = body => Array.isArray(body) ? body.every(wellFormed) : wellFormed(body);
+
+const recordedValues = { TXT: "string", NUMBER: "number", CHECKBOX: "boolean" };
+/**
+ * A value that no recording sends (entry-rules-2026-12-22.json, field.*, has text, a number and a boolean, each for its
+ * own type): null, which could clear the field, or a value for a list or link field. A field that the entry does not
+ * take ignores its value.
+ */
+export const unrecordedValue = ({ customFields }, state) => (customFields ?? []).some(({ customFieldId, value }) => {
+    const field = find(state.customFields, customFieldId);
+    return value !== undefined && field?.entityType === "TIMEENTRY" && field.status !== "INACTIVE" && typeof value !== recordedValues[field.type];
+});
+
 const runningOf = (state, userId) => state.entries.find(row => row.userId === userId && row.timeInterval?.end === null);
 
 /** A text field takes text; the answer for the other types is not recorded. */
@@ -88,9 +104,32 @@ function badUser(id, { state, role }, malformed) {
     if (administers(role) && !find(state.users, id)) return refusal("User doesn't belong to Workspace");
 }
 
+/**
+ * Whether a manager with canManagerEditUsersTime may write this user's entries. An answer 403 is recorded only for a user
+ * that the manager does not manage (capabilities-sweep-manager-edit-20261214023458281.json#rows/2110). A roster that does
+ * not name the managed users counts as one that holds the user, as in rows 400 and 402 there. Undefined when the scope
+ * speaks of another user, or the roster names a group.
+ */
+function manages(target, { state, userId, scope }) {
+    if (typeof scope?.managedUser === "boolean") return scope.userId === target ? scope.managedUser : undefined;
+    const entities = find(state.users, userId)?.roles?.find(binding => binding.role === "TEAM_MANAGER")?.entities ?? [{ id: target }];
+    if (entities.every(item => (item?.type ?? item?.entityType ?? "USER") === "USER")) return entities.some(item => item?.id === target);
+}
+
+/**
+ * Whether a lock or an approved period may refuse the write of this entry. No recording shows whether Clockify looks at
+ * the content of such a request first, so the content rules leave it to the recorded decisions.
+ */
+export const sealed = (entry, { state, role, settings }) => isApproved(entry, state) || (!administers(role) &&
+    (settings.lockTimeEntries == null ? settings.automaticLock != null :
+        !(Date.parse(entry.start ?? entry.timeInterval?.start) >= Date.parse(settings.lockTimeEntries))));
+
+/** A recorded refusal without a recorded text. */
+const untold = what => "unknown: Clockify's refusal text is not recorded. " + what;
+
 /** Clockify's recorded refusal of a time-entry request, or undefined. */
 export function entryRefusal({ action, params }, { body, query }, ctx) {
-    const { state, userId, role, settings } = ctx;
+    const { state, userId, role, settings, ownUser } = ctx;
     const [table, verb] = action.split(".");
     if (table !== "timeEntries") return;
     const elevated = administers(role);
@@ -98,15 +137,20 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
     const target = params.userId ?? entry?.userId ?? userId;
     const teamManager = holdsRole(role, "team_manager");
     // Without canManagerEditUsersTime no manager writes another user's entry; a project manager and a member never do.
-    const foreign = !elevated && target !== userId && !(teamManager && settings.canManagerEditUsersTime !== false);
+    const foreign = !elevated && target !== userId &&
+        !(teamManager && settings.canManagerEditUsersTime !== false && manages(target, ctx) !== false);
     switch (verb) {
         case "listInProgress":
-            // reads-paging.json#rows/99, with the owner's key.
-            return role === "owner" && Number(query?.["page-size"]) > 1000 ? refusal("must be less than or equal to 1000") : undefined;
+            // reads-role-<role>-paging.json, with each of the five role keys, at 5000 and 5001.
+            return Number(query?.["page-size"]) > 1000 ? refusal("must be less than or equal to 1000") : undefined;
+        case "listForUser":
+            // Rows 790, 1019, 1432, 1956 and 2319 of the walk: the callers' own lists. No project manager sent it.
+            return query?.["page-size"] === "0" && target === userId && !holdsRole(role, "project_manager") ?
+                { ...refusal(untold("page-size must be 1 or more.")), source: "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#/rows/790" } : undefined;
         case "get": return entry ? undefined : missingEntry;
         case "getMultipleTimeEntries":
         case "markInvoiced": {
-            const ids = body?.timeEntryIds ?? [];
+            const ids = body?.timeEntryIds;
             if (!Array.isArray(ids)) return;
             if (!ids.length) return refusal("At least one time entry must be provided.");
             if (verb === "markInvoiced" && !elevated) return denied;
@@ -118,28 +162,32 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
             const unknown = verb === "create" ? undefined : badUser(target, ctx, true);
             if (unknown) return unknown;
             if (foreign) return denied;
-            if (!plain(body)) return;
-            if (given(body.end) && !given(body.start)) return refusal("Can't create time entry with end time only.");
+            if (!wellFormed(body)) return;
+            if (given(body.end) && body.start === undefined) return refusal("Can't create time entry with end time only.");
+            if (sealed({ ...body, userId: target }, ctx)) return verb === "create" ? badReference(body, ctx, true) : undefined;
             const timer = given(body.end) ? undefined : runningOf(state, target);
             // A new timer first stops the running one, and is refused as that stop is (effects-w-e1.json#rows/207).
             return badEntry(body, ctx, true) ?? (timer && badStop(timer, settings));
         }
         case "update": {
-            if (plain(body) && Object.keys(body).length && body.start === undefined) return startNeeded;
+            const shut = entry && (sealed(entry, ctx) || (body?.start && sealed({ ...body, userId: entry.userId }, ctx)));
+            if (plain(body) && Object.keys(body).length && body.start === undefined && !shut) return startNeeded;
             if (!entry) return elevated ? missingEntry : nothing;
             if (foreign) return denied;
-            if (!plain(body)) return;
+            // A record that does not show its project does not show an approval either.
+            if (shut || entry.projectId === undefined || !wellFormed(body)) return;
             const other = !given(body.end) && state.entries.some(row => row.id !== entry.id && row.userId === entry.userId && row.timeInterval?.end === null);
             return badEntry(body, ctx) ?? (other ? refusal("Duplicate unique key error") : undefined);
         }
         case "startTimer": {
-            if (!Array.isArray(body) || !body.every(plain)) return;
+            if (!Array.isArray(body) || !wellFormedBodies(body)) return;
             if (foreign) return denied;
             const unknown = badUser(target, ctx);
             if (unknown) return unknown;
             if (body.some(item => item.start === undefined)) return startNeeded;
             const list = badList(body.map(item => item.id), ctx, target);
             if (list) return elevated ? list : denied;
+            if (body.some(item => sealed(find(state.entries, item.id), ctx) || sealed({ ...item, userId: target }, ctx))) return;
             for (const item of body) {
                 if (given(item.projectId) && !find(state.projects, item.projectId)) return refusal(`PROJECT with ID '${item.projectId}' not found`, 404);
                 const tag = item.tagIds?.find(id => find(state.tags, id)?.archived !== false);
@@ -161,9 +209,15 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
             if (!find(state.users, target)) return badUser(target, ctx);
             if (!entry) return elevated ? missingEntry : nothing;
             if (entry.userId !== target) return elevated ? refusal(`Original time entry doesn't belong to user 'AbstractId[id=${target}]'.`) : denied;
-            return entry.timeInterval?.end === null ? refusal("Can't create time entry while another entry is running") : unusableWork(entry, ctx);
+            if (sealed(entry, ctx)) return;
+            if (entry.timeInterval?.end === null) return refusal("Can't create time entry while another entry is running");
+            // A copy needs the forced fields like a new entry (settings DEFAULT, kiosk off:
+            // capabilities-sweep-targets-forcedescription-20261213234252937.json#rows/85 and its force* siblings).
+            return unusableWork(entry, ctx) ?? ([undefined, "DEFAULT"].includes(settings.timeTrackingMode) && settings.kioskEnabled !== true ?
+                missingField(entry, settings) : undefined);
         case "updateForUser": {
-            const unknown = badUser(target, ctx, elevated || teamManager);
+            // The roster lacks the add-on's own user, and Clockify knows it (addon-user-tokens.json, a row of `installation`).
+            const unknown = !ownUser?.(target) && badUser(target, ctx, elevated || teamManager);
             if (unknown) return unknown;
             if (foreign) return denied;
             if (!plain(body) || !given(body.end)) return;
@@ -171,6 +225,7 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
             if (!timer) {
                 return refusal(`Currently running time entry doesn't exist on workspace ${params.workspaceId} for user ${target}.`, 404, 404);
             }
+            if (sealed(timer, ctx)) return;
             const { start } = timer.timeInterval;
             return badStop(timer, settings) ?? (Date.parse(start) > Date.parse(body.end) ? backward(start, body.end) : undefined);
         }
@@ -192,7 +247,7 @@ export function storedEntry({ action }, body, ctx) {
     if (action === "timeEntries.startTimer" && Array.isArray(body) && body.every(plain)) return body.map(item => usableEntry(item, ctx));
     if (!plain(body)) return body;
     if (["timeEntries.create", "timeEntries.createForUser"].includes(action) && !given(body.end)) {
-        return usableEntry(given(body.start) ? body : { ...body, start: second(ctx.now) }, ctx);
+        return usableEntry(body.start === undefined ? { ...body, start: second(ctx.now) } : body, ctx);
     }
     if (action === "timeEntries.update" && !administers(ctx.role) && Array.isArray(body.tagIds)) {
         return { ...body, tagIds: body.tagIds.filter(id => find(ctx.state.tags, id)?.archived !== true) };
@@ -200,50 +255,78 @@ export function storedEntry({ action }, body, ctx) {
     return body;
 }
 
-const accepted = { create: 201, createForUser: 201, update: 200, startTimer: 200, updateForUser: 200, delete: 204,
-    deleteMany: 200, duplicate: 201, markInvoiced: 200, get: 200, getMultipleTimeEntries: 200, listInProgress: 200 };
+// The status of each accepted request, with a row of entry-rules-2026-12-22.json that shows it.
+const accepted = { create: [201, 0], createForUser: [201, 76], update: [200, 25], startTimer: [200, 53], updateForUser: [200, 28],
+    delete: [204, 83], deleteMany: [200, 85], duplicate: [201, 64], markInvoiced: [200, 71], get: [200, 24],
+    getMultipleTimeEntries: [200, 63], listInProgress: [200, 82] };
 
 /**
- * The status of a request that entryRefusal lets through, where no other rule can refuse it: the caller's own entry or
- * an administrator's request, without timer-only tracking, a lock, an approved period or a required entry field.
+ * The status of a request that entryRefusal lets through, where no other rule can refuse it, with the recorded row that
+ * shows it: the caller's own entry, that of a user whom a team manager may edit, or an administrator's request, without
+ * timer-only tracking, a lock for the caller, an approved period or a required entry field.
  */
-export function entryAdmission({ action, params }, { body, query }, { state, userId, role, settings }) {
-    const [table, verb] = action.split(".");
-    if (table !== "timeEntries" || !accepted[verb]) return;
-    if (![undefined, "DEFAULT"].includes(settings.timeTrackingMode) || settings.lockTimeEntries != null || settings.automaticLock != null) return;
+export function entryAdmission(route, request, ctx) {
+    const [table, verb] = route.action.split(".");
+    if (table !== "timeEntries" || !accepted[verb] || !admits(verb, route.params, request, ctx)) return;
+    const [status, row] = accepted[verb];
+    return { status, source: "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/" + row };
+}
+
+function admits(verb, params, { body, query }, ctx) {
+    const { state, userId, role, settings } = ctx;
+    if (![undefined, "DEFAULT"].includes(settings.timeTrackingMode)) return;
     const ids = params.timeEntryId ?? body?.timeEntryIds ?? query?.["time-entry-ids"] ?? (Array.isArray(body) ? body.map(item => item?.id) : []);
     const entries = [ids].flat().map(id => find(state.entries, id));
+    if (!entries.length && ["getMultipleTimeEntries", "markInvoiced"].includes(verb)) return;
     if (entries.some(row => !row) || new Set(entries).size !== entries.length) return;
     const owners = new Set([...entries.map(row => row.userId), ...(params.userId ? [params.userId] : [])]);
     if (!owners.size) owners.add(userId);
     // These are not recorded: a request for a person who left, a task with assignees, a tag sent twice, a fraction of a
-    // second, a number or checkbox field with a value of another type, and an inactive field with a project default.
+    // second, and an inactive field with a default for the project.
     if (params.userId && !rosterAssignment(state.users, params.userId, params.workspaceId)) return;
     // Every role reads another person's entry on a public project of a workspace that hides neither.
     const shared = entry => settings.onlyAdminsSeeAllTimeEntries === false && settings.onlyAdminsSeePublicProjectsEntries === false &&
         find(state.projects, entry.projectId)?.public === true;
-    if (verb.startsWith("get")) return administers(role) || entries.every(row => row.userId === userId || shared(row)) ? accepted[verb] : undefined;
-    if (!administers(role) && (owners.size > 1 || !owners.has(userId))) return;
-    const writes = Array.isArray(body) ? body : plain(body) ? [body] : [];
+    if (verb.startsWith("get")) return administers(role) || entries.every(row => row.userId === userId || shared(row));
+    const edits = target => target === userId ||
+        (holdsRole(role, "team_manager") && settings.canManagerEditUsersTime === true && manages(target, ctx) === true);
+    if (!administers(role) && (owners.size > 1 || !edits([...owners][0]))) return;
+    const writes = body === undefined ? [] : [body].flat();
+    if (!wellFormedBodies(writes)) return;
     if (verb === "listInProgress") {
         const plainPage = Object.entries(query ?? {}).every(([key, value]) => ["page", "page-size"].includes(key) && /^[1-9]\d*$/.test(value));
-        return plainPage && (administers(role) || settings.onlyAdminsSeeAllTimeEntries === false) ? accepted[verb] : undefined;
+        return plainPage && (administers(role) || settings.onlyAdminsSeeAllTimeEntries === false);
     }
-    const mistyped = ({ customFieldId, value } = {}) => value != null &&
-        ({ NUMBER: "number", CHECKBOX: "boolean" }[find(state.customFields ?? [], customFieldId)?.type] ?? typeof value) !== typeof value;
-    if (writes.some(item => assignedTask(find(state.tasks, item.taskId)) || item.customFields?.some?.(mistyped) ||
+    if (writes.some(item => assignedTask(find(state.tasks, item.taskId)) ||
         (item.tagIds && new Set(item.tagIds).size !== item.tagIds.length) ||
         [item.start, item.end].some(time => given(time) && (!listInstant(time) || Date.parse(time) % 1000)))) return;
-    if ((state.customFields ?? []).some(row => row.status === "INACTIVE" && row.projectDefaultValues?.length)) return;
-    // Where only administrators change the billable flag, another role's new entry takes it from its project or task.
+    const projects = new Set([...entries, ...writes].map(item => item.projectId));
+    if ((state.customFields ?? []).some(row => row.status === "INACTIVE" && row.projectDefaultValues?.some(item => projects.has(item.projectId)))) return;
+    // Where only administrators change the billable flag, a new entry without it is recorded for a member (emulator-records.mjs).
     if (!administers(role) && settings.onlyAdminsCanChangeBillableStatus === true &&
+        !(role === "member" && verb === "create" && body.billable === undefined) &&
         (verb.startsWith("create") || writes.some(item => item.billable !== undefined))) return;
+    // A lock never refuses an administrator (capabilities-sweep-locks-fixed-20261215210326909.json). No recording moves an
+    // entry across the lock date.
+    const early = row => Date.parse(row.start ?? row.timeInterval?.start) < Date.parse(settings.lockTimeEntries);
+    if ((settings.lockTimeEntries != null || settings.automaticLock != null) && (!administers(role) || !Number.isFinite(Date.parse(settings.lockTimeEntries)) ||
+        (["update", "startTimer"].includes(verb) && writes.some((item, at) => early(item) !== early(entries[at]))))) return;
     // No recorded bulk edit is empty, or leaves out the billable flag of a billable entry.
     if (verb === "startTimer" && (!Array.isArray(body) || !body.length ||
         writes.some((item, at) => item.billable === undefined && entries[at].billable === true))) return;
-    if (["create", "createForUser", "update", "startTimer", "updateForUser"].includes(verb) &&
-        (state.customFields ?? []).some(row => row.entityType === "TIMEENTRY" && row.status === "VISIBLE" && row.required)) return;
+    // A timer starts without its required fields, and stops when it holds a value for each of them
+    // (capabilities-spot-check-sweep-checks-20261216081730910.json#rows/37 to 40).
+    const running = runningOf(state, [...owners][0]);
+    const starts = verb.startsWith("create") && !given(body.end) && !running;
+    const filled = ({ id }) => verb === "updateForUser" &&
+        running?.customFieldValues?.some(item => item.customFieldId === id && given(item.value) && item.value !== false);
+    if (["create", "createForUser", "update", "startTimer", "updateForUser"].includes(verb) && !starts &&
+        (state.customFields ?? []).some(row => row.entityType === "TIMEENTRY" && row.status === "VISIBLE" && row.required && !filled(row))) return;
+    // No recording copies an entry that lacks a forced field with the kiosk on. The recorder writes "Example" for a
+    // description that it hides, also for an empty one.
+    if (verb === "duplicate" && (missingField(entries[0], settings) ||
+        (settings.forceDescription === true && ["Example", "redacted"].includes(entries[0].description)))) return;
     const written = writes.map(item => ({ ...item, userId: [...owners][0] }));
     if ([...entries, ...written].some(row => isApproved(row, state))) return;
-    return accepted[verb];
+    return true;
 }

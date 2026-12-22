@@ -79,7 +79,7 @@ export function environmentPatch(patch) {
 /** Workspace role bindings for a local roster user that holds one emulator role. */
 export function roleBindings(role) {
     switch (role) {
-        case "owner": return [{ role: "WORKSPACE_ADMIN" }, { role: "OWNER" }];
+        case "owner": return [{ role: "WORKSPACE_OWN" }, { role: "WORKSPACE_ADMIN" }];
         case "admin": return [{ role: "WORKSPACE_ADMIN" }];
         case "member": return [];
         case "team_manager": return [{ role: "TEAM_MANAGER" }];
@@ -88,9 +88,6 @@ export function roleBindings(role) {
         default: throw new TypeError("Unknown emulator role " + JSON.stringify(role) + ".");
     }
 }
-
-/** The documented plan gate text (claim text.plan). Its status is not recorded, so the reply is synthetic. */
-export const planGateBody = Object.freeze({ code: 403, message: "Wrong subscription plan" });
 
 /** The body an expired credential receives. No recording holds one, so the reply is labelled synthetic. */
 export function expiredTokenBody(tokenType) {

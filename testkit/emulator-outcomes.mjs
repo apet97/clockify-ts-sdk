@@ -3,7 +3,7 @@
 import { OUTCOMES } from "./emulator-behavior.generated.mjs";
 import { administers, creationRefused, holdsRole } from "./emulator-controls.mjs";
 import { entryAdmission } from "./emulator-entry-rules.mjs";
-import { find } from "./emulator-values.mjs";
+import { find, templateProjects } from "./emulator-values.mjs";
 
 /** The roles whose recorded outcomes answer for a role, in order. */
 export const fallbackRoles = { admin: ["admin", "owner"], "team_manager+project_manager": ["team_manager+project_manager", "team_manager"] };
@@ -41,22 +41,27 @@ const has = value => value !== undefined && value !== null && value !== "";
 
 /** Outcomes the recorded writes settle where the model's claims overlap or lack a row. Undefined defers to the model. */
 export function settledDecision(route, request, local, settings) {
-    return entryDecision(route, request, local, settings) ?? holidayDecision(route, request, local) ??
-        invoiceDecision(route, local, settings) ?? policyReadDecision(route, local) ?? kioskStopDecision(route, request, local, settings) ??
-        memberCreationDecision(route, local, settings) ?? memberRosterDecision(route, local) ??
-        taskListDecision(route, local) ?? templateDecision(route, request, local);
+    return entryDecision(route, request, local, settings) ??
+        kioskStopDecision(route, request, local, settings) ?? memberCreationDecision(route, local, settings) ??
+        memberRosterDecision(route, local) ?? taskDecision(route, local) ?? templateDecision(route, request, local);
 }
 
 /** An administrator makes a template of a private project too: 200, as recorded (repeats-misc.json row 47). */
 function templateDecision({ action }, { body }, { state, role }) {
-    if (action !== "templateDeprecated.createMany" || !administers(role) || !body?.[0]?.name) return;
-    const project = find(state.projects, body[0].projectsAndTasks?.[0]?.projectId);
-    if (project?.public === false && project.archived === false) return { status: 200, code: null };
+    if (action !== "templateDeprecated.createMany" || !administers(role)) return;
+    const projects = templateProjects(body, state.projects);
+    if (projects?.length && body.every(item => item.name) && projects.every(project => project.archived === false) &&
+        projects.some(project => project.public === false)) return { status: 200, code: null };
 }
 
-/** Every role lists the tasks of a public project: 200, as recorded. */
-function taskListDecision({ action, params }, { state }) {
-    if (action === "tasks.list" && find(state.projects, params.projectId)?.public === true) return { status: 200, code: null };
+/**
+ * Every role lists the tasks of a public project, and an administrator creates a task in an active project that it is not a member
+ * of, both as recorded (directory-clients.json row 84: the owner had left the private project).
+ */
+function taskDecision({ action, params }, { state, role }) {
+    const project = find(state.projects, params.projectId);
+    if (action === "tasks.list" && project?.public === true) return { status: 200, code: null };
+    if (action === "tasks.create" && project?.archived === false && administers(role)) return { status: 201, code: null };
 }
 
 const creationSettings = { "projects.create": "onlyAdminsCreateProject", "clients.create": "onlyAdminsCreateProject",
@@ -89,43 +94,10 @@ function kioskStopDecision({ action, params }, { body }, { state, userId }, sett
     return { status: 200 };
 }
 
-/**
- * With invoicing off, every invoice, item, payment and invoice-settings request by an administrator is refused,
- * as recorded. With it on, an administrator reads or exports an invoice or imports into it.
- */
-function invoiceDecision({ action, params }, { state, role }, settings) {
-    if (!/^(invoices|invoiceItems|invoicePayments|invoiceSettings)\./.test(action) || !administers(role)) return;
-    if (settings.invoicingEnabled === false) return { status: 403, code: 501 };
-    if (!["invoices.get", "invoices.export", "invoiceItems.import"].includes(action)) return;
-    return find(state.invoices ?? [], params.invoiceId) ? { status: 200, code: null } : undefined;
-}
-
-/**
- * A policy read by a caller who is no administrator (probe-reads-by-id.json): it succeeds when the policy holds the
- * caller, directly or through a group, or when the caller approves its requests. No recording reads a policy for
- * everyone; the twin counts each user as held by it.
- */
-function policyReadDecision({ action, params }, { state, role, userId }) {
-    const policy = action === "timeOffPolicies.get" && !administers(role) ? find(state.policies, params.policyId) : undefined;
-    if (!policy) return;
-    const held = policy.everyoneIncludingNew === true || policy.userIds?.includes(userId) ||
-        state.groups.some(group => policy.userGroupIds?.includes(group.id) && group.userIds?.includes(userId));
-    const approves = policy.approve?.userIds?.includes(userId) || (policy.approve?.teamManagers === true && holdsRole(role, "team_manager"));
-    return held || approves ? { status: 200 } : { status: 403, code: 501 };
-}
-
-/** An administrator's holiday that names no user, no group and not everyone is refused, as recorded. */
-function holidayDecision({ action }, { body }, { role }) {
-    if (action !== "holidays.create" || !administers(role) || !body || typeof body !== "object") return;
-    const empty = target => target === undefined || (Array.isArray(target?.ids) && target.ids.length === 0);
-    return body.everyoneIncludingNew === false && empty(body.users) && empty(body.userGroups) ?
-        { status: 400, code: 501 } : undefined;
-}
-
 /** A time-entry request that the measured rules of emulator-entry-rules.mjs admit. */
 function entryDecision(route, request, local, settings) {
-    const status = entryAdmission(route, request, { ...local, settings });
-    return status && { status, code: null };
+    const admitted = entryAdmission(route, request, { ...local, settings });
+    return admitted && { ...admitted, code: null };
 }
 
 // Visibility, archive state and, for a private project, whether the caller is a member.

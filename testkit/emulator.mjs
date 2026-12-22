@@ -1,24 +1,29 @@
 import { isDeepStrictEqual } from "node:util";
 import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility } from "./emulator-admission.mjs";
 import { administrationDecision } from "./emulator-administration.mjs";
-import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
+import { changedEntries, isApproved, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { entryAdmission, entryRefusal, storedEntry } from "./emulator-entry-rules.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
+import { fieldAnswer } from "./emulator-fields.mjs";
+import { entityAnswer } from "./emulator-entities.mjs";
+import { moneyDecision } from "./emulator-finance.mjs";
 import { inputRefusal, limitForEveryRole, storedInput } from "./emulator-input-limits.mjs";
 import { activeMembership, assertNever } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
-import { bodyRefusal, ownerStatedRefusal, planAnswer, planFeatures, refuseUnavailableSettings } from "./emulator-plans.mjs";
+import { bodyRefusal, planFeatures, planRefusal, refuseUnavailableSettings } from "./emulator-plans.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
 import { boundRefusal } from "./emulator-entry-list.mjs";
 import { modelDecision, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
+import { answersPeople, peopleAnswer, timeOffIsOff } from "./emulator-people.mjs";
 import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { assigneeRefusal } from "./emulator-projects.mjs";
-import { rosterAssignment } from "./emulator-controls.mjs";
+import { deletedAssignment } from "./emulator-timeoff.mjs";
+import { administers, namedOwner, rosterAssignment } from "./emulator-controls.mjs";
 import { explained } from "./emulator-values.mjs";
 import { createClock, limiter, measuredVisibilityMs, modeledQuota, quotaBody, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
-import { PAGING, PLAN_FIELDS } from "./emulator-behavior.generated.mjs";
+import { PAGING } from "./emulator-behavior.generated.mjs";
 import { EMPTY_BODY_REFUSALS, MISSING_ID_REFUSALS } from "./emulator-write-refusals.mjs";
 import { measuredRefusal } from "./emulator-measured-refusals.generated.mjs";
 import { lockProfile } from "./fixtures.mjs";
@@ -52,9 +57,9 @@ const heldTables = { timeEntryId: "entries", expenseId: "expenses", clientId: "c
     projectId: "projects", taskId: "tasks", invoiceId: "invoices" };
 // Measured with the owner's API key: a well-formed or malformed ID that names no record answers 400, code 501,
 // "<Record> doesn't belong to Workspace" (spec/evidence/recordings/unknown-ids.json, malformed-ids.json).
-const absentNames = { timeEntryId: "Time entry", clientId: "Client", tagId: "Tag", projectId: "Project", invoiceId: "Invoice" };
-const heldReads = new Set(["timeEntries.get", "expenses.get", "clients.get", "tags.get", "projects.get", "tasks.get",
-    "tasks.list", "customFields.listForProject", "scheduling.listOnProject", "invoices.get", "invoices.export",
+const absentNames = { timeEntryId: "Time entry", projectId: "Project", invoiceId: "Invoice" };
+const heldReads = new Set(["timeEntries.get", "expenses.get", "projects.get", "tasks.get",
+    "tasks.list", "scheduling.listOnProject", "invoices.get", "invoices.export",
     "invoicePayments.list"]);
 
 // The task list of an unknown project was answered this way four times in six, and 404 "PROJECT with ID '…' not found"
@@ -66,10 +71,8 @@ function absentAnswer(missing) {
 }
 
 // Measured with the owner's API key (spec/evidence/recordings/replace-updates.json): a PUT that omits the field the
-// replace needs answers 400, code 501, and changes nothing. A tag's empty name is refused the same way.
+// replace needs answers 400, code 501, and changes nothing.
 const replaceNeeds = {
-    "tags.update": { field: "name", table: "tags", id: "tagId", message: "Tag name is required", empty: true },
-    "clients.update": { field: "name", table: "clients", id: "clientId", message: "Client name is required" },
     "tasks.update": { field: "name", table: "tasks", id: "taskId", message: "Task name is required" },
 };
 
@@ -78,7 +81,7 @@ function replaceRefusal(route, body, seed) {
     const need = replaceNeeds[route.action];
     if (!need || !body || typeof body !== "object" || Array.isArray(body)) return undefined;
     const value = body[need.field];
-    if (value !== undefined && !(need.empty && value === "")) return undefined;
+    if (value !== undefined) return undefined;
     if (!seed[need.table].some(row => row.id === route.params[need.id])) return undefined;
     return json(400, { code: 501, message: need.message }, {}, "observed");
 }
@@ -99,7 +102,7 @@ const lockedRoles = new Set(["member", "team_manager", "project_manager"]);
 const futureSince = "You entered invalid value for field : [since]. Values that represent [since] can be null and can't be empty and " +
     "can't be in future. Please make sure that the [since] date is not greater than 9999-12-31 and not less than 0001-01-01. " +
     "Ensure that the [since] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z.";
-const lockedBody = { code: 1003, message: "Can't edit locked time entry." };
+const lockedEntry = { status: 403, code: 1003, message: "Can't edit locked time entry." };
 
 /**
  * Refusals a workspace setting decides on its own, as recorded: a module's list read with the module off, a manual
@@ -110,35 +113,46 @@ export function settingRefusal(route, body, settings, { role, userId, workspaceN
     const action = route?.action;
     // A user rate whose since lies in the future is refused whatever the settings, as recorded.
     if (action === "workspaces.updateUserHourlyRate" && body && typeof body.since === "string" && Date.parse(body.since) > now) {
-        return json(400, { code: 501, message: futureSince }, {}, "observed");
+        return { status: 400, code: 501, message: futureSince };
     }
-    if (moduleOff[action]?.(settings)) return json(403, { code: 501, message: "Access Denied" }, {}, "observed");
+    if (moduleOff[action]?.(settings)) return { status: 403, code: 501, message: "Access Denied" };
     const manual = body && typeof body === "object" && !Array.isArray(body) && body.end != null;
     if (settings.timeTrackingMode === "STOPWATCH_ONLY" && manual && typeof workspaceName === "string") {
         // As recorded: "Creating time entry with 'end' value", but "Updating time entry 'end' value".
         const verb = action === "timeEntries.create" && ["owner", "admin", "member"].includes(role) ? "Creating time entry with" :
             action === "timeEntries.update" && role === "member" ? "Updating time entry" : undefined;
-        if (verb) return json(403, { code: 4030, message: "Manual time tracking disabled on '" + workspaceName + "' workspace. " +
-            verb + " 'end' value is not allowed" }, {}, "observed");
+        if (verb) {
+            return { status: 403, code: 4030, message: "Manual time tracking disabled on '" + workspaceName + "' workspace. " + verb + " 'end' value is not allowed" };
+        }
+    }
+    // Under timer-only tracking nobody copies an own entry, and only an administrator edits own entries in bulk with an end.
+    const untold = row => ({ status: 403, code: 4030, message: "unknown: Clockify's refusal text is not recorded. Manual time tracking is disabled in this workspace.",
+        source: "spec/evidence/cassettes/elevation/capabilities-sweep-targets-timer-mode-20261214070656640.json#/rows/" + row });
+    if (settings.timeTrackingMode === "STOPWATCH_ONLY" && route.params.userId === userId) {
+        if (action === "timeEntries.duplicate") return untold(821);
+        if (action === "timeEntries.startTimer" && !administers(role) && Array.isArray(body) && body.some(item => item?.end != null)) return untold(852);
     }
     const cutoff = Date.parse(settings.lockTimeEntries);
-    if (!Number.isFinite(cutoff) || settings.automaticLock != null || !lockedRoles.has(role)) return undefined;
-    if (action === "timeEntries.create" && manual && Date.parse(body.start) < cutoff) {
-        return json(403, lockedBody, {}, "observed");
+    if (!Number.isFinite(cutoff) || !lockedRoles.has(role)) return undefined;
+    // Recorded with a fixed lock date and with the date that an automatic lock sets.
+    if (action === "timeEntries.createForUser" && route.params.userId === userId && manual && Date.parse(body.start) < cutoff) {
+        return { ...lockedEntry, source: "spec/evidence/cassettes/elevation/capabilities-sweep-locks-" +
+            (settings.automaticLock == null ? "fixed-20261215210326909" : "automatic-20261215210538862") + ".json#/rows/97" };
     }
+    if (settings.automaticLock != null) return undefined;
+    if (action === "timeEntries.create" && manual && Date.parse(body.start) < cutoff) return lockedEntry;
     if (role === "member" && ["timeEntries.update", "timeEntries.delete"].includes(action)) {
         const entry = seed.entries.find(row => row.id === route.params.timeEntryId);
-        if (entry?.userId === userId && Date.parse(entry.timeInterval?.start) < cutoff) return json(403, lockedBody, {}, "observed");
+        if (entry?.userId === userId && Date.parse(entry.timeInterval?.start) < cutoff) return lockedEntry;
     }
     return undefined;
 }
 
-// Measured with each role's API key (spec/evidence/recordings/write-errors*.json): writes on clients, tags, projects,
+// Measured with each role's API key (spec/evidence/recordings/write-errors*.json): writes on projects,
 // tasks and time entries that name no record, leave out the name, reuse a taken name, delete an active record or name an
 // archived client or tag answer 400, code 501, and change nothing. A task update of an unknown task answers 404, no body.
-// Owner and admin get every answer. For every role Clockify checks a create's name, a tag name already taken and the
+// Owner and admin get every answer. For every role Clockify checks a create's name and the
 // records a new entry names before the role: those answers ("first") come before a recorded role refusal.
-const kinds = { clients: "Client", tags: "Tag", projects: "Project" };
 const measuredFirst = Symbol("checked before the role");
 // Clockify stores the hourly rate of a project update before it refuses the archived client in the same body (developer
 // walk, rows 743 and 745).
@@ -208,42 +222,27 @@ function writeRefusal(route, body, seed, role, { settings, userId }) {
     const { params } = route;
     const input = body && typeof body === "object" && !Array.isArray(body) ? body : undefined;
     const find = (rows, id) => rows.find(row => row.id === id);
-    if (["clients", "tags", "projects"].includes(table) && ["create", "update", "delete"].includes(verb)) {
-        const kind = kinds[table], self = params[table.slice(0, -1) + "Id"];
-        const record = self === undefined ? undefined : find(seed[table], self);
-        if (verb === "create" && input && !named(input.name)) return first(refused(`${kind} name is required`));
-        if (verb === "create" && table === "tags" && input && sameName(seed.tags, input.name)) {
-            return first(refused(`Tag with name '${input.name}' already exists`));
-        }
-        if (!elevated) return table === "projects" && verb !== "create" && !record ? foreignProject(self) : undefined;
-        if (verb !== "create" && !record) return refused(`${kind} doesn't belong to Workspace`);
-        if (verb === "delete") return record.archived === true || table === "tags" ? undefined : refused(`Cannot delete an active ${kind.toLowerCase()}`);
+    if (table === "projects" && ["create", "update", "delete"].includes(verb)) {
+        const record = params.projectId === undefined ? undefined : find(seed.projects, params.projectId);
+        if (verb === "create" && input && !named(input.name)) return first(refused("Project name is required"));
+        if (!elevated) return verb !== "create" && !record ? foreignProject(params.projectId) : undefined;
+        if (verb !== "create" && !record) return refused("Project doesn't belong to Workspace");
+        if (verb === "delete") return record.archived === true ? undefined : refused("Cannot delete an active project");
         if (!input) return undefined;
-        if (table === "projects" && named(input.clientId)) {
+        if (named(input.clientId)) {
             const client = find(seed.clients, input.clientId);
             if (!client) return refused("Client doesn't belong to Workspace");
             if (client.archived === true) return verb === "create" ? refused("You can not create entities for archived client.") :
                 Object.assign(refused("Can't set archived client."), { [storedRate]: input.hourlyRate });
         }
-        if (named(input.name) && table !== "projects" && sameName(seed[table], input.name, self)) {
-            return refused(`${kind} with name '${input.name}' already exists`);
-        }
         // Only a project without a client was measured.
-        if (named(input.name) && table === "projects" && !named(input.clientId) && !named(record?.clientId) &&
-            sameName(seed.projects, input.name, self, row => !named(row.clientId))) {
+        if (named(input.name) && !named(input.clientId) && !named(record?.clientId) &&
+            sameName(seed.projects, input.name, params.projectId, row => !named(row.clientId))) {
             return refused(`${input.name} project for client  already exists.`);
         }
         return undefined;
     }
     if (table === "projects") return projectRefusal(verb, input, seed, params.projectId, elevated);
-    // Measured with the owner's and the admin's API keys (spec/evidence/recordings/repeats-core.json,
-    // repeats-admin-core.json): a group create whose name another group holds, and a rename of a group to the name it
-    // already has (the repeated update), are refused. A rename to another group's name is not measured here.
-    if (table === "userGroups" && elevated && input && named(input.name) && (verb === "create" ?
-        (seed.groups ?? []).some(group => group.name === input.name) :
-        verb === "update" && find(seed.groups ?? [], params.groupId)?.name === input.name)) {
-        return refused(`User group with name '${input.name}' already exists`);
-    }
     if (table === "tasks" && verb === "create" && input && named(input.status) && !taskStates.includes(input.status) && elevated) {
         return refused(notInSet("status", taskStates, "can't"));
     }
@@ -333,6 +332,11 @@ function listQueryRefusal(action, query) {
 const wholeSeconds = body => ["start", "end"].every(key => body?.[key] === undefined || body[key] === null ||
     (/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.0+)?Z$/.test(body[key]) && Number.isFinite(Date.parse(body[key]))));
 
+/** Operations whose recordings keep the status and not the reply. The reason says which recording is missing. */
+const unmeasuredReplies = {
+    "workspaces.list": "The list of workspaces is recorded only in the role matrix, with its status 200 and without a reply.",
+    "files.uploadImage": "Four uploads are recorded with the status 200, without the file that was sent and without the reply.",
+};
 /** The body code of each JSON reply, which names the recording row that a measured rule's refusal cites. */
 const bodyCodes = new WeakMap();
 function json(status, data, headers, kind) {
@@ -428,7 +432,7 @@ function dataTables(mock, seed, scenarios) {
     const { state, tasks, expenses, fixtures, workspaceId } = mock;
     state.tasks = tasks;
     state.memberProfiles = [];
-    state.workSchedules = [];
+    state.balanceAssignments = [];
     state.expenses = expenses;
     if (!scenarios.includes("required-custom-fields")) {
         state.customFields = state.customFields.filter((f) => f.id !== fixtures.customField.id);
@@ -453,11 +457,9 @@ function dataTables(mock, seed, scenarios) {
         approval.owner.userName = state.users.find((user) => user.id === target.userId)?.name;
     }
     for (const [key, list] of Object.entries(seed)) {
-        if (key === "templates" && Array.isArray(list) && list.length === 0) {
-            state.templates = [];
-            continue;
-        }
-        if (!["users", "approvals", "assignments", "expenses", "expenseCategories", "invoices", "webhooks", "groups", "sharedReports", "memberProfiles", "workSchedules", "holidays", "policies", "timeOffRequests"].includes(key) ||
+        if (key === "templates") state.templates ??= [];
+        if (!["users", "approvals", "assignments", "expenses", "expenseCategories", "invoices", "webhooks", "groups", "sharedReports", "memberProfiles", "holidays", "policies",
+            "templates", "timeOffRequests", "balanceAssignments"].includes(key) ||
             !Array.isArray(list)) {
             throw new TypeError("Unknown or invalid emulator seed " + key);
         }
@@ -591,7 +593,7 @@ export function createClockifyEmulator(options = {}, addon) {
     const hooks = webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         onWebhook: options.onWebhook, webhookRetryMs: options.webhookRetryMs });
     // An add-on emulator delivers the webhooks of the changes it makes outside the REST API.
-    addon?.connect?.(hooks.committed);
+    addon?.connect?.(hooks.committed, holder);
     const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings, environment, journal, now: clock.now,
         addonInstalled: Boolean(addon) };
     const scope = { kiosk: false, ...options.scope };
@@ -638,8 +640,9 @@ export function createClockifyEmulator(options = {}, addon) {
         const actor = {
             key, identity: context, roles: structuredClone(current.roles), entryReceipts: new Map(),
             budget: previous?.budget ?? limiter(clock, plan, tokenType, budget.policy),
+            // The one workspace with the settings that this caller sees: a later change of it, such as a member's rate, counts for each caller.
             local: { ...local, userId: id, role, recordedSettings, scope: context.scope,
-                workspace: { ...workspace, workspaceSettings: settings } },
+                workspace: new Proxy(workspace, { get: (target, key) => key === "workspaceSettings" ? settings : target[key] }) },
         };
         users.set(key, actor);
         return actor;
@@ -652,14 +655,24 @@ export function createClockifyEmulator(options = {}, addon) {
 
     /**
      * The actor of a request with an add-on token: the person that a user token names, the workspace owner for the
-     * installation token. Undefined when that person no longer holds the role that the token was signed with.
+     * installation token. A reason instead, when the roster no longer lets that person act in the role of the token.
      */
     function tokenActor({ user, role }) {
+        if (user === undefined && role !== identity.role && !usable(role) && ownerNamed()) {
+            return { reason: "The installation token acts as the workspace owner, and the owner in the roster cannot act. " +
+                "Give the seeded owner a name and the status ACTIVE.", parameter: "seed.users" };
+        }
         const id = user ?? holder(role);
-        if (id === userId && role === identity.role) return primary;
         const current = assignment(id);
-        if (!current?.named || current.role !== role) return undefined;
-        return bind(id, { settings, scope, ...(recordedSettings && { recordedSettings }) }, "token " + id);
+        if (current?.role !== role || (id !== userId && !current.named)) {
+            return { reason: "The person that this token acts as no longer holds the role that it was signed with. " +
+                "No recording shows what such a token may still do.", parameter: "role" };
+        }
+        if (id === userId) {
+            return valid(primary, current) ? { actor: primary } : { reason: "The roster gives the emulator's own user another role than " +
+                identity.role + ". Create the emulator with that role.", parameter: "role" };
+        }
+        return { actor: bind(id, { settings, scope, ...(recordedSettings && { recordedSettings }) }, "token " + id) };
     }
 
     /** Adds one reply to the request log. A refusal keeps its operation, parameter, reason and closest answer there, and joins the probe queue. */
@@ -690,8 +703,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const route = matchRoute(request);
         const token = incoming.get("X-Addon-Token");
         const bearer = token === null ? undefined : addon?.bearer(token);
-        const named = bearer ? tokenActor(bearer) : bound;
-        const actor = named ?? bound;
+        const { actor = bound, reason: unable, parameter: cause } = bearer ? tokenActor(bearer) : {};
         const { identity, entryReceipts } = actor;
         // All tokens of one add-on share one request budget.
         const budget = token === null ? actor.budget : primary.budget;
@@ -704,21 +716,27 @@ export function createClockifyEmulator(options = {}, addon) {
         // that shows Clockify answering this operation with the same status and body code. The prediction's own source
         // belongs to another answer. Past the request budget the answer is the quota refusal, as everywhere.
         const cited = reply => ({ source: measuredRefusal(route.action, reply.status, bodyCodes.get(reply)) });
-        const rule = reply => budget.allow() ? finish(reply, cited(reply)) : finish(quota());
+        // A rule can name its own row. Without any row, the refusal is a guess, and the twin does not guess.
+        const rule = (reply, source = cited(reply).source) => source === undefined ?
+            finish(refuse("The twin has a rule that refuses this request with HTTP " + reply.status + ", and no recording shows that refusal.")) :
+            budget.allow() ? finish(reply, { source }) : finish(quota());
+        /**
+         * The answer of a module that decides from the measured rules: its refusal, which may name its own row, or the 501 with
+         * its reason. Undefined for a success.
+         */
+        const measured = ({ status, code, message, source, why }) => why ? finish(unknown(route.action, why)) :
+            message === undefined ? undefined : rule(json(status, { code, message }, {}, "observed"), source);
         const caller = token === null ? "user" : "addon";
         const exchange = addon?.exchange(request, incoming);
         if ((route || exchange) && (environment.tokenExpired || (route && faults.expired(route.action, caller)))) {
             return finish(json(401, expiredTokenBody(credential), { [faultMarker]: "expired-token" }, "synthetic"));
         }
-        if (!named) {
-            return finish(refuse("The person that this token names no longer holds the role that it was signed with. " +
-                "No recording shows what such a token may still do.", "role"));
-        }
+        if (unable) return finish(refuse(unable, cause));
         if (exchange) {
-            const { status, body, text, reason } = exchange;
-            const reply = reason ? refuse(reason, "path.userId") : text === undefined ? json(status, body, {}, "observed") :
+            const { status, body, text, reason, parameter = "path.userId" } = exchange;
+            const reply = reason ? refuse(reason, parameter) : text === undefined ? json(status, body, {}, "observed") :
                 new Response(text, { status, headers: { "Content-Type": "text/plain;charset=UTF-8", [marker]: "observed" } });
-            return logged(reply, { method, path, role, userId, action: "addon.exchangeToken" });
+            return logged(reply, { method, path, role, userId, route: { action: "addon.exchangeToken" } });
         }
         const refusal = addon?.refusal(token, route?.action, request);
         if (refusal) return finish(refusal.reason ? refuse(refusal.reason, refusal.parameter) : json(refusal.status, refusal.body, {}, "synthetic"));
@@ -731,17 +749,38 @@ export function createClockifyEmulator(options = {}, addon) {
             return finish(route.action === "users.getCurrentUser" ?
                 refuse("The current user is answered only for a GET without a body, with no query parameter or with include-memberships as true or false.",
                     "query." + (Object.keys(request.query).find(key => key !== "include-memberships") ?? "include-memberships")) :
-                refuse("The twin answers only the operations that name its workspace in the path, and the link of a shared report."));
+                refuse(unmeasuredReplies[route.action] ??
+                    "The twin answers only the operations that name its workspace in the path, and the link of a shared report."));
         }
         if (!self && !link && route.params.workspaceId !== workspaceId) {
             return finish(refuse("The path names another workspace. This twin holds workspace " + workspaceId + ".", "path.workspaceId"));
         }
+        const quota = (retryAfter, kind) => json(429, quotaBody(identity.plan, credential), {
+            ...(retryAfter !== undefined && { "Retry-After": String(retryAfter) }), ...(kind && { [faultMarker]: kind }),
+        }, "synthetic");
+        /** The answer of a plan gate that the request meets. Clockify validates the body before the gate: `invalid` is that refusal. */
+        const planReply = (invalid, prediction) => {
+            const gate = planRefusal(route.action, identity.plan, { ...request, path: route.params, state, userId, role,
+                tokenType: token === null ? tokenType : "addonToken" });
+            if (!gate) return;
+            const { requiredPlan, features, kept } = gate;
+            if (environment.planGates === "abstain") return finish(unknown(route.action, unmeasured({ requiredPlan }, role)), prediction);
+            const { status, body, label, source } = invalid ?? gate.answer ?? {};
+            if (!status) {
+                return finish(refuse("The " + identity.plan + " plan has no " + features.join(" and no ") + " feature (it needs " + requiredPlan +
+                    "), and " + (kept ? "the record already has this value: no recording shows whether Clockify accepts an update that keeps it." :
+                    "no recording shows how Clockify refuses this operation."), "plan"), prediction);
+            }
+            const headers = { ...(!invalid && { "X-Clockify-Emulator-Plan": requiredPlan }), "X-Clockify-Emulator-Evidence": label };
+            return finish(budget.allow() ? json(status, body, headers, label === "recorded" ? "observed" : "synthetic") : quota(),
+                source ? { source } : prediction);
+        };
         const contentType = incoming.get("Content-Type");
         try {
             if (route.action === "expenses.create" || route.action === "expenses.update") {
                 request.body = await expenseForm(bytes, contentType);
                 if (!request.body) {
-                    return finish(refuse("An expense write is recorded only as a multipart form with the measured text fields.", "body"));
+                    return planReply() ?? finish(refuse("An expense write is recorded only as a multipart form with the measured text fields.", "body"));
                 }
             } else if (bytes.length) {
                 if (/^multipart\//i.test(contentType)) {
@@ -757,9 +796,6 @@ export function createClockifyEmulator(options = {}, addon) {
         if (users.get(actor.key) !== actor || !valid(actor, assignment(userId))) {
             return finish(refuse("The roster no longer gives this caller the role that it was bound with. Bind the caller again with asUser or asRole.", "role"));
         }
-        const quota = (retryAfter, kind) => json(429, quotaBody(identity.plan, credential), {
-            ...(retryAfter !== undefined && { "Retry-After": String(retryAfter) }), ...(kind && { [faultMarker]: kind }),
-        }, "synthetic");
         const seed = { ...state };
         if (!self && method === "GET") {
             for (const table of ["clients", "tags", "projects", "tasks", "entries"]) {
@@ -773,7 +809,8 @@ export function createClockifyEmulator(options = {}, addon) {
             entryReceipts.clear();
             actor.receiptSettings = undefined;
         }
-        const entryRules = { ...local, state: seed, settings, now: clock.now(), role: role === "owner" || addon?.installation(token) ? "owner" : role };
+        const entryRules = { ...local, state: seed, settings, now: clock.now(), ownUser: addon?.ownUser,
+            role: role === "owner" || addon?.installation(token) ? "owner" : role };
         request.body = storedEntry(route, request.body, entryRules);
         const entryReceipt = entryReceipts.get(route.params.timeEntryId);
         const rate = (addon || faults.rateWrites) && prepareRate(route, request, local);
@@ -785,20 +822,49 @@ export function createClockifyEmulator(options = {}, addon) {
         // comes first.
         const administration = !prediction.requiredPlan ? administrationDecision(route, request,
             { seed, role: owner ? "owner" : role, userId, workspaceId, settings, entity: prediction.entity }) : undefined;
-        if (administration?.status) return rule(json(administration.status, { code: administration.code, message: administration.message }, {}, "observed"));
-        if (administration) {
+        const refusedAdministration = administration && measured(administration);
+        if (refusedAdministration) return refusedAdministration;
+        // A rule that admits the request does not undo a recorded refusal of it.
+        if (administration && !(prediction.status === "restricted" && prediction.http !== null)) {
             prediction = { ...prediction, status: "supported", http: administration.http, code: null,
                 source: prediction.http === administration.http ? prediction.source : administration.source };
         }
+        const entity = prediction.requiredPlan ? undefined : (fieldAnswer(route, request, { seed, settings, ...local }) ??
+            entityAnswer(route, request, { seed, settings, ...local }, prediction.http));
+        const refusedEntity = entity && measured(entity);
+        if (refusedEntity) return refusedEntity;
+        if (entity && prediction.http !== entity.status) {
+            prediction = { action: route.action, status: "supported", http: entity.status, code: null, source: entity.source };
+        }
+        // The operations with money are decided from the state of the twin. A recorded refusal with another status still comes first.
+        const money = prediction.requiredPlan ? undefined :
+            moneyDecision(route, request, { ...local, role: owner ? "owner" : role, settings, recorded: prediction.http });
+        if (money && (prediction.http === null || prediction.http < 400 || money.refusal?.status === prediction.http)) {
+            if (money.refusal) {
+                const { status, code, message } = money.refusal, reply = json(status, { code, message }, {}, "observed");
+                return status === prediction.http ? finish(budget.allow() ? reply : quota(), prediction) : rule(reply);
+            }
+            if (money.why) return finish(unknown(route.action, money.why), prediction);
+            prediction = { ...prediction, status: "supported", http: money.status, source: prediction.http === null ? money.source : prediction.source };
+        }
+        const askPeople = () => explained(() =>
+            peopleAnswer(route.action, { ...request, params: route.params }, { ...local, now: clock.now(), shown: prediction.http }));
+        // With the time-off module off, Clockify refuses before it looks for a record.
+        if (timeOffIsOff(route.action, settings) && !prediction.requiredPlan && !(prediction.http >= 400)) {
+            const [off, why] = askPeople();
+            if (off) return rule(json(off.status, off.body, {}, "observed"), off.source);
+            if (prediction.status !== "restricted") return finish(unknown(route.action, why), prediction);
+        }
         // Only an owner's refusal was measured; a recorded refusal of the request still comes first.
-        const refusedMissing = !prediction.requiredPlan && missingIdRefusal(route, seed, owner ? "owner" : role);
+        const refusedMissing = !prediction.requiredPlan && !deletedAssignment(state, route.params.balanceAssignmentId) &&
+            missingIdRefusal(route, seed, owner ? "owner" : role);
         if (refusedMissing) return rule(refusedMissing);
-        const refusedEntry = entryRefusal(route, request, entryRules);
-        if (refusedEntry) return rule(json(refusedEntry.status, refusedEntry.body, {}, "observed"));
+        const refusedEntry = prediction.requiredPlan ? undefined : entryRefusal(route, request, entryRules);
+        if (refusedEntry) return rule(json(refusedEntry.status, refusedEntry.body, {}, "observed"), refusedEntry.source);
         const missingRead = missingReadRefusal(route, seed, owner ? "owner" : role);
         if (missingRead) return rule(missingRead);
         const limit = method !== "GET" && limitForEveryRole(route.action, request.body);
-        if (limit) return rule(json(limit.status, { code: limit.code, message: limit.message }, {}, "observed"));
+        if (limit) return measured(limit);
         // Under model decisions a seed without templates is a workspace without templates.
         const known = environment.decisions === "model" ? { ...seed, templates: seed.templates ?? [] } : seed;
         const measuredWrite = writeRefusal(route, request.body, known, owner ? "owner" : role, { settings, userId });
@@ -809,8 +875,8 @@ export function createClockifyEmulator(options = {}, addon) {
             measuredWrite?.status === prediction.http || measuredWrite?.[measuredFirst] ? measuredWrite : undefined;
         if (refusedReplace) {
             const amount = refusedReplace[storedRate]?.amount, project = state.projects.find(row => row.id === route.params.projectId);
-            if (amount !== undefined && project?.hourlyRate) {
-                view.write("projects", project.id, { ...project, hourlyRate: { ...project.hourlyRate, amount } });
+            if (Number.isFinite(amount) && amount >= 0 && project?.hourlyRate) {
+                view.write("projects", project.id, { ...project, hourlyRate: { ...project.hourlyRate, amount: Math.trunc(amount) } });
             }
             return rule(refusedReplace);
         }
@@ -820,13 +886,12 @@ export function createClockifyEmulator(options = {}, addon) {
         const refusedEmpty = (prediction.http === null || prediction.http < 400) &&
             emptyBodyRefusal(route, request.body, seed, role);
         if (refusedEmpty) return rule(refusedEmpty);
-        const planField = PLAN_FIELDS.find(rule => rule.action === route.action && rule.plan === identity.plan &&
-            request.body?.[rule.field] !== rule.equals);
-        // Owner-stated, not measured: the refusal stands, its status and text are unknown (rule.refusal).
-        if (planField) {
-            return finish(budget.allow() ? json(400, { code: 400, message: `unknown: Clockify's refusal text is not recorded. ${planField.field} must be ${JSON.stringify(planField.equals)} on the ${planField.plan} plan (${planField.claim}, ${planField.label}).` },
-                { "X-Clockify-Emulator-Evidence": planField.label }, "synthetic") : quota(), prediction);
-        }
+        // Time off, holidays and approval requests: every check and every state change is measured, or the twin has no answer.
+        const [answer, noAnswer] = !answersPeople(route.action) || prediction.requiredPlan ? [] : askPeople();
+        if (answer?.status >= 400) return rule(json(answer.status, answer.body, {}, "observed"));
+        if (answer) prediction = { status: "supported", http: answer.status, source: answer.source, entity: prediction.entity };
+        const gated = (prediction.http === null || prediction.http < 400) && planReply(bodyRefusal(route.action, method, request.body), prediction);
+        if (gated) return gated;
         // Measured input limits and duplicate names (owner API key); a recorded refusal of the request still comes first.
         const limited = (prediction.http === null || prediction.http < 400) && (role === "owner" || addon?.installation(token)) &&
             method !== "GET" && inputRefusal(route.action, request.body, state, route.params);
@@ -834,13 +899,15 @@ export function createClockifyEmulator(options = {}, addon) {
         if (role === "owner" || addon?.installation(token)) request.body = storedInput(route.action, request.body);
         const refusedBySetting = !self && settingRefusal(route, request.body, settings,
             { role, userId, workspaceName: workspace.name, seed, now: clock.now() });
-        if (refusedBySetting) return rule(refusedBySetting);
-        let modeled = false;
+        if (refusedBySetting) return measured(refusedBySetting);
+        // `modeled`: a decision outside the recorded controls. `recorded`: the row that shows it, when a measured rule made it.
+        let modeled = false, recorded;
         // Project and time-entry updates change fields no recording isolates (billable, client, color, note,
         // custom fields, project, tags). Recorded decisions fall back to the model for them instead of abstaining,
-        // outside timer-only tracking, whose edit refusals the model does not hold. A time-entry request that the measured
-        // entry rules admit is answered too, on the two plans that they were measured on.
-        const modelUpdate = environment.decisions !== "model" && prediction.http === null &&
+        // outside timer-only tracking, whose edit refusals the model does not hold, and outside an approved period. A
+        // time-entry request that the measured entry rules admit is answered too, on the two plans that they were measured on.
+        const approved = route.action === "timeEntries.update" && isApproved(seed.entries.find(row => row.id === route.params.timeEntryId) ?? {}, seed);
+        const modelUpdate = environment.decisions !== "model" && prediction.http === null && !approved &&
             ((fullUpdates.has(route.action) && wholeSeconds(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode)) ||
                 (["TRIAL", "ENTERPRISE"].includes(identity.plan) && entryAdmission(route, request, entryRules)));
         const refusedQuery = listQueryRefusal(route.action, request.query);
@@ -851,8 +918,9 @@ export function createClockifyEmulator(options = {}, addon) {
             const decided = settledDecision(route, request, local, settings) ?? modelDecision(route.action, { role, plan: identity.plan, facts });
             if (decided) {
                 modeled = true;
+                recorded = decided.source;
                 prediction = decided.status < 400 ?
-                    { ...prediction, status: "supported", http: decided.status, entity: facts } :
+                    { ...prediction, status: "supported", http: decided.status, entity: facts, ...(recorded && { source: recorded, httpSource: undefined }) } :
                     { ...prediction, status: "restricted", http: decided.status, code: decided.code ?? decided.status,
                         reason: modelMessage(decided.status, route.action, role, facts) };
             }
@@ -867,24 +935,6 @@ export function createClockifyEmulator(options = {}, addon) {
             (missing.length === held.length || (route.action === "tasks.get" && missing.join() === "taskId"));
         const deleted = absent && held.find(key => removedIds.has(route.params[key]));
         if (deleted) return finish(refuse("No recording shows a read of a deleted record.", "path." + deleted), prediction);
-        const gated = http === null && status === "restricted" && prediction.requiredPlan;
-        const stated = environment.planGates === "refuse" && ownerStatedRefusal(route.action, identity.plan, request.body);
-        if ((gated || stated) && environment.planGates === "refuse") {
-            // Clockify validates the body before the plan or feature gate.
-            const invalid = bodyRefusal(route.action, method, request.body);
-            if (invalid) {
-                return finish(json(invalid.status, invalid.body, { "X-Clockify-Emulator-Evidence": invalid.label }, "synthetic"), prediction);
-            }
-        }
-        if (stated && !gated) {
-            return finish(json(stated.answer.status, stated.answer.body, { "X-Clockify-Emulator-Plan": stated.requiredPlan,
-                "X-Clockify-Emulator-Evidence": stated.answer.label }, "synthetic"), prediction);
-        }
-        if (gated && environment.planGates === "refuse") {
-            const answer = planAnswer(prediction.requiredFeatures);
-            return finish(json(answer.status, answer.body, { "X-Clockify-Emulator-Plan": prediction.requiredPlan,
-                "X-Clockify-Emulator-Evidence": answer.label }, "synthetic"), prediction);
-        }
         // Above the measured largest page-size, the list's recorded refusal, verbatim.
         const paging = PAGING.operations[route.action];
         const size = Number(request.query?.[paging?.sizeParam ?? "page-size"] ?? request.body?.[paging?.sizeParam]);
@@ -899,12 +949,15 @@ export function createClockifyEmulator(options = {}, addon) {
             const reply = json(400, malformed, {}, "observed");
             return finish(reply, cited(reply));
         }
+        if (noAnswer && status !== "restricted") return finish(unknown(route.action, noAnswer), prediction);
         if (http === null && !absent) return finish(unknown(route.action, unmeasured(prediction, role)), prediction);
         const headers = {};
         let prepared;
         if (self) {
             const { id, name, email, settings, memberships } = state.users.find(row => row.id === userId);
             prepared = { id, name, email, settings, ...(request.query["include-memberships"] === "true" && { memberships }) };
+        } else if (answer && answer.body !== undefined) {
+            prepared = answer.body;
         } else if (status === "supported") {
             let why;
             try {
@@ -936,7 +989,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const fault = faults.take(route.action, prepared, page, role, caller);
         const marked = fault.kind === "none" ? {} : { [faultMarker]: fault.kind };
         const failure = () => json(fault.status, { code: fault.status, message: "Service unavailable." }, marked, "synthetic");
-        const invisible = () => json(400, { code: 501, message: (fault.resource === "clients" ? "Client" : "Record") +
+        const invisible = () => json(400, { code: 501, message: ({ clients: "Client", tags: "Tag" }[route.action.split(".")[0]] ?? "Record") +
             " doesn't belong to Workspace" }, marked, "synthetic");
         switch (fault.kind) {
             case "clockify-429": return finish(quota(fault.retryAfter, fault.kind));
@@ -986,8 +1039,8 @@ export function createClockifyEmulator(options = {}, addon) {
         const reply = method !== "GET" && route.action.startsWith("timeEntries.") &&
             route.action !== "timeEntries.getMultipleTimeEntries" ? withoutRates(response) : response;
         const result = fault.kind === "disconnect-after-write" || fault.kind === "timeout-after-write" ? Response.error() :
-            fault.kind === "after-write" ? failure() : json(http, reply, { ...headers, ...(modeled && { [decisionMarker]: "model" }) },
-                self || rate || modeled ? "synthetic" : "observed");
+            fault.kind === "after-write" ? failure() : json(http, reply, { ...headers, ...(modeled && !recorded && { [decisionMarker]: "model" }) },
+                self || rate || (modeled && !recorded) ? "synthetic" : "observed");
         finish(result, prediction);
         if (write) {
             if (method !== "DELETE") faults.stored(route.action, response, rate?.previous);
@@ -1006,13 +1059,16 @@ export function createClockifyEmulator(options = {}, addon) {
         return dispatch(request.method, new URL(request.url), bytes.length > maxBodyBytes ? null : bytes, request.headers, actor, request.signal);
     }
 
+    const usable = wanted => state.users.find(user => user.id !== userId && assignment(user.id)?.role === wanted && assignment(user.id).named);
+    const ownerNamed = () => state.users.some(namedOwner);
+
     /** The ID of a roster member that holds one role, adding one when the roster has none. */
     function holder(wanted) {
         if (wanted === identity.role) return userId;
-        const found = state.users.find(user => user.id !== userId && assignment(user.id)?.role === wanted && assignment(user.id).named);
+        const found = usable(wanted);
         if (found) return found.id;
         const roles = roleBindings(wanted);
-        if (wanted === "owner" && state.users.some(user => user.roles?.some(binding => ["OWNER", "WORKSPACE_OWN"].includes(binding?.role)))) {
+        if (wanted === "owner" && ownerNamed()) {
             throw new TypeError("The roster already has an owner. Create the emulator with role owner.");
         }
         const id = nextId();

@@ -1,3 +1,6 @@
+import { isDeepStrictEqual } from "node:util";
+
+import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
 import { entryReply, isoDuration, projectDuration } from "./entry-shapes.mjs";
 import {
     accountStates, defaultAccounts, listInstant, measuredEntryBillable, measuredProjectBillable,
@@ -10,17 +13,19 @@ import { report } from "./emulator-reports.mjs";
 import { hydratedEntry } from "./emulator-entry-list.mjs";
 import { sharedReport } from "./emulator-shared-reports.mjs";
 import { entriesInListWindow } from "./report-rows.mjs";
-import { calendarAction, calendarRequest } from "./emulator-calendar.mjs";
 import { projectControl, projectRateView } from "./emulator-project-controls.mjs";
-import { copiedProject, durationForm, hydratedProject, isDuration, projectEstimate, projectRows, taskPlan, taskRows, taskTotal } from "./emulator-projects.mjs";
+import { copiedProject, durationForm, hydratedProject, hydrationUnseen, isDuration, projectEstimate, projectRows, taskPlan, taskRows, taskTotal, visibleProjects } from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
 import { assignment } from "./emulator-assignments.mjs";
+import { unrecordedValue } from "./emulator-entry-rules.mjs";
 import { expenseCategory } from "./emulator-categories.mjs";
-import { draftInvoice } from "./emulator-invoices.mjs";
+import { invoice } from "./emulator-invoices.mjs";
 import { expense } from "./emulator-expenses.mjs";
-import { prepareField } from "./emulator-fields.mjs";
-import { timeOff } from "./emulator-timeoff.mjs";
+import { fieldResult } from "./emulator-fields.mjs";
+import { timeOffRequests } from "./emulator-timeoff.mjs";
+import { approvalItem, approvalRows } from "./emulator-approvals.mjs";
 import { directory } from "./emulator-directory.mjs";
+import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
 import { outside, refused, unaccepted } from "./emulator-values.mjs";
 
@@ -84,7 +89,6 @@ function listed(rows, query, table) {
         if (rows.some(row => !["ACTIVE", "DONE", "ALL"].includes(row.status))) return unfiltered("status", table, "ACTIVE, DONE or ALL");
         rows = rows.filter(row => row.status === (query["is-active"] === "true" ? "ACTIVE" : "DONE"));
     }
-    if (query["excluded-ids"]) rows = rows.filter(row => row.id !== query["excluded-ids"]);
     return matching(rows, "name", query.name, table, query["strict-name-search"] === "true");
 }
 
@@ -149,30 +153,23 @@ function projectFromTemplate(body, ctx, present) {
 }
 
 function namedRecord({ table, verb, params, body, query, page, source, modeled }, ctx) {
-    const { state, view, nextId, workspaceId, userId, hooks, role } = ctx;
+    const { state, view, nextId, workspaceId, userId, role } = ctx;
     const tasks = table === "tasks";
     const projects = table === "projects";
-    const id = params.taskId ?? params.projectId ?? params.tagId ?? params.clientId ?? params.groupId;
+    const id = params.taskId ?? params.projectId;
     const withDuration = (row) => tasks ? taskTotal(row, ctx) : ({ ...row, duration: projectDuration(row.id, view.totals("projects")) });
     const statusSetting = ctx.workspace.workspaceSettings.onlyAdminsSeeProjectStatus;
     const hidden = role === "member" && statusSetting === true;
-    const missingStatus = role === "member" && (projects || tasks) && typeof statusSetting !== "boolean";
+    const missingStatus = role === "member" && typeof statusSetting !== "boolean";
     const present = (row) => {
         const visible = projects ? projectRateView(row, ctx) : row;
-        return visible && hidden && (projects || tasks) ? { ...visible, duration: null } : visible;
-    };
-    // Recorded client reads and creates name the currency; updates and deletes return its ID only.
-    const coded = (row) => {
-        if (table !== "clients" || !row || row.currencyId == null) return row;
-        const code = ctx.workspace.currencies?.find(currency => currency.id === row.currencyId)?.code;
-        return code ? { ...row, currencyCode: code } : row;
+        return visible && hidden ? { ...visible, duration: null } : visible;
     };
     if (verb === "list") {
         let rows = tasks ? taskRows(params.projectId, ctx, query) : view.read(table);
         if (projects) {
-            rows = projectRows(rows.map(withDuration), query, ctx)?.map(present);
-            if (!rows) return;
-            if (rows.some(row => !row)) return ratesUnseen();
+            rows = visibleProjects(rows, ctx).map(withDuration);
+            if (rows.some(row => !present(row))) return ratesUnseen();
         }
         if (missingStatus && rows.length) return statusUnset();
         if (hidden && tasks && rows.length) {
@@ -180,15 +177,26 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
                 "settings.onlyAdminsSeeProjectStatus");
         }
         rows = listed(rows, query, table);
+        if (projects && rows) rows = projectRows(rows, query, ctx);
         if (!rows) return;
-        return page(rows)?.map(coded);
+        let shown = page(rows);
+        if (projects && shown && query.hydrated === "true") {
+            shown = shown.map(row => hydratedProject(row, ctx));
+            if (hydrationUnseen(shown, ctx)) return;
+        }
+        return projects ? shown?.map(present) : shown;
     }
     if (missingStatus) return statusUnset();
     if (verb === "get") {
         const row = find(view.read(table), id);
-        const shown = row && (projects || tasks ? withDuration(row) : row);
-        const full = projects && row && query?.hydrated === "true" ? hydratedProject(shown, ctx, query["custom-field-entity-type"] ?? "TIMEENTRY") : shown;
-        return row ? coded(present(full)) ?? ratesUnseen() : ctx.notVisible;
+        const shown = row && withDuration(row);
+        const hydrated = projects && row && query?.hydrated === "true";
+        const full = hydrated ? hydratedProject(shown, ctx, query["custom-field-entity-type"] ?? "TIMEENTRY") : shown;
+        if (hydrated && hydrationUnseen([full], ctx)) return;
+        // The limits 0 and 5 were sent for a project with one expense and with none: both changed nothing.
+        if (hydrated && full.expenses.length > Math.max(1, Number(query["expense-limit"] ?? Infinity))) return outside(
+            "expense-limit is recorded only for a project with no more expenses than the limit. Record it for a project with more.", "query.expense-limit");
+        return row ? present(full) ?? ratesUnseen() : ctx.notVisible;
     }
     const current = !tasks || params.taskId ? find(state[table], id) : undefined;
     if (projects && current && !present(current)) return ratesUnseen();
@@ -198,11 +206,9 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         if (projects && !cascade && state.tasks.some(task => task.projectId === id)) {
             return outside("The twin deletes a project that has seeded tasks only when the project is archived.", "path.projectId");
         }
-        if (projects || tasks) {
-            const field = projects ? "projectId" : "taskId";
-            if ([...(cascade ? [] : [state.assignments]), state.expenses].some(rows => rows.some(row => row[field] === id))) {
-                return inUse(cascade ? "expense" : "assignment or expense", field);
-            }
+        const field = projects ? "projectId" : "taskId";
+        if ([...(cascade ? [] : [state.assignments]), state.expenses].some(rows => rows.some(row => row[field] === id))) {
+            return inUse(cascade ? "expense" : "assignment or expense", field);
         }
         // The entries of a deleted project or task stay and lose it (probe-project-writes.json rows 31 to 35).
         const release = field => {
@@ -216,13 +222,9 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
             view.write(table, id, null);
             return present({ ...current, duration: "PT0S" });
         };
-        if (table === "clients" && [state.projects, state.invoices].some(rows => rows.some(row => row.clientId === id))) {
-            return inUse("project or invoice", "clientId");
-        }
-        if (table === "tags" && state.entries.some(row => row.tagIds?.includes(id))) return inUse("time entry", "tagId");
         return () => {
-            const shown = tasks ? taskTotal(current, ctx) : projects ? present(current) : current;
-            if (projects || tasks) release(projects ? "projectId" : "taskId");
+            const shown = tasks ? taskTotal(current, ctx) : present(current);
+            release(field);
             view.write(table, id, null);
             return shown;
         };
@@ -233,7 +235,7 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     if (projects && current && verb === "update" && body.name === undefined && typeof current.name === "string") {
         body = { ...body, name: current.name };
     }
-    const fields = tasks ? ["name", "status", "billable"] : projects ? ["name", "isPublic", "archived"] : ["name", "archived"];
+    const fields = tasks ? ["name", "status", "billable"] : ["name", "isPublic", "archived"];
     if (projects && administers(role)) fields.push("billable", "clientId", "hourlyRate", "costRate");
     if (tasks && modeled && administers(role)) {
         fields.push("assigneeId", "assigneeIds", "userGroupIds", "estimate", "budgetEstimate");
@@ -248,7 +250,9 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         if (!rows("memberships", ["userId", "membershipStatus", "membershipType"]) || body.memberships?.some(row => !find(state.users, row.userId))) {
             return wants("memberships", "a list of seeded users without rates");
         }
-        if (!rows("tasks", ["name"]) || body.tasks?.some(row => typeof row.name !== "string" || !row.name.trim())) return wants("tasks", "a list of task names");
+        const names = rows("tasks", ["name"]) ? (body.tasks ?? []).map(row => row.name) : [undefined];
+        if (names.some(name => typeof name !== "string" || !name || name !== name.trim() || inputLimitRefusal("tasks.create", { name })) ||
+            new Set(names).size !== names.length) return wants("tasks", "a list of different task names within the length limit, without spaces around them");
     }
     // A project's rates are an amount in the default currency, from a date; only the amount shows. A fraction is cut off
     // (input-limits.json row 41, input-limits-more.json row 8).
@@ -278,9 +282,9 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         "No recording writes a task with billable in the body while taskBillableEnabled is true.", "body.billable");
     // A create whose name an existing record holds in another case, or a project of another client holds, is accepted
     // (input-limits.json). So is a rename of a project or task (probe-project-lists.json row 69, probe-project-records.json row 21).
-    if (body.name !== current?.name && state[table].some((row) => row.id !== current?.id && (!tasks || row.projectId === params.projectId) &&
-        (!projects || (row.clientId || "") === ((body.clientId ?? current?.clientId) || "")) &&
-        (current && !projects && !tasks ? row.name?.toLowerCase() === body.name.toLowerCase() : row.name === body.name))) return nameHeld();
+    const clientOf = row => row?.clientId || "", moved = projects && body.clientId !== undefined && clientOf(body) !== clientOf(current);
+    if ((body.name !== current?.name || moved) && state[table].some((row) => row.id !== current?.id && (!tasks || row.projectId === params.projectId) &&
+        (!projects || clientOf(row) === clientOf(body.clientId === undefined ? current : body)) && row.name === body.name)) return nameHeld();
     let visibility = body.isPublic;
     if (projects && visibility === undefined) {
         const byDefault = ctx.workspace.workspaceSettings.isProjectPublicByDefault;
@@ -301,13 +305,9 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         record.hourlyRate ??= null;
         record.costRate ??= null;
         Object.assign(record, taskPlan(body, current));
-    } else if (table === "groups") {
-        record.workspaceId = workspaceId;
-        record.userIds = [];
-        record.teamManagers = [];
     } else {
         record.workspaceId = workspaceId;
-        record.archived = body.archived ?? (table === "tags" ? false : Boolean(current?.archived));
+        record.archived = body.archived ?? Boolean(current?.archived);
         if (projects) {
             record.public = visibility;
             const currency = ctx.workspace.currencies?.find(row => row.isDefault)?.code;
@@ -341,12 +341,6 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
             if (typeof body.color === "string") record.color = body.color;
             if (body.note !== undefined) record.note = body.note ?? "";
             record.clientId ??= "";
-        } else if (table === "clients" && !current) {
-            const currency = ctx.workspace.currencies?.find(row => row.isDefault);
-            if (currency?.id) record.currencyId = currency.id;
-            // Measured (reads-nulls.json): omitted contact fields and ccEmails come back null.
-            for (const key of ["email", "address", "note"]) record[key] = body[key] ?? null;
-            record.ccEmails = body.ccEmails ?? null;
         }
     }
     return () => {
@@ -356,10 +350,8 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         if (projects) for (const task of body.tasks ?? []) {
             namedRecord({ table: "tasks", verb: "create", params: { projectId: record.id }, body: task, query: {}, modeled }, ctx)();
         }
-        if (table === "tags" && verb === "create") hooks.newTag(record);
-        const shown = present(tasks ? taskTotal(record, ctx) : record);
-        if (verb !== "create") return shown;
-        const reply = coded(shown);
+        const reply = present(tasks ? taskTotal(record, ctx) : record);
+        if (verb !== "create") return reply;
         // Measured (reads-nulls.json): a new project answers its unset estimates as null.
         return projects && reply ? { timeEstimate: { estimate: "PT0S", type: "AUTO", resetOption: null, active: false, includeNonBillable: true },
             budgetEstimate: null, estimateReset: null, ...reply } : reply;
@@ -390,7 +382,10 @@ function rateWrite(action, params, body, ctx) {
     if (action === "projects.updateEstimate") {
         return store({ ...(body.timeEstimate && { timeEstimate: body.timeEstimate }), ...(body.budgetEstimate && { budgetEstimate: body.budgetEstimate }) });
     }
-    if (action === "projects.updateTemplate") return store({ template: /^true$/i.test(body.isTemplate) });
+    if (action === "projects.updateTemplate") {
+        if (!only(body, ["isTemplate"]) || !["undefined", "boolean", "string"].includes(typeof body.isTemplate)) return wants("isTemplate", "true or false, or absent");
+        return store({ template: /^true$/i.test(body.isTemplate) });
+    }
     if (["projects.setMembers", "projects.updateMemberships"].includes(action)) {
         // reads-effect-e1-admin.json rows 5 to 62: setMembers adds or removes, updateMemberships puts its list in place of the members.
         // An added group comes before an added user (probe-project-lists.json row 13). In a new list the users come first, and
@@ -398,7 +393,10 @@ function rateWrite(action, params, body, ctx) {
         const amount = value => value ? { amount: Math.trunc(value.amount ?? 0), currency } : null;
         const member = (id, rates = {}) => ({ userId: id, membershipStatus: "ACTIVE", hourlyRate: amount(rates.hourlyRate), costRate: amount(rates.costRate) });
         const groups = body.userGroups?.ids ?? [];
+        if (!Array.isArray(groups) || !groups.every(id => find(state.groups ?? [], id))) return wants("userGroups", "a filter whose ids name seeded groups");
         if (action === "projects.updateMemberships") {
+            const rates = body.memberships.flatMap(row => [row.hourlyRate, row.costRate]).filter(value => value != null);
+            if (!rates.every(value => Number.isFinite(value.amount))) return wants("memberships", "a list of users whose rates have a number as amount");
             return store({ memberships: [...body.memberships.map(row => member(row.userId, row)), ...groups.map(id => member(id))] });
         }
         const named = [...groups, ...body.userIds ?? []];
@@ -428,10 +426,9 @@ function rateWrite(action, params, body, ctx) {
 const rateSet = rate => rate != null && rate.amount !== 0;
 
 /**
- * The rates an administrator reads on an entry. In all 297 administrator reads of the walk
- * developer-walk-001-20261221210901542 each rate is the project's, or the member's in the workspace when the project has
- * none (a zero rate counts as unset), and the hourly rate of an entry that is not billable is zero. The member's rate
- * on the project comes before both (entry-rules-2026-12-22.json, rate.member).
+ * The rates an administrator reads on an entry (developer-walk-001-20261221210901542.json#rows/38, 40 and 138): each rate is the project's, or the
+ * member's in the workspace when the project has none (a zero rate counts as unset), and the hourly rate of an entry that
+ * is not billable is zero. The member's rate on the project comes before both (entry-rules-2026-12-22.json#rows/380).
  */
 function entryRates({ userId, projectId, taskId, billable }, { state, workspace }) {
     const currency = workspace.currencies?.find(row => row.isDefault);
@@ -448,10 +445,44 @@ function entryRates({ userId, projectId, taskId, billable }, { state, workspace 
     return { hourlyRate: rate("hourlyRate", billable), costRate: rate("costRate") };
 }
 
+/** A running entry that ends now, as a stop leaves it. */
+function stoppedTimer(timer, end, isLocked) {
+    const { start, timeZone } = timer.timeInterval;
+    // Recorded stops (1,399 of 1,399 successful replies) answer a string description, also for a timer started without one.
+    return { ...timer, description: timer.description ?? "", isLocked,
+        timeInterval: { start, end, duration: isoDuration(start, end), ...(timeZone && { timeZone }) } };
+}
+
+/**
+ * The entries that the start of a timer ends, or undefined with the reason. Clockify ends the caller's running entry at the
+ * time of the request, not at the start of the new one (entry-rules-2026-12-22.json, timer.first.read; webhook-log/entries.json).
+ */
+function endedByStart(verb, targetId, { state, workspace, now }, locked) {
+    const running = state.entries.filter(row => row.userId === targetId && row.timeInterval?.end === null);
+    if (!running.length) return [];
+    if (verb !== "create") return outside("No recording starts a timer for the user in the path while that user has a running entry.", "seed.entries");
+    if (running.length > 1) return outside("A start is recorded while the caller has one running entry, not more.", "seed.entries");
+    if (![undefined, "DEFAULT"].includes(workspace.workspaceSettings.timeTrackingMode)) {
+        return outside("In timer-only mode, no recording starts a timer while the caller has a running entry.", "settings.timeTrackingMode");
+    }
+    if (workspace.workspaceSettings.durationFormat === "COMPACT") {
+        return outside("No recording starts a timer while an entry runs where durations show whole minutes.", "settings.durationFormat");
+    }
+    if (state.customFields.some(field => field.entityType === "TIMEENTRY" && field.required)) {
+        return outside("No recording starts a timer while an entry runs in a workspace with a required custom field.", "seed.customFields");
+    }
+    if (!(Date.parse(running[0].timeInterval.start) <= now())) {
+        return outside("The caller's running entry starts after the twin's clock, so the start cannot stop it. Start timers at the time that now() gives, or set `now`.", "seed.entries");
+    }
+    return [stoppedTimer(running[0], stamp(now()), locked(running[0].timeInterval.start))];
+}
+
 /**
  * The field values of an entry as Clockify stores them on a write (entry-rules-2026-12-22.json, field.*): one for each
  * time-entry field of the workspace that is not inactive, with the value sent, the value held before, or the default of
  * the project or the workspace. A value for any other field is dropped. A field made later shows only after the next write.
+ * The owner's update keeps a value that it does not send (field.update.none-sent). A member's update puts the default back
+ * (webhook-log/entries.json, timeEntries.update).
  */
 function fieldValues(timeEntryId, projectId, sent = [], held = [], { customFields = [] }) {
     const first = (rows, match) => rows?.find(row => match(row) && row.value !== undefined)?.value;
@@ -464,10 +495,12 @@ function fieldValues(timeEntryId, projectId, sent = [], held = [], { customField
 function entries({ verb, params, body, query, page, headers, entity, source, fromTimer }, ctx) {
     const { state, view, nextId, workspaceId, userId, notVisible } = ctx;
     const { timeEntryId: id } = params;
+    const settings = ctx.workspace.workspaceSettings;
+    const locked = start => entity.locked === true || Date.parse(start) < Date.parse(settings.lockTimeEntries);
     const visible = view.read("entries");
-    const masked = !administers(ctx.role) && ctx.workspace.workspaceSettings.onlyAdminsSeeBillableRates === true;
-    // Clockify keeps an entry written without a description as an empty one: write replies echo null,
-    // recorded reads show a string.
+    const masked = !administers(ctx.role) && settings.onlyAdminsSeeBillableRates === true;
+    // Clockify keeps an entry written without a description as an empty one: a create and an update echo null, and
+    // recorded reads, copies and bulk deletes show a string.
     const read = row => row?.description === null ? { ...row, description: "" } : row;
     const shown = row => entryReply(read(masked && row ? { ...row, hourlyRate: null, costRate: null } : row));
     if (verb === "get") return shown(find(visible, id)) ?? notVisible;
@@ -491,8 +524,14 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         // An empty get-week-before lists nothing, also beside a start and an end that hold entries.
         let rows = visible.filter((r) => r.userId === params.userId && filters["get-week-before"] !== "");
         if (rows.some(row => !listInstant(row.timeInterval?.start))) return badInstants();
-        // Recorded lists with in-progress=true hold the running timer on every page and ignore every other filter.
+        // Lists with in-progress=true hold the running timer on every page, also on page 0, and ignore every other filter
+        // (developer-walk-001-20261221210901542.json#rows/36, 383, 518, 544, 1120, 1448 and 2037).
         if (query["in-progress"] === "true") {
+            for (const [key, form] of [["page", /^\d+$/], ["page-size", /^[1-9]\d*$/]]) {
+                if (query[key] !== undefined && !form.test(query[key])) {
+                    return outside("The twin answers an in-progress list only with whole numbers for page and page-size.", "query." + key);
+                }
+            }
             if (rows.some(row => row.timeInterval.end !== null && !listInstant(row.timeInterval.end))) return badInstants();
             headers["Last-Page"] = "true";
             return hydrate(rows.filter(row => row.timeInterval.end === null).map(shown));
@@ -540,7 +579,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return () => {
             for (const row of rows) view.write("entries", row.id, null);
             // Recorded replies show the deleted entries without their field values.
-            return rows.map(row => ({ ...row, customFieldValues: [] }));
+            return rows.map(row => ({ ...read(row), customFieldValues: [] }));
         };
     }
     if (verb === "duplicate") {
@@ -549,18 +588,18 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
             const copy = { ...structuredClone(current), id: nextId() };
             copy.customFieldValues = copy.customFieldValues?.map(value => value.timeEntryId ? { ...value, timeEntryId: copy.id } : value);
             view.write("entries", copy.id, copy, ctx.role);
-            return entryReply(copy);
+            return entryReply(read(copy));
         };
     }
     if (verb === "updateForUser") {
         const timer = state.entries.find((e) => e.userId === params.userId && e.timeInterval?.end === null);
         if (!timer) return outside("The seeded user has no running timer.", "path.userId");
         const { start } = timer.timeInterval;
-        const end = stamp(body.end);
-        const zone = timer.timeInterval.timeZone;
-        // Recorded stops (1,399 of 1,399 successful replies) answer a string description, also for a timer started without one.
-        const updated = { ...timer, description: timer.description ?? "", isLocked: entity.locked ?? false,
-            timeInterval: { start, end, duration: isoDuration(start, end), ...(zone && { timeZone: zone }) } };
+        // The compact duration counts whole minutes: a stop after 65 seconds ends the entry 2 minutes after its start
+        // (capabilities-sweep-compact-duration-core-20261214073807902.json#rows/427).
+        const minutes = Math.ceil((Date.parse(stamp(body.end)) - Date.parse(start)) / 60_000);
+        const end = settings.durationFormat === "COMPACT" ? stamp(Date.parse(start) + minutes * 60_000) : stamp(body.end);
+        const updated = stoppedTimer(timer, end, locked(start));
         return () => {
             view.write("entries", timer.id, updated);
             return entryReply(updated);
@@ -569,6 +608,10 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     if (!["create", "createForUser", "update"].includes(verb)) return unbuilt();
     const fields = ["start", "end", "type", "billable", "description", "projectId", "taskId", "tagIds", "customFields"];
     if (!only(body, fields)) return unaccepted("body", body, fields);
+    if (body.start === null) return wants("start", "a UTC instant");
+    if (unrecordedValue(body, state) && entity.customFieldSupplied !== true) {
+        return outside("A field value is recorded only as text for a TXT field, a number for a NUMBER field and a boolean for a CHECKBOX field.", "body.customFields");
+    }
     if (body.type != null && !["REGULAR", "BREAK"].includes(body.type)) return wants("type", "REGULAR or BREAK");
     if (body.description !== undefined && typeof body.description !== "string") return wants("description", "text");
     if (body.billable !== undefined && typeof body.billable !== "boolean") return wants("billable", flag);
@@ -579,35 +622,40 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     if (verb === "createForUser" && !find(state.users, params.userId)) return absent("users");
     const start = stamp(body.start);
     const end = body.end ? stamp(body.end) : null;
+    const stopped = end || verb === "update" ? [] : endedByStart(verb, params.userId ?? userId, ctx, locked);
+    if (!stopped) return;
+    // Where only administrators change the flag, a member's new entry is billable like its project and task (four recorded
+    // manual entries, for example capabilities-spot-check-sweep-checks-20261216010821390.json#rows/16).
+    const inherits = verb !== "update" && body.billable === undefined && ctx.role === "member" &&
+        settings.onlyAdminsCanChangeBillableStatus === true && find(state.projects, body.projectId)?.billable === true;
+    if (inherits && !(end && find(state.tasks, body.taskId)?.billable === true)) {
+        return outside("Where only administrators change the billable flag, a member's entry on a billable project is recorded only with an end and a billable task.",
+            "settings.onlyAdminsCanChangeBillableStatus");
+    }
     // Recorded entry writes carry the caller's own zone, not the target user's.
     const timeZone = find(state.users, userId)?.settings?.timeZone;
     const record = {
         userId: current?.userId ?? params.userId ?? userId, workspaceId,
         description: body.description ?? null,
-        // A PUT without billable keeps the entry's flag (68 of 68 recorded updates).
-        billable: measuredEntryBillable(source) ?? body.billable ?? current?.billable ?? false,
+        // A PUT without billable keeps the entry's flag (for example omit-defaults-roles.json#rows/31, 54, 82 and 100).
+        billable: measuredEntryBillable(source) ?? body.billable ?? current?.billable ?? inherits,
         type: body.type ?? current?.type ?? "REGULAR",
         projectId: body.projectId ?? null, taskId: body.taskId ?? null,
         tagIds: body.tagIds ?? (verb === "update" && administers(ctx.role) ? [] : null),
         timeInterval: { start, end, duration: end ? isoDuration(start, end) : null, ...(timeZone && { timeZone }) },
-        isLocked: end !== null && (entity.locked ?? false),
+        isLocked: end !== null && locked(start),
     };
     Object.assign(record, entryRates(record, ctx));
-    // A new timer ends the user's running one at the current second.
-    const running = verb !== "update" && end === null ?
-        state.entries.find(row => row.userId === record.userId && row.timeInterval?.end === null) : undefined;
-    const ended = running && stamp(ctx.now());
-    if (running && Date.parse(running.timeInterval.start) > Date.parse(ended)) {
-        return outside("A new timer ends the running one now, and the running one starts after the twin's clock. Advance the clock past its start.",
-            "seed.entries");
+    const values = held => fieldValues(current?.id, record.projectId, body.customFields, held, state);
+    const unsent = ctx.role !== "owner" && !isDeepStrictEqual(values(current?.customFieldValues), values());
+    if (unsent && (ctx.role !== "member" || fromTimer)) {
+        return outside("No recording shows whether this update keeps the custom field values that it does not send.", "body.customFields");
     }
+    const held = unsent ? undefined : current?.customFieldValues;
     return () => {
+        for (const row of stopped) view.write("entries", row.id, row);
         record.id = current?.id ?? nextId();
-        record.customFieldValues = fieldValues(record.id, record.projectId, body.customFields, current?.customFieldValues, state);
-        if (running) {
-            const { start: began } = running.timeInterval;
-            view.write("entries", running.id, { ...running, timeInterval: { ...running.timeInterval, end: ended, duration: isoDuration(began, ended) } });
-        }
+        record.customFieldValues = fieldValues(record.id, record.projectId, body.customFields, held, state);
         const own = ctx.role === "owner" && verb === "create" && record.userId === ctx.userId;
         view.write("entries", record.id, record, ctx.role, own ? "create" : undefined);
         // An update reply reports both statuses as UNSUBMITTED; a later read of the same entry reports null.
@@ -629,8 +677,8 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     function page(rows, zeroBased = false, at = query, limit = measured?.maxPageSize ?? maxPageSize) {
         const offset = !zeroBased && ["0", "-1"].includes(at.page) && firstPageAlso.has(action) ? 0 : Number(at.page ?? (zeroBased ? 0 : 1)) - (zeroBased ? 0 : 1);
         const size = Math.min(limit, Number(at["page-size"] ?? at.pageSize ?? at.size ?? measured?.defaultSize ?? defaultPageSize));
-        // Without a row, every page is empty, whatever its number means.
-        if (Number.isSafeInteger(offset) && !rows.length) {
+        // Without a row, every page is empty, whatever its number and its size mean (admin-domain-reads.json row 79 has size 0).
+        if (Number.isSafeInteger(offset) && Number.isSafeInteger(size) && !rows.length) {
             headers["Last-Page"] = "true";
             return [];
         }
@@ -652,7 +700,8 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (kind) return report({ kind, query, body, page }, ctx);
     if (table === "sharedReports") return sharedReport(input, ctx);
     // With model decisions, families the recorded controls leave open are answered from state.
-    const fromState = () => modeled || administrationReads.has(action) ? directory(action, { ...request, params }, { ...ctx, page }) : undefined;
+    const fromState = () => modeled || administrationReads.has(action) || action === "holidays.listInPeriod" ?
+        directory(action, { ...request, params }, { ...ctx, page }) : undefined;
     if (table === "templateDeprecated") {
         const control = action === "templateDeprecated.getTemplates" ? projectControl(action, params, request, ctx) : undefined;
         const stated = control ?? (modeled ? fromState() : stateOnly());
@@ -661,23 +710,23 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (table === "projects" && ["updateTemplate", "setMembers", "updateMemberships"].includes(verb)) {
         return modeled && administers(ctx.role) ? rateWrite(action, params, body, ctx) : projectControl(action, params, request, ctx);
     }
-    if (["timeOff", "balances", "balanceAssignment", "timeOffPolicies"].includes(table) && verb !== "list" || action === "timeOff.list") {
-        const control = calendarAction(action) ? calendarRequest(action, params, request, ctx) : undefined;
-        return control ?? (modeled ? timeOff(action, { ...request, params }, ctx) : stateOnly());
+    if (action === "timeOff.list") return timeOffRequests(request, ctx);
+    if (action === "approvals.list") {
+        const rows = approvalRows(request, ctx), items = rows && page(rows)?.map(row => approvalItem(row, ctx));
+        return items?.includes(undefined) ? undefined : items;
     }
     const stated = fromState();
     if (stated !== undefined) return stated;
     if (/^(projects\.updateUser(Hourly|Cost)Rate|tasks\.update(Billable|Cost)Rate|projects\.updateEstimate)$/.test(action)) {
         return rateWrite(action, params, body, ctx);
     }
-    if (["clients", "tags", "projects", "tasks"].includes(table)) return namedRecord({ ...input, modeled }, ctx);
-    if (table === "userGroups") return namedRecord({ ...input, table: "groups" }, ctx);
-    if (calendarAction(action)) return calendarRequest(action, params, request, ctx);
+    if (["clients", "tags", "userGroups"].includes(table)) return entityRequest(input, table, ctx);
+    if (["projects", "tasks"].includes(table)) return namedRecord({ ...input, modeled }, ctx);
     if (table === "memberProfiles" || action === "users.updateUserCustomFieldValue") return memberProfile(action, params, request, ctx);
-    if (table === "customFields") return prepareField(verb, params, request, ctx, input.entity);
+    if (table === "customFields") return fieldResult(verb, params, request, ctx);
     if (table === "scheduling") return assignment(input, ctx);
     if (table === "expenseCategories") return expenseCategory(input, ctx);
-    if (table === "invoices" || table === "invoicePayments" || action === "invoiceItems.import") return draftInvoice(input, ctx);
+    if (["invoices", "invoiceItems", "invoicePayments", "invoiceSettings"].includes(table)) return invoice(input, ctx);
     if (table === "expenses") return expense(input, ctx);
     if (table === "timeEntries") return entries(input, ctx);
     if (action === "webhooks.listForAddon") {
@@ -704,7 +753,8 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         // Page 0 and a page below it answer the first page, as recorded.
         case "users.list": return listedUsers(state.users, query, rows => page(rows, false, { ...query, page: Math.max(1, Number(query.page ?? 1)) }),
             ctx.workspaceId, modeled);
-        case "holidays.list": return page(state.holidays);
+        // Clockify does not page this list: page 2 of size 1 has the one holiday again (reads-holidays-paging.json row 2).
+        case "holidays.list": return state.holidays;
         case "timeOffPolicies.list": {
             let rows = matching(state.policies, "name", query.name, "policies");
             if (!rows) return;

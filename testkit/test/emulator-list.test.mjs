@@ -84,7 +84,7 @@ test("entry filters intersect single task and tag IDs, distinguish missing links
 });
 
 test("in-progress=true answers the running timer whatever other filter or page the request names, and in-progress=false filters nothing", async () => {
-    // developer-walk-001-20261221210901542.json rows 107, 383, 661, 2300 (true) and 1146, 2328 (false).
+    // developer-walk-001-20261221210901542.json rows 36, 383, 518, 544, 1120, 1448, 2037 (true) and 571, 2328 (false).
     const e = createClockifyEmulator({ rateLimit: false });
     const row = { workspaceId: e.workspaceId, userId: e.userId, description: "walk", projectId: null, taskId: null, tagIds: null, billable: false };
     e.state.entries.splice(0, Infinity,
@@ -312,7 +312,7 @@ test("unmodeled list controls cannot borrow a permission, consume quota, or retu
         "/users?sort-column=ACCESS", "/users?include-roles=yes",
         "/projects?hydrated=yes", "/projects?user-groups=" + local.userId, "/projects?users=all", "/projects?name=New&name=Old",
         "/projects/" + local.fixtures.projects.public.id + "/tasks?is-active=all",
-        "/shared-reports?name=Review", "/user-groups?project-id=other",
+        "/shared-reports?name=Review",
         prefix + "task=a&task=b", prefix + "project=p&project=q", prefix + "tags=x,y",
         prefix + "timeViewMode=AGGREGATED_TIME_VIEW", prefix + "start=2026-02-30T00:00:00Z",
     ]) await unknown(local, path);

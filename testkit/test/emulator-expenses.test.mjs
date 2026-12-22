@@ -28,7 +28,7 @@ async function create(local, fields) {
     return response.json();
 }
 
-test("a multipart expense belongs to the selected user and holds its category until deletion", async () => {
+test("a multipart expense belongs to the selected user until its deletion", async () => {
     const local = createClockifyEmulator({ rateLimit: false });
     const member = asMember(local);
     const base = route(local);
@@ -43,7 +43,7 @@ test("a multipart expense belongs to the selected user and holds its category un
     const item = await create(local, fields);
     assert.deepEqual(item, {
         id: item.id, workspaceId: local.workspaceId, categoryId: category.id, userId: member.userId,
-        quantity: 1, notes: fields.notes, billable: false, date: fields.date,
+        quantity: 1, total: 100, notes: fields.notes, billable: false, date: fields.date,
         fileId: null, taskId: null, projectId: null, locked: false,
     });
     const path = base + "/" + item.id;
@@ -54,7 +54,10 @@ test("a multipart expense belongs to the selected user and holds its category un
     const archive = () => local.fetch(base + "/categories/" + category.id + "/status", {
         method: "PATCH", body: JSON.stringify({ archived: true }),
     });
-    assert.equal((await archive()).status, 501);
+    // A category that an expense uses can be archived, but takes no new expense.
+    assert.equal((await archive()).status, 200);
+    assert.equal((await send(local, base, fields)).status, 400);
+    await local.fetch(base + "/categories/" + category.id + "/status", { method: "PATCH", body: JSON.stringify({ archived: false }) });
     const corrected = { ...fields, notes: "Airport bus – return" };
     assert.equal((await edit(member, path, corrected)).status, 403);
     assert.deepEqual(await (await member.fetch(path)).json(), item);
@@ -66,7 +69,7 @@ test("a multipart expense belongs to the selected user and holds its category un
     assert.equal(deleted.status, 200);
     assert.equal(await deleted.text(), "");
     assert.equal(local.state.expenses.length, 0);
-    assert.equal((await local.fetch(path)).status, 501);
+    assert.equal((await local.fetch(path)).status, 400);
     assert.equal((await archive()).status, 200);
     assert.equal(JSON.stringify(local.requests).includes(fields.notes), false);
 });
@@ -91,33 +94,29 @@ test("another user's readable expense cannot be transferred, changed or deleted 
         assert.equal(refused.status, 403);
         assert.equal((await refused.json()).code, 501);
     }
-    assert.equal((await edit(member, path, { ...edited, userId: member.userId })).status, 501);
+    assert.equal((await edit(member, path, { ...edited, userId: member.userId })).status, 403);
     assert.deepEqual(await (await fetch(url + path)).json(), item);
     assert.equal((await local.fetch(path, { method: "DELETE" })).status, 200);
 });
 
-test("unsupported expense bodies, references and dates stay unknown without consuming quota", async () => {
+test("an expense write outside the recordings stays unknown without consuming quota", async () => {
     const local = createClockifyEmulator({ rateLimit: { limit: 1, windowMs: 5000 } });
-    const fields = input(local);
-    const base = route(local);
+    const fields = input(local), base = route(local);
     const post = body => local.fetch(base, { method: "POST", body });
-    const duplicate = form(fields);
+    const duplicate = form(fields), empty = form(fields), text = form(fields), folder = form(fields);
     duplicate.append("userId", fields.userId);
-    const empty = form(fields);
     empty.append("file", new globalThis.Blob([]), "example.png");
-    const text = form(fields);
     text.append("file", "example.png");
-    const redacted = { ...fields };
-    delete redacted.notes;
+    folder.append("file", new globalThis.Blob(["PK"], { type: "application/zip" }), "example.zip");
+    const { notes: _notes, ...redacted } = fields;
     assert.equal(predictClockifyRequest({ method: "POST", path: base, body: redacted }, {
         workspaceId: local.workspaceId, role: local.role, userId: local.userId,
         settings: local.settings, recordedSettings: local.recordedSettings, seed: local.state,
     }).http, null);
-    for (const body of [duplicate, empty, text, form(redacted), JSON.stringify(fields), form({ ...fields, notes: "" }),
-        form({ ...fields, notes: "x".repeat(3001) }), form({ ...fields, amount: "1.5" }),
-        form({ ...fields, billable: true }), form({ ...fields, categoryId: "missing" }),
-        form({ ...fields, userId: "missing" }), form({ ...fields, date: "2026-02-30T00:00:00Z" }),
-        form({ ...fields, projectId: local.fixtures.projects.public.id }), form({ ...fields, taskId: "" })]) {
+    const inactive = local.state.users.find(user => user.id === local.fixtures.otherUserId);
+    inactive.status = "INACTIVE";
+    for (const body of [duplicate, empty, text, folder, JSON.stringify(fields), form({ ...fields, date: "2026-02-30T00:00:00Z" }),
+        form({ ...fields, userId: inactive.id }), form({ ...fields, notes: "x".repeat(1048576) })]) {
         const response = await post(body);
         assert.equal(response.status, 501);
         assert.equal(response.headers.get("X-Clockify-Emulator"), "unknown");
@@ -126,16 +125,7 @@ test("unsupported expense bodies, references and dates stay unknown without cons
         method: "POST", headers: { "Content-Type": "multipart/form-data; boundary=test" }, body: "missing",
     });
     assert.equal(invalid.status, 501);
-    assert.equal((await post(form({ ...fields, notes: "x".repeat(1048576) }))).status, 501);
-    const category = local.state.expenseCategories[0];
-    category.hasUnitPrice = true;
-    assert.equal((await post(form(fields))).status, 501);
-    category.hasUnitPrice = false;
-    category.archived = true;
-    assert.equal((await post(form(fields))).status, 501);
-    category.archived = false;
-    const item = await create(local, fields);
-    const path = base + "/" + item.id;
+    const item = await create(local, fields), path = base + "/" + item.id;
     assert.equal((await edit(local, path, { ...fields, notes: "Deferred" })).status, 429);
     assert.equal((await local.fetch(path, { method: "DELETE" })).status, 429);
     assert.equal((await post(form(fields))).status, 429);
@@ -144,38 +134,25 @@ test("unsupported expense bodies, references and dates stay unknown without cons
     assert.equal((await local.fetch(path, { method: "DELETE" })).status, 200);
 });
 
-test("edits require a notes change on the exact unlocked expense and no other fields", async () => {
+test("an expense that is locked, submitted or invoiced, or in a workspace with a lock date, is read but not written", async () => {
     const local = createClockifyEmulator({ rateLimit: false });
-    const fields = input(local);
-    const item = await create(local, fields);
-    const path = route(local) + "/" + item.id;
-    const changed = { ...fields, notes: "Other", changeFields: "NOTES" };
-    const repeated = form(changed);
-    repeated.append("changeFields", "AMOUNT");
-    for (const body of [repeated, form({ ...changed, date: "2026-12-16T11:55:00Z" }),
-        form({ ...changed, changeFields: "DATE" }), form({ ...changed, categoryId: "other" }),
-        form({ ...changed, notes: fields.notes }), form({ ...fields, notes: "Missing change" })]) {
-        assert.equal((await local.fetch(path, { method: "PUT", body })).status, 501);
-    }
-    assert.equal((await local.fetch(path + "?hydrated=true")).status, 501);
-    assert.equal((await local.fetch(route(local) + "?page-size=5")).status, 501);
-    for (const patch of [{ locked: true }, { fileId: "file" }, { projectId: "project" },
-        { approvalStatus: "APPROVED" }, { invoiced: true }, { quantity: 2 }, { billable: true }]) {
+    const fields = input(local), item = await create(local, fields), path = route(local) + "/" + item.id;
+    for (const patch of [{ locked: true }, { approvalStatus: "APPROVED" }, { invoiced: true }]) {
         local.state.expenses[0] = { ...item, ...patch };
-        // A receipt is visible to a read; it still blocks edits and deletes.
-        assert.equal((await local.fetch(path)).status, patch.fileId ? 200 : 501);
-        assert.equal((await edit(local, path, changed)).status, 501);
+        assert.equal((await local.fetch(path)).status, 200);
+        assert.equal((await edit(local, path, { ...fields, notes: "Other" })).status, 501);
         assert.equal((await local.fetch(path, { method: "DELETE" })).status, 501);
         assert.deepEqual(local.state.expenses, [{ ...item, ...patch }]);
     }
     local.state.expenses[0] = item;
+    assert.equal((await local.fetch(path + "?hydrated=true")).status, 501);
     const context = { workspaceId: local.workspaceId, userId: local.userId, role: local.role,
         settings: local.settings, recordedSettings: local.recordedSettings, seed: local.state };
-    assert.equal(predictClockifyRequest({ method: "PUT", path, body: changed }, context).http, 200);
+    assert.equal(predictClockifyRequest({ method: "PUT", path, body: { ...fields, notes: "Other", changeFields: "NOTES" } }, context).http, 200);
     assert.equal(predictClockifyRequest({ method: "DELETE", path }, {
         ...context, settings: { ...local.settings, lockTimeEntries: "2026-12-17T00:00:00Z" },
     }).http, null);
-    local.state.users.find(row => row.id === item.userId).status = "INACTIVE";
+    local.settings.lockTimeEntries = "2026-12-17T00:00:00Z";
     assert.equal((await local.fetch(path, { method: "DELETE" })).status, 501);
     assert.deepEqual(local.state.expenses, [item]);
 });
@@ -198,6 +175,19 @@ test("a team manager's assignment applies only to the saved user and must agree 
     assert.deepEqual(local.state.expenses, [assigned, unassigned]);
     assert.equal((await remove(assigned, managed.id, true)).status, full ? 200 : 501);
     assert.deepEqual(local.state.expenses, full ? [unassigned] : [assigned, unassigned]);
+});
+
+test("a team manager whose seed role does not say whom it covers gets no answer about another user's expense", async () => {
+    // A team manager of the user can delete the expense (capabilities-sweep-manager-edit-20261214023458281.json#rows/1232); another one gets 403 (money-roles.json).
+    const manager = entities => ({ id: "6".repeat(24), status: "ACTIVE", name: "Manager", roles: [{ role: "TEAM_MANAGER", ...(entities && { entities }) }] });
+    for (const [entities, status] of [[undefined, 501], [[], 403]]) {
+        const local = createClockifyEmulator({ seed: { users: [manager(entities)] }, rateLimit: false });
+        const item = await create(local, input(local)), path = route(local) + "/" + item.id;
+        local.state.expenses[0].fileId = "a".repeat(24);
+        const actor = local.asUser(manager().id, { settings: local.settings });
+        assert.equal((await actor.fetch(path + "/files/" + "a".repeat(24))).status, status);
+        assert.equal((await actor.fetch(path, { method: "DELETE" })).status, status);
+    }
 });
 
 test("a disabled workspace preserves existing expenses and never fabricates list contents", async () => {
@@ -225,18 +215,18 @@ test("a receipt denial binds the file to the expense without simulating a succes
     const path = route(local) + "/" + item.id;
     const fileId = "a".repeat(24) + ".9876543210.png";
     const receipt = path + "/files/" + fileId;
-    assert.equal((await member.fetch(receipt)).status, 501);
+    // An unknown file is refused like a receipt of another user.
+    assert.equal((await member.fetch(receipt)).status, 403);
     local.state.expenses[0].fileId = fileId;
     assert.equal((await member.fetch(receipt)).status, 403);
+    // The seed holds no bytes for the file.
     assert.equal((await local.fetch(receipt)).status, 501);
-    assert.equal((await local.fetch(path, { method: "DELETE" })).status, 501);
-    assert.equal(local.state.expenses[0].fileId, fileId);
 });
 
 test("a receipt uploaded with an expense gets its own file ID and downloads as the uploaded bytes", async () => {
     const local = createClockifyEmulator({ rateLimit: false });
     const body = form(input(local));
-    body.append("file", new globalThis.Blob(["receipt bytes"], { type: "image/png" }), "receipt.png");
+    body.append("file", new globalThis.Blob(["%PDF-1.4 receipt"], { type: "application/pdf" }), "receipt.pdf");
     const response = await local.fetch(route(local), { method: "POST", body });
     assert.equal(response.status, 201);
     const item = await response.json();
@@ -246,7 +236,7 @@ test("a receipt uploaded with an expense gets its own file ID and downloads as t
     assert.equal((await local.fetch(path)).status, 200);
     const download = await local.fetch(path + "/files/" + item.fileId);
     assert.equal(download.status, 200);
-    assert.equal(download.headers.get("Content-Type"), "image/png");
-    assert.equal(await download.text(), "receipt bytes");
-    assert.equal((await local.fetch(path + "/files/" + "b".repeat(24))).status, 501);
+    assert.equal(download.headers.get("Content-Type"), "application/octet-stream");
+    assert.equal(await download.text(), "%PDF-1.4 receipt");
+    assert.equal((await local.fetch(path + "/files/" + "b".repeat(24))).status, 403);
 });

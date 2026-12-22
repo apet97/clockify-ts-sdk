@@ -14,6 +14,18 @@ test("only routes inside the pinned developer workspace pass", () => {
     assert.throws(() => checkTarget(`https://developer.clockify.me/api/v1/workspaces/${ws}`, "6b1dfdbdb943e372855a918b"), /invalid_developer_target/);
 });
 
+test("a session sends nothing to a route outside the pinned workspace", async (t) => {
+    const fetched = t.mock.method(globalThis, "fetch", async () => Response.json([]));
+    const session = createSession({ key: "unused", feature: "developer-walk", quiet: true });
+    for (const tail of ["/../6b1dfdbdb943e372855a918b/tags", "/../../user", "x/tags"]) {
+        await assert.rejects(session.get(tail), /outside_developer_workspace/, tail);
+        await assert.rejects(session.send("POST", tail, {}), /outside_developer_workspace/, tail);
+    }
+    await assert.rejects(session.report("/../6b1dfdbdb943e372855a918b/reports/summary", {}), /outside_developer_workspace/);
+    assert.equal(fetched.mock.callCount(), 0);
+    assert.equal(session.cassette().rows.length, 0);
+});
+
 test("a developer cassette names its environment and pin", () => {
     const run = createSession({ key: "unused", feature: "developer-holidays", quiet: true }).cassette();
     assert.equal(run.environment, "developer");

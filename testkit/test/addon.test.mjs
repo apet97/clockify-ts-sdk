@@ -138,7 +138,7 @@ test("a viewer and installation reach HTTPS Clockify services without a socket o
     const reports = [local.reportsUrl, "https://reports.api.clockify.me/report/v1", "https://developer.clockify.me/report/v1",
         "https://euc1.clockify.me/report/v1"];
     for (const base of reports) {
-        const response = await local.fetch(base + root(local) + "/reports/summary", { headers, ...write({}) });
+        const response = await local.fetch(base + root(local) + "/reports/summary", { headers: auth(local.authToken), ...write({}) });
         assert.equal(response.status, 401);
         assert.match((await response.json()).message, /REPORTS_READ/);
     }
@@ -158,8 +158,9 @@ test("admin and combined viewer roles cannot bypass add-on scopes or consume fau
         assert.equal(checkCredential(local, token).workspaceRole, role === "admin" ? "ADMIN" : "REGULAR_USER");
         const tags = (init = {}) => call(local, "/tags", { headers: auth(token), ...init });
         local.inject({ kind: "clockify-429", remaining: 1 });
+        // Clockify's 401 was recorded for the installation token only, so a user token gets the twin's 501.
         const refused = await tags(write({ name: "Missing scope" }));
-        assert.equal(refused.status, 401);
+        assert.equal(refused.status, 501);
         assert.match((await refused.json()).message, /TAG_WRITE/);
         assert.equal((await tags()).status, 429);
         assert.equal((await tags()).status, 200);
@@ -319,11 +320,11 @@ test("an add-on token with REPORTS_READ reads a detailed report computed from th
     assert.equal(result.headers.get("Last-Page"), "true");
     const { totals: [total], timeentries } = await result.json();
     const { own, other } = local.fixtures.entries;
-    assert.deepEqual(timeentries.map((row) => [row._id, row.timeInterval.duration, row.tagIds]), [[other.id, 3600, null], [own.id, 3600, null]]);
+    assert.deepEqual(timeentries.map((row) => [row._id, row.timeInterval.duration, row.tagIds]), [[other.id, 3600, []], [own.id, 3600, []]]);
     assert.deepEqual([total.totalTime, total.entriesCount, total.amounts], [7200, 2, []]);
 });
 
-test("an installation reads a never-stored entry or expense and a deleted entry as the recorded 400, and a deleted expense abstains", async () => {
+test("an installation reads a never-stored or a deleted entry or expense as the recorded 400", async () => {
     const local = emulateAddon({ manifest: { key, scopes: ["TIME_ENTRY_READ", "TIME_ENTRY_WRITE", "EXPENSE_READ", "EXPENSE_WRITE"] } });
     const expense = new globalThis.FormData();
     for (const [name, value] of Object.entries({ amount: 1, billable: false, userId: local.userId,
@@ -337,9 +338,9 @@ test("an installation reads a never-stored entry or expense and a deleted entry 
         assert.equal((await call(local, path)).status, 200, base);
         assert.equal((await call(local, path, { method: "DELETE" })).status, deleted, base);
         const removed = await call(local, path);
-        // entry-rules-2026-12-22.json, get.missing: every role read its deleted entry as one that never was.
-        assert.equal(removed.status, base === "/time-entries" ? 400 : 501, base);
-        assert.match((await removed.json()).message, base === "/time-entries" ? /doesn't belong to Workspace/ : /deleted/, base);
+        // Every role read its deleted record as one that never was (entry-rules-2026-12-22.json, get.missing; money-expenses.json).
+        assert.equal(removed.status, 400, base);
+        assert.match((await removed.json()).message, /doesn't belong to Workspace/, base);
         // The owner's own read of an ID that names no record answers the measured 400 too (unknown-ids.json).
         const plain = await local.fetch(local.backendUrl + root(local) + base + "/64b7f0c0000000000000dead");
         assert.equal(plain.status, 400, base);
@@ -354,7 +355,7 @@ test("every recorded add-on read of a missing ID answers 400 with code 501 once 
     const bare = emulateAddon({ manifest: { key } });
     for (const { operation, path } of recorded) {
         const read = local => local.fetch(local.backendUrl + path.replace("{workspaceId}", local.workspaceId)
-            .replace(/\{\w+\}/g, "64b7f0c0000000000000dead"), { headers: auth(local.authToken) });
+            .replace(/\{\w+\}/g, "64b7f0c0000000000000dead") + (path.endsWith("/export") ? "?userLocale=en-US" : ""), { headers: auth(local.authToken) });
         assert.equal((await read(bare)).status, 401, operation);
         const answer = await read(granted);
         assert.equal(answer.status, 400, operation);
@@ -1053,12 +1054,30 @@ test("expense, assignment and invoice events use the stored record even for empt
 
     const input = { clientId: local.state.clients[0].id, currency: "USD", number: "INV-01",
         issuedDate: "2026-12-16T11:50:00Z", dueDate: "2026-12-23T12:00:00Z" };
+    // Each recorded invoice delivery, for the same request. It names no workspace and no client name.
+    const recorded = file => {
+        const { payload } = JSON.parse(readFileSync(new URL("../../spec/evidence/webhook-deliveries/" + file, import.meta.url)));
+        return { ...payload, ...input, userId: local.userId };
+    };
     const [invoice] = await commit("/invoices", write(input), "NEW_INVOICE");
-    assert.equal(invoice.number, input.number);
-    // Recorded live: invoice deliveries name no workspace and no client name.
-    assert.equal(Object.hasOwn(invoice, "workspaceId"), false);
-    assert.equal(Object.hasOwn(invoice, "clientName"), false);
-    await commit("/invoices/" + invoice.id, write({ ...input, note: "Local review" }, "PUT"), "INVOICE_UPDATED");
+    const billing = "/invoices/" + invoice.id;
+    const { companyId } = await (await local.fetch(root(local) + billing)).json();
+    assert.deepEqual(invoice, { ...recorded("new-invoice.json"), id: invoice.id, companyId });
+    const [noted] = await commit(billing, write({ ...input, subject: "zz rec", note: "rec" }, "PUT"), "INVOICE_UPDATED");
+    assert.deepEqual(noted, { ...recorded("invoice-updated.json"), id: invoice.id });
+    assert.deepEqual(local.unrecorded(), []);
+    // No recorded delivery has a discount or a tax. A read gives the same names these units (money-items.json, money-settings.json).
+    await call(local, billing + "/items", write({ description: "Work", itemType: "Service", quantity: 150, unitPrice: 5000, applyTaxes: "NONE" }));
+    const [billed] = await commit(billing, write({ ...input, discountPercent: 12, taxPercent: 7.5, visibleZeroFields: ["TAX_2"], companyId }, "PUT"), "INVOICE_UPDATED");
+    const read = await (await local.fetch(root(local) + billing)).json();
+    for (const key of ["subtotal", "discount", "discountAmount", "tax", "tax2", "taxAmount", "amount", "visibleZeroFields", "companyId"]) {
+        assert.deepEqual(billed[key], read[key], key);
+    }
+    // The form of a line in a delivery is recorded (webhook-log/records.json, step 5).
+    assert.deepEqual(billed.items, [{ invoiceItemId: null, order: 1, description: "Work", quantity: 150, unitPrice: 5000, entityIds: [],
+        invoiceItemEntityType: null, itemType: "Service", applyTaxes: "NONE", tax: false, tax2: false, entityType: null, amount: 7500 }]);
+    assert.deepEqual(local.unrecorded().map(({ event, change }) => [event, change]), [["INVOICE_UPDATED", "invoices.update"]]);
+    assert.deepEqual([billed.subtotal, billed.discountAmount, billed.amount, billed.discountPercent, billed.taxPercent], [7500, 900, 6600, 12, 7.5]);
 });
 
 test("each automatic named record and user delivery decodes as the event on its signature path", async () => {
@@ -1113,15 +1132,16 @@ test("app-only changes and time-off writes deliver decodable payloads in the rec
         const entry = await rest("/time-entries", write({ ...minute, start: "2026-12-16T09:00:00Z", end: "2026-12-16T10:00:00Z" }));
         const { record: approval } = await local.act("approvals.submit");
         await local.act("approvals.updateStatus", { approvalRequestId: approval.id, state: "APPROVED" });
-        const policy = await rest("/time-off/policies", write({ name: "Leave", approve: { requiresApproval: true }, everyoneIncludingNew: true }));
-        const leave = period => rest("/time-off/policies/" + policy.id + "/requests", write({ timeOffPeriod: { period } }));
-        const approved = await leave({ start: "2026-12-16T00:00:00Z", end: "2026-12-17T00:00:00Z" });
+        const policy = await rest("/time-off/policies", write({ name: "Leave", timeUnit: "DAYS", allowNegativeBalance: true, approve: { requiresApproval: true }, everyoneIncludingNew: true }));
+        const leave = day => rest("/time-off/policies/" + policy.id + "/requests",
+            write({ note: "Leave", timeOffPeriod: { period: { start: day, end: day, days: 1 } } }));
+        const approved = await leave("2026-12-16");
         await local.act("timeOff.update", { requestId: approved.id, note: "Trip" });
         await local.act("timeOff.changeTimeOffRequestStatus", { requestId: approved.id, status: "APPROVED" });
         await local.act("timeOff.start", { requestId: approved.id });
-        const rejected = await leave({ start: "2027-01-04T00:00:00Z", end: "2027-01-04T00:00:00Z" });
+        const rejected = await leave("2027-01-04");
         await local.act("timeOff.changeTimeOffRequestStatus", { requestId: rejected.id, status: "REJECTED" });
-        const withdrawn = await leave({ start: "2027-01-05T00:00:00Z", end: "2027-01-05T00:00:00Z" });
+        const withdrawn = await leave("2027-01-05");
         await rest("/time-off/policies/" + policy.id + "/requests/" + withdrawn.id, { method: "DELETE" });
         await rest("/time-off/balance/policy/" + policy.id, write({ userIds: [local.userId], value: 3, note: "Carry-over" }, "PATCH"));
         const { record: [invited] } = await local.act("workspaces.addUser", { emails: ["new@example.com"] });
@@ -1183,4 +1203,24 @@ test("currency and time zone switches change the workspace, the caller profile a
     }
     assert.throws(() => emulateAddon({ manifest, currency: "euro" }), /three-letter/);
     assert.throws(() => emulateAddon({ manifest, timeZone: "Mars/Olympus" }), /IANA/);
+});
+
+test("act submits the week of the person's own time zone, and the person can withdraw it while it is pending", async () => {
+    // The week of a person two hours east of UTC, as Clockify answered it.
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/reads-role-admin-nulls.json", import.meta.url), "utf8"));
+    const { dateRange } = rows[7].response.find(item => item.approvalRequest.dateRange.start.endsWith("T22:00:00Z")).approvalRequest;
+    const local = emulateAddon({ manifest: { key }, timeZone: "Europe/Berlin", handler: () => new Response() });
+    try {
+        for (const start of ["2026-08-16T22:30:00Z", "2026-08-23T21:30:00Z"]) {
+            const { record } = await local.act("approvals.submit", { start });
+            assert.deepEqual(record.dateRange, dateRange);
+            const withdraw = () => local.act("approvals.updateStatus", { approvalRequestId: record.id, state: "WITHDRAWN_SUBMISSION" });
+            assert.equal((await withdraw()).record.status.state, "WITHDRAWN_SUBMISSION");
+            await assert.rejects(withdraw(), /Only the owner withdraws a submission, while it is pending/);
+        }
+        local.state.users.find(user => user.id === local.userId).settings.weekStart = "SUNDAY";
+        await assert.rejects(local.act("approvals.submit"), /week that starts on a Monday/);
+    } finally {
+        await local.close?.();
+    }
 });

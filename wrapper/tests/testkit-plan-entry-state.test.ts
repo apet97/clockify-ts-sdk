@@ -72,8 +72,9 @@ describe("a time entry depending on an earlier change in the same plan", () => {
             { key: "base", action: "projects.create", body: { name: "Ordinary", billable: false },
                 entity: { costRate: true, taskRate: true } },
         ]);
+        // A workspace on FREE changed a task to billable (spec/evidence/plan-free-20261222.json#/rows/13), so that has no gate.
         expect(plan.items.map(({ capability }) => capability.requiredPlan)).toEqual(
-            ["PRO", "PRO", "PRO", "STANDARD", undefined],
+            ["PRO", "PRO", "PRO", undefined, undefined],
         );
         expect(plan.items[4]?.capability.status).toBe("unknown");
         await expect(ws.apply(plan, { budget: 5 })).rejects.toMatchObject({ code: "restricted", key: "cost" });

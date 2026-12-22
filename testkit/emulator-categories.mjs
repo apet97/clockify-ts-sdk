@@ -1,6 +1,8 @@
-import { outside, unaccepted } from "./emulator-values.mjs";
+import { administers } from "./emulator-controls.mjs";
+import { denied, firstPage, refusal } from "./emulator-money.mjs";
+import { find, outside, unaccepted } from "./emulator-values.mjs";
 
-const defaultPageSize = 50;
+const maxNameLength = 250;
 const name = value => typeof value === "string" && value.trim() !== "";
 const only = (value, fields) => Object.keys(value).every(key => fields.includes(key));
 const table = "seed.expenseCategories";
@@ -42,40 +44,75 @@ export function categoryFacts(verb, categoryId, query, body, seed) {
     return { archived: current.archived };
 }
 
-/**
- * Only the returned callback may allocate an ID or change state. The caller
- * can still reject this operation because it would exceed its quota.
- */
+// The answers below come from spec/evidence/recordings/money-expense-lists.json and write-errors-expenses.json.
+const missing = refusal("Category doesn't belong to Workspace");
+const fields = { name: "text", hasUnitPrice: "flag", priceInCents: "number", unit: "text" };
+/** The JSON types of the bodies that the recordings have. */
+export const categoryShapes = { "expenseCategories.create": [fields], "expenseCategories.update": [fields] };
+const unreadableFlag = value => refusal("JSON parse error: Cannot deserialize value of type `java.lang.Boolean` from String \"" + value +
+    "\": only \"true\" or \"false\" recognized", 400, 3002);
+
+/** A category as Clockify shows it. A seed record may leave out the unit price. */
+export const categoryView = (row, workspaceId) => ({ id: row.id, name: row.name, hasUnitPrice: row.hasUnitPrice ?? false,
+    priceInCents: row.priceInCents ?? 0, unit: row.unit ?? "", workspaceId: row.workspaceId ?? workspaceId, archived: row.archived ?? false });
+
+/** The refusal of a category request. Undefined admits it, unless the check gave a reason through `outside`. The name is checked before the role. */
+export function categoryRefusal(verb, { categoryId }, { query = {}, body = {} }, { state, role, settings }) {
+    const disabled = settings.expensesEnabled === false;
+    if (verb === "list") {
+        // An empty value filters nothing (repeats-finance.json#/rows/1 and 22).
+        return [undefined, "", "true", "false"].includes(query.archived) ? disabled ? denied : undefined :
+            refusal("Method parameter 'archived': Failed to convert value of type 'java.lang.String' to required type 'java.lang.Boolean'; Invalid boolean value [" +
+                query.archived + "]", 400, 3000);
+    }
+    const write = verb === "create" || verb === "update";
+    if (write && !name(body.name)) return refusal("Category name is required");
+    if (write && body.name.trim().length > maxNameLength) return refusal("Category name cannot be longer than 250.");
+    if (verb === "archive" && ![undefined, true, false].includes(body.archived)) {
+        return /^(?!true$|false$)[a-z]+$/i.test(body.archived) && typeof body.archived === "string" ? unreadableFlag(body.archived) :
+            outside("No recording shows body.archived as anything but true, false or another word.", "body.archived");
+    }
+    if (disabled || !administers(role)) return denied;
+    const current = find(state.expenseCategories, categoryId);
+    if (verb !== "create" && !current) return missing;
+    if (verb === "delete" && current.archived !== true) return refusal("Category must be archived to be deleted.");
+    if (!write) return;
+    if (current?.archived === true) return refusal("Archived category can not be updated.");
+    if (state.expenseCategories.some(row => row !== current && row.name === body.name.trim())) return refusal("Category with name '" + body.name.trim() + "' already exists");
+    if (body.unit || !(body.hasUnitPrice || body.priceInCents)) return;
+    if (body.hasUnitPrice && body.priceInCents) {
+        return refusal(verb === "create" ? "Cannot create category with price without unit" : "Cannot edit category with price without unit.");
+    }
+    return outside("A category without a unit is recorded only without a unit price, or with hasUnitPrice true and a price.", "body.unit");
+}
+
+const byName = new Intl.Collator("en", { sensitivity: "base" }).compare;
+
 export function expenseCategory({ verb, params, query, body, page }, { state, workspaceId, nextId }) {
     const rows = state.expenseCategories;
     if (verb === "list") {
-        const filter = query.name ?? "";
         if (rows.some(row => typeof row.archived !== "boolean" || !name(row.name))) {
             return outside("The list is answered only when each category of the twin has a name and an archived flag.", table);
         }
-        const visible = rows.filter(row => row.archived === (query.archived === "true"));
-        if (visible.some(row => !row.name.startsWith(filter) && row.name.toLowerCase().includes(filter.toLowerCase()))) {
-            return outside("No recording shows if the name filter matches inside a name or in another letter case.", "query.name");
-        }
-        const items = visible.filter(row => row.name.startsWith(filter));
-        if (items.length > Number(query["page-size"] ?? defaultPageSize)) {
-            return outside("No recording shows a category list longer than one page.", "query.page-size");
-        }
-        return { count: items.length, categories: page(items) };
+        if (![undefined, "NAME"].includes(query["sort-column"])) return outside("The list is recorded only sorted by NAME.", "query.sort-column");
+        // The filter matches inside a name, in any letter case. Without `archived` the list holds both kinds.
+        const filter = (query.name ?? "").toLowerCase();
+        const items = rows.filter(row => row.name.toLowerCase().includes(filter) && (!query.archived || String(row.archived) === query.archived))
+            .sort((a, b) => byName(a.name, b.name) * (query["sort-order"] === "DESCENDING" ? -1 : 1));
+        const shown = page(items, false, firstPage(query));
+        return shown && { count: items.length, categories: shown.map(row => categoryView(row, workspaceId)) };
     }
     const index = rows.findIndex(item => item.id === params.categoryId);
-    if (verb !== "create" && index < 0) return outside("The twin holds no expense category that this request names.", "path.categoryId");
-    if (verb === "delete") return () => rows.splice(index, 1)[0];
-    if (verb !== "archive" && rows.some(row => row.name?.toLowerCase() === body.name.toLowerCase())) {
-        return outside("No recording gives a category a name that a category of the twin has.", "body.name");
-    }
+    if (verb === "delete") return () => {
+        rows.splice(index, 1);
+        return null;
+    };
+    if (verb === "archive") return () => rows[index] = categoryView({ ...rows[index], archived: body.archived === true }, workspaceId);
+    // An update sets every field: one that the body leaves out goes back to its default.
     return () => {
-        if (verb === "create") {
-            const item = { workspaceId, id: nextId(), name: body.name, archived: false };
-            rows.push(item);
-            return item;
-        }
-        rows[index] = { ...rows[index], ...body };
-        return rows[index];
+        const item = categoryView({ id: rows[index]?.id ?? nextId(), name: body.name.trim(), hasUnitPrice: body.hasUnitPrice === true,
+            priceInCents: Math.trunc(body.priceInCents ?? 0), unit: body.unit, archived: false }, workspaceId);
+        rows[verb === "create" ? rows.length : index] = item;
+        return item;
     };
 }

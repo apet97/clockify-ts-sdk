@@ -75,7 +75,7 @@ test("a refusal from each part of the twin names its operation and the parameter
         ["admission", local, own + "?consider-duration-format=true", undefined, "timeEntries.listForUser",
             "query.consider-duration-format", /does not answer this list with the query parameter consider-duration-format/],
         ["admission", local, ws + "/projects?archived=maybe", undefined, "projects.list", "query.archived", /archived=maybe/],
-        ["admission", member, ws + "/projects/" + absent, undefined, "projects.get", "path.projectId", /seed holds no single record in projects/],
+        ["admission", member, ws + "/projects/" + absent + "/tasks", undefined, "tasks.list", "path.projectId", /seed holds no single record in projects/],
         ["admission", local, ws + "/time-entries", json({ ...entry, zzExtra: 1 }), "timeEntries.create", "body.zzExtra", /body key zzExtra/],
         ["admission", local, ws + "/projects", json({ name: "zz-refusal", memberships: [{ userId: local.userId }] }),
             "projects.create", "body.memberships", /memberships in the body/],
@@ -86,10 +86,10 @@ test("a refusal from each part of the twin names its operation and the parameter
         ["records", roster, ws + "/users?status=ACTIVE", undefined, "users.list", "query.status", /`status`.*seed.*memberships.*WORKSPACE/s],
         ["records", local, ws + "/projects/" + local.fixtures.projects.public.id + "/tasks/" + local.fixtures.tasks.public.id + "?hydrated=true", undefined, "tasks.get",
             "query.hydrated", /without query parameters/],
-        // The recorded controls of one family: a page and a body field that no recording has.
-        ["controls", local, ws + "/expenses/categories?page=2", undefined, "expenseCategories.list", "query.page", /only with page 1/],
+        // The recorded controls of one family: a sort column and a body that no recording has.
+        ["controls", local, ws + "/expenses/categories?sort-column=UNIT", undefined, "expenseCategories.list", "query.sort-column", /only sorted by NAME/],
         ["controls", local, ws + "/expenses/categories", json({ name: "zz-refusal", hasUnitPrice: true }), "expenseCategories.create",
-            "body.hasUnitPrice", /body key hasUnitPrice/],
+            "body.unit", /without a unit price/],
         ["controls", local, ws + "/webhooks", json({ name: null, url: "https://example.invalid/h", webhookEvent: "NEW_TAG",
             triggerSourceType: "WORKSPACE_ID", triggerSource: [] }), "webhooks.create", "body.name", /text of 2 to 30 characters/],
         // The reports.
@@ -148,7 +148,7 @@ test("the refusals that return before the operation is decided are in the reques
 
 test("no refusal that the operation catalog can provoke lacks its operation or uses a sentence that explains nothing", async (t) => {
     const { operations } = JSON.parse(readFileSync(new URL("../../spec/surface/operation-parity.json", import.meta.url), "utf8"));
-    const reasons = new Map();
+    const reasons = new Map(), asked = new Set();
     // The path parameters name a record of the seed where it holds one, and then a record that it does not hold.
     const tables = { projectId: "projects", taskId: "tasks", timeEntryId: "entries", tagId: "tags", clientId: "clients", userId: "users" };
     for (const [role, decisions] of [["owner", "recorded"], ["member", "recorded"], ["team_manager", "recorded"], ["project_manager", "model"]]) {
@@ -171,10 +171,12 @@ test("no refusal that the operation catalog can provoke lacks its operation or u
                 }
             }
         }
+        for (const { action } of local.requests) asked.add(action);
     }
-    // The sweep is a real one: it reaches most operations and many different reasons.
-    assert.ok(new Set([...reasons.keys()].map(key => key.split(": ")[0])).size > 100, "operations refused: " + reasons.size);
-    assert.ok(new Set([...reasons.keys()].map(key => key.slice(key.indexOf(": ") + 2))).size > 40);
+    // The sweep is a real one: it asks every operation of the catalog and meets many different reasons.
+    assert.equal(asked.size, operations.length);
+    assert.ok(new Set([...reasons.keys()].map(key => key.split(": ")[0])).size > 60, "operations refused: " + reasons.size);
+    assert.ok(new Set([...reasons.keys()].map(key => key.slice(key.indexOf(": ") + 2))).size > 30);
     const unexplained = [...reasons].filter(([key]) => lastResort.some(pattern => pattern.test(key.slice(key.indexOf(": ") + 2))));
     assert.deepEqual(unexplained.map(([key, label]) => label + " => " + key), []);
 

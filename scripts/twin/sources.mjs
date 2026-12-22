@@ -9,7 +9,7 @@ const root = new URL("../../", import.meta.url);
 const read = path => readFileSync(new URL(path, root));
 const scopeFile = "spec/evidence/recordings/addon-scopes.json";
 const partialScopeFile = "spec/evidence/recordings/addon-scopes-partial.json";
-const tokenFile = "spec/evidence/recordings/addon-token.json";
+const tokenFiles = ["addon-token", "addon-tokens-approvals", "addon-tokens-expenses", "addon-user-tokens", "addon-user-tokens-closed", "addon-user-tokens-expenses"].map(name => `spec/evidence/recordings/${name}.json`);
 // Measured developer-workspace rows decide model claims (invoice units, outcomes, clears, paging, nulls, repeats, settings, write errors, input limits, reports); the twin does not replay them.
 const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evidence/recordings/input-limits-more.json",
     "spec/evidence/recordings/clears-admin.json", "spec/evidence/recordings/clears-approvals.json",
@@ -23,7 +23,7 @@ const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evide
     "spec/evidence/recordings/invoice-units.json", "spec/evidence/recordings/malformed-ids.json",
     "spec/evidence/recordings/omit-defaults.json", "spec/evidence/recordings/omit-defaults-roles.json",
     "spec/evidence/recordings/replace-updates.json", "spec/evidence/recordings/reports.json", "spec/evidence/recordings/unknown-ids.json", "spec/evidence/recordings/webhook-redelivery.json",
-    "spec/evidence/recordings/reads-paging.json", "spec/evidence/recordings/reads-sweep-paging.json",
+    "spec/evidence/recordings/reads-paging.json", "spec/evidence/recordings/reads-holidays-paging.json", "spec/evidence/recordings/reads-sweep-paging.json",
     "spec/evidence/recordings/reads-nulls.json", "spec/evidence/recordings/reads-sweep-nulls.json", "spec/evidence/recordings/reads-writes.json",
     // scripts/live/entry-rules-probe.mjs: the twin's own test replays it (testkit/test/emulator-entry-rules.test.mjs).
     "spec/evidence/recordings/entry-rules-2026-12-22.json",
@@ -51,8 +51,16 @@ const measuredFiles = ["spec/evidence/recordings/input-limits.json", "spec/evide
     ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^(?:repeats-[a-z0-9-]+|lag-[a-z_-]+)\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name),
     // scripts/live/probe-queue.mjs: one recording per question file.
     ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^probe-[a-z0-9-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name),
+    // scripts/live/report-surface-probe.mjs: the filters, groups, sorts and pages of the reports.
+    ...["attendance-expenses-shared", "detailed", "edges", "people", "summary-weekly"].map(part => `spec/evidence/recordings/report-surface-${part}.json`),
     // scripts/live/update-omission-probe.mjs (one recording per group and role) and the raw-effect workers (effects-*).
-    ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^(omissions|effects)-[a-z0-9_-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name)];
+    ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^(omissions|effects)-[a-z0-9_-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name),
+    // scripts/live/directory-probe.mjs: clients, tags, user groups and custom fields.
+    ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^directory-[a-z-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name),
+    // scripts/live/whole-reply-probe.mjs: one recording per topic, with whole replies.
+    ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^live-[a-z-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name),
+    // scripts/live/money-probe.mjs: one recording per topic. testkit/test/money-recordings.test.mjs replays them.
+    ...readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => /^money-[a-z-]+\.json$/.test(name)).map(name => "spec/evidence/recordings/" + name)];
 const matrix = "spec/evidence/role-access-matrix.json";
 // The measured time windows of the entry list (scripts/model/windows.mjs). They decide model claims; the twin's own
 // test replays them (testkit/test/emulator-list.test.mjs).
@@ -91,7 +99,7 @@ export function baselineSources() {
     const paths = baselinePaths();
     const actual = paths.map(file => [file, hash(read(file))]);
     checkInputs(Object.entries(pinned), actual);
-    const synthetic = paths.filter(path => ![scopeFile, partialScopeFile, tokenFile, matrix, "spec/evidence/live-probe-ledger.json", ...measuredFiles, ...windowFiles].includes(path)
+    const synthetic = paths.filter(path => ![scopeFile, partialScopeFile, ...tokenFiles, matrix, "spec/evidence/live-probe-ledger.json", ...measuredFiles, ...windowFiles].includes(path)
         && !Object.hasOwn(deliveries, path));
     const scopes = [];
     const { answers } = JSON.parse(read(scopeFile));

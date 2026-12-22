@@ -146,7 +146,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:57:20Z",
           "projectId": "000000000000000000000002"
@@ -232,7 +232,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -319,7 +319,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:57:23Z",
           "projectId": "000000000000000000000002",
@@ -406,7 +406,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -494,7 +494,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:57:25Z",
           "projectId": "000000000000000000000016",
@@ -581,7 +581,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -669,7 +669,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:57:27Z",
           "projectId": "000000000000000000000020"
@@ -755,7 +755,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -842,7 +842,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:57:30Z",
           "projectId": "000000000000000000000023"
@@ -861,7 +861,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -881,7 +881,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:57:31Z",
           "projectId": "000000000000000000000016",
@@ -972,7 +972,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -995,7 +995,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:57:32Z",
           "taskId": "000000000000000000000026"
@@ -1014,7 +1014,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -1034,7 +1034,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -1129,7 +1129,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -1217,7 +1217,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T10:00:00Z",
           "end": "2023-11-06T09:00:00Z",
@@ -1237,7 +1237,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T09:00:00Z",
@@ -1324,7 +1324,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T10:00:00Z",
           "end": "2023-11-06T09:00:00Z",
@@ -1344,7 +1344,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -1367,7 +1367,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -1391,7 +1391,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -1414,7 +1414,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:55:40Z",
           "projectId": "000000000000000000000016"
@@ -1500,7 +1500,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:56:40Z",
           "projectId": "000000000000000000000016"
@@ -1586,7 +1586,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000032"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000032"
       },
       "response": {
         "id": "000000000000000000000032",
@@ -1676,7 +1676,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000033",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000033",
         "body": {
           "start": "2026-12-22T00:56:51Z",
           "projectId": "000000000000000000000016"
@@ -1762,7 +1762,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries/000000000000000000000033/duplicate"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries/000000000000000000000033/duplicate"
       },
       "response": {
         "code": 501,
@@ -1777,7 +1777,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "end": "2023-01-01T00:00:00Z"
         }
@@ -1795,7 +1795,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "end": "2026-12-22T00:57:43Z"
         }
@@ -1880,7 +1880,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 404,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "end": "2026-12-22T00:57:43Z"
         }
@@ -1898,7 +1898,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000033"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000033"
       },
       "response": {
         "id": "000000000000000000000033",
@@ -1988,7 +1988,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {}
       },
       "response": {
@@ -2071,7 +2071,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:57:46Z",
           "projectId": "000000000000000000000016"
@@ -2090,7 +2090,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "end": "2026-12-22T00:57:52Z"
         }
@@ -2108,7 +2108,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000035",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000035",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "projectId": "000000000000000000000016"
@@ -2127,7 +2127,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -2214,7 +2214,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -2308,7 +2308,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000037",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000037",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -2395,7 +2395,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000037",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000037",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -2482,7 +2482,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000037",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000037",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -2570,7 +2570,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000037",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000037",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -2657,7 +2657,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000037",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000037",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -2749,7 +2749,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000037",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000037",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z"
@@ -2768,7 +2768,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000037",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000037",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -2862,7 +2862,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000037",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000037",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -2950,7 +2950,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000037",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000037",
         "body": {
           "start": "2023-11-06T10:00:00Z",
           "end": "2023-11-06T09:00:00Z",
@@ -2970,7 +2970,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000037",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000037",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "projectId": "000000000000000000000016"
@@ -3056,7 +3056,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000037"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000037"
       },
       "response": {
         "id": "000000000000000000000037",
@@ -3146,7 +3146,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000037",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000037",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -3233,7 +3233,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000023",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000023",
         "body": {
           "end": "2023-11-06T10:00:00Z"
         }
@@ -3251,7 +3251,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000023",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000023",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z"
@@ -3270,7 +3270,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000038",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000038",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -3290,7 +3290,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000038",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000038",
         "body": {
           "end": "2023-11-06T10:00:00Z"
         }
@@ -3308,7 +3308,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": [
           {
             "id": "000000000000000000000037",
@@ -3405,7 +3405,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": [
           {
             "id": "000000000000000000000037",
@@ -3426,7 +3426,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 404,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": [
           {
             "id": "000000000000000000000037",
@@ -3449,7 +3449,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 404,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": [
           {
             "id": "000000000000000000000037",
@@ -3475,7 +3475,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": [
           {
             "id": "000000000000000000000037",
@@ -3568,7 +3568,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": [
           {
             "id": "000000000000000000000037",
@@ -3591,7 +3591,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": [
           {
             "id": "000000000000000000000037",
@@ -3683,7 +3683,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": [
           {
             "id": "000000000000000000000038",
@@ -3706,7 +3706,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
         "body": [
           {
             "id": "000000000000000000000038",
@@ -3798,7 +3798,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000038"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000038"
       },
       "response": {
         "id": "000000000000000000000038",
@@ -3888,7 +3888,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/batch",
       "status": 200,
       "request": {
-        "path": "/time-entries/batch",
+        "path": "/workspaces/000000000000000000000001/time-entries/batch",
         "body": {
           "timeEntryIds": [
             "000000000000000000000037",
@@ -4065,7 +4065,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
       "status": 201,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries/000000000000000000000037/duplicate"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries/000000000000000000000037/duplicate"
       },
       "response": {
         "id": "000000000000000000000040",
@@ -4147,7 +4147,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -4234,7 +4234,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
       "status": 201,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries/000000000000000000000042/duplicate"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries/000000000000000000000042/duplicate"
       },
       "response": {
         "id": "000000000000000000000043",
@@ -4316,7 +4316,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": [
           {
             "id": "000000000000000000000042",
@@ -4408,7 +4408,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000042",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000042",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -4495,7 +4495,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": [
           {
             "id": "000000000000000000000037",
@@ -4664,7 +4664,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries/000000000000000000000038/duplicate"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries/000000000000000000000038/duplicate"
       },
       "response": {
         "code": 501,
@@ -4679,7 +4679,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/invoiced",
       "status": 200,
       "request": {
-        "path": "/time-entries/invoiced",
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
         "body": {
           "timeEntryIds": [
             "000000000000000000000037"
@@ -4697,7 +4697,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000037"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000037"
       },
       "response": {
         "id": "000000000000000000000037",
@@ -4787,7 +4787,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000037",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000037",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -4874,7 +4874,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/invoiced",
       "status": 200,
       "request": {
-        "path": "/time-entries/invoiced",
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
         "body": {
           "timeEntryIds": [
             "000000000000000000000037"
@@ -4892,7 +4892,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/invoiced",
       "status": 400,
       "request": {
-        "path": "/time-entries/invoiced",
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
         "body": {
           "timeEntryIds": [
             "000000000000000000000023"
@@ -4913,7 +4913,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -5000,7 +5000,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -5087,7 +5087,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -5175,7 +5175,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -5262,7 +5262,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
         "body": {
           "start": "2026-12-22T00:58:11Z",
           "projectId": "000000000000000000000016"
@@ -5348,7 +5348,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
         "body": {
           "end": "2026-12-22T00:58:16Z"
         }
@@ -5433,7 +5433,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/status/in-progress",
       "status": 200,
       "request": {
-        "path": "/time-entries/status/in-progress"
+        "path": "/workspaces/000000000000000000000001/time-entries/status/in-progress"
       },
       "response": [
         {
@@ -5525,7 +5525,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 204,
       "request": {
-        "path": "/time-entries/000000000000000000000051"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000051"
       },
       "response": null
     },
@@ -5537,7 +5537,13 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries?time-entry-ids=000000000000000000000037&time-entry-ids=000000000000000000000023"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
+        "query": {
+          "time-entry-ids": [
+            "000000000000000000000037",
+            "000000000000000000000023"
+          ]
+        }
       },
       "response": {
         "code": 501,
@@ -5552,7 +5558,10 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries?time-entry-ids=000000000000000000000037"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
+        "query": {
+          "time-entry-ids": "000000000000000000000037"
+        }
       },
       "response": [
         {
@@ -5586,7 +5595,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000037"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000037"
       },
       "response": {
         "code": 501,
@@ -5601,7 +5610,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000037"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000037"
       },
       "response": {
         "code": 501,
@@ -5616,7 +5625,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:58:20Z",
           "projectId": "000000000000000000000002"
@@ -5702,7 +5711,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -5789,7 +5798,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:58:23Z",
           "projectId": "000000000000000000000002",
@@ -5876,7 +5885,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -5964,7 +5973,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:58:25Z",
           "projectId": "000000000000000000000016",
@@ -6051,7 +6060,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -6139,7 +6148,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:58:28Z",
           "projectId": "000000000000000000000020"
@@ -6225,7 +6234,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -6312,7 +6321,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:58:30Z",
           "projectId": "000000000000000000000023"
@@ -6331,7 +6340,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -6351,7 +6360,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:58:31Z",
           "projectId": "000000000000000000000016",
@@ -6442,7 +6451,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -6465,7 +6474,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:58:33Z",
           "taskId": "000000000000000000000026"
@@ -6484,7 +6493,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -6504,7 +6513,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -6599,7 +6608,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -6687,7 +6696,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T10:00:00Z",
           "end": "2023-11-06T09:00:00Z",
@@ -6707,7 +6716,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T09:00:00Z",
@@ -6794,7 +6803,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T10:00:00Z",
           "end": "2023-11-06T09:00:00Z",
@@ -6814,7 +6823,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -6837,7 +6846,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -6861,7 +6870,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -6884,7 +6893,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:56:40Z",
           "projectId": "000000000000000000000016"
@@ -6970,7 +6979,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:57:41Z",
           "projectId": "000000000000000000000016"
@@ -7056,7 +7065,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000065"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000065"
       },
       "response": {
         "id": "000000000000000000000065",
@@ -7146,7 +7155,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000066",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000066",
         "body": {
           "start": "2026-12-22T00:57:52Z",
           "projectId": "000000000000000000000016"
@@ -7232,7 +7241,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000053/time-entries/000000000000000000000066/duplicate"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000053/time-entries/000000000000000000000066/duplicate"
       },
       "response": {
         "code": 501,
@@ -7247,7 +7256,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000053/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000053/time-entries",
         "body": {
           "end": "2023-01-01T00:00:00Z"
         }
@@ -7265,7 +7274,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000053/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000053/time-entries",
         "body": {
           "end": "2026-12-22T00:58:44Z"
         }
@@ -7350,7 +7359,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 404,
       "request": {
-        "path": "/user/000000000000000000000053/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000053/time-entries",
         "body": {
           "end": "2026-12-22T00:58:44Z"
         }
@@ -7368,7 +7377,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000066"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000066"
       },
       "response": {
         "id": "000000000000000000000066",
@@ -7458,7 +7467,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {}
       },
       "response": {
@@ -7541,7 +7550,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:58:47Z",
           "projectId": "000000000000000000000016"
@@ -7560,7 +7569,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000053/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000053/time-entries",
         "body": {
           "end": "2026-12-22T00:58:53Z"
         }
@@ -7578,7 +7587,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000068",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000068",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "projectId": "000000000000000000000016"
@@ -7597,7 +7606,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -7684,7 +7693,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -7778,7 +7787,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000070",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000070",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -7865,7 +7874,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000070",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000070",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -7952,7 +7961,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000070",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000070",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -8040,7 +8049,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000070",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000070",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -8127,7 +8136,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000070",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000070",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -8219,7 +8228,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000070",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000070",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z"
@@ -8238,7 +8247,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000070",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000070",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -8332,7 +8341,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000070",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000070",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -8420,7 +8429,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000070",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000070",
         "body": {
           "start": "2023-11-06T10:00:00Z",
           "end": "2023-11-06T09:00:00Z",
@@ -8440,7 +8449,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000070",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000070",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "projectId": "000000000000000000000016"
@@ -8526,7 +8535,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000070"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000070"
       },
       "response": {
         "id": "000000000000000000000070",
@@ -8616,7 +8625,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000070",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000070",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -8703,7 +8712,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000023",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000023",
         "body": {
           "end": "2023-11-06T10:00:00Z"
         }
@@ -8721,7 +8730,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000023",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000023",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z"
@@ -8740,7 +8749,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000071",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000071",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -8760,7 +8769,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000071",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000071",
         "body": {
           "end": "2023-11-06T10:00:00Z"
         }
@@ -8778,7 +8787,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000053/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000053/time-entries",
         "body": [
           {
             "id": "000000000000000000000070",
@@ -8875,7 +8884,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000053/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000053/time-entries",
         "body": [
           {
             "id": "000000000000000000000070",
@@ -8896,7 +8905,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 404,
       "request": {
-        "path": "/user/000000000000000000000053/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000053/time-entries",
         "body": [
           {
             "id": "000000000000000000000070",
@@ -8919,7 +8928,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 404,
       "request": {
-        "path": "/user/000000000000000000000053/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000053/time-entries",
         "body": [
           {
             "id": "000000000000000000000070",
@@ -8945,7 +8954,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000053/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000053/time-entries",
         "body": [
           {
             "id": "000000000000000000000070",
@@ -9038,7 +9047,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000053/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000053/time-entries",
         "body": [
           {
             "id": "000000000000000000000070",
@@ -9061,7 +9070,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000053/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000053/time-entries",
         "body": [
           {
             "id": "000000000000000000000070",
@@ -9153,7 +9162,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000053/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000053/time-entries",
         "body": [
           {
             "id": "000000000000000000000071",
@@ -9176,7 +9185,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": [
           {
             "id": "000000000000000000000071",
@@ -9268,7 +9277,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000071"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000071"
       },
       "response": {
         "id": "000000000000000000000071",
@@ -9358,7 +9367,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/batch",
       "status": 200,
       "request": {
-        "path": "/time-entries/batch",
+        "path": "/workspaces/000000000000000000000001/time-entries/batch",
         "body": {
           "timeEntryIds": [
             "000000000000000000000070",
@@ -9535,7 +9544,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
       "status": 201,
       "request": {
-        "path": "/user/000000000000000000000053/time-entries/000000000000000000000070/duplicate"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000053/time-entries/000000000000000000000070/duplicate"
       },
       "response": {
         "id": "000000000000000000000072",
@@ -9617,7 +9626,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -9704,7 +9713,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
       "status": 201,
       "request": {
-        "path": "/user/000000000000000000000053/time-entries/000000000000000000000073/duplicate"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000053/time-entries/000000000000000000000073/duplicate"
       },
       "response": {
         "id": "000000000000000000000074",
@@ -9786,7 +9795,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000053/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000053/time-entries",
         "body": [
           {
             "id": "000000000000000000000073",
@@ -9878,7 +9887,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000073",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000073",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -9965,7 +9974,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000053/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000053/time-entries",
         "body": [
           {
             "id": "000000000000000000000070",
@@ -10134,7 +10143,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000053/time-entries/000000000000000000000071/duplicate"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000053/time-entries/000000000000000000000071/duplicate"
       },
       "response": {
         "code": 501,
@@ -10149,7 +10158,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/invoiced",
       "status": 200,
       "request": {
-        "path": "/time-entries/invoiced",
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
         "body": {
           "timeEntryIds": [
             "000000000000000000000070"
@@ -10167,7 +10176,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000070"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000070"
       },
       "response": {
         "id": "000000000000000000000070",
@@ -10257,7 +10266,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000070",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000070",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -10344,7 +10353,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/invoiced",
       "status": 200,
       "request": {
-        "path": "/time-entries/invoiced",
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
         "body": {
           "timeEntryIds": [
             "000000000000000000000070"
@@ -10362,7 +10371,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/invoiced",
       "status": 400,
       "request": {
-        "path": "/time-entries/invoiced",
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
         "body": {
           "timeEntryIds": [
             "000000000000000000000023"
@@ -10383,7 +10392,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -10470,7 +10479,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -10557,7 +10566,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -10645,7 +10654,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -10732,7 +10741,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "start": "2026-12-22T00:59:12Z",
           "projectId": "000000000000000000000016"
@@ -10818,7 +10827,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "end": "2026-12-22T00:59:18Z"
         }
@@ -10903,7 +10912,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/status/in-progress",
       "status": 200,
       "request": {
-        "path": "/time-entries/status/in-progress"
+        "path": "/workspaces/000000000000000000000001/time-entries/status/in-progress"
       },
       "response": [
         {
@@ -10995,7 +11004,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 204,
       "request": {
-        "path": "/time-entries/000000000000000000000080"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000080"
       },
       "response": null
     },
@@ -11007,7 +11016,13 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000053/time-entries?time-entry-ids=000000000000000000000070&time-entry-ids=000000000000000000000023"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000053/time-entries",
+        "query": {
+          "time-entry-ids": [
+            "000000000000000000000070",
+            "000000000000000000000023"
+          ]
+        }
       },
       "response": {
         "code": 501,
@@ -11022,7 +11037,10 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000053/time-entries?time-entry-ids=000000000000000000000070"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000053/time-entries",
+        "query": {
+          "time-entry-ids": "000000000000000000000070"
+        }
       },
       "response": [
         {
@@ -11056,7 +11074,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000070"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000070"
       },
       "response": {
         "code": 501,
@@ -11071,7 +11089,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000070"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000070"
       },
       "response": {
         "code": 501,
@@ -11086,7 +11104,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:59:22Z",
           "projectId": "000000000000000000000002"
@@ -11172,7 +11190,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -11192,7 +11210,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:59:23Z",
           "projectId": "000000000000000000000002",
@@ -11279,7 +11297,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -11300,7 +11318,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:59:25Z",
           "projectId": "000000000000000000000016",
@@ -11387,7 +11405,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -11408,7 +11426,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:59:27Z",
           "projectId": "000000000000000000000020"
@@ -11494,7 +11512,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -11514,7 +11532,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:59:29Z",
           "projectId": "000000000000000000000023"
@@ -11533,7 +11551,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -11553,7 +11571,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:59:30Z",
           "projectId": "000000000000000000000016",
@@ -11644,7 +11662,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -11667,7 +11685,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:59:32Z",
           "taskId": "000000000000000000000026"
@@ -11686,7 +11704,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -11706,7 +11724,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -11801,7 +11819,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -11889,7 +11907,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T10:00:00Z",
           "end": "2023-11-06T09:00:00Z",
@@ -11909,7 +11927,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T09:00:00Z",
@@ -11996,7 +12014,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T10:00:00Z",
           "end": "2023-11-06T09:00:00Z",
@@ -12016,7 +12034,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -12039,7 +12057,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -12063,7 +12081,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -12086,7 +12104,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:57:39Z",
           "projectId": "000000000000000000000016"
@@ -12172,7 +12190,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:58:40Z",
           "projectId": "000000000000000000000016"
@@ -12258,7 +12276,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000090"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000090"
       },
       "response": {
         "id": "000000000000000000000090",
@@ -12342,7 +12360,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000091",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000091",
         "body": {
           "start": "2026-12-22T00:58:51Z",
           "projectId": "000000000000000000000016"
@@ -12428,7 +12446,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000082/time-entries/000000000000000000000091/duplicate"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000082/time-entries/000000000000000000000091/duplicate"
       },
       "response": {
         "code": 501,
@@ -12443,7 +12461,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000082/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000082/time-entries",
         "body": {
           "end": "2023-01-01T00:00:00Z"
         }
@@ -12461,7 +12479,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000082/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000082/time-entries",
         "body": {
           "end": "2026-12-22T00:59:43Z"
         }
@@ -12546,7 +12564,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 404,
       "request": {
-        "path": "/user/000000000000000000000082/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000082/time-entries",
         "body": {
           "end": "2026-12-22T00:59:44Z"
         }
@@ -12564,7 +12582,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000091"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000091"
       },
       "response": {
         "id": "000000000000000000000091",
@@ -12648,7 +12666,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {}
       },
       "response": {
@@ -12731,7 +12749,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:59:47Z",
           "projectId": "000000000000000000000016"
@@ -12750,7 +12768,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000082/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000082/time-entries",
         "body": {
           "end": "2026-12-22T00:59:52Z"
         }
@@ -12768,7 +12786,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000093",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000093",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "projectId": "000000000000000000000016"
@@ -12787,7 +12805,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -12874,7 +12892,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -12968,7 +12986,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000095",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000095",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -13055,7 +13073,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000095",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000095",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -13075,7 +13093,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000095",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000095",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -13096,7 +13114,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000095",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000095",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -13116,7 +13134,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000095",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000095",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -13206,7 +13224,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000095",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000095",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z"
@@ -13225,7 +13243,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000095",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000095",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -13319,7 +13337,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000095",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000095",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -13407,7 +13425,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000095",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000095",
         "body": {
           "start": "2023-11-06T10:00:00Z",
           "end": "2023-11-06T09:00:00Z",
@@ -13427,7 +13445,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000095",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000095",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "projectId": "000000000000000000000016"
@@ -13513,7 +13531,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000095"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000095"
       },
       "response": {
         "id": "000000000000000000000095",
@@ -13597,7 +13615,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000095",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000095",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -13684,7 +13702,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000023",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000023",
         "body": {
           "end": "2023-11-06T10:00:00Z"
         }
@@ -13702,7 +13720,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 404,
       "request": {
-        "path": "/time-entries/000000000000000000000023",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000023",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z"
@@ -13718,7 +13736,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 403,
       "request": {
-        "path": "/time-entries/000000000000000000000071",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000071",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -13738,7 +13756,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000071",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000071",
         "body": {
           "end": "2023-11-06T10:00:00Z"
         }
@@ -13756,7 +13774,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000082/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000082/time-entries",
         "body": [
           {
             "id": "000000000000000000000095",
@@ -13853,7 +13871,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000082/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000082/time-entries",
         "body": [
           {
             "id": "000000000000000000000095",
@@ -13874,7 +13892,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 404,
       "request": {
-        "path": "/user/000000000000000000000082/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000082/time-entries",
         "body": [
           {
             "id": "000000000000000000000095",
@@ -13897,7 +13915,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 404,
       "request": {
-        "path": "/user/000000000000000000000082/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000082/time-entries",
         "body": [
           {
             "id": "000000000000000000000095",
@@ -13923,7 +13941,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000082/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000082/time-entries",
         "body": [
           {
             "id": "000000000000000000000095",
@@ -14016,7 +14034,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000082/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000082/time-entries",
         "body": [
           {
             "id": "000000000000000000000095",
@@ -14039,7 +14057,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000082/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000082/time-entries",
         "body": [
           {
             "id": "000000000000000000000095",
@@ -14062,7 +14080,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 403,
       "request": {
-        "path": "/user/000000000000000000000082/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000082/time-entries",
         "body": [
           {
             "id": "000000000000000000000071",
@@ -14085,7 +14103,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 403,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": [
           {
             "id": "000000000000000000000071",
@@ -14108,7 +14126,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000071"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000071"
       },
       "response": {
         "id": "000000000000000000000071",
@@ -14192,7 +14210,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/batch",
       "status": 200,
       "request": {
-        "path": "/time-entries/batch",
+        "path": "/workspaces/000000000000000000000001/time-entries/batch",
         "body": {
           "timeEntryIds": [
             "000000000000000000000095",
@@ -14357,7 +14375,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
       "status": 201,
       "request": {
-        "path": "/user/000000000000000000000082/time-entries/000000000000000000000095/duplicate"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000082/time-entries/000000000000000000000095/duplicate"
       },
       "response": {
         "id": "000000000000000000000096",
@@ -14439,7 +14457,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -14526,7 +14544,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000082/time-entries/000000000000000000000097/duplicate"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000082/time-entries/000000000000000000000097/duplicate"
       },
       "response": {
         "code": 501,
@@ -14541,7 +14559,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000082/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000082/time-entries",
         "body": [
           {
             "id": "000000000000000000000097",
@@ -14564,7 +14582,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000097",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000097",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -14584,7 +14602,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000082/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000082/time-entries",
         "body": [
           {
             "id": "000000000000000000000095",
@@ -14753,7 +14771,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
       "status": 403,
       "request": {
-        "path": "/user/000000000000000000000082/time-entries/000000000000000000000071/duplicate"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000082/time-entries/000000000000000000000071/duplicate"
       },
       "response": {
         "code": 501,
@@ -14768,7 +14786,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/invoiced",
       "status": 403,
       "request": {
-        "path": "/time-entries/invoiced",
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
         "body": {
           "timeEntryIds": [
             "000000000000000000000095"
@@ -14789,7 +14807,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000095"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000095"
       },
       "response": {
         "id": "000000000000000000000095",
@@ -14873,7 +14891,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000095",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000095",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -14960,7 +14978,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/invoiced",
       "status": 403,
       "request": {
-        "path": "/time-entries/invoiced",
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
         "body": {
           "timeEntryIds": [
             "000000000000000000000095"
@@ -14981,7 +14999,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/invoiced",
       "status": 403,
       "request": {
-        "path": "/time-entries/invoiced",
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
         "body": {
           "timeEntryIds": [
             "000000000000000000000023"
@@ -15002,7 +15020,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 403,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -15022,7 +15040,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 403,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -15042,7 +15060,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 403,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -15063,7 +15081,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 403,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -15083,7 +15101,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 403,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "start": "2026-12-22T01:00:12Z",
           "projectId": "000000000000000000000016"
@@ -15102,7 +15120,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 403,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "end": "2026-12-22T01:00:17Z"
         }
@@ -15120,7 +15138,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/status/in-progress",
       "status": 200,
       "request": {
-        "path": "/time-entries/status/in-progress"
+        "path": "/workspaces/000000000000000000000001/time-entries/status/in-progress"
       },
       "response": [
         {
@@ -15206,7 +15224,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 403,
       "request": {
-        "path": "/time-entries/000000000000000000000098"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000098"
       },
       "response": {
         "code": 501,
@@ -15221,7 +15239,13 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000082/time-entries?time-entry-ids=000000000000000000000095&time-entry-ids=000000000000000000000023"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000082/time-entries",
+        "query": {
+          "time-entry-ids": [
+            "000000000000000000000095",
+            "000000000000000000000023"
+          ]
+        }
       },
       "response": {
         "code": 501,
@@ -15236,7 +15260,10 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000082/time-entries?time-entry-ids=000000000000000000000095"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000082/time-entries",
+        "query": {
+          "time-entry-ids": "000000000000000000000095"
+        }
       },
       "response": [
         {
@@ -15270,7 +15297,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 404,
       "request": {
-        "path": "/time-entries/000000000000000000000095"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000095"
       },
       "response": null
     },
@@ -15282,7 +15309,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000095"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000095"
       },
       "response": {
         "code": 501,
@@ -15297,7 +15324,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T01:01:20Z",
           "projectId": "000000000000000000000002"
@@ -15383,7 +15410,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -15403,7 +15430,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T01:01:21Z",
           "projectId": "000000000000000000000002",
@@ -15490,7 +15517,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -15511,7 +15538,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T01:01:23Z",
           "projectId": "000000000000000000000016",
@@ -15598,7 +15625,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -15619,7 +15646,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T01:01:25Z",
           "projectId": "000000000000000000000020"
@@ -15705,7 +15732,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -15725,7 +15752,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T01:01:27Z",
           "projectId": "000000000000000000000023"
@@ -15744,7 +15771,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -15764,7 +15791,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T01:01:28Z",
           "projectId": "000000000000000000000016",
@@ -15855,7 +15882,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -15878,7 +15905,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T01:01:29Z",
           "taskId": "000000000000000000000026"
@@ -15897,7 +15924,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -15917,7 +15944,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -16012,7 +16039,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -16100,7 +16127,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T10:00:00Z",
           "end": "2023-11-06T09:00:00Z",
@@ -16120,7 +16147,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T09:00:00Z",
@@ -16207,7 +16234,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T10:00:00Z",
           "end": "2023-11-06T09:00:00Z",
@@ -16227,7 +16254,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -16250,7 +16277,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -16274,7 +16301,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -16297,7 +16324,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T00:59:37Z",
           "projectId": "000000000000000000000016"
@@ -16383,7 +16410,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T01:00:38Z",
           "projectId": "000000000000000000000016"
@@ -16469,7 +16496,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000125"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000125"
       },
       "response": {
         "id": "000000000000000000000125",
@@ -16553,7 +16580,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000126",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000126",
         "body": {
           "start": "2026-12-22T01:00:49Z",
           "projectId": "000000000000000000000016"
@@ -16639,7 +16666,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries/000000000000000000000126/duplicate"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries/000000000000000000000126/duplicate"
       },
       "response": {
         "code": 501,
@@ -16654,7 +16681,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
         "body": {
           "end": "2023-01-01T00:00:00Z"
         }
@@ -16672,7 +16699,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
         "body": {
           "end": "2026-12-22T01:01:40Z"
         }
@@ -16757,7 +16784,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 404,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
         "body": {
           "end": "2026-12-22T01:01:41Z"
         }
@@ -16775,7 +16802,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000126"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000126"
       },
       "response": {
         "id": "000000000000000000000126",
@@ -16859,7 +16886,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {}
       },
       "response": {
@@ -16942,7 +16969,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T01:01:44Z",
           "projectId": "000000000000000000000016"
@@ -16961,7 +16988,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
         "body": {
           "end": "2026-12-22T01:01:49Z"
         }
@@ -16979,7 +17006,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000128",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000128",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "projectId": "000000000000000000000016"
@@ -16998,7 +17025,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -17085,7 +17112,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -17179,7 +17206,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000130",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000130",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -17266,7 +17293,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000130",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000130",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -17286,7 +17313,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000130",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000130",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -17307,7 +17334,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000130",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000130",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -17327,7 +17354,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000130",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000130",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -17417,7 +17444,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000130",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000130",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z"
@@ -17436,7 +17463,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000130",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000130",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -17530,7 +17557,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000130",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000130",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -17618,7 +17645,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000130",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000130",
         "body": {
           "start": "2023-11-06T10:00:00Z",
           "end": "2023-11-06T09:00:00Z",
@@ -17638,7 +17665,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000130",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000130",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "projectId": "000000000000000000000016"
@@ -17724,7 +17751,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000130"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000130"
       },
       "response": {
         "id": "000000000000000000000130",
@@ -17808,7 +17835,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000130",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000130",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -17895,7 +17922,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000023",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000023",
         "body": {
           "end": "2023-11-06T10:00:00Z"
         }
@@ -17913,7 +17940,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 404,
       "request": {
-        "path": "/time-entries/000000000000000000000023",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000023",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z"
@@ -17929,7 +17956,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 403,
       "request": {
-        "path": "/time-entries/000000000000000000000071",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000071",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -17949,7 +17976,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000071",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000071",
         "body": {
           "end": "2023-11-06T10:00:00Z"
         }
@@ -17967,7 +17994,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
         "body": [
           {
             "id": "000000000000000000000130",
@@ -18064,7 +18091,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
         "body": [
           {
             "id": "000000000000000000000130",
@@ -18085,7 +18112,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 404,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
         "body": [
           {
             "id": "000000000000000000000130",
@@ -18108,7 +18135,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 404,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
         "body": [
           {
             "id": "000000000000000000000130",
@@ -18134,7 +18161,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
         "body": [
           {
             "id": "000000000000000000000130",
@@ -18227,7 +18254,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
         "body": [
           {
             "id": "000000000000000000000130",
@@ -18250,7 +18277,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
         "body": [
           {
             "id": "000000000000000000000130",
@@ -18273,7 +18300,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 403,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
         "body": [
           {
             "id": "000000000000000000000071",
@@ -18296,7 +18323,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 403,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": [
           {
             "id": "000000000000000000000071",
@@ -18319,7 +18346,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000071"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000071"
       },
       "response": {
         "id": "000000000000000000000071",
@@ -18403,7 +18430,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/batch",
       "status": 200,
       "request": {
-        "path": "/time-entries/batch",
+        "path": "/workspaces/000000000000000000000001/time-entries/batch",
         "body": {
           "timeEntryIds": [
             "000000000000000000000130",
@@ -18568,7 +18595,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
       "status": 201,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries/000000000000000000000130/duplicate"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries/000000000000000000000130/duplicate"
       },
       "response": {
         "id": "000000000000000000000131",
@@ -18650,7 +18677,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -18737,7 +18764,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries/000000000000000000000132/duplicate"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries/000000000000000000000132/duplicate"
       },
       "response": {
         "code": 501,
@@ -18752,7 +18779,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
         "body": [
           {
             "id": "000000000000000000000132",
@@ -18775,7 +18802,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000132",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000132",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -18795,7 +18822,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
         "body": [
           {
             "id": "000000000000000000000130",
@@ -18964,7 +18991,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
       "status": 403,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries/000000000000000000000071/duplicate"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries/000000000000000000000071/duplicate"
       },
       "response": {
         "code": 501,
@@ -18979,7 +19006,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/invoiced",
       "status": 403,
       "request": {
-        "path": "/time-entries/invoiced",
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
         "body": {
           "timeEntryIds": [
             "000000000000000000000130"
@@ -19000,7 +19027,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000130"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000130"
       },
       "response": {
         "id": "000000000000000000000130",
@@ -19084,7 +19111,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000130",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000130",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -19171,7 +19198,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/invoiced",
       "status": 403,
       "request": {
-        "path": "/time-entries/invoiced",
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
         "body": {
           "timeEntryIds": [
             "000000000000000000000130"
@@ -19192,7 +19219,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/invoiced",
       "status": 403,
       "request": {
-        "path": "/time-entries/invoiced",
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
         "body": {
           "timeEntryIds": [
             "000000000000000000000023"
@@ -19213,7 +19240,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 403,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -19233,7 +19260,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 403,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -19253,7 +19280,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 403,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -19274,7 +19301,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 403,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -19294,7 +19321,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 403,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "start": "2026-12-22T01:02:09Z",
           "projectId": "000000000000000000000016"
@@ -19313,7 +19340,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 403,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "end": "2026-12-22T01:02:15Z"
         }
@@ -19331,7 +19358,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/status/in-progress",
       "status": 200,
       "request": {
-        "path": "/time-entries/status/in-progress"
+        "path": "/workspaces/000000000000000000000001/time-entries/status/in-progress"
       },
       "response": [
         {
@@ -19417,7 +19444,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 403,
       "request": {
-        "path": "/time-entries/000000000000000000000133"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000133"
       },
       "response": {
         "code": 501,
@@ -19432,7 +19459,13 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 400,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries?time-entry-ids=000000000000000000000130&time-entry-ids=000000000000000000000023"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
+        "query": {
+          "time-entry-ids": [
+            "000000000000000000000130",
+            "000000000000000000000023"
+          ]
+        }
       },
       "response": {
         "code": 501,
@@ -19447,7 +19480,10 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000039/time-entries?time-entry-ids=000000000000000000000130"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000039/time-entries",
+        "query": {
+          "time-entry-ids": "000000000000000000000130"
+        }
       },
       "response": [
         {
@@ -19481,7 +19517,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 404,
       "request": {
-        "path": "/time-entries/000000000000000000000130"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000130"
       },
       "response": null
     },
@@ -19493,7 +19529,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000130"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000130"
       },
       "response": {
         "code": 501,
@@ -19508,7 +19544,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -19595,7 +19631,10 @@
       "path": "/workspaces/{workspaceId}/custom-fields",
       "status": 200,
       "request": {
-        "path": "/custom-fields?name=zz-entry-rules-mxxzujtc-"
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "query": {
+          "name": "zz-entry-rules-mxxzujtc-"
+        }
       },
       "response": [
         {
@@ -19644,7 +19683,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000134"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000134"
       },
       "response": {
         "id": "000000000000000000000134",
@@ -19734,7 +19773,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000134",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000134",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -19842,7 +19881,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -19950,7 +19989,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000139"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000139"
       },
       "response": {
         "id": "000000000000000000000139",
@@ -20061,7 +20100,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -20175,7 +20214,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000140"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000140"
       },
       "response": {
         "id": "000000000000000000000140",
@@ -20286,7 +20325,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000140",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000140",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -20394,7 +20433,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000140",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000140",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -20503,7 +20542,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000140",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000140",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -20617,7 +20656,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000140",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000140",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -20731,7 +20770,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000140",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000140",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -20845,7 +20884,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 400,
       "request": {
-        "path": "/time-entries/000000000000000000000140",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000140",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -20871,7 +20910,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000140",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000140",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -20985,7 +21024,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -21099,7 +21138,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": [
           {
             "id": "000000000000000000000140",
@@ -21218,7 +21257,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
       "status": 201,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries/000000000000000000000140/duplicate"
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries/000000000000000000000140/duplicate"
       },
       "response": {
         "id": "000000000000000000000142",
@@ -21321,7 +21360,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -21429,7 +21468,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000140",
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000140",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -21537,7 +21576,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -21645,7 +21684,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2026-12-22T01:02:05Z",
           "projectId": "000000000000000000000016",
@@ -21758,7 +21797,7 @@
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
       "status": 200,
       "request": {
-        "path": "/user/000000000000000000000004/time-entries",
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000004/time-entries",
         "body": {
           "end": "2026-12-22T01:02:35Z"
         }
@@ -21864,7 +21903,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000140"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000140"
       },
       "response": {
         "id": "000000000000000000000140",
@@ -21975,7 +22014,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -22076,7 +22115,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000140"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000140"
       },
       "response": {
         "id": "000000000000000000000140",
@@ -22180,7 +22219,7 @@
       "path": "/workspaces/{workspaceId}/time-entries",
       "status": 201,
       "request": {
-        "path": "/time-entries",
+        "path": "/workspaces/000000000000000000000001/time-entries",
         "body": {
           "start": "2023-11-06T09:00:00Z",
           "end": "2023-11-06T10:00:00Z",
@@ -22276,7 +22315,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000149"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000149"
       },
       "response": {
         "id": "000000000000000000000149",
@@ -22373,7 +22412,7 @@
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
       "status": 200,
       "request": {
-        "path": "/time-entries/000000000000000000000149"
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000149"
       },
       "response": {
         "id": "000000000000000000000149",

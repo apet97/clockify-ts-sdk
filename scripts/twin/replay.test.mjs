@@ -134,3 +134,19 @@ test("an open-pool replay seeds later requests from earlier exchanges; without s
     assert.equal(seeded[1].score.result, "matched");
     assert.notEqual(plain[1].reply.status, 200);
 });
+
+test("a team manager of the developer workspace creates no client while only managers and admins may, elsewhere the twin does not know", async () => {
+    const settings = { ...emulatorSettings(), onlyAdminsCreateProject: true, entityCreationPermissions: {
+        whoCanCreateTasks: "EVERYONE", whoCanCreateTags: "EVERYONE", whoCanCreateProjectsAndClients: "ADMINS" } };
+    // spec/evidence/recordings/directory-clients.json#/rows/142
+    const row = { ...owner, role: "team_manager", operationId: "createClient", method: "POST", status: 403, response: { code: 501, message: "Access Denied" },
+        request: { path: workspace + "/clients", query: {}, body: { name: "Test client" } } };
+    const run = { recordedAt: "2026-12-16T12:00:00Z", settings: { before: settings }, rows: [row] };
+    const status = async environment => {
+        let answer;
+        await replay(fixture, { ...run, ...(environment && { environment }) }, ({ reply }) => { answer = reply; });
+        return answer.status;
+    };
+    assert.equal(await status("developer"), 403);
+    assert.equal(await status(), 501);
+});
