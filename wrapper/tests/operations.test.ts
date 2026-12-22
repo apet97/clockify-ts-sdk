@@ -243,6 +243,10 @@ describe("findOperation and searchOperations", () => {
         expect(requests.filter((request) => searchOperations(request)[0]?.method === "DELETE")).toEqual([]);
         expect(searchOperations("remove a tag")[0]?.name).toBe("tags.delete");
     });
+
+    it("says that the call named startTimer starts no timer", () => {
+        expect(operations().get("timeEntries.startTimer")?.summary).toBe("Bulk replace time entries, no timer");
+    });
 });
 
 describe("operationInputProblems", () => {
