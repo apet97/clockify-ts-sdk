@@ -1,0 +1,1520 @@
+{
+ "description": "Invoice creation, update, export and deletion with one owner key: whole answers, references, limits and money fields.",
+ "environment": "developer",
+ "recordedAt": "2026-12-22T01:14:14.449Z",
+ "producer": "scripts/live/money-probe.mjs invoices",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "settings": {
+   "expensesEnabled": true,
+   "invoicingEnabled": true,
+   "lockTimeEntries": null,
+   "automaticLock": null,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeeBillableRates": true,
+   "timeRoundingInReports": false,
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "decimalFormat": false,
+   "forceProjects": true
+  },
+  "currencies": [
+   {
+    "code": "USD",
+    "isDefault": true
+   }
+  ],
+  "users": {
+   "owner": "000000000000000000000002",
+   "admin": "000000000000000000000003",
+   "team_manager": "000000000000000000000004",
+   "project_manager": "000000000000000000000005",
+   "member": "000000000000000000000006"
+  },
+  "calendars": {
+   "owner": {
+    "weekStart": "WEDNESDAY",
+    "timeZone": "Europe/Belgrade",
+    "dateFormat": "DD/MM/YYYY"
+   },
+   "admin": {
+    "weekStart": "MONDAY",
+    "timeZone": "Etc/UTC",
+    "dateFormat": "DD/MM/YYYY"
+   },
+   "team_manager": {
+    "weekStart": "MONDAY",
+    "timeZone": "Etc/UTC",
+    "dateFormat": "DD/MM/YYYY"
+   },
+   "project_manager": {
+    "weekStart": "MONDAY",
+    "timeZone": "Etc/UTC",
+    "dateFormat": "DD/MM/YYYY"
+   },
+   "member": {
+    "weekStart": "MONDAY",
+    "timeZone": "Etc/UTC",
+    "dateFormat": "DD/MM/YYYY"
+   }
+  }
+ },
+ "rows": [
+  {
+   "case": "fixture.client",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "query": {},
+    "body": {
+     "name": "zz-money-invoices-mxy0fpqa-client1",
+     "address": "zz-money-address"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-money-invoices-mxy0fpqa-client1",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": false,
+    "address": "zz-money-address",
+    "note": null,
+    "currencyId": "000000000000000000000008",
+    "currencyCode": "USD"
+   }
+  },
+  {
+   "case": "fixture.client",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "query": {},
+    "body": {
+     "name": "zz-money-invoices-mxy0fpqa-client2"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000009",
+    "name": "zz-money-invoices-mxy0fpqa-client2",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": false,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008",
+    "currencyCode": "USD"
+   }
+  },
+  {
+   "case": "fixture.client",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "query": {},
+    "body": {
+     "name": "zz-money-invoices-mxy0fpqa-client3"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000010",
+    "name": "zz-money-invoices-mxy0fpqa-client3",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": false,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008",
+    "currencyCode": "USD"
+   }
+  },
+  {
+   "case": "fixture.client-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000010",
+    "query": {},
+    "body": {
+     "name": "zz-money-invoices-mxy0fpqa-client3",
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000010",
+    "name": "zz-money-invoices-mxy0fpqa-client3",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": true,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "create",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {},
+    "body": {
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv4",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "clientId": "000000000000000000000007"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000011",
+    "clientId": "000000000000000000000007",
+    "currency": "USD",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "number": "zz-money-invoices-mxy0fpqa-inv4",
+    "billFrom": "(the workspace name)"
+   }
+  },
+  {
+   "case": "create.read",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000011",
+    "number": "zz-money-invoices-mxy0fpqa-inv4",
+    "status": "UNSENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 0,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 0,
+    "paid": null,
+    "balance": 0,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-invoices-mxy0fpqa-client1",
+    "clientAddress": "zz-money-address",
+    "userId": "000000000000000000000002",
+    "items": [],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000012",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "(the workspace name)"
+   }
+  },
+  {
+   "case": "create.same-number",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {},
+    "body": {
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv4",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "clientId": "000000000000000000000007"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000013",
+    "clientId": "000000000000000000000007",
+    "currency": "USD",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "number": "zz-money-invoices-mxy0fpqa-inv4",
+    "billFrom": "(the workspace name)"
+   }
+  },
+  {
+   "case": "create.other-currency",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {},
+    "body": {
+     "currency": "EUR",
+     "number": "zz-money-invoices-mxy0fpqa-inv6",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "clientId": "000000000000000000000007"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000014",
+    "clientId": "000000000000000000000007",
+    "currency": "EUR",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "number": "zz-money-invoices-mxy0fpqa-inv6",
+    "billFrom": "(the workspace name)"
+   }
+  },
+  {
+   "case": "create.lower-case-currency",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {},
+    "body": {
+     "currency": "usd",
+     "number": "zz-money-invoices-mxy0fpqa-inv7",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "clientId": "000000000000000000000007"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000015",
+    "clientId": "000000000000000000000007",
+    "currency": "usd",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "number": "zz-money-invoices-mxy0fpqa-inv7",
+    "billFrom": "(the workspace name)"
+   }
+  },
+  {
+   "case": "create.unknown-currency",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {},
+    "body": {
+     "currency": "zz-money-coin",
+     "number": "zz-money-invoices-mxy0fpqa-inv8",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "clientId": "000000000000000000000007"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000016",
+    "clientId": "000000000000000000000007",
+    "currency": "zz-money-coin",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "number": "zz-money-invoices-mxy0fpqa-inv8",
+    "billFrom": "(the workspace name)"
+   }
+  },
+  {
+   "case": "create.unknown-client",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {},
+    "body": {
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv9",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "clientId": "000000000000000000000017"
+    }
+   },
+   "status": 404,
+   "response": {
+    "message": "CLIENT with ID '000000000000000000000017' not found",
+    "code": 501
+   }
+  },
+  {
+   "case": "create.malformed-client",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {},
+    "body": {
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv10",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "clientId": "not-an-id"
+    }
+   },
+   "status": 404,
+   "response": {
+    "message": "CLIENT with ID 'not-an-id' not found",
+    "code": 501
+   }
+  },
+  {
+   "case": "create.archived-client",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {},
+    "body": {
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv11",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "clientId": "000000000000000000000010"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000018",
+    "clientId": "000000000000000000000010",
+    "currency": "USD",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "number": "zz-money-invoices-mxy0fpqa-inv11",
+    "billFrom": "(the workspace name)"
+   }
+  },
+  {
+   "case": "create.due-equals-issued",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {},
+    "body": {
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv12",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-01T00:00:00Z",
+     "clientId": "000000000000000000000007"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000019",
+    "clientId": "000000000000000000000007",
+    "currency": "USD",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-01T00:00:00Z",
+    "number": "zz-money-invoices-mxy0fpqa-inv12",
+    "billFrom": "(the workspace name)"
+   }
+  },
+  {
+   "case": "create.offset-and-milliseconds",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {},
+    "body": {
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv13",
+     "issuedDate": "2031-03-01T10:15:30+02:00",
+     "dueDate": "2031-03-31T23:59:59.999Z",
+     "clientId": "000000000000000000000007"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000020",
+    "clientId": "000000000000000000000007",
+    "currency": "USD",
+    "issuedDate": "2031-03-01T08:15:30Z",
+    "dueDate": "2031-03-31T23:59:59.999Z",
+    "number": "zz-money-invoices-mxy0fpqa-inv13",
+    "billFrom": "(the workspace name)"
+   }
+  },
+  {
+   "case": "create.extra-fields",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {},
+    "body": {
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv14",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "clientId": "000000000000000000000007",
+     "note": "zz-money-note",
+     "subject": "zz-money-subject",
+     "taxPercent": 5
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000021",
+    "clientId": "000000000000000000000007",
+    "currency": "USD",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "number": "zz-money-invoices-mxy0fpqa-inv14",
+    "billFrom": "(the workspace name)"
+   }
+  },
+  {
+   "case": "update.minimal",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {},
+    "body": {
+     "clientId": "000000000000000000000007",
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv4",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z"
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000011",
+    "number": "zz-money-invoices-mxy0fpqa-inv4",
+    "status": "UNSENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 0,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 0,
+    "paid": null,
+    "balance": 0,
+    "currency": "USD",
+    "subject": null,
+    "note": null,
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-invoices-mxy0fpqa-client1",
+    "clientAddress": "zz-money-address",
+    "userId": "000000000000000000000002",
+    "items": [],
+    "visibleZeroFields": [],
+    "companyId": null,
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": null
+   }
+  },
+  {
+   "case": "update.all",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {},
+    "body": {
+     "clientId": "000000000000000000000009",
+     "currency": "EUR",
+     "number": "zz-money-invoices-mxy0fpqa-renamed15",
+     "issuedDate": "2023-03-01T00:00:00Z",
+     "dueDate": "2023-03-31T00:00:00Z",
+     "note": "zz-money-note",
+     "subject": "zz-money-subject",
+     "discountPercent": 5,
+     "taxPercent": 10,
+     "tax2Percent": 3,
+     "taxType": "COMPOUND",
+     "visibleZeroFields": [
+      "TAX",
+      "DISCOUNT"
+     ],
+     "billFrom": "zz-money-from",
+     "clientAddress": "zz-money-bill-to"
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000011",
+    "number": "zz-money-invoices-mxy0fpqa-renamed15",
+    "status": "UNSENT",
+    "issuedDate": "2023-03-01T00:00:00Z",
+    "dueDate": "2023-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 0,
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 0,
+    "paid": null,
+    "balance": 0,
+    "currency": "EUR",
+    "subject": "zz-money-subject",
+    "note": "zz-money-note",
+    "clientId": "000000000000000000000009",
+    "clientName": "zz-money-invoices-mxy0fpqa-client2",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [],
+    "visibleZeroFields": [
+     "TAX",
+     "DISCOUNT"
+    ],
+    "companyId": null,
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": null
+   }
+  },
+  {
+   "case": "update.all.read",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000011",
+    "number": "zz-money-invoices-mxy0fpqa-renamed15",
+    "status": "UNSENT",
+    "issuedDate": "2023-03-01T00:00:00Z",
+    "dueDate": "2023-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 0,
+    "discount": 500,
+    "tax": 1000,
+    "tax2": 300,
+    "taxType": "COMPOUND",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 0,
+    "paid": null,
+    "balance": 0,
+    "currency": "EUR",
+    "subject": "zz-money-subject",
+    "note": "zz-money-note",
+    "clientId": "000000000000000000000009",
+    "clientName": "zz-money-invoices-mxy0fpqa-client2",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [],
+    "visibleZeroFields": [
+     "DISCOUNT",
+     "TAX"
+    ],
+    "companyId": null,
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": null
+   }
+  },
+  {
+   "case": "update.tax-type-none",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {},
+    "body": {
+     "clientId": "000000000000000000000007",
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv4",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "taxType": "NONE",
+     "taxPercent": 10
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000011",
+    "number": "zz-money-invoices-mxy0fpqa-inv4",
+    "status": "UNSENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 0,
+    "discount": 0,
+    "tax": 1000,
+    "tax2": 0,
+    "taxType": "NONE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 0,
+    "paid": null,
+    "balance": 0,
+    "currency": "USD",
+    "subject": null,
+    "note": null,
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-invoices-mxy0fpqa-client1",
+    "clientAddress": "zz-money-address",
+    "userId": "000000000000000000000002",
+    "items": [],
+    "visibleZeroFields": [],
+    "companyId": null,
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": null
+   }
+  },
+  {
+   "case": "update.unknown-client",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {},
+    "body": {
+     "clientId": "000000000000000000000017",
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv4",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z"
+    }
+   },
+   "status": 404,
+   "response": {
+    "message": "CLIENT with ID '000000000000000000000017' not found",
+    "code": 501
+   }
+  },
+  {
+   "case": "update.archived-client",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {},
+    "body": {
+     "clientId": "000000000000000000000010",
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv4",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z"
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000011",
+    "number": "zz-money-invoices-mxy0fpqa-inv4",
+    "status": "UNSENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 0,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "NONE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 0,
+    "paid": null,
+    "balance": 0,
+    "currency": "USD",
+    "subject": null,
+    "note": null,
+    "clientId": "000000000000000000000010",
+    "clientName": "zz-money-invoices-mxy0fpqa-client3",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [],
+    "visibleZeroFields": [],
+    "companyId": null,
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": null
+   }
+  },
+  {
+   "case": "update.unknown-company",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {},
+    "body": {
+     "clientId": "000000000000000000000007",
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv4",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "companyId": "000000000000000000000017"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Company doesn't belong to Workspace",
+    "code": 501
+   }
+  },
+  {
+   "case": "update.unknown-invoice",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000017",
+    "query": {},
+    "body": {
+     "clientId": "000000000000000000000007",
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv4",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z"
+    }
+   },
+   "status": 404,
+   "response": {
+    "message": "INVOICE with ID '000000000000000000000017' not found",
+    "code": 501
+   }
+  },
+  {
+   "case": "read.unknown-invoice",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000017",
+    "query": {}
+   },
+   "status": 400,
+   "response": {
+    "message": "Invoice doesn't belong to Workspace",
+    "code": 501
+   }
+  },
+  {
+   "case": "read.malformed-invoice",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/not-an-id",
+    "query": {}
+   },
+   "status": 400,
+   "response": {
+    "message": "Invoice doesn't belong to Workspace",
+    "code": 501
+   }
+  },
+  {
+   "case": "update.discount-101",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {},
+    "body": {
+     "clientId": "000000000000000000000007",
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv4",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "discountPercent": 101
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Discount must be a value between -100 and 100.",
+    "code": 501
+   }
+  },
+  {
+   "case": "update.discount-negative",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {},
+    "body": {
+     "clientId": "000000000000000000000007",
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv4",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "discountPercent": -5
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000011",
+    "number": "zz-money-invoices-mxy0fpqa-inv4",
+    "status": "UNSENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 0,
+    "discount": -500,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "NONE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 0,
+    "paid": null,
+    "balance": 0,
+    "currency": "USD",
+    "subject": null,
+    "note": null,
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-invoices-mxy0fpqa-client1",
+    "clientAddress": "zz-money-address",
+    "userId": "000000000000000000000002",
+    "items": [],
+    "visibleZeroFields": [],
+    "companyId": null,
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": null
+   }
+  },
+  {
+   "case": "update.discount-100",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {},
+    "body": {
+     "clientId": "000000000000000000000007",
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv4",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "discountPercent": 100
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000011",
+    "number": "zz-money-invoices-mxy0fpqa-inv4",
+    "status": "UNSENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 0,
+    "discount": 10000,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "NONE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 0,
+    "paid": null,
+    "balance": 0,
+    "currency": "USD",
+    "subject": null,
+    "note": null,
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-invoices-mxy0fpqa-client1",
+    "clientAddress": "zz-money-address",
+    "userId": "000000000000000000000002",
+    "items": [],
+    "visibleZeroFields": [],
+    "companyId": null,
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": null
+   }
+  },
+  {
+   "case": "update.tax-negative-100",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {},
+    "body": {
+     "clientId": "000000000000000000000007",
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv4",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "taxPercent": -100
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000011",
+    "number": "zz-money-invoices-mxy0fpqa-inv4",
+    "status": "UNSENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 0,
+    "discount": 0,
+    "tax": -10000,
+    "tax2": 0,
+    "taxType": "NONE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 0,
+    "paid": null,
+    "balance": 0,
+    "currency": "USD",
+    "subject": null,
+    "note": null,
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-invoices-mxy0fpqa-client1",
+    "clientAddress": "zz-money-address",
+    "userId": "000000000000000000000002",
+    "items": [],
+    "visibleZeroFields": [],
+    "companyId": null,
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": null
+   }
+  },
+  {
+   "case": "update.tax2-101",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {},
+    "body": {
+     "clientId": "000000000000000000000007",
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv4",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "tax2Percent": 101
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Tax must be a value between -100 and 100.",
+    "code": 501
+   }
+  },
+  {
+   "case": "update.tax-text",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {},
+    "body": {
+     "clientId": "000000000000000000000007",
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv4",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "taxPercent": "abc"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "JSON parse error: Cannot deserialize value of type `java.lang.Double` from String \"abc\": not a valid `Double` value",
+    "code": 3002
+   }
+  },
+  {
+   "case": "update.tax-type-unknown",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {},
+    "body": {
+     "clientId": "000000000000000000000007",
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv4",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "taxType": "FLAT"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "JSON parse error: Cannot deserialize value of type `TaxType` from String \"FLAT\": not one of the values accepted for Enum class: [NONE, SIMPLE, COMPOUND]",
+    "code": 3002
+   }
+  },
+  {
+   "case": "update.visible-zero-text",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {},
+    "body": {
+     "clientId": "000000000000000000000007",
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv4",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "visibleZeroFields": "TAX"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "JSON parse error: Cannot construct instance of `java.util.HashSet` (although at least one Creator exists): no String-argument constructor/factory method to deserialize from String value ('TAX')",
+    "code": 3002
+   }
+  },
+  {
+   "case": "update.visible-zero-unknown",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {},
+    "body": {
+     "clientId": "000000000000000000000007",
+     "currency": "USD",
+     "number": "zz-money-invoices-mxy0fpqa-inv4",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "visibleZeroFields": [
+      "FEE"
+     ]
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "You entered invalid value for field: [visibleZeroFields]. This field can be empty and can be null. Make sure that every value representing: [visibleZeroFields] must be from the following set: TAX, TAX_2, DISCOUNT.",
+    "code": 501
+   }
+  },
+  {
+   "case": "export",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/export",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011/export",
+    "query": {
+     "userLocale": "en-US"
+    }
+   },
+   "status": 200,
+   "response": null,
+   "contentType": "application/octet-stream",
+   "bytes": "%PDF-"
+  },
+  {
+   "case": "export.no-locale",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/export",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011/export",
+    "query": {}
+   },
+   "status": 400,
+   "response": {
+    "message": "Required request parameter 'userLocale' for method parameter type String is not present",
+    "code": 3001
+   }
+  },
+  {
+   "case": "export.unknown-locale",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/export",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011/export",
+    "query": {
+     "userLocale": "zz"
+    }
+   },
+   "status": 200,
+   "response": null,
+   "contentType": "application/octet-stream",
+   "bytes": "%PDF-"
+  },
+  {
+   "case": "export.unknown-invoice",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/export",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000017/export",
+    "query": {
+     "userLocale": "en-US"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Invoice doesn't belong to Workspace",
+    "code": 501
+   }
+  },
+  {
+   "case": "delete",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "delete.read",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {}
+   },
+   "status": 400,
+   "response": {
+    "message": "Invoice doesn't belong to Workspace",
+    "code": 501
+   }
+  },
+  {
+   "case": "delete.again",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {}
+   },
+   "status": 400,
+   "response": {
+    "message": "Invoice doesn't belong to Workspace",
+    "code": 501
+   }
+  },
+  {
+   "case": "cleanup.invoice",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000021",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.invoice",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000020",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.invoice",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000019",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.invoice",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000018",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.invoice",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000016",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.invoice",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000015",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.invoice",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000014",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.invoice",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000013",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.invoice",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000011",
+    "query": {}
+   },
+   "status": 400,
+   "response": {
+    "message": "Invoice doesn't belong to Workspace",
+    "code": 501
+   }
+  },
+  {
+   "case": "cleanup.client-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000010",
+    "query": {},
+    "body": {
+     "name": "zz-money-invoices-mxy0fpqa-client3",
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000010",
+    "name": "zz-money-invoices-mxy0fpqa-client3",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": true,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "cleanup.client",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000010",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000010",
+    "name": "zz-money-invoices-mxy0fpqa-client3",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": true,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "cleanup.client-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000009",
+    "query": {},
+    "body": {
+     "name": "zz-money-invoices-mxy0fpqa-client2",
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "name": "zz-money-invoices-mxy0fpqa-client2",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": true,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "cleanup.client",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "name": "zz-money-invoices-mxy0fpqa-client2",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": true,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "cleanup.client-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000007",
+    "query": {},
+    "body": {
+     "name": "zz-money-invoices-mxy0fpqa-client1",
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-money-invoices-mxy0fpqa-client1",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": true,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "cleanup.client",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000007",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-money-invoices-mxy0fpqa-client1",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": true,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008"
+   }
+  }
+ ]
+}

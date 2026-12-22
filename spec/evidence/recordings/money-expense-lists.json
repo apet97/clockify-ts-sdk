@@ -1,0 +1,3733 @@
+{
+ "description": "The expense list and the category list with each role key: whose expenses each role sees, the pages, the day and week totals, the filters, and category writes that carry a price.",
+ "environment": "developer",
+ "recordedAt": "2026-12-22T00:37:23.354Z",
+ "producer": "scripts/live/money-probe.mjs expense-lists",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "settings": {
+   "expensesEnabled": true,
+   "invoicingEnabled": true,
+   "lockTimeEntries": null,
+   "automaticLock": null,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeeBillableRates": true,
+   "timeRoundingInReports": false,
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "decimalFormat": false,
+   "forceProjects": true
+  },
+  "currencies": [
+   {
+    "code": "USD",
+    "isDefault": true
+   }
+  ],
+  "users": {
+   "owner": "000000000000000000000002",
+   "admin": "000000000000000000000003",
+   "team_manager": "000000000000000000000004",
+   "project_manager": "000000000000000000000005",
+   "member": "000000000000000000000006"
+  },
+  "calendars": {
+   "owner": {
+    "weekStart": "WEDNESDAY",
+    "timeZone": "Europe/Belgrade",
+    "dateFormat": "DD/MM/YYYY"
+   },
+   "admin": {
+    "weekStart": "MONDAY",
+    "timeZone": "Etc/UTC",
+    "dateFormat": "DD/MM/YYYY"
+   },
+   "team_manager": {
+    "weekStart": "MONDAY",
+    "timeZone": "Etc/UTC",
+    "dateFormat": "DD/MM/YYYY"
+   },
+   "project_manager": {
+    "weekStart": "MONDAY",
+    "timeZone": "Etc/UTC",
+    "dateFormat": "DD/MM/YYYY"
+   },
+   "member": {
+    "weekStart": "MONDAY",
+    "timeZone": "Etc/UTC",
+    "dateFormat": "DD/MM/YYYY"
+   }
+  }
+ },
+ "rows": [
+  {
+   "case": "fixture.client",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "query": {},
+    "body": {
+     "name": "zz-money-expense-lists-mxxz3w7k-client1"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-money-expense-lists-mxxz3w7k-client1",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": false,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008",
+    "currencyCode": "USD"
+   }
+  },
+  {
+   "case": "fixture.project",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {},
+    "body": {
+     "name": "zz-money-expense-lists-mxxz3w7k-project2",
+     "isPublic": true,
+     "clientId": "000000000000000000000007"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000009",
+    "name": "zz-money-expense-lists-mxxz3w7k-project2",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000007",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000002",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000009",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#E91E63",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "zz-money-expense-lists-mxxz3w7k-client1",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": true
+   }
+  },
+  {
+   "case": "fixture.category",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {},
+    "body": {
+     "name": "zz-money-expense-lists-mxxz3w7k-category3"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000010",
+    "name": "zz-money-expense-lists-mxxz3w7k-category3",
+    "hasUnitPrice": false,
+    "priceInCents": 0,
+    "unit": "",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "fixture.category",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {},
+    "body": {
+     "name": "zz-money-expense-lists-mxxz3w7k-category4",
+     "hasUnitPrice": true,
+     "unit": "km",
+     "priceInCents": 73
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000011",
+    "name": "zz-money-expense-lists-mxxz3w7k-category4",
+    "hasUnitPrice": true,
+    "priceInCents": 73,
+    "unit": "km",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "create.owner",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 1.11,
+     "date": "2098-03-05T00:00:00Z",
+     "notes": "zz-money-expense-lists-mxxz3w7k-note5",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000010",
+     "projectId": "000000000000000000000009"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000012",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2098-03-05T00:00:00Z",
+    "projectId": "000000000000000000000009",
+    "taskId": null,
+    "categoryId": "000000000000000000000010",
+    "notes": "zz-money-expense-lists-mxxz3w7k-note5",
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 111,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.owner",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 2.22,
+     "date": "2098-03-07T00:00:00Z",
+     "notes": "zz-money-expense-lists-mxxz3w7k-note6",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000011"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000013",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2098-03-07T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000011",
+    "notes": "zz-money-expense-lists-mxxz3w7k-note6",
+    "quantity": 2.22,
+    "billable": false,
+    "fileId": null,
+    "total": 162,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.owner",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 3.33,
+     "date": "2098-03-05T00:00:00Z",
+     "notes": "zz-money-expense-lists-mxxz3w7k-note7",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000010",
+     "billable": true
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000014",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2098-03-05T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000010",
+    "notes": "zz-money-expense-lists-mxxz3w7k-note7",
+    "quantity": 1,
+    "billable": true,
+    "fileId": null,
+    "total": 333,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.admin",
+   "role": "admin",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 4.44,
+     "date": "2098-03-06T00:00:00Z",
+     "notes": "zz-money-expense-lists-mxxz3w7k-note8",
+     "userId": "000000000000000000000003",
+     "categoryId": "000000000000000000000010",
+     "projectId": "000000000000000000000009"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000015",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000003",
+    "date": "2098-03-06T00:00:00Z",
+    "projectId": "000000000000000000000009",
+    "taskId": null,
+    "categoryId": "000000000000000000000010",
+    "notes": "zz-money-expense-lists-mxxz3w7k-note8",
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 444,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.team_manager",
+   "role": "team_manager",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 4.44,
+     "date": "2098-03-06T00:00:00Z",
+     "notes": "zz-money-expense-lists-mxxz3w7k-note9",
+     "userId": "000000000000000000000004",
+     "categoryId": "000000000000000000000010",
+     "projectId": "000000000000000000000009"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000016",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000004",
+    "date": "2098-03-06T00:00:00Z",
+    "projectId": "000000000000000000000009",
+    "taskId": null,
+    "categoryId": "000000000000000000000010",
+    "notes": "zz-money-expense-lists-mxxz3w7k-note9",
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 444,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.project_manager",
+   "role": "project_manager",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 4.44,
+     "date": "2098-03-06T00:00:00Z",
+     "notes": "zz-money-expense-lists-mxxz3w7k-note10",
+     "userId": "000000000000000000000005",
+     "categoryId": "000000000000000000000010",
+     "projectId": "000000000000000000000009"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000017",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000005",
+    "date": "2098-03-06T00:00:00Z",
+    "projectId": "000000000000000000000009",
+    "taskId": null,
+    "categoryId": "000000000000000000000010",
+    "notes": "zz-money-expense-lists-mxxz3w7k-note10",
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 444,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.member",
+   "role": "member",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 4.44,
+     "date": "2098-03-06T00:00:00Z",
+     "notes": "zz-money-expense-lists-mxxz3w7k-note11",
+     "userId": "000000000000000000000006",
+     "categoryId": "000000000000000000000010",
+     "projectId": "000000000000000000000009"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000018",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000006",
+    "date": "2098-03-06T00:00:00Z",
+    "projectId": "000000000000000000000009",
+    "taskId": null,
+    "categoryId": "000000000000000000000010",
+    "notes": "zz-money-expense-lists-mxxz3w7k-note11",
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 444,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.owner",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 5.55,
+     "date": "2098-03-16T00:00:00Z",
+     "notes": "zz-money-expense-lists-mxxz3w7k-note12",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000010"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000019",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2098-03-16T00:00:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000010",
+    "notes": "zz-money-expense-lists-mxxz3w7k-note12",
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 555,
+    "locked": false
+   }
+  },
+  {
+   "case": "create.owner",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {},
+    "body": {
+     "amount": 6.66,
+     "date": "2098-03-18T23:30:00Z",
+     "notes": "zz-money-expense-lists-mxxz3w7k-note13",
+     "userId": "000000000000000000000002",
+     "categoryId": "000000000000000000000010",
+     "file": {
+      "name": "zz-money.png",
+      "type": "image/png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+     }
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000020",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000002",
+    "date": "2098-03-18T23:30:00Z",
+    "projectId": null,
+    "taskId": null,
+    "categoryId": "000000000000000000000010",
+    "notes": "zz-money-expense-lists-mxxz3w7k-note13",
+    "quantity": 1,
+    "billable": false,
+    "fileId": "000000000000000000000021",
+    "total": 666,
+    "locked": false
+   }
+  },
+  {
+   "case": "list.owner",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "expenses": {
+     "expenses": [
+      {
+       "id": "000000000000000000000020",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-18T23:30:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note13",
+       "quantity": 666,
+       "billable": false,
+       "fileId": "000000000000000000000021",
+       "fileName": "redacted",
+       "total": 666,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000019",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-16T00:00:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note12",
+       "quantity": 555,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 555,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000013",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-07T00:00:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000011",
+        "name": "zz-money-expense-lists-mxxz3w7k-category4",
+        "hasUnitPrice": true,
+        "priceInCents": 73,
+        "unit": "km",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note6",
+       "quantity": 2.22,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 162,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000014",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-05T00:00:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note7",
+       "quantity": 333,
+       "billable": true,
+       "fileId": null,
+       "fileName": null,
+       "total": 333,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000012",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-05T00:00:00Z",
+       "project": {
+        "id": "000000000000000000000009",
+        "name": "zz-money-expense-lists-mxxz3w7k-project2",
+        "color": "#E91E63",
+        "clientId": "000000000000000000000007",
+        "clientName": "zz-money-expense-lists-mxxz3w7k-client1"
+       },
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note5",
+       "quantity": 111,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 111,
+       "locked": false
+      }
+     ],
+     "count": 20
+    },
+    "dailyTotals": "redacted",
+    "weeklyTotals": "redacted"
+   },
+   "others": 15,
+   "lastPage": true
+  },
+  {
+   "case": "list.page.owner",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "page": 1,
+     "page-size": 3
+    }
+   },
+   "status": 200,
+   "response": {
+    "expenses": {
+     "expenses": [
+      {
+       "id": "000000000000000000000020",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-18T23:30:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note13",
+       "quantity": 666,
+       "billable": false,
+       "fileId": "000000000000000000000021",
+       "fileName": "redacted",
+       "total": 666,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000019",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-16T00:00:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note12",
+       "quantity": 555,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 555,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000013",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-07T00:00:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000011",
+        "name": "zz-money-expense-lists-mxxz3w7k-category4",
+        "hasUnitPrice": true,
+        "priceInCents": 73,
+        "unit": "km",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note6",
+       "quantity": 2.22,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 162,
+       "locked": false
+      }
+     ],
+     "count": 20
+    },
+    "dailyTotals": [
+     {
+      "date": "2098-03-05",
+      "total": 444,
+      "dateAsInstant": "2098-03-05T00:00:00Z"
+     },
+     {
+      "date": "2098-03-07",
+      "total": 162,
+      "dateAsInstant": "2098-03-07T00:00:00Z"
+     },
+     {
+      "date": "2098-03-16",
+      "total": 555,
+      "dateAsInstant": "2098-03-16T00:00:00Z"
+     },
+     {
+      "date": "2098-03-18",
+      "total": 666,
+      "dateAsInstant": "2098-03-18T00:00:00Z"
+     }
+    ],
+    "weeklyTotals": [
+     {
+      "date": "2098-03-05",
+      "total": 606
+     },
+     {
+      "date": "2098-03-12",
+      "total": 1221
+     }
+    ]
+   },
+   "lastPage": false
+  },
+  {
+   "case": "list.user-owner.owner",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "user-id": "000000000000000000000002",
+     "page-size": 20
+    }
+   },
+   "status": 200,
+   "response": {
+    "expenses": {
+     "expenses": [
+      {
+       "id": "000000000000000000000020",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-18T23:30:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note13",
+       "quantity": 666,
+       "billable": false,
+       "fileId": "000000000000000000000021",
+       "fileName": "redacted",
+       "total": 666,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000019",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-16T00:00:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note12",
+       "quantity": 555,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 555,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000013",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-07T00:00:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000011",
+        "name": "zz-money-expense-lists-mxxz3w7k-category4",
+        "hasUnitPrice": true,
+        "priceInCents": 73,
+        "unit": "km",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note6",
+       "quantity": 2.22,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 162,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000014",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-05T00:00:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note7",
+       "quantity": 333,
+       "billable": true,
+       "fileId": null,
+       "fileName": null,
+       "total": 333,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000012",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-05T00:00:00Z",
+       "project": {
+        "id": "000000000000000000000009",
+        "name": "zz-money-expense-lists-mxxz3w7k-project2",
+        "color": "#E91E63",
+        "clientId": "000000000000000000000007",
+        "clientName": "zz-money-expense-lists-mxxz3w7k-client1"
+       },
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note5",
+       "quantity": 111,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 111,
+       "locked": false
+      }
+     ],
+     "count": 20
+    },
+    "dailyTotals": "redacted",
+    "weeklyTotals": "redacted"
+   },
+   "others": 15,
+   "lastPage": true
+  },
+  {
+   "case": "list.user-member.owner",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "user-id": "000000000000000000000006",
+     "page-size": 20
+    }
+   },
+   "status": 200,
+   "response": {
+    "expenses": {
+     "expenses": [
+      {
+       "id": "000000000000000000000018",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000006",
+       "date": "2098-03-06T00:00:00Z",
+       "project": {
+        "id": "000000000000000000000009",
+        "name": "zz-money-expense-lists-mxxz3w7k-project2",
+        "color": "#E91E63",
+        "clientId": "000000000000000000000007",
+        "clientName": "zz-money-expense-lists-mxxz3w7k-client1"
+       },
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note11",
+       "quantity": 444,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 444,
+       "locked": false
+      }
+     ],
+     "count": 9
+    },
+    "dailyTotals": "redacted",
+    "weeklyTotals": "redacted"
+   },
+   "others": 8,
+   "lastPage": true
+  },
+  {
+   "case": "list.admin",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "expenses": {
+     "expenses": [
+      {
+       "id": "000000000000000000000015",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000003",
+       "date": "2098-03-06T00:00:00Z",
+       "project": {
+        "id": "000000000000000000000009",
+        "name": "zz-money-expense-lists-mxxz3w7k-project2",
+        "color": "#E91E63",
+        "clientId": "000000000000000000000007",
+        "clientName": "zz-money-expense-lists-mxxz3w7k-client1"
+       },
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note8",
+       "quantity": 444,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 444,
+       "locked": false
+      }
+     ],
+     "count": 7
+    },
+    "dailyTotals": "redacted",
+    "weeklyTotals": "redacted"
+   },
+   "others": 6,
+   "lastPage": true
+  },
+  {
+   "case": "list.page.admin",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "page": 1,
+     "page-size": 3
+    }
+   },
+   "status": 200,
+   "response": {
+    "expenses": {
+     "expenses": [
+      {
+       "id": "000000000000000000000015",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000003",
+       "date": "2098-03-06T00:00:00Z",
+       "project": {
+        "id": "000000000000000000000009",
+        "name": "zz-money-expense-lists-mxxz3w7k-project2",
+        "color": "#E91E63",
+        "clientId": "000000000000000000000007",
+        "clientName": "zz-money-expense-lists-mxxz3w7k-client1"
+       },
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note8",
+       "quantity": 444,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 444,
+       "locked": false
+      }
+     ],
+     "count": 7
+    },
+    "dailyTotals": "redacted",
+    "weeklyTotals": "redacted"
+   },
+   "others": 2,
+   "lastPage": false
+  },
+  {
+   "case": "list.user-owner.admin",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "user-id": "000000000000000000000002",
+     "page-size": 20
+    }
+   },
+   "status": 200,
+   "response": {
+    "expenses": {
+     "expenses": [
+      {
+       "id": "000000000000000000000020",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-18T23:30:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note13",
+       "quantity": 666,
+       "billable": false,
+       "fileId": "000000000000000000000021",
+       "fileName": "redacted",
+       "total": 666,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000019",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-16T00:00:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note12",
+       "quantity": 555,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 555,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000013",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-07T00:00:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000011",
+        "name": "zz-money-expense-lists-mxxz3w7k-category4",
+        "hasUnitPrice": true,
+        "priceInCents": 73,
+        "unit": "km",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note6",
+       "quantity": 2.22,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 162,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000014",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-05T00:00:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note7",
+       "quantity": 333,
+       "billable": true,
+       "fileId": null,
+       "fileName": null,
+       "total": 333,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000012",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-05T00:00:00Z",
+       "project": {
+        "id": "000000000000000000000009",
+        "name": "zz-money-expense-lists-mxxz3w7k-project2",
+        "color": "#E91E63",
+        "clientId": "000000000000000000000007",
+        "clientName": "zz-money-expense-lists-mxxz3w7k-client1"
+       },
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note5",
+       "quantity": 111,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 111,
+       "locked": false
+      }
+     ],
+     "count": 20
+    },
+    "dailyTotals": "redacted",
+    "weeklyTotals": "redacted"
+   },
+   "others": 15,
+   "lastPage": true
+  },
+  {
+   "case": "list.user-member.admin",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "user-id": "000000000000000000000006",
+     "page-size": 20
+    }
+   },
+   "status": 200,
+   "response": {
+    "expenses": {
+     "expenses": [
+      {
+       "id": "000000000000000000000018",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000006",
+       "date": "2098-03-06T00:00:00Z",
+       "project": {
+        "id": "000000000000000000000009",
+        "name": "zz-money-expense-lists-mxxz3w7k-project2",
+        "color": "#E91E63",
+        "clientId": "000000000000000000000007",
+        "clientName": "zz-money-expense-lists-mxxz3w7k-client1"
+       },
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note11",
+       "quantity": 444,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 444,
+       "locked": false
+      }
+     ],
+     "count": 9
+    },
+    "dailyTotals": "redacted",
+    "weeklyTotals": "redacted"
+   },
+   "others": 8,
+   "lastPage": true
+  },
+  {
+   "case": "list.team_manager",
+   "role": "team_manager",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "expenses": {
+     "expenses": [
+      {
+       "id": "000000000000000000000016",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000004",
+       "date": "2098-03-06T00:00:00Z",
+       "project": {
+        "id": "000000000000000000000009",
+        "name": "zz-money-expense-lists-mxxz3w7k-project2",
+        "color": "#E91E63",
+        "clientId": "000000000000000000000007",
+        "clientName": "zz-money-expense-lists-mxxz3w7k-client1"
+       },
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note9",
+       "quantity": 444,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 444,
+       "locked": false
+      }
+     ],
+     "count": 8
+    },
+    "dailyTotals": "redacted",
+    "weeklyTotals": "redacted"
+   },
+   "others": 7,
+   "lastPage": true
+  },
+  {
+   "case": "list.page.team_manager",
+   "role": "team_manager",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "page": 1,
+     "page-size": 3
+    }
+   },
+   "status": 200,
+   "response": {
+    "expenses": {
+     "expenses": [
+      {
+       "id": "000000000000000000000016",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000004",
+       "date": "2098-03-06T00:00:00Z",
+       "project": {
+        "id": "000000000000000000000009",
+        "name": "zz-money-expense-lists-mxxz3w7k-project2",
+        "color": "#E91E63",
+        "clientId": "000000000000000000000007",
+        "clientName": "zz-money-expense-lists-mxxz3w7k-client1"
+       },
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note9",
+       "quantity": 444,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 444,
+       "locked": false
+      }
+     ],
+     "count": 8
+    },
+    "dailyTotals": "redacted",
+    "weeklyTotals": "redacted"
+   },
+   "others": 2,
+   "lastPage": false
+  },
+  {
+   "case": "list.user-owner.team_manager",
+   "role": "team_manager",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "user-id": "000000000000000000000002",
+     "page-size": 20
+    }
+   },
+   "status": 403,
+   "response": {
+    "message": "You don't have permission to perform this action.",
+    "code": 403
+   }
+  },
+  {
+   "case": "list.user-member.team_manager",
+   "role": "team_manager",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "user-id": "000000000000000000000006",
+     "page-size": 20
+    }
+   },
+   "status": 403,
+   "response": {
+    "message": "You don't have permission to perform this action.",
+    "code": 403
+   }
+  },
+  {
+   "case": "list.project_manager",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "expenses": {
+     "expenses": [
+      {
+       "id": "000000000000000000000017",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000005",
+       "date": "2098-03-06T00:00:00Z",
+       "project": {
+        "id": "000000000000000000000009",
+        "name": "zz-money-expense-lists-mxxz3w7k-project2",
+        "color": "#E91E63",
+        "clientId": "000000000000000000000007",
+        "clientName": "zz-money-expense-lists-mxxz3w7k-client1"
+       },
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note10",
+       "quantity": 444,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 444,
+       "locked": false
+      }
+     ],
+     "count": 1
+    },
+    "dailyTotals": [
+     {
+      "date": "2098-03-06",
+      "total": 444,
+      "dateAsInstant": "2098-03-06T00:00:00Z"
+     }
+    ],
+    "weeklyTotals": [
+     {
+      "date": "2098-03-03",
+      "total": 444
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "list.page.project_manager",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "page": 1,
+     "page-size": 3
+    }
+   },
+   "status": 200,
+   "response": {
+    "expenses": {
+     "expenses": [
+      {
+       "id": "000000000000000000000017",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000005",
+       "date": "2098-03-06T00:00:00Z",
+       "project": {
+        "id": "000000000000000000000009",
+        "name": "zz-money-expense-lists-mxxz3w7k-project2",
+        "color": "#E91E63",
+        "clientId": "000000000000000000000007",
+        "clientName": "zz-money-expense-lists-mxxz3w7k-client1"
+       },
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note10",
+       "quantity": 444,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 444,
+       "locked": false
+      }
+     ],
+     "count": 1
+    },
+    "dailyTotals": [
+     {
+      "date": "2098-03-06",
+      "total": 444,
+      "dateAsInstant": "2098-03-06T00:00:00Z"
+     }
+    ],
+    "weeklyTotals": [
+     {
+      "date": "2098-03-03",
+      "total": 444
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "list.user-owner.project_manager",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "user-id": "000000000000000000000002",
+     "page-size": 20
+    }
+   },
+   "status": 403,
+   "response": {
+    "message": "You don't have permission to perform this action.",
+    "code": 403
+   }
+  },
+  {
+   "case": "list.user-member.project_manager",
+   "role": "project_manager",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "user-id": "000000000000000000000006",
+     "page-size": 20
+    }
+   },
+   "status": 403,
+   "response": {
+    "message": "You don't have permission to perform this action.",
+    "code": 403
+   }
+  },
+  {
+   "case": "list.member",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "expenses": {
+     "expenses": [
+      {
+       "id": "000000000000000000000018",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000006",
+       "date": "2098-03-06T00:00:00Z",
+       "project": {
+        "id": "000000000000000000000009",
+        "name": "zz-money-expense-lists-mxxz3w7k-project2",
+        "color": "#E91E63",
+        "clientId": "000000000000000000000007",
+        "clientName": "zz-money-expense-lists-mxxz3w7k-client1"
+       },
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note11",
+       "quantity": 444,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 444,
+       "locked": false
+      }
+     ],
+     "count": 9
+    },
+    "dailyTotals": "redacted",
+    "weeklyTotals": "redacted"
+   },
+   "others": 8,
+   "lastPage": true
+  },
+  {
+   "case": "list.page.member",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "page": 1,
+     "page-size": 3
+    }
+   },
+   "status": 200,
+   "response": {
+    "expenses": {
+     "expenses": [
+      {
+       "id": "000000000000000000000018",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000006",
+       "date": "2098-03-06T00:00:00Z",
+       "project": {
+        "id": "000000000000000000000009",
+        "name": "zz-money-expense-lists-mxxz3w7k-project2",
+        "color": "#E91E63",
+        "clientId": "000000000000000000000007",
+        "clientName": "zz-money-expense-lists-mxxz3w7k-client1"
+       },
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note11",
+       "quantity": 444,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 444,
+       "locked": false
+      }
+     ],
+     "count": 9
+    },
+    "dailyTotals": "redacted",
+    "weeklyTotals": "redacted"
+   },
+   "others": 2,
+   "lastPage": false
+  },
+  {
+   "case": "list.user-owner.member",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "user-id": "000000000000000000000002",
+     "page-size": 20
+    }
+   },
+   "status": 403,
+   "response": {
+    "message": "You don't have permission to perform this action.",
+    "code": 403
+   }
+  },
+  {
+   "case": "list.user-member.member",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "user-id": "000000000000000000000006",
+     "page-size": 20
+    }
+   },
+   "status": 200,
+   "response": {
+    "expenses": {
+     "expenses": [
+      {
+       "id": "000000000000000000000018",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000006",
+       "date": "2098-03-06T00:00:00Z",
+       "project": {
+        "id": "000000000000000000000009",
+        "name": "zz-money-expense-lists-mxxz3w7k-project2",
+        "color": "#E91E63",
+        "clientId": "000000000000000000000007",
+        "clientName": "zz-money-expense-lists-mxxz3w7k-client1"
+       },
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note11",
+       "quantity": 444,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 444,
+       "locked": false
+      }
+     ],
+     "count": 9
+    },
+    "dailyTotals": "redacted",
+    "weeklyTotals": "redacted"
+   },
+   "others": 8,
+   "lastPage": true
+  },
+  {
+   "case": "list.page-2",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "page": 2,
+     "page-size": 3
+    }
+   },
+   "status": 200,
+   "response": {
+    "expenses": {
+     "expenses": [
+      {
+       "id": "000000000000000000000014",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-05T00:00:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note7",
+       "quantity": 333,
+       "billable": true,
+       "fileId": null,
+       "fileName": null,
+       "total": 333,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000012",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-05T00:00:00Z",
+       "project": {
+        "id": "000000000000000000000009",
+        "name": "zz-money-expense-lists-mxxz3w7k-project2",
+        "color": "#E91E63",
+        "clientId": "000000000000000000000007",
+        "clientName": "zz-money-expense-lists-mxxz3w7k-client1"
+       },
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note5",
+       "quantity": 111,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 111,
+       "locked": false
+      }
+     ],
+     "count": 20
+    },
+    "dailyTotals": "redacted",
+    "weeklyTotals": "redacted"
+   },
+   "others": 1,
+   "lastPage": false
+  },
+  {
+   "case": "list.page-0",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "page": 0
+    }
+   },
+   "status": 200,
+   "response": {
+    "expenses": {
+     "expenses": [
+      {
+       "id": "000000000000000000000020",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-18T23:30:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note13",
+       "quantity": 666,
+       "billable": false,
+       "fileId": "000000000000000000000021",
+       "fileName": "redacted",
+       "total": 666,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000019",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-16T00:00:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note12",
+       "quantity": 555,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 555,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000013",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-07T00:00:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000011",
+        "name": "zz-money-expense-lists-mxxz3w7k-category4",
+        "hasUnitPrice": true,
+        "priceInCents": 73,
+        "unit": "km",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note6",
+       "quantity": 2.22,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 162,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000014",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-05T00:00:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note7",
+       "quantity": 333,
+       "billable": true,
+       "fileId": null,
+       "fileName": null,
+       "total": 333,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000012",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-05T00:00:00Z",
+       "project": {
+        "id": "000000000000000000000009",
+        "name": "zz-money-expense-lists-mxxz3w7k-project2",
+        "color": "#E91E63",
+        "clientId": "000000000000000000000007",
+        "clientName": "zz-money-expense-lists-mxxz3w7k-client1"
+       },
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note5",
+       "quantity": 111,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 111,
+       "locked": false
+      }
+     ],
+     "count": 20
+    },
+    "dailyTotals": "redacted",
+    "weeklyTotals": "redacted"
+   },
+   "others": 15,
+   "lastPage": true
+  },
+  {
+   "case": "list.page-size-0",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "page-size": 0
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Page size must be a positive value",
+    "code": 501
+   }
+  },
+  {
+   "case": "list.unknown-user",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "user-id": "000000000000000000000022"
+    }
+   },
+   "status": 403,
+   "response": {
+    "message": "You don't have permission to perform this action.",
+    "code": 403
+   }
+  },
+  {
+   "case": "fixture.category",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {},
+    "body": {
+     "name": "zz-money-expense-lists-mxxz3w7k-b"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000023",
+    "name": "zz-money-expense-lists-mxxz3w7k-b",
+    "hasUnitPrice": false,
+    "priceInCents": 0,
+    "unit": "",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "fixture.category",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {},
+    "body": {
+     "name": "zz-money-expense-lists-mxxz3w7k-A"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000024",
+    "name": "zz-money-expense-lists-mxxz3w7k-A",
+    "hasUnitPrice": false,
+    "priceInCents": 0,
+    "unit": "",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "fixture.category",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {},
+    "body": {
+     "name": "zz-money-expense-lists-mxxz3w7k-c"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000025",
+    "name": "zz-money-expense-lists-mxxz3w7k-c",
+    "hasUnitPrice": false,
+    "priceInCents": 0,
+    "unit": "",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "categories.default",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page-size": 50
+    }
+   },
+   "status": 200,
+   "response": {
+    "count": 18,
+    "categories": [
+     {
+      "id": "000000000000000000000024",
+      "name": "zz-money-expense-lists-mxxz3w7k-A",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000023",
+      "name": "zz-money-expense-lists-mxxz3w7k-b",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000025",
+      "name": "zz-money-expense-lists-mxxz3w7k-c",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000010",
+      "name": "zz-money-expense-lists-mxxz3w7k-category3",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000011",
+      "name": "zz-money-expense-lists-mxxz3w7k-category4",
+      "hasUnitPrice": true,
+      "priceInCents": 73,
+      "unit": "km",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     }
+    ]
+   },
+   "others": 13,
+   "lastPage": true
+  },
+  {
+   "case": "categories.name",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page-size": 200,
+     "name": "zz-money-expense-lists-mxxz3w7k"
+    }
+   },
+   "status": 200,
+   "response": {
+    "count": 5,
+    "categories": [
+     {
+      "id": "000000000000000000000024",
+      "name": "zz-money-expense-lists-mxxz3w7k-A",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000023",
+      "name": "zz-money-expense-lists-mxxz3w7k-b",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000025",
+      "name": "zz-money-expense-lists-mxxz3w7k-c",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000010",
+      "name": "zz-money-expense-lists-mxxz3w7k-category3",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000011",
+      "name": "zz-money-expense-lists-mxxz3w7k-category4",
+      "hasUnitPrice": true,
+      "priceInCents": 73,
+      "unit": "km",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "categories.name-upper",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page-size": 200,
+     "name": "ZZ-MONEY-EXPENSE-LISTS-MXXZ3W7K"
+    }
+   },
+   "status": 200,
+   "response": {
+    "count": 5,
+    "categories": [
+     {
+      "id": "000000000000000000000024",
+      "name": "zz-money-expense-lists-mxxz3w7k-A",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000023",
+      "name": "zz-money-expense-lists-mxxz3w7k-b",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000025",
+      "name": "zz-money-expense-lists-mxxz3w7k-c",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000010",
+      "name": "zz-money-expense-lists-mxxz3w7k-category3",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000011",
+      "name": "zz-money-expense-lists-mxxz3w7k-category4",
+      "hasUnitPrice": true,
+      "priceInCents": 73,
+      "unit": "km",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "categories.name-inside",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page-size": 200,
+     "name": "oney-expense-lists-mxxz3w7k"
+    }
+   },
+   "status": 200,
+   "response": {
+    "count": 5,
+    "categories": [
+     {
+      "id": "000000000000000000000024",
+      "name": "zz-money-expense-lists-mxxz3w7k-A",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000023",
+      "name": "zz-money-expense-lists-mxxz3w7k-b",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000025",
+      "name": "zz-money-expense-lists-mxxz3w7k-c",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000010",
+      "name": "zz-money-expense-lists-mxxz3w7k-category3",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000011",
+      "name": "zz-money-expense-lists-mxxz3w7k-category4",
+      "hasUnitPrice": true,
+      "priceInCents": 73,
+      "unit": "km",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "categories.sort.ASCENDING",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page-size": 200,
+     "name": "zz-money-expense-lists-mxxz3w7k",
+     "sort-column": "NAME",
+     "sort-order": "ASCENDING"
+    }
+   },
+   "status": 200,
+   "response": {
+    "count": 5,
+    "categories": [
+     {
+      "id": "000000000000000000000024",
+      "name": "zz-money-expense-lists-mxxz3w7k-A",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000023",
+      "name": "zz-money-expense-lists-mxxz3w7k-b",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000025",
+      "name": "zz-money-expense-lists-mxxz3w7k-c",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000010",
+      "name": "zz-money-expense-lists-mxxz3w7k-category3",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000011",
+      "name": "zz-money-expense-lists-mxxz3w7k-category4",
+      "hasUnitPrice": true,
+      "priceInCents": 73,
+      "unit": "km",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "categories.sort.DESCENDING",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page-size": 200,
+     "name": "zz-money-expense-lists-mxxz3w7k",
+     "sort-column": "NAME",
+     "sort-order": "DESCENDING"
+    }
+   },
+   "status": 200,
+   "response": {
+    "count": 5,
+    "categories": [
+     {
+      "id": "000000000000000000000011",
+      "name": "zz-money-expense-lists-mxxz3w7k-category4",
+      "hasUnitPrice": true,
+      "priceInCents": 73,
+      "unit": "km",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000010",
+      "name": "zz-money-expense-lists-mxxz3w7k-category3",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000025",
+      "name": "zz-money-expense-lists-mxxz3w7k-c",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000023",
+      "name": "zz-money-expense-lists-mxxz3w7k-b",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000024",
+      "name": "zz-money-expense-lists-mxxz3w7k-A",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "categories.page-2",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page-size": 2,
+     "name": "zz-money-expense-lists-mxxz3w7k",
+     "page": 2
+    }
+   },
+   "status": 200,
+   "response": {
+    "count": 5,
+    "categories": [
+     {
+      "id": "000000000000000000000025",
+      "name": "zz-money-expense-lists-mxxz3w7k-c",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000010",
+      "name": "zz-money-expense-lists-mxxz3w7k-category3",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     }
+    ]
+   },
+   "lastPage": false
+  },
+  {
+   "case": "categories.page-0",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page-size": 200,
+     "page": 0
+    }
+   },
+   "status": 200,
+   "response": {
+    "count": 18,
+    "categories": [
+     {
+      "id": "000000000000000000000024",
+      "name": "zz-money-expense-lists-mxxz3w7k-A",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000023",
+      "name": "zz-money-expense-lists-mxxz3w7k-b",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000025",
+      "name": "zz-money-expense-lists-mxxz3w7k-c",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000010",
+      "name": "zz-money-expense-lists-mxxz3w7k-category3",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000011",
+      "name": "zz-money-expense-lists-mxxz3w7k-category4",
+      "hasUnitPrice": true,
+      "priceInCents": 73,
+      "unit": "km",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     }
+    ]
+   },
+   "others": 13,
+   "lastPage": true
+  },
+  {
+   "case": "category.archive",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000023/status",
+    "query": {},
+    "body": {
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000023",
+    "name": "zz-money-expense-lists-mxxz3w7k-b",
+    "hasUnitPrice": false,
+    "priceInCents": 0,
+    "unit": "",
+    "workspaceId": "000000000000000000000001",
+    "archived": true
+   }
+  },
+  {
+   "case": "categories.archived",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page-size": 200,
+     "name": "zz-money-expense-lists-mxxz3w7k",
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "count": 1,
+    "categories": [
+     {
+      "id": "000000000000000000000023",
+      "name": "zz-money-expense-lists-mxxz3w7k-b",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": true
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "categories.active",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page-size": 200,
+     "name": "zz-money-expense-lists-mxxz3w7k",
+     "archived": false
+    }
+   },
+   "status": 200,
+   "response": {
+    "count": 4,
+    "categories": [
+     {
+      "id": "000000000000000000000024",
+      "name": "zz-money-expense-lists-mxxz3w7k-A",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000025",
+      "name": "zz-money-expense-lists-mxxz3w7k-c",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000010",
+      "name": "zz-money-expense-lists-mxxz3w7k-category3",
+      "hasUnitPrice": false,
+      "priceInCents": 0,
+      "unit": "",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     },
+     {
+      "id": "000000000000000000000011",
+      "name": "zz-money-expense-lists-mxxz3w7k-category4",
+      "hasUnitPrice": true,
+      "priceInCents": 73,
+      "unit": "km",
+      "workspaceId": "000000000000000000000001",
+      "archived": false
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "categories.not-archived-word",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {
+     "page-size": 200,
+     "name": "zz-money-expense-lists-mxxz3w7k",
+     "archived": "maybe"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Method parameter 'archived': Failed to convert value of type 'java.lang.String' to required type 'java.lang.Boolean'; Invalid boolean value [maybe]",
+    "code": 3000
+   }
+  },
+  {
+   "case": "category.update.price",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000024",
+    "query": {},
+    "body": {
+     "name": "zz-money-expense-lists-mxxz3w7k-A",
+     "hasUnitPrice": true,
+     "unit": "km",
+     "priceInCents": 150
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000024",
+    "name": "zz-money-expense-lists-mxxz3w7k-A",
+    "hasUnitPrice": true,
+    "priceInCents": 150,
+    "unit": "km",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "category.update.price-off",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000024",
+    "query": {},
+    "body": {
+     "name": "zz-money-expense-lists-mxxz3w7k-A",
+     "hasUnitPrice": false,
+     "unit": "km",
+     "priceInCents": 150
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000024",
+    "name": "zz-money-expense-lists-mxxz3w7k-A",
+    "hasUnitPrice": false,
+    "priceInCents": 150,
+    "unit": "km",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "category.update.price-decimal",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000024",
+    "query": {},
+    "body": {
+     "name": "zz-money-expense-lists-mxxz3w7k-A",
+     "hasUnitPrice": true,
+     "unit": "km",
+     "priceInCents": 1.5
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000024",
+    "name": "zz-money-expense-lists-mxxz3w7k-A",
+    "hasUnitPrice": true,
+    "priceInCents": 1,
+    "unit": "km",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "category.update.price-negative",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000024",
+    "query": {},
+    "body": {
+     "name": "zz-money-expense-lists-mxxz3w7k-A",
+     "hasUnitPrice": true,
+     "unit": "km",
+     "priceInCents": -1
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000024",
+    "name": "zz-money-expense-lists-mxxz3w7k-A",
+    "hasUnitPrice": true,
+    "priceInCents": -1,
+    "unit": "km",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "category.update.price-without-unit",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000024",
+    "query": {},
+    "body": {
+     "name": "zz-money-expense-lists-mxxz3w7k-A",
+     "hasUnitPrice": true,
+     "priceInCents": 150
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Cannot edit category with price without unit.",
+    "code": 501
+   }
+  },
+  {
+   "case": "category.update.same-name",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000024",
+    "query": {},
+    "body": {
+     "name": "zz-money-expense-lists-mxxz3w7k-c"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Category with name 'zz-money-expense-lists-mxxz3w7k-c' already exists",
+    "code": 501
+   }
+  },
+  {
+   "case": "category.create.price-without-unit",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {},
+    "body": {
+     "name": "zz-money-expense-lists-mxxz3w7k-category17",
+     "hasUnitPrice": true,
+     "priceInCents": 150
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Cannot create category with price without unit",
+    "code": 501
+   }
+  },
+  {
+   "case": "category.create.unit-without-price",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {},
+    "body": {
+     "name": "zz-money-expense-lists-mxxz3w7k-category18",
+     "hasUnitPrice": true,
+     "unit": "km"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000026",
+    "name": "zz-money-expense-lists-mxxz3w7k-category18",
+    "hasUnitPrice": true,
+    "priceInCents": 0,
+    "unit": "km",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "category.update.archived",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000023",
+    "query": {},
+    "body": {
+     "name": "zz-money-expense-lists-mxxz3w7k-b-2"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Archived category can not be updated.",
+    "code": 501
+   }
+  },
+  {
+   "case": "category.create.same-as-archived",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "query": {},
+    "body": {
+     "name": "zz-money-expense-lists-mxxz3w7k-b-2"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000027",
+    "name": "zz-money-expense-lists-mxxz3w7k-b-2",
+    "hasUnitPrice": false,
+    "priceInCents": 0,
+    "unit": "",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   }
+  },
+  {
+   "case": "category.delete.active",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000010",
+    "query": {}
+   },
+   "status": 400,
+   "response": {
+    "message": "Category must be archived to be deleted.",
+    "code": 501
+   }
+  },
+  {
+   "case": "category.archive.used",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000010/status",
+    "query": {},
+    "body": {
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000010",
+    "name": "zz-money-expense-lists-mxxz3w7k-category3",
+    "hasUnitPrice": false,
+    "priceInCents": 0,
+    "unit": "",
+    "workspaceId": "000000000000000000000001",
+    "archived": true
+   }
+  },
+  {
+   "case": "list.archived-category",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "page-size": 3
+    }
+   },
+   "status": 200,
+   "response": {
+    "expenses": {
+     "expenses": [
+      {
+       "id": "000000000000000000000020",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-18T23:30:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note13",
+       "quantity": 666,
+       "billable": false,
+       "fileId": "000000000000000000000021",
+       "fileName": "redacted",
+       "total": 666,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000019",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-16T00:00:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000010",
+        "name": "zz-money-expense-lists-mxxz3w7k-category3",
+        "hasUnitPrice": false,
+        "priceInCents": 0,
+        "unit": "",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note12",
+       "quantity": 555,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 555,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000013",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-07T00:00:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000011",
+        "name": "zz-money-expense-lists-mxxz3w7k-category4",
+        "hasUnitPrice": true,
+        "priceInCents": 73,
+        "unit": "km",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note6",
+       "quantity": 2.22,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 162,
+       "locked": false
+      }
+     ],
+     "count": 20
+    },
+    "dailyTotals": [
+     {
+      "date": "2098-03-05",
+      "total": 444,
+      "dateAsInstant": "2098-03-05T00:00:00Z"
+     },
+     {
+      "date": "2098-03-07",
+      "total": 162,
+      "dateAsInstant": "2098-03-07T00:00:00Z"
+     },
+     {
+      "date": "2098-03-16",
+      "total": 555,
+      "dateAsInstant": "2098-03-16T00:00:00Z"
+     },
+     {
+      "date": "2098-03-18",
+      "total": 666,
+      "dateAsInstant": "2098-03-18T00:00:00Z"
+     }
+    ],
+    "weeklyTotals": [
+     {
+      "date": "2098-03-05",
+      "total": 606
+     },
+     {
+      "date": "2098-03-12",
+      "total": 1221
+     }
+    ]
+   },
+   "lastPage": false
+  },
+  {
+   "case": "category.delete.used",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000010",
+    "query": {}
+   },
+   "status": 204,
+   "response": null
+  },
+  {
+   "case": "list.deleted-category",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "query": {
+     "page-size": 3
+    }
+   },
+   "status": 200,
+   "response": {
+    "expenses": {
+     "expenses": [
+      {
+       "id": "000000000000000000000020",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-18T23:30:00Z",
+       "project": null,
+       "task": null,
+       "category": null,
+       "notes": "zz-money-expense-lists-mxxz3w7k-note13",
+       "quantity": 666,
+       "billable": false,
+       "fileId": "000000000000000000000021",
+       "fileName": "redacted",
+       "total": 666,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000019",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-16T00:00:00Z",
+       "project": null,
+       "task": null,
+       "category": null,
+       "notes": "zz-money-expense-lists-mxxz3w7k-note12",
+       "quantity": 555,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 555,
+       "locked": false
+      },
+      {
+       "id": "000000000000000000000013",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000002",
+       "date": "2098-03-07T00:00:00Z",
+       "project": null,
+       "task": null,
+       "category": {
+        "id": "000000000000000000000011",
+        "name": "zz-money-expense-lists-mxxz3w7k-category4",
+        "hasUnitPrice": true,
+        "priceInCents": 73,
+        "unit": "km",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+       },
+       "notes": "zz-money-expense-lists-mxxz3w7k-note6",
+       "quantity": 2.22,
+       "billable": false,
+       "fileId": null,
+       "fileName": null,
+       "total": 162,
+       "locked": false
+      }
+     ],
+     "count": 20
+    },
+    "dailyTotals": [
+     {
+      "date": "2098-03-05",
+      "total": 444,
+      "dateAsInstant": "2098-03-05T00:00:00Z"
+     },
+     {
+      "date": "2098-03-07",
+      "total": 162,
+      "dateAsInstant": "2098-03-07T00:00:00Z"
+     },
+     {
+      "date": "2098-03-16",
+      "total": 555,
+      "dateAsInstant": "2098-03-16T00:00:00Z"
+     },
+     {
+      "date": "2098-03-18",
+      "total": 666,
+      "dateAsInstant": "2098-03-18T00:00:00Z"
+     }
+    ],
+    "weeklyTotals": [
+     {
+      "date": "2098-03-05",
+      "total": 606
+     },
+     {
+      "date": "2098-03-12",
+      "total": 1221
+     }
+    ]
+   },
+   "lastPage": false
+  },
+  {
+   "case": "cleanup.category-archive",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000026/status",
+    "query": {},
+    "body": {
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000026",
+    "name": "zz-money-expense-lists-mxxz3w7k-category18",
+    "hasUnitPrice": true,
+    "priceInCents": 0,
+    "unit": "km",
+    "workspaceId": "000000000000000000000001",
+    "archived": true
+   }
+  },
+  {
+   "case": "cleanup.category",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000026",
+    "query": {}
+   },
+   "status": 204,
+   "response": null
+  },
+  {
+   "case": "cleanup.category-archive",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000025/status",
+    "query": {},
+    "body": {
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000025",
+    "name": "zz-money-expense-lists-mxxz3w7k-c",
+    "hasUnitPrice": false,
+    "priceInCents": 0,
+    "unit": "",
+    "workspaceId": "000000000000000000000001",
+    "archived": true
+   }
+  },
+  {
+   "case": "cleanup.category",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000025",
+    "query": {}
+   },
+   "status": 204,
+   "response": null
+  },
+  {
+   "case": "cleanup.category-archive",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000024/status",
+    "query": {},
+    "body": {
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000024",
+    "name": "zz-money-expense-lists-mxxz3w7k-A",
+    "hasUnitPrice": true,
+    "priceInCents": -1,
+    "unit": "km",
+    "workspaceId": "000000000000000000000001",
+    "archived": true
+   }
+  },
+  {
+   "case": "cleanup.category",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000024",
+    "query": {}
+   },
+   "status": 204,
+   "response": null
+  },
+  {
+   "case": "cleanup.category-archive",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000023/status",
+    "query": {},
+    "body": {
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000023",
+    "name": "zz-money-expense-lists-mxxz3w7k-b",
+    "hasUnitPrice": false,
+    "priceInCents": 0,
+    "unit": "",
+    "workspaceId": "000000000000000000000001",
+    "archived": true
+   }
+  },
+  {
+   "case": "cleanup.category",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000023",
+    "query": {}
+   },
+   "status": 204,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000020",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000019",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000018",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000017",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000016",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000015",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000014",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000013",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.expense",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000012",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.category-archive",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000011/status",
+    "query": {},
+    "body": {
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000011",
+    "name": "zz-money-expense-lists-mxxz3w7k-category4",
+    "hasUnitPrice": true,
+    "priceInCents": 73,
+    "unit": "km",
+    "workspaceId": "000000000000000000000001",
+    "archived": true
+   }
+  },
+  {
+   "case": "cleanup.category",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000011",
+    "query": {}
+   },
+   "status": 204,
+   "response": null
+  },
+  {
+   "case": "cleanup.category-archive",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000010/status",
+    "query": {},
+    "body": {
+     "archived": true
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Category doesn't belong to Workspace",
+    "code": 501
+   }
+  },
+  {
+   "case": "cleanup.category",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000010",
+    "query": {}
+   },
+   "status": 400,
+   "response": {
+    "message": "Category doesn't belong to Workspace",
+    "code": 501
+   }
+  },
+  {
+   "case": "cleanup.project-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000009",
+    "query": {},
+    "body": {
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "name": "zz-money-expense-lists-mxxz3w7k-project2",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000007",
+    "workspaceId": "000000000000000000000001",
+    "billable": false,
+    "memberships": [
+     {
+      "userId": "000000000000000000000002",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000009",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#E91E63",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": true,
+    "duration": "PT0S",
+    "clientName": "zz-money-expense-lists-mxxz3w7k-client1",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": false
+   }
+  },
+  {
+   "case": "cleanup.project",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "name": "zz-money-expense-lists-mxxz3w7k-project2",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000007",
+    "workspaceId": "000000000000000000000001",
+    "billable": false,
+    "memberships": [
+     {
+      "userId": "000000000000000000000002",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000009",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#E91E63",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": true,
+    "duration": "PT0S",
+    "clientName": "zz-money-expense-lists-mxxz3w7k-client1",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": false
+   }
+  },
+  {
+   "case": "cleanup.client-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000007",
+    "query": {},
+    "body": {
+     "name": "zz-money-expense-lists-mxxz3w7k-client1",
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-money-expense-lists-mxxz3w7k-client1",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": true,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "cleanup.client",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000007",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-money-expense-lists-mxxz3w7k-client1",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": true,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008"
+   }
+  }
+ ]
+}
