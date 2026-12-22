@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { checkFiles, checkProvenance, compareTagDelivery, compareTimeEntryDelivery, partition, renderJson, scorecard, updateDocumentation } from "./emulator-agreement.mjs";
+import { checkFiles, checkProvenance, compareTagDelivery, compareTimeEntryDelivery, partition, recordingReplay, renderJson, scorecard, updateDocumentation } from "./emulator-agreement.mjs";
 import { compareRecording, entryReceipts, fieldReceipts, observedSupport, operationIndex, transientReply } from "./emulator-agreement-recordings.mjs";
 import { recordTotalVisibility, recordVisibility, visibilityTrial } from "./emulator-agreement-timing.mjs";
 import { actorTiming } from "../testkit/test/actor-timing-fixture.mjs";
@@ -92,7 +92,7 @@ async function collect(rows, options = {}) {
         recordedAt: options.recordedAt, rows };
     const model = { predictClockifyResponse: () => abstain, predictClockifyRequest: () => abstain,
         createClockifyEmulator: () => assert.fail("unexpected transport call"), ...options.model };
-    return Array.fromAsync(compareRecording({ run, model, historical: options.historical, actionFor }));
+    return Array.fromAsync(compareRecording({ run, model, historical: options.historical, actionFor, wanted: options.wanted }));
 }
 
 test("historical requests use the exact named scenario and keep skipped prerequisites in the denominator", async () => {
@@ -197,6 +197,39 @@ test("request inference sees only confirmed earlier targets, with isolation betw
     assert.ok(paths.includes(read.request.path + "?type=TAGS&type=PROJECTS"));
     assert.equal(rows[2].results.transport, "transport-abstained");
     assert.equal(rows.at(-1).results.http, "no-response");
+});
+
+test("a filtered replay predicts only the chosen operation and still learns from the rows it skips", async () => {
+    const seen = [];
+    const model = {
+        predictClockifyRequest(request, context) {
+            seen.push([request.method, context.seed.projects.map(row => row.id)]);
+            return abstain;
+        },
+        createClockifyEmulator: noTransport,
+    };
+    const create = call("projects.create", { status: 201, response: { id: project, public: true } });
+    const rows = [snapshot, roster, create, call("projects.get")];
+    const full = await collect(rows, { model });
+    seen.length = 0;
+    const filtered = await collect(rows, { model, wanted: action => action === "projects.get" });
+    assert.deepEqual(seen, [["GET", [project]]]);
+    assert.deepEqual(filtered.at(-1), full.at(-1));
+    assert.deepEqual(filtered.slice(1, -1).map(row => row.results.http), ["not-selected", "not-selected"]);
+    const [historical] = await collect([call("projects.get")], { model, historical: true, wanted: () => false });
+    assert.equal(historical.results.http, "not-selected");
+});
+
+test("a filtered replay of a real recording gives the chosen operations the verdicts of the full gate", async () => {
+    const model = await import("../testkit/emulator.mjs");
+    const file = folder + "capabilities-sweep-compact-duration-20261214072344371.json";
+    const chosen = ({ action }) => /^(?:timeEntries|tags)\./.test(action);
+    const full = await recordingReplay(model)(file);
+    const filtered = await recordingReplay(model, ["timeEntries.", "tags."])(file);
+    assert.ok(full.filter(chosen).length > 100);
+    assert.deepEqual(filtered.filter(chosen), full.filter(chosen));
+    const others = filtered.filter(row => !chosen(row));
+    assert.ok(others.length && others.every(row => Object.values(row.results).every(result => typeof result === "string")));
 });
 
 test("a read preserves earlier evidence of a client-free project but an edit invalidates it", async () => {
