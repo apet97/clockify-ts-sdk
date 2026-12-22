@@ -5,8 +5,9 @@
 //
 // World: two weeks around 2019-05-01, a range that holds no other entry (the run checks it first). Five projects
 // (two clients, one project without a client, one private, one archived), two tasks (one done), three tags (one
-// archived), one user group, two custom fields, and entries of the five role keys. Every record has the prefix
-// zz-report- and is removed before the script ends, also when it fails. The phase people makes no records.
+// archived), one user group, two custom fields, and entries of four role keys. Every record has the prefix
+// zz-report- and is removed before the script ends, also when it fails. The
+// project manager key is not used: verifyActorRole found no project manager in the workspace on 2026-12-22.
 //
 // Usage: node scripts/live/report-surface-probe.mjs <phase>[,<phase>] <output directory>
 // The keys come from roleKeys() (scripts/sealed/live-walk.mjs) and are never written. Every request passes
@@ -16,6 +17,7 @@ import { setTimeout as wait } from "node:timers/promises";
 
 import { roleKeys } from "../sealed/live-walk.mjs";
 import { DEVELOPER_WORKSPACE, checkTarget, evidenceText } from "./developer-recording.mjs";
+import { verifyActorRole } from "./elevation.mjs";
 import { redactor } from "./invoice-units-probe.mjs";
 
 const API = "https://developer.clockify.me/api/v1", REPORTS = "https://developer.clockify.me/report/v1";
@@ -95,7 +97,7 @@ const at = (start, seconds) => ({ start, end: new Date(Date.parse(start) + secon
 async function build(probe, undo) {
     const { must, api, run } = probe, name = (text) => PREFIX + run + " " + text;
     const world = { users: {}, name };
-    const roster = (await fetchRoster(probe)).map(({ id, name, email }) => ({ id, name, email }));
+    const roster = (await probe.api("roster", "owner", "GET", "/users", undefined, { query: rosterQuery })).data;
     probe.people(roster);
     probe.rows.length = 0;
     const empty = await probe.report("detailed", "world.empty", { ...RANGE, timeZone: "UTC", amountShown: "HIDE_AMOUNT", detailedFilter: { page: 1, pageSize: 50 } });
@@ -152,11 +154,13 @@ async function build(probe, undo) {
         customFields: [{ customFieldId: F1, value: "North-East" }, { customFieldId: F2, value: 12 }] });
     await entry("e5", "member", "2019-05-02T10:00:00Z", 3600, { projectId: PC, taskId: T3, billable: true, description: "gamma" });
     await entry("e6", "team_manager", "2019-05-02T10:30:00Z", 3600, { projectId: PB, tagIds: [G3], billable: true, description: "beta support" });
-    await entry("e7", "project_manager", "2019-05-03T13:00:00Z", 7200, { projectId: PC, description: "Gamma plan" });
+    await entry("e7", "admin", "2019-05-03T13:00:00Z", 7200, { projectId: PC, description: "Gamma plan" });
     await entry("e8", "owner", "2019-05-04T10:00:00Z", 1800, { projectId: PD, billable: true, description: "delta" });
     await entry("e9", "owner", "2019-05-05T22:30:00Z", 9000, { projectId: PE, billable: true, description: "epsilon" });
     await entry("e10", "member", "2019-05-08T06:00:00Z", 754, { projectId: PA, billable: true, description: "alpha build" });
     await entry("e11", "owner", "2019-05-09T12:00:00Z", 1800, { projectId: PB, type: "BREAK", description: "lunch" });
+    // The user of an entry is the owner of the key. A row's role is what the roster gives that user, so a key without its role ends the run.
+    for (const role of ["owner", "admin", "team_manager", "member"]) verifyActorRole(roster, world.users[role], role);
     world.UG = await make("group-UG", "/user-groups", { name: name("Group") }, (id) => api("undo.group", "owner", "DELETE", "/user-groups/" + id));
     for (const role of ["member", "team_manager"]) await must("world.group-member", "owner", "POST", "/user-groups/" + world.UG + "/users", { userId: world.users[role] });
     // After the entries exist: an archived project, a finished task, an archived tag and an invoiced entry.
@@ -167,7 +171,7 @@ async function build(probe, undo) {
     return world;
 }
 
-const fetchRoster = async (probe) => (await probe.api("roster", "owner", "GET", "/users", undefined, { query: { "page-size": "200" } })).data;
+const rosterQuery = { "page-size": "200", "include-roles": "true", memberships: "WORKSPACE" };
 
 const base = { ...RANGE, timeZone: "UTC", exportType: "JSON", amountShown: "EARNED" };
 const detail = (extra = {}, filter = {}) => ({ ...base, detailedFilter: { page: 1, pageSize: 50, ...filter }, ...extra });
@@ -176,12 +180,12 @@ const week = (group, subgroup, extra = {}) => ({ ...base, dateRangeEnd: "2019-05
 const ids = (list, contains = "CONTAINS", status = "ALL") => ({ ids: list, contains, status });
 
 const phases = {
-    // What a report reads from people: membership, zone, week start, capacity and working days. It makes no records.
+    // What a report reads from people: membership, zone, week start, capacity and working days. 
     async people({ api, report, people }) {
-        const roster = await api("roster", "owner", "GET", "/users", undefined, { query: { "page-size": "200", "include-roles": "true", memberships: "WORKSPACE" } });
+        const roster = await api("roster", "owner", "GET", "/users", undefined, { query: rosterQuery });
         people(roster.data);
         for (const user of roster.data) await api("profile", "owner", "GET", "/member-profile/" + user.id);
-        for (const role of ["owner", "team_manager", "project_manager", "member"]) {
+        for (const role of ["owner", "team_manager", "member"]) {
             for (const list of [undefined, ["USER"], ["DATE"], ["DATE", "USER"]]) {
                 await report("attendance", "people-" + (list?.join("-") ?? "all"), { dateRangeStart: "2019-04-15T00:00:00.000Z", dateRangeEnd: "2019-04-16T23:59:59.999Z",
                     attendanceFilter: { page: 1, pageSize: 200, ...(list && { groups: list }) } }, role);
@@ -341,7 +345,7 @@ const phases = {
         await report("weekly", "refusal-bad-group", week("COLOUR", "TIME"));
     },
     async roles({ report }, w) {
-        for (const role of ["admin", "team_manager", "project_manager", "member"]) {
+        for (const role of ["admin", "team_manager", "member"]) {
             for (const amountShown of ["HIDE_AMOUNT", "EARNED", "COST", undefined]) {
                 await report("detailed", "role-" + amountShown, detail({ amountShown }), role);
                 await report("summary", "role-" + amountShown, groups(["PROJECT", "USER"], { amountShown }), role);
@@ -405,7 +409,7 @@ const phases = {
             "export-v1": { exportType: "JSON_V1" }, "reversed": { dateRangeStart: RANGE.dateRangeEnd, dateRangeEnd: RANGE.dateRangeStart } };
         for (const [name, extra] of Object.entries(cases)) await report("expenses/detailed", name, { ...plain, ...extra });
         for (const sortColumn of ["PROJECT", "USER", "CATEGORY", "DATE", "AMOUNT"]) for (const sortOrder of ["ASCENDING", "DESCENDING"]) await report("expenses/detailed", "sort-" + sortColumn + "-" + sortOrder, { ...plain, sortColumn, sortOrder });
-        for (const role of ["admin", "team_manager", "project_manager", "member"]) await report("expenses/detailed", "role", plain, role);
+        for (const role of ["admin", "team_manager", "member"]) await report("expenses/detailed", "role", plain, role);
     },
     async shared(probe, w, undo) {
         const { shared } = probe;
@@ -426,8 +430,8 @@ const phases = {
             "no-public": { name: w.name("r4"), type: "SUMMARY", filter: filters.SUMMARY }, "other-filter": { name: w.name("r5"), type: "SUMMARY", isPublic: false, filter: filters.DETAILED },
             "long-name": { name: (PREFIX + "x".repeat(300)).slice(0, 260), type: "SUMMARY", isPublic: false, filter: filters.SUMMARY } };
         for (const [name, body] of Object.entries(refusals)) await make(name, "owner", body);
-        for (const role of ["admin", "team_manager", "project_manager", "member"]) made[role] = await make("role", role, { name: w.name("by " + role), type: "SUMMARY", isPublic: false, filter: filters.SUMMARY });
-        for (const role of ["owner", "admin", "team_manager", "project_manager", "member"]) {
+        for (const role of ["admin", "team_manager", "member"]) made[role] = await make("role", role, { name: w.name("by " + role), type: "SUMMARY", isPublic: false, filter: filters.SUMMARY });
+        for (const role of ["owner", "admin", "team_manager", "member"]) {
             for (const sharedReportsFilter of ["ALL", "ALL_ADMIN", "CREATED_BY_ME", "SHARED_WITH_ME", undefined]) {
                 await shared("list-" + sharedReportsFilter, role, "GET", "", undefined, { page: "1", pageSize: "50", ...(sharedReportsFilter && { sharedReportsFilter }) });
             }
@@ -442,9 +446,9 @@ const phases = {
         await update("same-name", "owner", made.SUMMARY, { name: w.name("public") });
         await update("empty-body", "owner", made.SUMMARY, {});
         await update("missing", "owner", "5c0000000000000000000001", { name: w.name("missing") });
-        for (const role of ["admin", "team_manager", "project_manager", "member"]) await update("of-owner", role, made.WEEKLY, { name: w.name("taken by " + role) });
+        for (const role of ["admin", "team_manager", "member"]) await update("of-owner", role, made.WEEKLY, { name: w.name("taken by " + role) });
         await shared("list-after", "owner", "GET", "", undefined, { page: "1", pageSize: "50" });
-        for (const role of ["team_manager", "project_manager", "member", "admin"]) await shared("delete-of-owner", role, "DELETE", "/" + made.DETAILED);
+        for (const role of ["team_manager", "member", "admin"]) await shared("delete-of-owner", role, "DELETE", "/" + made.DETAILED);
         await shared("delete-again", "owner", "DELETE", "/" + made.DETAILED);
     },
     // What the first round left open, on entries of its own in March and April 2019.
@@ -498,7 +502,7 @@ const phases = {
         for (const list of [["DATE"], ["WEEK"], ["MONTH"], ["PROJECT"]]) await summary("crossing-" + list, list, crossing);
         await report("weekly", "edge-crossing", week("USER", "TIME", { dateRangeStart: "2019-04-17T00:00:00.000Z", dateRangeEnd: "2019-04-23T23:59:59.999Z" }));
         await report("weekly", "edge-same-names", week("PROJECT", "TIME", april));
-        for (const role of ["admin", "team_manager", "project_manager", "member"]) {
+        for (const role of ["admin", "team_manager", "member"]) {
             for (const kind of ["WEEK", "MONTH"]) await summary("role-" + kind, [kind], { amountShown: "HIDE_AMOUNT" }, role);
             await detailed("role-zone", { amountShown: "HIDE_AMOUNT", timeZone: undefined }, {}, role);
         }
@@ -521,7 +525,7 @@ const phases = {
         await attend("no-page", { page: undefined, pageSize: undefined }, two);
         await attend("page-size-1", { page: 2, pageSize: 1 }, two);
         await attend("not", {}, { users: ids([owner], "DOES_NOT_CONTAIN") });
-        for (const role of ["team_manager", "project_manager", "member"]) {
+        for (const role of ["team_manager", "member"]) {
             await attend("others", {}, { users: ids([owner]) }, role);
             await attend("own", {}, { users: ids([w.users[role]]) }, role);
         }
@@ -565,7 +569,7 @@ export function recordingOf({ recordedAt, producer, environment, rows }, setting
             path: template(request.path), ...row, request, response: Object.hasOwn(kept, name) ? kept[name](response) : response }));
     const head = {
         description: "Report replies for known records: two clients, five or six projects, three tasks, three tags, two custom fields, a user group, and entries of the owner, " +
-            "admin, team manager, project manager and member (row.role). The rows named world.* made the records. Replies are complete. IDs are replaced, and people " +
+            "admin, team manager and member (row.role, which the roster of the same run confirmed). The rows named world.* made the records. Replies are complete. IDs are replaced, and people " +
             "are named Person NN in the order of their names. Every record was removed.",
         environment, recordedAt, producer, context: { plan, tokenType: "apiKey", workspaceSettings: pick(settings, contextSettings) },
         settings: { before: settings, unchanged: true }, rows: [],
@@ -583,7 +587,7 @@ async function main() {
     let failure;
     const workspace = (await probe.api("workspace", "owner", "GET", "")).data;
     try {
-        const world = wanted.every((name) => name === "people") ? undefined : await build(probe, undo);
+        const world = await build(probe, undo);
         for (const name of wanted) await phases[name](probe, world, undo);
     } catch (error) {
         failure = error;
