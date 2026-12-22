@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createContext } from "../src/client.js";
 import { buildServer } from "../src/server.js";
@@ -19,18 +19,22 @@ const locked = {
 const closing: Array<() => Promise<void>> = [];
 
 afterEach(async () => {
+    vi.useRealTimers();
     for (const close of closing.splice(0)) await close();
 });
 
-/** A workspace on `plan` whose signed-in user holds `roles`; every write is recorded and answered. */
-async function session(plan: string, roles: Array<{ role: string }>, settings: Record<string, unknown> = {}, customFields: unknown[] = []) {
+/** A workspace on `plan` whose signed-in user holds `roles`; every write is recorded and answered. `refuse` can answer it instead. */
+async function session(
+    plan: string, roles: Array<{ role: string }>, settings: Record<string, unknown> = {}, customFields: unknown[] = [],
+    refuse: (write: number) => Response | undefined = () => undefined,
+) {
     const writes: string[] = [];
     const fetch = async (input: string | URL | Request, init?: RequestInit) => {
         const request = new Request(input, init);
         const { pathname } = new URL(request.url);
         if (request.method !== "GET") {
             writes.push(`${request.method} ${pathname}`);
-            return Response.json({ id: "inv-1" });
+            return refuse(writes.length) ?? Response.json({ id: "inv-1" });
         }
         if (pathname.endsWith("/user")) return Response.json({ id: userId, email: "me@example.com" });
         if (pathname.endsWith(`/workspaces/${workspaceId}`)) {
@@ -171,6 +175,22 @@ describe.each(["clockify_start_work", "clockify_switch_work", "clockify_timer_st
         const started = await call(tool, { description: "Work" });
         expect(writes).toContain(ENTRIES);
         expect(started.envelope.warnings).toEqual([{ code: "timer_before_lock_date", message: expect.stringMatching(/403 code 1003/) as unknown }]);
+    });
+
+    it.each([[true, false], [false, true]])("says what holds for the start that Clockify took, when an administrator switches the rule from %s to %s during a rate limit", async (before, after) => {
+        const settings = { forceProjects: before };
+        const { call, writes } = await session("PRO", admin, settings, [], (write) => {
+            if (write > 1) return undefined;
+            settings.forceProjects = after;
+            // The guard reads the settings again after a minute.
+            vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 61_000 });
+            return Response.json({ message: "Too many requests!", code: 429 }, { status: 429, headers: { "Retry-After": "0" } });
+        });
+        const started = await call(tool, { description: "Work" });
+        expect(started.isError, JSON.stringify(started.envelope)).toBe(false);
+        expect(writes).toEqual([ENTRIES, ENTRIES]);
+        expect(started.envelope.warnings).toEqual(after ? [expect.objectContaining({ code: "required_field_missing" })] : undefined);
+        expect(JSON.stringify(started.envelope.next ?? []).includes("so that the timer can be stopped")).toBe(after && tool === "clockify_start_work");
     });
 
     it("warns about nothing when the timer can be stopped", async () => {
