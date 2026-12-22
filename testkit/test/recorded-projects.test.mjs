@@ -79,3 +79,16 @@ test("a team manager and a member rename a task, but do not take its assignees a
     }
     for (const role of ["owner", "admin"]) assert.deepEqual((await send(role, "model", one)).assigneeIds, [], role);
 });
+
+test("a read of a task in a project that the caller does not see names the project, and every other request for it is denied without it", async () => {
+    // The team manager and the member, with their own API keys: the project, its hydrated form, its tasks, one task, a new task and an update.
+    const seen = [];
+    for (const session of ["live-outside-projects", "live-project-details"]) {
+        const hidden = (row) => row.status === 403 && row.credential !== "installation token" && /\/projects\/\w+(?:\/tasks(?:\/\w+)?)?$/.test(row.request.path);
+        assert.deepEqual(await differences(session, hidden, (row, reply) => {
+            if (reply.body?.code === 403) seen.push(row.case);
+            return same(row, reply);
+        }), [], session);
+    }
+    assert.deepEqual(seen, ["of-owner.task", "of-owner.task", "of-owner-with-member.task", "private.nobody.task", "private.after-the-group.task"]);
+});
