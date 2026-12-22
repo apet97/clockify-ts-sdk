@@ -62,6 +62,10 @@ test("a list that Clockify gives in two orders, and a page of people, have no or
     const role = names => [{ id: id(2), email: "a", roles: [{ role: "TEAM_MANAGER", entities: names.map(number => ({ id: id(number) })) }] }];
     assert.deepEqual(compare(role([5, 6]), role([6, 5]), { action: "users.list" }), []);
     assert.deepEqual(compare({ visibleZeroFields: ["TAX", "DISCOUNT"] }, { visibleZeroFields: ["DISCOUNT", "TAX"] }), []);
+    // One request gave the free days of an assignment in three orders (live-plan-forms.json rows 153, 155 and 157).
+    const free = days => [{ id: id(2), excludeDays: days.map(day => ({ date: "2093-03-" + day + "T00:00:00Z", type: "WEEKEND" })) }];
+    assert.deepEqual(compare(free([28, 29, 21, 22]), free([21, 22, 28, 29])), []);
+    assert.deepEqual(compare(free([21, 22]), free([21, 28])), ["value [].excludeDays[].date"]);
     // The custom fields of an entry have an order in the entry itself, and none in the detailed report.
     const fields = (name, numbers) => ({ [name]: numbers.map(number => ({ customFieldId: id(number), value: null })) });
     assert.deepEqual(compare({ timeentries: [{ id: id(2), ...fields("customFields", [5, 6]) }] }, { timeentries: [{ id: id(2), ...fields("customFields", [6, 5]) }] }, { action: "reports.detailed" }), []);
