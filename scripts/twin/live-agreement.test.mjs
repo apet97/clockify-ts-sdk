@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { accepted, classify, compareReplies, effectFinder, groupOf, groupsOf, improved, liveRecordings, main, problems, replayLive, skipped } from "./live-agreement.mjs";
+import { accepted, classify, compareReplies, effectFinder, groupOf, groupsOf, improved, liveRecordings, main, problems, replayLive, skipped, textsInOneState } from "./live-agreement.mjs";
 
 const id = number => String(number).padStart(24, "0");
 const unbound = "<unbound ID>";
@@ -274,6 +274,21 @@ test("groups with the same rows have one cause, and the check asks for one reaso
     const found = problems(state(count(8, [3, 4, 5])), result(count(8, [3, 4, 5]), ...both, value(5, ".color")));
     assert.deepEqual(found.map(text => JSON.parse(text.split("\n").at(-1)).match), [{ ...valueMatch, field: [".name", ".note"] }, { ...valueMatch, field: ".color" }]);
     assert.match(found[0], /^2 rows differ .*\n {2}live-a\.json row 3 .*, value at \.name, \.note\n/);
+});
+
+test("a text is right when Clockify gave it for the same request in the same state", () => {
+    // live-two-wrong-values.json rows 12 to 68 are one submission, eight times, with three texts. A write between two requests can be the cause of
+    // another text, so it begins a new state. A report is a POST that writes nothing.
+    const refused = (message, more) => ({ role: "member", method: "POST", status: 400, request: request("/approval-requests", {}, { type: "ZZ" }), response: { code: 501, message }, ...more });
+    const done = path => ({ role: "member", method: "POST", status: 200, request: request(path), response: { id: id(5) } });
+    const rows = [refused("a"), refused("b"), done("/reports/detailed"), refused("a"), done("/tags"), refused("c"), refused("d", { role: "owner" }), refused("e", { status: 403 }),
+        refused("f", { response: { code: 1001, message: "f" } }), refused("g", { request: request("/approval-requests", {}, { type: "YY" }) })];
+    assert.deepEqual(textsInOneState(rows).map(texts => texts && [...texts].join()), ["a,b", "a,b", undefined, "a,b", undefined, "c", "d", "e", "f", "g"]);
+
+    const judge = (message, same) => classify({ action: "approvals.submit", row: rows[0], reply: { status: 400, body: { code: 501, message } }, same: { status: true, code: true, message: false, ...same }, texts: new Set(["a", "b"]) });
+    assert.equal(judge("b").class, "equal");
+    assert.deepEqual(judge("c").differences, [{ kind: "message", recorded: "a", twin: "c" }]);
+    assert.deepEqual(judge("b", { code: false }).differences.map(({ kind }) => kind), ["code"]);
 });
 
 test("an effect and a held-out recording need no reason, but they count", () => {
