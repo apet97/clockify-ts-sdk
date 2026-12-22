@@ -52,6 +52,9 @@ const modelMessage = (status, action, role, facts) => status === 404 ? "Not foun
 // shared-report and report refusals do, and with 1003 as each of the 17 rows with a text (live-settings-lock.json). The body code still
 // comes from the model or the measured decision.
 const deniedText = { 501: "Access Denied", 403: "You don't have a permission for that action", 1003: "Can't edit locked time entry." };
+// Only the read of one task names the project that the caller does not see (live-outside-projects.json rows 41, 51 and 83, live-project-details.json
+// rows 58 and 72). The project, its list of tasks and the writes read "Access Denied" (rows 38 to 40, 46 to 50, 56 and 57).
+const deniedTask = ({ action, params }, code) => action === "tasks.get" && code === 403 ? `You are not allowed to see the project with ID ${params.projectId}.` : undefined;
 const notVisible = Symbol("not visible yet");
 const maxBodyBytes = 1_048_576;
 const maxRequests = 10_000;
@@ -1081,7 +1084,7 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         if (status === "restricted") {
             // Only a recorded text goes out as Clockify's (`text`). A model decision, which its header marks, explains itself.
-            const message = prediction.text ?? (http === 403 ? deniedText[code] : undefined) ?? (modeled ? reason : untoldRefusal);
+            const message = prediction.text ?? (http === 403 ? deniedTask(route, code) ?? deniedText[code] : undefined) ?? (modeled ? reason : untoldRefusal);
             return finish(json(http, { code, message }, modeled ? { [decisionMarker]: "model" } : {},
                 modeled ? "synthetic" : "observed"), prediction);
         }
@@ -1141,7 +1144,7 @@ export function createClockifyEmulator(options = {}, addon) {
             route.action !== "timeEntries.getMultipleTimeEntries" ? withoutRates(response) : response;
         const result = fault.kind === "disconnect-after-write" || fault.kind === "timeout-after-write" ? Response.error() :
             fault.kind === "after-write" ? failure() : json(http, reply, { ...headers, ...(modeled && !recorded && { [decisionMarker]: "model" }) },
-                (self && !ownSource) || rate || (modeled && !recorded) || headers["X-Clockify-Emulator-Evidence"] ? "synthetic" : "observed");
+                (self && !ownSource) || rate || (modeled && !recorded) ? "synthetic" : "observed");
         finish(result, prediction);
         if (write) {
             if (method !== "DELETE") faults.stored(route.action, response, rate?.previous);

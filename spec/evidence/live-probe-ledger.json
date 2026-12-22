@@ -11295,6 +11295,13 @@
       "feature": "outcomes",
       "pool": "measured",
       "calls": 70
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-used-balances.json",
+      "sha256": "fbbf6e0136f1ef72e17994917b25e717ae1be5c821b0aaddda64906c24b587cd",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 109
     }
   ]
 }

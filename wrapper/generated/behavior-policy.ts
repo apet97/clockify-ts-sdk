@@ -144,7 +144,7 @@ export const addon = /* @__PURE__ */ deepFreeze({
     "webhookReconcile": 3,
     /** Limit ownership of a job while Clockify work is outstanding. Unit: milliseconds. Policy `addon.jobLease`. */
     "jobLease": 120000,
-    /** Renew an active job when automatic renewal is enabled. D1 defaults to manual renewal. Unit: milliseconds. Policy `addon.jobRenewal`. */
+    /** Renew the lease of a running job on every database, D1 included, unless autoRenew is false. Unit: milliseconds. Policy `addon.jobRenewal`. */
     "jobRenewal": 30000,
     /** Bound the drain time for outstanding work. Unit: milliseconds. Policy `addon.shutdown`. */
     "shutdown": 30000,
@@ -255,7 +255,7 @@ export const retry = /* @__PURE__ */ deepFreeze({
     "changeInterval": 900000,
     /** Select the read deadline and default retryable methods by the operation's declared effect, so an identified report POST is a read. A call without an operation, such as raw fetch, falls back to these HTTP methods. Unit: http-methods. Policy `retry.readMethods`. */
     "readMethods": ["GET","HEAD","OPTIONS"],
-    /** With a retry budget and retryMutationMethods enabled, the typed client may repeat a PUT or DELETE only when the model has observed evidence, for that operation and the caller's token type, that repeating it is harmless (AM-4). No operation has such evidence, so no write repeats today; raw fetch never repeats a write. Composed fetch also checks its configured method list. Unit: http-methods. Policy `retry.optInMethods`. */
+    /** With a retry budget and retryMutationMethods enabled, the typed client may repeat a PUT or DELETE only when the model has observed evidence, for that operation and the caller's token type, that repeating it is harmless (AM-4). Raw fetch never repeats a write. Composed fetch also checks its configured method list. Unit: http-methods. Policy `retry.optInMethods`. */
     "optInMethods": ["PUT","DELETE"],
     /** Require explicit opt-in before retrying eligible writes on the inner transport. Unit: enabled. Policy `retry.mutationDefault`. */
     "mutationDefault": false,

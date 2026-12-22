@@ -54367,10 +54367,16 @@
    "value": "Group amount."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/GroupOneDto/properties/amount/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/GroupOneDto/properties/amount",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },

@@ -79,7 +79,8 @@ export function recordedSession(name, { scopes } = {}) {
         } else if (body) Object.assign(init, { body: swap(JSON.stringify(body), local), headers: { ...init.headers, "Content-Type": "application/json" } });
         // The recording holds the values of a repeated key as a list.
         const search = new URLSearchParams(Object.entries(query ?? {}).flatMap(([key, value]) => [value].flat().map((item) => [key, item])));
-        const reply = await caller.fetch(swap(path + (search.size ? "?" + search : ""), local), init), text = await reply.text();
+        const reply = await caller.fetch(swap(path + (search.size ? "?" + search : ""), local), init);
+        const bytes = Buffer.from(await reply.arrayBuffer()), text = bytes.toString();
         const table = method === "POST" && reply.status === 501 && status < 300 && tables.find(([route]) => route.test(path))?.[1];
         if (table) {
             twin.state[table].push(ownIds(response));
@@ -95,8 +96,10 @@ export function recordedSession(name, { scopes } = {}) {
         if (method === "GET" && /\/payments$/.test(path) && reply.status < 300) JSON.parse(text).forEach((payment, index) => response[index] && pair(response[index].id, payment.id));
         // The company and the item types of the invoice settings are the workspace's own.
         if (method === "GET" && /\/invoices\/settings$/.test(path) && reply.status < 300) for (const [key, ours] of Object.entries(JSON.parse(text).defaults)) if (/Id$/.test(key)) pair(response.defaults[key], ours);
-        // The recorder keeps no file, so the content of a download is null as in the recording.
-        return { status: reply.status, body: text && /json/.test(reply.headers.get("Content-Type")) ? JSON.parse(swap(text, recorded)) : null };
+        // The recorder keeps no file, so the content of a download is null as in the recording. `file` is what it does keep.
+        const file = { contentType: reply.headers.get("Content-Type"), contentDisposition: reply.headers.get("Content-Disposition"),
+            bytes: bytes.length, startsWith: bytes.toString("hex", 0, 8) };
+        return { status: reply.status, file, body: text && /json/.test(file.contentType) ? JSON.parse(swap(text, recorded)) : null };
     } };
 }
 
@@ -121,22 +124,24 @@ export async function sameAnswers(name, part, left) {
 
 /**
  * A reply without what a twin cannot repeat: the colours that Clockify picks, the masked IDs of the currencies, the order of the export
- * fields, the custom fields that the recorder left out, the text that it masked in the recorded reply, and the export columns and the copy of the
- * workspace in the filters of a shared report.
+ * fields and of the visible columns, the custom fields that the recorder left out, the text that it masked in the recorded reply, and what the twin
+ * leaves out of the filters of a shared report.
  */
 const isTime = (id) => id?.date === id?.timestamp * 1000;
 /** The currencies of an expense report. The recorder masked their IDs, so only the form of an ID is compared. */
 export const currencyForms = (currencies) => currencies.map(({ _id, workspaceId, ...rest }) => ({ _id: isTime(_id), workspaceId: isTime(workspaceId), ...rest }));
-const savedFilters = ["id", "workspaceId", "userId", "name", "isPublic", "visibleToUserGroups", "visibleToUsers", "fixedDate", "type", "filter"];
+const leftOut = ["timezone", "subscriptionPlan", "workspace"];
 export function comparable(value, recorded, key = "") {
     if (recorded === "redacted" && typeof value === "string" && value) return recorded;
     if (/color$/i.test(key) && value) return "(a colour)";
     if (key === "workspaceCurrencies") return currencyForms(value);
     // A shared report has a list here, and the settings of the invoices an object.
-    if (key === "exportFields" && Array.isArray(value)) return value.toSorted();
+    if (["exportFields", "exportVisibleElements"].includes(key) && Array.isArray(value)) return value.toSorted();
+    // A session does not hold the custom fields of the recorded workspace.
+    if (key === "exportVisibleCustomFieldIds" && recorded?.length) return "(custom fields)";
     if (Array.isArray(value)) return value.map((item, index) => comparable(item, recorded?.[index]));
     if (value === null || typeof value !== "object") return value;
-    return Object.fromEntries(Object.entries(value).filter(([name]) => name !== "customFields" && (key !== "filters" || savedFilters.includes(name))).map(([name, item]) => [name, comparable(item, recorded?.[name], name)]));
+    return Object.fromEntries(Object.entries(value).filter(([name]) => name !== "customFields" && (key !== "filters" || !leftOut.includes(name))).map(([name, item]) => [name, comparable(item, recorded?.[name], name)]));
 }
 
 // Clockify names the user or the workspace in this message at random (write-errors-repeat-owner.json rows 519 to 528).

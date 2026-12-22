@@ -1334,6 +1334,37 @@ async function balanceChanges(run) {
     }
 }
 
+/** What a new value does to a balance of 5 while a request for one day uses a part of it, and what is left when the request goes. */
+async function usedBalances(run) {
+    const { call, quiet, undo, name, users, roster } = run, policy = policyMaker(run), person = users.member;
+    noNotices(roster); // so nobody gets an email about a request
+    for (const [index, [kind, allowNegativeBalance, decided, values]] of [
+        ["pending", true, false, [-1, -10]], ["approved", true, true, [-1, -10]], ["pending-no-negative", false, false, [-1, -10]], ["approved-no-negative", false, true, [-1, -10]],
+        ["pending-up-again", true, false, [-10, 3]], ["approved-up-again", true, true, [-10, 3]],
+    ].entries()) {
+        const { id } = await policy(kind, { allowNegativeBalance }), requests = "/time-off/policies/" + id + "/requests";
+        const read = async (label) => {
+            await call("owner", kind + "." + label + ".balances", "GET", "/time-off/balance/policy/" + id, { query: PAGE });
+            await call("owner", kind + "." + label + ".assignments", "GET", "/time-off/balance/assignment/user/" + person + "/policy/" + id);
+        };
+        const set = async (value) => {
+            await call("owner", kind + ".value-" + value, "PATCH", "/time-off/balance/policy/" + id, { body: { note: name("set"), userIds: [person], value } });
+            await read("value-" + value);
+        };
+        await set(5);
+        const { data } = await call("member", kind + ".request", "POST", requests, { body: { note: name(kind), timeOffPeriod: daysFrom(later("2027-06-07", 7 * index)) } });
+        if (!data?.id) throw new Error("the request was not made");
+        const one = requests + "/" + data.id;
+        undo.push(() => quiet("owner", "DELETE", one));
+        if (decided) await call("owner", kind + ".approve", "PATCH", one, { body: { status: "APPROVED" } });
+        await read("requested");
+        for (const value of values) await set(value);
+        if (decided) await call("owner", kind + ".reject", "PATCH", one, { body: { status: "REJECTED" } });
+        else await call("member", kind + ".withdraw", "DELETE", one);
+        await read("without-request");
+    }
+}
+
 /** Submitted weeks whose entries and expenses change, submissions by another person, and the forms of the first day of a period. */
 async function pendingChanges(run) {
     const { call, make, claim, quiet, name, users, roster } = run, { post, update, list } = submissions(run), [first, second, third, fourth, fifth] = ["2017-04-03", "2017-04-10", "2017-04-17", "2017-04-24", "2017-05-01"], body = (from) => ({ periodStart: from + "T00:00:00Z", period: "WEEKLY" });
@@ -1455,6 +1486,7 @@ export const topics = {
     "automatic-now": { description: "When Clockify makes the automatic entry of time off for today: for hours that have passed, that have begun and that begin at the next full hour, and for a whole day of a person whose working day has begun. The run started a few minutes before that hour.", run: automaticNow },
     "moved-records": { description: "Pending requests of the member: the last record is deleted, more records come after the submission and it is submitted again, and entries move from one week to another.", run: movedRecords },
     "resubmitted-expenses": { description: "The approval columns of two expenses and two entries in the reports, when the second ones came after the submission and the week is submitted again for the time only, then for the expenses.", run: resubmittedExpenses },
+    "used-balances": { description: "What a new value does to a balance of 5 while a request for one day uses a part of it: a pending and an approved request, in a policy that allows a negative balance and in one that does not, and the balance after the request is withdrawn or rejected.", run: usedBalances },
     "balance-changes": { description: "What a new value does to a balance: above and below zero, for a person without and with an assignment, in a policy that allows a negative balance, in one that does not, and in one with a limit.", run: balanceChanges },
     balances: { description: "Balances of time-off policies: reads by policy and by person, a new value, and assignments of a balance, with what each role is refused.", run: balances },
     holidays: { description: "Holidays: a creation, an update and a deletion by each role, the lists and the list of a period, with what each role is refused.", run: holidays },
