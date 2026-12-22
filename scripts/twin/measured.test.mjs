@@ -150,6 +150,15 @@ test("the ID of a balance assignment is the one that the twin made for the perso
     assert.deepEqual(found, [[1, 8.5, 8.5], [1, 7.5, 7.5]]);
 });
 
+// Rows 41 and 103 read such an entry by its ID, and rows 43 and 105 list the entries of the person afterwards.
+test("the ID of an entry that Clockify made by itself is the one that the twin made for the person and the time", async () => {
+    const file = "spec/evidence/recordings/live-time-off-entries.json", found = [];
+    await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), (score, row, { body }) => {
+        if (["holiday.entries-after-delete", "fifth.entries-after-withdrawal"].includes(row.case)) found.push([body.map(({ type }) => type), row.response.map(({ type }) => type)]);
+    });
+    assert.deepEqual(found, [[["HOLIDAY"], ["HOLIDAY"]], [["TIME_OFF"], ["TIME_OFF"]]]);
+});
+
 test("the head of a recording names its callers with their time zones and rates", async () => {
     const ws = "000000000000000000000001", owner = "000000000000000000000002", member = "000000000000000000000003";
     const create = { case: "create", role: "member", method: "POST", path: "/workspaces/{workspaceId}/time-entries", status: 201, response: {},
