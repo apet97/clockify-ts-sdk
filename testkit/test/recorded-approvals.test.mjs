@@ -203,6 +203,10 @@ test("a resubmission finds only a pending request of its type, and gets Clockify
 test("a submission reads the period weekly, an empty one, null and none as WEEKLY, and the start as an instant with seconds and a zone", async () => {
     // Rows 10 to 29 name no type, 30 to 49 TIMESHEET and 50 to 69 EXPENSE. The week of the member has no records, and a form that Clockify reads gets that far.
     await replay("live-submission-forms", between(10, 69), between(10, 69));
+    // The owner sends the same 60 bodies for the member and gets the same replies.
+    const { twin } = await replay("live-person-submission-forms", between(10, 69), between(10, 69));
+    // The first malformed start, the empty one and null, for each type: a refusal names the recording of its own operation.
+    for (const row of [15, 19, 20, 35, 39, 40, 55, 59, 60]) assert.equal(twin.requests.at(row - 70).source, "spec/evidence/recordings/live-person-submission-forms.json#/rows/" + row);
 });
 
 test("a resubmission reads the start, the period and the type as Clockify does, and checks the role before the form of the start", async () => {
@@ -346,11 +350,6 @@ test("the twin answers 501 for a submission that no recording shows", async () =
     for (const [body, parameter] of [[{ period: "monthly" }, "body.period"], [{ period: "Weekly" }, "body.period"], [{ period: 7 }, "body.period"], [{ periodStart: 7 }, "body.periodStart"], [{ periodStart: "2026-12-07T00:00Z" }, "body.periodStart"],
         [{ type: "EXPENSE" }, "body.type"], [{ periodStart: "zz", period: "ZZ" }, "body.period"], [{ periodStart: "2026-12-05T23:30:00-03:00" }, "body.periodStart"]]) {
         assert.deepEqual(await send("", body), [501, parameter], JSON.stringify(body));
-    }
-    // These forms are recorded only for the caller's own submission without an ID in the path.
-    for (const [body, parameter] of [[{ periodStart: null }, "body.periodStart"], [{ periodStart: "2026-12-07T00:00:00.000Z" }, "body.periodStart"], [{ periodStart: "2026-12-07T00:00:00+01:00" }, "body.periodStart"],
-        [{ periodStart: "2027-02-30T00:00:00Z" }, "body.periodStart"], [{ period: "" }, "body.period"], [{ period: null }, "body.period"], [{ period: "weekly" }, "body.period"]]) {
-        for (const path of ["/users/" + twin.userId, "/users/" + twin.userId + "/TIMESHEET"]) assert.deepEqual(await send(path, body), [501, parameter], path + JSON.stringify(body));
     }
     state.entries.splice(0, Infinity, entry(twin.userId));
     state.expenses.splice(0, Infinity, expense(twin.userId));
