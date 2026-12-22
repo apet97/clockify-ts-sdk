@@ -82,7 +82,11 @@ function policies(verb, { params, body }, ctx) {
     if (verb === "create" || verb === "update") return writePolicy(verb === "create", { params, body }, ctx);
     const policy = find(state.policies, params.policyId);
     if (verb === "get") {
-        if (role === "member" || role === "project_manager") return denied;
+        if (role === "member" || role === "project_manager") {
+            const named = policy && (policy.everyoneIncludingNew || policy.userIds?.includes(ctx.userId) || policy.approve?.userIds?.includes(ctx.userId) ||
+                state.groups.some(({ id, userIds }) => policy.userGroupIds?.includes(id) && userIds?.includes(ctx.userId)));
+            return named ? outside("No recording here reads a policy as a member whom it names.", "seed.policies") : denied;
+        }
         if (!policy) {
             return administers(role) && objectId(params.policyId) ? noPolicy(params.policyId) : unknownPolicy();
         }

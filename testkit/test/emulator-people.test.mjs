@@ -270,3 +270,11 @@ test("the list of holidays has no pages, and an approved request is not withdraw
     const reply = await seeded.fetch("/workspaces/" + seeded.workspaceId + "/time-off/policies/" + policyId + "/requests/" + requestId, { method: "DELETE" });
     assert.deepEqual([reply.status, (await reply.json()).code], [refused.status, refused.code]);
 });
+
+test("a member who does not administer reads no policy, and the twin does not guess about a policy that names the member", async () => {
+    const { local, users, callers, check } = workspace();
+    const other = await policyFor(check, [users.admin]), own = await policyFor(check, [users.member], { name: "Own leave" });
+    for (const [policy, status] of [[other, 403], [own, 501]]) {
+        assert.equal((await callers.member.fetch("/workspaces/" + local.workspaceId + "/time-off/policies/" + policy)).status, status);
+    }
+});
