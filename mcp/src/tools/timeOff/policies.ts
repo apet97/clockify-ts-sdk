@@ -143,10 +143,10 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                 negativeBalanceAllowed: z.boolean().optional(),
                 userIds: zStringList(z.array(z.string()))
                     .optional()
-                    .describe("Replace the scope with these users."),
+                    .describe("Replace the users; named groups stay."),
                 userGroupIds: zStringList(z.array(z.string()))
                     .optional()
-                    .describe("Replace the scope with these user groups."),
+                    .describe("Replace the user groups; named users stay."),
             },
             idempotent: true,
         },

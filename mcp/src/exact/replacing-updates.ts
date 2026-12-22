@@ -70,8 +70,6 @@ const builders: Readonly<Record<string, Build>> = {
         findExpenseCategory(ctx.client, { workspaceId: ref.workspaceId, categoryId: param(ref, "categoryId") })),
     expenseUpdate: entity("expense", expenseUpdate, (ctx, ref) =>
         ctx.client.expenses.get({ workspaceId: ref.workspaceId, expenseId: param(ref, "expenseId") })),
-    holidayUpdate: entity("holiday", holidayUpdate, (ctx, ref) =>
-        findHoliday(ctx.client, { workspaceId: ref.workspaceId, holidayId: param(ref, "holidayId") })),
     invoiceUpdate: entity("invoice", invoiceUpdate, (ctx, ref) =>
         ctx.client.invoices.get({ workspaceId: ref.workspaceId, invoiceId: param(ref, "invoiceId") })),
     projectCustomFieldUpdate: entity("project custom field", projectCustomFieldUpdate, async (ctx, ref) => {
@@ -150,6 +148,15 @@ async function projectMembers(ctx: Context, ref: Ref, given: Record<string, unkn
     return { body, carried: carried(body, given), removed };
 }
 
+/** A list limits a holiday that is for everyone. The flag and the other list that go with it are then not from the record. */
+async function holiday(ctx: Context, ref: Ref, given: Record<string, unknown>): Promise<ExactBody> {
+    const current = await findHoliday(ctx.client, { workspaceId: ref.workspaceId, holidayId: param(ref, "holidayId") });
+    if (current === undefined) throw new Error("The holiday was not found.");
+    const body = holidayUpdate.body(current, given);
+    const limited = current.everyoneIncludingNew === true && body.everyoneIncludingNew === false;
+    return { body, carried: carried(body, given).filter((field) => !limited || !["everyoneIncludingNew", "users", "userGroups"].includes(field)) };
+}
+
 /**
  * The body an exact write sends. An operation the catalog marks `replacedBy` takes away what its body leaves out: its
  * body is built by that update builder from the current record and the caller's fields (and, for projects, the
@@ -167,6 +174,7 @@ export async function exactBody(
     else {
         if (!isRecord(given)) throw new Error("invalid input: body must be an object");
         if (replacedBy === "projectMembershipsBody") return projectMembers(ctx, ref, given);
+        if (replacedBy === "holidayUpdate") return holiday(ctx, ref, given);
         const build = builders[replacedBy];
         if (build === undefined) throw new Error(`invalid input: no update builder ${replacedBy} for this operation`);
         body = await build(ctx, ref, given);

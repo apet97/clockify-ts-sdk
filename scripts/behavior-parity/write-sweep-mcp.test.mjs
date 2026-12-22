@@ -74,7 +74,6 @@ const demo = (prefix, date) => ({
 });
 
 const SAYS_CREATED = "F5: the answer calls the request that it adds to a new one";
-const STAYS_FOR_ALL = "F3: what is for everyone stays for everyone when the call names people or groups";
 
 const rows = {
     clockify_apply_plan: {
@@ -291,8 +290,8 @@ const rows = {
             userIds: [me], userGroupIds: [group.id], color: "#FF5722",
         }),
         stored: ({ userIds, userGroupIds }) => ((userIds ?? userGroupIds) ? { everyoneIncludingNew: false } : {}),
-        more: { "for one person now": ({ id }) => ({ holidayId: id, userIds: [me] }), "for one group now": ({ id }) => ({ holidayId: id, userGroupIds: [group.id] }) },
-        but: { required: nothingToChange, "for one person now": { open: STAYS_FOR_ALL }, "for one group now": { open: STAYS_FOR_ALL } },
+        more: { "for one person now": ({ id }) => ({ holidayId: id, userIds: [me] }), "for one group now": ({ id }) => ({ holidayId: id, userGroupIds: [group.id] }), "for nobody": ({ id }) => ({ holidayId: id, userIds: [] }) },
+        but: { required: nothingToChange, "for nobody": { refused: /no resolvable user\/group assignment/ } },
     },
     clockify_invoice_client_work: {
         table: "invoices", as: { client: ["clientId", () => client.id], client_id: "clientId", issued_date: ["issuedDate", midnight], due_date: ["dueDate", midnight] },
@@ -670,7 +669,6 @@ const rows = {
         but: {
             // It stays for everyone. The update sends the lists that it read, and those name everyone.
             required: { stored: () => ({ everyoneIncludingNew: true }), follows: ["userIds", "userGroupIds"], says: { userIds: false, userGroupIds: false } },
-            all: { open: STAYS_FOR_ALL }, "for one person now": { open: STAYS_FOR_ALL }, "for one group now": { open: STAYS_FOR_ALL },
         },
     },
     clockify_time_off_requests_create_for_user: {

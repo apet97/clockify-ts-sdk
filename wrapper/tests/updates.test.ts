@@ -692,6 +692,46 @@ describe("update details", () => {
         });
     });
 
+    describe("of what is for everyone, for the people or groups that the patch names", () => {
+        // A policy for everyone is read with the IDs of everyone, a holiday with the lists it had before.
+        const everyone = { userIds: ["u", "v"], userGroupIds: ["g", "h"] };
+        const cases = [
+            {
+                entity: "policy", status: "ACTIVE" as const, record: { ...POLICY, ...everyone },
+                body: (current: Json, patch: Json) => timeOffPolicyUpdate.body(current, { hasExpiration: true, ...patch }),
+                changed: (current: Json, patch: Json) => timeOffPolicyUpdate.changed(current, { hasExpiration: true, ...patch }),
+            },
+            {
+                entity: "holiday", status: "ALL" as const, record: { ...HOLIDAY, ...everyone },
+                body: (current: Json, patch: Json) => holidayUpdate.body(current, patch),
+                changed: (current: Json, patch: Json) => holidayUpdate.changed(current, patch),
+            },
+        ];
+
+        it.each(cases)("limits a $entity to them", ({ status, body, record }) => {
+            const users = scope(["u"], status), userGroups = scope(["g"], status);
+            expect(body(record, { users })).toMatchObject({ everyoneIncludingNew: false, users, userGroups: { ids: [] } });
+            expect(body(record, { userGroups })).toMatchObject({ everyoneIncludingNew: false, users: { ids: [] }, userGroups });
+        });
+
+        it.each(cases)("counts it as a change of a $entity when the list names the same people", ({ status, changed, record }) => {
+            expect(changed(record, { users: scope(everyone.userIds, status) })).toContain("everyoneIncludingNew");
+        });
+
+        it.each(cases)("leaves a $entity for everyone when the patch says so or names no list", ({ status, body, record }) => {
+            expect(body(record, { everyoneIncludingNew: true, users: scope(["u"], status) }).everyoneIncludingNew).toBe(true);
+            expect(body(record, { name: "New" })).toMatchObject({
+                everyoneIncludingNew: true, users: { ids: everyone.userIds }, userGroups: { ids: everyone.userGroupIds },
+            });
+        });
+
+        it.each(cases)("keeps the other list of a $entity that is for some people", ({ status, body, record }) => {
+            expect(body({ ...record, everyoneIncludingNew: false }, { users: scope(["w"], status) })).toMatchObject({
+                everyoneIncludingNew: false, users: { ids: ["w"] }, userGroups: { ids: everyone.userGroupIds },
+            });
+        });
+    });
+
     it.each(["userIds", "userGroupIds", "everyoneIncludingNew"])("refuses a holiday read without %s", (key) => {
         const { [key]: _left, ...incomplete } = HOLIDAY as Json;
         expect(() => holidayUpdate.body(incomplete, { name: "New" })).toThrow(UnsafeUpdateError);
@@ -1014,7 +1054,7 @@ describe("update details", () => {
 
     it("compares values whatever the order of their keys", () => {
         const scoped = { status: "ACTIVE" as const, ids: ["u"], contains: "CONTAINS" as const };
-        const policy = { ...POLICY, userIds: ["u"] };
+        const policy = { ...POLICY, everyoneIncludingNew: false, userIds: ["u"] };
         expect(timeOffPolicyUpdate.changed(policy, { hasExpiration: true, users: scoped })).toEqual(["hasExpiration"]);
         const field = { name: "F", type: "TXT", workspaceDefaultValue: { b: [{ d: 1, c: 2 }], a: 1 } };
         expect(customFieldUpdate.changed(field, { workspaceDefaultValue: { a: 1, b: [{ c: 2, d: 1 }] } })).toEqual([]);

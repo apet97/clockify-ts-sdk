@@ -706,6 +706,9 @@ claims of each update in `behavior()`, from `/behavior`, show what Clockify rese
   `hasExpiration`, which no read returns.
 - A list in the patch replaces the list. An object is merged: `approve`, `automaticAccrual`,
   `automaticTimeEntryCreation` and `negativeBalance` of a policy, and `datePeriod` of a holiday.
+- `users` or `userGroups` in the patch of a policy or a holiday that is for everyone limits it to them. The update then
+  also sends `everyoneIncludingNew: false` and names nobody in the other list. Give `everyoneIncludingNew: true` beside
+  the list to leave it for everyone.
 - `UnsafeUpdateError` means that the record cannot be written back, for example when it lacks a field that the update
   would reset. `TypeError` means an unknown field or a wrong type.
 - `timeOffPolicyUpdate` needs `hasExpiration` in each patch. Clockify does not return the color of a holiday, so pass

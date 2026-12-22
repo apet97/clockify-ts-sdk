@@ -107,6 +107,19 @@ describe("exact tools for operations an update builder replaces", () => {
         expect(preview.carried).toEqual(["[0].description", "[0].projectId", "[0].taskId", "[0].tagIds", "[1].projectId", "[1].taskId"]);
     });
 
+    it("limits a holiday that is for everyone to the group that the body names, and does not call the rest carried", async () => {
+        const holiday = {
+            id: "h1", name: "Day", datePeriod: { startDate: "2026-06-01", endDate: "2026-06-01" }, occursAnnually: false,
+            userIds: ["u1"], userGroupIds: [], everyoneIncludingNew: true, automaticTimeEntryCreation: false, projectId: null, taskId: null,
+        };
+        const { write, sent } = await session({ "/holidays": [holiday] });
+        const userGroups = { contains: "CONTAINS", ids: ["g1"], status: "ALL" };
+        const { name, datePeriod, occursAnnually } = holiday;
+        const preview = await write("clockify_api_holidays_update", { path: { holidayId: "h1" }, body: { name, datePeriod, occursAnnually, userGroups } });
+        expect(sent).toMatchObject([{ method: "PUT", path: "/holidays/h1", body: { everyoneIncludingNew: false, users: { ids: [] }, userGroups } }]);
+        expect(preview.carried).toBeUndefined();
+    });
+
     it("sends the caller's body unchanged for an operation no builder replaces", async () => {
         const { write, sent } = await session({});
         await write("clockify_api_tags_create", { body: { name: "Fresh" } });

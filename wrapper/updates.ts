@@ -249,19 +249,21 @@ interface Access<Ref, Body, Entity> {
         options?: ClockifyRequestOptions,
     ) => PromiseLike<Entity>;
     finish?: (body: Body, current: unknown, patch: Partial<Body>, options: UpdateBodyOptions) => Body;
+    /** What the patch asks for besides the fields it names. */
+    complete?: (current: unknown, patch: object) => object;
 }
 
 function entityUpdate<Ref, Body extends object, Entity, Patch extends object = UpdatePatch<Body>>(
     entity: string,
     fields: FieldsOf<Body>,
-    { read, write, finish = (body) => body }: Access<Ref, Body, Entity>,
+    { read, write, finish = (body) => body, complete = (_current, patch) => patch }: Access<Ref, Body, Entity>,
 ): EntityUpdate<Ref, Body, Entity, Patch> & {
     /** Project only the requested fields to their writable names, without response metadata. */
     previous(current: unknown, keys: readonly string[]): Json;
 } {
     const body = (current: unknown, patch: object = {}, options: UpdateBodyOptions = {}) =>
-        finish(merge(entity, fields, current, patch) as Body, current, patch, options);
-    const changed = (current: unknown, patch: Patch) => changedFields(entity, fields, current, patch);
+        finish(merge(entity, fields, current, complete(current, patch)) as Body, current, patch, options);
+    const changed = (current: unknown, patch: Patch) => changedFields(entity, fields, current, complete(current, patch));
     return {
         body,
         changed,
@@ -572,6 +574,18 @@ const holidayScope = (from: string): Field => ({
     nullable: true,
 });
 
+/**
+ * A list in the patch limits what is for everyone to the people and groups that it names. Beside `everyoneIncludingNew: true`, Clockify
+ * takes the list and the record stays for everyone. The other list then names nobody, because the one that was read can hold everyone.
+ */
+const limitedTo = (status: "ALL" | "ACTIVE") => (current: unknown, patch: object): object => {
+    const given = Object.fromEntries(definedEntries(patch));
+    const limits = ("users" in given || "userGroups" in given) && !("everyoneIncludingNew" in given);
+    if (!limits || !isRecord(current) || current.everyoneIncludingNew !== true) return patch;
+    const nobody = scope(status)([]);
+    return { users: nobody, userGroups: nobody, ...given, everyoneIncludingNew: false };
+};
+
 export type TimeOffPolicyUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateTimeOffPoliciesRequest>;
 export type TimeOffPolicyPatch = NestedPatch<TimeOffPolicyUpdateBody, NestedPolicyField> & { hasExpiration: boolean };
 type NestedPolicyField = "approve" | "automaticAccrual" | "automaticTimeEntryCreation" | "negativeBalance";
@@ -654,6 +668,7 @@ export const timeOffPolicyUpdate = entityUpdate<
     {
         read: (client, ref, options) => client.timeOffPolicies.get(ref, options),
         write: (client, ref, body, options) => client.timeOffPolicies.update({ ...ref, body }, options),
+        complete: limitedTo("ACTIVE"),
     },
 );
 
@@ -697,6 +712,7 @@ export const holidayUpdate = entityUpdate<
     {
         read: (client, ref, options) => findHoliday(client, ref, options),
         write: (client, ref, body, options) => client.holidays.update({ ...ref, body }, options),
+        complete: limitedTo("ALL"),
     },
 );
 

@@ -182,10 +182,10 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                 occursAnnually: z.boolean().optional(),
                 userIds: zStringList(z.array(z.string()))
                     .optional()
-                    .describe("Replace the assignment with these users."),
+                    .describe("Replace the users; named groups stay."),
                 userGroupIds: zStringList(z.array(z.string()))
                     .optional()
-                    .describe("Replace the assignment with these user groups."),
+                    .describe("Replace the user groups; named users stay."),
                 color: HOLIDAY_COLOR_SCHEMA.optional(),
                 everyoneIncludingNew: z.boolean().optional(),
             },
@@ -205,8 +205,12 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                 if (existing === undefined) {
                     throw new TypeError(`Holiday ${args.holidayId} was not found.`);
                 }
+                // Beside `everyoneIncludingNew: true` Clockify takes a list, and the holiday stays for everyone.
+                const limited = (assignees.userIds ?? assignees.userGroupIds) !== undefined
+                    && existing.everyoneIncludingNew === true && args.everyoneIncludingNew === undefined;
                 const target = {
                     ...existing,
+                    ...(limited && { everyoneIncludingNew: false, userIds: [], userGroupIds: [] }),
                     ...(assignees.userIds && { userIds: assignees.userIds }),
                     ...(assignees.userGroupIds && { userGroupIds: assignees.userGroupIds }),
                 };
@@ -239,7 +243,7 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                         existing[key] === undefined ||
                         canonicalJson(target[key] ?? []) !== canonicalJson(existing[key] ?? []),
                 );
-                if (!reassigned && holidayUpdate.changed(existing, patch).length === 0) {
+                if (!limited && !reassigned && holidayUpdate.changed(existing, patch).length === 0) {
                     throw new TypeError(
                         "Holiday update is a no-op: the supplied fields match current state; provide a changed field.",
                     );
