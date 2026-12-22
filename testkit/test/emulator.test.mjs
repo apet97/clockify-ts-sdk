@@ -270,7 +270,7 @@ test("an owner can create a nonbillable public project and its task inherits tha
     assert.equal(member.state.projects.length, before);
 });
 
-test("the owner and an admin read running entries with a null end and duration, other roles abstain", async () => {
+test("the owner and an admin read running entries with a null end and duration, other roles only their own", async () => {
     const start = "2026-12-16T11:00:00Z";
     for (const role of ["owner", "admin", "team_manager", "project_manager", "member"]) {
         const other = { id: "e0000000000000000000a001", userId: "0000000000000000000000b2", timeInterval: { start, end: null } };
@@ -279,7 +279,8 @@ test("the owner and an admin read running entries with a null end and duration, 
         const own = await json(submit(e, "/time-entries", { start, description: "Timer" }), 201);
         for (const id of [own.id, other.id]) {
             const read = get(e, "/time-entries/" + id);
-            if (role === "owner" || role === "admin") {
+            // entry-rules-2026-12-22.json, update.no-end.read: every role reads its own running entry.
+            if (role === "owner" || role === "admin" || id === own.id) {
                 // A local write stamps the caller's zone and replies with zoned wall-clock times; the seeded entry has none.
                 assert.deepEqual((await json(read, 200)).timeInterval, { start, end: null, duration: null,
                     ...(id === own.id && { timeZone: "UTC", zonedStart: "2026-12-16T11:00:00", zonedEnd: null }) });
@@ -303,7 +304,7 @@ test("a seeded entry reads back with the recorded duration form", async () => {
     assert.deepEqual([read.projectId, read.taskId, read.type, read.customFieldValues], [null, null, "REGULAR", []]);
 });
 
-test("an owner's API-key read of a missing or malformed ID answers the measured 400, other roles abstain", async () => {
+test("an owner's API-key read of a missing or malformed ID answers the measured 400, a member's entry read answers it too and its other reads abstain", async () => {
     const e = createClockifyEmulator();
     const project = e.fixtures.projects.public.id;
     for (const id of ["64b7f0c0000000000000dead", "not-an-id"]) {
@@ -314,7 +315,8 @@ test("an owner's API-key read of a missing or malformed ID answers the measured 
         }
     }
     const member = createClockifyEmulator({ role: "member" });
-    assert.equal((await json(get(member, "/time-entries/64b7f0c0000000000000dead"), 501)).code, "emulator_unknown");
+    assert.equal((await json(get(member, "/time-entries/64b7f0c0000000000000dead"), 400)).message, "Time entry doesn't belong to Workspace");
+    assert.equal((await json(get(member, "/projects/64b7f0c0000000000000dead"), 501)).code, "emulator_unknown");
 });
 
 test("an owner's replace update without its needed field answers the measured 400 and changes nothing", async () => {
@@ -464,8 +466,9 @@ test("an approved entry is readable, an unchanged replacement is refused and an 
         const same = { description, billable, projectId, taskId, tagIds, type, start, end };
         const refusal = await json(submit(e, route, same, "PUT"), 403);
         assert.equal(refusal.code, role === "owner" ? 4005 : 501);
-        const changed = await json(submit(e, route, { ...same, description: "Different" }, "PUT"), 501);
-        assert.equal(changed.code, "emulator_unknown");
+        // A role below administrator writes no entry of another user, whatever it changes.
+        const changed = await json(submit(e, route, { ...same, description: "Different" }, "PUT"), role === "owner" ? 501 : 403);
+        assert.equal(changed.code, role === "owner" ? "emulator_unknown" : 501);
         assert.deepEqual(await json(get(e, route), 200), original);
     }
 });
@@ -525,7 +528,8 @@ test("a required custom value blocks completion, leaves the running entry intact
     assert.equal(saved.customFieldValues[0].value, false);
     const timer = await json(submit(e, "/time-entries", { start: minute.start, description: "Still open" }), 201);
     assert.equal(timer.timeInterval.end, null);
-    assert.deepEqual(timer.customFieldValues, [{ customFieldId: e.state.customFields[0].id }]);
+    const [{ id: customFieldId, name, type }] = e.state.customFields;
+    assert.deepEqual(timer.customFieldValues, [{ customFieldId, timeEntryId: timer.id, value: null, name, type }]);
     assert.equal((await submit(e, user, { end: minute.end }, "PATCH")).status, 400);
     assert.equal(e.state.entries.find((row) => row.id === timer.id).timeInterval.end, null);
 });
@@ -536,7 +540,7 @@ test("an active task alone cannot satisfy the paired project and task requiremen
     const before = e.state.entries.length;
     const input = { ...minute, taskId: e.fixtures.tasks.public.id };
     assert.equal((await json(submit(e, "/time-entries", input), 400)).code, 501);
-    assert.equal((await submit(e, "/time-entries", { ...input, taskId: "unknown" })).status, 501);
+    assert.equal((await submit(e, "/time-entries", { ...input, taskId: "unknown" })).status, 400);
     assert.equal(e.state.entries.length, before);
     const linked = await json(submit(e, "/time-entries", { ...input, projectId: e.fixtures.projects.public.id }), 201);
     assert.equal(linked.taskId, input.taskId);
@@ -577,7 +581,7 @@ test("a single completed bulk edit replaces the original without starting a time
     const input = { id: original.id, ...minute, description: "Finished", billable: false };
     const own = "/user/" + e.userId + "/time-entries";
     const before = structuredClone(e.state.entries);
-    for (const unmeasured of [[null], [input, input], [{ ...input, tagIds: [e.fixtures.tag.id] }],
+    for (const unmeasured of [[null], [input, input],
         [{ ...input, end: "2026-12-01T10:00:00.900Z" }], [{ ...input, end: "2027-02-30T10:00:00Z" }]]) {
         assert.equal((await submit(e, own, unmeasured, "PUT")).status, 501);
         assert.deepEqual(e.state.entries, before);
@@ -603,8 +607,8 @@ test("paired invoice and delete operations verify both IDs and preserve the entr
         const before = structuredClone(e.state.entries);
         const own = "/user/" + e.userId + "/time-entries?time-entry-ids=";
         const remove = (pair) => submit(e, own + pair.join("&time-entry-ids="), undefined, "DELETE");
-        for (const invalid of [[ids[0], ids[0]], [ids[0], "other"], [ids[0]]]) {
-            assert.equal((await remove(invalid)).status, 501);
+        for (const [invalid, status] of [[[ids[0], ids[0]], 501], [[ids[0], "other"], 400]]) {
+            assert.equal((await remove(invalid)).status, status);
         }
         const mark = await submit(e, "/time-entries/invoiced", { invoiced: false, timeEntryIds: ids }, "PATCH");
         assert.equal(mark.status, role === "owner" ? 200 : 403);

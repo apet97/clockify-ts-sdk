@@ -48,6 +48,15 @@ test("a new caller has the selected settings and reads the first caller's record
 const mutate = row => ({ ...row, case: "wrong", entity: { role: "admin" }, status: 502, code: 0, path: "/elsewhere",
     lastPage: true, historical: { profile: "b" }, observed: { startOffsetMs: 12345 }, response: {id, wrong: true} });
 
+test("each caller has the time zone that its first recorded entry shows", async () => {
+    const zones = { owner: "Asia/Tokyo", member: "America/New_York" };
+    const entries = Object.entries(zones).map(([role, timeZone], at) => ({ ...owner, role, operationId: "createTimeEntry", method: "POST", status: 201,
+        request: { path: workspace + "/time-entries", query: {}, body: { start: "2026-12-14T09:00:00Z", end: "2026-12-14T10:00:00Z" } },
+        response: { id: id.slice(0, -1) + at, userId: String(at).padStart(24, "a"), timeInterval: { timeZone } } }));
+    const replies = await trace(entries);
+    assert.deepEqual(replies.map(({ reply }) => reply.data.timeInterval.timeZone), Object.values(zones));
+});
+
 test("mutating outcomes cannot affect the request, actor, local reply or later state", async () => {
     const rows = [create, read, list];
     const expected = await trace(rows);

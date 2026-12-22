@@ -185,10 +185,8 @@ export function fieldRequest(verb, params, { query = {}, body }, seed, project, 
         return verb === "createForWorkspace" ? outside("A creation is recorded only in a workspace with no custom field.", table) :
             outside("The seed has no custom field with the ID of the path.", "path.customFieldId");
     }
-    if (seed.entries?.some(entry => entry.timeInterval?.end === null ||
-        (field && entry.customFieldValues != null && (!Array.isArray(entry.customFieldValues) ||
-            entry.customFieldValues.some(item => item?.customFieldId === field.id))))) {
-        return outside("A field write is recorded only when no seed entry runs and no seed entry has a value of the field.", "seed.entries");
+    if (seed.entries?.some(entry => entry.timeInterval?.end === null)) {
+        return outside("A field write is recorded only when no seed entry runs.", "seed.entries");
     }
     if (!local) {
         if (verb === "deleteForWorkspace") {
@@ -256,6 +254,10 @@ export function prepareField(verb, params, request, ctx, entity) {
     const fields = ctx.state.customFields;
     if (verb === "deleteForWorkspace") return () => {
         const removed = fields.pop();
+        // An entry keeps the values of a field that is only inactive, and loses those of a deleted one
+        // (entry-rules-2026-12-22.json, field.inactive.read and field.deleted.read).
+        ctx.state.entries = ctx.state.entries.map(entry => entry.customFieldValues?.some(value => value?.customFieldId === removed.id) ?
+            { ...entry, customFieldValues: entry.customFieldValues.filter(value => value?.customFieldId !== removed.id) } : entry);
         if (removed.entityType === "USER") {
             ctx.state.memberProfiles = ctx.state.memberProfiles.filter(value => value.customFieldId !== removed.id);
         }

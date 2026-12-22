@@ -688,7 +688,7 @@ const listQueries = {
     "timeEntries.listInProgress": page,
     "timeEntries.listForUser": { ...page, description: nonempty, start: listBound, end: listBound,
         "get-week-before": listBound, project: singleId, task: singleId, tags: idList, "project-required": flag, "task-required": flag,
-        "in-progress": value => value === "true", hydrated: flag,
+        "in-progress": flag, hydrated: flag,
         timeViewMode: value => value === "TIME_SENSITIVE_VIEW" },
     "timeOffPolicies.list": { ...named, status: value => ["ACTIVE", "ARCHIVED", "ALL"].includes(value) },
     "holidays.list": page,

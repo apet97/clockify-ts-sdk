@@ -83,6 +83,22 @@ test("entry filters intersect single task and tag IDs, distinguish missing links
     await unknown(local, path + "task=a");
 });
 
+test("in-progress=true answers the running timer whatever other filter or page the request names, and in-progress=false filters nothing", async () => {
+    // developer-walk-001-20261221210901542.json rows 107, 383, 661, 2300 (true) and 1146, 2328 (false).
+    const e = createClockifyEmulator({ rateLimit: false });
+    const row = { workspaceId: e.workspaceId, userId: e.userId, description: "walk", projectId: null, taskId: null, tagIds: null, billable: false };
+    e.state.entries.splice(0, Infinity,
+        { ...row, id: "a".repeat(24), timeInterval: { start: "2026-12-14T08:40:00Z", end: null, duration: null } },
+        { ...row, id: "b".repeat(24), timeInterval: { start: "2026-12-15T08:40:00Z", end: "2026-12-15T09:40:00Z", duration: "PT1H" } });
+    const own = "/user/" + e.userId + "/time-entries?";
+    for (const query of ["page=1", "description=other&project-required=true&page=3", "task-required=true&page-size=2&page=2",
+        "start=2026-12-15T14:40:00Z&end=2026-12-15T18:20:00Z&page-size=200&page=2"]) {
+        assert.deepEqual(ids(await list(e, own + "in-progress=true&" + query)), ["a".repeat(24)], query);
+    }
+    assert.deepEqual(ids(await list(e, own + "in-progress=false&page-size=1", false)), ["b".repeat(24)]);
+    assert.deepEqual(ids(await list(e, own + "in-progress=false&page=2&page-size=1")), ["a".repeat(24)]);
+});
+
 test("a roster filter that a seeded user cannot answer names the parameter and what the seed lacks", async () => {
     // A seeded user without a workspace membership: the twin has no answer for a filter on its status.
     const local = createClockifyEmulator({ rateLimit: false,
