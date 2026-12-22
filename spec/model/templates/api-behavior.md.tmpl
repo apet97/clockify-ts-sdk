@@ -692,6 +692,10 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - `approvals.submitWithType` carries the request type in the path position that the API names `approvalRequestId`.
   `typedApprovalRequest` builds that request.
 - The list takes PENDING, APPROVED and WITHDRAWN_APPROVAL, so rejected requests and withdrawn submissions cannot be listed.
+  Without `status` it has the pending requests. The request itself is one level down in each item, in `approvalRequest`,
+  beside its `entries` and `expenses`.
+- Without `types` the list leaves out every request of the type EXPENSE, also when nothing else is pending
+  (`live-approval-details.json` rows 23 and 85). `types=TIMESHEET,EXPENSE,TIMESHEET_AND_EXPENSE` gives all requests.
 - `WITHDRAWN_APPROVAL` is not only for an approved request. Sent for a PENDING one it answers 200 as well
   (`addon-tokens-approvals.json` row 16), and the request then stays in the list of withdrawn approvals for good: no
   operation deletes it, and the state cannot change again (400 with code 4006, row 31). To take a pending request back, send
@@ -714,13 +718,21 @@ PUT accepts, and applies only your change. A record without a field that the liv
   Owners, admins and an installation token with the scope USER_READ can read a profile. A team manager and a member get
   403 for every profile, their own included (`live-member-profiles.json` rows 11 to 20). A profile can say null: for those
   two people `GET /user` said MONDAY (rows 2 and 3, and `live-addon-week-starts.json` rows 19 and 29).
-- Adding entries or expenses to a submitted period needs `type`, `TIMESHEET` or `EXPENSE`, in the body. Without it
-  every role is answered 400 with code 501 and "type is null but nullable is false". The submission itself needs no
-  `type`. In an unrecorded live run on 2026-12-18, a resubmit with `type: "TIMESHEET"` answered 200 and added the
-  entry to the same request only while that request was PENDING. For APPROVED, REJECTED and WITHDRAWN_APPROVAL
-  periods both routes answered 400 with code 501 and
-  `Cannot resubmit entries for user <userId>, workspace <workspaceId>, period <start> - <end>`, 7 of 7 times. After a
-  rejection, a new submission answered 201 with a new request ID.
+- A request holds the records that the week had when it was submitted. An entry or an expense that is made later is not in it
+  until the week is sent again: with a resubmission, or with a second `approvals.submit`, which answers 201 with the same
+  request (`live-moved-records.json` rows 38 to 48). A second `approvals.submitWithType` for the same type answers 400 with
+  code 501 and "Period already submitted.", also when the week has a new entry (`live-running-in-request.json` row 15).
+- A request holds no running timer. A week with nothing but a timer can be submitted, and the request is then empty (rows 12
+  and 13 there). The stopped entry joins with a resubmission (rows 18 to 21).
+- A resubmission needs `type`, `TIMESHEET` or `EXPENSE`, in the body. Without it every role is answered 400 with code 501
+  and "type is null but nullable is false". The submission itself needs no `type`.
+- A resubmission works only while the request is PENDING. After a rejection, a withdrawn submission or a withdrawn approval it
+  answers 400 with code 501 and `Cannot resubmit entries for user <userId>, workspace <workspaceId>, period <start> - <end>`
+  (`live-approval-requests.json` rows 127 to 130). An APPROVED period got the same answer in an unrecorded live run on
+  2026-12-18. After a rejection, submit again: that makes a new request with a new ID.
+- When the last record of a pending request is deleted, Clockify withdraws the request by itself. It is gone from the list, and
+  a withdrawal answers 400 with code 4006 (`live-moved-records.json` rows 13 to 34, `live-pending-changes.json` rows 42 to
+  44).
 - An entry in an APPROVED period cannot be edited or deleted, by the owner either: measured on 2026-12-10, the member's
   PUT and DELETE and the owner's PUT were answered 403 with code 4005 and "Can't edit approved time entry.".
   `classifyClockifyError` says `entry_approved`. Withdraw the approval first (state `WITHDRAWN_APPROVAL`, by
@@ -730,7 +742,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
   or withdrawn. Handle the 403 instead of checking these fields first. In an unrecorded live run on 2026-12-18, plain
   GETs read the same after a rejection and after a withdrawn submission, and a hydrated GET left the three keys out.
   The response of an accepted PUT did carry them: `PENDING` with level 1 while the period was submitted, and
-  `detailedApprovalStatus` `REJECTED` or `WITHDRAWN_APPROVAL` with level 1 after those changes.
+  `detailedApprovalStatus` `REJECTED` or `WITHDRAWN_APPROVAL` with level 1 after those changes. `PENDING` and `REJECTED` are
+  recorded too (`live-pending-changes.json` rows 20 and 32).
 - A member can still add a new entry to an approved period (201, measured), and that entry has no approval status.
   An approval that is withdrawn does not go back to PENDING.
 

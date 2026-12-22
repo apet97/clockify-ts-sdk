@@ -199,6 +199,18 @@ test("the callers of a live recording have their own first day of the week", asy
     assert.deepEqual(weeks[1], { start: "2016-08-09T22:00:00Z", end: "2016-08-16T21:59:59Z" });
 });
 
+test("a request for approval of the current week does not hold the default twin's own entries", async () => {
+    const file = "spec/evidence/recordings/live-running-in-request.json", run = JSON.parse(readFileSync(new URL(file, root), "utf8")), lists = [], recorded = [];
+    // The items of the submitted week. The default twin has a request of its own for an older one.
+    const entries = items => items.filter(({ approvalRequest }) => approvalRequest.dateRange.start === "2026-12-21T00:00:00Z").map(item => item.entries.length);
+    await replaySession(file, run, new Map(), (score, row, { status, body }) => {
+        if (!row.case.startsWith("list.")) return;
+        lists.push([status, status === 200 ? entries(body) : body]);
+        recorded.push([200, entries(row.response)]);
+    });
+    assert.deepEqual(lists, recorded);
+});
+
 test("the callers of a live recording have their recorded names and working time, except in the recording that shows them", async () => {
     const ws = "000000000000000000000001", owner = "000000000000000000000002", member = "000000000000000000000003";
     const row = { case: "profile", role: "owner", method: "GET", path: "/workspaces/{workspaceId}/member-profile/{userId}", status: 200, response: {},

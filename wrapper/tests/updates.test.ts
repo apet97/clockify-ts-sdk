@@ -8,23 +8,26 @@ import {
     customFieldUpdate,
     expenseCategoryUpdate,
     expenseChangeFields,
+    FreePlanProjectError,
     holidayUpdate,
     invoiceUpdate,
+    projectCustomFieldUpdate,
     projectEstimateBody,
     projectMembershipsBody,
     projectUpdate,
+    recurringAssignmentUpdate,
     tagUpdate,
     taskUpdate,
     timeEntriesBulkUpdate,
     timeEntryUpdate,
+    type TimeOffPolicyPatch,
     timeOffPolicyUpdate,
-    FreePlanProjectError,
     UnsafeUpdateError,
     webhookTriggerSource,
     webhookUpdate,
-    type TimeOffPolicyPatch,
 } from "../updates.js";
 import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "../webhook-events.js";
+import { runWrite } from "../write-outcome.js";
 
 type Json = Record<string, unknown>;
 
@@ -1102,6 +1105,32 @@ describe("apply", () => {
             failedOutcome: "not-applied",
         });
         expect(failure).toBeInstanceOf(PartialOperationError);
+    });
+
+    it.each([
+        ["invoice", invoiceUpdate, { invoiceId: "x" }, INVOICE, { note: "B" }],
+        ["project custom field", projectCustomFieldUpdate, { projectId: "p", customFieldId: "x" },
+            [{ id: "x", name: "City", projectDefaultValues: [{ projectId: "p", value: "A" }] }], { defaultValue: "B" }],
+        ["recurring assignment", recurringAssignmentUpdate, { assignmentId: "x", start: "2099-03-01T00:00:00Z", end: "2099-03-08T00:00:00Z" },
+            [{ id: "x", period: { start: "2099-03-02T00:00:00Z", end: "2099-03-05T00:00:00Z" }, hoursPerDay: 5, billable: false }], { hoursPerDay: 6 }],
+    ] as const)("does not call an applied %s update refused when Clockify's rate limit refuses the read after it", async (entity, update, ref, record, patch) => {
+        const methods: string[] = [];
+        const client = createClockifyClient({
+            apiKey: "k",
+            maxRetries: 0,
+            fetch: async (input, init) => {
+                methods.push(new Request(input, init).method);
+                if (methods.length < 3) return Response.json(methods.length === 1 ? record : {});
+                return Response.json({ message: "Too many requests!", code: 429 }, { status: 429, headers: { "Retry-After": "0" } });
+            },
+        });
+        const apply = update.apply as unknown as (client: unknown, ref: object, patch: object) => Promise<unknown>;
+        const outcome = await runWrite(() => apply(client, { workspaceId: "w", ...ref }, patch), { extractId: false });
+        expect(outcome).toMatchObject({
+            status: "possibly-committed",
+            error: { operation: { entity, id: "x", applied: ["update"], failed: "read-back" }, cause: { statusCode: 429 } },
+        });
+        expect(methods).toEqual(["GET", expect.stringMatching(/^P(UT|ATCH)$/), "GET"]);
     });
 
     it("answers with the invoice as it reads after the update", async () => {

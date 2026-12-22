@@ -270,12 +270,18 @@ test("while only administrators change the billable flag, a member neither chang
         // The reads of the sweep hide the flag from a member too, and from no other role (capabilities-sweep-member-billable-off-20261214032900249.json).
         const caller = rows[44].request.body.userId, member = twin.asUser(caller, { settings: twin.settings }), base = "/workspaces/" + twin.workspaceId + "/expenses";
         const own = twin.state.expenses.find(({ userId }) => userId === caller);
-        const flags = async (actor) => { const { expenses } = await (await actor.fetch(base + "?user-id=" + caller)).json(); return expenses.expenses.map((row) => row.billable); };
-        assert.deepEqual([await flags(twin), await flags(member)], [[true], [undefined]]);
+        const label = ({ headers }) => ["X-Clockify-Emulator", "X-Clockify-Emulator-Evidence"].map((name) => headers.get(name));
+        const flags = async (actor) => {
+            const reply = await actor.fetch(base + "?user-id=" + caller), { expenses } = await reply.json();
+            return [expenses.expenses.map((row) => row.billable), label(reply)];
+        };
+        // The recordings show the read, and neither the list nor the reply to another change. Those two say that they are inferred.
+        assert.deepEqual([await flags(twin), await flags(member)], [[[true], ["observed", null]], [[undefined], ["synthetic", "inferred"]]]);
+        assert.deepEqual(label(await member.fetch(base + "/" + own.id)), ["observed", null]);
         // A change of another field keeps the flag, and its reply hides it.
         const change = { ...rows[45].request.body, categoryId: own.categoryId, projectId: own.projectId, notes: "Return trip", changeFields: "NOTES" };
         const reply = await member.fetch(base + "/" + own.id, { method: "PUT", body: form(change) });
-        assert.deepEqual([reply.status, "billable" in await reply.json(), own.billable, twin.state.expenses.find(({ id }) => id === own.id).billable], [200, false, true, true]);
+        assert.deepEqual([label(reply), reply.status, "billable" in await reply.json(), own.billable, twin.state.expenses.find(({ id }) => id === own.id).billable], [["synthetic", "inferred"], 200, false, true, true]);
     } finally {
         await twin.close();
     }

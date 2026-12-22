@@ -14,14 +14,6 @@
     "boundary": "an invitation",
     "reason": "The request invites a person by email."
   },
-  "workspaces.updateUserCostRate": {
-    "kind": "open",
-    "reason": "The recorded rate changes name a member whom the replay does not add to the twin's workspace, so the twin answers that the user does not belong to it. Let the replay add the member that a recorded success names."
-  },
-  "workspaces.updateUserHourlyRate": {
-    "kind": "open",
-    "reason": "The recorded rate changes name a member whom the replay does not add to the twin's workspace, so the twin answers that the user does not belong to it. Let the replay add the member that a recorded success names."
-  },
   "workspaceDeprecated.removeMember": {
     "kind": "cannot be measured",
     "boundary": "a change of a user",
@@ -72,10 +64,6 @@
   "templateDeprecated.getTemplates": {
     "kind": "open",
     "reason": "The twin matches only empty lists. It returns no template where the recording has templates."
-  },
-  "expenses.list": {
-    "kind": "open",
-    "reason": "The twin matches only lists without a recorded field."
   },
   "timeOff.submit": {
     "kind": "open",
