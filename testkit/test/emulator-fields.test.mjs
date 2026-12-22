@@ -188,6 +188,21 @@ test("extra controls need exact settings, supported wire inputs, target identity
     assert.deepEqual(e.state.customFields, [field]);
 });
 
+test("a project default of a seeded dropdown without its options gets a local 501 that names the seed", async () => {
+    const field = { id: "f".repeat(24), name: "Region", type: "DROPDOWN_SINGLE", entityType: "TIMEENTRY", required: false, status: "VISIBLE" };
+    for (const allowedValues of [undefined, null]) {
+        const e = createClockifyEmulator({ rateLimit: false, seed: { customFields: [{ ...field, allowedValues }] } });
+        const response = await request(e, "PATCH", project(e) + "/" + field.id, { status: "VISIBLE", defaultValue: "North" });
+        assert.equal(response.status, 501);
+        const { parameter, reason } = await response.json();
+        assert.equal(parameter, "seed.customFields");
+        assert.match(reason, /dropdown.*allowedValues/);
+        assert.equal(e.state.customFields[0].projectDefaultValues, undefined);
+    }
+    const e = createClockifyEmulator({ rateLimit: false, seed: { customFields: [{ ...field, allowedValues: ["North", "South"] }] } });
+    await send(e, 200, "PATCH", project(e) + "/" + field.id, { status: "VISIBLE", defaultValue: "North" });
+});
+
 test("refused and unmodeled field operations cannot partially change the workspace or spend extra quota", async () => {
     const e = createClockifyEmulator({ rateLimit: { limit: 1, windowMs: 1000 } });
     const field = await send(e, 201, "POST", workspace, text);

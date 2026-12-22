@@ -258,11 +258,14 @@ const upper = value => typeof value === "string" ? value.toUpperCase() : value;
 const queried = value => [value ?? []].flat().filter(Boolean).map(upper);
 const allowedOf = (field, value) => value == null || !dropdown(field.type) || [value].flat().every(item => field.allowedValues.includes(item));
 
-/** A default value of the wrong type, or one that a dropdown does not offer. */
+/** A default value of the wrong type, or one that a dropdown does not offer. A seed may hold a dropdown without its options. */
 function defaultRefusal(field, value) {
     if (value == null) return undefined;
     if (!(fits[field.type] ?? (item => typeof item === "string"))(value)) {
         return refused(`${field.name} custom field expects ${field.type === "NUMBER" ? field.type : field.type.toLowerCase()}`);
+    }
+    if (dropdown(field.type) && !Array.isArray(field.allowedValues)) {
+        return unseen("The seeded dropdown field has no allowedValues, so the twin cannot tell which default values it offers.", table);
     }
     return allowedOf(field, value) ? undefined : refused(`You entered invalid default value, value must be in [${field.allowedValues.join(", ")}]`);
 }
