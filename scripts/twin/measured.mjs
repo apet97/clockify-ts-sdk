@@ -287,7 +287,7 @@ export async function replaySession(file, run, messages, accept) {
             }
             // The rows after a list of managers know whom the team manager manages. The list itself is compared without it.
             const person = known.get(/\/users\/([0-9a-f]{24})\/managers$/.exec(row.request?.path ?? "")?.[1]);
-            if (person && row.status === 200 && row.response.some(({ id }) => id === callers.get("team_manager"))) {
+            if (person && Array.isArray(row.response) && row.response.some(({ id }) => id === callers.get("team_manager"))) {
                 const { entities } = twin.state.users.find(({ id }) => id === known.get(callers.get("team_manager"))).roles.find((binding) => binding.role === "TEAM_MANAGER");
                 if (!entities.some(({ id }) => id === person)) entities.push({ id: person, name: "", source: null });
                 actors.delete("team_manager"); // A caller holds a copy of its roles.
