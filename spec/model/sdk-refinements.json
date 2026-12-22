@@ -26343,7 +26343,7 @@
     "Reports and shared-reports use the reports API host, not the main API host.",
     "Shared-report GET-by-id is bare /shared-reports/{id}; workspace-prefixed paths are used for list/create/update/delete.",
     "| PUT | reports.api.clockify.me | /v1/workspaces/{workspaceId}/shared-reports/{sharedReportId} | 200 | live-probe 2026-06-21 |",
-    "Fields left out: spec/evidence/recordings/omissions-sharedreport-owner.json rows 10 to 23. The type and 26 parts of the filter that an update cannot change: spec/evidence/recordings/live-link-parts.json rows 17 to 77."
+    "Fields left out: spec/evidence/recordings/omissions-sharedreport-admin.json rows 10 to 23. The type and 26 parts of the filter that an update cannot change: spec/evidence/recordings/live-link-parts.json rows 17 to 77."
    ]
   },
   {
