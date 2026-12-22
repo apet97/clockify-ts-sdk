@@ -585,13 +585,25 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     // 41 to 49). An entry that still runs is not locked.
     const read = row => row && { ...row, ...(row.description === null && { description: "" }),
         ...(row.timeInterval?.end != null && locked(row.timeInterval.start) && { isLocked: true }) };
-    const shown = row => entryReply(read(masked && row ? { ...row, hourlyRate: null, costRate: null } : row));
+    // The reads show a field that is inactive in the workspace and visible on the entry's project, and the reply to the creation leaves it out
+    // (live-project-details.json rows 75 to 86).
+    const inactive = (state.customFields ?? []).filter(field => field.entityType === "TIMEENTRY" && field.status === "INACTIVE")
+        .flatMap(field => (field.projectDefaultValues ?? []).filter(item => item.status === "VISIBLE").map(({ projectId, value }) => ({ ...field, projectId, value })));
+    const shown = rows => {
+        const on = row => inactive.filter(field => field.projectId === row.projectId && !row.customFieldValues?.some(item => item.customFieldId === field.id));
+        if (rows?.some(row => on(row).some(field => (field.value ?? field.workspaceDefaultValue ?? null) !== null))) {
+            return outside("No recording shows an entry whose project has a default for a field that is inactive in the workspace.", "seed.customFields");
+        }
+        return rows?.map(row => entryReply(read({ ...row, ...(masked && { hourlyRate: null, costRate: null }), ...(on(row).length && { customFieldValues: [
+            ...row.customFieldValues ?? [], ...on(row).map(({ id: customFieldId, name, type }) => ({ customFieldId, timeEntryId: row.id, value: null, name, type }))] }) })));
+    };
     if (!recordedChange(changesOf(verb, params, { body, query }, state), state)) return;
     // Clockify calls an entry for a day off or a holiday locked, except in the plain list (live-time-off-entries.json rows 47, 48 and 53).
     const closed = reply => automatic(reply) ? { ...reply, isLocked: true } : reply;
     if (verb === "get") {
-        const reply = closed(shown(find(visible, id)));
-        return reply && query.hydrated === "true" ? hydratedEntry(reply, ctx) : reply ?? notVisible;
+        const row = find(visible, id), reply = row && shown([row])?.map(closed)[0];
+        if (!row) return notVisible;
+        return reply && query.hydrated === "true" ? hydratedEntry(reply, ctx) : reply;
     }
     if (verb === "listInProgress") {
         if (visible.some(row => !listInstant(row.timeInterval?.start) ||
@@ -600,7 +612,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         if (query["page-size"] === undefined && timers.length > timerSchemaDefault) {
             return outside("The twin lists more than " + timerSchemaDefault + " running timers only with a page-size in the request.", "query.page-size");
         }
-        return page(timers)?.map(shown);
+        return shown(page(timers));
     }
     if (verb === "listForUser") {
         const late = overdue(state, ctx.now());
@@ -625,7 +637,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
             }
             if (rows.some(row => row.timeInterval.end !== null && !listInstant(row.timeInterval.end))) return badInstants();
             headers["Last-Page"] = "true";
-            return hydrate(rows.filter(row => row.timeInterval.end === null).map(shown));
+            return hydrate(shown(rows.filter(row => row.timeInterval.end === null)));
         }
         for (const key of ["project", "task"]) {
             if (filters[key] === undefined && filters[key + "-required"] !== "true") continue;
@@ -644,11 +656,13 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         const listed = entriesInListWindow(rows, filters, callerZone);
         if (listed.refused) return outside(...listed.refused);
         rows = listed.rows;
-        // Of two entries with the same start the later created one comes first, also after an update (probe-entry-list.json).
-        rows.reverse().sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
-        return hydrate(page(rows, false, week ? { ...query, page: 1 } : query)?.map(shown));
+        // Of two entries with the same start the later created one comes first, also after an update (probe-entry-list.json). In a hydrated list
+        // it comes last (live-settings-lock.json rows 45 to 48, 76 to 79, 111 to 114 and 146 to 149).
+        if (query.hydrated !== "true") rows.reverse();
+        rows.sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
+        return hydrate(shown(page(rows, false, week ? { ...query, page: 1 } : query)));
     }
-    if (verb === "getMultipleTimeEntries") return visible.filter((e) => body.timeEntryIds.includes(e.id)).map(row => closed(shown(row)));
+    if (verb === "getMultipleTimeEntries") return shown(visible.filter((e) => body.timeEntryIds.includes(e.id)))?.map(closed);
     if (verb === "markInvoiced") {
         const marked = body.timeEntryIds.map(key => find(state.entries, key));
         if (!marked.every(Boolean)) return absent("entries");

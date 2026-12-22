@@ -63,7 +63,7 @@ const paramTables = { timeEntryId: "entries", id: undefined, expenseId: "expense
     balanceAssignmentId: "balanceAssignments", userId: "users" };
 // The same for a key of a query or a body: an ID, a list of IDs, or a filter that holds a list of `ids`.
 const referenceTables = { ...paramTables, id: undefined, assignee: "users", users: "users", clients: "clients", projects: "projects",
-    tasks: "tasks", tags: "tags", tagIds: "tags", userIds: "users", userGroups: "groups", userGroupIds: "groups", timeEntryIds: "entries",
+    tasks: "tasks", tags: "tags", tagIds: "tags", userIds: "users", userGroups: "groups", userGroupIds: "groups", timeEntryIds: "entries", "time-entry-ids": "entries",
     templateProjectId: "projects", "assigned-to": "users", "project-id": "projects", "user-id": "users" };
 
 /** What `entityId` names in the grant or the removal of a role: a project, or for a team manager a group or a person. */
@@ -132,8 +132,21 @@ function requestFor(row, known) {
 }
 
 // The whole-reply probes send one ID that no workspace has, and name each such case after it: never, update.never, never.read,
-// add.never-user (UNKNOWN in scripts/live/whole-reply-helpers.mjs). Every other ID of the row was shown or accepted before.
-const namedNever = /(?:^|[.-])never(?:-(?:user|group|policy|field|project|template))?(?:\.|$)/;
+// add.never-user (UNKNOWN in scripts/live/whole-reply-helpers.mjs), and entries-of-nobody. Every other ID of the row was shown or accepted before.
+const namedNever = /(?:^|[.-])(?:of-nobody|never(?:-(?:user|group|policy|field|project|template))?)(?:\.|$)/;
+
+/**
+ * The record that the twin made by itself for a recorded one, whose ID only a later answer shows: a person has one balance assignment for a policy, and
+ * one entry that Clockify made for a day off or a holiday from the same start. The IDs in `record` are those of the twin.
+ */
+function ownRecord(table, record, twin, known) {
+    const bound = new Set(known.values()), alike = {
+        balanceAssignments: item => item.userId === record.userId && item.policyId === record.policyId,
+        entries: item => ["TIME_OFF", "HOLIDAY"].includes(record.type) && item.type === record.type && item.userId === record.userId &&
+            item.timeInterval.start === record.timeInterval.start && !bound.has(item.id),
+    }[table];
+    return alike && twin.state[table].find(alike);
+}
 
 /**
  * Bind the IDs of a row that no earlier create bound, from what earlier rows showed (seen, and `caller` for the user
@@ -167,14 +180,7 @@ function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
         }
         if (!table || !record || !Array.isArray(twin.state[table])) return;
         const local = { ...translate(structuredClone(record), known), id: fresh("5eed"), workspaceId };
-        // Some records come without an answer that shows their ID, so a later read shows the ID of the one that the twin made: a person has one balance
-        // assignment for a policy, and one entry that Clockify made for a day off or a holiday from the same start.
-        const bound = new Set(known.values()), made = {
-            balanceAssignments: item => item.userId === local.userId && item.policyId === local.policyId,
-            entries: item => ["TIME_OFF", "HOLIDAY"].includes(local.type) && item.type === local.type && item.userId === local.userId &&
-                item.timeInterval.start === local.timeInterval.start && !bound.has(item.id),
-        }[table];
-        const own = made && twin.state[table].find(made);
+        const own = ownRecord(table, local, twin, known);
         if (own) return keep(own.id, "created");
         twin.state[table].push(local);
         keep(local.id, "seeded");
@@ -284,6 +290,11 @@ export async function replaySession(file, run, messages, accept) {
             const named = { ...row, request: { ...row.request, path: (row.request?.path ?? row.path).replaceAll("{workspaceId}", workspaceId) } };
             const { body: sent, withheld } = sentBody(named, {}, index);
             const { target, init, unbound } = requestFor({ ...named, request: { ...named.request, body: sent } }, known);
+            // The recorder archives this project with a request that it does not record (`gone` in scripts/live/whole-reply-areas.mjs and
+            // scripts/live/whole-reply-lists.mjs).
+            if (row.case === "gone.delete" && operationOf(row) === "deleteProject") {
+                await twin.fetch(target, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ archived: true }) });
+            }
             // The clock follows the recording, because a period can lie between two of its writes. A row without a time does not move it.
             // Clockify stamps a change of an approval in whole seconds. A stamp after the request was sent means that the change fell into the next second,
             // which a report shows (live-approval-columns.json rows 45 and 46).
@@ -347,7 +358,14 @@ export async function replaySession(file, run, messages, accept) {
                 twin.state.holidays = [...order].flatMap(id => after.get(id) ?? []);
             }
             // Only now, after the row ran, does its answer become something later rows may be seeded from.
-            if (row.status < 300) for (const record of shownRecords(row.response)) seen.set(record.id, record);
+            if (row.status < 300) for (const record of shownRecords(row.response)) {
+                seen.set(record.id, record);
+                // Now and not when a row names the entry, because it can be gone by then with its day off (live-time-off-entries.json rows 96 to 99).
+                const own = record.timeInterval && !known.has(record.id) && ownRecord("entries", translate(record, known), twin, known);
+                if (!own) continue;
+                known.set(record.id, own.id);
+                origin.set(record.id, "created");
+            }
             // An entry that a caller creates without naming a user belongs to the caller.
             if (row.status === 201 && /\/workspaces\/[^/]+\/time-entries$/.test(row.path) && objectId.test(answer?.userId)) callers.set(role, answer.userId);
             const recordedCode = codeOf(row.response), recordedMessage = messageOf(row.response);

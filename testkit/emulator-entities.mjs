@@ -197,9 +197,13 @@ export function entityAnswer({ action, params }, { query, body }, ctx, recorded)
     if (verb.endsWith("Member") || verb.endsWith("Members")) return memberRefusal(verb, params, body, ctx, record) ?? success;
     if (writes) {
         const limit = inputLimitRefusal(action, body);
+        // The missing name of a group comes before the role (write-refusals-repeat-people.json). A name of a wrong length is recorded for the owner
+        // only (directory-user-groups.json rows 5 to 7).
+        if (limit && table === "groups" && typeof body.name === "string" && !administers(role)) {
+            return unseen("No recording shows whether Clockify reads the length of a user group's name before it refuses the role.", "body.name");
+        }
         if (limit) return refused(limit.message, limit.code, limit.status);
         if (!body.name?.trim()) return refused(`${label} name is required`);
-        if (table === "groups" && body.name.trim().length > 100) return refused("User group name cannot be longer than 100");
     }
     const allowed = verb === "create" ? mayCreate(kind, ctx) ?? (recorded === null ? undefined : recorded < 400) : administers(role);
     if (allowed === undefined) return undefined;

@@ -154,6 +154,9 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- A user group with an empty name, or with one of more than 100 characters, answers 501 below administrator. The twin gave the owner's 400, and no recording shows whether the length or the role comes first. Without a name each role still gets 400.
+- Of two time entries with the same start, a list with `hydrated=true` shows the older one first. The plain list still shows the newer one first.
+- The reads and lists of time entries show a field that is inactive in the workspace and visible on the entry's project, with the value `null`. The reply to the creation leaves it out. A read of an entry whose project has a default for such a field answers 501.
 - The list of projects takes the filter `userGroups` with `contains-group`. The parameter `user-groups` filters nothing, also for a group with members. Projects with the same total or progress come in the order of their names, and a budget that counts expenses has a progress while there are none.
 - A member of a user group that is a member of a private project can put an entry on that project. The twin refused it with 400. A request for one's own entry through `/user/{userId}/time-entries` on a project that the caller may not use gets "Time entry couldn't be created. Project is either required field…" where each entry needs a project.
 - A template belongs to the person who made it: another person who reads or renames it gets 400 "Template doesn't belong to User". The twin answered 200 and stored the new name. The list of templates shows the newest one first, page 0 is the first page, and the `weekStart` of a new template is not stored. A new template without a project, or with an unknown one, is refused as recorded. The hydrated list answers 501.
