@@ -150,14 +150,14 @@ export function summary({ fingerprint, extensions, projectionHashes, includingOw
 
 export function checkPools({ totals, pools }) {
     const expected = { historical:[1211,27,1], heldOut:[61984,1,446], other:[2068,1,36], timing:[783,0,3],
-        derive:[115325,2,389], interrupted:[28064,3,43] };
+        derive:[118050,2,390], interrupted:[28064,3,43] };
     if (Object.keys(pools).length !== Object.keys(expected).length) throw new Error("Baseline pool inventory changed");
     for (const [pool, [rows, missing, files]] of Object.entries(expected)) {
         if (pools[pool]?.rows !== rows || pools[pool].files !== files || pools[pool].http !== rows - missing) {
             throw new Error("Baseline inventory changed in " + pool);
         }
     }
-    if (totals.rows !== 209435 || totals.http !== 209401) throw new Error("Baseline inventory changed");
+    if (totals.rows !== 212160 || totals.http !== 212126) throw new Error("Baseline inventory changed");
 }
 
 if (isDirectInvocation(process.argv[1], import.meta.filename)) {

@@ -7877,6 +7877,15 @@
         "pool": "heldOut"
       },
       {
+        "cassette": "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json",
+        "sha256": "6b47fc9ea9166f41107f9012fac74cd794f468ed608c08122357f6918d703d65",
+        "workspaceIdSha256": "5c6c23d8e43014286aa8df936a528671be1a5be92e5315a51a752bf432f7a4a1",
+        "feature": "developer-walk",
+        "recordedAt": "2026-12-21T21:09:01.542Z",
+        "calls": 2725,
+        "pool": "derive"
+      },
+      {
         "cassette": "spec/evidence/cassettes/elevation/domain-payment-ids-20261213080907690.json",
         "sha256": "704119481809dc5624f817750b6badaf322c67be587ad1b5d94c6caf4a51d3c1",
         "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
@@ -8309,7 +8318,7 @@
         "pool": "timing"
       }
     ],
-    "assignmentsSha256": "282e5004ccb723b5b3ffbdffcaf9515b25915cc565c5754cee248341e76e82c1"
+    "assignmentsSha256": "5237aafa744ef8ee6ac562db153fdb431e490e84bc5d8dc1a590bdd46961d395"
   },
   "additional": [
     {

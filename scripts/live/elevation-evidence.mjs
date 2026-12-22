@@ -63,7 +63,12 @@ function validQuery(row) {
                 /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(instant) && Number.isFinite(Date.parse(instant))) &&
             Date.parse(query.end) > Date.parse(query.start) && Date.parse(query.end) - Date.parse(query.start) <= 60_000;
     }
-    if (row.operationId !== "deleteMany") return Object.values(query).every((item) => typeof item === "string");
+    if (row.operationId !== "deleteMany") {
+        // The recording shows a repeated parameter as a list. Only a parameter that the operation declares as a list repeats.
+        const lists = operations.get(row.operationId).parameters.filter((item) => item.in === "query" && item.schemaType === "array");
+        return Object.entries(query).every(([name, item]) => typeof item === "string" || (Array.isArray(item) && item.length > 1 &&
+            item.every((value) => typeof value === "string") && lists.some((list) => list.name === name)));
+    }
     const ids = query["time-entry-ids"];
     return Object.keys(query).length === 1 && Array.isArray(ids) && ids.length === 2 && ids[0] !== ids[1] &&
         ids.every((value) => typeof value === "string" && placeholder.test(value) && value !== workspace);

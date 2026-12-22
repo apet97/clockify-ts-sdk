@@ -6,7 +6,7 @@
       "id": "set-001",
       "sha256": "6b47fc9ea9166f41107f9012fac74cd794f468ed608c08122357f6918d703d65",
       "calls": 2725,
-      "retired": false,
+      "retired": true,
       "repeats": 0,
       "firstContact": {
         "totals": {
