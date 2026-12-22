@@ -48,7 +48,6 @@
 // that names a record that the run did not make, and a create whose record it cannot remove. Free text of the answers is
 // stored as "redacted".
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { setTimeout as wait } from "node:timers/promises";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 
@@ -61,10 +60,10 @@ import { verifyActorRole } from "./elevation.mjs";
 import { redactor } from "./invoice-units-probe.mjs";
 import { parseQuestions, patient, rolesOf, runQuestions, writes } from "./probe-run.mjs";
 import { mask, orderedSettings } from "./reads-probe.mjs";
+import { LOCK } from "./whole-reply-helpers.mjs";
 
 const root = new URL("../../", import.meta.url);
 const RECORDINGS = "spec/evidence/recordings/";
-const LOCK = homedir() + "/clockify-platform/mission/runs/R12/settings.lock";
 const PREFIX = "zz-probe-";
 const PAGE_HEADERS = ["last-page", "total-count"];
 const maxItems = 25;
