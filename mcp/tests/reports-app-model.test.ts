@@ -1,4 +1,5 @@
 import { Buffer } from "node:buffer";
+import { readFileSync } from "node:fs";
 
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { describe, expect, it } from "vitest";
@@ -64,6 +65,17 @@ describe("Reports App model normalization", () => {
         expect(billable(0, "EARNED")).toBe(0);
         expect(billable(0)).toBe(0);
         expect(billable(1800, "COST")).toBe(1800);
+    });
+
+    it("gives a recorded entry its ID and says whether it is locked", () => {
+        const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-approval-columns.json", import.meta.url), "utf8")) as {
+            rows: { response: { timeentries: { _id: string; isLocked: boolean }[] } }[];
+        };
+        const report = rows[9]!.response;
+        const { view } = normalizeDetailedReport(report, { ...RANGE, page: 1, pageSize: 50 });
+        if (view.kind !== "detailed") throw new Error("Expected detailed view");
+        expect(view.rows.length).toBeGreaterThan(0);
+        expect(view.rows.map(({ id, locked }) => [id, locked])).toEqual(report.timeentries.map((entry) => [entry._id, entry.isLocked]));
     });
 
     it("normalizes both detailed spellings and prunes optional text and tags before rows", () => {
