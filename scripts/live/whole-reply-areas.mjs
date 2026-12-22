@@ -1,6 +1,6 @@
 // Topics of whole-reply-probe.mjs about projects, custom fields, user groups, profiles, templates, webhooks, capacity,
 // shared reports and time entries: each operation as every role, its refusals, and the read that shows a change.
-import { ALL_ROLES, HOURS, PAGE, UNKNOWN, iso, pause, span } from "./whole-reply-helpers.mjs";
+import { ALL_ROLES, HOURS, PAGE, UNKNOWN, iso, noTimers, pause, span } from "./whole-reply-helpers.mjs";
 
 const LOWER_ROLES = ["team_manager", "member"];
 const NO_ID = "zz"; // a path segment that is no ID
@@ -81,8 +81,9 @@ async function projectWrites({ call, make, quiet, name, users, stamp }) {
     for (const role of ALL_ROLES) await call(role, "template.never", "PATCH", unknown + "/template", { body: { isTemplate: true } });
 
     // Lists by a person or a group of the project, and in the order of its numbers.
+    await write("owner", "list.add-group", "POST", members, { userGroups: ofGroup([group.id]), remove: false });
     for (const [label, query] of Object.entries({ "of-user": { users: users.member, "contains-user": "true" }, "without-user": { users: users.member, "contains-user": "false" }, "of-active-user": { users: users.member, "contains-user": "true", "user-status": "ACTIVE" },
-        "of-group": { "user-groups": group.id, "contains-group": "true" }, "by-budget": { "sort-column": "BUDGET" }, "by-progress": { "sort-column": "PROGRESS" }, "by-duration": { "sort-column": "DURATION" }, hydrated: { hydrated: "true" } })) {
+        "of-group": { userGroups: group.id, "contains-group": "true" }, "without-group": { userGroups: group.id, "contains-group": "false" }, "of-group.name-with-a-dash": { "user-groups": group.id, "contains-group": "true" }, "by-budget": { "sort-column": "BUDGET" }, "by-progress": { "sort-column": "PROGRESS" }, "by-duration": { "sort-column": "DURATION" }, hydrated: { hydrated: "true" } })) {
         for (const role of ["owner", "member"]) await call(role, "list." + label, "GET", "/projects", { query: { ...PAGE, name: stamp, ...query } });
     }
 
@@ -91,6 +92,8 @@ async function projectWrites({ call, make, quiet, name, users, stamp }) {
     for (const role of LOWER_ROLES) await call(role, "task.update", "PUT", tasks + "/" + task.id, { body: { name: name("task-" + role) } });
     for (const role of ALL_ROLES) {
         const other = await make("task", "owner", "task.for-" + role, { name: name("task-for-" + role) }, { tail: tasks });
+        await call(role, "task.delete-active", "DELETE", tasks + "/" + other.id);
+        await call("owner", "task.done-for-" + role, "PUT", tasks + "/" + other.id, { body: { name: other.name, status: "DONE" } });
         await call(role, "task.delete", "DELETE", tasks + "/" + other.id);
         await call(role, "task.delete-again", "DELETE", tasks + "/" + other.id);
         await call(role, "task.delete-never", "DELETE", tasks + "/" + UNKNOWN);
@@ -201,7 +204,7 @@ async function templates({ call, make, claim, name }) {
     const at = (id) => "/templates/" + id;
     for (const role of ALL_ROLES) {
         for (const [label, id] of Object.entries({ own: own[role], "of-member": own.member, never: UNKNOWN })) await call(role, "get." + label, "GET", at(id));
-        for (const [label, id] of Object.entries({ own: own[role], "of-member": own.member, never: UNKNOWN })) await call(role, "update." + label, "PATCH", at(id), { body: { name: name("renamed-by-" + role) } });
+        for (const [label, id] of Object.entries({ own: own[role], "of-member": own.member, never: UNKNOWN })) await call(role, "update." + label, "PATCH", at(id), { body: { name: name(label + "-by-" + role) } });
     }
     await call("member", "update.name-missing", "PATCH", at(own.member), { body: {} });
     await list("member", "after-update");
@@ -351,9 +354,8 @@ async function sharedReports({ call, make, claim, name, users }) {
 }
 
 /** Running timers and writes on several entries: what each refuses. It stops when one of the four people already has a timer. */
-async function timers({ call, make, quiet, name, users }) {
-    const { data: busy } = await quiet("owner", "GET", "/time-entries/status/in-progress", { query: PAGE });
-    if (busy.some(({ userId }) => Object.values(users).includes(userId))) throw new Error("one of the four people has a running timer");
+async function timers({ call, make, claim, quiet, name, users }) {
+    await noTimers(quiet, users);
     const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true });
     const entry = await make("entry", "member", "entry", { ...span("2024-05-06T08:00:00Z", HOURS), projectId: project.id, description: name("work") });
     const running = "/time-entries/status/in-progress", own = (role) => "/user/" + users[role] + "/time-entries";
@@ -385,6 +387,22 @@ async function timers({ call, make, quiet, name, users }) {
     }
     await call("owner", "in-progress.none", "GET", running, { query: PAGE });
     await call("owner", "get-many.one", "POST", "/time-entries/batch", { body: { timeEntryIds: [entry.id, UNKNOWN] } });
+
+    // Several entries at once: a person's own ones, then those of another person.
+    const work = (text, hour, more) => ({ ...span("2024-05-07T" + hour + ":00:00Z", HOURS), projectId: project.id, description: name(text), billable: true, ...more }), hours = ["08", "10"];
+    for (const role of ALL_ROLES) {
+        const other = role === "member" ? "owner" : "member";
+        for (const [whose, who] of [["own", role], ["of-" + other, other]]) {
+            const label = "several." + whose + ".", ids = [];
+            for (const hour of hours) ids.push((await make("entry", who, label + "create", work(who + "-" + hour, hour))).id);
+            await call(role, label + "get", "POST", "/time-entries/batch", { body: { timeEntryIds: ids } });
+            await call(role, label + "replace", "PUT", own(who), { body: ids.map((id, index) => work("by-" + role + "-" + hours[index], hours[index], { id })) });
+            const { status, data } = await call(role, label + "duplicate", "POST", own(who) + "/" + ids[0] + "/duplicate");
+            if (status < 300) claim("entry", data.id);
+            await call(role, label + "delete", "DELETE", own(who), { query: ids.map((id) => ["time-entry-ids", id]) });
+            await call(role, label + "list", "GET", own(who), { query: { ...PAGE, start: "2024-05-07T00:00:00Z", end: "2024-05-08T00:00:00Z" } });
+        }
+    }
 }
 
 export const topics = {
@@ -396,5 +414,5 @@ export const topics = {
     webhooks: { description: "Webhooks: each operation as every role, and the log of deliveries to an address that does not exist.", run: webhooks },
     capacity: { description: "The hours that are planned for people and for projects, read by each role, with the refused windows and plans.", run: capacity },
     "shared-reports": { description: "Shared reports: made, listed, read, changed and deleted by each role.", run: sharedReports },
-    timers: { description: "Running timers of each role, and the refusals of the requests about several time entries.", run: timers },
+    timers: { description: "Running timers of each role, and the requests about several time entries: a person's own ones, those of another person, and what is refused.", run: timers },
 };

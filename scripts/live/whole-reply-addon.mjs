@@ -101,9 +101,25 @@ async function expenses({ call, make, name, users }) {
     for (const [role, credential] of EVERYONE) await call(role, "never.get", "GET", "/expenses/" + UNKNOWN, { credential });
 }
 
+/**
+ * Where an add-on can read the first day of a person's week. An approval request covers the week of its person, and the
+ * owner's week starts on another day than the one of the workspace. Read only.
+ */
+async function weekStarts({ call, users }) {
+    const four = Object.values(users), keep = (list) => list.filter(({ id }) => four.includes(id)).map(({ id, settings: { weekStart, timeZone } }) => ({ id, settings: { weekStart, timeZone } }));
+    for (const [role, credential] of EVERYONE) {
+        for (const who of ["owner", "member"]) await call(role, "profile.of-" + who, "GET", "/member-profile/" + users[who], { credential });
+        await call(role, "list", "GET", "/users", { query: PAGE, credential, all: true, keep });
+        await call(role, "info", "POST", "/users/info", { body: { pageSize: 200 }, credential, all: true, keep });
+        await call(role, "own", "GET", "/user", { outside: true, credential });
+    }
+    await call("owner", "profile.never", "GET", "/member-profile/" + UNKNOWN, { credential: INSTALLATION });
+}
+
 export const topics = {
     "addon-approvals": { addon, run: approvals, description: "Approval requests of a member, asked and decided with the installation token of an add-on, with a user token of each role and with the API key of each role. " +
         "The change to APPROVED is left out: an approved request that is withdrawn stays in the list of withdrawn approvals for good, so a run could not remove it. An API key's change to APPROVED is recorded elsewhere. " +
         "The state WITHDRAWN_APPROVAL is left out for the same reason since the first run, in which the owner's API key set it on a pending request and Clockify answered 200." },
+    "addon-week-starts": { addon, run: weekStarts, description: "The first day of a person's week, read with the installation token of an add-on, with a user token of each role and with the API key of each role: in the member profile, in the two lists of people and in the caller's own user. The lists are cut down to the four people, their week start and their time zone." },
     "addon-expenses": { addon, run: expenses, description: "An expense of a member before and after its deletion, read with the installation token of an add-on, with a user token and with the API key." },
 };

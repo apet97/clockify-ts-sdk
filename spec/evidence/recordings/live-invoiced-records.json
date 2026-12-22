@@ -1,0 +1,233 @@
+{
+ "description": "An invoice with an imported entry and an imported expense, after each change of the two and after their deletion. Recorded by scripts/live/whole-reply-probe.mjs with one API key for each role; the roster of the same run confirmed the roles. Replies are whole. IDs, people and foreign text are replaced, and a list leaves out the records that the run did not make (dropped, foreignFields). Every record was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-22T07:02:42.998Z",
+ "producer": "scripts/live/whole-reply-probe.mjs invoiced-records",
+ "context": {
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "redacted",
+   "taskLabel": "redacted",
+   "customLabels": {
+    "projectGroupingLabel": "redacted",
+    "projectLabel": "redacted",
+    "taskLabel": "redacted"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "WEDNESDAY",
+    "MONDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  },
+  "callers": {
+   "owner": "000000000000000000000006",
+   "admin": "000000000000000000000011",
+   "team_manager": "000000000000000000000012",
+   "member": "000000000000000000000013"
+  },
+  "timeZones": {
+   "owner": "Europe/Belgrade",
+   "admin": "Etc/UTC",
+   "team_manager": "Etc/UTC",
+   "member": "Etc/UTC"
+  },
+  "rates": {
+   "workspace": {
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "owner": {
+    "hourlyRate": {
+     "amount": 1200,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   },
+   "admin": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "team_manager": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": null
+   },
+   "member": {
+    "hourlyRate": {
+     "amount": 50,
+     "currency": "USD"
+    },
+    "costRate": {
+     "amount": 0,
+     "currency": "USD"
+    }
+   }
+  }
+ },
+ "rows": [
+  {"case":"client","role":"owner","operationId":"postWorkspacesWorkspaceIdClients","method":"POST","path":"/workspaces/{workspaceId}/clients","status":201,"observed":{"sentMs":0,"receivedMs":179},"request":{"path":"/workspaces/000000000000000000000001/clients","body":{"name":"zz-live-mxycwsvq-client"}},"response":{"id":"000000000000000000000002","name":"zz-live-mxycwsvq-client","email":null,"ccEmails":null,"workspaceId":"000000000000000000000001","archived":false,"address":null,"note":null,"currencyId":"000000000000000000000003","currencyCode":"USD"}},
+  {"case":"category","role":"owner","operationId":"addExpenseCategory","method":"POST","path":"/workspaces/{workspaceId}/expenses/categories","status":201,"observed":{"sentMs":181,"receivedMs":349},"request":{"path":"/workspaces/000000000000000000000001/expenses/categories","body":{"name":"zz-live-mxycwsvq-category"}},"response":{"id":"000000000000000000000004","name":"zz-live-mxycwsvq-category","hasUnitPrice":false,"priceInCents":0,"unit":"","workspaceId":"000000000000000000000001","archived":false}},
+  {"case":"project","role":"owner","operationId":"createProject","method":"POST","path":"/workspaces/{workspaceId}/projects","status":201,"observed":{"sentMs":350,"receivedMs":542},"request":{"path":"/workspaces/000000000000000000000001/projects","body":{"name":"zz-live-mxycwsvq-project","clientId":"000000000000000000000002","isPublic":true,"billable":true,"hourlyRate":{"amount":5000,"since":"2016-01-01T00:00:00Z"}}},"response":{"id":"000000000000000000000005","name":"zz-live-mxycwsvq-project","hourlyRate":{"amount":5000,"currency":"USD"},"clientId":"000000000000000000000002","workspaceId":"000000000000000000000001","billable":true,"memberships":[{"userId":"000000000000000000000006","hourlyRate":null,"costRate":null,"targetId":"000000000000000000000005","membershipType":"PROJECT","membershipStatus":"ACTIVE"}],"color":"#E91E63","estimate":{"estimate":"PT0S","type":"AUTO"},"archived":false,"duration":"PT0S","clientName":"zz-live-mxycwsvq-client","note":"","costRate":null,"timeEstimate":{"estimate":"PT0S","type":"AUTO","resetOption":null,"active":false,"includeNonBillable":true},"budgetEstimate":null,"estimateReset":null,"template":false,"public":true}},
+  {"case":"entry","role":"owner","operationId":"postWorkspacesWorkspaceIdTimeEntries","method":"POST","path":"/workspaces/{workspaceId}/time-entries","status":201,"observed":{"sentMs":543,"receivedMs":764},"request":{"path":"/workspaces/000000000000000000000001/time-entries","body":{"start":"2016-06-14T08:00:00Z","end":"2016-06-14T10:00:00Z","projectId":"000000000000000000000005","description":"zz-live-mxycwsvq-work","billable":true}},"response":{"id":"000000000000000000000007","description":"zz-live-mxycwsvq-work","tagIds":null,"userId":"000000000000000000000006","billable":true,"taskId":null,"projectId":"000000000000000000000005","timeInterval":{"start":"2016-06-14T08:00:00Z","end":"2016-06-14T10:00:00Z","duration":"PT2H","zonedStart":"2016-06-14T10:00:00","zonedEnd":"2016-06-14T12:00:00","timeZone":"Europe/Belgrade"},"workspaceId":"000000000000000000000001","isLocked":false,"customFieldValues":[],"type":"REGULAR","kioskId":null,"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null},"foreignFields":7},
+  {"case":"expense","role":"owner","operationId":"createExpense","method":"POST","path":"/workspaces/{workspaceId}/expenses","status":201,"observed":{"sentMs":765,"receivedMs":947},"request":{"path":"/workspaces/000000000000000000000001/expenses","body":{"amount":20,"date":"2016-06-14T00:00:00Z","notes":"zz-live-mxycwsvq-spent","userId":"000000000000000000000006","categoryId":"000000000000000000000004","projectId":"000000000000000000000005","billable":true}},"response":{"id":"000000000000000000000008","workspaceId":"000000000000000000000001","userId":"000000000000000000000006","date":"2016-06-14T00:00:00Z","projectId":"000000000000000000000005","taskId":null,"categoryId":"000000000000000000000004","notes":"zz-live-mxycwsvq-spent","quantity":1,"billable":true,"fileId":null,"total":2000,"locked":false}},
+  {"case":"invoice","role":"owner","operationId":"addInvoice","method":"POST","path":"/workspaces/{workspaceId}/invoices","status":201,"observed":{"sentMs":948,"receivedMs":1132},"request":{"path":"/workspaces/000000000000000000000001/invoices","body":{"clientId":"000000000000000000000002","currency":"USD","number":"zz-live-mxycwsvq-invoice","issuedDate":"2016-06-30T00:00:00Z","dueDate":"2016-07-30T00:00:00Z"}},"response":{"id":"000000000000000000000009","clientId":"000000000000000000000002","currency":"USD","issuedDate":"2016-06-30T00:00:00Z","dueDate":"2016-07-30T00:00:00Z","number":"zz-live-mxycwsvq-invoice","billFrom":"zz-workspace"}},
+  {"case":"import","role":"owner","operationId":"importInvoiceItems","method":"POST","path":"/workspaces/{workspaceId}/invoices/{invoiceId}/items/import","status":200,"observed":{"sentMs":1132,"receivedMs":1337},"request":{"path":"/workspaces/000000000000000000000001/invoices/000000000000000000000009/items/import","body":{"from":"2016-06-14T00:00:00Z","to":"2016-06-14T23:59:59Z","importExpenses":true,"roundTimeEntryDuration":false,"projectFilter":{"ids":["000000000000000000000005"],"contains":"CONTAINS","status":"ALL"},"timeEntryGroupType":"DETAILED","timeEntryFieldsForDetailedGroup":["DESCRIPTION"],"expensesGroupType":"DETAILED","expenseFieldsForDetailedGroup":["NOTE"]}},"response":{"id":"000000000000000000000009","number":"zz-live-mxycwsvq-invoice","status":"UNSENT","issuedDate":"2016-06-30T00:00:00Z","dueDate":"2016-07-30T00:00:00Z","calculationType":"ITEM_BASED","subtotal":12000,"discount":0,"tax":0,"tax2":0,"taxType":"SIMPLE","discountAmount":0,"taxAmount":0,"tax2Amount":0,"amount":12000,"paid":null,"balance":12000,"currency":"USD","subject":"","note":"","clientId":"000000000000000000000002","clientName":null,"clientAddress":null,"userId":"000000000000000000000006","items":[{"order":1,"description":"zz-live-mxycwsvq-work  ","quantity":200,"unitPrice":5000,"amount":10000,"itemType":"Service","importType":"TIME_ENTRY_IMPORT","timeEntryIds":["000000000000000000000007"],"expenseIds":[],"applyTaxes":"TAX1TAX2"},{"order":2,"description":"zz-live-mxycwsvq-spent","quantity":100,"unitPrice":2000,"amount":2000,"itemType":"Product","importType":"EXPENSE_IMPORT","timeEntryIds":[],"expenseIds":["000000000000000000000008"],"applyTaxes":"TAX1TAX2"}],"visibleZeroFields":[],"companyId":"000000000000000000000010","containsImportedTimes":true,"containsImportedExpenses":true,"billFrom":"zz-workspace"}},
+  {"case":"import.invoice","role":"owner","operationId":"getInvoiceById","method":"GET","path":"/workspaces/{workspaceId}/invoices/{invoiceId}","status":200,"observed":{"sentMs":1337,"receivedMs":1509},"request":{"path":"/workspaces/000000000000000000000001/invoices/000000000000000000000009"},"response":{"id":"000000000000000000000009","number":"zz-live-mxycwsvq-invoice","status":"UNSENT","issuedDate":"2016-06-30T00:00:00Z","dueDate":"2016-07-30T00:00:00Z","calculationType":"ITEM_BASED","subtotal":12000,"discount":0,"tax":0,"tax2":0,"taxType":"SIMPLE","discountAmount":0,"taxAmount":0,"tax2Amount":0,"amount":12000,"paid":null,"balance":12000,"currency":"USD","subject":"","note":"","clientId":"000000000000000000000002","clientName":"zz-live-mxycwsvq-client","clientAddress":null,"userId":"000000000000000000000006","items":[{"order":1,"description":"zz-live-mxycwsvq-work  ","quantity":200,"unitPrice":5000,"amount":10000,"itemType":"Service","importType":"TIME_ENTRY_IMPORT","timeEntryIds":["000000000000000000000007"],"expenseIds":[],"applyTaxes":"TAX1TAX2"},{"order":2,"description":"zz-live-mxycwsvq-spent","quantity":100,"unitPrice":2000,"amount":2000,"itemType":"Product","importType":"EXPENSE_IMPORT","timeEntryIds":[],"expenseIds":["000000000000000000000008"],"applyTaxes":"TAX1TAX2"}],"visibleZeroFields":[],"companyId":"000000000000000000000010","containsImportedTimes":true,"containsImportedExpenses":true,"billFrom":"zz-workspace"}},
+  {"case":"import.entry","role":"owner","operationId":"getWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"GET","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":1510,"receivedMs":1676},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000007"},"response":{"id":"000000000000000000000007","description":"zz-live-mxycwsvq-work","tagIds":null,"userId":"000000000000000000000006","billable":true,"taskId":null,"projectId":"000000000000000000000005","workspaceId":"000000000000000000000001","timeInterval":{"start":"2016-06-14T08:00:00Z","end":"2016-06-14T10:00:00Z","duration":"PT2H","zonedStart":"2016-06-14T10:00:00","zonedEnd":"2016-06-14T12:00:00","timeZone":"Europe/Belgrade"},"customFieldValues":[],"type":"REGULAR","kioskId":null,"hourlyRate":{"amount":5000,"currency":"USD"},"costRate":{"amount":0,"currency":"USD"},"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null,"isLocked":false},"foreignFields":7},
+  {"case":"import.expense","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":200,"observed":{"sentMs":1677,"receivedMs":1838},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000008"},"response":{"id":"000000000000000000000008","workspaceId":"000000000000000000000001","userId":"000000000000000000000006","date":"2016-06-14T00:00:00Z","projectId":"000000000000000000000005","taskId":null,"categoryId":"000000000000000000000004","notes":"zz-live-mxycwsvq-spent","quantity":1,"billable":true,"fileId":null,"total":2000,"locked":false}},
+  {"case":"expense.notes","role":"owner","operationId":"updateExpense","method":"PUT","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":200,"observed":{"sentMs":1839,"receivedMs":2021},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000008","body":{"amount":20,"date":"2016-06-14T00:00:00Z","notes":"zz-live-mxycwsvq-spent-b","userId":"000000000000000000000006","categoryId":"000000000000000000000004","projectId":"000000000000000000000005","billable":true,"changeFields":"NOTES"}},"response":{"id":"000000000000000000000008","workspaceId":"000000000000000000000001","userId":"000000000000000000000006","date":"2016-06-14T00:00:00Z","projectId":"000000000000000000000005","taskId":null,"categoryId":"000000000000000000000004","notes":"zz-live-mxycwsvq-spent-b","quantity":1,"billable":true,"fileId":null,"total":2000,"locked":false}},
+  {"case":"expense.notes.invoice","role":"owner","operationId":"getInvoiceById","method":"GET","path":"/workspaces/{workspaceId}/invoices/{invoiceId}","status":200,"observed":{"sentMs":2021,"receivedMs":2355},"request":{"path":"/workspaces/000000000000000000000001/invoices/000000000000000000000009"},"response":{"id":"000000000000000000000009","number":"zz-live-mxycwsvq-invoice","status":"UNSENT","issuedDate":"2016-06-30T00:00:00Z","dueDate":"2016-07-30T00:00:00Z","calculationType":"ITEM_BASED","subtotal":12000,"discount":0,"tax":0,"tax2":0,"taxType":"SIMPLE","discountAmount":0,"taxAmount":0,"tax2Amount":0,"amount":12000,"paid":null,"balance":12000,"currency":"USD","subject":"","note":"","clientId":"000000000000000000000002","clientName":"zz-live-mxycwsvq-client","clientAddress":null,"userId":"000000000000000000000006","items":[{"order":1,"description":"zz-live-mxycwsvq-work  ","quantity":200,"unitPrice":5000,"amount":10000,"itemType":"Service","importType":"TIME_ENTRY_IMPORT","timeEntryIds":["000000000000000000000007"],"expenseIds":[],"applyTaxes":"TAX1TAX2"},{"order":2,"description":"zz-live-mxycwsvq-spent","quantity":100,"unitPrice":2000,"amount":2000,"itemType":"Product","importType":"EXPENSE_IMPORT","timeEntryIds":[],"expenseIds":["000000000000000000000008"],"applyTaxes":"TAX1TAX2"}],"visibleZeroFields":[],"companyId":"000000000000000000000010","containsImportedTimes":true,"containsImportedExpenses":true,"billFrom":"zz-workspace"}},
+  {"case":"expense.notes.entry","role":"owner","operationId":"getWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"GET","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":2356,"receivedMs":2567},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000007"},"response":{"id":"000000000000000000000007","description":"zz-live-mxycwsvq-work","tagIds":null,"userId":"000000000000000000000006","billable":true,"taskId":null,"projectId":"000000000000000000000005","workspaceId":"000000000000000000000001","timeInterval":{"start":"2016-06-14T08:00:00Z","end":"2016-06-14T10:00:00Z","duration":"PT2H","zonedStart":"2016-06-14T10:00:00","zonedEnd":"2016-06-14T12:00:00","timeZone":"Europe/Belgrade"},"customFieldValues":[],"type":"REGULAR","kioskId":null,"hourlyRate":{"amount":5000,"currency":"USD"},"costRate":{"amount":0,"currency":"USD"},"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null,"isLocked":false},"foreignFields":7},
+  {"case":"expense.notes.expense","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":200,"observed":{"sentMs":2567,"receivedMs":2729},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000008"},"response":{"id":"000000000000000000000008","workspaceId":"000000000000000000000001","userId":"000000000000000000000006","date":"2016-06-14T00:00:00Z","projectId":"000000000000000000000005","taskId":null,"categoryId":"000000000000000000000004","notes":"zz-live-mxycwsvq-spent-b","quantity":1,"billable":true,"fileId":null,"total":2000,"locked":false}},
+  {"case":"expense.amount","role":"owner","operationId":"updateExpense","method":"PUT","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":200,"observed":{"sentMs":2730,"receivedMs":2914},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000008","body":{"amount":35,"date":"2016-06-14T00:00:00Z","notes":"zz-live-mxycwsvq-spent-b","userId":"000000000000000000000006","categoryId":"000000000000000000000004","projectId":"000000000000000000000005","billable":true,"changeFields":"AMOUNT"}},"response":{"id":"000000000000000000000008","workspaceId":"000000000000000000000001","userId":"000000000000000000000006","date":"2016-06-14T00:00:00Z","projectId":"000000000000000000000005","taskId":null,"categoryId":"000000000000000000000004","notes":"zz-live-mxycwsvq-spent-b","quantity":1,"billable":true,"fileId":null,"total":3500,"locked":false}},
+  {"case":"expense.amount.invoice","role":"owner","operationId":"getInvoiceById","method":"GET","path":"/workspaces/{workspaceId}/invoices/{invoiceId}","status":200,"observed":{"sentMs":2914,"receivedMs":3146},"request":{"path":"/workspaces/000000000000000000000001/invoices/000000000000000000000009"},"response":{"id":"000000000000000000000009","number":"zz-live-mxycwsvq-invoice","status":"UNSENT","issuedDate":"2016-06-30T00:00:00Z","dueDate":"2016-07-30T00:00:00Z","calculationType":"ITEM_BASED","subtotal":12000,"discount":0,"tax":0,"tax2":0,"taxType":"SIMPLE","discountAmount":0,"taxAmount":0,"tax2Amount":0,"amount":12000,"paid":null,"balance":12000,"currency":"USD","subject":"","note":"","clientId":"000000000000000000000002","clientName":"zz-live-mxycwsvq-client","clientAddress":null,"userId":"000000000000000000000006","items":[{"order":1,"description":"zz-live-mxycwsvq-work  ","quantity":200,"unitPrice":5000,"amount":10000,"itemType":"Service","importType":"TIME_ENTRY_IMPORT","timeEntryIds":["000000000000000000000007"],"expenseIds":[],"applyTaxes":"TAX1TAX2"},{"order":2,"description":"zz-live-mxycwsvq-spent","quantity":100,"unitPrice":2000,"amount":2000,"itemType":"Product","importType":"EXPENSE_IMPORT","timeEntryIds":[],"expenseIds":["000000000000000000000008"],"applyTaxes":"TAX1TAX2"}],"visibleZeroFields":[],"companyId":"000000000000000000000010","containsImportedTimes":true,"containsImportedExpenses":true,"billFrom":"zz-workspace"}},
+  {"case":"expense.amount.entry","role":"owner","operationId":"getWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"GET","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":3146,"receivedMs":3314},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000007"},"response":{"id":"000000000000000000000007","description":"zz-live-mxycwsvq-work","tagIds":null,"userId":"000000000000000000000006","billable":true,"taskId":null,"projectId":"000000000000000000000005","workspaceId":"000000000000000000000001","timeInterval":{"start":"2016-06-14T08:00:00Z","end":"2016-06-14T10:00:00Z","duration":"PT2H","zonedStart":"2016-06-14T10:00:00","zonedEnd":"2016-06-14T12:00:00","timeZone":"Europe/Belgrade"},"customFieldValues":[],"type":"REGULAR","kioskId":null,"hourlyRate":{"amount":5000,"currency":"USD"},"costRate":{"amount":0,"currency":"USD"},"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null,"isLocked":false},"foreignFields":7},
+  {"case":"expense.amount.expense","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":200,"observed":{"sentMs":3314,"receivedMs":3475},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000008"},"response":{"id":"000000000000000000000008","workspaceId":"000000000000000000000001","userId":"000000000000000000000006","date":"2016-06-14T00:00:00Z","projectId":"000000000000000000000005","taskId":null,"categoryId":"000000000000000000000004","notes":"zz-live-mxycwsvq-spent-b","quantity":1,"billable":true,"fileId":null,"total":3500,"locked":false}},
+  {"case":"expense.delete","role":"owner","operationId":"deleteExpense","method":"DELETE","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":200,"observed":{"sentMs":3476,"receivedMs":3652},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000008"},"response":null},
+  {"case":"expense.delete.invoice","role":"owner","operationId":"getInvoiceById","method":"GET","path":"/workspaces/{workspaceId}/invoices/{invoiceId}","status":200,"observed":{"sentMs":3653,"receivedMs":3823},"request":{"path":"/workspaces/000000000000000000000001/invoices/000000000000000000000009"},"response":{"id":"000000000000000000000009","number":"zz-live-mxycwsvq-invoice","status":"UNSENT","issuedDate":"2016-06-30T00:00:00Z","dueDate":"2016-07-30T00:00:00Z","calculationType":"ITEM_BASED","subtotal":12000,"discount":0,"tax":0,"tax2":0,"taxType":"SIMPLE","discountAmount":0,"taxAmount":0,"tax2Amount":0,"amount":12000,"paid":null,"balance":12000,"currency":"USD","subject":"","note":"","clientId":"000000000000000000000002","clientName":"zz-live-mxycwsvq-client","clientAddress":null,"userId":"000000000000000000000006","items":[{"order":1,"description":"zz-live-mxycwsvq-work  ","quantity":200,"unitPrice":5000,"amount":10000,"itemType":"Service","importType":"TIME_ENTRY_IMPORT","timeEntryIds":["000000000000000000000007"],"expenseIds":[],"applyTaxes":"TAX1TAX2"},{"order":2,"description":"zz-live-mxycwsvq-spent","quantity":100,"unitPrice":2000,"amount":2000,"itemType":"Product","importType":"EXPENSE_IMPORT","timeEntryIds":[],"expenseIds":["000000000000000000000008"],"applyTaxes":"TAX1TAX2"}],"visibleZeroFields":[],"companyId":"000000000000000000000010","containsImportedTimes":true,"containsImportedExpenses":false,"billFrom":"zz-workspace"}},
+  {"case":"expense.delete.entry","role":"owner","operationId":"getWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"GET","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":3823,"receivedMs":3990},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000007"},"response":{"id":"000000000000000000000007","description":"zz-live-mxycwsvq-work","tagIds":null,"userId":"000000000000000000000006","billable":true,"taskId":null,"projectId":"000000000000000000000005","workspaceId":"000000000000000000000001","timeInterval":{"start":"2016-06-14T08:00:00Z","end":"2016-06-14T10:00:00Z","duration":"PT2H","zonedStart":"2016-06-14T10:00:00","zonedEnd":"2016-06-14T12:00:00","timeZone":"Europe/Belgrade"},"customFieldValues":[],"type":"REGULAR","kioskId":null,"hourlyRate":{"amount":5000,"currency":"USD"},"costRate":{"amount":0,"currency":"USD"},"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null,"isLocked":false},"foreignFields":7},
+  {"case":"expense.delete.expense","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":3990,"receivedMs":4152},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000008"},"response":{"message":"Expense doesn't belong to Workspace","code":501}},
+  {"case":"entry.description","role":"owner","operationId":"putWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"PUT","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":4152,"receivedMs":4370},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000007","body":{"start":"2016-06-14T08:00:00Z","end":"2016-06-14T10:00:00Z","projectId":"000000000000000000000005","description":"zz-live-mxycwsvq-work-b","billable":true}},"response":{"id":"000000000000000000000007","description":"zz-live-mxycwsvq-work-b","tagIds":[],"userId":"000000000000000000000006","billable":true,"taskId":null,"projectId":"000000000000000000000005","timeInterval":{"start":"2016-06-14T08:00:00Z","end":"2016-06-14T10:00:00Z","duration":"PT2H","zonedStart":"2016-06-14T10:00:00","zonedEnd":"2016-06-14T12:00:00","timeZone":"Europe/Belgrade"},"workspaceId":"000000000000000000000001","isLocked":false,"customFieldValues":[],"type":"REGULAR","kioskId":null,"approvalStatus":"UNSUBMITTED","detailedApprovalStatus":"UNSUBMITTED","currentApprovalLevel":null},"foreignFields":7},
+  {"case":"entry.description.invoice","role":"owner","operationId":"getInvoiceById","method":"GET","path":"/workspaces/{workspaceId}/invoices/{invoiceId}","status":200,"observed":{"sentMs":4370,"receivedMs":4549},"request":{"path":"/workspaces/000000000000000000000001/invoices/000000000000000000000009"},"response":{"id":"000000000000000000000009","number":"zz-live-mxycwsvq-invoice","status":"UNSENT","issuedDate":"2016-06-30T00:00:00Z","dueDate":"2016-07-30T00:00:00Z","calculationType":"ITEM_BASED","subtotal":12000,"discount":0,"tax":0,"tax2":0,"taxType":"SIMPLE","discountAmount":0,"taxAmount":0,"tax2Amount":0,"amount":12000,"paid":null,"balance":12000,"currency":"USD","subject":"","note":"","clientId":"000000000000000000000002","clientName":"zz-live-mxycwsvq-client","clientAddress":null,"userId":"000000000000000000000006","items":[{"order":1,"description":"zz-live-mxycwsvq-work  ","quantity":200,"unitPrice":5000,"amount":10000,"itemType":"Service","importType":"TIME_ENTRY_IMPORT","timeEntryIds":["000000000000000000000007"],"expenseIds":[],"applyTaxes":"TAX1TAX2"},{"order":2,"description":"zz-live-mxycwsvq-spent","quantity":100,"unitPrice":2000,"amount":2000,"itemType":"Product","importType":"EXPENSE_IMPORT","timeEntryIds":[],"expenseIds":["000000000000000000000008"],"applyTaxes":"TAX1TAX2"}],"visibleZeroFields":[],"companyId":"000000000000000000000010","containsImportedTimes":true,"containsImportedExpenses":false,"billFrom":"zz-workspace"}},
+  {"case":"entry.description.entry","role":"owner","operationId":"getWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"GET","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":4549,"receivedMs":4715},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000007"},"response":{"id":"000000000000000000000007","description":"zz-live-mxycwsvq-work-b","tagIds":[],"userId":"000000000000000000000006","billable":true,"taskId":null,"projectId":"000000000000000000000005","workspaceId":"000000000000000000000001","timeInterval":{"start":"2016-06-14T08:00:00Z","end":"2016-06-14T10:00:00Z","duration":"PT2H","zonedStart":"2016-06-14T10:00:00","zonedEnd":"2016-06-14T12:00:00","timeZone":"Europe/Belgrade"},"customFieldValues":[],"type":"REGULAR","kioskId":null,"hourlyRate":{"amount":5000,"currency":"USD"},"costRate":{"amount":0,"currency":"USD"},"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null,"isLocked":false},"foreignFields":7},
+  {"case":"entry.description.expense","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":4716,"receivedMs":4880},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000008"},"response":{"message":"Expense doesn't belong to Workspace","code":501}},
+  {"case":"entry.duration","role":"owner","operationId":"putWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"PUT","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":4880,"receivedMs":5211},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000007","body":{"start":"2016-06-14T08:00:00Z","end":"2016-06-14T11:00:00Z","projectId":"000000000000000000000005","description":"zz-live-mxycwsvq-work-b","billable":true}},"response":{"id":"000000000000000000000007","description":"zz-live-mxycwsvq-work-b","tagIds":[],"userId":"000000000000000000000006","billable":true,"taskId":null,"projectId":"000000000000000000000005","timeInterval":{"start":"2016-06-14T08:00:00Z","end":"2016-06-14T11:00:00Z","duration":"PT3H","zonedStart":"2016-06-14T10:00:00","zonedEnd":"2016-06-14T13:00:00","timeZone":"Europe/Belgrade"},"workspaceId":"000000000000000000000001","isLocked":false,"customFieldValues":[],"type":"REGULAR","kioskId":null,"approvalStatus":"UNSUBMITTED","detailedApprovalStatus":"UNSUBMITTED","currentApprovalLevel":null},"foreignFields":7},
+  {"case":"entry.duration.invoice","role":"owner","operationId":"getInvoiceById","method":"GET","path":"/workspaces/{workspaceId}/invoices/{invoiceId}","status":200,"observed":{"sentMs":5211,"receivedMs":5385},"request":{"path":"/workspaces/000000000000000000000001/invoices/000000000000000000000009"},"response":{"id":"000000000000000000000009","number":"zz-live-mxycwsvq-invoice","status":"UNSENT","issuedDate":"2016-06-30T00:00:00Z","dueDate":"2016-07-30T00:00:00Z","calculationType":"ITEM_BASED","subtotal":12000,"discount":0,"tax":0,"tax2":0,"taxType":"SIMPLE","discountAmount":0,"taxAmount":0,"tax2Amount":0,"amount":12000,"paid":null,"balance":12000,"currency":"USD","subject":"","note":"","clientId":"000000000000000000000002","clientName":"zz-live-mxycwsvq-client","clientAddress":null,"userId":"000000000000000000000006","items":[{"order":1,"description":"zz-live-mxycwsvq-work  ","quantity":200,"unitPrice":5000,"amount":10000,"itemType":"Service","importType":"TIME_ENTRY_IMPORT","timeEntryIds":["000000000000000000000007"],"expenseIds":[],"applyTaxes":"TAX1TAX2"},{"order":2,"description":"zz-live-mxycwsvq-spent","quantity":100,"unitPrice":2000,"amount":2000,"itemType":"Product","importType":"EXPENSE_IMPORT","timeEntryIds":[],"expenseIds":["000000000000000000000008"],"applyTaxes":"TAX1TAX2"}],"visibleZeroFields":[],"companyId":"000000000000000000000010","containsImportedTimes":true,"containsImportedExpenses":false,"billFrom":"zz-workspace"}},
+  {"case":"entry.duration.entry","role":"owner","operationId":"getWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"GET","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":200,"observed":{"sentMs":5388,"receivedMs":5563},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000007"},"response":{"id":"000000000000000000000007","description":"zz-live-mxycwsvq-work-b","tagIds":[],"userId":"000000000000000000000006","billable":true,"taskId":null,"projectId":"000000000000000000000005","workspaceId":"000000000000000000000001","timeInterval":{"start":"2016-06-14T08:00:00Z","end":"2016-06-14T11:00:00Z","duration":"PT3H","zonedStart":"2016-06-14T10:00:00","zonedEnd":"2016-06-14T13:00:00","timeZone":"Europe/Belgrade"},"customFieldValues":[],"type":"REGULAR","kioskId":null,"hourlyRate":{"amount":5000,"currency":"USD"},"costRate":{"amount":0,"currency":"USD"},"approvalStatus":null,"detailedApprovalStatus":null,"currentApprovalLevel":null,"isLocked":false},"foreignFields":7},
+  {"case":"entry.duration.expense","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":5563,"receivedMs":5726},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000008"},"response":{"message":"Expense doesn't belong to Workspace","code":501}},
+  {"case":"entry.delete","role":"owner","operationId":"deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"DELETE","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":204,"observed":{"sentMs":5727,"receivedMs":5950},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000007"},"response":null},
+  {"case":"entry.delete.invoice","role":"owner","operationId":"getInvoiceById","method":"GET","path":"/workspaces/{workspaceId}/invoices/{invoiceId}","status":200,"observed":{"sentMs":5951,"receivedMs":6148},"request":{"path":"/workspaces/000000000000000000000001/invoices/000000000000000000000009"},"response":{"id":"000000000000000000000009","number":"zz-live-mxycwsvq-invoice","status":"UNSENT","issuedDate":"2016-06-30T00:00:00Z","dueDate":"2016-07-30T00:00:00Z","calculationType":"ITEM_BASED","subtotal":12000,"discount":0,"tax":0,"tax2":0,"taxType":"SIMPLE","discountAmount":0,"taxAmount":0,"tax2Amount":0,"amount":12000,"paid":null,"balance":12000,"currency":"USD","subject":"","note":"","clientId":"000000000000000000000002","clientName":"zz-live-mxycwsvq-client","clientAddress":null,"userId":"000000000000000000000006","items":[{"order":1,"description":"zz-live-mxycwsvq-work  ","quantity":200,"unitPrice":5000,"amount":10000,"itemType":"Service","importType":"TIME_ENTRY_IMPORT","timeEntryIds":["000000000000000000000007"],"expenseIds":[],"applyTaxes":"TAX1TAX2"},{"order":2,"description":"zz-live-mxycwsvq-spent","quantity":100,"unitPrice":2000,"amount":2000,"itemType":"Product","importType":"EXPENSE_IMPORT","timeEntryIds":[],"expenseIds":["000000000000000000000008"],"applyTaxes":"TAX1TAX2"}],"visibleZeroFields":[],"companyId":"000000000000000000000010","containsImportedTimes":true,"containsImportedExpenses":false,"billFrom":"zz-workspace"}},
+  {"case":"entry.delete.entry","role":"owner","operationId":"getWorkspacesWorkspaceIdTimeEntriesTimeEntryId","method":"GET","path":"/workspaces/{workspaceId}/time-entries/{timeEntryId}","status":400,"observed":{"sentMs":6148,"receivedMs":6310},"request":{"path":"/workspaces/000000000000000000000001/time-entries/000000000000000000000007"},"response":{"message":"Time entry doesn't belong to Workspace","code":501}},
+  {"case":"entry.delete.expense","role":"owner","operationId":"getExpenseById","method":"GET","path":"/workspaces/{workspaceId}/expenses/{expenseId}","status":400,"observed":{"sentMs":6311,"receivedMs":6477},"request":{"path":"/workspaces/000000000000000000000001/expenses/000000000000000000000008"},"response":{"message":"Expense doesn't belong to Workspace","code":501}}
+ ]
+}
