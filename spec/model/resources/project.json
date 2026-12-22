@@ -31,7 +31,9 @@
   ],
   "omission": [
     "updateProject.clears",
-    "updateProject.omit.billable"
+    "updateProject.omit.billable",
+    "updateProject.omit.public.owner.developer",
+    "updateProject.omit.public.admin.developer"
   ],
   "rates": [
     "updateProjectUserHourlyRate.reply",

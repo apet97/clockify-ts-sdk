@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {answers,clearsOutcome,deliveryGroups,fits,omittedFrom,pagingStatement,pagingValue,probeStatements,readValue,redeliveryStatement,redeliverySummary,repeatStatement,repeatValue,verifyMeasuredOutcome,verifyMeasuredRepeat} from "./measured.mjs";
+import {answers,clearsOutcome,deliveryGroups,fits,omittedFrom,pagingStatement,pagingValue,probeStatements,readValue,redeliveryStatement,redeliverySummary,repeatStatement,repeatValue,verifyMeasuredDefaultClears,verifyMeasuredOutcome,verifyMeasuredRepeat} from "./measured.mjs";
 
 const logs=(path,items)=>({row:{operationId:"getWebhookLogs",status:200,request:{path},response:items}});
 const item=(event,at,statusCode)=>({webhookEventStatusId:event,respondedAt:at,statusCode});
@@ -111,8 +111,23 @@ test("a measured omission reads kept, cleared, reset or refused from the rows ar
     assert.equal(clearsOutcome(before,write(400),read({a:{b:null}}),"a.b"),undefined);
     assert.equal(clearsOutcome(read({a:{b:null}}),write(200),read({a:{b:null}}),"a.b"),undefined);
     assert.equal(clearsOutcome(before,write(200),read({a:{b:{c:1}}}),"a.b"),undefined);
+    // A value that a reset gives too was not shown to be kept.
+    for(const same of [false,0,""])assert.equal(clearsOutcome(read({a:{b:same}}),write(200),read({a:{b:same}}),"a.b"),undefined);
     // Reads of different requests are not a before and after.
     assert.equal(clearsOutcome(before,write(200),{row:{...read({}).row,request:{path:"/q"}}},"a.b"),undefined);
+});
+
+test("a private project that stays private does not show that an update without isPublic keeps the visibility", () => {
+    const context={role:"owner",plan:"ENTERPRISE",tokenType:"apiKey",environment:"developer"},cassette="spec/evidence/recordings/omit-defaults.json",record={pool:"measured",cassette};
+    const outcome=(before,after,value)=>{
+        const rows=[["GET",undefined,before],["PUT",{name:"x"},after],["GET",undefined,after]].map(([method,body,visible])=>({record,run:{},
+            row:{operationId:method==="PUT"?"updateProject":"getProjectById",method,status:200,...context,request:{path:"/p",...body && {body}},response:{public:visible}}}));
+        return verifyMeasuredDefaultClears(corpus(rows),{operationId:"updateProject"},{id:"x",family:"clears",label:"observed",context,value:{field:"public",...value},
+            evidence:[{kind:"recording",rows:[0,1,2].map(i=>cassette+"#rows/"+i)}]});
+    };
+    assert.throws(()=>outcome(false,false,{onOmit:"kept"}),/disagrees with the cited rows/);
+    assert.equal(outcome(true,true,{onOmit:"kept"}).scan.rows,3);
+    assert.equal(outcome(true,false,{onOmit:"reset",to:false}).scan.rows,3);
 });
 
 test("a measured omission path reaches into arrays, and a one-item list read is its record", () => {
