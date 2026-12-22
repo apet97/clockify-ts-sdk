@@ -38,6 +38,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Fixed
 
+- The help of `reports summary`, `detailed` and `weekly` gives the units: durations in seconds, money in minor units.
 - `tasks create --billable`, `tasks update --billable` and `--no-billable` warn when Clockify keeps another value. While the workspace setting `taskBillableEnabled` is off, a task follows its project, and Clockify answers 200 all the same. The warning is in `warnings` of the JSON answer and on stderr with every other output.
 - The help of `expenses create` and `expenses update` and the README say what `--amount` means in a category with a unit price: the number of units. They called it money in every case, so 120 km at 0.45 could be entered as 54 and be recorded as 54 km.
 - `timeoff submit` sends `halfDayPeriod` only when `--half-day-period` names a half. It sent `NOT_DEFINED` with every other request, a value that no recording shows Clockify accepting.
