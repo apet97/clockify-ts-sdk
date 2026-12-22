@@ -1,21 +1,6 @@
 [
   {
     "match": {
-      "action": "timeEntries.get",
-      "metrics": [
-        "http",
-        "support",
-        "transport"
-      ],
-      "observed": 200,
-      "predicted": 400,
-      "transport": 400
-    },
-    "reason": "No earlier row of the recording shows this approved entry, so the replayed workspace does not hold it.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json#rows/3"
-  },
-  {
-    "match": {
       "action": "timeEntries.updateForUser",
       "metrics": [
         "http",

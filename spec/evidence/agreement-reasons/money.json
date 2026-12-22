@@ -1,55 +1,5 @@
 [
   {
-    "match": { "action": "invoices.create", "metrics": ["transport"], "observed": 201, "transport": 400 },
-    "reason": "The recorder kept only clientId and currency of the body. The live scripts sent number, issuedDate and dueDate too, and Clockify refuses a create without them. The request that the gate sends is not the request that Clockify answered, so it cannot decide the answer. The complete requests are in spec/evidence/recordings/money-invoices.json.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216010821390.json#rows/68"
-  },
-  {
-    "match": { "action": "invoices.create", "metrics": ["transport"], "observed": 403, "transport": 400 },
-    "reason": "The recorder kept only clientId and currency of the body. Clockify checks number, issuedDate and dueDate before the role, so the role refusal needs them. The request that the gate sends is not the request that Clockify answered, so it cannot decide the answer. A manager or member who sends the incomplete body gets 400: spec/evidence/recordings/write-errors-invoices.json#rows/2.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/811"
-  },
-  {
-    "match": { "action": "invoices.update", "metrics": ["transport"], "observed": 200, "transport": 400 },
-    "reason": "The recorder kept only clientId and currency of the body. The live scripts sent number, issuedDate and dueDate too, and Clockify refuses an update without them. The request that the gate sends is not the request that Clockify answered, so it cannot decide the answer. The complete requests are in spec/evidence/recordings/money-invoices.json.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/804"
-  },
-  {
-    "match": { "action": "invoices.update", "metrics": ["transport"], "observed": 403, "transport": 400 },
-    "reason": "The recorder kept only clientId and currency of the body. Clockify checks the header fields before the role, so the role refusal needs them. The request that the gate sends is not the request that Clockify answered, so it cannot decide the answer. A manager or member who sends the incomplete body gets 400: spec/evidence/recordings/omissions-invoice-member.json#rows/12.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/818"
-  },
-  {
-    "match": { "action": "invoiceItems.create", "metrics": ["transport"], "observed": 200, "transport": 400 },
-    "reason": "The recorder dropped itemType and applyTaxes. The live scripts sent both, and Clockify refuses a line without an item type. The request that the gate sends is not the request that Clockify answered, so it cannot decide the answer. The complete requests are in spec/evidence/recordings/money-items.json.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#rows/90"
-  },
-  {
-    "match": { "action": "invoiceItems.create", "metrics": ["transport"], "observed": 403, "transport": 400 },
-    "reason": "The recorder dropped itemType and applyTaxes. Clockify checks the line before the role, so the role refusal needs them. The request that the gate sends is not the request that Clockify answered, so it cannot decide the answer. A manager or member who sends the incomplete body gets 400: spec/evidence/recordings/write-errors-invoices.json#rows/12.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#rows/104"
-  },
-  {
-    "match": { "action": "invoicePayments.create", "metrics": ["transport"], "observed": 201, "transport": 400 },
-    "reason": "The recorder kept only the amount. The live scripts sent paymentDate too, and Clockify refuses a payment without it. The request that the gate sends is not the request that Clockify answered, so it cannot decide the answer. The complete requests are in spec/evidence/recordings/money-payments.json.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-payments-20261216035024394.json#rows/31"
-  },
-  {
-    "match": { "action": "invoicePayments.create", "metrics": ["transport"], "observed": 403, "transport": 400 },
-    "reason": "The recorder kept only the amount. Clockify checks paymentDate before the role, so the role refusal needs it. The request that the gate sends is not the request that Clockify answered, so it cannot decide the answer. A manager or member who sends the incomplete body gets 400: spec/evidence/recordings/write-errors-invoices.json#rows/27.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216080727443.json#rows/102"
-  },
-  {
-    "match": { "action": "invoicePayments.delete", "metrics": ["transport"], "observed": 200, "transport": 400 },
-    "reason": "Row 31 created the payment, but the recorder dropped its paymentDate and the answer, so the twin has no payment to delete. The complete requests are in spec/evidence/recordings/money-payments.json.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-payments-20261216035024394.json#rows/33"
-  },
-  {
-    "match": { "action": "invoiceSettings.update", "metrics": ["transport"], "observed": 403, "transport": 400 },
-    "reason": "The recorder kept an empty body. Clockify checks the labels before the role, so the role refusal needs them. The request that the gate sends is not the request that Clockify answered, so it cannot decide the answer. A manager or member who sends the incomplete body gets 400: spec/evidence/recordings/effects-w-e2.json#rows/19.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-invoice-settings-refusals-20261216040200938.json#rows/25"
-  },
-  {
     "match": { "action": "expenses.get", "metrics": ["http", "transport"], "observed": 400, "predicted": 200, "transport": 200 },
     "reason": "Row 1235 created the expense and answered 201. Row 1236 read it as the next request and got 400, the answer for an expense that does not exist. Row 1237 then deleted the same expense and answered 200. The read reached a copy of the data without the new expense. 969 of the 971 compared reads of an expense show it, so the recording cannot say when the delay occurs.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-20261214072858001.json#rows/1236"

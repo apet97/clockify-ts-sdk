@@ -1,8 +1,8 @@
 [
   {
     "match": { "action": "scheduling.list", "metrics": ["fields"], "observed": 200, "fields": ["length"] },
-    "reason": "The list was read directly after the create of an assignment and did not show it yet. The twin shows a new assignment at once, as every list in the measured create series did.",
-    "evidence": "spec/evidence/recordings/lag-more.json#rows/823"
+    "reason": "The list was read directly after the create of an assignment and did not show it yet. The twin shows a new assignment at once, as every list in the measured create series did (lag-more.json row 823).",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-domains-20261214091821609.json#rows/640"
   },
   {
     "match": { "action": "webhooks.list", "metrics": ["http", "transport"], "observed": 404, "predicted": 200, "transport": 200 },
