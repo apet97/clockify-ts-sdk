@@ -220,7 +220,8 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             const reached = reachedPeople(body, ctx);
             if (!reached) return undefined;
             // A project manager who manages a project reads the schedule of others, and gets no own row without an assigned day
-            // (capabilities-access-20261213044300889.json rows 71 and 74, with a roster that names no project). One who manages no
+            // (capabilities-access-20261213044300889.json rows 71 and 74, with a roster that names no project; it is held out, and no
+            // other recording shows it). One who manages no
             // project gets the own row, as a member does (reads-role-project-manager-nulls.json rows 34 and 44).
             if (holdsRole(role, "project_manager") && managesProject({ role, users: state.users, userId }) !== false) {
                 return state.assignments.some(row => onDays(row, wholeDays(body))) ?
