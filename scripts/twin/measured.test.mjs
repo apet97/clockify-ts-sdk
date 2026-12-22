@@ -118,6 +118,29 @@ test("an ID in a query or a body is bound from earlier rows, and never when the 
     assert.equal(found[2][1], 201);
 });
 
+test("a case that is named never sends an ID that the workspace never had", async () => {
+    const file = "spec/evidence/recordings/live-group-members.json", found = new Map();
+    const run = JSON.parse(readFileSync(new URL(file, root), "utf8"));
+    await replaySession(file, run, new Map(), ({ role, unbound, twin }, row) => {
+        if (/never/.test(row.case)) found.set(row.case, { ...found.get(row.case), [role]: [unbound, twin.status, twin.message].join() });
+    });
+    const refused = text => ({ owner: text, admin: text, team_manager: "false,403,Access Denied", member: "false,403,Access Denied" });
+    assert.deepEqual(Object.fromEntries(found), {
+        "add.never-user": refused("false,400,User doesn't belong to Workspace"),
+        "add.never-group": refused("false,400,User group doesn't belong to Workspace"),
+        "remove.never-user": refused("false,404,USER with ID '000000000000000000000007' not found"),
+        "remove.never-group": refused("false,400,User group doesn't belong to Workspace"),
+    });
+    // A person that an earlier answer showed stays a member there, and the word alone says nothing about an ID.
+    const ws = "/workspaces/000000000000000000000001", person = "000000000000000000000081";
+    const read = (name, query) => ({ case: name, role: "owner", method: "GET", path: ws + "/expenses", status: 200, response: {}, request: { path: ws + "/expenses", query } });
+    const people = { ...read("people"), path: ws + "/users", request: { path: ws + "/users" }, response: [{ id: person, name: "Member", status: "ACTIVE" }] };
+    const bindings = [];
+    await replaySession("live-names.json", { context: { plan: "ENTERPRISE" }, rows: [people, read("list.never", { "user-id": person }), read("list.never-set", { "user-id": "000000000000000000000082" })] },
+        new Map(), ({ binding }) => bindings.push(binding.join()));
+    assert.deepEqual(bindings, ["", "member", "member"]);
+});
+
 test("the head of a recording names its callers with their time zones and rates", async () => {
     const ws = "000000000000000000000001", owner = "000000000000000000000002", member = "000000000000000000000003";
     const create = { case: "create", role: "member", method: "POST", path: "/workspaces/{workspaceId}/time-entries", status: 201, response: {},
