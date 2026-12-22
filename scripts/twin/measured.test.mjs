@@ -422,6 +422,12 @@ test("a text for an empty body is right when Clockify gave it for the same repea
     assert.deepEqual(right, [true, true, false]);
 });
 
+test("a user whom the probe calls unknown stays unknown, so a policy for that user is refused", async () => {
+    const file = "spec/evidence/recordings/live-leave-answers.json", { rows, ...head } = JSON.parse(readFileSync(new URL(file, root), "utf8")), found = [];
+    await replaySession(file, { ...head, rows: rows.slice(66) }, new Map(), (score, row, { body }) => found.push([body.code, body.message.replace(/=\w+/, "")]));
+    assert.deepEqual(found, Array(2).fill([501, "Invalid User IDs: [AbstractId[id]]"]));
+});
+
 test("the replay knows the names of the other people, who of them administers the workspace, and who has left it", async () => {
     const replies = new Map();
     for (const name of ["live-settings-entries", "live-group-shared-report"]) {

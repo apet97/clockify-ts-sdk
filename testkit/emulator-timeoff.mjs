@@ -65,13 +65,16 @@ function writePolicy(create, { params, body }, ctx) {
     if (!create && !current) return objectId(params.policyId) ? noPolicy(params.policyId) : unknownPolicy();
     if (create && body.archived === true) return outside("No recording creates an archived policy.", "body.archived");
     if (current?.archived) return outside("No recording updates an archived policy.", "seed.policies");
-    // Row 52: an update leaves an unknown user out, and the policy may then hold nobody.
-    const userIds = assigned(body.users, state.users, "users", { drop: !create }), userGroupIds = assigned(body.userGroups, state.groups, "userGroups");
+    // Row 52: an update leaves an unknown user out, and the policy may then hold nobody. A new policy is refused (live-leave-answers.json rows 66 and 67).
+    const userIds = assigned(body.users, state.users, "users", { drop: true }), userGroupIds = assigned(body.userGroups, state.groups, "userGroups");
     if (!userIds || !userGroupIds) return;
+    const unknown = create ? (body.users?.ids ?? []).filter(id => !find(state.users, id)) : [];
+    if (unknown.length > 1 || (unknown.length && flag(body.everyoneIncludingNew))) return outside("A new policy is recorded with one unknown user at the most, and then not for everyone.", "body.users.ids");
     const everyone = flag(body.everyoneIncludingNew), nobody = !everyone && !body.users?.ids.length && !userGroupIds.length;
     return unless([
         body.archived === true && refusal(400, 400, "Updating policy status is not allowed"),
         nameTaken(state.policies, body.name, current) && refusal(400, 501, `Policy with name ${body.name} already exists.`),
+        unknown.length > 0 && refusal(400, 501, `Invalid User IDs: [AbstractId[id=${unknown[0]}]]`),
         nobody && (create ? withoutText(400, 400) : refusal(400, 400, "At least one user or user group must be assigned")),
         smallLetters && refusal(400, 400, "Policy time unit invalid or not provided. Should be of type [DAYS, HOURS]."),
     ], "body", success(create ? 201 : 200, create ? "live-policies.json#/rows/0" : "live-policies.json#/rows/35", () => {

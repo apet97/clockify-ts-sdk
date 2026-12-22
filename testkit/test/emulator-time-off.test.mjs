@@ -281,7 +281,16 @@ test("a policy is created, updated, archived and deleted with Clockify's replies
     const entries = session("live-time-off-entries");
     await entries.same(21, 22);
     const run = session("live-policies"), path = "/time-off/policies", { users, everyoneIncludingNew, ...complete } = run.rows[1].request.body;
-    await unanswered(run, [["body.users.ids", "owner", "POST", path, { ...complete, users: { ...users, ids: ["7".repeat(24)] } }]]);
+    const create = (ids, name = "Other") => ["owner", "POST", path, { ...complete, name, users: { ...users, ids } }], [one, two] = [7, 8].map(digit => String(digit).repeat(24));
+    // Two unknown users have no recorded order in the text. With a name that is taken there are two reasons to refuse.
+    await unanswered(run, [["body.users.ids", ...create([one, two])], ["body", ...create([one], run.state.policies[0].name)], ["body.users.ids", ...create(["zz"])],
+        ["body.users.ids", ...create([one]).with(3, { ...create([one])[3], everyoneIncludingNew: true })]]);
+    // Rows 66 and 67: an unknown user alone, and one beside the member. No policy is made.
+    for (const options of [{}, { addon: true }]) {
+        const { state, same } = withAnswers(options);
+        await same(66, 67);
+        assert.equal(state.policies.length, 0);
+    }
 });
 
 test("the lists of policies, holidays and balances sort names without regard to capital letters, and equal names by their age", async () => {

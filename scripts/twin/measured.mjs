@@ -164,8 +164,9 @@ function requestFor(row, known) {
 
 // The whole-reply probes send one ID that no workspace has, and name each such case after it: never, update.never, never.read,
 // add.never-user (UNKNOWN in scripts/live/whole-reply-helpers.mjs), entries-of-nobody, and for the schedule unknown-group, not-unknown,
-// known-and-unknown and copy.person-unknown. Every other ID of the row was shown or accepted before.
-const namedNever = /(?:^|[.-])(?:of-nobody|never(?:-(?:user|group|policy|field|project|template))?|known-and-unknown|not-unknown|unknown-(?:person|group)|(?:person|task)-unknown)(?:\.|$)/;
+// known-and-unknown and copy.person-unknown, and for a policy unknown-user and unknown-user-and-member. Every other ID of the row was shown or
+// accepted before.
+const namedNever = /(?:^|[.-])(?:of-nobody|never(?:-(?:user|group|policy|field|project|template))?|known-and-unknown|not-unknown|unknown-(?:person|group|user(?:-and-member)?)|(?:person|task)-unknown)(?:\.|$)/;
 
 /**
  * The record that the twin made by itself for a recorded one, whose ID only a later answer shows: a person has one balance assignment for a policy and
