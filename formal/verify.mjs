@@ -699,6 +699,7 @@ const ANCHORS = [
     ...gen("GCatch stops on a final response, blocked redirect, terminal error, caller abort or a call that may not repeat", [
         "} catch (cause) {\n            if (cause instanceof FinalResponseError || isBlockedRedirectError(cause) || isTerminalTransportError(cause)) throw cause;",
         "if (cause instanceof ClockifyApiTimeoutError && template.signal.aborted) throw cause;",
+        "if (!read && cause instanceof ClockifyApiTimeoutError && cause.statusCode !== undefined) throw cause;",
         "assertNotAborted(template.signal);",
         "if (!repeatable || !canRetry()) throw cause;",
         'return { kind: "retry", delayMs: retryDelayMs(undefined, attempt), mayHaveApplied: failureMayHaveApplied(cause, read) };',
@@ -933,7 +934,7 @@ const ANCHORS = [
         "fetch: authenticatedBoundaryFetch(rawFetch, allowAlternateHost),",
         "const effectiveMaxRetries = retryPolicy !== undefined ? retry.composedInner : maxRetries;",
     ]),
-    a("wrapper/errors.ts", "Error promotion preserves marks from older clients (Classify)", [
+    a("wrapper/errors.ts", "Error promotion preserves the marks of the retry loops and of older clients (Classify)", [
         "return preserveAmbiguousAttempt(err, promoteUnlatched(err));",
         'if (promoted !== err && hadAmbiguousAttempt(err) && typeof promoted === "object" && promoted !== null) {\n' +
             "        ambiguousWrites.add(promoted);\n" +
