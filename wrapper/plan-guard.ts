@@ -172,6 +172,10 @@ function over31Days(body: Readonly<Record<string, unknown>>): boolean {
 
 const replaces = new Set<Action>(["projects.update", "tasks.update", "timeEntries.update", "clients.update"]);
 
+/** The parts of a time entry whose plan gate no recording shows: a custom field value and the type BREAK. */
+const unrecordedParts = ["customFields", "type"];
+const entryWrites = new Set<Action>(["timeEntries.create", "timeEntries.createForUser", "timeEntries.update"]);
+
 /**
  * Entity facts a plan condition reads, taken from the request body. An explicit entity wins. An update sends back what
  * the record already holds, so `current`, the stored record, tells a change from a kept value. Without it, an update
@@ -298,6 +302,30 @@ export function checkPlan(
         rule.source);
 }
 
+/**
+ * checkPlan for a write that a guard is about to send, without the stored record. An update sends back what the entry holds, and no
+ * recording shows a custom field value or a break on a plan without them, neither a new one nor a kept one. So a refusal that rests
+ * only on these is `unrecorded` and no reason to keep the write back. A fact that the caller states in `entity` still counts.
+ */
+export function judgePlan(
+    action: Action, facts: WorkspacePlanFacts, input: OperationInput = {}, entity?: CapabilityEntity,
+): { readonly refusal?: PlanUnavailableError; readonly unrecorded?: PlanUnavailableError } {
+    const refused = (sent: OperationInput) => {
+        try {
+            checkPlan(action, facts, sent, entity);
+        } catch (error) {
+            if (error instanceof PlanUnavailableError) return error;
+            throw error;
+        }
+        return undefined;
+    };
+    const refusal = refused(input);
+    if (!refusal || !entryWrites.has(action)) return refusal ? { refusal } : {};
+    const rest = Object.fromEntries(Object.entries(record(input.body)).filter(([field]) => !unrecordedParts.includes(field)));
+    const recorded = refused({ ...input, body: rest });
+    return recorded ? { refusal: recorded } : { unrecorded: refusal };
+}
+
 /** True when a setting value uses its feature (PLAN_SETTINGS on rules). */
 export function settingUsesFeature(key: string, value: unknown): boolean {
     const rule = PLAN_SETTINGS[key];
@@ -337,7 +365,9 @@ const moduleSwitches: Readonly<Record<string, string>> = Object.fromEntries(
 /**
  * Throw SettingsConflictError for a write the current settings refuse or that would strand data: a timer started
  * without a required project, task, tag, description or custom field cannot be stopped later, and Force timer
- * refuses an end time. Pass the workspace custom fields to check required ones.
+ * refuses a new entry of the caller with an end time. Under Force timer an owner can still add an entry for a person
+ * and give a stored entry its end, so checkRole answers for those two. Pass the workspace custom fields to check
+ * required ones.
  */
 export function checkSettings(
     action: Action, settings: Readonly<Record<string, unknown>>, input: OperationInput = {},
@@ -352,15 +382,14 @@ export function checkSettings(
                 unavailableAnswer(feature, "featureOff"));
         }
     }
-    if (!entryCreates.has(action) && action !== "timeEntries.update") return;
+    if (!entryCreates.has(action)) return;
     const body = record(input.body);
     const timer = body.end === undefined || body.end === null;
-    if (settings.timeTrackingMode === "STOPWATCH_ONLY" && !timer) {
+    if (action === "timeEntries.create" && settings.timeTrackingMode === "STOPWATCH_ONLY" && !timer) {
         const recorded = PLAN_UNAVAILABLE.features["force-timer"]?.settingOn;
         throw new SettingsConflictError(action, "timeTrackingMode", "force-timer", "Start a timer instead of sending an end time.",
             recorded && { status: recorded.status, body: recorded.body, label: "recorded", source: recorded.source });
     }
-    if (!entryCreates.has(action)) return;
     const blank = (value: unknown) => value === undefined || value === null || (typeof value === "string" && !value.trim()) ||
         (Array.isArray(value) && !value.length);
     const required: [string, string, SettingsConflictReason][] = [
@@ -441,7 +470,8 @@ export function planGuard(client: ClockifyApiClient, workspaceId: string): PlanG
     });
     const check = async (action: Action, input: OperationInput = {}, entity?: CapabilityEntity) => {
         const current = await facts();
-        checkPlan(action, current, input, entity);
+        const { refusal } = judgePlan(action, current, input, entity);
+        if (refusal) throw refusal;
         // Custom fields are read once, only for an entry create on a plan that can have them.
         checkSettings(action, current.settings, input, readsRequiredFields(action, current) ? await fields() : []);
     };

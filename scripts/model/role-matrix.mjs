@@ -5,6 +5,7 @@
 import {readFileSync,writeFileSync,readdirSync} from "node:fs";
 import {join,dirname} from "node:path";
 import {fileURLToPath} from "node:url";
+import {citableCassettes} from "./measured-refusals.mjs";
 
 const root=join(dirname(fileURLToPath(import.meta.url)),"../..");
 export const ROLES=["owner","admin","project_manager","team_manager","member"];
@@ -189,12 +190,18 @@ const refusesAmounts=(op,row)=>AMOUNT_REPORTS.includes(op.operationId)&&row.body
 // The right to create clients, projects, tags and tasks can be a grant in Roles & permissions, which no request shows. Under the
 // same settings a team manager got 201 (cassettes/elevation/capabilities-creation-20261213062936918.json rows 15, 29, 32 and 45,
 // and with the policy ADMINS -20261213063328538 rows 15, 29, 32 and 42) and 403 (-20261213063057786 rows 15, 27, 28 and 40, and with
-// ADMINS -20261213063218389 rows 15, 27, 28 and 37). Where the policy lets project managers create, one got 201 for a client, a tag and
-// a project (-20261213062936918 rows 34, 37 and 49) and 403 in the developer workspace (role-rows/settings-one.json rows 147 and 149).
+// ADMINS -20261213063218389 rows 15, 27, 28 and 37). A project from a template and a project that becomes one need the same right: 200 in
+// -sweep-member-projects-off-20261214024724146.json rows 870 and 872, and 403 in -sweep-team-projects-off-20261214045958237.json rows 36
+// and 39. Where the policy lets project managers create, one got 201 for a client, a tag and a project (-20261213062936918 rows 34, 37
+// and 49) and 403 in the developer workspace (role-rows/settings-one.json rows 147 and 149).
 // Such a refusal settles the workspace, not the role.
-const CREATION_POLICY={createClient:"whoCanCreateProjectsAndClients",createNewProject:"whoCanCreateProjectsAndClients",createNewTag:"whoCanCreateTags",createTask:"whoCanCreateTasks"};
+const CREATION_POLICY={createClient:"whoCanCreateProjectsAndClients",createNewProject:"whoCanCreateProjectsAndClients",createProjectFromTemplate:"whoCanCreateProjectsAndClients",
+    updateIsProjectTemplate:"whoCanCreateProjectsAndClients",createNewTag:"whoCanCreateTags",createTask:"whoCanCreateTasks"};
 const byGrant=({operationId},{role,when})=>operationId in CREATION_POLICY&&(role==="team_manager"||
     role==="project_manager"&&operationId!=="createTask"&&when[CREATION_POLICY[operationId]]==="ADMINS_AND_PROJECT_MANAGERS");
+// The setting that refuses an operation to everybody else than an administrator. A state where it is on says what refused.
+const SWITCHES={createClient:"onlyAdminsCreateProject",createNewProject:"onlyAdminsCreateProject",createProjectFromTemplate:"onlyAdminsCreateProject",
+    updateIsProjectTemplate:"onlyAdminsCreateProject",createNewTag:"onlyAdminsCreateTag",createTask:"onlyAdminsCreateTask",getInProgressTimeEntries:"onlyAdminsSeeAllTimeEntries"};
 
 // Where only administrators change the billable flag, recordings/live-settings-billable.json has one request of each role for these two.
 // A member's expense was refused because the request changed the flag (row 45), and a team manager's entry because its person is not in
@@ -203,6 +210,87 @@ const FLAG_REQUESTS=["updateExpense","createForOthers"];
 const byRequest=({operationId},{when})=>when.onlyAdminsCanChangeBillableStatus===true&&FLAG_REQUESTS.includes(operationId);
 
 const key=(op,role,when)=>op+"\u0000"+role+"\u0000"+JSON.stringify(Object.entries(when).sort());
+
+// The sweeps are recordings from other workspaces with requests of every role. Each row names all settings of its moment and, for many
+// operations, the record that it was about: whose it is (`subject`), and whether the caller manages its project (`managed`). A held-out
+// run is no source of a rule: wrapper/tests/write-guard-recordings.test.ts asks the finished guard about all runs.
+const SWEEPS="spec/evidence/cassettes/elevation/";
+let sweepRows;
+function sweeps(match) {
+    if(sweepRows)return sweepRows;
+    sweepRows=[];
+    const operations=new Map();
+    for(const file of citableCassettes(read("spec/evidence/live-probe-ledger.json"))) {
+        const doc=read(file),seen=new Set();
+        for(const [i,r] of doc.rows.entries()) {
+            const settings=doc.settings?.[r.settings],route=r.method+" "+r.path,gate=gateOf(r.status,{code:r.code??r.response?.code,message:r.response?.message});
+            if(!settings||r.tokenType!=="apiKey"||gate==="not-reached")continue;
+            if(!operations.has(route))operations.set(route,match(r.method,r.path)?.operationId);
+            const operation=operations.get(route),{subject,managed}=r.entity??{};
+            // One row stands for the requests of a run that differ only in what the table does not know.
+            const k=[operation,r.role,r.settings,gate,subject,managed].join();
+            if(!operation||seen.has(k))continue;
+            seen.add(k);
+            sweepRows.push({operation,role:r.role,gate,own:subject==="self",managed,settings:{...settings.entityCreationPermissions,...settings},
+                answer:{...answerOf(r.status,r.response),gate,plan:r.plan,case:r.case,source:`${file}#/rows/${i}`}});
+        }
+    }
+    return sweepRows;
+}
+
+// The cells that answer for these settings, as in the generated lookup: the most specific states that apply, or every state when none does.
+function answering(all,settings) {
+    const cells=all.filter(c=>decide(c.answers)!=="unknown"),applying=cells.filter(c=>stateApplies(c.when,settings));
+    const most=Math.max(...applying.map(c=>Object.keys(c.when).length));
+    return applying.length?applying.filter(c=>Object.keys(c.when).length===most):cells;
+}
+
+// Puts an accepted request of a sweep into the cells that would refuse it: they say "varies" then. Returns what the sweeps show about
+// the caller's own records and about managed projects, for each operation (`about`) and for each operation of a role (`pairs`).
+function addSweeps(cells,rows) {
+    const pairs=new Map(),about=new Map();
+    for(const cell of cells.values()) {
+        const k=cell.operation+"\u0000"+cell.role;
+        if(!pairs.has(k))pairs.set(k,{cells:[],passed:new Set(),denied:new Set()});
+        pairs.get(k).cells.push(cell);
+    }
+    for(const {operation,role,gate,own,managed,settings,answer} of rows) {
+        if(!about.has(operation))about.set(operation,new Set());
+        if(own)about.get(operation).add("own");
+        if(managed!==undefined)about.get(operation).add("managed");
+        const pair=pairs.get(operation+"\u0000"+role),targets=[own&&"own",managed===true&&"managed"].filter(Boolean);
+        if(!pair)continue;
+        for(const target of targets)pair[gate].add(target);
+        const answers=answering(pair.cells,settings);
+        if(gate==="denied")for(const cell of answers)for(const target of targets)(cell.refusedFor??=new Set()).add(target);
+        else if(answers.length&&answers.every(c=>decide(c.answers)==="deny"))for(const cell of answers)cell.answers.push(answer);
+    }
+    return {pairs,about};
+}
+
+// A refusal settles its own request. It is a rule for the role when nothing shows that another record would have been accepted:
+// - A person's own record. Without a refused request about one, the role is not refused.
+// - A project that the project manager manages, in the same way.
+// - The role-test workspace let the role do it at its start (roleProfile a), or with a switch of Roles & permissions that no setting
+//   shows (h: a project manager sees rates; i: a project manager approves timesheets).
+// These states say themselves what refused: a changed setting under which the owner is refused too, a switch for administrators (but not
+// to a project manager whom the policy names), a permission that was changed in the web app (state), and the timer-only mode (4030).
+const HIDDEN_SWITCHES=["h","i"];
+function settleTargets(cells,{pairs,about}) {
+    const passed=c=>c?.answers.some(a=>a.gate==="passed");
+    for(const cell of cells.values()) {
+        const {operation,role,when,answers,refusedFor}=cell,profile=when.roleProfile;
+        if(["owner","admin"].includes(role)||decide(answers)!=="deny"||when.state!==undefined||(profile!==undefined&&profile!=="a")||answers.every(a=>a.gate!=="denied"||a.code===4030))continue;
+        const at=state=>cells.get(key(operation,role,state)),owner=cells.get(key(operation,"owner",when));
+        const named=role==="project_manager"&&when[CREATION_POLICY[operation]]==="ADMINS_AND_PROJECT_MANAGERS";
+        const changed=Object.keys(when).some(k=>k!=="roleProfile"&&!ROLE_SETTINGS.includes(k));
+        if((changed&&owner&&decide(owner.answers)==="deny")||(when[SWITCHES[operation]]===true&&!named))continue;
+        const pair=pairs.get(operation+"\u0000"+role),open=target=>about.get(operation)?.has(target)&&!refusedFor?.has(target)&&!(pair.denied.has(target)&&!pair.passed.has(target));
+        const elsewhere=profile==="a"?pair.cells.some(c=>c.when.roleProfile===undefined&&passed(c)):passed(at({roleProfile:"a"}));
+        const reason=HIDDEN_SWITCHES.some(p=>passed(at({roleProfile:p})))?"switch":open("own")||(role==="project_manager"&&open("managed"))||elsewhere?"target":undefined;
+        if(reason)for(const a of answers)if(a.gate==="denied")a.refused??=reason;
+    }
+}
 
 export function build() {
     const ops=catalog(),match=matcher(ops),byId=new Map(ops.map(o=>[o.operationId,o]));
@@ -226,6 +314,7 @@ export function build() {
         cell.answers.push(answer);
     }
     const {conflicts,filled}=ownerStated(cells);
+    settleTargets(cells,addSweeps(cells,sweeps(match)));
     const rows=[];
     for(const op of ops)for(const role of ROLES) {
         const measured=[...cells.values()].filter(c=>c.operation===op.operationId&&c.role===role)
@@ -270,7 +359,8 @@ function ownerStated(cells) {
 
 // Measured decision for a cell: allow when every request passed the gate, deny when every request that reached the
 // gate was refused, unknown when none reached it, and varies when the answers differ or each refusal has a cause that is not the role
-// (`refused`: the amounts of a report, a locked record, a missing grant, or the flag or the person of the request).
+// (`refused`: the amounts of a report, a locked record, a missing grant, the flag or the person of the request, a record that is not the
+// caller's own or a project that they do not manage (target), or a permission that no setting shows (switch)).
 export function decide(answers) {
     const reached=answers.filter(a=>a.gate!=="not-reached");
     if(!reached.length)return "unknown";
@@ -286,11 +376,11 @@ export function table() {
         catalog:OFFICIAL,
         actions:"spec/surface/operation-parity.json",
         generatedBy:"scripts/model/role-matrix.mjs",
-        scope:"Role x workspace-setting answers of the public API, built only from measured rows. Every row cites the recording row behind each answer, or is `unknown`. The plan check (spec/model/plans.json) runs first; this table answers only after the plan allows the operation.",
+        scope:"Role x workspace-setting answers of the public API, built only from measured rows. Every row cites the recording row behind each answer, or is `unknown`. Where the recordings alone would refuse a request that a sweep (cassettes/elevation) shows accepted, the row holds that request too. The plan check (spec/model/plans.json) runs first; this table answers only after the plan allows the operation.",
         roles:ROLES,
         roleProfiles:profiles,
         roleSettings:ROLE_SETTINGS,
-        decisions:{allow:"some measured request passed the role gate",deny:"every measured request that reached the gate was refused",varies:"answers depend on the request (a report with or without amounts) or the entity (own vs others', managed vs not); see the answers",unknown:"no measured request reached the gate: the SDK warns and the twin answers unknown"},
+        decisions:{allow:"some measured request passed the role gate",deny:"every measured request that reached the gate was refused, and nothing shows that another record would have been accepted",varies:"answers depend on the request (a report with or without amounts), on the entity (own vs others', managed vs not) or on a permission that no setting shows; see the answers. `refused` names the cause of a refusal that does not settle the role",unknown:"no measured request reached the gate: the SDK warns and the twin answers unknown"},
         ownerStated:{rule:"Owner and admin behave the same, except that an admin cannot deactivate other admins or the owner (owner-stated). Where only one of the two was measured for an operation, its answers stand for the other with evidence owner-stated.",
             exceptions:OWNER_ADMIN_EXCEPTIONS,conflicts},
         unmatched,
@@ -361,7 +451,8 @@ export function renderDocs(t) {
         ` ${c.citedGateNotReached} where every request stopped before it); ${c.unknown} are unknown. ${c.operationsWithAnyCitation} of ${c.operations} operations have a measured row.`,
         "",
         "Decisions: `allow` some request passed the role gate; `deny` every request that reached the gate was refused;",
-        "`varies` the answer depends on the request (a report with or without amounts) or the entity (own or another user's, managed or not, before or after a lock date), or on a grant in Roles & permissions that no request shows; `unknown` no request reached the gate",
+        "`varies` the answer depends on the request (a report with or without amounts) or the entity (own or another user's, managed or not, before or after a lock date), or on a grant in Roles & permissions that no request shows. A refusal",
+        "of another user's record also gives `varies` while no recording shows the same request for a record of the caller. `unknown` no request reached the gate",
         "(a 400 validation or 404 answer comes before the role gate, and a 403 for a lock, an approval, the timer-only mode,",
         "the plan or a project that the caller cannot see has another cause than the role; these do not settle it).",
         "",
@@ -409,19 +500,20 @@ export function renderDocs(t) {
 // A row is [operation, role, state, decision, denial (-1 none), source file, source row, fields (-1 none)]. The source is the
 // request that Clockify refused with this denial, or an accepted request where there is none.
 const DECISIONS=["allow","deny","varies"];
-export function compact(t) {
+export function compact(t,decisionOf=r=>r.decision) {
     const tables={operations:[],actions:[],states:[],denials:[],files:[],fields:[]},index=new Map();
     const at=(name,value)=>{const k=name+JSON.stringify(value);if(!index.has(k)){index.set(k,tables[name].length);tables[name].push(value);}return index.get(k);};
     const rows=[];
     for(const r of t.rows) {
-        if(!r.answers||!DECISIONS.includes(r.decision))continue;
+        const decision=r.answers&&decisionOf(r);
+        if(!DECISIONS.includes(decision))continue;
         const op=at("operations",r.operation);
         if(tables.actions.length<=op)tables.actions[op]=r.action;
         // The refusal of a lock comes first: the SDK's write guard looks for it.
         const denied=r.answers.find(a=>a.refused==="locked")??r.answers.find(a=>a.gate==="denied"),passed=r.answers.find(a=>a.gate==="passed");
         const cite=(denied??passed).source.split("#/rows/");
         const fields=r.answers.find(a=>a.fields)?.fields;
-        rows.push([op,ROLES.indexOf(r.role),at("states",r.when),DECISIONS.indexOf(r.decision),
+        rows.push([op,ROLES.indexOf(r.role),at("states",r.when),DECISIONS.indexOf(decision),
             denied?at("denials",[denied.status,denied.code??null,denied.message??null]):-1,at("files",cite[0]),Number(cite[1]),fields?at("fields",fields):-1]);
     }
     return {...tables,rows};
@@ -483,10 +575,14 @@ export function measuredRoleAnswer(operationId${ts?": string":""}, role${ts?": s
 }
 `;
 
+// The twin answers a request in a recorded state, after its rule model, which knows whose record the request is about and has its rules
+// from the sweeps. So the twin keeps each recorded refusal. The SDK's guard must not take every one of them for a rule.
+const recorded=({answers})=>decide(answers.filter(a=>!a.source.startsWith(SWEEPS)).map(a=>["target","switch"].includes(a.refused)?{...a,refused:undefined}:a));
+
 export function renderTwin(t) {
     return `// Generated by scripts/model/role-matrix.mjs from spec/model/roles.json. Do not edit by hand.
 export const ROLE_MATRIX_ROLES = ${JSON.stringify(ROLES)};
-const ROLE_DATA = ${JSON.stringify(compact(t))};
+const ROLE_DATA = ${JSON.stringify(compact(t,recorded))};
 ${LOOKUP(false)}`;
 }
 
