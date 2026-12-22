@@ -12,6 +12,8 @@ const labels = Object.fromEntries(["amount", "billFrom", "billTo", "description"
     "quantity", "subtotal", "tax", "tax2", "total", "totalAmountDue", "unitPrice"].map(key => [key, "Withheld " + key]));
 // The status of a request depends on its period: the unit of the policy, the balance and the working days decide it.
 const period = () => ({ timeOffPeriod: undefined });
+// Clockify asks for the record that the role covers (write-errors-people.json). No row says which record it was.
+const managed = () => ({ entityId: undefined });
 
 /**
  * The fields that Clockify refuses a body without (spec/evidence/recordings/write-errors-*.json and omissions-*.json), each with a
@@ -32,6 +34,7 @@ const needed = {
     "webhooks.create": hook, "webhooks.update": hook,
     "timeEntries.getMultipleTimeEntries": () => ({ timeEntryIds: undefined }),
     "timeOff.submit": period, "timeOff.submitForUser": period,
+    "users.giveRole": managed, "users.removeRole": managed,
 };
 
 /**
