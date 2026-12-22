@@ -16,7 +16,7 @@
  *
  * What is not a rule here because Clockify accepts it: padded names (stored trimmed), a padded time-entry description
  * (stored as sent), zero-length and over-24-hour entries, entries across midnight, overlapping or in the future,
- * milliseconds (cut to whole seconds) and UTC offsets (stored in UTC), negative and fractional expense amounts
+ * parts of a second (dropped, but an update keeps those of its start and a bulk edit those of both times) and UTC offsets (stored in UTC), negative and fractional expense amounts
  * (stored in cents, half up), a payment larger than the balance, duplicate invoice numbers, and a name that differs
  * from an existing one only in case. Rates and money amounts in cents are whole numbers: a fraction is cut
  * (12.345 is stored as 12).
@@ -74,6 +74,9 @@ const client = (update: boolean): readonly Rule[] => [
     ...(update ? [{ kind: "items", at: "ccEmails", max: 3, message: "Number of additional emails must be less than 3" } as const] : []),
 ];
 const rate = (at: string): readonly Rule[] => [{ kind: "number", at, min: 0, message: POSITIVE }, { kind: "int32", at }];
+/** The date of a rate. A date in the future gets the same text, and only Clockify's clock tells it. */
+const rateDate = (at: string): Rule => ({ kind: "dateTime", at,
+    message: (field) => dateField(true)(field).replace("can't be empty.", "can't be empty and can't be in future.") });
 const projectName: readonly Rule[] = [
     required("Project name is required"), name(2, 250, "Project name has to be between 2 and 250 characters long"),
 ];
@@ -83,11 +86,14 @@ const project: readonly Rule[] = [
     { kind: "match", at: "color", pattern: COLOR, message: "Color not valid" },
     ...rate("hourlyRate.amount"),
     ...rate("costRate.amount"),
+    rateDate("hourlyRate.since"),
+    rateDate("costRate.since"),
 ];
-const entry = (description: string, nullable: boolean, at = ""): readonly Rule[] => [
+// Only a new entry can have no start. Each of the four writes can have no end (live-more-time-forms.json rows 13 to 63).
+const entry = (description: string, startNullable: boolean, at = ""): readonly Rule[] => [
     { kind: "length", at: at + "description", max: 3000, message: description },
-    { kind: "dateTime", at: at + "start", message: dateField(nullable) },
-    { kind: "dateTime", at: at + "end", message: dateField(nullable) },
+    { kind: "dateTime", at: at + "start", message: dateField(startNullable) },
+    { kind: "dateTime", at: at + "end", message: dateField(true) },
     { kind: "order", from: at + "start", to: at + "end", maxHours: 999 },
 ];
 const expense: readonly Rule[] = [
@@ -130,8 +136,8 @@ const RULES: Readonly<Record<string, readonly Rule[]>> = {
         { kind: "number", at: "budgetEstimate.estimate", min: 0, message: POSITIVE },
         { kind: "negativeDuration", at: "timeEstimate.estimate" },
     ],
-    "projects.updateUserHourlyRate": rate("amount"),
-    "projects.updateUserCostRate": rate("amount"),
+    "projects.updateUserHourlyRate": [...rate("amount"), rateDate("since")],
+    "projects.updateUserCostRate": [...rate("amount"), rateDate("since")],
     "projects.updateMemberships": [...rate("memberships[].hourlyRate.amount"), ...rate("memberships[].costRate.amount")],
     "tasks.create": [
         name(1, 1000, "Task name has to be between 1 and 1000 characters long"),
@@ -145,6 +151,7 @@ const RULES: Readonly<Record<string, readonly Rule[]>> = {
     "timeEntries.createForUser": entry("Description must be less than 3000 characters long", true),
     "timeEntries.update": entry("size must be between 0 and 3000", false),
     "timeEntries.startTimer": entry("size must be between 0 and 3000", false, "[]."),
+    "timeEntries.updateForUser": [{ kind: "dateTime", at: "end", message: dateField(false) }],
     "timeEntries.markInvoiced": [{ kind: "items", at: "timeEntryIds", min: 1, message: "At least one time entry must be provided." }],
     "timeEntries.getMultipleTimeEntries": [{ kind: "items", at: "timeEntryIds", min: 1, message: "At least one time entry must be provided." }],
     "customFields.createForWorkspace": customFieldName,

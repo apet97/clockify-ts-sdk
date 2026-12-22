@@ -32,6 +32,22 @@ test("the rate of a member on a project is written and refused as recorded, for 
     assert.deepEqual(await differences("live-project-writes", (row) => /^(?:rates|hourly-rate|cost-rate|read\.after-rates)/.test(row.case), right), []);
 });
 
+test("the date of a rate needs seconds and a zone: a project and its members refuse another form, and no recording has one for a task or a person", async () => {
+    assert.deepEqual(await differences("live-more-time-forms", (row) => /^(?:project|new-project|member-rate)\.since\./.test(row.case), right), []);
+    const twin = createClockifyEmulator({ decisions: "model" }), [person] = twin.state.users, [task] = twin.state.tasks;
+    for (const path of ["/projects/" + task.projectId + "/tasks/" + task.id, "/users/" + person.id].flatMap((record) => [record + "/hourly-rate", record + "/cost-rate"])) {
+        for (const since of ["2026-01-01", "2026-01-01T08:00:00", "2026-01-01T08:00Z", "2026-01-01T08:00:00+0200"]) {
+            const reply = await twin.fetch("/workspaces/" + twin.workspaceId + path, { method: "PUT", body: JSON.stringify({ amount: 100, since }) });
+            assert.deepEqual([reply.status, (await reply.json()).parameter], [501, "body.since"], path + " " + since);
+        }
+    }
+});
+
+test("a list of projects by client puts the projects of one client in the order of their names", async () => {
+    const order = (row, reply) => same(row, reply) && JSON.stringify(reply.body.map(({ id }) => id)) === JSON.stringify(row.response.map(({ id }) => id));
+    assert.deepEqual(await differences("live-page-sizes", (row) => /^projects(?:-by-client)?\./.test(row.case), order), []);
+});
+
 test("the reply to a write of members, a rate or an estimate counts no entries, and the reply to a PUT of the project counts them", async () => {
     const steps = /^step\.(?:project-(?:member|group|estimate|renamed)|member-rate|assignee-left)$/;
     const counted = (row, reply) => same(row, reply) && row.response.duration === reply.body.duration;
@@ -311,4 +327,113 @@ test("a person renames and deletes its own template, whatever its project is", a
         });
         assert.deepEqual([wrong, seen.slice(0, 6)], [[], ["POST 200", "POST 400", "PATCH 200", "PATCH 400", "DELETE 200", "DELETE 500"]], name);
     }
+});
+
+test("a project manager manages the project that it makes, and of another role nobody knows it", async () => {
+    // The walk of role-access-matrix.json makes each of these projects with the key of the project manager, just before the request.
+    const matrix = (row) => "role-access-matrix.json#/rows/" + row, rows = JSON.parse(readFileSync(new URL("../../spec/evidence/role-access-matrix.json", import.meta.url), "utf8")).rows;
+    async function own(role, decisions, isPublic) {
+        const twin = createClockifyEmulator({ role, decisions, rateLimit: false });
+        const send = async (method, path, body) => {
+            const reply = await twin.fetch("/workspaces/" + twin.workspaceId + path, { method, ...(body && { body: JSON.stringify(body) }) }), text = await reply.text();
+            return { status: reply.status, body: text && JSON.parse(text), source: twin.requests.at(-1).source?.replace("spec/evidence/", ""), evidence: reply.headers.get("X-Clockify-Emulator-Evidence") };
+        };
+        const accepted = async (...request) => {
+            const { status, body } = await send(...request);
+            assert.ok(status < 300, [role, decisions, isPublic, ...request.slice(0, 2), JSON.stringify(body)].join(" "));
+            return body.id;
+        };
+        const id = await accepted("POST", "/projects", { name: "zz own", isPublic }), project = "/projects/" + id;
+        const task = project + "/tasks/" + await accepted("POST", project + "/tasks", { name: "zz own task" });
+        await accepted("PUT", task, { name: "zz own task", status: "DONE" });
+        return { twin, send, id, project, task };
+    }
+    const change = (project) => ["PUT", project, { name: "zz own", archived: true }], replace = (project, userId) => ["PATCH", project + "/memberships", { memberships: [{ userId }] }];
+    for (const decisions of ["recorded", "model"]) {
+        const open = await own("project_manager", decisions, true), closed = await own("project_manager", decisions, false);
+        for (const [{ send }, request, status, source, name] of [
+            [open, replace(open.project, open.twin.userId), 200, matrix(467), "project.memberships_replace"], [open, ["DELETE", open.task], 200, "recordings/repeats-project-manager-r13.json#/rows/20", "task.delete"],
+            [closed, change(closed.project), 200, "recordings/omit-defaults-roles.json#/rows/92"], [closed, ["DELETE", closed.project], 200, matrix(462), "project.delete_managed"],
+        ]) {
+            const reply = await send(...request);
+            assert.deepEqual([reply.status, reply.source], [status, source], decisions + " " + request.slice(0, 2).join(" ") + " " + JSON.stringify(reply.body));
+            if (name) assert.equal(rows.find((row) => row.role === "project_manager" && row.profile === "a" && row.case === name).status, status, name);
+        }
+        assert.equal(closed.twin.state.projects.some(({ id }) => id === closed.id), false);
+        // Its role lists the project, as for one that the owner gave it, and no longer after the deletion. No recording lists the roles after such a creation.
+        const listed = async ({ twin, send }) => {
+            const { body, evidence } = await send("GET", "/users?include-roles=true&page-size=200");
+            return [evidence, body.find(({ id }) => id === twin.userId).roles.find(({ role }) => role === "PROJECT_MANAGER").entities.map(({ id }) => id)];
+        };
+        const before = createClockifyEmulator({ role: "project_manager" }), given = before.state.users.find(({ id }) => id === before.userId).roles[0].entities.map(({ id }) => id);
+        assert.deepEqual(await listed(open), ["inferred", [...given, open.id]]);
+        assert.deepEqual(await listed(closed), ["inferred", given]);
+        // The project of another person is refused as before.
+        const other = open.twin.state.projects.find(({ id, public: shown }) => shown && id !== open.id && !given.includes(id));
+        assert.equal((await open.send(...change("/projects/" + other.id))).status, 403);
+
+        for (const role of ["member", "team_manager"]) {
+            const { send, twin, project, task } = await own(role, decisions, true);
+            for (const request of [change(project), replace(project, twin.userId), ["DELETE", task], ["DELETE", project]]) {
+                const { status, body } = await send(...request);
+                assert.deepEqual([status, body.parameter], [501, "path.projectId"], [role, decisions, ...request.slice(0, 2)].join(" "));
+                assert.match(body.reason, /that it made itself/);
+            }
+            const other = twin.state.projects.find((item) => item.public && item.id !== project.split("/").at(-1));
+            assert.equal((await send(...change("/projects/" + other.id))).status, 403);
+        }
+    }
+});
+
+test("a member and a team manager write the tasks of a private project that they belong to, until the workspace reserves that", async () => {
+    // The walk of the roles made the project and its task with the owner's key. In its state c the three roles had no right to create a task.
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/role-access-matrix.json", import.meta.url), "utf8"));
+    const project = "c".repeat(24), task = "d".repeat(24), create = ["POST", "", { name: "zz new" }], taken = ["POST", "", { name: "zz task" }];
+    const update = ["PUT", "/" + task, { name: "zz task", estimate: "PT3H", status: "ACTIVE" }];
+    const reserved = (whoCanCreateTasks) => ({ onlyAdminsCreateTask: true, entityCreationPermissions: { whoCanCreateTasks, whoCanCreateProjectsAndClients: "EVERYONE", whoCanCreateTags: "EVERYONE" } });
+    async function answer(role, decisions, [method, path, body], { settings, scope, archived = false, status = "ACTIVE", joined = true } = {}) {
+        const { userId, ...base } = createClockifyEmulator({ role }), people = base.state.users.map(({ id }) => id).filter((id) => id !== userId || joined);
+        const twin = createClockifyEmulator({ role, decisions, rateLimit: false, settings: { ...base.settings, ...settings }, scope: { ...base.scope, ...scope }, seed: {
+            projects: [{ id: project, name: "zz private", public: false, archived, billable: false, memberships: people.map((id) => ({ userId: id, membershipStatus: "ACTIVE" })) }],
+            tasks: [{ id: task, projectId: project, name: "zz task", status }] } });
+        const reply = await twin.fetch(`/workspaces/${twin.workspaceId}/projects/${project}/tasks${path}`, { method, body: JSON.stringify(body) });
+        return { status: reply.status, code: (await reply.json()).code ?? null, source: twin.requests.at(-1).source };
+    }
+    for (const decisions of ["recorded", "model"]) for (const [role, [created, repeated, updated, refusedCreation, refusedUpdate]] of [["member", [199, 200, 203, 877, 881]], ["team_manager", [548, 549, 552, 931, 935]]]) {
+        const inState = (who) => ({ settings: reserved(who), scope: { teamManagerCreation: false } });
+        for (const [request, row, name, state] of [
+            [create, created, "task.create_joined"], [update, updated, "task.update_joined"], [taken, repeated, "task.create_duplicate_name"],
+            [create, refusedCreation, "task.create_joined", inState("ADMINS")], [update, refusedUpdate, "task.update_joined", inState("ADMINS")],
+            [create, refusedCreation, "task.create_joined", inState("ADMINS_AND_PROJECT_MANAGERS")],
+        ]) {
+            const recorded = rows[row], label = [decisions, role, name, JSON.stringify(state)].join(" "), reply = await answer(role, decisions, request, state);
+            assert.deepEqual([recorded.role, recorded.case, recorded.profile], [role, name, state ? "c" : "a"], label);
+            assert.deepEqual([reply.status, reply.code], [recorded.status, recorded.code], label);
+            // The refusal of a taken name cites the owner's row, which holds the text.
+            if (request !== taken) assert.equal(reply.source, "spec/evidence/role-access-matrix.json#/rows/" + row, label);
+        }
+        for (const request of [create, update]) assert.equal((await answer(role, decisions, request, { joined: false })).status, 403, role);
+    }
+    // The walk had an active project and an active task, and no team manager with the right while the workspace reserves the creation.
+    for (const [role, request, state] of [["member", create, { archived: true }], ["member", update, { status: "DONE" }], ["team_manager", create, { settings: reserved("ADMINS"), scope: { teamManagerCreation: true } }]]) {
+        assert.equal((await answer(role, "recorded", request, state)).status, 501, role + JSON.stringify(state));
+    }
+});
+
+test("without model decisions too, the settings that the workspace of the live recordings has for itself keep no request about projects, tasks and entries from its answer", async () => {
+    const open = [], seen = new Set();
+    for (const name of ["live-outside-projects", "live-task-rates", "live-other-entries", "live-read-lag", "live-read-lag-of-roles", "live-settings-entry-reports", "probe-project-records"]) {
+        await replaySession(name + ".json", { ...session(name), decisions: "recorded" }, new Map(), ({ index, role, matched, recorded, twin }, { method, path }) => {
+            const table = ["time-entries", "tasks", "projects"].find((name) => path.includes("/" + name));
+            // The default mode knows a change of the members and of the template mark only for the project of the first recordings, and says so. So no project is a template here.
+            if (!table || /\/(?:memberships|template|from-template)$/.test(path)) return;
+            if (matched) seen.add([method, table, role, recorded.status].join(" "));
+            else open.push([name, index, role, method, path, recorded.status, twin.status, twin.message].join(" "));
+        });
+    }
+    assert.deepEqual(open, []);
+    // Each role reads all three, and makes, changes and deletes projects and tasks or is refused it.
+    for (const role of ["owner", "admin", "team_manager", "member"]) for (const table of ["projects", "tasks", "time-entries"]) assert.ok(seen.has(["GET", table, role, 200].join(" ")), role + " " + table);
+    for (const kind of ["POST tasks owner 201", "PUT tasks owner 200", "DELETE tasks owner 200", "DELETE projects owner 200", "PATCH projects owner 200", "POST tasks admin 201", "PUT tasks admin 200",
+        "DELETE tasks admin 200", "POST tasks member 403", "PUT tasks member 403", "POST tasks team_manager 403", "PUT tasks team_manager 403"]) assert.ok(seen.has(kind), kind);
 });

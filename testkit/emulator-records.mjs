@@ -1,6 +1,6 @@
 
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
-import { entryReply, isoDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
+import { entryReply, entryTime, isoDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
 import {
     accountRefusal, defaultAccounts, listInstant, measuredEntryBillable, measuredProjectBillable,
     measuredDefaultVisibility, measuredProjectVisibility, membershipStates,
@@ -22,7 +22,7 @@ import {
     taskPlan, taskReply, taskRows, unshownPart, visibleProjects,
 } from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
-import { datedTaskRate, entryRates, workspaceMembers } from "./emulator-people-rules.mjs";
+import { entryRates, MEMBER_RATE, newRate, newTaskRate, PROJECT_RATE, workspaceMembers } from "./emulator-people-rules.mjs";
 import { alphabetical, assignment } from "./emulator-assignments.mjs";
 import { unrecordedValue } from "./emulator-entry-rules.mjs";
 import { expenseCategory } from "./emulator-categories.mjs";
@@ -431,6 +431,9 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         record.id ??= nextId();
         if (projects) Object.assign(record, { color: projectColor(record), duration: projectDuration(record.id, state.entries) });
         view.write(table, record.id, record);
+        if (projects) for (const key of ["hourlyRate", "costRate"]) {
+            if (body[key]) newRate(PROJECT_RATE, key, body[key].since, ctx, entry => entry.projectId === record.id);
+        }
         if (projects) for (const task of body.tasks ?? []) {
             namedRecord({ table: "tasks", verb: "create", params: { projectId: record.id }, body: task, query: {}, modeled }, ctx)();
         }
@@ -504,12 +507,17 @@ function rateWrite(action, params, body, ctx) {
         const updated = { ...task, [key]: rate }, reply = taskReply(updated, ctx);
         return reply && (() => {
             view.write("tasks", task.id, updated);
-            datedTaskRate(state, updated, key, body.since);
+            newTaskRate(updated, key, body.since, ctx);
             return reply;
         });
     }
     if (!memberships.some(row => row.userId === params.userId)) return outside("The seeded project has no member with this user ID.", "path.userId");
-    return store({ memberships: memberships.map(row => row.userId === params.userId ? { ...row, [key]: rate } : row) });
+    const stored = store({ memberships: memberships.map(row => row.userId === params.userId ? { ...row, [key]: rate } : row) });
+    return stored && (() => {
+        const reply = stored();
+        newRate(MEMBER_RATE, key, body.since, ctx, entry => entry.projectId === project.id && entry.userId === params.userId);
+        return reply;
+    });
 }
 
 /** The zone of an entry. Every whole recorded reply has one, so a seeded entry without it gets that of its person when it changes. */
@@ -647,14 +655,17 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         rows = matching(rows, "description", filters.description, "entries");
         if (!rows) return;
         // The caller's zone reads the bounds, whoever is listed.
-        const listed = entriesInListWindow(rows, filters, callerZone);
+        // Clockify drops the parts of a second of each bound (live-more-time-forms.json rows 85 and 92).
+        const [start, end, before] = ["start", "end", "get-week-before"].map(key => typeof filters[key] === "string" ? filters[key].replace(/\.\d+/, "") : filters[key]);
+        const listed = entriesInListWindow(rows, { start, end, "get-week-before": before }, callerZone);
         if (listed.refused) return outside(...listed.refused);
         rows = listed.rows;
         // Of two entries with the same start the later created one comes first, also after an update (probe-entry-list.json). In a hydrated list
         // it comes last (live-settings-lock.json rows 45 to 48, 76 to 79, 111 to 114 and 146 to 149). Entries that were created within one
         // second can come in the other order (live-settings-rates.json rows 98 and 131, live-settings-task-rates.json row 98).
         if (query.hydrated !== "true") rows.reverse();
-        rows.sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
+        // An entry with parts of a second in its start comes after the others of that second (live-time-forms.json row 66), as in the order of the texts.
+        rows.sort((a, b) => a.timeInterval.start < b.timeInterval.start ? 1 : a.timeInterval.start > b.timeInterval.start ? -1 : 0);
         return hydrated(shown(page(rows, false, week ? { ...query, page: 1 } : query)));
     }
     if (verb === "getMultipleTimeEntries") return shown(visible.filter((e) => body.timeEntryIds.includes(e.id)))?.map(closed);
@@ -704,7 +715,9 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         if (current.invoiced) return outside("No recording copies a time entry that is marked as invoiced.", "seed.entries");
         return () => {
             const { start, end, duration } = current.timeInterval;
-            const copy = { ...structuredClone(current), id: nextId(), timeInterval: { start, end, duration, ...(callerZone && { timeZone: callerZone }) } };
+            const { hourlyRate: _, costRate: _cost, ...rest } = structuredClone(current);
+            const copy = { ...rest, id: nextId(), timeInterval: { start, end, duration, ...(callerZone && { timeZone: callerZone }) } };
+            Object.assign(copy, entryRates(copy, ctx));
             copy.customFieldValues = copy.customFieldValues?.map(value => value.timeEntryId ? { ...value, timeEntryId: copy.id } : value);
             view.write("entries", copy.id, copy, ctx.role);
             return closed(entryReply(read(copy)));
@@ -741,8 +754,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     }
     if (body.taskId && find(state.tasks, body.taskId)?.projectId !== body.projectId) return wants("taskId", "a seeded task of the project in projectId");
     if (verb === "createForUser" && !find(state.users, params.userId)) return absent("users");
-    const start = stamp(body.start);
-    const end = body.end ? stamp(body.end) : null;
+    // The times are in UTC already, with the parts of a second that this write keeps (`storedEntry`).
+    const [start, end] = [body.start, body.end].map(time => time ? entryTime(time, true) ?? stamp(time) : null);
     const stopped = end || verb === "update" ? [] : endedByStart(verb, params.userId ?? userId, ctx, locked);
     if (!stopped) return;
     // Where only administrators change the flag, a member's new entry is billable like its project, whatever the request says
@@ -768,7 +781,11 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         isLocked: end !== null && locked(start),
         ...(verb === "update" && current?.invoiced && { invoiced: true }),
     };
-    Object.assign(record, entryRates(record, ctx));
+    // An update gives an entry the rates of today only when it changes the project or the billable flag (live-rates-after-updates.json rows 30 to 55).
+    // No recording changes the task while tasks have rates. The entry then takes the rates that count with the new task.
+    const decides = ["projectId", "billable", ...(settings.taskRateEnabled ? ["taskId"] : [])];
+    const keeps = current?.hourlyRate && current.costRate && decides.every(key => (record[key] || null) === (current[key] || null));
+    Object.assign(record, keeps ? { hourlyRate: current.hourlyRate, costRate: current.costRate } : entryRates(record, ctx));
     const approval = verb === "update" && !fromTimer ? approvalFields({ ...current, timeInterval: record.timeInterval }, state) : {};
     if (!approval) return;
     return () => {

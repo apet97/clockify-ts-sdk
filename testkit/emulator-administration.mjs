@@ -5,7 +5,7 @@ import { joinedKinds, listedAccounts, peopleColumns } from "./emulator-admission
 import { isTime } from "./emulator-assignments.mjs";
 import { administers, holdsRole, managesProject, sharesSchedule } from "./emulator-controls.mjs";
 import { EMPTY_BODY_REFUSALS } from "./emulator-write-refusals.mjs";
-import { membershipState, setMembershipStatus, workspaceMember, workspaceMembers } from "./emulator-people-rules.mjs";
+import { membershipState, newRate, PERSON_RATE, setMembershipStatus, WORKSPACE_RATE, workspaceMember, workspaceMembers } from "./emulator-people-rules.mjs";
 import { costRatesOff, find, nameTaken, outside, plain, stamp, text, unseen } from "./emulator-values.mjs";
 import { listedHookTypes } from "./emulator-webhooks.mjs";
 
@@ -428,6 +428,7 @@ export function administrationWrite(action, { userId }, body, ctx) {
                 const listed = workspace.memberships ??= [];
                 if (userId !== undefined && !listed.some(row => row.userId === userId)) listed.push(workspaceMembership(user, workspaceId));
                 for (const holder of userId === undefined ? [workspace] : workspaceMember(userId, { workspace, state })) holder[field] = { amount: body.amount, currency };
+                newRate(userId === undefined ? WORKSPACE_RATE : PERSON_RATE, field, body.since, ctx, entry => userId === undefined || entry.userId === userId);
                 return workspaceReply(ctx);
             };
         }

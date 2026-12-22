@@ -1,14 +1,14 @@
 import { isDeepStrictEqual } from "node:util";
-import { entrySecond, fixtureFieldValue, utcInstant } from "./entry-shapes.mjs";
+import { fixtureFieldValue, splitSecond, utcInstant } from "./entry-shapes.mjs";
 import {
-    administers, assignedTask, conflictingCaller, creationRefused, emulatorRoles, holdsRole, managesProject, managesWork, rosterAssignment, timerStartAt,
+    administers, assignedTask, conflictingCaller, creationRefused, creationRow, emulatorRoles, holdsRole, managesProject, managesWork, rosterAssignment, timerStartAt,
 } from "./emulator-controls.mjs";
 import { inApprovedWeek, isApproved } from "./emulator-approval-records.mjs";
 import { compactSettingsKeys, completeManualControl, completeManualPost, entrySettings, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
 import { storedInput } from "./emulator-input-limits.mjs";
 import { projectControlFacts } from "./emulator-project-controls.mjs";
-import { assigneeRefusal, fullRequestRow, isManager, keepsAssignees, managerAnswer, partsOf, recordConflict, shownToManagers } from "./emulator-projects.mjs";
+import { assigneeRefusal, fullRequestRow, isManager, joinedAnswer, keepsAssignees, managerAnswer, partsOf, recordConflict, shownToManagers } from "./emulator-projects.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
@@ -136,7 +136,28 @@ export function predictClockifyResponse(action, context) {
         const measured = measuredForRole(action, role, context);
         if (measured) return measured;
     }
+    // Clockify gave the same answers in a second workspace, with these settings of its own. Only the twin gets them, with
+    // `twinAsks`: it then checks the values of the request and the names that are taken, and a bare prediction does not.
+    const settings = context.twinAsks === true && http === null && decision.match?.blockedSettings?.length > 0 ? withoutNeutral(context.settings) : undefined;
+    const other = settings && predictClockifyResponse(action, { ...context, settings });
+    if (other && other.http !== null) return { ...other, evidence: "inferred" };
     return { action, ...decision, http, code, ...(httpSource && { httpSource }) };
+}
+
+/**
+ * Settings that decide no request, each with its value in the workspace of the live recordings. The older recordings have only the value of the twin's own
+ * settings. The live recordings hold the same requests by each role, and every answer has the status of the older ones (emulator-projects.test.mjs).
+ */
+const neutralSettings = { "auditLogSettings.timeEntryAuditing": false, currencyFormat: "VALUE_SPACE_CURRENCY", favoriteEntriesEnabled: false, locationsEnabled: true,
+    lockTimeZone: "Europe/Belgrade", numberFormat: "PERIOD_COMMA", whitelistedForAggregateView: false };
+/** The settings with the older value of each of these, or undefined when none has the value of the second workspace. */
+function withoutNeutral(settings) {
+    const known = model().profiles.current, changed = {};
+    for (const [path, value] of Object.entries(neutralSettings)) {
+        const [key, part] = path.split(".");
+        if ((part ? settings?.[key]?.[part] : settings?.[key]) === value) changed[key] = part ? { ...settings[key], [part]: known?.[key]?.[part] } : known?.[key];
+    }
+    return Object.keys(changed).length ? { ...settings, ...changed } : undefined;
 }
 
 // An administrator has the owner's rights (capability-roles.json), and the owner sets a task's rates when the workspace has them.
@@ -429,19 +450,23 @@ function entryFacts(action, entry, body, ctx) {
     const read = action === "timeEntries.get" || action === "timeEntries.getMultipleTimeEntries";
     const interval = create || forUser ? entry : entry?.timeInterval;
     const at = create || forUser ? "body." : "seed.entries.";
+    if (create || forUser || stop || update || bulk) {
+        const { start, end } = { ...(stop && { start: interval?.start }), ...body };
+        if (splitSecond(start, end)) return outside("No recording gives an entry two times of one second with a part of it.", "body.end");
+    }
     // Clockify accepted a new entry whose end equals its start, with duration PT0S (spec/evidence/recordings/input-limits.json,
     // duration-zero); other collapsed intervals stay unmeasured.
-    if (!entrySecond(interval?.start) || (interval.end != null && (!entrySecond(interval.end) ||
+    if (!utcInstant(interval?.start) || (interval.end != null && (!utcInstant(interval.end) ||
         Date.parse(interval.end) < Date.parse(interval.start) || (!create && Date.parse(interval.end) === Date.parse(interval.start))))) {
-        return outside("An entry is recorded with start and end as UTC instants in whole seconds, and an end after its start.", at + "start");
+        return outside("An entry is recorded with start and end in UTC or with an offset, with no, three or nine digits after the second, and an end after its start.", at + "start");
     }
     if (stop && (interval.end || !utcInstant(body.end) ||
         Math.floor(Date.parse(body.end) / 1000) * 1000 <= Date.parse(interval.start))) {
-        return outside("A stop is recorded for a running entry, with end as a UTC instant after the entry's start.", "body.end");
+        return outside("A stop is recorded for a running entry, with an end after the entry's start, in UTC or with an offset, and with no, three or nine digits after the second.", "body.end");
     }
-    if ((update || bulk) && (!entrySecond(body.start) || !entrySecond(body.end) ||
+    if ((update || bulk) && (!utcInstant(body.start) || !utcInstant(body.end) ||
         Date.parse(body.end) <= Date.parse(body.start))) {
-        return outside("An update is recorded with start and end as UTC instants in whole seconds, and an end after its start.", "body.start");
+        return outside("An update is recorded with start and end in UTC or with an offset, with no, three or nine digits after the second, and an end after its start.", "body.start");
     }
     if (!create && !stop && !interval.end) return outside("Only a stop is recorded for a running entry.", "seed.entries");
     if ((entry.type && entry.type !== "REGULAR") || (body.type !== undefined && body.type !== "REGULAR")) {
@@ -1030,7 +1055,7 @@ export function predictClockifyRequest(request, options) {
     }
     if (reportKind(action)) return reportDecision(action, request.body, { role, plan, settings });
     if (action.startsWith("sharedReports.")) {
-        return sharedReportDecision(action, params, request, { role, plan, settings, recordedSettings, userId, region, tokenType, seed });
+        return sharedReportDecision(action, params, request, { role, plan, settings, recordedSettings, userId, region, tokenType, seed, twinAsks: options.twinAsks });
     }
     const running = action === "timeEntries.get" && byId(seed, "entries", params.timeEntryId);
     if (running?.timeInterval?.end === null) {
@@ -1051,7 +1076,7 @@ export function predictClockifyRequest(request, options) {
         }
         const { shape, entity } = control;
         if (!shape) {
-            const decision = predictClockifyResponse(action, { role, plan, settings, recordedSettings, userId, region, tokenType, entity });
+            const decision = predictClockifyResponse(action, { role, plan, settings, recordedSettings, userId, region, tokenType, entity, twinAsks: options.twinAsks });
             return { ...decision, entity };
         }
         if (administers(role) && plan === "TRIAL" && tokenType === "apiKey" &&
@@ -1086,12 +1111,20 @@ export function predictClockifyRequest(request, options) {
         settings.onlyAdminsCanChangeBillableStatus && typeof scope.managerBillableEdit === "boolean") {
         entity.managerBillableEdit = scope.managerBillableEdit;
     }
-    const decide = entity => predictClockifyResponse(action, { role, plan, settings, recordedSettings, userId, region, tokenType, entity });
+    const decide = entity => predictClockifyResponse(action, { role, plan, settings, recordedSettings, userId, region, tokenType, entity, twinAsks: options.twinAsks });
     let decision = decide(entity);
     if (decision.status !== "supported" && !decision.requiredPlan && shownToManagers(action) && isManager(role, seed, userId, params.projectId)) {
-        const [answer, unshown] = explained(() => managerAnswer(action, entity, { params, body: request.body }, { settings, seed }, decide({ ...entity, managed: false }).status === "supported"));
+        const [answer, unshown] = explained(() => managerAnswer(action, entity, { params, body: request.body }, { settings, seed, made: options.madeProject === true }, decide({ ...entity, managed: false }).status === "supported"));
         if (!answer) return unexplained(action, unshown);
         decision = { action, ...answer };
+    }
+    const joined = decision.status === "unknown" && joinedAnswer(action, entity, request.body, { role, settings, scope });
+    if (joined) decision = { action, ...joined };
+    // Only where the twin asks: it refuses a name that is taken after this (developer-walk-001-20261221210901542.json row 942).
+    const creation = options.twinAsks === true && decision.http === null && !decision.requiredPlan && creationRow(action, role, settings, scope, entity);
+    if (creation) {
+        const [http, code] = model().outcomes.get(creation);
+        decision = { action, status: http < 400 ? "supported" : "restricted", evidence: "inferred", source: creation, http, code };
     }
     // The recorded success is that of a free name, an open client and known assignees.
     const writes = decision.status === "supported" && plain(request.body);
@@ -1135,6 +1168,6 @@ export function predictClockifyRequest(request, options) {
         }
     }
     // The decision says that the role may do this, and this row shows it for a request with assignees, an estimate or another part of its own.
-    const source = decision.status === "supported" && fullRequestRow(action, params, request, { role, userId, seed });
+    const source = decision.status === "supported" && !joined && fullRequestRow(action, params, request, { role, userId, seed });
     return { ...decision, entity, ...(source && { source, evidence: "observed", httpSource: undefined }) };
 }

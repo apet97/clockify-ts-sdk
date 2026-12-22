@@ -82,12 +82,14 @@ test("a project update stores its rates, sets an omitted billable and isPublic t
 });
 
 test("a project update that names an archived client is refused, and its hourly rate is stored", async () => {
-    // Rows 743 and 745: the client was archived, the read after the refusal shows 4512 and the other fields as they were.
-    const local = twin({ seed: { clients: [{ id: id(48), name: "client", archived: true }], projects: [project(99, "one")] } });
+    // Rows 743 and 745: the client was archived, the read after the refusal shows 4512 and the other fields as they were. So does the entry in row 778.
+    const local = twin({ seed: { clients: [{ id: id(48), name: "client", archived: true }], projects: [project(99, "one")], entries: [{ ...entry(120, 99, null, 60),
+        billable: true, hourlyRate: usd(3594), costRate: usd(0), timeInterval: { start: "2033-06-15T02:40:00Z", end: "2033-06-15T03:40:00Z" } }] } });
     const refusal = await send(local, "PUT", "/projects/" + id(99), { archived: false, billable: false, clientId: id(48), hourlyRate: { amount: 4512 } });
     assert.deepEqual([refusal.status, refusal.data.code], [400, 501]);
     const { data } = await send(local, "GET", "/projects/" + id(99));
     assert.deepEqual([data.hourlyRate.amount, data.billable, data.clientId], [4512, true, ""]);
+    assert.equal((await send(local, "GET", "/time-entries/" + id(120))).data.hourlyRate.amount, 4512);
 });
 
 test("a project update past the request budget stores no hourly rate", async () => {

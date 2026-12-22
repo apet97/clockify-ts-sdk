@@ -291,13 +291,14 @@ function orderHolidays(recorded, { state: { holidays } }, known) {
  * Replays one session. `accept` gets the score of each row, the recorded row, and the twin's reply. `unshown` tells that
  * the query or the body names a record that no earlier row showed. `recordedIds` gives the recorded ID for an ID of the twin.
  * `learned` tells that the replay takes a state from before the recording out of this row, so the twin's reply does not show it.
+ * `run.decisions` is the twin's option of that name.
  */
 export async function replaySession(file, run, messages, accept) {
     if (!Array.isArray(run.rows)) return;
     const context = run.context ?? {}, { plan = "ENTERPRISE" } = context;
     // The recorder leaves the billing period out of the plan. The developer workspace shows ENTERPRISE_YEAR_2021 (plan-workspace-20261220.json).
     const planName = run.environment === "developer" && plan === "ENTERPRISE" ? "ENTERPRISE_YEAR_2021" : plan;
-    const options = { role: "owner", plan: planName, workspaceId, rateLimit: false, decisions: "model",
+    const options = { role: "owner", plan: planName, workspaceId, rateLimit: false, decisions: run.decisions ?? "model",
         now: run.recordedAt ?? "2026-12-20T12:00:00Z",
         ...(settingsOf(context) && { settings: settingsOf(context) }) };
     const twin = run.environment === "developer" && context.callers ? twinOfCallers(createClockifyEmulator, options) : createClockifyEmulator(options);

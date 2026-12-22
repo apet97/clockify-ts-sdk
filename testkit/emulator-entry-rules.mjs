@@ -6,6 +6,7 @@ import { inApprovedWeek, isApproved } from "./emulator-approval-records.mjs";
 import { administers, assignedTask, coversPerson, holdsRole, roleForGroup, rosterAssignment } from "./emulator-controls.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { boundRefusal } from "./emulator-entry-list.mjs";
+import { entryTime, splitSecond } from "./entry-shapes.mjs";
 import { moment } from "./emulator-money.mjs";
 import { automatic, find, malformedId, plain, unseen } from "./emulator-values.mjs";
 
@@ -84,7 +85,7 @@ function incomplete(input, ctx) {
     if (!given(input.end)) return;
     const missing = [undefined, "DEFAULT"].includes(ctx.settings.timeTrackingMode) ? missingField(input, ctx.settings) : undefined;
     if (missing) return missing;
-    if (Date.parse(input.start) > Date.parse(input.end)) return backward(input.start, input.end);
+    if (Date.parse(input.start) > Date.parse(input.end) && !splitSecond(input.start, input.end)) return backward(input.start, input.end);
     // input-limits-<role>.json, entry.over-999h. A day that no calendar has gives no length: its answer is not recorded.
     if (moment(input.end) - moment(input.start) > 999 * 3_600_000) return refusal("Time entry cannot have duration more than 999 hours.");
 }
@@ -166,8 +167,17 @@ export const sealed = (entry, { state, role, settings }) => inApprovedWeek(entry
     (settings.lockTimeEntries == null ? settings.automaticLock != null :
         !(Date.parse(entry.start ?? entry.timeInterval?.start) >= Date.parse(settings.lockTimeEntries))));
 
-/** Clockify's recorded refusal of a time-entry request, or undefined. */
-export function entryRefusal({ action, params }, { body, query }, ctx) {
+/** The start of the timer that a stop ends. */
+const timerStart = ({ action, params }, { state }) => action === "timeEntries.updateForUser" ? runningOf(state, params.userId)?.timeInterval.start : undefined;
+
+/** Clockify's recorded refusal of a time-entry request, the reason why no recording answers it, or undefined. */
+export function entryRefusal(route, request, ctx) {
+    const split = item => plain(item) && splitSecond(item.start ?? timerStart(route, ctx), item.end);
+    return recordedRefusal(route, request, ctx) ?? (route.action.startsWith("timeEntries.") && [request.body].flat().some(split) ?
+        unseen("No recording gives an entry two times of one second with a part of it.", "body.end") : undefined);
+}
+
+function recordedRefusal({ action, params }, { body, query }, ctx) {
     const { state, userId, role, settings, ownUser } = ctx;
     const [table, verb] = action.split(".");
     if (table !== "timeEntries") return;
@@ -314,7 +324,7 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
             }
             if (sealed(timer, ctx)) return;
             const { start } = timer.timeInterval;
-            return badStop(timer, settings) ?? (Date.parse(start) > Date.parse(body.end) ? backward(start, body.end) : undefined);
+            return badStop(timer, settings) ?? (Date.parse(start) > Date.parse(body.end) && !splitSecond(start, body.end) ? backward(start, body.end) : undefined);
         }
     }
 }
@@ -327,13 +337,28 @@ function usableEntry(input, ctx) {
 }
 
 /**
- * The body of a write as Clockify stores it. A new entry without a start starts now. A timer start and a bulk edit by a
+ * The writes that keep parts of a second, and in which time: an update of one entry only in its start (live-time-forms.json rows 34 to 37,
+ * live-more-time-forms.json rows 48 to 51), a bulk edit in both (rows 41 and 42, row 64). A new entry and a stop drop them (rows 15 to 26, 50 and 52).
+ * Two times of one second stay as they are, because Clockify may compare them before it drops the parts.
+ */
+const keptParts = { "timeEntries.update": ["start"], "timeEntries.startTimer": ["start", "end"] };
+const withTimes = (action, item, timer) => plain(item) && !splitSecond(item.start ?? timer, item.end) ? { ...item, ...Object.fromEntries(["start", "end"].map(key => [key, entryTime(item[key], keptParts[action]?.includes(key))])
+    .filter(([, time]) => time !== undefined)) } : item;
+
+/**
+ * The body of a write as Clockify stores it: each time in UTC. Where people may only use the timer, Clockify compares the start of a new one with
+ * its clock, and no recording sends another form of a time there: that start stays as it is. A new entry without a start starts now. A timer start and a bulk edit by a
  * role below administrator drop the project and the task that role cannot use, and its update drops archived tags.
  */
-export function storedEntry({ action }, body, ctx) {
+export function storedEntry(route, sent, ctx) {
+    const { action } = route;
+    if (!action?.startsWith("timeEntries.")) return sent;
+    const starts = ["timeEntries.create", "timeEntries.createForUser"].includes(action) && !given(sent?.end);
+    const clocked = starts && ![undefined, "DEFAULT"].includes(ctx.settings.timeTrackingMode);
+    const body = clocked ? sent : Array.isArray(sent) ? sent.map(item => withTimes(action, item)) : withTimes(action, sent, timerStart(route, ctx));
     if (action === "timeEntries.startTimer" && Array.isArray(body) && body.every(plain)) return body.map(item => usableEntry(item, ctx));
     if (!plain(body)) return body;
-    if (["timeEntries.create", "timeEntries.createForUser"].includes(action) && !given(body.end)) {
+    if (starts) {
         return usableEntry(body.start === undefined ? { ...body, start: second(ctx.now) } : body, ctx);
     }
     if (action === "timeEntries.update" && !administers(ctx.role) && Array.isArray(body.tagIds)) {
@@ -395,7 +420,7 @@ function admits(verb, params, { body, query }, ctx) {
     }
     if (writes.some(item => assignedTask(find(state.tasks, item.taskId)) ||
         (item.tagIds && new Set(item.tagIds).size !== item.tagIds.length) ||
-        [item.start, item.end].some(time => given(time) && (!listInstant(time) || Date.parse(time) % 1000)))) return;
+        [item.start, item.end].some(time => given(time) && !listInstant(time)))) return;
     const projects = new Set([...entries, ...writes].map(item => item.projectId));
     if ((state.customFields ?? []).some(row => row.status === "INACTIVE" && row.projectDefaultValues?.some(item => projects.has(item.projectId)))) return;
     // Where only administrators change the billable flag, a new entry without it is recorded for a member (emulator-records.mjs).

@@ -9,7 +9,7 @@ import { fieldAnswer } from "./emulator-fields.mjs";
 import { entityAnswer, seesProject } from "./emulator-entities.mjs";
 import { moneyDecision } from "./emulator-finance.mjs";
 import { limitForEveryRole, storedInput } from "./emulator-input-limits.mjs";
-import { activeMembership, assertNever, projectColor } from "./entry-shapes.mjs";
+import { activeMembership, assertNever, projectColor, utcInstant } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
 import { bodyRefusal, planFeatures, planOf, planRefusal, refuseUnavailableSettings } from "./emulator-plans.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
@@ -17,6 +17,7 @@ import { listedWorkspace, personView } from "./emulator-directory.mjs";
 import { boundRefusal } from "./emulator-entry-list.mjs";
 import { modelDecision, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
 import { answersPeople, peopleAnswer, timeOffIsOff } from "./emulator-people.mjs";
+import { newRate, PROJECT_RATE, seededRates } from "./emulator-people-rules.mjs";
 import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { assigneeRefusal, estimateRefusal, isManager, ownProjectAnswer, recordConflict } from "./emulator-projects.mjs";
@@ -159,6 +160,10 @@ function lockRefusal({ action, params }, { body, query }, settings, { role, user
  */
 export function settingRefusal(route, { body, query }, settings, { role, userId, workspaceName, seed, now }) {
     const action = route?.action;
+    // The SDK's input limits refuse the other forms of a date for a project and its members (live-more-time-forms.json rows 275 to 293).
+    if (/^(?:tasks|workspaces)\.update\w*Rate$/.test(action) && typeof body?.since === "string" && !/T\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(body.since)) {
+        return unseen("No recording sends this request with a since without a time, seconds or a zone.", "body.since");
+    }
     // A user rate whose since lies in the future is refused whatever the settings, as recorded (settings-variation.json row 86,
     // live-project-writes.json rows 106 and 130).
     if (typeof body?.since === "string" && Date.parse(body.since) > now) {
@@ -425,9 +430,8 @@ function listQueryRefusal(action, query) {
     if (column && !projectColumns.includes(column)) return refused(notInSet("sort-column", projectColumns, "can"));
     return Number(query?.["page-size"]) <= 0 && query["page-size"] !== "" ? refused("Page size must be a positive value") : undefined;
 }
-// Entry times the fallback accepts: whole-second UTC instants, as every recorded update sends.
-const wholeSeconds = body => ["start", "end"].every(key => body?.[key] === undefined || body[key] === null ||
-    (/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.0+)?Z$/.test(body[key]) && Number.isFinite(Date.parse(body[key]))));
+// Entry times the fallback accepts, after `storedEntry` has turned each recorded form into UTC.
+const recordedTimes = body => ["start", "end"].every(key => body?.[key] === undefined || body[key] === null || utcInstant(body[key]));
 
 /** Operations whose recordings keep the status and not the reply. The reason says which recording is missing. */
 const unmeasuredReplies = {
@@ -663,11 +667,14 @@ export function createClockifyEmulator(options = {}, addon) {
     for (const row of mock.state.projects) row.color = projectColor(row);
     const state = dataTables(mock, extra, scenarios);
     if (currency !== undefined) defaultCurrency(workspace, state, currency);
+    seededRates({ state, workspace });
     const blank = new Set(entries?.filter(entry => entry.id && entry.description === null).map(entry => entry.id));
     for (const entry of state.entries) if (blank.has(entry.id)) entry.description = null;
     const entryReceipts = new Map();
     /** The IDs of deleted records, with the person of a deleted entry. */
     const removedIds = new Map();
+    /** The projects that somebody without administrator rights made here, with that person. */
+    const makers = new Map();
     if (options.entryReceipt?.entry?.id) {
         entryReceipts.set(options.entryReceipt.entry.id, structuredClone(options.entryReceipt));
     }
@@ -726,6 +733,18 @@ export function createClockifyEmulator(options = {}, addon) {
     function valid(actor, current) {
         return current?.role === actor.identity.role && (actor === primary || current.named) &&
             isDeepStrictEqual(current.roles, actor.roles);
+    }
+
+    /**
+     * Changes the projects that a person manages, as Clockify itself does it: the callers bound to the person keep their role, unlike after a change
+     * that the test makes. A role without a list of projects says nothing about them and stays so.
+     */
+    function manage(userId, change) {
+        const binding = find(state.users, userId)?.roles?.find(held => held?.role === "PROJECT_MANAGER");
+        if (!Array.isArray(binding?.entities)) return;
+        const bound = [...users.values()].filter(actor => actor.identity.userId === userId && valid(actor, assignment(userId)));
+        binding.entities = change(binding.entities);
+        for (const actor of bound) actor.roles = structuredClone(assignment(userId).roles);
     }
 
     /** The actor of a local user. An add-on token's actor has its own key, so that it does not replace one made with asUser. */
@@ -837,12 +856,18 @@ export function createClockifyEmulator(options = {}, addon) {
         // that shows Clockify answering this operation with the same status and body code. The prediction's own source
         // belongs to another answer. Past the request budget the answer is the quota refusal, as everywhere.
         const cited = reply => ({ source: measuredRefusal(route.action, reply.status, bodyCodes.get(reply)) });
+        // A project manager manages the project that it makes. Whether a member or a team manager does so too is not recorded, and a 403 would deny it.
+        const unproven = () => ["member", "team_manager"].includes(role) && route.params.projectId && makers.get(route.params.projectId) === userId ?
+            finish(refuse("No recording shows what a " + role.replace("_", " ") + " may do with a project that it made itself. A project manager manages such a " +
+                "project (spec/evidence/role-access-matrix.json rows 456, 462 and 467).", "path.projectId")) : undefined;
         // A rule can name its own row. Without any row, the refusal is a guess, and the twin does not guess. `store` changes
         // the state for a refusal that Clockify gives after it stored a part of the request: only an answered refusal runs it.
         const rule = (reply, source = cited(reply).source, store = () => {}) => {
             if (source === undefined) {
                 return finish(refuse("The twin has a rule that refuses this request with HTTP " + reply.status + ", and no recording shows that refusal."));
             }
+            const own = reply.status === 403 && unproven();
+            if (own) return own;
             if (!budget.allow()) return finish(quota());
             store();
             return finish(reply, { source });
@@ -942,7 +967,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const ownSource = token === null && !request.query["include-memberships"] ? ownReads[route.action] : undefined;
         let prediction = self || rate ? { status: "supported", http: 200, ...(ownSource && { source: ownSource }) } :
             predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString(),
-                decisions: environment.decisions });
+                decisions: environment.decisions, madeProject: makers.get(route.params.projectId) === userId, twinAsks: true });
         const owner = role === "owner" || addon?.installation(token);
         // User, workspace, webhook, scheduling and change-list requests follow their recorded rules. A plan gate still
         // comes first.
@@ -1007,9 +1032,11 @@ export function createClockifyEmulator(options = {}, addon) {
         if (refusedReplace?.why) return measured(refusedReplace);
         if (refusedReplace) {
             return rule(refusedReplace, undefined, () => {
-                const amount = refusedReplace[storedRate]?.amount, project = state.projects.find(row => row.id === route.params.projectId);
+                const { amount, since } = refusedReplace[storedRate] ?? {}, project = state.projects.find(row => row.id === route.params.projectId);
                 if (Number.isFinite(amount) && amount >= 0 && project?.hourlyRate) {
                     view.write("projects", project.id, { ...project, hourlyRate: { ...project.hourlyRate, amount: Math.trunc(amount) } });
+                    // The entries get it too (developer-walk-001-20261221210901542.json rows 743 and 778).
+                    newRate(PROJECT_RATE, "hourlyRate", since, local, entry => entry.projectId === project.id);
                 }
             });
         }
@@ -1036,7 +1063,7 @@ export function createClockifyEmulator(options = {}, addon) {
         // time-entry request that the measured entry rules admit is answered too, on the two plans that they were measured on.
         const approved = route.action === "timeEntries.update" && inApprovedWeek(seed.entries.find(row => row.id === route.params.timeEntryId) ?? {}, seed);
         const modelUpdate = environment.decisions !== "model" && prediction.http === null && !approved &&
-            ((fullUpdates.has(route.action) && wholeSeconds(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode)) ||
+            ((fullUpdates.has(route.action) && recordedTimes(request.body) && [undefined, "DEFAULT"].includes(settings.timeTrackingMode)) ||
                 (["TRIAL", "ENTERPRISE"].includes(identity.plan) && entryAdmission(route, request, entryRules)));
         const refusedQuery = listQueryRefusal(route.action, request.query);
         // The rules of the shared reports say what no recording answers. The model knows their roles only, so it answers no other open question.
@@ -1118,6 +1145,8 @@ export function createClockifyEmulator(options = {}, addon) {
             return finish(reply, cited(reply));
         }
         if (status === "restricted") {
+            const own = http === 403 && unproven();
+            if (own) return own;
             // Only a recorded text goes out as Clockify's (`text`). A model decision, which its header marks, explains itself.
             const message = prediction.text ?? (http === 403 ? deniedTask(route, code) ?? deniedText[code] : undefined) ?? (modeled ? reason : untoldRefusal);
             return finish(json(http, { code, message }, modeled ? { [decisionMarker]: "model" } : {},
@@ -1161,6 +1190,14 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         if (write) keepSubmissions(state);
         if (response === notVisible) return finish(invisible());
+        if (write && /^projects\.create/.test(route.action) && !administers(role)) {
+            // The walk of role-access-matrix.json deletes a task, replaces the members and deletes the project of a project manager who made it (rows 456, 462 and 467).
+            makers.set(response.id, userId);
+            manage(userId, managed => [...managed, { id: response.id, name: response.name, source: null }]);
+        }
+        if (write && route.action === "projects.delete") {
+            for (const { id } of state.users) manage(id, managed => managed.filter(project => project.id !== route.params.projectId));
+        }
         if (method !== "GET" && route.action.startsWith("timeEntries.")) {
             const touched = changedEntries(route.action, route.params, request, response);
             for (const other of users.values()) {

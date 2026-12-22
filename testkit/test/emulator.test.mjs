@@ -595,6 +595,25 @@ test("an unmeasured date or collapsed interval leaves entries and running timers
     assert.equal(stopped.timeInterval.duration, "PT1M");
 });
 
+test("no recording gives an entry two times of one second with a part of it, so every write of them is unknown", async () => {
+    const [whole, early, late] = ["", ".100", ".900"].map(part => "2026-12-01T10:00:00" + part + "Z");
+    for (const decisions of ["recorded", "model"]) {
+        const e = createClockifyEmulator({ role: "member", decisions });
+        const { id } = await json(submit(e, "/time-entries", minute), 201);
+        const before = structuredClone(e.state.entries);
+        // In the second and the fourth pair the end comes first, but no longer without the parts.
+        for (const [start, end] of [[early, late], [late, early], [whole, late], [late, whole]]) {
+            const body = { ...minute, billable: false, start, end };
+            for (const [path, sent, method] of [["/time-entries", body], ["/time-entries/" + id, body, "PUT"], ["/user/" + e.userId + "/time-entries", [{ ...body, id }], "PUT"]]) {
+                const reply = await submit(e, path, sent, method);
+                assert.equal(reply.status, 501, [decisions, path, start, end].join(" "));
+                assert.match((await reply.json()).message, /two times of one second/);
+            }
+        }
+        assert.deepEqual(e.state.entries, before);
+    }
+});
+
 test("a required custom value blocks completion, leaves the running entry intact and accepts explicit false", async () => {
     const e = createClockifyEmulator({ role: "member", scenarios: ["required-custom-fields"], customFieldType: "CHECKBOX" });
     const user = "/user/" + e.userId + "/time-entries";
