@@ -21,6 +21,9 @@ export function outside(reason, parameter, closest) {
     noted ??= { reason, ...(parameter !== undefined && { parameter }), ...(closest !== undefined && { closest }) };
 }
 
+/** The same for a rule that returns its answer: the reason of the 501, and the parameter that decides. */
+export const unseen = (reason, parameter) => ({ why: { reason, parameter } });
+
 /**
  * The reason for a query or body that is no object, or that holds a key outside `keys`. It names that key, and gives the
  * keys that the twin answers as `closest`. `where` is `query` or `body`.

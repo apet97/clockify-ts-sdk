@@ -9,6 +9,13 @@ const read = name => JSON.parse(readFileSync(new URL("../../spec/evidence/record
 // It lists custom fields by ID. A project's list ends with the fields that have a setting there.
 const settled = (rows, byId) => rows.map((row, i) => [row, byId ? row.projectDefaultValues?.length ? 1 : 0 : row?.name?.toLowerCase() ?? i])
     .sort(([a, x], [b, y]) => x === y ? (a.id < b.id ? -1 : 1) : 0).map(([row]) => row);
+const recordsCode = answer => [answer].flat().some(record => record && Object.hasOwn(record, "currencyCode"));
+/** The IDs of a list by ID. Where Clockify gave IDs of one second in another order than the creates, only the first and the last one. */
+const idOrder = (rows, recorded) => {
+    const made = recorded.map(({ id }) => id), sorted = made.toSorted();
+    const settledOrder = [sorted, sorted.toReversed()].some(order => order.join() === made.join());
+    return rows.map(({ id }) => id).filter((_, at) => settledOrder || at === 0 || at === rows.length - 1);
+};
 const oneRecord = /^\/workspaces\/\{workspaceId\}\/(?:clients|tags|user-groups|custom-fields)|\/custom-fields/;
 
 /** The request log cites a recording for each answer. A row of these recordings shows the same operation with the same status. */
@@ -20,20 +27,28 @@ function assertCited({ status, source }, row) {
     assert.deepEqual([cited.method, cited.path, cited.status], [row.method, row.path, row.status]);
 }
 
+// The compared part of a project's members: the recording also holds their rates.
+const memberIds = record => record?.memberships ? { ...record, memberships: record.memberships.map(row => row.userId) } : record;
+
 /**
  * Sends each row of a recording to a new twin and compares the answers. `users` maps the recorded user IDs to roles. The
  * IDs that the twin gives to new records take the place of the recorded ones. A record of these kinds must hold every
- * recorded value; of another record the test compares only `others`, from the
- * state for a read, and of a list of other records nothing. A project's member change is no operation of these
+ * recorded value and, where the recording leaves out the currency code, none. Of another record the test compares only `others`,
+ * from the state for a read, and of a list of other records nothing. A project's member change is no operation of these
  * kinds, so the rows in `applied` write the recorded members into the state. `visibleFields` is the number of visible
- * fields that the workspace had before the run. The recording leaves them out and counts them in `dropped`.
+ * time-entry fields that the workspace had before the run: the recording leaves them out and counts them in `dropped`.
+ * `userFields` is the number of visible USER fields that it had. A list by ID must have the recorded order.
  */
-async function replay(name, { users = {}, others = [], applied = [], visibleFields = 0 }) {
+async function replay(name, { users = {}, others = [], applied = [], visibleFields = 0, userFields = 0 }) {
     const { rows, context } = read(name);
     const twin = createClockifyEmulator({ settings: { ...emulatorSettings(), ...context.workspaceSettings }, plan: context.plan,
         rateLimit: false, visibilityDelayMs: {}, decisions: "model" });
     const scope = { teamManagerCreation: false };
-    const callers = Object.fromEntries(["owner", "admin", "team_manager", "project_manager", "member"].map(role => [role, twin.asRole(role, { scope })]));
+    const callers = Object.fromEntries(["owner", "admin", "team_manager", "member"].map(role => [role, twin.asRole(role, { scope })]));
+    // The recordings have two people without a role. The second one is a member of no recorded project.
+    const second = { ...twin.state.users.find(user => user.id === callers.member.userId), id: "00000000000000000000a002", name: "Second member", memberships: undefined };
+    twin.state.users.push(second);
+    callers.second_member = twin.asUser(second.id, { settings: twin.settings });
     const ids = new Map([[rows[0].request.path.split("/")[2], twin.workspaceId]]);
     for (const [id, role] of Object.entries(users)) ids.set(id, callers[role].userId);
     const local = value => {
@@ -42,8 +57,8 @@ async function replay(name, { users = {}, others = [], applied = [], visibleFiel
     };
     const tables = ["projects", "tasks", "entries", "invoices"];
     for (const table of ["clients", "tags", "groups", "customFields", ...tables]) twin.state[table].length = 0;
-    twin.state.customFields.push(...Array.from({ length: visibleFields }, (_, i) => ({ id: "field-" + i, workspaceId: twin.workspaceId,
-        name: "Other " + i, type: "TXT", entityType: "TIMEENTRY", status: "VISIBLE", required: false })));
+    twin.state.customFields.push(...Array.from({ length: visibleFields + userFields }, (_, i) => ({ id: "field-" + i, workspaceId: twin.workspaceId,
+        name: "Other " + i, type: "TXT", entityType: i < visibleFields ? "TIMEENTRY" : "USER", status: "VISIBLE", required: false })));
     const failures = [];
     for (const [index, row] of rows.entries()) {
         if (applied.includes(row.case)) {
@@ -53,30 +68,34 @@ async function replay(name, { users = {}, others = [], applied = [], visibleFiel
         }
         const { path, query, body } = local(row.request);
         const search = new URLSearchParams(Object.entries(query ?? {}).flatMap(([key, value]) => [value].flat().map(item => [key, item])));
-        const response = await callers[row.role].fetch("https://api.clockify.me/api/v1" + path + (search.size ? "?" + search : ""),
+        const response = await callers[row.caller ?? row.role].fetch("https://api.clockify.me/api/v1" + path + (search.size ? "?" + search : ""),
             { method: row.method, ...(body !== undefined && { body: JSON.stringify(body) }) });
         // The recording also lists fields that the run did not make. Its own lists are the ones that the twin can hold.
         const fields = row.path.endsWith("/custom-fields"), foreign = fields && Array.isArray(row.response);
         const known = answer => foreign && Array.isArray(answer) ? answer.filter(({ id }) => !id.startsWith("field-")) : answer;
         const exact = oneRecord.test(row.path);
-        const actual = exact || row.method !== "GET" ? known(await response.json().catch(() => null)) :
-            tables.flatMap(table => twin.state[table]).find(record => path.endsWith(record.id));
+        // The twin's project holds no clientName, so only an invoice shows the client's name and address.
+        const compared = row.path.includes("/invoices") ? [...others, "clientName", "clientAddress"] : others;
+        const actual = memberIds(exact || row.method !== "GET" ? known(await response.json().catch(() => null)) :
+            tables.flatMap(table => twin.state[table]).find(record => path.endsWith(record.id)));
         const learn = (recorded, mine) => {
             if (recorded?.id && mine?.id && !ids.has(recorded.id)) ids.set(recorded.id, mine.id);
             if (recorded?.currencyId && mine?.currencyId) ids.set(recorded.currencyId, mine.currencyId);
         };
         learn(row.response, actual);
-        const expected = local(foreign ? row.response.filter(({ id }) => ids.has(id)) : row.response);
+        const expected = memberIds(local(foreign ? row.response.filter(({ id }) => ids.has(id)) : row.response));
         if (!exact && Array.isArray(expected)) continue;
         const kept = (recorded, mine) => recorded && mine && typeof recorded === "object" && typeof mine === "object" ?
-            Object.fromEntries(Object.keys(recorded).filter(key => exact || others.includes(key)).map(key => [key, recorded[key] === "redacted" ? "redacted" : mine[key]])) : mine;
+            Object.fromEntries(Object.keys(recorded).filter(key => exact || compared.includes(key)).map(key => [key, recorded[key] === "redacted" ? "redacted" : mine[key]])) : mine;
         const wanted = recorded => exact || !recorded || row.status >= 400 ? recorded :
-            Object.fromEntries(Object.entries(recorded).filter(([key]) => others.includes(key)));
+            Object.fromEntries(Object.entries(recorded).filter(([key]) => compared.includes(key)));
         const byId = query?.["sort-column"] === "ID" || (fields && (row.path.includes("/projects/") || row.method === "GET"));
         const status = exact || row.method !== "GET" ? response.status : row.status;
         const page = row.headers?.["last-page"] ?? null;
         try {
             if (exact) assertCited(twin.requests.at(-1), row);
+            if (exact && status < 300 && !recordsCode(row.response)) assert.ok(!recordsCode(actual), "The answer holds a currencyCode that Clockify leaves out.");
+            if (query?.["sort-column"] === "ID") assert.deepEqual(idOrder(expected, row.response), idOrder(actual, row.response));
             assert.deepEqual({ status, page: page && response.headers.get("Last-Page"),
                 answer: status >= 400 ? actual : Array.isArray(expected) && Array.isArray(actual) ? settled(actual, byId).map((item, i) => kept(settled(expected, byId)[i] ?? item, item)) : kept(expected, actual) },
             { status: row.status, page, answer: Array.isArray(expected) ? settled(expected, byId).map(wanted) : wanted(expected) });
@@ -92,12 +111,12 @@ test("clients answer as recorded", () => replay("directory-clients.json", { othe
 test("a client's currency and links answer as recorded", () => replay("directory-client-links.json", { others: ["clientId", "archived"],
     applied: ["project.assign-group"], users: { "000000000000000000000011": "member" } }));
 test("tags answer as recorded", () => replay("directory-tags.json", { others: ["tagIds"] }));
-test("user groups answer as recorded", () => replay("directory-user-groups.json", { others: ["name"], applied: ["project.assign-group"],
-    users: { "000000000000000000000010": "member", "000000000000000000000011": "team_manager" } }));
+test("user groups answer as recorded", () => replay("directory-user-groups.json", { others: ["name", "memberships"], applied: ["project.assign-group"],
+    users: { "000000000000000000000008": "owner", "000000000000000000000010": "member", "000000000000000000000011": "team_manager" } }));
 test("custom fields answer as recorded", () => replay("directory-custom-fields.json", {}));
 test("each role's field lists, and the defaults of an update, answer as recorded", () => replay("directory-custom-field-use.json", {}));
 test("required fields and the statuses that a project gives answer as recorded", () => replay("directory-custom-field-required.json", {}));
-test("the sixth visible time-entry field is refused as recorded", () => replay("directory-custom-field-limit.json", { visibleFields: 2 }));
+test("the sixth visible time-entry field is refused as recorded", () => replay("directory-custom-field-limit.json", { visibleFields: 2, userFields: 7 }));
 test("a member lists no user groups when only admins open the team page", async () => {
     // capabilities-sweep-member-team-off-20261214043658590.json rows 1122, 1144 and 1166.
     const twin = createClockifyEmulator({ settings: { ...emulatorSettings(), adminOnlyPages: ["TEAM"] } });
@@ -112,4 +131,106 @@ test("an update keeps the currency of a client when the workspace does not list 
         headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "zz-after", archived: true }) });
     const { name, archived, currencyId } = await reply.json();
     assert.deepEqual([reply.status, name, archived, currencyId], [200, "zz-after", true, client.currencyId]);
+});
+
+const json = body => ({ headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const restricted = { ...emulatorSettings(), onlyAdminsCreateProject: true,
+    entityCreationPermissions: { ...emulatorSettings().entityCreationPermissions, whoCanCreateProjectsAndClients: "ADMINS" } };
+const id = last => "0000000000000000000000" + last;
+const client = { id: id("c1"), name: "zz-one", archived: false }, group = { id: id("b1"), name: "zz-group", userIds: [], teamManagers: [] };
+const field = (last, name, more) => ({ id: id(last), name, type: "TXT", entityType: "TIMEENTRY", status: "INVISIBLE", required: false, ...more });
+const seedOf = ({ clients = [client], groups = [group], ...more } = {}) => ({ clients, groups, tags: [{ id: id("a1"), name: "zz-tag", archived: false }],
+    customFields: [field("f1", "zz-first"), field("f2", "zz-second"), field("f3", "zz-user", { entityType: "USER" })], projects: [], tasks: [], entries: [], ...more });
+
+/**
+ * Sends one request to a new twin, with recorded and with model decisions, and returns both answers. With `euro` the
+ * workspace has the default currency USD and the second one EUR, and the text "EUR" in the seed and the body stands for its ID.
+ */
+async function ask({ role = "owner", settings = emulatorSettings(), scope, seed = {}, euro, roles }, method, tail, body) {
+    const answers = [];
+    for (const decisions of ["recorded", "model"]) {
+        const twin = createClockifyEmulator({ settings, decisions });
+        if (euro) twin.configure({ currencies: [{ code: "USD", isDefault: true }, { code: "EUR" }] });
+        const { currencies } = await (await twin.fetch("/workspaces/" + twin.workspaceId)).json();
+        const local = value => euro ? JSON.parse(JSON.stringify(value).replaceAll('"EUR"', JSON.stringify(currencies.find(({ code }) => code === "EUR").id))) : value;
+        for (const [table, rows] of Object.entries(local(seedOf(seed)))) {
+            twin.state[table].splice(0, Infinity, ...rows.map(row => ({ workspaceId: twin.workspaceId, ...structuredClone(row) })));
+        }
+        if (roles) twin.state.users.push({ id: id("d1"), name: "Manager", status: "ACTIVE", roles });
+        const caller = roles ? twin.asUser(id("d1"), { settings, scope }) : twin.asRole(role, { scope });
+        const reply = await caller.fetch("/workspaces/" + twin.workspaceId + tail, { method, ...(body && json(local(body))) });
+        answers.push({ sent: local(body ?? null), status: reply.status, answer: await reply.json(), parameter: twin.requests.at(-1).refusal?.parameter });
+    }
+    return answers;
+}
+
+test("a request that no recording decides answers 501 and names what decides", async () => {
+    const linked = { clients: [client], projects: [{ id: id("e1"), name: "zz-private", clientId: client.id, public: false, archived: false, memberships: [] }] };
+    const manager = role => [{ role, entities: [{ id: id("e1") }] }];
+    const tm = { role: "team_manager", settings: restricted }, pm = { role: "project_manager", settings: restricted };
+    const managed = { seed: { groups: [{ ...group, teamManagers: [{ userId: id("d1") }] }] } };
+    const { adminOnlyPages: _, ...noPages } = emulatorSettings();
+    const at = "/clients/" + client.id, tag = "/tags/" + id("a1"), first = "/custom-fields/" + id("f1"), groups = "/user-groups";
+    const named = body => ({ name: "zz-new", ...body }), text = body => ({ name: "zz-new", type: "TXT", ...body });
+    const cases = [
+        // A JSON type that no recorded write has.
+        ...[["email", 5], ["note", 5], ["address", 5], ["ccEmails", "zz"], ["ccEmails", [5]], ["archived", "true"], ["currencyId", 5], ["name", 5]]
+            .flatMap(([key, value]) => [["POST", "/clients"], ["PUT", at]].map(([method, tail]) => [{}, method, tail, named({ [key]: value }), "body." + key])),
+        ...[["archived", "yes"], ["name", 5]].flatMap(([key, value]) => [["POST", "/tags"], ["PUT", tag]].map(([method, tail]) => [{}, method, tail, named({ [key]: value }), "body." + key])),
+        [{}, "POST", groups, { name: 5 }, "body.name"], [{}, "PUT", groups + "/" + group.id, { name: 5 }, "body.name"],
+        [{}, "POST", groups + "/" + group.id + "/users", { userId: 5 }, "body.userId"],
+        ...[["description", 5], ["placeholder", 7], ["onlyAdminCanEdit", "x"], ["allowedValues", [1, 2]], ["required", "true"], ["status", 5], ["entityType", 5], ["type", 5], ["name", 5], ["workspaceDefaultValue", {}]]
+            .flatMap(([key, value]) => [["POST", "/custom-fields"], ["PUT", first]].map(([method, tail]) => [{}, method, tail, text({ [key]: value }), "body." + key])),
+        [{ seed: linked }, "PATCH", "/projects/" + id("e1") + first, { status: 5 }, "body.status"],
+        // A list parameter that no recording shows at work on this list, or that is sent twice.
+        [{}, "GET", groups + "?archived=false", undefined, "query.archived"], [{}, "GET", groups + "?excluded-ids=" + group.id, undefined, "query.excluded-ids"],
+        [{}, "GET", groups + "?name=zz&strict-name-search=true", undefined, "query.strict-name-search"],
+        [{}, "GET", "/clients?excluded-ids=" + client.id, undefined, "query.excluded-ids"], [{}, "GET", "/clients?name=zz&strict-name-search=true", undefined, "query.strict-name-search"],
+        [{}, "GET", "/clients?name=zz-one&name=zz-two", undefined, "query.name"], [{}, "GET", "/tags?archived=true&archived=false", undefined, "query.archived"],
+        [{}, "GET", "/custom-fields?name=a&name=b", undefined, "query.name"], [{ seed: linked }, "GET", "/projects/" + id("e1") + "/custom-fields?status=VISIBLE&status=VISIBLE", undefined, "query.status"],
+        // The currency of a client.
+        [{ euro: true }, "POST", "/clients", named({ currencyId: "EUR" }), "body.currencyId"],
+        [{ euro: true, seed: { clients: [{ ...client, currencyId: "EUR" }] } }, "PUT", at, named(), "body.currencyId"],
+        // The clients that a role sees.
+        [tm, "GET", "/clients", undefined, "scope.teamManagerCreation"], [tm, "GET", at, undefined, "scope.teamManagerCreation"],
+        [pm, "GET", "/clients", undefined, "role"], [pm, "GET", at, undefined, "role"],
+        [{ ...tm, seed: { clients: [{ ...client, note: "zz" }], projects: [{ ...linked.projects[0], public: true }] } }, "GET", at, undefined, "scope.teamManagerCreation"],
+        [{ role: "member", seed: { clients: [{ ...client, note: "zz" }] } }, "GET", at, undefined, "seed.clients"],
+        ...["/clients", at].map(tail => [{ roles: manager("TEAM_MANAGER"), settings: restricted, scope: { teamManagerCreation: false }, seed: linked }, "GET", tail, undefined, "seed.projects"]),
+        ...["PROJECT_MANAGER", "TEAM_MANAGER"].map(role => [{ roles: manager(role), seed: linked }, "GET", "/projects/" + id("e1") + "/custom-fields", undefined, "seed.projects"]),
+        // User groups.
+        [managed, "GET", groups, undefined, "seed.groups"], [managed, "GET", groups + "?includeTeamManagers=true", undefined, "seed.groups"],
+        [managed, "PUT", groups + "/" + group.id, { name: "zz-new" }, "seed.groups"], [managed, "DELETE", groups + "/" + group.id, undefined, "seed.groups"],
+        [{ role: "member", settings: noPages }, "GET", groups, undefined, "settings.adminOnlyPages"],
+        // A client update that names the client's projects.
+        [{ seed: linked }, "PUT", at + "?archive-projects=true", named(), "body.archived"], [{ seed: linked }, "PUT", at + "?mark-tasks-as-done=true", named({ archived: true }), "query.mark-tasks-as-done"],
+        // Custom fields.
+        [{}, "PUT", first, { name: "zz-second", type: "TXT" }, "body.name"], [{}, "POST", "/custom-fields", { name: "zz-user", type: "TXT" }, "body.name"],
+        [{ role: "project_manager" }, "GET", "/custom-fields", undefined, "role"],
+        [{ settings: { ...emulatorSettings(), kioskEnabled: true } }, "PUT", first, text({ status: "VISIBLE", required: true, onlyAdminCanEdit: false }), "settings.kioskEnabled"],
+        [{}, "PUT", "/custom-fields/" + id("f3"), text({ status: "VISIBLE", required: true }), "body.onlyAdminCanEdit"],
+    ];
+    const failures = [];
+    for (const [state, method, tail, body, parameter] of cases) {
+        for (const got of await ask(state, method, tail, body)) if (got.status !== 501 || got.parameter !== parameter) failures.push([method, tail, JSON.stringify(body), got.status, got.parameter, "not", parameter].join(" "));
+    }
+    assert.deepEqual(failures, []);
+});
+
+test("the recorded neighbours of those requests keep their answers", async () => {
+    const names = async (...request) => (await ask(...request)).map(({ answer }) => answer.map(row => row.name));
+    const statuses = async (...request) => (await ask(...request)).map(({ status }) => status);
+    // directory-user-groups.json row 47 and directory-clients.json row 38: an unknown parameter changes nothing.
+    assert.deepEqual(await names({}, "GET", "/user-groups?zz-unknown=1"), [["zz-group"], ["zz-group"]]);
+    // repeats-roles-member.json row 13: strict-name-search on a client list where no name holds the text.
+    assert.deepEqual(await names({}, "GET", "/clients?name=zz-none&strict-name-search=true"), [[], []]);
+    // capabilities-sweep-member-projects-off-20261214024724146.json rows 57 and 246: a project manager who may create clients.
+    const settings = { ...restricted, entityCreationPermissions: { ...restricted.entityCreationPermissions, whoCanCreateProjectsAndClients: "ADMINS_AND_PROJECT_MANAGERS" } };
+    assert.deepEqual(await names({ role: "project_manager", settings }, "GET", "/clients"), [["zz-one"], ["zz-one"]]);
+    assert.deepEqual(await statuses({ role: "project_manager", settings }, "GET", "/clients/" + client.id), [200, 200]);
+    // reports-verify-20261213035909229.json row 8: an update to a second currency of the workspace.
+    const moved = await ask({ euro: true }, "PUT", "/clients/" + client.id, { name: "zz-one", archived: false, currencyId: "EUR" });
+    for (const { status, answer, sent } of moved) assert.deepEqual([status, answer.currencyId], [200, sent.currencyId]);
+    // directory-custom-fields.json row 121: a time-entry field takes the name of a USER field.
+    assert.deepEqual(await statuses({}, "PUT", "/custom-fields/" + id("f1"), { name: "zz-user", type: "TXT" }), [200, 200]);
 });

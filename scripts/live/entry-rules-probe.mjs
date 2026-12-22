@@ -10,7 +10,7 @@
 // The keys come from roleKeys (scripts/sealed/live-walk.mjs) and are never written.
 import { writeFileSync } from "node:fs";
 import { roleKeys } from "../sealed/live-walk.mjs";
-import { createSession, evidenceText } from "./developer-recording.mjs";
+import { createSession, DEVELOPER_WORKSPACE, evidenceText } from "./developer-recording.mjs";
 import { redactor } from "./invoice-units-probe.mjs";
 import { MISSING, refusal } from "./unknowns-probe.mjs";
 
@@ -39,10 +39,17 @@ async function must(method, tail, body) {
     if (kind === "/custom-fields/") fields.set(data.id, data);
     return data;
 }
+/** The query in the form of the other recordings: a list for a parameter that is sent more than once. */
+function queryOf(search) {
+    const sent = new URLSearchParams(search);
+    return Object.fromEntries([...sent.keys()].map((key) => [key, sent.getAll(key).length > 1 ? sent.getAll(key) : sent.get(key)]));
+}
 async function ask(role, name, method, tail, body) {
     const { status, data } = await actors[role].send(method, tail, body);
     const { operationId, path } = session.cassette().rows.at(-1);
-    rows.push({ case: name, operationId, role, method, path, status, request: { path: tail, ...(body !== undefined && { body }) },
+    const [target, search] = tail.split("?");
+    rows.push({ case: name, operationId, role, method, path, status,
+        request: { path: "/workspaces/" + DEVELOPER_WORKSPACE + target, ...(search && { query: queryOf(search) }), ...(body !== undefined && { body }) },
         response: status < 300 ? entry(data) : refusal(data) });
     if (status < 300 && method === "POST" && data?.id && !made["/time-entries/"].includes(data.id)) made["/time-entries/"].push(data.id);
     return { status, data };

@@ -1,5 +1,5 @@
 {
-  "description": "Tags in the developer workspace: creates by each role, the list parameters, the refusals of each role, and a tag that time entries use.",
+  "description": "Tags in the developer workspace: creates by each role, the list parameters, the refusals of each role, and a tag that time entries use. The rows with the caller second_member come from the key of a second person who holds no role in the workspace, as the member does.",
   "environment": "developer",
   "recordedAt": "2026-12-22T00:51:26.415Z",
   "producer": "scripts/live/directory-probe.mjs",
@@ -81,8 +81,9 @@
       }
     },
     {
-      "case": "create.project-manager",
-      "role": "project_manager",
+      "case": "create.second-member",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "postWorkspacesWorkspaceIdTags",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/tags",
@@ -1612,7 +1613,8 @@
     },
     {
       "case": "list.role",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "getWorkspacesWorkspaceIdTags",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/tags",
@@ -1661,7 +1663,8 @@
     },
     {
       "case": "get.role",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "getWorkspacesWorkspaceIdTagsTagId",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/tags/{tagId}",
@@ -1678,7 +1681,8 @@
     },
     {
       "case": "get.archived",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "getWorkspacesWorkspaceIdTagsTagId",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/tags/{tagId}",
@@ -1695,7 +1699,8 @@
     },
     {
       "case": "get.unknown",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "getWorkspacesWorkspaceIdTagsTagId",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/tags/{tagId}",
@@ -1710,7 +1715,8 @@
     },
     {
       "case": "update.role",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "putWorkspacesWorkspaceIdTagsTagId",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/tags/{tagId}",
@@ -1728,7 +1734,8 @@
     },
     {
       "case": "update.role-no-name",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "putWorkspacesWorkspaceIdTagsTagId",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/tags/{tagId}",
@@ -1744,7 +1751,8 @@
     },
     {
       "case": "delete.role",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "deleteWorkspacesWorkspaceIdTagsTagId",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/tags/{tagId}",
@@ -1759,7 +1767,8 @@
     },
     {
       "case": "delete.unknown",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "deleteWorkspacesWorkspaceIdTagsTagId",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/tags/{tagId}",

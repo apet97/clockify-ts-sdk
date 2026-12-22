@@ -60,7 +60,7 @@ For a team manager writing another person's time or expense, bind the relationsh
 
 The predictors return `status`, `http`, `code` and a source when available. They preserve the bundled SDK's match details and recovery advice. A null HTTP status means the model lacks an observed HTTP answer. Even a documented plan restriction does not establish a particular server status. `emulatorEvidence().sources` lists recording paths and SHA-256 digests. The packaged model needs no repository checkout, live connection or external SDK installation.
 
-The HTTP transport models resource creation, reading, editing and deletion for measured clients, tags, projects and tasks. It also supports selected completed entry, timer, batch, workspace, user, approval-related entry, list and webhook requests. Clients, tags, user groups and custom fields answer each request as the [directory recordings](../spec/evidence/recordings/directory-clients.json) show, for every role: the refusals, the list parameters and the records that a delete changes. The emulator returns a local 501 where a hidden permission of a team manager decides (`scope.teamManagerCreation`). Generated IDs, fixture data and simulated response bodies are local. A supported permission alone cannot supply an unmeasured response body or transition.
+The HTTP transport models resource creation, reading, editing and deletion for measured clients, tags, projects and tasks. It also supports selected completed entry, timer, batch, workspace, user, approval-related entry, list and webhook requests. Clients, tags, user groups and custom fields answer each request as the [directory recordings](../spec/evidence/recordings/directory-clients.json) show, for the owner, admin, team manager and member: the refusals, the list parameters and the records that a delete changes. No one is a project manager in that workspace, so a project manager gets only the answers that another workspace shows. The emulator returns a local 501 where a hidden permission of a team manager decides (`scope.teamManagerCreation`), and for a body value of a JSON type that no recorded write has. Generated IDs, fixture data and simulated response bodies are local. A supported permission alone cannot supply an unmeasured response body or transition.
 
 Project creation distinguishes explicit `isPublic: true`, explicit `false` and a name alone. A name-only create requires a receipt for the same `isProjectPublicByDefault` setting. The emulator uses the visibility returned in that receipt. The creator receives an active project membership. Only the owner's public project setups measured an explicit `billable` flag.
 
@@ -252,11 +252,19 @@ The recordings show some behavior that an add-on must expect:
 - **Lists.** Both lists order by the number of the invoice, as text and in any letter case. That is also the order of the column `ID`.
 - **Import.** The bounds are wall-clock times in the caller's time zone. The `Z` is ignored and the upper bound is exclusive. An empty `ids` list filters nothing.
 - **Taxes.** The answer keeps the percentages, but every tax amount is 0.
-- **Settings.** The settings of the workspace give a new invoice its subject, note, taxes and company. A settings PUT with only `labels` puts the defaults and the export fields back to their first values.
+- **Settings.** The settings of the workspace give a new invoice its subject, note, taxes and company. A settings PUT with only `labels` puts the defaults and the export fields back to their first values. A PUT accepts the body of a settings read, which names the total label `totalAmount`. To change that label, send it as `totalAmountDue`.
 
 An export answers a small PDF as `application/octet-stream`. It stands in for the document, whose content is not recorded.
 
-Seeded invoices can leave fields out. The payments of a seeded invoice that has a `paid` amount are unknown, so its payment list, new payments and payment deletions return the local unknown result. So do `companies` in a filter, `timeViewMode` in a create, a payment without an amount, an import that groups or rounds in a way that no recording shows, and a date without seconds. The recordings are the `money-*.json` files in [the recordings folder](../spec/evidence/recordings), and the [replay test](../testkit/test/money-recordings.test.mjs) compares every answer with them.
+Seeded invoices can leave fields out. The payments of a seeded invoice that has a `paid` amount are unknown, so its payment list, new payments and payment deletions return the local unknown result. A seeded invoice whose `amount` is not what its lines and discount give can be read and paid, but its header and lines take no write. These requests also return the local unknown result:
+
+- `companies` or an unknown field in a filter, `timeViewMode` in a create, a payment without an amount, and a date without seconds
+- a value of another JSON type than the recordings have, for example `"false"` for a flag
+- a percentage such as 8.2, whose hundredths have no exact binary value
+- a copy when the newest invoice has no number, or a number that ends in more than three digits
+- an import that groups or rounds in a way that no recording shows, that mixes currencies, or that takes an expense whose category has another unit price now
+
+The recordings are the `money-*.json` files in [the recordings folder](../spec/evidence/recordings), and the [replay test](../testkit/test/money-recordings.test.mjs) compares every answer with them.
 
 ### Custom field workflows
 

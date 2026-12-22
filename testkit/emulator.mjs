@@ -703,8 +703,12 @@ export function createClockifyEmulator(options = {}, addon) {
         // belongs to another answer. Past the request budget the answer is the quota refusal, as everywhere.
         const cited = reply => ({ source: measuredRefusal(route.action, reply.status, bodyCodes.get(reply)) });
         const rule = (reply, source) => budget.allow() ? finish(reply, source ? { source } : cited(reply)) : finish(quota());
-        /** The answer of a module that decides from the measured rules. It names the row where no recording that `cited` knows shows it. */
-        const measured = ({ status, code, message, source }) => rule(json(status, { code, message }, {}, "observed"), source);
+        /**
+         * The answer of a module that decides from the measured rules: its refusal, which names its row where no recording that
+         * `cited` knows shows it, or the 501 with its reason. Undefined for a success.
+         */
+        const measured = ({ status, code, message, source, why }) => why ? finish(unknown(route.action, why)) :
+            message === undefined ? undefined : rule(json(status, { code, message }, {}, "observed"), source);
         const caller = token === null ? "user" : "addon";
         const exchange = addon?.exchange(request, incoming);
         if ((route || exchange) && (environment.tokenExpired || (route && faults.expired(route.action, caller)))) {
@@ -802,14 +806,16 @@ export function createClockifyEmulator(options = {}, addon) {
         // comes first.
         const administration = !prediction.requiredPlan ? administrationDecision(route, request,
             { seed, role: owner ? "owner" : role, userId, workspaceId, settings, entity: prediction.entity }) : undefined;
-        if (administration?.status) return measured(administration);
+        const refusedAdministration = administration && measured(administration);
+        if (refusedAdministration) return refusedAdministration;
         if (administration) {
             prediction = { ...prediction, status: "supported", http: administration.http, code: null,
                 source: prediction.http === administration.http ? prediction.source : administration.source };
         }
         const entity = prediction.requiredPlan ? undefined : (fieldAnswer(route, request, { seed, settings, ...local }) ??
             entityAnswer(route, request, { seed, settings, ...local }, prediction.http));
-        if (entity?.message) return measured(entity);
+        const refusedEntity = entity && measured(entity);
+        if (refusedEntity) return refusedEntity;
         if (entity && prediction.http !== entity.status) {
             prediction = { action: route.action, status: "supported", http: entity.status, code: null, source: entity.source };
         }

@@ -41,7 +41,7 @@ async function stage(role) {
             ({ id, name, type, entityType: "TIMEENTRY", status: "VISIBLE", required: false, workspaceDefaultValue: value })),
     } });
     const actor = role === "owner" ? e : e.asRole(role);
-    const ids = new Map([[first.userId, actor.userId], [other, role === "owner" ? e.fixtures.otherUserId : e.userId], [missing, "f".repeat(24)]]);
+    const ids = new Map([["000000000000000000000001", e.workspaceId], [first.userId, actor.userId], [other, role === "owner" ? e.fixtures.otherUserId : e.userId], [missing, "f".repeat(24)]]);
     const local = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value).replace(idIn, id => ids.get(id) ?? id));
     const held = (id, userId) => ({ id, userId, projectId: open, taskId: null, tagIds: [], billable: false, type: "REGULAR", description: "",
         timeInterval: past, isLocked: false, customFieldValues: first.customFieldValues.map(item => ({ ...item, timeEntryId: id })) });
@@ -50,7 +50,8 @@ async function stage(role) {
     const send = async (recorded) => {
         const { method, request } = recorded;
         const sent = local(request.body);
-        const response = await actor.fetch("/workspaces/" + e.workspaceId + local(request.path), {
+        const query = new URLSearchParams(Object.entries(local(request.query) ?? {}).flatMap(([key, value]) => [value].flat().map(item => [key, item])));
+        const response = await actor.fetch(local(request.path) + (query.size ? "?" + query : ""), {
             method, ...(sent && { body: JSON.stringify(sent), headers: { "Content-Type": "application/json" } }) });
         const text = await response.text();
         const reply = text ? JSON.parse(text) : null;
