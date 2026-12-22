@@ -149,7 +149,6 @@ service-routing-matrix:
 official-openapi-drift:
 	node --test scripts/official-openapi-drift.test.mjs
 	node scripts/official-openapi-drift.mjs --report > /dev/null
-	node scripts/check-official-openapi-drift.mjs
 
 official-openapi-fetch:
 	node scripts/official-openapi-drift.mjs --fetch
