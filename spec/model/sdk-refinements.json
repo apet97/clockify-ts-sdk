@@ -27368,6 +27368,7 @@
    "path": "/paths/~1workspaces~1{workspaceId}~1tags~1{tagId}/put/requestBody/content/application~1json/schema/properties",
    "value": {
     "archived": {
+     "nullable": true,
      "type": "boolean"
     },
     "name": {
@@ -46810,44 +46811,196 @@
   },
   {
    "op": "remove",
-   "path": "/components/schemas/ClientUpdate/type",
-   "was": "626992da9517ee49"
+   "path": "/components/schemas/ClientUpdate/properties/address/maxLength",
+   "was": "a176eeb31e601c38"
   },
   {
    "op": "remove",
-   "path": "/components/schemas/ClientUpdate/properties",
-   "was": "36233a8f3196c0fc"
+   "path": "/components/schemas/ClientUpdate/properties/address/minLength",
+   "was": "5feceb66ffc86f38"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/ClientUpdate/properties/address/description",
+   "was": "f625e14b933a0312"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/ClientUpdate/properties/address/example",
+   "was": "71a74373c7cf8df8"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/ClientUpdate/properties/address/default",
+   "was": "12ae32cb1ec02d01"
   },
   {
    "op": "add",
-   "path": "/components/schemas/ClientUpdate/allOf",
+   "path": "/components/schemas/ClientUpdate/properties/address/nullable",
+   "value": true
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/ClientUpdate/properties/address",
+   "keys": [
+    "nullable",
+    "type"
+   ]
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/ClientUpdate/properties/archived",
+   "keys": [
+    "default",
+    "description",
+    "type"
+   ]
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/ClientUpdate/properties/ccEmails/minItems",
+   "was": "5feceb66ffc86f38"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ClientUpdate/properties/ccEmails/description",
+   "value": "Additional invoice recipients. Honoured on PUT only; a create ignores it. At most three addresses — a fourth returns 400 `{\"message\":\"Number of additional emails must be less than 3\",\"code\":501}`, whose wording is off by one. Omitting the field on an update clears the stored list."
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/ClientUpdate/properties/ccEmails/items",
+   "keys": [
+    "format",
+    "type"
+   ]
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/ClientUpdate/properties/ccEmails",
+   "keys": [
+    "description",
+    "items",
+    "maxItems",
+    "type"
+   ]
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/ClientUpdate/properties/currencyId/example",
+   "was": "6736ec28a99fe31b"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/ClientUpdate/properties/currencyId/default",
+   "was": "12ae32cb1ec02d01"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/ClientUpdate/properties/currencyId/description",
+   "was": "d86a899da70207d6",
+   "value": "Id of one of the workspace's currencies. Honoured on PUT only; a create ignores it and falls back to the workspace default. Sticky when omitted from an update."
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ClientUpdate/properties/currencyId/nullable",
+   "value": true
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/ClientUpdate/properties/currencyId",
+   "keys": [
+    "description",
+    "nullable",
+    "type"
+   ]
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/ClientUpdate/properties/email/default",
+   "was": "12ae32cb1ec02d01"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/ClientUpdate/properties/email/description",
+   "was": "9fb91561c375bd38"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/ClientUpdate/properties/email/example",
+   "was": "51ed37e8cb7a8315"
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/ClientUpdate/properties/email",
+   "keys": [
+    "format",
+    "type"
+   ]
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/ClientUpdate/properties/name/maxLength",
+   "was": "ad57366865126e55"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/ClientUpdate/properties/name/minLength",
+   "was": "5feceb66ffc86f38"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/ClientUpdate/properties/name/description",
+   "was": "e5cdd9d0b3d3655c"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/ClientUpdate/properties/name/example",
+   "was": "21ea23e1a4f85251"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/ClientUpdate/properties/name/default",
+   "was": "12ae32cb1ec02d01"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/ClientUpdate/properties/note/maxLength",
+   "was": "a176eeb31e601c38"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/ClientUpdate/properties/note/minLength",
+   "was": "5feceb66ffc86f38"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/ClientUpdate/properties/note/description",
+   "was": "1cc3d2badcd9c64e"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/ClientUpdate/properties/note/example",
+   "was": "8741167993cdf68e"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/ClientUpdate/properties/note/default",
+   "was": "12ae32cb1ec02d01"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ClientUpdate/required",
    "value": [
-    {
-     "$ref": "#/components/schemas/ClientCreate"
-    },
-    {
-     "properties": {
-      "archived": {
-       "default": false,
-       "description": "Indicates if client will be archived or not.",
-       "type": "boolean"
-      },
-      "ccEmails": {
-       "description": "Additional invoice recipients. Honoured on PUT only; a create ignores it. At most three addresses — a fourth returns 400 `{\"message\":\"Number of additional emails must be less than 3\",\"code\":501}`, whose wording is off by one. Omitting the field on an update clears the stored list.",
-       "items": {
-        "format": "email",
-        "type": "string"
-       },
-       "maxItems": 3,
-       "type": "array"
-      },
-      "currencyId": {
-       "description": "Id of one of the workspace's currencies. Honoured on PUT only; a create ignores it and falls back to the workspace default. Sticky when omitted from an update.",
-       "type": "string"
-      }
-     },
-     "type": "object"
-    }
+    "name"
+   ]
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/ClientUpdate",
+   "keys": [
+    "properties",
+    "required",
+    "type"
    ]
   },
   {
@@ -48347,6 +48500,11 @@
     "required",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateHolidayRequest/properties/automaticTimeEntryCreation/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -50890,13 +51048,19 @@
    "op": "replace",
    "path": "/components/schemas/DetailedReportRequest/properties/billable/description",
    "was": "d79670c025357d63",
-   "value": "Indicates whether the report is billable."
+   "value": "Indicates whether the report is billable. null sets no filter."
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/billable/nullable",
+   "value": true
   },
   {
    "op": "order",
    "path": "/components/schemas/DetailedReportRequest/properties/billable",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -51914,11 +52078,17 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/EstimateWithOptionsRequest/properties/resetOption/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/EstimateWithOptionsRequest/properties/resetOption",
    "keys": [
     "description",
     "enum",
+    "nullable",
     "type"
    ]
   },
@@ -53773,11 +53943,23 @@
    ]
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/billable/description",
+   "was": "2c8102561aa82035",
+   "value": "Indicates whether report is billable. null sets no filter."
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/billable/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ExpenseReportFilterV1/properties/billable",
    "keys": [
     "description",
     "example",
+    "nullable",
     "type"
    ]
   },
@@ -59432,10 +59614,16 @@
    "value": "Default project for automatically created time entries."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/PoliciesDefaultEntitiesRequest/properties/projectId/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/PoliciesDefaultEntitiesRequest/properties/projectId",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -59451,10 +59639,16 @@
    "value": "Default task for automatically created time entries."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/PoliciesDefaultEntitiesRequest/properties/taskId/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/PoliciesDefaultEntitiesRequest/properties/taskId",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -66812,10 +67006,16 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeEstimateRequest/properties/resetOption/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TimeEstimateRequest/properties/resetOption",
    "keys": [
     "enum",
+    "nullable",
     "type"
    ]
   },
@@ -68611,6 +68811,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UpdateHolidayRequest/properties/automaticTimeEntryCreation/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/UpdateHolidayRequest/properties/color/example",
    "was": "04cf80b49c86e191"
@@ -69202,10 +69407,22 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/UpdateProjectRequest/properties/clientId/description",
+   "was": "fae6f55097c4e3a0",
+   "value": "Represents client identifier across the system. null removes the client from the project."
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/UpdateProjectRequest/properties/clientId/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/UpdateProjectRequest/properties/clientId",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -69241,10 +69458,20 @@
    "value": "#/components/schemas/RateRequest"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UpdateProjectRequest/properties/costRate/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/UpdateProjectRequest/properties/hourlyRate/$ref",
    "was": "3f865ab7bb0600a6",
    "value": "#/components/schemas/RateRequest"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/UpdateProjectRequest/properties/hourlyRate/nullable",
+   "value": true
   },
   {
    "op": "replace",
@@ -69315,11 +69542,17 @@
    "value": false
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UpdateProjectTemplateRequest/properties/isTemplate/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/UpdateProjectTemplateRequest/properties/isTemplate",
    "keys": [
     "default",
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -69394,11 +69627,23 @@
    "was": "c4495da75095c64b"
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/UpdateRecurringAssignmentRequest/properties/hoursPerDay/description",
+   "was": "467fe8e191a26495",
+   "value": "Represents assignment total hours per day. Clockify takes null and stores an assignment without hours."
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/UpdateRecurringAssignmentRequest/properties/hoursPerDay/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/UpdateRecurringAssignmentRequest/properties/hoursPerDay",
    "keys": [
     "description",
     "format",
+    "nullable",
     "type"
    ]
   },
