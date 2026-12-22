@@ -341,6 +341,17 @@ describe("planGuard", () => {
         expect(sent).toBe(0);
     });
 
+    it("sends an entry that keeps a custom field value or a break on a plan without them, because no recording shows a refusal", async () => {
+        const fetch = async (url: string | URL | Request) => new URL(String(url instanceof Request ? url.url : url)).pathname.endsWith("/workspaces/aaaaaaaaaaaaaaaaaaaaaaaa")
+            ? Response.json({ id: "aaaaaaaaaaaaaaaaaaaaaaaa", featureSubscriptionType: "FREE", workspaceSettings: {} }) : Response.json({ id: "e1" });
+        const guard = planGuard(createClockifyClient({ apiKey: "offline", fetch: fetch as typeof globalThis.fetch }), "aaaaaaaaaaaaaaaaaaaaaaaa");
+        const kept = { start: "2026-12-20T10:00:00Z", end: "2026-12-20T11:00:00Z", customFields: [{ customFieldId: "cf1", value: "kept" }], type: "BREAK" };
+        const change = (body: Record<string, unknown>) => ({ path: { timeEntryId: "e1" }, body });
+        await expect(guard.check("timeEntries.update", change(kept))).resolves.toBeUndefined();
+        await expect(guard.check("timeEntries.create", { body: kept })).resolves.toBeUndefined();
+        expect(() => checkPlan("timeEntries.update", facts("FREE"), change(kept))).toThrow(PlanUnavailableError);
+    });
+
     it("reads the workspace custom fields once and warns about a timer without a required one, which is sent", async () => {
         let fieldReads = 0, sent = 0;
         const fetch = async (url: string | URL | Request) => {
