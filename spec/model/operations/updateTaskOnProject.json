@@ -454,6 +454,20 @@
         "evidence": []
       },
       {
+        "id": "updateTaskOnProject.omit.billable.owner.taskBillableEnabled",
+        "family": "clears",
+        "statement": "No recording that this model cites shows whether an update keeps an omitted billable while taskBillableEnabled is true. The claims that it is kept do not name this setting.",
+        "context": {
+          "role": "owner",
+          "settings": {
+            "taskBillableEnabled": true
+          }
+        },
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "With taskBillableEnabled true, update a task whose billable is true without billable, as the owner and as an admin, and read it back. While the setting is false, an update changes billable in no recorded case."
+      },
+      {
         "id": "updateTaskOnProject.omit.assigneeIds.owner.developer",
         "family": "clears",
         "label": "observed",
