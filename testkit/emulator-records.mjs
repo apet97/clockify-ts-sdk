@@ -715,7 +715,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return outside("No recording shows whether this update keeps the custom field values that it does not send.", "body.customFields");
     }
     const held = unsent ? undefined : current?.customFieldValues;
-    const approval = verb === "update" && !fromTimer ? approvalFields(current, state) : {};
+    const approval = verb === "update" && !fromTimer ? approvalFields({ ...current, timeInterval: record.timeInterval }, state) : {};
     if (!approval) return;
     return () => {
         for (const row of stopped) view.write("entries", row.id, row);
