@@ -528,7 +528,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     const { state, view, nextId, workspaceId, userId, notVisible } = ctx;
     const { timeEntryId: id } = params;
     const settings = ctx.workspace.workspaceSettings;
-    const locked = start => entity.locked === true || Date.parse(start) < Date.parse(settings.lockTimeEntries);
+    // The new start decides: an administrator's move out of the locked time unlocks the entry (live-settings-lock.json rows 125 and 129).
+    const locked = start => settings.lockTimeEntries == null ? entity.locked === true : Date.parse(start) < Date.parse(settings.lockTimeEntries);
     const visible = view.read("entries");
     // A new entry and a copy have the caller's zone, not that of the person they are for.
     const callerZone = find(state.users, userId)?.settings?.timeZone;

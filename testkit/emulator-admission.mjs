@@ -163,9 +163,18 @@ function measuredForRole(action, role, { settings = {}, entity }) {
     }
     const answer = measuredRoleAnswer(operationId, role, { ...nested, ...settings });
     if (answer.decision !== "deny" || !answer.denial) return undefined;
-    return { action, status: "restricted", evidence: "observed", source: answer.denial.source,
-        http: answer.denial.status, code: answer.denial.code ?? null, reason: "Measured role answer." };
+    const { status: http, code = null, message, source } = answer.denial;
+    // The table was measured with an entry before the lock date, and knows only that the workspace has a lock.
+    if (code === lockedCode && entity?.locked !== true) return undefined;
+    const text = ownText(message);
+    return { action, status: "restricted", evidence: "observed", source, http, code, reason: text ?? untoldRefusal, ...(text && { text }) };
 }
+
+/** Clockify's code for a write to an entry before the lock date. */
+const lockedCode = 1003;
+export const untoldRefusal = "unknown: Clockify's refusal text is not recorded.";
+/** A recorded refusal text, unless the recorder masked it or it names a record or the workspace of the recording. */
+const ownText = (message) => message && message !== "redacted" && !/\b[\da-f]{24}\b|'[^']+' workspace/i.test(message) ? message : undefined;
 
 function inferredReceipt(role, { status, match }, outcomes) {
     if (role === "admin" && !match.creationControls && outcomes.has(match.corroboratingCase)) return match.corroboratingCase;
@@ -946,7 +955,7 @@ function reportDecision(action, body, { role, plan, settings }) {
     if (refusal) {
         const { status: http, code, message: reason, source = measuredRefusal(action, http, code) } = refusal;
         if (!source) return unknown("Clockify refuses this request in another report, and no recording shows it for this one: " + reason, action, "body");
-        return { action, status: "restricted", evidence: "observed", source, http, code, reason };
+        return { action, status: "restricted", evidence: "observed", source, http, code, reason, text: reason };
     }
     const { decision } = measuredRoleAnswer(roleOperationId(action), role, settings), source = answeredReport(kind, role, body);
     if (["deny", "unknown"].includes(decision) || !source) return unknown("No recording shows this report for this role in these settings.", action, "role");
@@ -961,7 +970,7 @@ function sharedReportDecision(action, params, request, options) {
     if (refusal === null) return unexplained(action, why);
     if (refusal) {
         const { http, code, message: reason } = refusal;
-        return { action, status: "restricted", evidence: "observed", source: measuredRefusal(action, http, code), http, code, reason };
+        return { action, status: "restricted", evidence: "observed", source: measuredRefusal(action, http, code), http, code, reason, text: reason };
     }
     const target = byId(seed, "sharedReports", params.sharedReportId);
     const { isPublic = false } = target ?? (action === "sharedReports.create" ? request.body : { isPublic: true });
@@ -1067,7 +1076,7 @@ export function predictClockifyRequest(request, options) {
     const conflict = decision.status === "supported" && plain(request.body) && recordConflict(action, params, storedInput(action, request.body), seed);
     if (conflict) {
         if (action.startsWith("projects.") && !administers(role)) return unknown("Only administrators have a recording of this refusal: " + conflict, action, "role");
-        return { action, entity, status: "restricted", evidence: "observed", source: measuredRefusal(action, 400, 501), http: 400, code: 501, reason: conflict };
+        return { action, entity, status: "restricted", evidence: "observed", source: measuredRefusal(action, 400, 501), http: 400, code: 501, reason: conflict, text: conflict };
     }
     if (action === "timeEntries.create" && decision.http !== null && completeManualControl(entity)) {
         const shape = manualPostShape(request, { seed, settings, workspaceId, userId });

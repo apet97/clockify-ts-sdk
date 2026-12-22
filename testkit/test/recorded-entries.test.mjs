@@ -36,6 +36,14 @@ test("an ID that is no 24 hexadecimal digits is refused by its length or its fir
     assert.deepEqual(await differences("live-small-refusals", (row) => malformed.test(row.case)), []);
 });
 
+test("a lock date refuses every write below administrator that touches an entry before it, and nothing after it", async () => {
+    const locks = (body) => [body].flat().filter((item) => item?.timeInterval).map(({ isLocked }) => isLocked);
+    const reads = (row) => row.method === "GET" || row.case === "batch";
+    const right = (row, reply) => same(row, reply) && (row.status >= 300 || reads(row) || JSON.stringify(locks(reply.body)) === JSON.stringify(locks(row.response)));
+    // The expenses and the reports have their own tests.
+    assert.deepEqual(await differences("live-settings-lock", (row) => !/^(managers|expense|category|report|request)/.test(row.case), right), []);
+});
+
 test("a person's entries start at page 1 for page 0, page -1 and no page, and an unknown person is refused for each role", async () => {
     const names = (rows) => rows.map((entry) => entry.description.split("-").at(-1));
     const right = (row, reply) => same(row, reply) && (row.status !== 200 || assert.deepEqual(names(reply.body), names(row.response), row.case) === undefined);
