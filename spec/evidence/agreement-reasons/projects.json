@@ -1,66 +1,169 @@
 [
   {
-    "match": { "action": "projects.get", "metrics": ["fields"], "observed": 200, "fields": ["duration"] },
+    "match": {
+      "action": "projects.get",
+      "metrics": [
+        "fields"
+      ],
+      "observed": 200,
+      "fields": [
+        "duration"
+      ]
+    },
     "reason": "Clockify adds up the total of a project after it answers the write of an entry, so a read can still show an earlier total. Row 34 saves an entry of one minute, rows 35 and 36 show PT0S and row 37 shows PT1M. The delay is not constant, so the twin shows the present total.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-duplicates-20261214140429695.json#rows/35"
   },
   {
-    "match": { "action": "projects.update", "metrics": ["fields"], "observed": 200, "fields": ["duration"] },
+    "match": {
+      "action": "projects.update",
+      "metrics": [
+        "fields"
+      ],
+      "observed": 200,
+      "fields": [
+        "duration"
+      ]
+    },
     "reason": "Clockify adds up the total of a project after it answers the write of an entry, so a read can still show an earlier total. Row 18 deletes the last entry, the update in row 20 still shows PT1M and the delete in row 21 shows PT0S.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216082405326.json#rows/20"
   },
   {
-    "match": { "action": "tasks.get", "metrics": ["fields"], "observed": 200, "fields": ["duration"] },
+    "match": {
+      "action": "tasks.get",
+      "metrics": [
+        "fields"
+      ],
+      "observed": 200,
+      "fields": [
+        "duration"
+      ]
+    },
     "reason": "Clockify adds up the total of a task after it answers the write of an entry, so a read can still show an earlier total. The twin shows the present total.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entries-20261214102219905.json#rows/494"
   },
   {
-    "match": { "action": "tasks.update", "metrics": ["fields"], "observed": 200, "fields": ["duration"] },
+    "match": {
+      "action": "tasks.update",
+      "metrics": [
+        "fields"
+      ],
+      "observed": 200,
+      "fields": [
+        "duration"
+      ]
+    },
     "reason": "Clockify adds up the total of a task after it answers the write of an entry, so the reply of an update can still show an earlier total. The twin shows the present total.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-entries-20261214134131614.json#rows/589"
   },
   {
-    "match": { "action": "projects.get", "metrics": ["http", "transport"], "observed": 400, "predicted": 200, "transport": 200 },
+    "match": {
+      "action": "projects.get",
+      "metrics": [
+        "http",
+        "transport"
+      ],
+      "observed": 400,
+      "predicted": 200,
+      "transport": 200
+    },
     "reason": "The read follows the create of the project directly, and Clockify did not find the project yet. The next read of the same project, in row 5, answered 200.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-hooks-20261214094156693.json#rows/4"
   },
   {
-    "match": { "action": "projects.get", "metrics": ["http", "transport"], "observed": 404, "predicted": 200, "transport": 200 },
+    "match": {
+      "action": "projects.get",
+      "metrics": [
+        "http",
+        "transport"
+      ],
+      "observed": 404,
+      "predicted": 200,
+      "transport": 200
+    },
     "reason": "The read follows the create of the project directly, and Clockify did not find the project yet. The next read of the same project, in row 493, answered 200.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-team-manager-project-manager-reference-20261216003331358.json#rows/492"
   },
   {
-    "match": { "action": "projects.delete", "metrics": ["http", "transport"], "observed": 400, "predicted": 200, "transport": 200 },
+    "match": {
+      "action": "projects.delete",
+      "metrics": [
+        "http",
+        "transport"
+      ],
+      "observed": 400,
+      "predicted": 200,
+      "transport": 200
+    },
     "reason": "The delete follows the update that archives the project directly, and Clockify refuses to delete a project that it still holds as active. The same two requests in the same recording deleted every earlier project.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-private-default-20261213232424529.json#rows/1845"
   },
   {
-    "match": { "action": "tasks.create", "metrics": ["http", "transport"], "observed": 400, "predicted": 201, "transport": 201 },
+    "match": {
+      "action": "tasks.create",
+      "metrics": [
+        "http",
+        "transport"
+      ],
+      "observed": 400,
+      "predicted": 201,
+      "transport": 201
+    },
     "reason": "The task is created directly after its project, and Clockify did not find the project yet. The update of that project in the next row was refused in the same way.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-reference-entries-20261214003500496.json#rows/4"
   },
   {
-    "match": { "action": "projects.update", "metrics": ["http", "transport"], "observed": 400, "predicted": 200, "transport": 200 },
+    "match": {
+      "action": "projects.update",
+      "metrics": [
+        "http",
+        "transport"
+      ],
+      "observed": 400,
+      "predicted": 200,
+      "transport": 200
+    },
     "reason": "The update comes 2 rows after the create of the project, and Clockify did not find the project yet. The create of a task in that project, one row before, was refused in the same way.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-reference-entries-20261214003500496.json#rows/5"
   },
   {
-    "match": { "action": "tasks.get", "metrics": ["http", "transport"], "observed": 400, "predicted": 200, "transport": 200 },
+    "match": {
+      "action": "tasks.get",
+      "metrics": [
+        "http",
+        "transport"
+      ],
+      "observed": 400,
+      "predicted": 200,
+      "transport": 200
+    },
     "reason": "The read comes 3 rows after the create of the task, and Clockify did not find the task yet. The same read in row 305 answered 200.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entries-20261214103200666.json#rows/297"
   },
   {
-    "match": { "action": "projects.updateMemberships", "metrics": ["http", "transport"], "observed": 500, "predicted": 200, "transport": 200 },
+    "match": {
+      "action": "projects.updateMemberships",
+      "metrics": [
+        "http",
+        "transport"
+      ],
+      "observed": 500,
+      "predicted": 200,
+      "transport": 200
+    },
     "reason": "One server error. The same request, with an empty list and an empty group, answered 200 in the other recordings, and the project was unchanged in row 871.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-round-up-core-20261214084419020.json#rows/869"
   },
   {
-    "match": { "action": "templateDeprecated.getTemplate", "metrics": ["http"], "observed": 500, "predicted": 200 },
-    "reason": "One server error, on a template that was created one row before. The other reads of a new template answered 200.",
-    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-full-task-billability-20261214012438751.json#rows/1642"
-  },
-  {
-    "match": { "action": "projects.setMembers", "metrics": ["fields"], "observed": 200, "fields": ["memberships"] },
+    "match": {
+      "action": "projects.setMembers",
+      "metrics": [
+        "fields"
+      ],
+      "observed": 200,
+      "fields": [
+        "memberships"
+      ]
+    },
     "reason": "The reply does not show the group that the request added, but the next read of the project does. The other replies to this request show the group at once, and the twin follows them.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-admin-heldout-e-20261216001645965.json#rows/469"
   }
