@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Scores a sealed set: replays its walk through one stateful twin (scripts/sealed/replay-walk.mjs) and prints
-// counts for each operation and metric. It never prints a row, a request or a response, also when it fails.
+// counts for each operation, family and metric. It never prints a row, a request or a response, also when it fails.
 //
 // Usage: node scripts/sealed/score.mjs <set folder>
 // The first run on a set writes its SHA-256 and its first-contact score to spec/evidence/sealed-scores.json,
@@ -44,6 +44,27 @@ function tally(results) {
     return { totals, byOperation: sorted(byOperation), byRole: sorted(byRole) };
 }
 
+// Set 1 has these families only. The first half of every later walk is the walk that recorded it (scripts/sealed/walk.mjs).
+const SET_1 = ["clients", "projects", "tags", "tasks", "timeEntries"];
+/** Counts for each family (the part of an operation name before the dot), then for the families of set 1 and the others. */
+function families(byOperation) {
+    const groups = {};
+    const add = (name, group) => {
+        const into = groups[name] ??= { rows: 0, abstained: 0, ...Object.fromEntries(METRICS.map((key) => [key, { compared: 0, matched: 0 }])) };
+        into.rows += group.rows;
+        into.abstained += group.abstained;
+        for (const key of METRICS) for (const part of ["compared", "matched"]) into[key][part] += group[key][part];
+    };
+    const entries = Object.entries(byOperation).map(([name, group]) => [name.split(".")[0], group]);
+    for (const [family, group] of entries) add("family " + family, group);
+    for (const old of [true, false]) {
+        for (const [family, group] of entries) {
+            if (SET_1.includes(family) === old) add(old ? "families of set 1 (" + SET_1.join(", ") + ")" : "other families", group);
+        }
+    }
+    return groups;
+}
+
 const inSampleOf = (group) => ({ rows: group.rows,
     ...Object.fromEntries(Object.entries(IN_SAMPLE).map(([name, source]) => [name, group[source]])) });
 
@@ -83,13 +104,15 @@ export async function scoreSet({ folder, scores, agreement, actionFor }) {
     if (known) known.repeats++;
     else file.sets.push({ id, sha256, calls: run.rows.length, retired: false, repeats: 0, firstContact: score, inSample });
     writeFileAtomic(scores, JSON.stringify(file, null, 2) + "\n");
+    const summary = (name, group) => name + ": rows " + group.rows + ", " +
+        METRICS.map((key) => key + " " + (group[key].compared ? pair(group[key]) : "-")).join(", ") + ", twin 501 " + group.abstained;
     return [
         known ? "REPEAT " + known.repeats + " of set " + id + ". This is not a first-contact score: the scores file keeps the first one."
             : "FIRST CONTACT with set " + id + " (SHA-256 " + sha256 + "). The score is written to the scores file.",
         METHOD, "",
         ...table(score, inSample), "",
-        ...Object.entries(score.byRole).map(([role, group]) => "role " + role + ": rows " + group.rows + ", " +
-            METRICS.map((name) => name + " " + pair(group[name])).join(", ") + ", twin 501 " + group.abstained),
+        ...Object.entries(families(score.byOperation)).map(([name, group]) => summary(name, group)), "",
+        ...Object.entries(score.byRole).map(([role, group]) => summary("role " + role, group)),
     ];
 }
 

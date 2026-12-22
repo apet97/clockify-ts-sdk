@@ -35,11 +35,13 @@ test("roster searches combine status, name and email before pagination and prese
     const [summary] = await list(local, filter + "&include-roles=false", false);
     assert.equal(summary.id, first.id);
     assert.equal(Object.hasOwn(summary, "roles"), false);
-    assert.equal(Object.hasOwn(summary, "memberships"), false);
+    assert.deepEqual(summary.memberships, []);
     const detail = "&include-roles=true&memberships=WORKSPACE";
-    assert.deepEqual(await list(local, filter + "&page=2" + detail), [second]);
-    assert.deepEqual(await list(local, "/users?status=INACTIVE&name=Brook" + detail), [first]);
-    assert.deepEqual(await list(local, "/users?status=INACTIVE&account-statuses=LIMITED" + detail), [limited]);
+    /** The seeded fields of the listed people. */
+    const people = async path => (await list(local, path + detail)).map(row => Object.fromEntries(Object.keys(first).map(key => [key, row[key]])));
+    assert.deepEqual(await people(filter + "&page=2"), [second]);
+    assert.deepEqual(await people("/users?status=INACTIVE&name=Brook"), [first]);
+    assert.deepEqual(await people("/users?status=INACTIVE&account-statuses=LIMITED"), [limited]);
     assert.deepEqual(await list(local, "/users?status=ACTIVE&name=Alex Brook"), []);
     assert.deepEqual(await list(local, "/users?email=unknown.example"), []);
     const all = await list(local, "/users?status=ALL&include-roles=true&page-size=200");
@@ -81,6 +83,22 @@ test("entry filters intersect single task and tag IDs, distinguish missing links
     assert.deepEqual(ids(await list(local, path + "description=Review&tags=x")), ["last", "first"]);
     local.state.tasks.find(row => row.id === "a").assigneeIds = [local.userId];
     await unknown(local, path + "task=a");
+});
+
+test("in-progress=true answers the running timer whatever other filter or page the request names, and in-progress=false filters nothing", async () => {
+    // developer-walk-001-20261221210901542.json rows 36, 383, 518, 544, 1120, 1448, 2037 (true) and 571, 2328 (false).
+    const e = createClockifyEmulator({ rateLimit: false });
+    const row = { workspaceId: e.workspaceId, userId: e.userId, description: "walk", projectId: null, taskId: null, tagIds: null, billable: false };
+    e.state.entries.splice(0, Infinity,
+        { ...row, id: "a".repeat(24), timeInterval: { start: "2026-12-14T08:40:00Z", end: null, duration: null } },
+        { ...row, id: "b".repeat(24), timeInterval: { start: "2026-12-15T08:40:00Z", end: "2026-12-15T09:40:00Z", duration: "PT1H" } });
+    const own = "/user/" + e.userId + "/time-entries?";
+    for (const query of ["page=1", "description=other&project-required=true&page=3", "task-required=true&page-size=2&page=2",
+        "start=2026-12-15T14:40:00Z&end=2026-12-15T18:20:00Z&page-size=200&page=2"]) {
+        assert.deepEqual(ids(await list(e, own + "in-progress=true&" + query)), ["a".repeat(24)], query);
+    }
+    assert.deepEqual(ids(await list(e, own + "in-progress=false&page-size=1", false)), ["b".repeat(24)]);
+    assert.deepEqual(ids(await list(e, own + "in-progress=false&page=2&page-size=1")), ["a".repeat(24)]);
 });
 
 test("a roster filter that a seeded user cannot answer names the parameter and what the seed lacks", async () => {
@@ -280,7 +298,8 @@ test("task state, project flags, tag exclusions and policy filters constrain the
     assert.deepEqual(ids(await list(local, tasks + "is-active=false&name=Rev")), ["b"]);
     assert.deepEqual(await list(local, tasks + "is-active=true&name=Review"), []);
     assert.deepEqual(ids(await list(local, "/projects?billable=true&access=PUBLIC")), ["p"]);
-    assert.deepEqual(await list(local, "/projects?access=PRIVATE&name=New"), []);
+    // Clockify ignores access (spec/evidence/recordings/probe-project-lists.json, rows 27 and 28).
+    assert.equal((await list(local, "/projects?access=PRIVATE&name=New")).length, 1);
     assert.deepEqual(ids(await list(local, "/tags?excluded-ids=x&name=Staff")), ["y"]);
     assert.deepEqual(await list(local, "/tags?excluded-ids=x&name=Travel"), []);
     assert.deepEqual(await list(local, "/time-off/policies?status=ARCHIVED"), []);
@@ -291,12 +310,12 @@ test("unmodeled list controls cannot borrow a permission, consume quota, or retu
     const local = createClockifyEmulator({ rateLimit: { limit: 1, windowMs: 1000 } });
     const prefix = "/user/" + local.userId + "/time-entries?";
     for (const path of [
-        "/users?status=ACTIVE&status=INACTIVE", "/users?status=UNKNOWN", "/users?project-id=test",
-        "/users?sort-column=ACCESS", "/users?page=0", "/users?page-size=201", "/users?include-roles=yes",
-        "/projects?hydrated=true", "/projects?users=all", "/projects?name=New&name=Old",
+        "/users?status=ACTIVE&status=INACTIVE", "/users?project-id=test",
+        "/users?sort-column=ACCESS", "/users?include-roles=yes",
+        "/projects?hydrated=yes", "/projects?user-groups=" + local.userId, "/projects?users=all", "/projects?name=New&name=Old",
         "/projects/" + local.fixtures.projects.public.id + "/tasks?is-active=all",
-        "/shared-reports?sharedReportsFilter=SHARED_WITH_ME", "/user-groups?project-id=other",
-        prefix + "task=a&task=b", prefix + "tags=x&tags=y", prefix + "tags=x,y",
+        "/shared-reports?name=Review",
+        prefix + "task=a&task=b", prefix + "project=p&project=q", prefix + "tags=x,y",
         prefix + "timeViewMode=AGGREGATED_TIME_VIEW", prefix + "start=2026-02-30T00:00:00Z",
     ]) await unknown(local, path);
     const prediction = predictClockifyRequest({ method: "GET", path: "/workspaces/" + local.workspaceId + "/users",

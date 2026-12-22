@@ -1407,6 +1407,8 @@ paths:
                   $ref: "#/components/schemas/Client"
                 type: array
           description: OK
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
         - aiii-openapi
         - doc-md
@@ -1453,6 +1455,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Client"
           description: Created
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
@@ -1496,6 +1500,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Client"
           description: OK
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
@@ -2069,12 +2075,12 @@ paths:
             description: Represents the end date in yyyy-MM-ddThh:mm:ssZ format. This parameter is optional; if no end date is provided, the application will set a default end date that matches the start date to create a date range of 30 days.
             example: 2024-11-28T10:00:00Z
             type: string
-        - description: Zero-based page index (default 0).
+        - description: 1-based page index. Default 1.
           in: query
           name: page
           required: false
           schema:
-            default: 0
+            default: 1
             format: int32
             type: integer
         - description: Maximum number of entity change records per page (default 50, max 5000).
@@ -2177,12 +2183,12 @@ paths:
             description: Represents the end date in yyyy-MM-ddThh:mm:ssZ format. This parameter is optional; if no end date is provided, the application will set a default end date that matches the start date to create a date range of 30 days.
             example: 2024-11-28T10:00:00Z
             type: string
-        - description: Zero-based page index (default 0).
+        - description: 1-based page index. Default 1.
           in: query
           name: page
           required: false
           schema:
-            default: 0
+            default: 1
             format: int32
             type: integer
         - description: Maximum number of entity change records per page (default 50, max 5000).
@@ -2285,12 +2291,12 @@ paths:
             description: Represents the end date in yyyy-MM-ddThh:mm:ssZ format. This parameter is optional; if no end date is provided, the application will set a default end date that matches the start date to create a date range of 30 days.
             example: 2024-11-28T10:00:00Z
             type: string
-        - description: Zero-based page index (default 0).
+        - description: 1-based page index. Default 1.
           in: query
           name: page
           required: false
           schema:
-            default: 0
+            default: 1
             format: int32
             type: integer
         - description: Maximum number of entity change records per page (default 50, max 5000).
@@ -4901,6 +4907,8 @@ paths:
                   $ref: "#/components/schemas/Project"
                 type: array
           description: OK
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
         - aiii-openapi
         - doc-md
@@ -5047,6 +5055,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Project"
           description: Created
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
@@ -6306,8 +6316,12 @@ paths:
       responses:
         "200":
           $ref: "#/components/responses/TaskArrayResponse"
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
+        "404":
+          description: Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
         - aiii-openapi
         - doc-md
@@ -6431,6 +6445,8 @@ paths:
       responses:
         "200":
           $ref: "#/components/responses/TaskResponse"
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
@@ -6506,6 +6522,8 @@ paths:
           $ref: "#/components/responses/TaskResponse"
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
+        "404":
+          description: Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
         - aiii-openapi
         - live-success
@@ -8831,6 +8849,8 @@ paths:
                   $ref: "#/components/schemas/Tag"
                 type: array
           description: OK
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
         - aiii-openapi
         - doc-md
@@ -8878,6 +8898,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Tag"
           description: Created
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
@@ -8922,6 +8944,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Tag"
           description: OK
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "500":
           description: Recorded reply status 500. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
@@ -8979,6 +9003,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Tag"
           description: OK
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
@@ -9024,6 +9050,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Tag"
           description: OK — the deleted tag.
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
         "404":
@@ -9584,6 +9612,8 @@ paths:
           description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
+        "404":
+          description: Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
         - aiii-openapi
         - doc-md
@@ -11715,6 +11745,8 @@ paths:
                   $ref: "#/components/schemas/TimeEntry"
                 type: array
           description: OK
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
@@ -12066,6 +12098,7 @@ paths:
       tags:
         - Users
       summary: Find all users on a workspace
+      description: "`settings.weekStart` is MONDAY here also for a person whose week starts on another day. `GET /user` and `GET /workspaces/{workspaceId}/member-profile/{userId}` give the person's own week start."
       operationId: findWorkspaceUsers
       security:
         - ApiKeyAuth: []
@@ -12355,6 +12388,7 @@ paths:
       tags:
         - Users
       summary: Filter workspace users
+      description: "`settings.weekStart` is MONDAY here also for a person whose week starts on another day. `GET /user` and `GET /workspaces/{workspaceId}/member-profile/{userId}` give the person's own week start."
       operationId: filterWorkspaceUsers
       security:
         - ApiKeyAuth: []
@@ -13414,13 +13448,13 @@ paths:
       parameters:
         - $ref: "#/components/parameters/InvoicesWorkspaceId"
         - $ref: "#/components/parameters/WebhookId"
-        - description: Page number.
+        - description: 1-based page index. Default 1.
           example: 1
           in: query
           name: page
           required: false
           schema:
-            default: 0
+            default: 1
             format: int32
             type: integer
         - description: Page size.
@@ -13510,14 +13544,14 @@ paths:
             description: Represents a webhook identifier across the system.
             example: 6973710805e44c5a46763239
             type: string
-        - description: Page number.
+        - description: 1-based page index. Default 1.
           example: 1
           in: query
           name: page
           required: false
           schema:
-            default: 0
-            description: Page number.
+            default: 1
+            description: 1-based page index. Default 1.
             example: 1
             format: int32
             type: integer
@@ -16192,7 +16226,7 @@ components:
           example: MONTHLY
           type: string
         periodStart:
-          description: Specifies an approval period start date in yyyy-MM-ddThh:mm:ssZ format.
+          description: First day of the period at 00:00 UTC, in yyyy-MM-ddThh:mm:ssZ format. Clockify reads only its UTC date. A week begins on the person's own week start, and a later day of a week can name the next week.
           example: 2020-01-01T00:00:00.000Z
           minLength: 1
           type: string
@@ -20535,7 +20569,7 @@ components:
         period:
           $ref: "#/components/schemas/ApprovalPeriod"
         periodStart:
-          description: Approval period start date in yyyy-MM-ddThh:mm:ssZ format.
+          description: First day of the period at 00:00 UTC, in yyyy-MM-ddThh:mm:ssZ format. Clockify reads only its UTC date. A week begins on the person's own week start, and a later day of a week can name the next week.
           example: 2020-01-01T00:00:00.000Z
           minLength: 1
           type: string
@@ -20949,7 +20983,7 @@ components:
         period:
           $ref: "#/components/schemas/ApprovalPeriod"
         periodStart:
-          description: Approval period start date in yyyy-MM-ddThh:mm:ssZ format.
+          description: First day of the period at 00:00 UTC, in yyyy-MM-ddThh:mm:ssZ format. Clockify reads only its UTC date. A week begins on the person's own week start, and a later day of a week can name the next week.
           example: 2020-01-01T00:00:00.000Z
           minLength: 1
           type: string
@@ -22702,7 +22736,7 @@ components:
           type: array
           uniqueItems: true
         value:
-          description: Represents a new balance value.
+          description: Represents the change in balance value.
           format: double
           maximum: 10000
           minimum: -10000

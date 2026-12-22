@@ -1,4 +1,4 @@
-import type { ClockifyEmulator, ClockifyEmulatorOptions, EmulatorRole } from "./emulator.mjs";
+import type { ClockifyEmulator, ClockifyEmulatorOptions, EmulatorRefusal, EmulatorRole } from "./emulator.mjs";
 
 type LifecycleType = "INSTALLED" | "DELETED" | "STATUS_CHANGED" | "SETTINGS_UPDATED";
 
@@ -43,9 +43,12 @@ export interface ComponentOptions {
     readonly language?: string;
     /** Signed only when given: Clockify's component token carried no timezone claim (measured 2026-12-20). */
     readonly timezone?: string;
-    /** Defaults to the emulator's role. The claim is upper case, so the combined role sends TEAM_MANAGER+PROJECT_MANAGER. */
+    /**
+     * Picks a viewer who holds this role, adding one when the roster has none. Defaults to the emulator's user. The
+     * token's `workspaceRole` claim is OWNER, ADMIN or REGULAR_USER: Clockify tells no other role apart.
+     */
     readonly role?: EmulatorRole;
-    /** The viewer's user ID, a member of the workspace roster. Defaults to the emulator's user. */
+    /** The viewer's user ID, an active member of the workspace roster. With `role`, this person must hold that role. */
     readonly user?: string;
 }
 
@@ -63,10 +66,27 @@ export interface WebhookOptions {
     readonly idempotencyKey?: string;
 }
 
+/** Something that the twin could not base on a recording. */
+export type UnrecordedByTwin =
+    /** A request that the twin refused with HTTP 501. */
+    | ({ readonly kind: "request" } & EmulatorRefusal)
+    /**
+     * A webhook delivery that no recording shows: with a body or a rate that the twin made up, or an event that it sent by
+     * the rule of another route. `event` is null for a change that sent none, because no recording shows its events.
+     */
+    | { readonly kind: "delivery"; readonly event: string | null; readonly change: string; readonly reason: string };
+
 export interface AddonEmulator extends Omit<ClockifyEmulator, "listen"> {
+    /**
+     * What this twin could not base on a recording, each thing once: the requests that it refused, the deliveries that
+     * no recording shows and, for an add-on with a webhook, the changes whose events no recording shows. A test that
+     * reads such a delivery, or that finds none after such a change, proves nothing about Clockify.
+     */
+    unrecorded(): UnrecordedByTwin[];
     /** Changes when INSTALLED follows DELETED, as a reinstall does on Clockify; the add-on user stays. */
     readonly addonId: string;
-    /** The add-on's own user: the installation token's `user` claim and the INSTALLED payload's `addonUserId`. */
+    /** The add-on's own user: the installation token's `user` claim and the INSTALLED payload's `addonUserId`. A request
+     * with that token still acts as the workspace owner, as Clockify does. */
     readonly addonUserId: string;
     readonly publicKeyPem: string;
     /** Use with the emulator fetch, or with HTTP after listen(). */
@@ -92,7 +112,10 @@ export interface AddonEmulator extends Omit<ClockifyEmulator, "listen"> {
     act(change: AddonEmulatorChange, input?: Readonly<Record<string, unknown>>): Promise<{ change: AddonEmulatorChange; record: unknown }>;
 }
 
-/** The changes act() makes. Payload shapes follow the SDK webhook codecs; most are constructed, not recorded. */
+/** Each change, by operation or act() name, that raises a webhook event, with every event it can raise. */
+export const ADDON_EMULATOR_EVENTS: Readonly<Record<string, readonly string[]>>;
+
+/** The changes act() makes. unrecorded() names each delivery whose body no recording shows. */
 export const ADDON_EMULATOR_CHANGES: readonly AddonEmulatorChange[];
 export type AddonEmulatorChange =
     | "approvals.submit" | "approvals.updateStatus" | "timeOff.changeTimeOffRequestStatus" | "timeOff.update" | "timeOff.start"

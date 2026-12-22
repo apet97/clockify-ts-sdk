@@ -57,9 +57,9 @@ test("count the potential ceiling, pin pool sizes and reject unknown groups", as
     assert.equal(result.pools.derive.families.tags.rows,3);
     assert.throws(()=>checkPools(result),/inventory/);
     const counts={historical:[1211,27,1],heldOut:[61984,1,446],other:[2068,1,36],timing:[783,0,3],
-        derive:[115325,2,389],interrupted:[28064,3,43]};
+        derive:[118050,2,390],interrupted:[28064,3,43]};
     const pools=Object.fromEntries(Object.entries(counts).map(([p,[rows,missing,files]])=>[p,{rows,http:rows-missing,files}]));
-    const report={pools,totals:{rows:209435,http:209401}};
+    const report={pools,totals:{rows:212160,http:212126}};
     checkPools(report);
     assert.throws(()=>checkPools({...report,pools:{...pools,external:{rows:0}}}),/inventory/);
     pools.heldOut.rows++;
@@ -87,6 +87,19 @@ test("the ceiling excludes owner reads and null bodies and includes a recorded 2
     assert.throws(()=>rowsAccounted({...result.totals,ceiling:0}),/ceiling/);
 });
 
+test("the ceiling excludes a body with a lost field, by the field list of the recorder at that time", async () => {
+    const batch={...stub,operationId:"getMultipleTimeEntries",status:200,response:[],
+        request:{path:"/workspaces/000000000000000000000001/time-entries/batch",query:{},body:{}}};
+    const period={...stub,operationId:"createTimeOffRequest",status:200,
+        request:{path:"/workspaces/000000000000000000000001/time-off/policies/000000000000000000000005/requests",query:{},body:{}}};
+    // The recorder keeps timeEntryIds from 13 December 2026, 09:27:51Z.
+    for (const [recordedAt,ceiling] of [["2026-12-13T09:27:50Z",0],["2026-12-13T09:27:51Z",1]]) {
+        const source={...fixture,records:new Map([["run",{...derive,calls:2}]]),
+            load:()=>({...fixture.load(derive),recordedAt,rows:[batch,period]})};
+        assert.equal((await measure(source)).totals.ceiling,ceiling);
+    }
+});
+
 test("a broken measurement exits 2 and prints the source fault", async t=>{
     const {spawnSync}=await import("node:child_process");
     const {mkdirSync,mkdtempSync,copyFileSync,writeFileSync,rmSync,symlinkSync}=await import("node:fs");
@@ -97,7 +110,7 @@ test("a broken measurement exits 2 and prints the source fault", async t=>{
     const child=join(dir,"twin");
     mkdirSync(child);
     copyFileSync(new URL("baseline.mjs",import.meta.url),join(child,"baseline.mjs"));
-    for(const name of ["projection.mjs","replay.mjs"])symlinkSync(new URL(name,import.meta.url),join(child,name));
+    for(const name of ["projection.mjs","replay.mjs","sent-body.mjs"])symlinkSync(new URL(name,import.meta.url),join(child,name));
     symlinkSync(new URL("../model/",import.meta.url),join(dir,"model"),"dir");
     symlinkSync(new URL("../live/",import.meta.url),join(dir,"live"),"dir");
     writeFileSync(join(child,"sources.mjs"),'export function baselineSources(){throw new Error("invalid corpus")} export function measureDeliveries(){}');

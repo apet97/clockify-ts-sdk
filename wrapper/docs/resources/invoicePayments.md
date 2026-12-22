@@ -1,41 +1,32 @@
 # invoicePayments
 
-3 methods on `client.invoicePayments`.
+`client.invoicePayments`: 3 methods. [Full types](https://apet97.github.io/clockify-ts-sdk/).
 
-> Compact reference auto-generated from the synced SDK. For full type expansions, see the [TypeDoc reference](../../../docs/api/).
+A request type with body fields also accepts them nested: the path and query fields, then `body: { ... }`.
 
-## Methods
+## `list`
 
-### `list`
+`ListInvoicePaymentsRequest`:
 
-**Request fields** (`ListInvoicePaymentsRequest`):
+- `workspaceId` (`string`, required)
+- `invoiceId` (`string`, required)
+- `page` (`number`, optional)
+- `page-size` (`number`, optional)
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `invoiceId` (`string`, required) — Represents an invoice identifier across the system.
-- `page` (`number`, optional) — Page number.
-- `page-size` (`number`, optional) — Page size.
+## `create`
 
-### `create`
+`AddInvoicePaymentRequest`:
 
-**Request fields** (`AddInvoicePaymentRequest`):
-
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `invoiceId` (`string`, required) — Represents an invoice identifier across the system.
-- `amount` (`number`, required) — Represents an invoice payment amount as long.
-- `note` (`string`, optional) — Represents an invoice payment note.
-- `paymentDate` (`string`, optional) — Represents an invoice payment date in yyyy-MM-ddThh:mm:ssZ format.
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `invoiceId` (`string`, required) — Represents an invoice identifier across the system.
-- `body` (`AddInvoicePaymentRequestBody`, required)
+- `workspaceId` (`string`, required)
+- `invoiceId` (`string`, required)
 - `amount` (`number`, required) — Represents an invoice payment amount as long.
 - `note` (`string`, optional) — Represents an invoice payment note.
 - `paymentDate` (`string`, optional) — Represents an invoice payment date in yyyy-MM-ddThh:mm:ssZ format.
 
-### `delete`
+## `delete`
 
-**Request fields** (`DeleteInvoicePaymentsRequest`):
+`DeleteInvoicePaymentsRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `invoiceId` (`string`, required) — Represents an invoice identifier across the system.
-- `paymentId` (`string`, required) — Represents a payment identifier across the system.
-
+- `workspaceId` (`string`, required)
+- `invoiceId` (`string`, required)
+- `paymentId` (`string`, required)

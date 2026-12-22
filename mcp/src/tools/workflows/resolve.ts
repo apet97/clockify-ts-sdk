@@ -1,6 +1,6 @@
 import { policy } from "@apet97/clockify115-sdk/behavior";
 import { leftBehindNote, runComposition, type CompositionStep } from "@apet97/clockify115-sdk/compose";
-import { entryListBounds, entryStartsIn, resolveRelativeDay, startOfDayIn } from "@apet97/clockify115-sdk/dates";
+import { entryListBounds, entryStartsIn, localPeriod, resolveRelativeDay, startOfDayIn } from "@apet97/clockify115-sdk/dates";
 import { classifyWriteOutcome, type WriteOutcomeClassification } from "@apet97/clockify115-sdk/errors";
 import { IntentResolutionError, readProjectTasks, resolveIntentRef, type IntentLookup, type ResolvedIntentRef } from "@apet97/clockify115-sdk/intents";
 import { iterAll, RepeatedPageError } from "@apet97/clockify115-sdk/iter";
@@ -8,7 +8,7 @@ import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { matchByName } from "@apet97/clockify115-sdk/resolve";
 import { clientUpdate, projectUpdate, taskUpdate } from "@apet97/clockify115-sdk/updates";
 
-import { accountNow, dayIn, daysIntoWeek, type CalendarContext } from "../../calendar.js";
+import { accountNow, dayIn, type CalendarContext } from "../../calendar.js";
 import { dispatchedWrite, PartialWorkflowError, successResult } from "../../result.js";
 import {
     GuidedError,
@@ -537,8 +537,7 @@ export function summarizeEntries(
 
 /**
  * The days a review covers, as UTC midnights of the account's calendar days; reviewWindow turns them into instants.
- * Which day is "today" and which day a week starts on come from the calendar (the account's time zone and the
- * workspace's week start).
+ * Which day is "today" and which day a week starts on come from the calendar (the account's time zone and week start).
  */
 export function dateRange(
     action: string,
@@ -574,11 +573,8 @@ export function dateRange(
     const source = str(args.date) ? "date" : str(args.week_start) ? "week_start" : calendar && calendar.timeZone !== "UTC" ? "account_today" : "utc_default";
     const day = new Date(`${raw}T00:00:00.000Z`);
     if (action === "clockify_review_week") {
-        const start = new Date(day);
-        start.setUTCDate(day.getUTCDate() - daysIntoWeek(day.getUTCDay(), calendar?.weekStart ?? "MONDAY"));
-        const end = new Date(start);
-        end.setUTCDate(start.getUTCDate() + 7);
-        return { start: start.toISOString(), end: end.toISOString(), source };
+        const { start, end } = localPeriod(raw, { timeZone: "UTC", period: "week", ...(calendar && { weekStart: calendar.weekStart }) });
+        return { start, end, source };
     }
     const end = new Date(day);
     end.setUTCDate(day.getUTCDate() + 1);

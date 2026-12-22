@@ -2,185 +2,183 @@
 
 # Clockify API operations
 
-All 175 operations of the Clockify API. Call one from the SDK as `client.<resource>.<method>()`;
-a dash in those columns means the method takes the name of the operation ID. Last-Page marks the
-lists whose responses say whether more pages follow.
+All 175 operations of the Clockify API. Last-Page marks a list whose response says whether more pages follow.
 
-| Method | Path | Operation ID | Tags | SDK resource | SDK method | Last-Page | Request body | Responses |
-|---|---|---|---|---|---|---|---|---|
-| POST | `/file/image` | `uploadImage` | Files | - | - | - | yes | 200 |
-| GET | `/shared-reports/{sharedReportId}` | `getSharedReportsSharedReportId` | Shared Reports | sharedReports | view | - | - | 200 |
-| GET | `/user` | `getCurrentUser` | Users | - | - | - | - | 200 |
-| GET | `/workspaces` | `getAllMyWorkspaces` | Workspaces | workspaces | list | - | - | 200 |
-| POST | `/workspaces` | `addWorkspace` | Workspaces | workspaces | create | - | yes | 201 |
-| GET | `/workspaces/{workspaceId}` | `getWorkspaceInfo` | Workspaces | workspaces | get | - | - | 200 |
-| GET | `/workspaces/{workspaceId}/addons/{addonId}/webhooks` | `getAddonWebhooksOnWorkspace` | Webhooks | webhooks | listForAddon | - | - | 200, 403 |
-| GET | `/workspaces/{workspaceId}/approval-requests` | `getApprovalRequests` | Approvals | approvals | list | yes | - | 200, 403 |
-| POST | `/workspaces/{workspaceId}/approval-requests` | `submitApprovalRequest` | Approvals | approvals | submit | - | yes | 201 |
-| POST | `/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval` | `resubmitEntriesForApproval` | Approvals | approvals | resubmit | - | yes | 200, 400 |
-| POST | `/workspaces/{workspaceId}/approval-requests/users/{userId}` | `submitApprovalRequestForUser` | Approvals | approvals | submitForUser | - | yes | 201, 403 |
-| POST | `/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval` | `resubmitEntriesForApprovalForUser` | Approvals | approvals | resubmitForUser | - | yes | 200, 400, 403 |
-| POST | `/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}` | `createApprovalForOtherWithType` | Approvals | approvals | submitForUserWithType | - | yes | 201, 403 |
-| POST | `/workspaces/{workspaceId}/approval-requests/{approvalRequestId}` | `createApprrovalRequest_1` | Approvals | approvals | submitWithType | - | yes | 201 |
-| PATCH | `/workspaces/{workspaceId}/approval-requests/{approvalRequestId}` | `updateApprovalRequest` | Approvals | approvals | updateStatus | - | yes | 200, 403 |
-| POST | `/workspaces/{workspaceId}/audit-log` | `searchAuditLogs` | Audit Log Report | auditLogReport | search | - | yes | 200, 401 |
-| GET | `/workspaces/{workspaceId}/clients` | `getWorkspacesWorkspaceIdClients` | Clients | clients | list | yes | - | 200 |
-| POST | `/workspaces/{workspaceId}/clients` | `postWorkspacesWorkspaceIdClients` | Clients | clients | create | - | yes | 201, 403 |
-| GET | `/workspaces/{workspaceId}/clients/{clientId}` | `getWorkspacesWorkspaceIdClientsClientId` | Clients | clients | get | - | - | 200, 403 |
-| PUT | `/workspaces/{workspaceId}/clients/{clientId}` | `putWorkspacesWorkspaceIdClientsClientId` | Clients | clients | update | - | yes | 200, 403 |
-| DELETE | `/workspaces/{workspaceId}/clients/{clientId}` | `deleteWorkspacesWorkspaceIdClientsClientId` | Clients | clients | delete | - | - | 200, 400, 403 |
-| PUT | `/workspaces/{workspaceId}/cost-rate` | `updateWorkspaceCostRate` | Workspaces | workspaces | updateCostRate | - | yes | 200, 403 |
-| GET | `/workspaces/{workspaceId}/custom-fields` | `listWorkspaceCustomFields` | Custom Fields | customFields | listForWorkspace | - | - | 200, 401 |
-| POST | `/workspaces/{workspaceId}/custom-fields` | `createWorkspaceCustomField` | Custom Fields | customFields | createForWorkspace | - | yes | 201, 401, 403 |
-| PUT | `/workspaces/{workspaceId}/custom-fields/{customFieldId}` | `updateWorkspaceCustomField` | Custom Fields | customFields | updateForWorkspace | - | yes | 200, 400, 401, 403, 404, 500 |
-| DELETE | `/workspaces/{workspaceId}/custom-fields/{customFieldId}` | `deleteWorkspaceCustomField` | Custom Fields | customFields | deleteForWorkspace | - | - | 204, 401, 403, 404 |
-| GET | `/workspaces/{workspaceId}/entities/created` | `getCreatedEntityInfo` | Entity changes (Experimental) | entityChangesExperimental | listCreated | - | - | 200, 403 |
-| GET | `/workspaces/{workspaceId}/entities/deleted` | `getDeletedEntityInfo` | Entity changes (Experimental) | entityChangesExperimental | listDeleted | - | - | 200, 403 |
-| GET | `/workspaces/{workspaceId}/entities/updated` | `getUpdatedEntityInfo` | Entity changes (Experimental) | entityChangesExperimental | listUpdated | - | - | 200, 403 |
-| GET | `/workspaces/{workspaceId}/expenses` | `getWorkspaceExpenses` | Expenses | expenses | list | yes | - | 200, 403 |
-| POST | `/workspaces/{workspaceId}/expenses` | `createExpense` | Expenses | expenses | create | - | yes | 201, 403 |
-| GET | `/workspaces/{workspaceId}/expenses/categories` | `getExpenseCategories` | Expense categories | expenseCategories | list | yes | - | 200, 403 |
-| POST | `/workspaces/{workspaceId}/expenses/categories` | `addExpenseCategory` | Expense categories | expenseCategories | create | - | yes | 201, 403 |
-| PUT | `/workspaces/{workspaceId}/expenses/categories/{categoryId}` | `updateExpenseCategory` | Expense categories | expenseCategories | update | - | yes | 200, 403 |
-| DELETE | `/workspaces/{workspaceId}/expenses/categories/{categoryId}` | `deleteExpenseCategory` | Expense categories | expenseCategories | delete | - | - | 204, 400, 403 |
-| PATCH | `/workspaces/{workspaceId}/expenses/categories/{categoryId}/status` | `archiveExpenseCategory` | Expense categories | expenseCategories | archive | - | yes | 200, 403 |
-| GET | `/workspaces/{workspaceId}/expenses/{expenseId}` | `getExpenseById` | Expenses | expenses | get | - | - | 200, 400, 403, 404 |
-| PUT | `/workspaces/{workspaceId}/expenses/{expenseId}` | `updateExpense` | Expenses | expenses | update | - | yes | 200, 403 |
-| DELETE | `/workspaces/{workspaceId}/expenses/{expenseId}` | `deleteExpense` | Expenses | expenses | delete | - | - | 200, 403 |
-| GET | `/workspaces/{workspaceId}/expenses/{expenseId}/files/{fileId}` | `downloadExpenseReceipt` | Expenses | expenses | downloadReceipt | - | - | 200, 403 |
-| GET | `/workspaces/{workspaceId}/holidays` | `getWorkspaceHolidays` | Holidays | holidays | list | - | - | 200 |
-| POST | `/workspaces/{workspaceId}/holidays` | `createHoliday` | Holidays | holidays | create | - | yes | 200, 400, 403 |
-| GET | `/workspaces/{workspaceId}/holidays/in-period` | `getWorkspaceHolidaysInPeriod` | Holidays | holidays | listInPeriod | - | - | 200, 403 |
-| PUT | `/workspaces/{workspaceId}/holidays/{holidayId}` | `updateHoliday` | Holidays | holidays | update | - | yes | 200, 400, 403, 404 |
-| DELETE | `/workspaces/{workspaceId}/holidays/{holidayId}` | `deleteHoliday` | Holidays | holidays | delete | - | - | 200, 403, 404 |
-| PUT | `/workspaces/{workspaceId}/hourly-rate` | `updateWorkspaceBillableRate` | Workspaces | workspaces | updateBillableRate | - | yes | 200, 403 |
-| GET | `/workspaces/{workspaceId}/invoices` | `getWorkspaceInvoices` | Invoices | invoices | list | yes | - | 200, 403 |
-| POST | `/workspaces/{workspaceId}/invoices` | `addInvoice` | Invoices | invoices | create | - | yes | 201, 403 |
-| POST | `/workspaces/{workspaceId}/invoices/info` | `filterInvoices` | Invoices | invoices | filter | - | yes | 200, 403 |
-| GET | `/workspaces/{workspaceId}/invoices/settings` | `getInvoiceSettings` | Invoice settings | invoiceSettings | get | - | - | 200, 403 |
-| PUT | `/workspaces/{workspaceId}/invoices/settings` | `updateInvoiceSettings` | Invoice settings | invoiceSettings | update | - | yes | 200, 403 |
-| GET | `/workspaces/{workspaceId}/invoices/{invoiceId}` | `getInvoiceById` | Invoices | invoices | get | - | - | 200, 400, 403 |
-| PUT | `/workspaces/{workspaceId}/invoices/{invoiceId}` | `updateInvoice` | Invoices | invoices | update | - | yes | 200, 403 |
-| DELETE | `/workspaces/{workspaceId}/invoices/{invoiceId}` | `deleteInvoice` | Invoices | invoices | delete | - | - | 200, 403 |
-| POST | `/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate` | `duplicateInvoice` | Invoices | invoices | duplicate | - | - | 201, 403 |
-| GET | `/workspaces/{workspaceId}/invoices/{invoiceId}/export` | `exportInvoice` | Invoices | invoices | export | - | - | 200, 403 |
-| POST | `/workspaces/{workspaceId}/invoices/{invoiceId}/items` | `addInvoiceItem` | Invoice items | invoiceItems | create | - | yes | 200, 403 |
-| POST | `/workspaces/{workspaceId}/invoices/{invoiceId}/items/import` | `importInvoiceItems` | Invoice items | invoiceItems | import | - | yes | 200, 403 |
-| DELETE | `/workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}` | `deleteInvoiceItem` | Invoice items | invoiceItems | delete | - | - | 200, 403 |
-| GET | `/workspaces/{workspaceId}/invoices/{invoiceId}/payments` | `getInvoicePayments` | Invoice payments | invoicePayments | list | yes | - | 200, 403 |
-| POST | `/workspaces/{workspaceId}/invoices/{invoiceId}/payments` | `addInvoicePayment` | Invoice payments | invoicePayments | create | - | yes | 201, 403 |
-| DELETE | `/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}` | `deleteInvoicePayment` | Invoice payments | invoicePayments | delete | - | - | 200, 403 |
-| PATCH | `/workspaces/{workspaceId}/invoices/{invoiceId}/status` | `changeInvoiceStatus` | Invoices | invoices | updateStatus | - | yes | 200, 400, 403 |
-| POST | `/workspaces/{workspaceId}/limited-users` | `addLimitedUsersWithInfo` | Workspaces | - | - | - | yes | 200 |
-| GET | `/workspaces/{workspaceId}/member-profile/{userId}` | `getMemberProfile` | Member profiles | memberProfiles | get | - | - | 200, 403 |
-| PATCH | `/workspaces/{workspaceId}/member-profile/{userId}` | `updateMemberProfile` | Member profiles | memberProfiles | update | - | yes | 200, 403 |
-| GET | `/workspaces/{workspaceId}/projects` | `getWorkspaceProjects` | Projects | projects | list | yes | - | 200 |
-| POST | `/workspaces/{workspaceId}/projects` | `createProject` | Projects | projects | create | - | yes | 201, 403 |
-| POST | `/workspaces/{workspaceId}/projects/from-template` | `createProjectFromTemplate` | Projects | projects | createFromTemplate | - | yes | 200, 400, 403 |
-| GET | `/workspaces/{workspaceId}/projects/{projectId}` | `getProjectById` | Projects | projects | get | - | - | 200, 400, 403, 404 |
-| PUT | `/workspaces/{workspaceId}/projects/{projectId}` | `updateProject` | Projects | projects | update | - | yes | 200, 400, 403 |
-| DELETE | `/workspaces/{workspaceId}/projects/{projectId}` | `deleteProject` | Projects | projects | delete | - | - | 200, 400, 403 |
-| GET | `/workspaces/{workspaceId}/projects/{projectId}/custom-fields` | `listProjectCustomFields` | Custom Fields | customFields | listForProject | - | - | 200, 401, 403, 404 |
-| PATCH | `/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}` | `updateProjectCustomField` | Custom Fields | customFields | updateForProject | - | yes | 200, 401, 403, 404 |
-| DELETE | `/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}` | `removeProjectCustomField` | Custom Fields | customFields | removeFromProject | - | - | 200, 400, 401, 403, 404 |
-| PATCH | `/workspaces/{workspaceId}/projects/{projectId}/estimate` | `updateProjectEstimate` | Projects | projects | updateEstimate | - | yes | 200, 403 |
-| POST | `/workspaces/{workspaceId}/projects/{projectId}/memberships` | `assignOrRemoveProjectUsers` | Projects | projects | setMembers | - | yes | 200, 403 |
-| PATCH | `/workspaces/{workspaceId}/projects/{projectId}/memberships` | `updateProjectMemberships` | Projects | projects | updateMemberships | - | yes | 200, 403, 500 |
-| GET | `/workspaces/{workspaceId}/projects/{projectId}/tasks` | `findTasksOnProject` | Tasks | tasks | list | yes | - | 200, 403 |
-| POST | `/workspaces/{workspaceId}/projects/{projectId}/tasks` | `addTaskOnProject` | Tasks | tasks | create | - | yes | 201, 400, 403 |
-| GET | `/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}` | `getTaskById` | Tasks | tasks | get | - | - | 200, 403 |
-| PUT | `/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}` | `updateTaskOnProject` | Tasks | tasks | update | - | yes | 200, 403 |
-| DELETE | `/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}` | `deleteTaskFromProject` | Tasks | tasks | delete | - | - | 200, 400, 403 |
-| PUT | `/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/cost-rate` | `updateTaskCostRate` | Tasks | tasks | updateCostRate | - | yes | 200, 403 |
-| PUT | `/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/hourly-rate` | `updateTaskBillableRate` | Tasks | tasks | updateBillableRate | - | yes | 200, 403 |
-| PATCH | `/workspaces/{workspaceId}/projects/{projectId}/template` | `updateProjectTemplate` | Projects | projects | updateTemplate | - | yes | 200, 400, 403 |
-| PUT | `/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/cost-rate` | `updateProjectUserCostRate` | Projects | projects | updateUserCostRate | - | yes | 200, 403 |
-| PUT | `/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate` | `updateProjectUserHourlyRate` | Projects | projects | updateUserHourlyRate | - | yes | 200, 403 |
-| POST | `/workspaces/{workspaceId}/reports/attendance` | `generateAttendanceReport` | Reports | reports | attendance | - | yes | 200, 400, 401, 403, 404 |
-| POST | `/workspaces/{workspaceId}/reports/detailed` | `generateDetailedReport` | Reports | reports | detailed | - | yes | 200, 400, 401, 403, 404 |
-| POST | `/workspaces/{workspaceId}/reports/expenses/detailed` | `generateDetailedReportV1` | Expense Report | - | - | - | yes | 200 |
-| POST | `/workspaces/{workspaceId}/reports/summary` | `generateSummaryReport` | Reports | reports | summary | - | yes | 200, 400, 401, 403, 404 |
-| POST | `/workspaces/{workspaceId}/reports/weekly` | `generateWeeklyReport` | Reports | reports | weekly | - | yes | 200, 400, 401, 403, 404 |
-| GET | `/workspaces/{workspaceId}/scheduling/assignments/all` | `getAllSchedulingAssignments` | Scheduling | scheduling | list | yes | - | 200, 403 |
-| GET | `/workspaces/{workspaceId}/scheduling/assignments/projects/totals` | `getProjectTotals` | Scheduling (Deprecated) | - | - | - | - | 200, 403 |
-| POST | `/workspaces/{workspaceId}/scheduling/assignments/projects/totals` | `getScheduledAssignmentsPerProject` | Scheduling | scheduling | listPerProject | - | yes | 200, 403 |
-| GET | `/workspaces/{workspaceId}/scheduling/assignments/projects/totals/{projectId}` | `getScheduledAssignmentsOnProject` | Scheduling | scheduling | listOnProject | - | - | 200, 403 |
-| PUT | `/workspaces/{workspaceId}/scheduling/assignments/publish` | `publishAssignments` | Scheduling | scheduling | publish | - | yes | 200, 403 |
-| POST | `/workspaces/{workspaceId}/scheduling/assignments/recurring` | `createRecurringAssignment` | Scheduling | scheduling | createRecurring | - | yes | 201, 400, 403 |
-| PATCH | `/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}` | `updateRecurringAssignment` | Scheduling | scheduling | updateRecurring | - | yes | 200, 403 |
-| DELETE | `/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}` | `deleteRecurringAssignment` | Scheduling | scheduling | deleteRecurring | - | - | 200, 403 |
-| PUT | `/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}` | `changeRecurringPeriod` | Scheduling | - | - | - | yes | 200, 403 |
-| POST | `/workspaces/{workspaceId}/scheduling/assignments/user-filter/totals` | `getUsersCapacityTotals` | Scheduling | scheduling | getUsersCapacityFiltered | - | yes | 200, 403 |
-| GET | `/workspaces/{workspaceId}/scheduling/assignments/users/{userId}/totals` | `getUserCapacityTotal` | Scheduling | scheduling | getUserCapacity | - | - | 200, 403 |
-| POST | `/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy` | `copyScheduledAssignment` | Scheduling | scheduling | copy | - | yes | 200, 403 |
-| GET | `/workspaces/{workspaceId}/shared-reports` | `getWorkspacesWorkspaceIdSharedReports` | Shared Reports | sharedReports | list | - | - | 200 |
-| POST | `/workspaces/{workspaceId}/shared-reports` | `postWorkspacesWorkspaceIdSharedReports` | Shared Reports | sharedReports | create | - | yes | 200, 403 |
-| PUT | `/workspaces/{workspaceId}/shared-reports/{sharedReportId}` | `putWorkspacesWorkspaceIdSharedReportsSharedReportId` | Shared Reports | sharedReports | update | - | yes | 200, 403 |
-| DELETE | `/workspaces/{workspaceId}/shared-reports/{sharedReportId}` | `deleteWorkspacesWorkspaceIdSharedReportsSharedReportId` | Shared Reports | sharedReports | delete | - | - | 204, 403 |
-| GET | `/workspaces/{workspaceId}/tags` | `getWorkspacesWorkspaceIdTags` | Tags | tags | list | yes | - | 200 |
-| POST | `/workspaces/{workspaceId}/tags` | `postWorkspacesWorkspaceIdTags` | Tags | tags | create | - | yes | 201, 403 |
-| GET | `/workspaces/{workspaceId}/tags/{tagId}` | `getWorkspacesWorkspaceIdTagsTagId` | Tags | tags | get | - | - | 200, 500 |
-| PUT | `/workspaces/{workspaceId}/tags/{tagId}` | `putWorkspacesWorkspaceIdTagsTagId` | Tags | tags | update | - | yes | 200, 403 |
-| DELETE | `/workspaces/{workspaceId}/tags/{tagId}` | `deleteWorkspacesWorkspaceIdTagsTagId` | Tags | tags | delete | - | - | 200, 403, 404 |
-| GET | `/workspaces/{workspaceId}/templates` | `getTemplates` | Template (Deprecated) | - | - | - | - | 200 |
-| POST | `/workspaces/{workspaceId}/templates` | `createMany` | Template (Deprecated) | - | - | - | yes | 200, 400 |
-| GET | `/workspaces/{workspaceId}/templates/{templateId}` | `getTemplate` | Template (Deprecated) | - | - | - | - | 200, 500 |
-| PATCH | `/workspaces/{workspaceId}/templates/{templateId}` | `update` | Template (Deprecated) | - | - | - | yes | 200 |
-| DELETE | `/workspaces/{workspaceId}/templates/{templateId}` | `delete_1` | Template (Deprecated) | - | - | - | - | 200 |
-| POST | `/workspaces/{workspaceId}/time-entries` | `postWorkspacesWorkspaceIdTimeEntries` | Time Entries | timeEntries | create | - | yes | 201, 400, 403 |
-| POST | `/workspaces/{workspaceId}/time-entries/batch` | `getMultipleTimeEntries` | Time Entries | - | - | - | yes | 200, 403 |
-| PATCH | `/workspaces/{workspaceId}/time-entries/invoiced` | `patchWorkspacesWorkspaceIdTimeEntriesInvoiced` | Time Entries | timeEntries | markInvoiced | - | yes | 200, 403 |
-| GET | `/workspaces/{workspaceId}/time-entries/status/in-progress` | `getWorkspacesWorkspaceIdTimeEntriesStatusInProgress` | Time Entries | timeEntries | listInProgress | yes | - | 200, 403 |
-| GET | `/workspaces/{workspaceId}/time-entries/{timeEntryId}` | `getWorkspacesWorkspaceIdTimeEntriesTimeEntryId` | Time Entries | timeEntries | get | - | - | 200, 400, 403 |
-| PUT | `/workspaces/{workspaceId}/time-entries/{timeEntryId}` | `putWorkspacesWorkspaceIdTimeEntriesTimeEntryId` | Time Entries | timeEntries | update | - | yes | 200, 400, 403 |
-| DELETE | `/workspaces/{workspaceId}/time-entries/{timeEntryId}` | `deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId` | Time Entries | timeEntries | delete | - | - | 204, 400, 403, 404 |
-| POST | `/workspaces/{workspaceId}/time-off/balance/assignment` | `createBalanceAssignment` | Balance Assignment | - | - | - | yes | 201, 403 |
-| GET | `/workspaces/{workspaceId}/time-off/balance/assignment/user/{userId}/policy/{policyId}` | `getBalanceAssignmentsForUserAndPolicy` | Balance Assignment | - | - | - | - | 200, 403 |
-| PUT | `/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}` | `updateBalanceAssignment` | Balance Assignment | - | - | - | yes | 204, 403 |
-| DELETE | `/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}` | `deleteBalanceAssignment` | Balance Assignment | - | - | - | yes | 200, 403 |
-| GET | `/workspaces/{workspaceId}/time-off/balance/policy/{policyId}` | `getBalancesForPolicy` | Balances | balances | listForPolicy | yes | - | 200, 403 |
-| PATCH | `/workspaces/{workspaceId}/time-off/balance/policy/{policyId}` | `updateBalance` | Balances | balances | update | - | yes | 204, 403, 404 |
-| GET | `/workspaces/{workspaceId}/time-off/balance/user/{userId}` | `getBalanceForUser` | Balances | balances | getForUser | yes | - | 200, 403 |
-| GET | `/workspaces/{workspaceId}/time-off/policies` | `getTimeOffPolicies` | Time Off Policies | timeOffPolicies | list | yes | - | 200, 403 |
-| POST | `/workspaces/{workspaceId}/time-off/policies` | `createTimeOffPolicy` | Time Off Policies | timeOffPolicies | create | - | yes | 201, 400, 403 |
-| GET | `/workspaces/{workspaceId}/time-off/policies/{policyId}` | `getTimeOffPolicy` | Time Off Policies | timeOffPolicies | get | - | - | 200, 403, 404 |
-| PUT | `/workspaces/{workspaceId}/time-off/policies/{policyId}` | `updateTimeOffPolicy` | Time Off Policies | timeOffPolicies | update | - | yes | 200, 400, 403 |
-| PATCH | `/workspaces/{workspaceId}/time-off/policies/{policyId}` | `changeTimeOffPolicyStatus` | Time Off Policies | timeOffPolicies | updateStatus | - | yes | 200, 403 |
-| DELETE | `/workspaces/{workspaceId}/time-off/policies/{policyId}` | `deleteTimeOffPolicy` | Time Off Policies | timeOffPolicies | delete | - | - | 200, 400, 403 |
-| POST | `/workspaces/{workspaceId}/time-off/policies/{policyId}/requests` | `createTimeOffRequest` | Time Off | timeOff | submit | - | yes | 200, 400, 403 |
-| PATCH | `/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}` | `changeTimeOffRequestStatus` | Time Off | - | - | - | yes | 200, 403 |
-| DELETE | `/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}` | `deleteTimeOffRequest` | Time Off | timeOff | withdraw | - | - | 200, 400, 403 |
-| POST | `/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests` | `createTimeOffRequestForUser` | Time Off | timeOff | submitForUser | - | yes | 200, 400, 403 |
-| POST | `/workspaces/{workspaceId}/time-off/requests` | `getAllTimeOffRequestsOnWorkspace` | Time Off | timeOff | list | - | yes | 200, 403 |
-| GET | `/workspaces/{workspaceId}/user-groups` | `findAllGroupsOnWorkspace` | User Groups | userGroups | list | yes | - | 200, 403 |
-| POST | `/workspaces/{workspaceId}/user-groups` | `addNewGroup` | User Groups | userGroups | create | - | yes | 201, 403 |
-| PUT | `/workspaces/{workspaceId}/user-groups/{groupId}` | `updateGroup` | User Groups | userGroups | update | - | yes | 200, 400, 403 |
-| DELETE | `/workspaces/{workspaceId}/user-groups/{groupId}` | `deleteGroup` | User Groups | userGroups | delete | - | - | 200, 403 |
-| POST | `/workspaces/{workspaceId}/user-groups/{groupId}/users` | `addUsersToGroup` | User Groups | userGroups | addMembers | - | yes | 200, 403 |
-| DELETE | `/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}` | `removeUserFromGroup` | User Groups | userGroups | removeMember | - | - | 200, 403 |
-| GET | `/workspaces/{workspaceId}/user/{userId}/time-entries` | `getWorkspacesWorkspaceIdUserUserIdTimeEntries` | Time Entries | timeEntries | listForUser | yes | - | 200, 403 |
-| POST | `/workspaces/{workspaceId}/user/{userId}/time-entries` | `postWorkspacesWorkspaceIdUserUserIdTimeEntries` | Time Entries | timeEntries | createForUser | - | yes | 201, 400, 403 |
-| PUT | `/workspaces/{workspaceId}/user/{userId}/time-entries` | `putWorkspacesWorkspaceIdUserUserIdTimeEntries` | Time Entries | timeEntries | startTimer | - | yes | 200, 400, 403 |
-| PATCH | `/workspaces/{workspaceId}/user/{userId}/time-entries` | `patchWorkspacesWorkspaceIdUserUserIdTimeEntries` | Time Entries | timeEntries | updateForUser | - | yes | 200, 400, 403, 404 |
-| DELETE | `/workspaces/{workspaceId}/user/{userId}/time-entries` | `deleteMany` | Time Entries | - | - | - | - | 200, 403 |
-| POST | `/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate` | `postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate` | Time Entries | timeEntries | duplicate | - | - | 201, 400, 403 |
-| GET | `/workspaces/{workspaceId}/users` | `findWorkspaceUsers` | Users | users | list | yes | - | 200, 403 |
-| POST | `/workspaces/{workspaceId}/users` | `addUserToWorkspace` | Workspaces | workspaces | addUser | - | yes | 200 |
-| POST | `/workspaces/{workspaceId}/users/info` | `filterWorkspaceUsers` | Users | - | - | - | yes | 200, 403 |
-| PUT | `/workspaces/{workspaceId}/users/{userId}` | `updateUserStatus` | Workspaces | - | - | - | yes | 200, 400, 403 |
-| DELETE | `/workspaces/{workspaceId}/users/{userId}` | `removeMember` | Workspace (Deprecated) | - | - | - | - | 200 |
-| PUT | `/workspaces/{workspaceId}/users/{userId}/cost-rate` | `updateUserCostRate` | Workspaces | - | - | - | yes | 200, 403 |
-| PUT | `/workspaces/{workspaceId}/users/{userId}/custom-field/{customFieldId}/value` | `updateUserCustomFieldValue` | Users | - | - | - | yes | 201, 403 |
-| PUT | `/workspaces/{workspaceId}/users/{userId}/hourly-rate` | `updateUserHourlyRate` | Workspaces | - | - | - | yes | 200, 400, 403 |
-| GET | `/workspaces/{workspaceId}/users/{userId}/managers` | `findUserTeamManagers` | Users | - | - | yes | - | 200, 403 |
-| POST | `/workspaces/{workspaceId}/users/{userId}/roles` | `giveUserManagerRole` | Roles | users | giveRole | - | yes | 201, 403 |
-| DELETE | `/workspaces/{workspaceId}/users/{userId}/roles` | `removeUserManagerRole` | Roles | users | removeRole | - | yes | 204, 400, 403 |
-| GET | `/workspaces/{workspaceId}/webhooks` | `getWebhooksOnWorkspace` | Webhooks | webhooks | list | - | - | 200, 403, 404 |
-| POST | `/workspaces/{workspaceId}/webhooks` | `createWebhook` | Webhooks | webhooks | create | - | yes | 201, 403 |
-| GET | `/workspaces/{workspaceId}/webhooks/{webhookId}` | `getWebhookById` | Webhooks | webhooks | get | - | - | 200, 400, 403 |
-| PUT | `/workspaces/{workspaceId}/webhooks/{webhookId}` | `updateWebhook` | Webhooks | webhooks | update | - | yes | 200, 403 |
-| DELETE | `/workspaces/{workspaceId}/webhooks/{webhookId}` | `deleteWebhook` | Webhooks | webhooks | delete | - | - | 200, 403 |
-| POST | `/workspaces/{workspaceId}/webhooks/{webhookId}/logs` | `getWebhookLogs` | Webhooks | webhooks | searchLogs | - | yes | 200, 403 |
-| GET | `/workspaces/{workspaceId}/webhooks/{webhookId}/statuses` | `getWebhookEventStatusesWithLatestLog` | Webhooks | - | - | - | - | 200, 403 |
-| PATCH | `/workspaces/{workspaceId}/webhooks/{webhookId}/token` | `patchWorkspacesWorkspaceIdWebhooksWebhookIdToken` | Webhooks | webhooks | updateToken | - | - | 200, 403, 405 |
+| Method | Path | Operation ID | SDK call | Last-Page |
+|---|---|---|---|---|
+| POST | `/file/image` | `uploadImage` | `client.files.uploadImage` | - |
+| GET | `/shared-reports/{sharedReportId}` | `getSharedReportsSharedReportId` | `client.sharedReports.view` | - |
+| GET | `/user` | `getCurrentUser` | `client.users.getCurrentUser` | - |
+| GET | `/workspaces` | `getAllMyWorkspaces` | `client.workspaces.list` | - |
+| POST | `/workspaces` | `addWorkspace` | `client.workspaces.create` | - |
+| GET | `/workspaces/{workspaceId}` | `getWorkspaceInfo` | `client.workspaces.get` | - |
+| GET | `/workspaces/{workspaceId}/addons/{addonId}/webhooks` | `getAddonWebhooksOnWorkspace` | `client.webhooks.listForAddon` | - |
+| GET | `/workspaces/{workspaceId}/approval-requests` | `getApprovalRequests` | `client.approvals.list` | yes |
+| POST | `/workspaces/{workspaceId}/approval-requests` | `submitApprovalRequest` | `client.approvals.submit` | - |
+| POST | `/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval` | `resubmitEntriesForApproval` | `client.approvals.resubmit` | - |
+| POST | `/workspaces/{workspaceId}/approval-requests/users/{userId}` | `submitApprovalRequestForUser` | `client.approvals.submitForUser` | - |
+| POST | `/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval` | `resubmitEntriesForApprovalForUser` | `client.approvals.resubmitForUser` | - |
+| POST | `/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}` | `createApprovalForOtherWithType` | `client.approvals.submitForUserWithType` | - |
+| POST | `/workspaces/{workspaceId}/approval-requests/{approvalRequestId}` | `createApprrovalRequest_1` | `client.approvals.submitWithType` | - |
+| PATCH | `/workspaces/{workspaceId}/approval-requests/{approvalRequestId}` | `updateApprovalRequest` | `client.approvals.updateStatus` | - |
+| POST | `/workspaces/{workspaceId}/audit-log` | `searchAuditLogs` | `client.auditLogReport.search` | - |
+| GET | `/workspaces/{workspaceId}/clients` | `getWorkspacesWorkspaceIdClients` | `client.clients.list` | yes |
+| POST | `/workspaces/{workspaceId}/clients` | `postWorkspacesWorkspaceIdClients` | `client.clients.create` | - |
+| GET | `/workspaces/{workspaceId}/clients/{clientId}` | `getWorkspacesWorkspaceIdClientsClientId` | `client.clients.get` | - |
+| PUT | `/workspaces/{workspaceId}/clients/{clientId}` | `putWorkspacesWorkspaceIdClientsClientId` | `client.clients.update` | - |
+| DELETE | `/workspaces/{workspaceId}/clients/{clientId}` | `deleteWorkspacesWorkspaceIdClientsClientId` | `client.clients.delete` | - |
+| PUT | `/workspaces/{workspaceId}/cost-rate` | `updateWorkspaceCostRate` | `client.workspaces.updateCostRate` | - |
+| GET | `/workspaces/{workspaceId}/custom-fields` | `listWorkspaceCustomFields` | `client.customFields.listForWorkspace` | - |
+| POST | `/workspaces/{workspaceId}/custom-fields` | `createWorkspaceCustomField` | `client.customFields.createForWorkspace` | - |
+| PUT | `/workspaces/{workspaceId}/custom-fields/{customFieldId}` | `updateWorkspaceCustomField` | `client.customFields.updateForWorkspace` | - |
+| DELETE | `/workspaces/{workspaceId}/custom-fields/{customFieldId}` | `deleteWorkspaceCustomField` | `client.customFields.deleteForWorkspace` | - |
+| GET | `/workspaces/{workspaceId}/entities/created` | `getCreatedEntityInfo` | `client.entityChangesExperimental.listCreated` | - |
+| GET | `/workspaces/{workspaceId}/entities/deleted` | `getDeletedEntityInfo` | `client.entityChangesExperimental.listDeleted` | - |
+| GET | `/workspaces/{workspaceId}/entities/updated` | `getUpdatedEntityInfo` | `client.entityChangesExperimental.listUpdated` | - |
+| GET | `/workspaces/{workspaceId}/expenses` | `getWorkspaceExpenses` | `client.expenses.list` | yes |
+| POST | `/workspaces/{workspaceId}/expenses` | `createExpense` | `client.expenses.create` | - |
+| GET | `/workspaces/{workspaceId}/expenses/categories` | `getExpenseCategories` | `client.expenseCategories.list` | yes |
+| POST | `/workspaces/{workspaceId}/expenses/categories` | `addExpenseCategory` | `client.expenseCategories.create` | - |
+| PUT | `/workspaces/{workspaceId}/expenses/categories/{categoryId}` | `updateExpenseCategory` | `client.expenseCategories.update` | - |
+| DELETE | `/workspaces/{workspaceId}/expenses/categories/{categoryId}` | `deleteExpenseCategory` | `client.expenseCategories.delete` | - |
+| PATCH | `/workspaces/{workspaceId}/expenses/categories/{categoryId}/status` | `archiveExpenseCategory` | `client.expenseCategories.archive` | - |
+| GET | `/workspaces/{workspaceId}/expenses/{expenseId}` | `getExpenseById` | `client.expenses.get` | - |
+| PUT | `/workspaces/{workspaceId}/expenses/{expenseId}` | `updateExpense` | `client.expenses.update` | - |
+| DELETE | `/workspaces/{workspaceId}/expenses/{expenseId}` | `deleteExpense` | `client.expenses.delete` | - |
+| GET | `/workspaces/{workspaceId}/expenses/{expenseId}/files/{fileId}` | `downloadExpenseReceipt` | `client.expenses.downloadReceipt` | - |
+| GET | `/workspaces/{workspaceId}/holidays` | `getWorkspaceHolidays` | `client.holidays.list` | - |
+| POST | `/workspaces/{workspaceId}/holidays` | `createHoliday` | `client.holidays.create` | - |
+| GET | `/workspaces/{workspaceId}/holidays/in-period` | `getWorkspaceHolidaysInPeriod` | `client.holidays.listInPeriod` | - |
+| PUT | `/workspaces/{workspaceId}/holidays/{holidayId}` | `updateHoliday` | `client.holidays.update` | - |
+| DELETE | `/workspaces/{workspaceId}/holidays/{holidayId}` | `deleteHoliday` | `client.holidays.delete` | - |
+| PUT | `/workspaces/{workspaceId}/hourly-rate` | `updateWorkspaceBillableRate` | `client.workspaces.updateBillableRate` | - |
+| GET | `/workspaces/{workspaceId}/invoices` | `getWorkspaceInvoices` | `client.invoices.list` | yes |
+| POST | `/workspaces/{workspaceId}/invoices` | `addInvoice` | `client.invoices.create` | - |
+| POST | `/workspaces/{workspaceId}/invoices/info` | `filterInvoices` | `client.invoices.filter` | - |
+| GET | `/workspaces/{workspaceId}/invoices/settings` | `getInvoiceSettings` | `client.invoiceSettings.get` | - |
+| PUT | `/workspaces/{workspaceId}/invoices/settings` | `updateInvoiceSettings` | `client.invoiceSettings.update` | - |
+| GET | `/workspaces/{workspaceId}/invoices/{invoiceId}` | `getInvoiceById` | `client.invoices.get` | - |
+| PUT | `/workspaces/{workspaceId}/invoices/{invoiceId}` | `updateInvoice` | `client.invoices.update` | - |
+| DELETE | `/workspaces/{workspaceId}/invoices/{invoiceId}` | `deleteInvoice` | `client.invoices.delete` | - |
+| POST | `/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate` | `duplicateInvoice` | `client.invoices.duplicate` | - |
+| GET | `/workspaces/{workspaceId}/invoices/{invoiceId}/export` | `exportInvoice` | `client.invoices.export` | - |
+| POST | `/workspaces/{workspaceId}/invoices/{invoiceId}/items` | `addInvoiceItem` | `client.invoiceItems.create` | - |
+| POST | `/workspaces/{workspaceId}/invoices/{invoiceId}/items/import` | `importInvoiceItems` | `client.invoiceItems.import` | - |
+| DELETE | `/workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}` | `deleteInvoiceItem` | `client.invoiceItems.delete` | - |
+| GET | `/workspaces/{workspaceId}/invoices/{invoiceId}/payments` | `getInvoicePayments` | `client.invoicePayments.list` | yes |
+| POST | `/workspaces/{workspaceId}/invoices/{invoiceId}/payments` | `addInvoicePayment` | `client.invoicePayments.create` | - |
+| DELETE | `/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}` | `deleteInvoicePayment` | `client.invoicePayments.delete` | - |
+| PATCH | `/workspaces/{workspaceId}/invoices/{invoiceId}/status` | `changeInvoiceStatus` | `client.invoices.updateStatus` | - |
+| POST | `/workspaces/{workspaceId}/limited-users` | `addLimitedUsersWithInfo` | `client.workspaces.addLimitedUsersWithInfo` | - |
+| GET | `/workspaces/{workspaceId}/member-profile/{userId}` | `getMemberProfile` | `client.memberProfiles.get` | - |
+| PATCH | `/workspaces/{workspaceId}/member-profile/{userId}` | `updateMemberProfile` | `client.memberProfiles.update` | - |
+| GET | `/workspaces/{workspaceId}/projects` | `getWorkspaceProjects` | `client.projects.list` | yes |
+| POST | `/workspaces/{workspaceId}/projects` | `createProject` | `client.projects.create` | - |
+| POST | `/workspaces/{workspaceId}/projects/from-template` | `createProjectFromTemplate` | `client.projects.createFromTemplate` | - |
+| GET | `/workspaces/{workspaceId}/projects/{projectId}` | `getProjectById` | `client.projects.get` | - |
+| PUT | `/workspaces/{workspaceId}/projects/{projectId}` | `updateProject` | `client.projects.update` | - |
+| DELETE | `/workspaces/{workspaceId}/projects/{projectId}` | `deleteProject` | `client.projects.delete` | - |
+| GET | `/workspaces/{workspaceId}/projects/{projectId}/custom-fields` | `listProjectCustomFields` | `client.customFields.listForProject` | - |
+| PATCH | `/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}` | `updateProjectCustomField` | `client.customFields.updateForProject` | - |
+| DELETE | `/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}` | `removeProjectCustomField` | `client.customFields.removeFromProject` | - |
+| PATCH | `/workspaces/{workspaceId}/projects/{projectId}/estimate` | `updateProjectEstimate` | `client.projects.updateEstimate` | - |
+| POST | `/workspaces/{workspaceId}/projects/{projectId}/memberships` | `assignOrRemoveProjectUsers` | `client.projects.setMembers` | - |
+| PATCH | `/workspaces/{workspaceId}/projects/{projectId}/memberships` | `updateProjectMemberships` | `client.projects.updateMemberships` | - |
+| GET | `/workspaces/{workspaceId}/projects/{projectId}/tasks` | `findTasksOnProject` | `client.tasks.list` | yes |
+| POST | `/workspaces/{workspaceId}/projects/{projectId}/tasks` | `addTaskOnProject` | `client.tasks.create` | - |
+| GET | `/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}` | `getTaskById` | `client.tasks.get` | - |
+| PUT | `/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}` | `updateTaskOnProject` | `client.tasks.update` | - |
+| DELETE | `/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}` | `deleteTaskFromProject` | `client.tasks.delete` | - |
+| PUT | `/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/cost-rate` | `updateTaskCostRate` | `client.tasks.updateCostRate` | - |
+| PUT | `/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/hourly-rate` | `updateTaskBillableRate` | `client.tasks.updateBillableRate` | - |
+| PATCH | `/workspaces/{workspaceId}/projects/{projectId}/template` | `updateProjectTemplate` | `client.projects.updateTemplate` | - |
+| PUT | `/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/cost-rate` | `updateProjectUserCostRate` | `client.projects.updateUserCostRate` | - |
+| PUT | `/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate` | `updateProjectUserHourlyRate` | `client.projects.updateUserHourlyRate` | - |
+| POST | `/workspaces/{workspaceId}/reports/attendance` | `generateAttendanceReport` | `client.reports.attendance` | - |
+| POST | `/workspaces/{workspaceId}/reports/detailed` | `generateDetailedReport` | `client.reports.detailed` | - |
+| POST | `/workspaces/{workspaceId}/reports/expenses/detailed` | `generateDetailedReportV1` | `client.expenseReport.generateDetailedReportV1` | - |
+| POST | `/workspaces/{workspaceId}/reports/summary` | `generateSummaryReport` | `client.reports.summary` | - |
+| POST | `/workspaces/{workspaceId}/reports/weekly` | `generateWeeklyReport` | `client.reports.weekly` | - |
+| GET | `/workspaces/{workspaceId}/scheduling/assignments/all` | `getAllSchedulingAssignments` | `client.scheduling.list` | yes |
+| GET | `/workspaces/{workspaceId}/scheduling/assignments/projects/totals` | `getProjectTotals` | `client.schedulingDeprecated.getProjectTotals` | - |
+| POST | `/workspaces/{workspaceId}/scheduling/assignments/projects/totals` | `getScheduledAssignmentsPerProject` | `client.scheduling.listPerProject` | - |
+| GET | `/workspaces/{workspaceId}/scheduling/assignments/projects/totals/{projectId}` | `getScheduledAssignmentsOnProject` | `client.scheduling.listOnProject` | - |
+| PUT | `/workspaces/{workspaceId}/scheduling/assignments/publish` | `publishAssignments` | `client.scheduling.publish` | - |
+| POST | `/workspaces/{workspaceId}/scheduling/assignments/recurring` | `createRecurringAssignment` | `client.scheduling.createRecurring` | - |
+| PATCH | `/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}` | `updateRecurringAssignment` | `client.scheduling.updateRecurring` | - |
+| DELETE | `/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}` | `deleteRecurringAssignment` | `client.scheduling.deleteRecurring` | - |
+| PUT | `/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}` | `changeRecurringPeriod` | `client.scheduling.changeRecurringPeriod` | - |
+| POST | `/workspaces/{workspaceId}/scheduling/assignments/user-filter/totals` | `getUsersCapacityTotals` | `client.scheduling.getUsersCapacityFiltered` | - |
+| GET | `/workspaces/{workspaceId}/scheduling/assignments/users/{userId}/totals` | `getUserCapacityTotal` | `client.scheduling.getUserCapacity` | - |
+| POST | `/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy` | `copyScheduledAssignment` | `client.scheduling.copy` | - |
+| GET | `/workspaces/{workspaceId}/shared-reports` | `getWorkspacesWorkspaceIdSharedReports` | `client.sharedReports.list` | - |
+| POST | `/workspaces/{workspaceId}/shared-reports` | `postWorkspacesWorkspaceIdSharedReports` | `client.sharedReports.create` | - |
+| PUT | `/workspaces/{workspaceId}/shared-reports/{sharedReportId}` | `putWorkspacesWorkspaceIdSharedReportsSharedReportId` | `client.sharedReports.update` | - |
+| DELETE | `/workspaces/{workspaceId}/shared-reports/{sharedReportId}` | `deleteWorkspacesWorkspaceIdSharedReportsSharedReportId` | `client.sharedReports.delete` | - |
+| GET | `/workspaces/{workspaceId}/tags` | `getWorkspacesWorkspaceIdTags` | `client.tags.list` | yes |
+| POST | `/workspaces/{workspaceId}/tags` | `postWorkspacesWorkspaceIdTags` | `client.tags.create` | - |
+| GET | `/workspaces/{workspaceId}/tags/{tagId}` | `getWorkspacesWorkspaceIdTagsTagId` | `client.tags.get` | - |
+| PUT | `/workspaces/{workspaceId}/tags/{tagId}` | `putWorkspacesWorkspaceIdTagsTagId` | `client.tags.update` | - |
+| DELETE | `/workspaces/{workspaceId}/tags/{tagId}` | `deleteWorkspacesWorkspaceIdTagsTagId` | `client.tags.delete` | - |
+| GET | `/workspaces/{workspaceId}/templates` | `getTemplates` | `client.templateDeprecated.getTemplates` | - |
+| POST | `/workspaces/{workspaceId}/templates` | `createMany` | `client.templateDeprecated.createMany` | - |
+| GET | `/workspaces/{workspaceId}/templates/{templateId}` | `getTemplate` | `client.templateDeprecated.getTemplate` | - |
+| PATCH | `/workspaces/{workspaceId}/templates/{templateId}` | `update` | `client.templateDeprecated.update` | - |
+| DELETE | `/workspaces/{workspaceId}/templates/{templateId}` | `delete_1` | `client.templateDeprecated.delete1` | - |
+| POST | `/workspaces/{workspaceId}/time-entries` | `postWorkspacesWorkspaceIdTimeEntries` | `client.timeEntries.create` | - |
+| POST | `/workspaces/{workspaceId}/time-entries/batch` | `getMultipleTimeEntries` | `client.timeEntries.getMultipleTimeEntries` | - |
+| PATCH | `/workspaces/{workspaceId}/time-entries/invoiced` | `patchWorkspacesWorkspaceIdTimeEntriesInvoiced` | `client.timeEntries.markInvoiced` | - |
+| GET | `/workspaces/{workspaceId}/time-entries/status/in-progress` | `getWorkspacesWorkspaceIdTimeEntriesStatusInProgress` | `client.timeEntries.listInProgress` | yes |
+| GET | `/workspaces/{workspaceId}/time-entries/{timeEntryId}` | `getWorkspacesWorkspaceIdTimeEntriesTimeEntryId` | `client.timeEntries.get` | - |
+| PUT | `/workspaces/{workspaceId}/time-entries/{timeEntryId}` | `putWorkspacesWorkspaceIdTimeEntriesTimeEntryId` | `client.timeEntries.update` | - |
+| DELETE | `/workspaces/{workspaceId}/time-entries/{timeEntryId}` | `deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId` | `client.timeEntries.delete` | - |
+| POST | `/workspaces/{workspaceId}/time-off/balance/assignment` | `createBalanceAssignment` | `client.balanceAssignment.createBalanceAssignment` | - |
+| GET | `/workspaces/{workspaceId}/time-off/balance/assignment/user/{userId}/policy/{policyId}` | `getBalanceAssignmentsForUserAndPolicy` | `client.balanceAssignment.getBalanceAssignmentsForUserAndPolicy` | - |
+| PUT | `/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}` | `updateBalanceAssignment` | `client.balanceAssignment.updateBalanceAssignment` | - |
+| DELETE | `/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}` | `deleteBalanceAssignment` | `client.balanceAssignment.deleteBalanceAssignment` | - |
+| GET | `/workspaces/{workspaceId}/time-off/balance/policy/{policyId}` | `getBalancesForPolicy` | `client.balances.listForPolicy` | yes |
+| PATCH | `/workspaces/{workspaceId}/time-off/balance/policy/{policyId}` | `updateBalance` | `client.balances.update` | - |
+| GET | `/workspaces/{workspaceId}/time-off/balance/user/{userId}` | `getBalanceForUser` | `client.balances.getForUser` | yes |
+| GET | `/workspaces/{workspaceId}/time-off/policies` | `getTimeOffPolicies` | `client.timeOffPolicies.list` | yes |
+| POST | `/workspaces/{workspaceId}/time-off/policies` | `createTimeOffPolicy` | `client.timeOffPolicies.create` | - |
+| GET | `/workspaces/{workspaceId}/time-off/policies/{policyId}` | `getTimeOffPolicy` | `client.timeOffPolicies.get` | - |
+| PUT | `/workspaces/{workspaceId}/time-off/policies/{policyId}` | `updateTimeOffPolicy` | `client.timeOffPolicies.update` | - |
+| PATCH | `/workspaces/{workspaceId}/time-off/policies/{policyId}` | `changeTimeOffPolicyStatus` | `client.timeOffPolicies.updateStatus` | - |
+| DELETE | `/workspaces/{workspaceId}/time-off/policies/{policyId}` | `deleteTimeOffPolicy` | `client.timeOffPolicies.delete` | - |
+| POST | `/workspaces/{workspaceId}/time-off/policies/{policyId}/requests` | `createTimeOffRequest` | `client.timeOff.submit` | - |
+| PATCH | `/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}` | `changeTimeOffRequestStatus` | `client.timeOff.changeTimeOffRequestStatus` | - |
+| DELETE | `/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}` | `deleteTimeOffRequest` | `client.timeOff.withdraw` | - |
+| POST | `/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests` | `createTimeOffRequestForUser` | `client.timeOff.submitForUser` | - |
+| POST | `/workspaces/{workspaceId}/time-off/requests` | `getAllTimeOffRequestsOnWorkspace` | `client.timeOff.list` | - |
+| GET | `/workspaces/{workspaceId}/user-groups` | `findAllGroupsOnWorkspace` | `client.userGroups.list` | yes |
+| POST | `/workspaces/{workspaceId}/user-groups` | `addNewGroup` | `client.userGroups.create` | - |
+| PUT | `/workspaces/{workspaceId}/user-groups/{groupId}` | `updateGroup` | `client.userGroups.update` | - |
+| DELETE | `/workspaces/{workspaceId}/user-groups/{groupId}` | `deleteGroup` | `client.userGroups.delete` | - |
+| POST | `/workspaces/{workspaceId}/user-groups/{groupId}/users` | `addUsersToGroup` | `client.userGroups.addMembers` | - |
+| DELETE | `/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}` | `removeUserFromGroup` | `client.userGroups.removeMember` | - |
+| GET | `/workspaces/{workspaceId}/user/{userId}/time-entries` | `getWorkspacesWorkspaceIdUserUserIdTimeEntries` | `client.timeEntries.listForUser` | yes |
+| POST | `/workspaces/{workspaceId}/user/{userId}/time-entries` | `postWorkspacesWorkspaceIdUserUserIdTimeEntries` | `client.timeEntries.createForUser` | - |
+| PUT | `/workspaces/{workspaceId}/user/{userId}/time-entries` | `putWorkspacesWorkspaceIdUserUserIdTimeEntries` | `client.timeEntries.startTimer` | - |
+| PATCH | `/workspaces/{workspaceId}/user/{userId}/time-entries` | `patchWorkspacesWorkspaceIdUserUserIdTimeEntries` | `client.timeEntries.updateForUser` | - |
+| DELETE | `/workspaces/{workspaceId}/user/{userId}/time-entries` | `deleteMany` | `client.timeEntries.deleteMany` | - |
+| POST | `/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate` | `postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate` | `client.timeEntries.duplicate` | - |
+| GET | `/workspaces/{workspaceId}/users` | `findWorkspaceUsers` | `client.users.list` | yes |
+| POST | `/workspaces/{workspaceId}/users` | `addUserToWorkspace` | `client.workspaces.addUser` | - |
+| POST | `/workspaces/{workspaceId}/users/info` | `filterWorkspaceUsers` | `client.users.filterWorkspaceUsers` | - |
+| PUT | `/workspaces/{workspaceId}/users/{userId}` | `updateUserStatus` | `client.workspaces.updateUserStatus` | - |
+| DELETE | `/workspaces/{workspaceId}/users/{userId}` | `removeMember` | `client.workspaceDeprecated.removeMember` | - |
+| PUT | `/workspaces/{workspaceId}/users/{userId}/cost-rate` | `updateUserCostRate` | `client.workspaces.updateUserCostRate` | - |
+| PUT | `/workspaces/{workspaceId}/users/{userId}/custom-field/{customFieldId}/value` | `updateUserCustomFieldValue` | `client.users.updateUserCustomFieldValue` | - |
+| PUT | `/workspaces/{workspaceId}/users/{userId}/hourly-rate` | `updateUserHourlyRate` | `client.workspaces.updateUserHourlyRate` | - |
+| GET | `/workspaces/{workspaceId}/users/{userId}/managers` | `findUserTeamManagers` | `client.users.findUserTeamManagers` | yes |
+| POST | `/workspaces/{workspaceId}/users/{userId}/roles` | `giveUserManagerRole` | `client.users.giveRole` | - |
+| DELETE | `/workspaces/{workspaceId}/users/{userId}/roles` | `removeUserManagerRole` | `client.users.removeRole` | - |
+| GET | `/workspaces/{workspaceId}/webhooks` | `getWebhooksOnWorkspace` | `client.webhooks.list` | - |
+| POST | `/workspaces/{workspaceId}/webhooks` | `createWebhook` | `client.webhooks.create` | - |
+| GET | `/workspaces/{workspaceId}/webhooks/{webhookId}` | `getWebhookById` | `client.webhooks.get` | - |
+| PUT | `/workspaces/{workspaceId}/webhooks/{webhookId}` | `updateWebhook` | `client.webhooks.update` | - |
+| DELETE | `/workspaces/{workspaceId}/webhooks/{webhookId}` | `deleteWebhook` | `client.webhooks.delete` | - |
+| POST | `/workspaces/{workspaceId}/webhooks/{webhookId}/logs` | `getWebhookLogs` | `client.webhooks.searchLogs` | - |
+| GET | `/workspaces/{workspaceId}/webhooks/{webhookId}/statuses` | `getWebhookEventStatusesWithLatestLog` | `client.webhooks.getWebhookEventStatusesWithLatestLog` | - |
+| PATCH | `/workspaces/{workspaceId}/webhooks/{webhookId}/token` | `patchWorkspacesWorkspaceIdWebhooksWebhookIdToken` | `client.webhooks.updateToken` | - |
 

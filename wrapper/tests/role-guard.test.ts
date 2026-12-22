@@ -54,6 +54,19 @@ describe("checkRole", () => {
         expect(checkRole("users.giveRole", "owner", dev).decision).toBe("allow");
     });
 
+    it("does not deny a report to a role that is refused only its amounts", () => {
+        // spec/evidence/recordings/report-surface-detailed.json: 403 with amounts and 200 with HIDE_AMOUNT, for the same role and settings.
+        // With forceDescription, only the refused requests are recorded for the detailed and the summary report.
+        for (const operation of ["generateDetailedReport", "generateSummaryReport", "generateWeeklyReport"] as const) {
+            for (const settings of [dev, { ...dev, forceDescription: true }]) {
+                for (const role of ["team_manager", "project_manager", "member"] as const) {
+                    expect(checkRole(operation, role, settings)).toMatchObject({ ok: true, decision: "varies" });
+                }
+            }
+            expect(checkRole(operation, "owner", dev).decision).toBe("allow");
+        }
+    });
+
     it("warns and does not block when no measured row decides", () => {
         const result = checkRole("createTimeEntry", "project_manager", { ...dev, timeTrackingMode: "STOPWATCH_ONLY", lockTimeEntries: "x" });
         expect(result.decision).not.toBe("deny");

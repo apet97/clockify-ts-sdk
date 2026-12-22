@@ -45,9 +45,14 @@
       "page of the time-off policy list, and page and limit of the three entity-change lists, are integers: the recordings hold the same query text for them as for every other list (page=1, limit=50; spec/evidence/recordings/reads-paging.json, reads-sweep-paging.json)",
       "every time entry type names TimeEntryType (REGULAR, BREAK, HOLIDAY, TIME_OFF), the list of the official document; the recordings hold REGULAR and BREAK only",
       "UserDtoV1.roles items have the four recorded role codes, and RoleAssignmentDtoV1.role is the recorded and documented object (id, name, source): spec/evidence/recordings/reads-effect-e1-admin.json",
+      "recorded 400 reply status on 14 operations and 404 on 3 (clients, projects, tasks, tags and time entries): spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json",
+      "UpdateBalancesRequest value is the change in the balance, as in the official document: Clockify adds it (spec/evidence/recordings/effects-m-gap2b.json row 12)",
+      "page of the three entity-change lists starts at 1 and defaults to 1, where the official document says 0: page 0 and page 1 answered the same first page (spec/evidence/recordings/live-entity-changes.json rows 19 to 30)",
+      "page of the two lists of a webhook's deliveries starts at 1 and defaults to 1, where the official document says 0: page 0 and page 1 answered the same first page (spec/evidence/recordings/live-webhooks.json rows 47, 48, 58 and 59)",
+      "periodStart of an approval request is the first day of the period at 00:00 UTC (CreateApprovalRequestNoType, ResubmitApprovalRequestRequest, SubmitApprovalRequestRequest), and the two lists of people show settings.weekStart MONDAY for everybody (live-approval-weeks.json, live-approval-week-edges.json, live-addon-week-starts.json)",
       "Attendance report range and page size, and the timeUnit of a time off policy: the descriptions say what the recordings show"
     ],
-    "sha256": "d8f27906065f53f85336a30d5707fc1cf64246c29490125b826bc59f9b4facb6",
-    "bytes": 850410
+    "sha256": "a485e1039830447269955f4e2ebe0fb217b72a319b525b8db29e521e4124b953",
+    "bytes": 853506
   }
 }

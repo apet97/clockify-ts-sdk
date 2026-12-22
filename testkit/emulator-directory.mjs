@@ -1,16 +1,14 @@
 // Reads and small writes that need only local state: user directories, holidays in a period,
-// scheduling capacity, deprecated templates, expense and invoice lists, invoice items.
+// scheduling capacity, deprecated templates.
 // Admission and the behaviour model decide the status; these handlers compute the body.
-import { administers, holdsRole } from "./emulator-controls.mjs";
-import { find, instant, outside, text } from "./emulator-values.mjs";
+import { changes } from "./emulator-changes.mjs";
+import { administers, holdsRole, managesProject } from "./emulator-controls.mjs";
+import { workingTime, workweek } from "./emulator-member-profiles.mjs";
+import { find, instant, outside, refused, text, unaccepted } from "./emulator-values.mjs";
+import { personSettings } from "./entry-shapes.mjs";
 
 const day = 86_400_000;
-
-const changeTables = { PROJECTS: "projects", TAGS: "tags", CLIENTS: "clients", TASKS: "tasks", TIME_ENTRIES: "entries", TIME_ENTRY: "entries" };
-// Documented change types the journal does not follow. Before the journal begins no type has a change to list.
-const untrackedChanges = new Set(["APPROVAL_REQUESTS", "BALANCE", "CUSTOM_FIELDS", "HOLIDAYS", "INVOICES", "PTO_POLICY",
-    "SCHEDULED_ASSIGNMENT", "TIME_ENTRY_CUSTOM_FIELD_VALUE", "TIME_ENTRY_RATE", "TIME_OFF_REQUEST", "USER", "USER_GROUPS"]);
-const changeCodes = { projects: "PROJECT", tags: "TAG", clients: "CLIENT", tasks: "TASK", entries: "TIME_ENTRY" };
+const only = (record, keys) => Object.keys(record).every(key => keys.includes(key));
 
 // Reasons for a request that state cannot answer. Each returns undefined, as `outside` does.
 const absent = (table) => outside("The seed holds no record in " + table + " with this ID.", "seed." + table);
@@ -18,36 +16,37 @@ const noTemplate = () => outside("The twin holds no template with this ID.", "pa
 const whole = "a whole number from 1";
 const wants = (parameter, form) => outside("The twin answers this request only when " + parameter + " is " + form + ".", parameter);
 const period = (input, at) => wants(at + (instant(input.start) ? ".end" : ".start"), "an instant");
-const adminOnly = () => outside("The twin answers this operation from state only for the owner or an admin.", "role");
 
-/** Billable and cost amounts of the entries an approval request covers. */
-function approvalAmounts(row, state) {
-    const start = Date.parse(row.dateRange?.start), end = Date.parse(row.dateRange?.end);
-    let billableAmount = 0, costAmount = 0;
-    for (const entry of state.entries) {
-        const at = Date.parse(entry.timeInterval?.start), until = Date.parse(entry.timeInterval?.end);
-        if (entry.userId !== row.owner?.userId || !(at >= start && at <= end) || !Number.isFinite(until)) continue;
-        const hours = (until - at) / 3_600_000;
-        if (entry.billable) billableAmount += Math.round(hours * (entry.hourlyRate?.amount ?? 0));
-        costAmount += Math.round(hours * (entry.costRate?.amount ?? 0));
-    }
-    return { billableAmount, costAmount };
+/** A person as each read shows one: the caller, a row of a list, a team manager (live-roles.json, rows 0 to 28). */
+export function personView({ id, email, name, profilePicture = "", activeWorkspace, defaultWorkspace, settings, status, customFields = [] }, workspaceId) {
+    return { id, email, name, memberships: [], profilePicture, activeWorkspace: activeWorkspace ?? workspaceId,
+        defaultWorkspace: defaultWorkspace ?? workspaceId, settings: { ...personSettings("UTC"), ...settings }, status, customFields };
 }
 
-/** A workspace member as user lists show one. */
-export function memberView(user) {
-    const shown = Object.fromEntries(Object.entries(user).filter(([key]) => key !== "memberships" && key !== "roles"));
-    return { customFields: [], ...shown, memberships: [] };
+/** The workspace in the list of the caller's workspaces: every role reads it without the rates of its members (live-roles.json, rows 4 to 7). */
+export const listedWorkspace = workspace => ({ ...workspace,
+    memberships: (workspace.memberships ?? []).map(row => ({ ...row, hourlyRate: null, costRate: null })) });
+
+/**
+ * The roles of a person as a list shows them (live-roles.json, rows 8 to 15). An administrator's role names the workspace.
+ * No recording lists a project manager with its projects: that form follows the one of a team manager.
+ */
+export function rolesView({ roles }, { state, workspaceId }) {
+    return roles.map(({ role, entities = [] }) => role === "TEAM_MANAGER" || role === "PROJECT_MANAGER" ?
+        { formatterRoleName: role === "TEAM_MANAGER" ? "Team manager" : "Project manager", role,
+            entities: entities.map(({ id, name = "", source = null }) => {
+                const person = role === "TEAM_MANAGER" ? find(state.users, id) : undefined;
+                return { id, name, membershipStatus: person ? membershipStatus(person, workspaceId) : "", source };
+            }) } :
+        { formatterRoleName: "Admin", role: role === "OWNER" ? "WORKSPACE_OWN" : role,
+            entities: [{ id: workspaceId, name: "", membershipStatus: "", source: null }] });
 }
 
-/** An invoice as item writes return it, without its item list. */
-const invoiceView = invoice => Object.fromEntries(Object.entries(invoice).filter(([key]) => key !== "items"));
-
-/** One page of rows, or undefined when the page or its size is not valid. Give `at` (query or body) where that refuses the request. */
+/** One page of rows, or undefined when the page or its size is not valid. `at` is query or body, where the request holds them. */
 function sized(rows, page, size, at) {
     const number = Number(page ?? 1), limit = Number(size ?? 50);
-    if (!Number.isSafeInteger(number) || number < 1) return at && wants(at + ".page", whole);
-    if (!Number.isSafeInteger(limit) || limit < 1) return at && wants(at + (at === "body" ? ".pageSize" : ".page-size"), whole);
+    if (!Number.isSafeInteger(number) || number < 1) return wants(at + ".page", whole);
+    if (!Number.isSafeInteger(limit) || limit < 1) return wants(at + (at === "body" ? ".pageSize" : ".page-size"), whole);
     return rows.slice((number - 1) * limit, number * limit);
 }
 
@@ -58,28 +57,56 @@ function days(start, end) {
     return rows;
 }
 
-function capacity(user, assignments, start, end, workspaceId) {
-    const dates = days(start, end);
-    return {
-        userId: user.id, userName: user.name ?? "", userImage: "", userStatus: user.status ?? "ACTIVE", workspaceId,
-        capacityPerDay: 28_800, workingDays: "MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY",
-        totalHoursPerDay: dates.map(date => ({ date, totalHours: assignments.filter(row => row.userId === user.id &&
-            row.period.start.slice(0, 10) <= date && date <= row.period.end.slice(0, 10))
-            .reduce((sum, row) => sum + (row.hoursPerDay ?? 0), 0) })),
-    };
+const membershipStatus = (user, workspaceId) =>
+    user.memberships?.find(row => row.membershipType === "WORKSPACE" && row.targetId === workspaceId)?.membershipStatus ?? user.status;
+
+/** Each date of the assignments inside a period with its hours, in order. A day that an assignment leaves out counts no hours. */
+function assignedHours(assignments, { start, end }) {
+    const hours = new Map();
+    for (const row of assignments) {
+        for (const date of days(row.period.start, row.period.end)) {
+            if (date < start.slice(0, 10) || date > end.slice(0, 10)) continue;
+            const works = !row.excludeDays?.some(day => day.date.slice(0, 10) === date);
+            const { total = 0, works: known = false } = hours.get(date) ?? {};
+            hours.set(date, { total: total + (works ? row.hoursPerDay ?? 0 : 0), works: works || known });
+        }
+    }
+    return [...hours].map(([date, day]) => ({ date, ...day })).sort((a, b) => a.date < b.date ? -1 : 1);
 }
 
-function projectTotals(project, assignments, start, end, state, workspaceId) {
-    const rows = assignments.filter(row => row.projectId === project.id);
-    const dates = days(start, end);
+/**
+ * The working time of a person in the totals, or a reason as text. In a workspace with 8 hours a day, a person without an own capacity has
+ * 7 here (reads-role-admin-nulls.json rows 0, 17 and 38; reads-r13-admin.json rows 0, 26 and 35), so the totals do not take the
+ * workspace's value. Every recorded workspace works 8 hours from Monday to Friday.
+ */
+function totalsTime(userId, { state, workspace }) {
+    const own = find(state.memberProfiles, userId), { workCapacity, workingDays } = workspace.workspaceSettings;
+    const usual = [undefined, null, "PT8H"].includes(workCapacity) && (workingDays == null ||
+        (workingDays.length === workweek.length && workweek.every(name => workingDays.includes(name))));
+    return usual || (own?.workCapacity && own.workingDays) ? workingTime(userId, state, { workCapacity: "PT7H" }) :
+        refused("The totals of a person without an own working time are recorded only in a workspace that works 8 hours from Monday to Friday.", "settings.workCapacity");
+}
+
+/** The hours of one person on each assigned day of a period, as the two capacity reads answer them. */
+function capacity(user, hours, ctx) {
+    const { workspaceId } = ctx, userStatus = membershipStatus(user, workspaceId), time = totalsTime(user.id, ctx);
+    return typeof time === "string" ? undefined : { userId: user.id, workspaceId, userName: user.name ?? "", userImage: "", userStatus,
+        capacityPerDay: hours.length ? time.seconds : null, workingDays: userStatus === "ACTIVE" ? time.days : null,
+        totalHoursPerDay: hours.map(({ date, total }) => ({ date: date + "T00:00:00Z", totalHours: total })) };
+}
+
+/** One project's schedule: first each date of an assignment, then the dates between them. */
+function projectTotals(project, assignments, input, state, workspaceId) {
+    const hours = assignedHours(assignments.filter(row => row.projectId === project.id), input);
+    const covered = hours.map(({ date }) => date);
+    const between = hours.length ? days(covered[0], covered.at(-1)).filter(date => !covered.includes(date)) : [];
     return {
-        projectId: project.id, projectName: project.name, projectArchived: project.archived === true,
-        projectBillable: project.billable === true, projectColor: project.color ?? "",
-        clientName: find(state.clients, project.clientId)?.name ?? "", taskId: null, taskName: null, workspaceId,
-        milestones: [],
-        assignments: dates.map(date => ({ date, hasAssignment: rows.some(row =>
-            row.period.start.slice(0, 10) <= date && date <= row.period.end.slice(0, 10)) })),
-        totalHours: rows.reduce((sum, row) => sum + (row.hoursPerDay ?? 0), 0),
+        workspaceId, projectId: project.id, projectName: project.name, projectColor: project.color ?? "",
+        projectArchived: project.archived === true, clientName: find(state.clients, project.clientId)?.name ?? null,
+        totalHours: hours.reduce((sum, { total }) => sum + total, 0),
+        assignments: [...hours.map(({ date, works }) => ({ date: date + "T00:00:00Z", hasAssignment: works })),
+            ...between.map(date => ({ date: date + "T00:00:00Z", hasAssignment: false }))],
+        milestones: [], projectBillable: project.billable === true, taskId: null, taskName: null,
     };
 }
 
@@ -92,81 +119,88 @@ function template(body, userId, workspaceId, nextId) {
 
 /** Compute a reply from local state. Undefined means the request is outside what state can answer. */
 export function directory(action, { params, query = {}, body = {} }, ctx) {
-    const { state, workspaceId, userId, role, nextId, view } = ctx;
+    const { state, workspaceId, userId, role, nextId, view, page } = ctx;
     if (action.startsWith("templateDeprecated.")) state.templates ??= [];
     const overlaps = (row, start, end) => Date.parse(row.period.end) >= Date.parse(start) && Date.parse(row.period.start) <= Date.parse(end);
+    const hoursOf = (user, input) => assignedHours(state.assignments.filter(row => row.userId === user.id), input);
     switch (action) {
-        case "entityChangesExperimental.listCreated":
-        case "entityChangesExperimental.listUpdated":
-        case "entityChangesExperimental.listDeleted": {
-            const types = [query.type].flat();
-            const tables = types.map(type => changeTables[type]);
-            if (!ctx.journal) return outside("The twin keeps no change journal here.");
-            if (!instant(query.start) || !instant(query.end)) return period(query, "query");
-            const kind = action.slice("entityChangesExperimental.list".length).toLowerCase();
-            const from = Date.parse(query.start), to = Date.parse(query.end);
-            if (tables.some(table => !table)) {
-                const known = types.every(type => changeTables[type] || untrackedChanges.has(type));
-                if (!known || !(to < ctx.journal.since)) {
-                    return outside("The twin follows changes of the types " + Object.keys(changeTables).join(", ") + " only. " +
-                        "For another documented type it answers only a period that ends before the twin started.", "query.type");
-                }
-            }
-            const rows = ctx.journal.filter(row => row.kind === kind && tables.includes(row.table) && row.at >= from && row.at <= to);
-            const limit = Number(query.limit ?? 50);
-            if (!Number.isSafeInteger(limit) || limit < 1) return wants("query.limit", whole);
-            return rows.slice(0, limit).map(row => kind === "deleted" ? { id: row.id, deletedAt: new Date(row.at).toISOString(),
-                documentCode: changeCodes[row.table], document: row.document } : row.document);
-        }
-        case "approvals.list": {
-            const status = query.status;
-            const rows = state.approvals.filter(row => (!status || status === "ALL" || row.status?.state === status) &&
-                (administers(role) || holdsRole(role, "team_manager") || row.owner?.userId === userId));
-            return sized(rows, query.page, query["page-size"], "query")?.map(row => ({ ...row, ...approvalAmounts(row, state) }));
-        }
-        case "users.filterWorkspaceUsers": {
-            let rows = state.users.filter(user => (body.status ?? "ACTIVE") === "ALL" || user.status === (body.status ?? "ACTIVE"));
-            if (text(body.email)) rows = rows.filter(user => user.email?.includes(body.email));
-            if (text(body.name)) rows = rows.filter(user => user.name?.toLowerCase().includes(body.name.toLowerCase()));
-            return sized(rows, body.page, body.pageSize, "body")?.map(memberView);
-        }
+        case "entityChangesExperimental.listCreated": return changes("created", query, ctx);
+        case "entityChangesExperimental.listUpdated": return changes("updated", query, ctx);
+        case "entityChangesExperimental.listDeleted": return changes("deleted", query, ctx);
         case "users.findUserTeamManagers": {
-            if (!find(state.users, params.userId)) return absent("users");
             const rows = state.users.filter(user => user.id !== params.userId && user.status === "ACTIVE" &&
                 user.roles?.some(binding => binding?.role === "TEAM_MANAGER" &&
                     (!Array.isArray(binding.entities) || binding.entities.some(item => item?.id === params.userId))));
-            return sized(rows, query.page, query["page-size"], "query")?.map(memberView);
-        }
-        case "holidays.listInPeriod": {
-            const target = query["assigned-to"] ?? userId;
-            if (!instant(query.start) || !instant(query.end)) return period(query, "query");
-            const groups = state.groups.filter(group => group.userIds?.includes(target)).map(group => group.id);
-            return state.holidays.filter(row => (row.everyoneIncludingNew || row.userIds?.includes(target) ||
-                row.userGroupIds?.some(id => groups.includes(id))) &&
-                (!row.datePeriod || (row.datePeriod.endDate >= query.start.slice(0, 10) &&
-                    row.datePeriod.startDate <= query.end.slice(0, 10))));
+            return page(rows)?.map(user => personView(user, workspaceId));
         }
         case "scheduling.getUserCapacity": {
             const user = find(state.users, params.userId);
             if (!user) return absent("users");
             if (!instant(query.start) || !instant(query.end)) return period(query, "query");
-            return capacity(user, state.assignments.filter(row => overlaps(row, query.start, query.end)), query.start, query.end, workspaceId);
+            const hours = hoursOf(user, query);
+            // Without an assigned day in the period the recorded reply is null, not an empty list of days.
+            if (!hours.length) return page([]) && null;
+            const rows = page(hours);
+            if (rows && !rows.length) return outside("No recording shows a page of the days of one person past the last day.", "query.page");
+            return rows && capacity(user, rows, ctx);
         }
         case "scheduling.getUsersCapacityFiltered": {
+            const known = ["start", "end", "page", "pageSize", "userFilter", "statusFilter"];
+            if (!only(body, known)) return unaccepted("body", body, known);
             if (!instant(body.start) || !instant(body.end)) return period(body, "body");
-            const rows = state.users.filter(user => user.status === "ACTIVE");
-            const assignments = state.assignments.filter(row => overlaps(row, body.start, body.end));
-            return sized(rows, body.page, body.pageSize, "body")?.map(user => capacity(user, assignments, body.start, body.end, workspaceId));
+            const { userFilter: filter, statusFilter = "ALL" } = body;
+            if (statusFilter !== "ALL" || (filter && (filter.contains !== "CONTAINS" || !Array.isArray(filter.ids) || ![undefined, "ALL", "ACTIVE"].includes(filter.status)))) {
+                return outside("The twin filters this list only by user IDs, with userFilter.contains CONTAINS, userFilter.status ALL or ACTIVE and statusFilter ALL.",
+                    statusFilter === "ALL" ? "body.userFilter" : "body.statusFilter");
+            }
+            // A project manager who manages a project reads the schedule of others, and gets no own row without an assigned day
+            // (capabilities-access-20261213044300889.json rows 71 and 74, with a roster that names no project). One who manages no
+            // project gets the own row, as a member does (reads-role-project-manager-nulls.json rows 34 and 44).
+            if (holdsRole(role, "project_manager") && managesProject({ role, users: state.users, userId }) !== false) {
+                return state.assignments.some(row => overlaps(row, body.start, body.end)) ?
+                    outside("The hours of all people are recorded for a manager of a project only when nobody is assigned in the period.", "role") :
+                    page([], false, body);
+            }
+            // Administrators see each person who has an assigned day. Another role sees the own row, also without such a day, and a
+            // team manager the rows of the people it manages.
+            const managed = holdsRole(role, "team_manager") ? find(state.users, userId)?.roles?.filter(row => row?.role === "TEAM_MANAGER")
+                .flatMap(row => row.entities?.map(entity => entity.id) ?? []) ?? [] : [];
+            const own = id => !administers(role) && id === userId;
+            const people = state.users.filter(user => (administers(role) || own(user.id) || managed.includes(user.id)) &&
+                (!filter || (filter.ids.includes(user.id) && (filter.status !== "ACTIVE" || membershipStatus(user, workspaceId) === "ACTIVE"))));
+            const rows = people.map(user => [user, hoursOf(user, body)]).filter(([user, hours]) => own(user.id) || hours.length)
+                .map(([user, hours]) => capacity(user, hours, ctx));
+            return rows.every(Boolean) ? page(rows, false, body) : undefined;
         }
         case "scheduling.listPerProject":
         case "schedulingDeprecated.getProjectTotals": {
             const [input, at] = action === "scheduling.listPerProject" ? [body, "body"] : [query, "query"];
             if (!instant(input.start) || !instant(input.end)) return period(input, at);
-            const assignments = state.assignments.filter(row => (administers(role) || row.userId === userId) &&
-                overlaps(row, input.start, input.end));
-            const projects = view.read("projects").filter(project => assignments.some(row => row.projectId === project.id));
-            const rows = projects.map(project => projectTotals(project, assignments, input.start, input.end, state, workspaceId));
-            return sized(rows, input.page, input.pageSize ?? input["page-size"], at);
+            const known = ["start", "end", "page", ...at === "body" ? ["pageSize", "search", "statusFilter"] : ["page-size"]];
+            if (!only(input, known)) return unaccepted(at, input, known);
+            const { search, statusFilter = "ALL" } = input;
+            if (!["ALL", "PUBLISHED", "UNPUBLISHED"].includes(statusFilter)) {
+                return outside("The statusFilter of this list is recorded only as ALL, PUBLISHED or UNPUBLISHED.", "body.statusFilter");
+            }
+            const named = search === undefined ? view.read("projects") : view.read("projects").filter(project => project.name.includes(search));
+            if (search !== undefined && !named.some(project => project.name === search)) {
+                return outside("The search of this list is recorded only with the whole name of a project.", "body.search");
+            }
+            // live-scheduling-publish.json rows 8 and 9: a project is listed for its assignments in the state that the filter names.
+            const planned = state.assignments.filter(row => overlaps(row, input.start, input.end));
+            const assignments = statusFilter === "ALL" ? planned : planned.filter(row => row.published === (statusFilter === "PUBLISHED"));
+            const projects = named.filter(project => assignments.some(row => row.projectId === project.id));
+            if (projects.some(project => planned.some(row => row.projectId === project.id && !assignments.includes(row)))) {
+                return outside("No recording filters by status when a project has a draft and a published assignment in the period.", "body.statusFilter");
+            }
+            return page(projects.map(project => projectTotals(project, assignments, input, state, workspaceId)), false, input);
+        }
+        case "scheduling.listOnProject": {
+            if (!instant(query.start) || !instant(query.end)) return period(query, "query");
+            const project = find(view.read("projects"), params.projectId);
+            if (!project) return absent("projects");
+            const assignments = state.assignments.filter(row => row.projectId === project.id && overlaps(row, query.start, query.end));
+            return assignments.length ? projectTotals(project, assignments, query, state, workspaceId) : null;
         }
         case "templateDeprecated.getTemplates": {
             let rows = state.templates.filter(row => row.userId === userId);
@@ -195,65 +229,6 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             return () => {
                 state.templates.splice(state.templates.indexOf(current), 1);
                 return current;
-            };
-        }
-        case "expenses.list": {
-            const wanted = query["user-id"];
-            const rows = state.expenses.filter(row => (!wanted || row.userId === wanted) &&
-                (administers(role) || holdsRole(role, "team_manager") || row.userId === userId));
-            const page = sized(rows, query.page, query["page-size"], "query");
-            return page && { expenses: page };
-        }
-        case "expenseReport.generateDetailedReportV1": {
-            if (!instant(body.dateRangeStart) || !instant(body.dateRangeEnd)) {
-                return wants("body.dateRange" + (instant(body.dateRangeStart) ? "End" : "Start"), "an instant");
-            }
-            const rows = state.expenses.filter(row => (administers(role) || row.userId === userId) &&
-                (!row.date || (row.date >= body.dateRangeStart && row.date <= body.dateRangeEnd)));
-            const codes = (ctx.workspace.currencies ?? []).map(row => row.code);
-            const total = rows.reduce((sum, row) => sum + (Number(row.total) || 0), 0);
-            return { totals: { _id: "", totalAmount: total, numOfCurrencies: codes.length,
-                totalAmountByCurrency: rows.length ? [{ currency: codes[0], amount: total }] : [] } };
-        }
-        case "invoices.list":
-            if (!administers(role)) return adminOnly();
-            return { total: state.invoices.length, invoices: sized(state.invoices, query.page, query["page-size"]) ?? [] };
-        case "invoices.filter": {
-            if (!administers(role)) return adminOnly();
-            const clients = Array.isArray(body.clients?.ids) && body.clients.ids.length ? body.clients.ids : undefined;
-            const rows = state.invoices.filter(row => !clients || clients.includes(row.clientId));
-            return { total: rows.length, invoices: sized(rows, body.page, body.pageSize) ?? [] };
-        }
-        case "invoiceSettings.get":
-            if (!administers(role)) return adminOnly();
-            return state.invoiceSettings ??= { defaults: { companyId: null, defaultImportExpenseType: "CATEGORY",
-                defaultImportTimeType: "PROJECT", dueDays: 30, itemTypeId: null, notes: "", subject: "", tax: 0, tax2: 0,
-                taxType: "SIMPLE" }, exportFields: {}, labels: {} };
-        case "invoiceItems.create":
-        case "invoiceItems.delete": {
-            const invoice = find(state.invoices, params.invoiceId);
-            if (!invoice) return absent("invoices");
-            if (!administers(role)) return adminOnly();
-            const items = invoice.items ??= [];
-            const total = rows => rows.reduce((sum, item) => sum + Math.round((item.unitPrice ?? 0) * (item.quantity ?? 0) / 100), 0);
-            if (action === "invoiceItems.create") {
-                if (typeof body.quantity !== "number" || typeof body.unitPrice !== "number") {
-                    return wants("body." + (typeof body.quantity === "number" ? "unitPrice" : "quantity"), "a number");
-                }
-                return () => {
-                    items.push({ order: items.length + 1, description: body.description ?? "", quantity: body.quantity,
-                        unitPrice: body.unitPrice, itemType: body.itemType ?? null });
-                    invoice.amount = total(items);
-                    return invoiceView(invoice);
-                };
-            }
-            const order = Number(params.order);
-            if (!Number.isSafeInteger(order) || order < 1 || order > items.length) return wants("path.order", "the position of an item of this invoice");
-            return () => {
-                items.splice(order - 1, 1);
-                items.forEach((item, index) => { item.order = index + 1; });
-                invoice.amount = total(items);
-                return invoiceView(invoice);
             };
         }
     }

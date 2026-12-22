@@ -13,7 +13,7 @@ const feature = "capabilities-validation";
 /** The recorded scope every measurement shares; a row adds its role, case, operation and outcome. */
 const scope = { plan: "TRIAL", region: "global", tokenType: "apiKey", settings: "base" };
 
-test("the published comparison separates baseline, profile and live request denominators", () => {
+test("the published comparison separates cohort, profile and live request denominators", () => {
     const row = (before, counts) => ({ plan: "TRIAL", region: "global", before, observed: 0, derived: 0, derivedByRule: byRule(),
         documented: 0, inferred: 0, unknown: 0, inapplicableUnknown: 0, addressableUnknown: 0, ...counts });
     const original = { profiles: 2, total: 6, rows: [row(6, { observed: 6 })] };
@@ -50,12 +50,18 @@ test("the published comparison separates baseline, profile and live request deno
     assert.ok(updated.startsWith("Intro\n") && updated.endsWith("\nNext"));
     assert.match(updated, /four base roles/);
     const lines = updated.split("\n");
-    const header = lines.find((line) => line.startsWith("| Questions |")).split("|").map((cell) => cell.trim()).slice(1, -1);
-    assert.deepEqual(header, ["Questions", "Plan", "Region", "Before", "Observed", "Derived: disabled feature", "Derived: refused role",
-        "Derived: required field", "Derived: entry policy", "Documented", "Inferred", "Unknown", "Unknown: not applicable", "Unknown: addressable"]);
-    assert.doesNotMatch(updated, /\| [^|\n]*\bafter\b[^|\n]*\|/i);
-    assert.ok(updated.includes("| Recorded | TRIAL | global | 6 (16.67%) | 9 (25.00%) | 2 (5.56%) | 3 (8.33%) | 1 (2.78%) | 0 (0.00%) | 1 (2.78%) | 2 (5.56%) | 18 (50.00%) | 5 (13.89%) | 13 (36.11%) |"));
-    assert.ok(updated.includes("| Held out | TRIAL | global | 0 (0.00%) | 2 (16.67%) | 0 (0.00%) | 1 (8.33%) |"));
+    const table = (name) => lines.filter((line) => line.startsWith("| " + name + " |"))[0];
+    assert.equal(table("Evidence"), "| Evidence | Original: TRIAL | Recorded: TRIAL | Held out: TRIAL |");
+    assert.equal(table("Derived: refused role"), "| Derived: refused role | 0 (0.00%) | 3 (8.33%) | 1 (8.33%) |");
+    assert.doesNotMatch(updated, /\| [^|\n]*\b(before|after)\b[^|\n]*\|/i);
+    assert.equal(table("Observed"), "| Observed | 6 (100.00%) | 9 (25.00%) | 2 (16.67%) |");
+    assert.equal(table("Unknown: addressable"), "| Unknown: addressable | 0 (0.00%) | 13 (36.11%) | 9 (75.00%) |");
+    // Equal counts share a column. A column that does not hold for every region names its regions.
+    const wide = structuredClone(report);
+    const [first] = wide.coverage.recorded.rows;
+    wide.coverage.recorded.rows.push({ ...first, plan: "PRO" }, { ...first, region: "euc1", observed: first.observed + 1,
+        unknown: first.unknown - 1, addressableUnknown: first.addressableUnknown - 1 });
+    assert.match(withCoverage(guide, wide), /\| Recorded: TRIAL, PRO \(global\) \| Recorded: TRIAL \(euc1\) \|/);
     assert.ok(!updated.includes("15 (41.67%)") && !updated.includes("3 (25.00%)"), "observed and derived were added together");
     assert.ok(updated.includes("| A | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 5 | 7 | 0 |"));
     assert.ok(updated.includes("| Admin | [heldout-a](../spec/evidence/admin.json) | 3 | 40 | 12 | 0 | 2 | 0 | 9 | 1 | 0 |"));
@@ -70,14 +76,14 @@ test("the published comparison separates baseline, profile and live request deno
     unruled.coverage.recorded.rows[0].derivedByRule["refused-role"]--;
     assert.throws(() => withCoverage(guide, unruled), /Incomplete counts by derived rule/);
     assert.ok(updated.includes("[A](../spec/evidence/check.json) | 4 | 25 | 4 | 1 | 3 | 0"));
-    assert.match(updated, /3 distinct predictions using the owner’s settings/);
-    assert.match(updated, /own settings. This added 1 question\./);
-    assert.match(updated, /19 requests in earlier attempts/);
+    assert.match(updated, /3 distinct predictions with the owner’s settings/);
+    assert.match(updated, /own settings added 1 question\./);
+    assert.match(updated, /19 requests of earlier attempts/);
     assert.ok(updated.includes("[reference settings](../spec/evidence/base.json)"));
     assert.match(updated, /A \| `forceProjects=false`, `weekStart="MONDAY"`.*`taskRateEnabled=false` \| 1 \| 0 \| 2 \| 0/);
     assert.ok(updated.includes("| `expensesEnabled` | 1 | 0 | 2 |"));
     assert.ok(updated.includes("| `forceProjects` | 1 | 2 | 0 |"));
-    assert.ok(updated.includes("`multiFactorEnabled`."));
+    assert.match(updated, /1 other path is untested for every action/);
     assert.ok(!updated.includes("| `multiFactorEnabled`"));
     assert.equal(withCoverage(updated, report), updated);
     assert.throws(() => withCoverage(guide + guide, report), /single coverage section/);

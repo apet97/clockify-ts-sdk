@@ -37,6 +37,11 @@ const vocabulary = { all: {
     "2026-12-13T04:40:14Z": "billableAmount",
     "2026-12-13T06:26:24Z": "costAmount profitAmount",
     "2026-12-13T09:27:51Z": "attendanceFilter actions authors authorIds",
+}, testWorkspace: {
+    // The wider walk (scripts/sealed/walk.mjs): expenses, invoices, custom fields, holidays, schedules and shared reports.
+    "2026-12-22T01:00:00Z": "categoryId notes changeFields hasUnitPrice priceInCents unit number issuedDate dueDate subject discountPercent taxPercent tax2Percent " +
+        "taxType applyTaxes itemType quantity unitPrice invoiceNumber strictSearch paymentDate allowedValues datePeriod startDate endDate " +
+        "occursAnnually includeNonWorkingDays recurringAssignment search userFilter filter",
 } };
 
 /** The keys the recorder did not yet retain when this session was recorded. */
@@ -61,13 +66,14 @@ export function projection(record, row, settings = {}) {
     const { operationId } = row;
     const feature = record.feature.replace(/-(?:incomplete|mismatch)$/, "");
     const label = record.cassette.split("/").at(-1).slice(feature.length + 1).replace(/-\d+\.json$/, "");
-    // Developer-workspace sessions record with the report vocabulary (scripts/live/developer-recording.mjs).
-    const reports = label.startsWith("sweep-") || ["reports", "domain"].includes(feature) || feature.startsWith("developer-") ||
+    // Developer-workspace sessions record with the widest vocabulary (scripts/live/developer-recording.mjs).
+    const testWorkspace = feature.startsWith("developer-");
+    const reports = label.startsWith("sweep-") || ["reports", "domain"].includes(feature) || testWorkspace ||
         ["access", "access-public-entry"].includes(label);
     const fullWorkspace = operationId === "getWorkspaceInfo" &&
         Object.hasOwn(settings[row.settings] ?? {}, "auditLogSettings");
     const kinds = probeKinds(feature + "/" + label, row);
-    return { operationId, reports, fullWorkspace, withhold:kinds.has("withhold"), rewritten:kinds.has("request"),
+    return { operationId, reports, testWorkspace, fullWorkspace, withhold:kinds.has("withhold"), rewritten:kinds.has("request"),
         uncited:kinds.has("uncited"), list:kinds.has("length") || kinds.has("starts"), starts:kinds.has("starts"), order:kinds.has("order"),
         amounts:kinds.has("amounts"), extend:kinds.has("extend"),
         extensions:[...kinds].filter(k=>k.startsWith("extend:")).map(k=>k.slice(7)) };
@@ -103,7 +109,7 @@ function projectBody(data, status, mode) {
     if (status < 200 || status >= 300) return projected;
     if (mode.withhold) return { ...projected, withheld:true };
     if (!data) return projected;
-    const { reports, list, starts, order, amounts } = mode;
+    const { reports, testWorkspace, list, starts, order, amounts } = mode;
     let { body } = projected;
     if (list) {
         if (Array.isArray(data) && data.every(item => item && typeof item === "object" && !Array.isArray(item))) body = starts ? listStarts(data) : listLength(data);
@@ -113,7 +119,7 @@ function projectBody(data, status, mode) {
     } else if (amounts && Array.isArray(body.totals)) {
         body = JSON.parse(JSON.stringify(amountTotals(body)));
     } else if (mode.extend) {
-        const { clean } = projectEvidence("000000000000000000000001", { reports });
+        const { clean } = projectEvidence("000000000000000000000001", { reports, testWorkspace });
         extend(data, body, templateFields, clean);
     } else return projected;
     // A list summary retains no original object keys.
@@ -158,4 +164,25 @@ export function checkRetained(file,row,mode) {
     } else if (!shapeDifference(raw,project(raw,row.status,mode).body) &&
         (row.status < 200 || row.status >= 300 || ((!mode.order || groups(raw.groupOne)) && (!mode.amounts || totals(raw.totals))))) return;
     throw new Error("Unrecognised retained shape in " + file + " for " + row.operationId);
+}
+
+const objectId = /^[a-f0-9]{24}$/i;
+
+/** The projector numbers IDs in the order it meets them. This puts each original ID back at its place in the reduced value. */
+function originalIds(raw, reduced) {
+    if (typeof raw === "string") return typeof reduced === "string" && objectId.test(raw) ? raw : reduced;
+    if (raw === null || reduced === null || typeof raw !== "object" || typeof reduced !== "object") return reduced;
+    if (Array.isArray(reduced)) return reduced.map((item, index) => originalIds(raw[index], item));
+    return Object.fromEntries(Object.entries(reduced).map(([key, item]) => [key, originalIds(raw[key], item)]));
+}
+
+/**
+ * What the recorder of this row would have kept of a successful reply with the given data, with the IDs of the data. A
+ * reply that a probe reduced by its own selection is outside the recorder's vocabulary, so its data stays as it is.
+ */
+export function asRecorded(record, row, run) {
+    const mode = projection(record, row, run.settings);
+    if (mode.withhold) return data => data;
+    mode.unretained = unretained(run.recordedAt, mode.reports);
+    return data => originalIds(data, project(data, 200, mode).body);
 }

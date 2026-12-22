@@ -1,27 +1,25 @@
 # customFields
 
-7 methods on `client.customFields`.
+`client.customFields`: 7 methods. [Full types](https://apet97.github.io/clockify-ts-sdk/).
 
-> Compact reference auto-generated from the synced SDK. For full type expansions, see the [TypeDoc reference](../../../docs/api/).
+A request type with body fields also accepts them nested: the path and query fields, then `body: { ... }`.
 
-## Methods
+## `listForWorkspace`
 
-### `listForWorkspace`
+`ListForWorkspaceCustomFieldsRequest`:
 
-**Request fields** (`ListForWorkspaceCustomFieldsRequest`):
-
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `workspaceId` (`string`, required)
 - `name` (`string`, optional) — Filters custom fields by a string contained in the custom field name.
 - `status` (`ClockifyApi.CustomFieldStatus`, optional) — Filters custom fields by custom field status.
-- `entity-type` (`ClockifyApi.CustomFieldEntityType[]`, optional) — Filters custom fields by custom field entity type. Use repeated query parameters for more than one value, for example entity-type=TIMEENTRY&entity-type=USER.
+- `entity-type` (`ClockifyApi.CustomFieldEntityType[]`, optional) — see [Common fields](#common-fields)
 - `page` (`number`, optional) — 1-based page index. Default 1.
 - `page-size` (`number`, optional) — Page size (number of items per page). Default 50; maximum 200.
 
-### `createForWorkspace`
+## `createForWorkspace`
 
-**Request fields** (`CreateForWorkspaceCustomFieldsRequest`):
+`CreateForWorkspaceCustomFieldsRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `workspaceId` (`string`, required)
 - `allowedValues` (`string[]`, optional) — Represents a list of custom field allowed values.
 - `description` (`string`, optional) — Represents custom field description.
 - `entityType` (`ClockifyApi.CustomFieldEntityType`, optional)
@@ -31,26 +29,14 @@
 - `required` (`boolean`, optional) — Flag to set whether custom field is mandatory or not.
 - `status` (`ClockifyApi.CustomFieldStatus`, optional)
 - `type` (`ClockifyApi.CustomFieldType`, required)
-- `workspaceDefaultValue` (`ClockifyApi.CustomFieldValue \| null`, optional)
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `body` (`CreateForWorkspaceCustomFieldsRequestBody`, required)
-- `allowedValues` (`string[]`, optional) — Represents a list of custom field allowed values.
-- `description` (`string`, optional) — Represents custom field description.
-- `entityType` (`ClockifyApi.CustomFieldEntityType`, optional)
-- `name` (`string`, required) — Represents custom field name.
-- `onlyAdminCanEdit` (`boolean`, optional) — Flag to set whether custom field is modifiable only by admin users.
-- `placeholder` (`string`, optional) — Represents custom field placeholder value.
-- `required` (`boolean`, optional) — Flag to set whether custom field is mandatory or not.
-- `status` (`ClockifyApi.CustomFieldStatus`, optional)
-- `type` (`ClockifyApi.CustomFieldType`, required)
-- `workspaceDefaultValue` (`ClockifyApi.CustomFieldValue \| null`, optional)
+- `workspaceDefaultValue` (`ClockifyApi.CustomFieldValue | null`, optional)
 
-### `updateForWorkspace`
+## `updateForWorkspace`
 
-**Request fields** (`UpdateForWorkspaceCustomFieldsRequest`):
+`UpdateForWorkspaceCustomFieldsRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `customFieldId` (`string`, required) — Represents a custom field identifier across the system.
+- `workspaceId` (`string`, required)
+- `customFieldId` (`string`, required)
 - `allowedValues` (`string[]`, optional) — Represents a list of custom field allowed values.
 - `description` (`string`, optional) — Represents a custom field description.
 - `name` (`string`, required) — Represents a custom field name.
@@ -59,59 +45,44 @@
 - `required` (`boolean`, optional) — Flag to set whether custom field is mandatory or not.
 - `status` (`ClockifyApi.CustomFieldStatus`, optional)
 - `type` (`ClockifyApi.CustomFieldType`, required)
-- `workspaceDefaultValue` (`ClockifyApi.CustomFieldValue \| null`, optional)
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `customFieldId` (`string`, required) — Represents a custom field identifier across the system.
-- `body` (`UpdateForWorkspaceCustomFieldsRequestBody`, required)
-- `allowedValues` (`string[]`, optional) — Represents a list of custom field allowed values.
-- `description` (`string`, optional) — Represents a custom field description.
-- `name` (`string`, required) — Represents a custom field name.
-- `onlyAdminCanEdit` (`boolean`, optional) — Flag to set whether custom field is modifiable only by admin users.
-- `placeholder` (`string`, optional) — Represents a custom field placeholder value.
-- `required` (`boolean`, optional) — Flag to set whether custom field is mandatory or not.
-- `status` (`ClockifyApi.CustomFieldStatus`, optional)
-- `type` (`ClockifyApi.CustomFieldType`, required)
-- `workspaceDefaultValue` (`ClockifyApi.CustomFieldValue \| null`, optional)
+- `workspaceDefaultValue` (`ClockifyApi.CustomFieldValue | null`, optional)
 
-### `deleteForWorkspace`
+## `deleteForWorkspace`
 
-**Request fields** (`DeleteForWorkspaceCustomFieldsRequest`):
+`DeleteForWorkspaceCustomFieldsRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `customFieldId` (`string`, required) — Represents a custom field identifier across the system.
+- `workspaceId` (`string`, required)
+- `customFieldId` (`string`, required)
 
-### `listForProject`
+## `listForProject`
 
-**Request fields** (`ListForProjectCustomFieldsRequest`):
+`ListForProjectCustomFieldsRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `projectId` (`string`, required) — Represents a project identifier across the system.
+- `workspaceId` (`string`, required)
+- `projectId` (`string`, required)
 - `status` (`ClockifyApi.CustomFieldStatus`, optional) — Filters custom fields by custom field status.
-- `entity-type` (`ClockifyApi.CustomFieldEntityType[]`, optional) — Filters custom fields by custom field entity type. Use repeated query parameters for more than one value, for example entity-type=TIMEENTRY&entity-type=USER.
+- `entity-type` (`ClockifyApi.CustomFieldEntityType[]`, optional) — see [Common fields](#common-fields)
 - `page` (`number`, optional) — 1-based page index. Default 1.
 - `page-size` (`number`, optional) — Page size (number of items per page). Default 50; maximum 200.
 
-### `updateForProject`
+## `updateForProject`
 
-**Request fields** (`UpdateForProjectCustomFieldsRequest`):
+`UpdateForProjectCustomFieldsRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `projectId` (`string`, required) — Represents a project identifier across the system.
-- `customFieldId` (`string`, required) — Represents a custom field identifier across the system.
-- `defaultValue` (`ClockifyApi.CustomFieldValue \| null`, optional)
-- `status` (`ClockifyApi.CustomFieldStatus`, optional)
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `projectId` (`string`, required) — Represents a project identifier across the system.
-- `customFieldId` (`string`, required) — Represents a custom field identifier across the system.
-- `body` (`UpdateForProjectCustomFieldsRequestBody`, required)
-- `defaultValue` (`ClockifyApi.CustomFieldValue \| null`, optional)
+- `workspaceId` (`string`, required)
+- `projectId` (`string`, required)
+- `customFieldId` (`string`, required)
+- `defaultValue` (`ClockifyApi.CustomFieldValue | null`, optional)
 - `status` (`ClockifyApi.CustomFieldStatus`, optional)
 
-### `removeFromProject`
+## `removeFromProject`
 
-**Request fields** (`RemoveFromProjectCustomFieldsRequest`):
+`RemoveFromProjectCustomFieldsRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `projectId` (`string`, required) — Represents a project identifier across the system.
-- `customFieldId` (`string`, required) — Represents a custom field identifier across the system.
+- `workspaceId` (`string`, required)
+- `projectId` (`string`, required)
+- `customFieldId` (`string`, required)
 
+## Common fields
+
+- `entity-type`: Filters custom fields by custom field entity type. Use repeated query parameters for more than one value, for example entity-type=TIMEENTRY&entity-type=USER.

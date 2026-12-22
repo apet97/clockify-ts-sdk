@@ -1,0 +1,17 @@
+[
+  {"action":"timeEntries.get","metrics":["http","transport"],"observed":404,"predicted":200,"transport":200},
+  {"action":"timeEntries.update","metrics":["http","transport"],"observed":400,"predicted":200,"transport":200},
+  {"action":"timeEntries.duplicate","metrics":["fields"],"observed":201,"fields":["description","tagIds"]},
+  {"action":"projects.updateUserCostRate","metrics":["http","transport"],"observed":403,"predicted":200,"transport":200},
+  {"action":"tasks.create","metrics":["transport"],"observed":403,"transport":201},
+  {"action":"timeEntries.update","metrics":["http","transport"],"observed":404,"predicted":200,"transport":200},
+  {"action":"templateDeprecated.getTemplate","metrics":["http","transport"],"observed":500,"predicted":200,"transport":200},
+  {"action":"timeOffPolicies.create","metrics":["code"],"observed":400},
+  {"action":"timeEntries.create","metrics":["fields"],"observed":201,"fields":["tagIds"]},
+  {"action":"tasks.create","metrics":["http"],"observed":400,"predicted":201},
+  {"action":"projects.update","metrics":["http"],"observed":400,"predicted":200},
+  {"action":"tasks.list","metrics":["http","transport"],"observed":404,"predicted":400,"transport":400},
+  {"action":"timeEntries.update","metrics":["fields"],"observed":200,"fields":["tagIds"]},
+  {"action":"tasks.list","metrics":["http","transport"],"observed":403,"predicted":400,"transport":400},
+  {"action":"clients.update","metrics":["transport","fields"],"observed":200,"transport":400,"fields":["name","archived","id"]}
+]

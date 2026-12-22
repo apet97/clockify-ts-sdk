@@ -2,50 +2,80 @@
 
 Each row gives a reason that the code alone does not show.
 
+## Client, helpers and write guard
+
 | Part | Decision and evidence |
 | --- | --- |
-| `bulk.ts` `PullState` | 0: no pull runs. 1: the `next()` of the input is pending. 2: `next()` has answered, and the pull still holds what it read. The states are numbers because string names add 20 bytes to the bulk subpath, which then went past the 1.25 kB brotli limit of the former per-file size check. |
-| `bulk.ts` default concurrency | The default of 4 stays a literal in `positiveConcurrency` and `mapBounded`. A named constant made the `bulk` entry 1,264 B, over the 1,250 B limit of the former per-file size check. With the literal, the entry is 1,242 B. |
+| `bulk.ts` `PullState` | 0: no pull runs. 1: the input `next()` is pending. 2: `next()` answered, and the pull still holds what it read. The states are numbers because string names add 20 bytes to the bulk subpath, whose size is limited. |
+| `bulk.ts` default concurrency | The default 4 stays a literal in `positiveConcurrency` and `mapBounded`: with a named constant the `bulk` entry was 1,264 B, over its 1,250 B limit of that time, and with the literal 1,242 B. |
 | `changes.ts` `Projected` | The sync recording keeps names and status. It omits user email, project color and the project template flag. These fields stay optional in change values, and replay never makes them up. |
 | `changes.ts` `ReplaceFields` | `Workspace` has an index signature, so `Omit` would erase its known properties. A mapped replacement keeps the known properties and their optionality. |
 | `changes.ts` `CreationRule` | A workspace read can return a creation policy as its name alone. The type also keeps the documented object form with its optional list of creators. |
 | `create-client.ts` `createClockifyClient` | The client keeps the bound routing region for the context checks of `can()`. A custom host alone (`baseUrl`, `environment` or a custom routing profile) does not establish a region, so the client binds none. |
-| `dates.ts` `startOfDayIn` | Two offset passes find midnight. If midnight was skipped, or occurs twice and the passes found the second one, a binary search finds the first millisecond of the day between 17 hours before and 41 hours after midnight UTC. UTC offsets stay within 16 hours. |
-| `dates.ts` `preciseInstant`, `compareInstants` | `preciseInstant` splits an ISO 8601 instant into whole milliseconds (NaN when it does not parse) and the fraction digits after them. `compareInstants` is negative, zero or positive when left is before, at or after right, and NaN when either does not parse. No bound accepts NaN. |
 | `ensure.ts` `flightKeyFor` | `includeArchived ?? false` puts an omitted flag and `false` in one flight. Each mutant of that expression merges two partitions that the flight-key tests keep apart. |
 | `ensure.ts` `findOrCreate` | The `finally` block deletes the key only while the key holds the settling flight. A `list` callback can ensure the same scoped name before the outer flight is stored, and the outer flight must stay joinable (test "keeps a flight joinable when its list callback ensured the same name before the flight was stored"). |
 | `invoice-body.ts` `invoiceUpdateBodyFromExisting` | It applies the same tax guard as `invoiceUpdate` (`keepInvoiceTaxes`). Its refusal stays a `TypeError`, as do all errors of this helper. |
-| `report-query.ts` `body` | The reports endpoint reads `dateRangeStart` and `dateRangeEnd` as wall times in `timeZone`, even with a `Z`. Evidence: reports-shape-20261213035458398, cases utc, la-wall and la-instant. |
+| `write-guard.ts` kept facts | The guard reads the workspace and caller once per workspace and keeps them for 60 seconds. It refuses only on facts that it read for that call: an old fact can let a write through (Clockify then answers) but cannot refuse one. The 60 seconds are for the one refusal that Clockify does not make: it starts a timer without a required field, then refuses to stop it. A failed read is kept too: the client already repeated it, and a key that can never read the caller would pay three requests per write. A custom-field or role write of the same client drops the kept facts, because it changes them. |
+| `write-guard.ts` `matchOperation` | A `client.fetch` write is judged as the operation whose method and path template it fits. Two templates fit some paths of `approvals.resubmit`, `approvals.resubmitForUser` and `invoiceSettings.update`; Clockify serves the one with fewer parameters, because a literal segment wins over a parameter (tests/write-guard.test.ts judges every write operation both ways). A write that fits no template, or whose body is not JSON text or a form, is sent unchecked. |
+| `iter.ts` `iterPages` repeated-page scan | `same` compares all four words of each earlier page, and the walk makes it once per page. A first-word shortcut left an equivalent mutant. A new closure for each comparison made a walk of 200 pages of 200 rows about 4 % slower (CPU time, 2026-12-17). |
+
+## Dates and durations
+
+| Part | Decision and evidence |
+| --- | --- |
+| `dates.ts` `startOfDayIn` | Two offset passes find midnight. If midnight was skipped, or occurs twice and the passes found the second one, a binary search finds the first millisecond of the day between 17 hours before and 41 hours after midnight UTC. UTC offsets stay within 16 hours. |
+| `dates.ts` `preciseInstant`, `compareInstants` | `preciseInstant` splits an ISO 8601 instant into whole milliseconds (NaN when it does not parse) and the fraction digits after them. `compareInstants` is negative, zero or positive when left is before, at or after right, and NaN when either does not parse. No bound accepts NaN. |
+| `internal/duration.ts` `parseDurationSeconds` | A fraction multiplies its digits by the unit before it divides by 10^digits, so the result stays exact: nine digits times 86,400 is still a safe integer. |
+
+## Sync and change feed
+
+| Part | Decision and evidence |
+| --- | --- |
 | `sync-postgres.ts` `initialize` | `pg_advisory_xact_lock` serializes the first-use DDL across adapters, also when processes start at the same time. |
 | `sync-postgres.ts` `createPostgresAdapter` load | `revision::double precision` is exact: the table constraint keeps each revision between 1 and 9007199254740991, which a JS number holds. |
 | `sync-postgres.ts` `createPostgresAdapter` commit | Only the successful INSERT (expected revision 0) or the conditional UPDATE (matching expected revision) owns the workspace until commit. Without that claim, commit returns false. |
 | `sync.ts` `CollectionKey`, `CollectionRecord` | These distribute over `SyncKind`, so the compiler checks each ID against its kind in batches and scan results that mix kinds. |
-| `typedoc.config.mjs` | The API reference has one entry point for the source file of each subpath in the `package.json` `exports`, plus the generated resources (`src/api/resources`). TypeDoc validates the options when `npm run docs` runs. |
-| `write-guard.ts` kept facts | The guard reads the workspace and the caller once for each workspace and keeps them for 60 seconds. It refuses only on facts that it read for that call, so an old fact can let a write through (Clockify then answers) and cannot refuse one. The limit of 60 seconds is for the one refusal that Clockify does not make: it starts a timer without a required field and then refuses to stop it. A failed read is kept too. The client has repeated it already, and a key that can never read the caller would pay three requests for each write. A custom-field or role write of the same client drops the kept facts, because it changes them. |
-| `write-guard.ts` `matchOperation` | A `client.fetch` write is judged as the operation whose method and path template it fits. Two templates fit some paths of `approvals.resubmit`, `approvals.resubmitForUser` and `invoiceSettings.update`; the template with fewer parameters is the route that Clockify serves, because a literal segment wins over a parameter (tests/write-guard.test.ts judges every write operation both ways). A write that fits no template, or whose body is not JSON text or a form, is sent unchecked. |
 | `internal/change-feed.ts` publication | Each published change is asserted as `RecordChange`. The scanner stores normalized JSON from the generated list type of that collection. |
 | `internal/change-feed.ts` `createChangeFeed` scan | A scan commits also an empty publication. The commit checks the current head, because a concurrent writer can make a scan that found no changes invalid. |
 | `internal/change-sqlite.ts` `createSQLiteChangeStore` commit | `commit` runs in `BEGIN IMMEDIATE`, so the writer lock covers the head comparison and all writes. |
 | `internal/change-storage.ts` `checkedSnapshot` | Record data in a stored snapshot is validated like fresh data, because stored parent IDs can become path parameters during a scoped refresh. |
 | `internal/change-storage.ts` `checkChanges` | A contiguous sequence alone does not find reordered or duplicate keys, so the key order is checked too. The check uses only changes that were read (the same page, or the last change of the previous page), never a key inferred for a pruned change. |
+| `internal/sync-scan.ts` `groups`, `scopeForDelivery` | Only the event names in `webhook-events.ts` map to a refresh scope. A notification only invalidates: an ID from a webhook never goes into a URL, and fields from a payload that can be stale are never applied. |
+| `internal/sync-scan.ts` `ordered`, `roleAssignments`, `rowFor` | Clockify can shuffle the rows of a role assignment list between two reads, and the workspace settings in sync-metadata-20261213034111408 have unordered arrays. The scanner sorts role rows (by canonical JSON) and the `features`, `adminOnlyPages`, `workingDays` and `approvalRoles` lists, and keeps duplicates, so only a change of values or counts is an update. `rowFor` removes `defaultWorkspace` and `activeWorkspace` from user records, because account preferences can refer to other workspaces. |
+
+## Domain types
+
+| Part | Decision and evidence |
+| --- | --- |
 | `internal/domain-brand.ts` | Brands are namespaced phantom properties (`@apet97/clockify115/unit`, `@apet97/clockify115/id`). They keep ESM, CJS and the dependency-free testkit structurally compatible. `UnbrandedNumber` and `UnbrandedString` make the brand an optional `never`: a plain input keeps its meaning, and a value with a different brand cannot use the raw alternative. |
 | `internal/domain-duration.ts` `roundDuration` | Rounding uses the remainder (`seconds % step`) and never divides first: near `MAX_SAFE_INTEGER`, a division can turn a value just below the midpoint into a tie. |
 | `internal/domain-ids.ts` `parseId` | `looksLikeClockifyId`, the check of the name resolver, trims its input. `parseId` requires the original length of 24 before it uses the value. |
 | `internal/domain-money.ts` `checkedMinor` | A second check on the original decimal catches values just below a half cent that become an exact tie when scaled: 0.024999999999999998 × 100 is 2.5. |
 | `internal/domain-money.ts` `magnitude` | `String(number)` uses scientific notation for tiny numbers. `magnitude` expands the exponent for the comparison with the incoming decimal text, without rounding to a fixed precision. |
-| `internal/duration.ts` `parseDurationSeconds` | A fraction multiplies its digits by the unit before it divides by 10^digits, so the result stays exact: nine digits times 86,400 is still a safe integer. |
+
+## Intents
+
+| Part | Decision and evidence |
+| --- | --- |
 | `internal/intent-guard.ts` `checkEntry` | The refusal of a locked or approved period when permission is not "supported" is a local safety policy. It is not a claim about an unobserved role or a plan exception. |
 | `internal/intent-lookup.ts` `resolveIntentRef` | A literal name search (also upsert) records matches that exist only in the archive, so a not-found result tells an absent name from an archived one. An active match has priority. Legacy command references ignore rows without a usable ID or name. A literal name search marks its result incomplete for such rows and never infers absence from them. |
 | `internal/intent-resolve.ts` `collect` | Pages are read through the SDK iterator to keep its last-page handling. Repeated IDs across changing pages also make a list unreliable. |
 | `internal/intent-resolve.ts` `readEmbeddedTasks` | Role matrix profile b: the task list can be closed while a project read carries its tasks. When no read gives tasks, the result has none. History can suggest an ID, but it cannot prove that no other task has this name. |
 | `internal/intent-resolve.ts` `resolveWorkRefs` | A project reference by ID also lists archived projects: an explicit ID can name an archived project, and the permission check needs its state. |
 | `internal/intent-time.ts` `localStart` | Offsets are read one day before, at, and one day after the wall time, so a transition on either side is found, also one that is shorter or longer than an hour. |
+| `internal/work-intents.ts` `checkStopTime` | The saved end is compared with the requested stop to the second, because Clockify truncates milliseconds. A Compact timer can move into another second or minute even on HTTP 200, so the stop checks the returned interval and warns. |
+| `internal/work-intents.ts` `workIntents` stop | A saved custom field value, also `false`, rules out the omission control (`customFieldSupplied`). The SDK never infers from the value which field it belongs to. |
+
+## Plan and apply
+
+| Part | Decision and evidence |
+| --- | --- |
 | `internal/plan-diff.ts` `BodyFields` | The overlay covers only fields with known units or entity kinds. It keeps the generated optionality, enum literals and arbitrary JSON in custom field values. Only task bodies have a bare `id`. |
 | `internal/plan-diff.ts` `checkFields` | Some body schemas of the catalog are open, so a plan accepts only the fields that its generated request type exposes, also inside arrays. A polymorphic custom field value can hold arbitrary JSON. A body reference can become a path during preflight: the empty string stays valid as the clear value of a replacement body, but an empty path or list element is refused. |
 | `internal/plan-diff.ts` `checked` | Only a patch can omit fields that a PUT requires. The full replacement is checked after the GET. |
 | `internal/plan-diff.ts` `parseWorkspaceChanges` | A confirmation or a file formatter can reorder object fields. Parsing keeps the batch and array order and sorts object keys, so the list of changed fields has a stable order. |
 | `internal/plan-digest.ts` `canonical` | Keys are sorted at serialization, so integer-like names also use lexical order. |
-| `internal/plan-engine.ts` `applyPlan` | The full outstanding diff is verified before the first mutation. Journaled items are skipped, so a resumed batch never needs a GET of a record that it already deleted. Dependencies also remember journaled parents, but only project writes that did not run yet are projected: resumed items use the state that the workspace shows now. Each later item that is not a create is confirmed again before dispatch, because another writer or an earlier change of the plan can make its replacement wrong. |
+| `internal/plan-engine.ts` `applyPlan` | The full outstanding diff is verified before the first mutation. Journaled items are skipped, so a resumed batch never needs a GET of a record that it deleted. Dependencies remember journaled parents too, but only project writes that did not run are projected: resumed items use the state that the workspace shows now. Each later item that is not a create is confirmed again before dispatch, because another writer or an earlier change of the plan can make its replacement wrong. |
 | `internal/plan-journal.ts` `MemoryPlanJournal.compareAndSet` | The revision check and the update stay synchronous. The record is copied before control returns to the caller. |
 | `internal/plan-journal.ts` `reserveMutation` | When a racing writer wins, the winner is read once. A broken or contended adapter ends in a "conflict" error, never in a retry loop. |
 | `internal/plan-preflight.ts` `requestedFeatures` | A PUT can echo rates, billable flags and estimates that the record already had. Paid features come from the requested changes, not from these kept fields or from a stale caller hint. |
@@ -56,19 +86,25 @@ Each row gives a reason that the code alone does not show.
 | `internal/plan-preflight.ts` `preflight` entry update | The description controls kept the same project and `billable: false`. Only the projectless controls also changed the billable flag. A change of task or tags stays unconfirmed, because presence flags cannot tell a kept link from a new target. |
 | `internal/plan-preflight.ts` `preflight` completed entries | The update and delete controls in capabilities-time-entries-20261213052308810 covered only completed entries. A missing end cannot establish that state, even when the caller supplies a completion time in the patch or in a stale hint. |
 | `internal/plan-preflight.ts` `verifiedSubject` | A different target or payload makes the recorded operation invalid, but independent role limits still apply to a verified subject. |
+
+## Reports
+
+| Part | Decision and evidence |
+| --- | --- |
+| `report-query.ts` `body` | The reports endpoint reads `dateRangeStart` and `dateRangeEnd` as wall times in `timeZone`, even with a `Z`. Evidence: reports-shape-20261213035458398, cases utc, la-wall and la-instant. |
 | `internal/report-pages.ts` `LAST_PAGE` | The page limit is 2,147,483,647, because `DetailedFilter.page` has format int32 in the corrected OpenAPI contract. |
-| `internal/report-reconciliation.ts` `prorate` | `divide` divides a safe integer directly, to prevent double rounding (for example 6000/3600). 3600 = 225 × 16, so a remainder that is a multiple of 225 has an exact binary fraction when the integer part leaves enough bits (for example 2^46 + 1/2), and the quotient must give back that remainder exactly. A quotient that is not exact can round back to the input while its neighbor gives the same double, so both neighbors must divide to different values. |
+| `internal/report-reconciliation.ts` `prorate` | `divide` divides a safe integer directly, to prevent double rounding (for example 6000/3600). 3600 = 225 × 16, so a remainder that is a multiple of 225 has an exact binary fraction if the integer part leaves enough bits (for example 2^46 + 1/2), and the quotient must give back that remainder exactly. An inexact quotient can round back to the input while its neighbor gives the same double, so both neighbors must divide to different values. |
 | `internal/report-reconciliation.ts` `compute` | reports-measures-20261213050121455 includes the cost of nonbillable time, and PROFIT subtracts that cost too. The subtraction uses exact integer rate products before any division. |
 | `internal/report-reconciliation.ts` `filteredCurrencyMatch` | reports-rates-20261213035604129, filter-clients-tags: the workspace declares two currencies, but both explicit breakdowns hold only the filtered EUR entries. A scalar or a partial page alone never gives this exception. The nested check `consistent` goes 5 levels deep: up to three group levels, each with possible measure and currency children. |
 | `internal/report-reconciliation.ts` `safeDelta` | FastTwoSum (larger magnitude first) recovers the rounding error of the sum. Normal binary noise is allowed, a lost half rate-second is not. |
 | `internal/report-reconciliation.ts` `matchesCombinedRounding` | One rate lets the check cover both totals without a guess about how single entries were rounded. In reports-rounding-nearest-15-20261213044720622 the control had a fractional TOTAL and an integral EARNED, so both equalities must hold in each report with no residual. |
 | `internal/report-reconciliation.ts` `earnedComparison` | reports-measures-20261213050121455 returned zero billable seconds for COST and PROFIT. The same query is read with EARNED before this equality is described. |
 | `internal/report-reconciliation.ts` `compareReport` | In domain-verify-20261213041224797 TOTAL kept half a cent while EARNED matched explicit rounding. An explanation describes the equality that holds and never forces one. |
-| `internal/sync-scan.ts` `groups`, `scopeForDelivery` | Only the event names in `webhook-events.ts` map to a refresh scope. A notification only invalidates: an ID from a webhook never goes into a URL, and fields from a payload that can be stale are never applied. |
-| `internal/sync-scan.ts` `ordered`, `roleAssignments`, `rowFor` | Clockify can shuffle the rows of a role assignment list between two reads, and the workspace settings in sync-metadata-20261213034111408 have unordered arrays. The scanner sorts role rows (by canonical JSON) and the `features`, `adminOnlyPages`, `workingDays` and `approvalRoles` lists, and keeps duplicates, so only a change of values or counts is an update. `rowFor` removes `defaultWorkspace` and `activeWorkspace` from user records, because account preferences can refer to other workspaces. |
-| `internal/work-intents.ts` `checkStopTime` | The saved end is compared with the requested stop to the second, because Clockify truncates milliseconds. A Compact timer can move into another second or minute even on HTTP 200, so the stop checks the returned interval and warns. |
-| `internal/work-intents.ts` `workIntents` stop | A saved custom field value, also `false`, rules out the omission control (`customFieldSupplied`). The SDK never infers from the value which field it belongs to. |
-| `iter.ts` `iterPages` repeated-page scan | `same` compares all four words of each earlier page, and the walk makes it once per page. A first-word shortcut left an equivalent mutant. A new closure for each comparison made a walk of 200 pages of 200 rows about 4 % slower (CPU time, 2026-12-17). |
+
+## Tests
+
+| Part | Decision and evidence |
+| --- | --- |
 | `tests/approvals-resubmit.test.ts` | Clockify adds later entries to a submitted period only when the body names the type of the request. Without it, each role got 400 "type is null but nullable is false" (spec/evidence/role-access-matrix.json). The role-aware mock gives the same answer. |
 | `tests/bulk-stream.test.ts` | With `stopOnError` the stream waits one event-loop turn before each start while other items run, so a test ticks until three items have started. Item 1 is yielded while item 0 runs, and the next item is pulled and waits for its turn. |
 | `tests/changes-values.test.ts` omitted description | The test replays the kept POST shape (capabilities-fields-baseline-20261213060435134, rows[7]) in a synthetic list, as the offline emulator can. The recording did not establish a null description on a live list. |

@@ -1,0 +1,841 @@
+{
+  "description": "Clients in the developer workspace: additional emails, the currency, and what a member of a user group on a private project sees.",
+  "environment": "developer",
+  "recordedAt": "2026-12-22T01:03:53.473Z",
+  "producer": "scripts/live/directory-probe.mjs",
+  "context": {
+    "plan": "ENTERPRISE",
+    "tokenType": "apiKey",
+    "workspaceSettings": {
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsCreateTag": false,
+      "onlyAdminsCreateTask": false,
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "forceProjects": true,
+      "isProjectPublicByDefault": true
+    }
+  },
+  "rows": [
+    {
+      "case": "create",
+      "role": "owner",
+      "operationId": "postWorkspacesWorkspaceIdClients",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "body": {
+          "name": "zz-dir-mxy03bov-Alpha"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000002",
+        "name": "zz-dir-mxy03bov-Alpha",
+        "email": null,
+        "ccEmails": null,
+        "workspaceId": "000000000000000000000001",
+        "archived": false,
+        "address": null,
+        "note": null,
+        "currencyId": "000000000000000000000003",
+        "currencyCode": "USD"
+      }
+    },
+    {
+      "case": "create.taken-name",
+      "role": "owner",
+      "operationId": "postWorkspacesWorkspaceIdClients",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "body": {
+          "name": "zz-dir-mxy03bov-taken"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000004",
+        "name": "zz-dir-mxy03bov-taken",
+        "email": null,
+        "ccEmails": null,
+        "workspaceId": "000000000000000000000001",
+        "archived": false,
+        "address": null,
+        "note": null,
+        "currencyId": "000000000000000000000003",
+        "currencyCode": "USD"
+      }
+    },
+    {
+      "case": "update.cc-emails",
+      "role": "owner",
+      "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000002",
+        "body": {
+          "name": "zz-dir-mxy03bov-Alpha",
+          "email": "zz-a@example.com",
+          "ccEmails": [
+            "zz-cc@example.com"
+          ]
+        }
+      },
+      "response": {
+        "id": "000000000000000000000002",
+        "name": "zz-dir-mxy03bov-Alpha",
+        "email": "zz-a@example.com",
+        "ccEmails": [
+          "zz-cc@example.com"
+        ],
+        "workspaceId": "000000000000000000000001",
+        "archived": false,
+        "address": null,
+        "note": null,
+        "currencyId": "000000000000000000000003"
+      }
+    },
+    {
+      "case": "update.cc-emails.read",
+      "role": "owner",
+      "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000002"
+      },
+      "response": {
+        "id": "000000000000000000000002",
+        "name": "zz-dir-mxy03bov-Alpha",
+        "email": "zz-a@example.com",
+        "ccEmails": [
+          "zz-cc@example.com"
+        ],
+        "workspaceId": "000000000000000000000001",
+        "archived": false,
+        "address": null,
+        "note": null,
+        "currencyId": "000000000000000000000003",
+        "currencyCode": "USD"
+      }
+    },
+    {
+      "case": "update.name-only",
+      "role": "owner",
+      "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000002",
+        "body": {
+          "name": "zz-dir-mxy03bov-Alpha"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000002",
+        "name": "zz-dir-mxy03bov-Alpha",
+        "email": null,
+        "ccEmails": null,
+        "workspaceId": "000000000000000000000001",
+        "archived": false,
+        "address": null,
+        "note": null,
+        "currencyId": "000000000000000000000003"
+      }
+    },
+    {
+      "case": "update.two-faults",
+      "role": "owner",
+      "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "status": 400,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000002",
+        "body": {
+          "name": "zz-dir-mxy03bov-taken",
+          "currencyId": "000000000000000000000005"
+        }
+      },
+      "response": {
+        "message": "CURRENCY doesn't belong to Workspace",
+        "code": 501
+      }
+    },
+    {
+      "case": "create.currency-unknown",
+      "role": "owner",
+      "operationId": "postWorkspacesWorkspaceIdClients",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "body": {
+          "name": "zz-dir-mxy03bov-x",
+          "currencyId": "000000000000000000000005"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000006",
+        "name": "zz-dir-mxy03bov-x",
+        "email": null,
+        "ccEmails": null,
+        "workspaceId": "000000000000000000000001",
+        "archived": false,
+        "address": null,
+        "note": null,
+        "currencyId": "000000000000000000000003",
+        "currencyCode": "USD"
+      }
+    },
+    {
+      "case": "archive.currency-unknown",
+      "role": "owner",
+      "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000006",
+        "body": {
+          "name": "zz-dir-mxy03bov-x",
+          "archived": true
+        }
+      },
+      "response": {
+        "id": "000000000000000000000006",
+        "name": "zz-dir-mxy03bov-x",
+        "email": null,
+        "ccEmails": null,
+        "workspaceId": "000000000000000000000001",
+        "archived": true,
+        "address": null,
+        "note": null,
+        "currencyId": "000000000000000000000003"
+      }
+    },
+    {
+      "case": "delete.currency-unknown",
+      "role": "owner",
+      "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000006"
+      },
+      "response": {
+        "id": "000000000000000000000006",
+        "name": "zz-dir-mxy03bov-x",
+        "email": null,
+        "ccEmails": null,
+        "workspaceId": "000000000000000000000001",
+        "archived": true,
+        "address": null,
+        "note": null,
+        "currencyId": "000000000000000000000003"
+      }
+    },
+    {
+      "case": "project.public",
+      "role": "owner",
+      "operationId": "createProject",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects",
+        "body": {
+          "name": "zz-dir-mxy03bov-public",
+          "isPublic": true
+        }
+      },
+      "response": {
+        "id": "000000000000000000000007",
+        "name": "zz-dir-mxy03bov-public",
+        "hourlyRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "clientId": "",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000008",
+            "hourlyRate": null,
+            "costRate": null,
+            "targetId": "000000000000000000000007",
+            "membershipType": "PROJECT",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "color": "#5C6BC0",
+        "estimate": {
+          "estimate": "PT0S",
+          "type": "AUTO"
+        },
+        "archived": false,
+        "duration": "PT0S",
+        "clientName": "",
+        "note": "",
+        "costRate": null,
+        "timeEstimate": {
+          "estimate": "PT0S",
+          "type": "AUTO",
+          "resetOption": null,
+          "active": false,
+          "includeNonBillable": true
+        },
+        "budgetEstimate": null,
+        "estimateReset": null,
+        "template": false,
+        "public": true
+      }
+    },
+    {
+      "case": "project.private",
+      "role": "owner",
+      "operationId": "createProject",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects",
+        "body": {
+          "name": "zz-dir-mxy03bov-private",
+          "isPublic": false,
+          "clientId": "000000000000000000000002"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000009",
+        "name": "zz-dir-mxy03bov-private",
+        "hourlyRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "clientId": "000000000000000000000002",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000008",
+            "hourlyRate": null,
+            "costRate": null,
+            "targetId": "000000000000000000000009",
+            "membershipType": "PROJECT",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "color": "#689F38",
+        "estimate": {
+          "estimate": "PT0S",
+          "type": "AUTO"
+        },
+        "archived": false,
+        "duration": "PT0S",
+        "clientName": "zz-dir-mxy03bov-Alpha",
+        "note": "",
+        "costRate": null,
+        "timeEstimate": {
+          "estimate": "PT0S",
+          "type": "AUTO",
+          "resetOption": null,
+          "active": false,
+          "includeNonBillable": true
+        },
+        "budgetEstimate": null,
+        "estimateReset": null,
+        "template": false,
+        "public": false
+      }
+    },
+    {
+      "case": "group",
+      "role": "owner",
+      "operationId": "addNewGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "status": 201,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "body": {
+          "name": "zz-dir-mxy03bov-group"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000010",
+        "name": "zz-dir-mxy03bov-group",
+        "workspaceId": "000000000000000000000001",
+        "userIds": [],
+        "teamManagers": []
+      }
+    },
+    {
+      "case": "project.assign-group",
+      "role": "owner",
+      "operationId": "assignOrRemoveProjectUsers",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000009/memberships",
+        "body": {
+          "userIds": [],
+          "userGroups": {
+            "ids": [
+              "000000000000000000000010"
+            ],
+            "contains": "CONTAINS",
+            "status": "ALL"
+          },
+          "remove": false
+        }
+      },
+      "response": {
+        "id": "000000000000000000000009",
+        "name": "zz-dir-mxy03bov-private",
+        "hourlyRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "clientId": "000000000000000000000002",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000008",
+            "hourlyRate": null,
+            "costRate": null,
+            "targetId": "000000000000000000000009",
+            "membershipType": "PROJECT",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000010",
+            "hourlyRate": null,
+            "costRate": null,
+            "targetId": "000000000000000000000009",
+            "membershipType": "PROJECT",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "color": "#689F38",
+        "estimate": {
+          "estimate": "PT0S",
+          "type": "AUTO"
+        },
+        "archived": false,
+        "duration": "PT0S",
+        "clientName": "zz-dir-mxy03bov-Alpha",
+        "note": "",
+        "costRate": null,
+        "timeEstimate": {
+          "estimate": "PT0S",
+          "type": "AUTO",
+          "resetOption": null,
+          "active": false,
+          "includeNonBillable": true
+        },
+        "budgetEstimate": null,
+        "estimateReset": null,
+        "template": false,
+        "public": false
+      }
+    },
+    {
+      "case": "outside-group.client",
+      "role": "member",
+      "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000002"
+      },
+      "response": {
+        "message": "You don't have permission to perform this action.",
+        "code": 403
+      }
+    },
+    {
+      "case": "outside-group.clients",
+      "role": "member",
+      "operationId": "getWorkspacesWorkspaceIdClients",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "query": {
+          "name": "zz-dir-mxy03bov-"
+        }
+      },
+      "response": []
+    },
+    {
+      "case": "outside-group.projects",
+      "role": "member",
+      "operationId": "getWorkspaceProjects",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects",
+        "query": {
+          "name": "zz-dir-mxy03bov-"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000007",
+          "name": "zz-dir-mxy03bov-public",
+          "hourlyRate": null,
+          "clientId": "",
+          "workspaceId": "000000000000000000000001",
+          "billable": true,
+          "memberships": [
+            {
+              "userId": "000000000000000000000008",
+              "hourlyRate": null,
+              "costRate": null,
+              "targetId": "000000000000000000000007",
+              "membershipType": "PROJECT",
+              "membershipStatus": "ACTIVE"
+            }
+          ],
+          "color": "#5C6BC0",
+          "estimate": {
+            "estimate": "PT0S",
+            "type": "AUTO"
+          },
+          "archived": false,
+          "duration": "PT0S",
+          "clientName": "",
+          "note": "",
+          "costRate": null,
+          "timeEstimate": {
+            "estimate": "PT0S",
+            "type": "AUTO",
+            "resetOption": null,
+            "active": false,
+            "includeNonBillable": true
+          },
+          "budgetEstimate": null,
+          "estimateReset": null,
+          "template": false,
+          "public": true
+        }
+      ]
+    },
+    {
+      "case": "group.add",
+      "role": "owner",
+      "operationId": "addUsersToGroup",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000010/users",
+        "body": {
+          "userId": "000000000000000000000011"
+        }
+      },
+      "response": {
+        "id": "000000000000000000000010",
+        "name": "zz-dir-mxy03bov-group",
+        "workspaceId": "000000000000000000000001",
+        "userIds": [
+          "000000000000000000000011"
+        ],
+        "teamManagers": []
+      }
+    },
+    {
+      "case": "inside-group.client",
+      "role": "member",
+      "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000002"
+      },
+      "response": {
+        "id": "000000000000000000000002",
+        "name": "zz-dir-mxy03bov-Alpha",
+        "email": null,
+        "ccEmails": null,
+        "workspaceId": "000000000000000000000001",
+        "archived": false,
+        "address": null,
+        "note": null,
+        "currencyId": "000000000000000000000003",
+        "currencyCode": "USD"
+      }
+    },
+    {
+      "case": "inside-group.clients",
+      "role": "member",
+      "operationId": "getWorkspacesWorkspaceIdClients",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "query": {
+          "name": "zz-dir-mxy03bov-"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000002",
+          "name": "zz-dir-mxy03bov-Alpha",
+          "email": null,
+          "ccEmails": null,
+          "workspaceId": "000000000000000000000001",
+          "archived": false,
+          "address": null,
+          "note": null,
+          "currencyId": "000000000000000000000003",
+          "currencyCode": "USD"
+        }
+      ]
+    },
+    {
+      "case": "inside-group.projects",
+      "role": "member",
+      "operationId": "getWorkspaceProjects",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects",
+        "query": {
+          "name": "zz-dir-mxy03bov-"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000009",
+          "name": "zz-dir-mxy03bov-private",
+          "hourlyRate": null,
+          "clientId": "000000000000000000000002",
+          "workspaceId": "000000000000000000000001",
+          "billable": true,
+          "memberships": [
+            {
+              "userId": "000000000000000000000008",
+              "hourlyRate": null,
+              "costRate": null,
+              "targetId": "000000000000000000000009",
+              "membershipType": "PROJECT",
+              "membershipStatus": "ACTIVE"
+            },
+            {
+              "userId": "000000000000000000000010",
+              "hourlyRate": null,
+              "costRate": null,
+              "targetId": "000000000000000000000009",
+              "membershipType": "PROJECT",
+              "membershipStatus": "ACTIVE"
+            }
+          ],
+          "color": "#689F38",
+          "estimate": {
+            "estimate": "PT0S",
+            "type": "AUTO"
+          },
+          "archived": false,
+          "duration": "PT0S",
+          "clientName": "zz-dir-mxy03bov-Alpha",
+          "note": "",
+          "costRate": null,
+          "timeEstimate": {
+            "estimate": "PT0S",
+            "type": "AUTO",
+            "resetOption": null,
+            "active": false,
+            "includeNonBillable": true
+          },
+          "budgetEstimate": null,
+          "estimateReset": null,
+          "template": false,
+          "public": false
+        },
+        {
+          "id": "000000000000000000000007",
+          "name": "zz-dir-mxy03bov-public",
+          "hourlyRate": null,
+          "clientId": "",
+          "workspaceId": "000000000000000000000001",
+          "billable": true,
+          "memberships": [
+            {
+              "userId": "000000000000000000000008",
+              "hourlyRate": null,
+              "costRate": null,
+              "targetId": "000000000000000000000007",
+              "membershipType": "PROJECT",
+              "membershipStatus": "ACTIVE"
+            }
+          ],
+          "color": "#5C6BC0",
+          "estimate": {
+            "estimate": "PT0S",
+            "type": "AUTO"
+          },
+          "archived": false,
+          "duration": "PT0S",
+          "clientName": "",
+          "note": "",
+          "costRate": null,
+          "timeEstimate": {
+            "estimate": "PT0S",
+            "type": "AUTO",
+            "resetOption": null,
+            "active": false,
+            "includeNonBillable": true
+          },
+          "budgetEstimate": null,
+          "estimateReset": null,
+          "template": false,
+          "public": true
+        }
+      ]
+    },
+    {
+      "case": "group.remove",
+      "role": "owner",
+      "operationId": "removeUserFromGroup",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+      "status": 200,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000010/users/000000000000000000000011"
+      },
+      "response": {
+        "id": "000000000000000000000010",
+        "name": "zz-dir-mxy03bov-group",
+        "workspaceId": "000000000000000000000001",
+        "userIds": [],
+        "teamManagers": []
+      }
+    },
+    {
+      "case": "removed-from-group.client",
+      "role": "member",
+      "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "status": 403,
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000002"
+      },
+      "response": {
+        "message": "You don't have permission to perform this action.",
+        "code": 403
+      }
+    },
+    {
+      "case": "removed-from-group.clients",
+      "role": "member",
+      "operationId": "getWorkspacesWorkspaceIdClients",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "query": {
+          "name": "zz-dir-mxy03bov-"
+        }
+      },
+      "response": []
+    },
+    {
+      "case": "removed-from-group.projects",
+      "role": "member",
+      "operationId": "getWorkspaceProjects",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 200,
+      "headers": {
+        "last-page": "true"
+      },
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects",
+        "query": {
+          "name": "zz-dir-mxy03bov-"
+        }
+      },
+      "response": [
+        {
+          "id": "000000000000000000000007",
+          "name": "zz-dir-mxy03bov-public",
+          "hourlyRate": null,
+          "clientId": "",
+          "workspaceId": "000000000000000000000001",
+          "billable": true,
+          "memberships": [
+            {
+              "userId": "000000000000000000000008",
+              "hourlyRate": null,
+              "costRate": null,
+              "targetId": "000000000000000000000007",
+              "membershipType": "PROJECT",
+              "membershipStatus": "ACTIVE"
+            }
+          ],
+          "color": "#5C6BC0",
+          "estimate": {
+            "estimate": "PT0S",
+            "type": "AUTO"
+          },
+          "archived": false,
+          "duration": "PT0S",
+          "clientName": "",
+          "note": "",
+          "costRate": null,
+          "timeEstimate": {
+            "estimate": "PT0S",
+            "type": "AUTO",
+            "resetOption": null,
+            "active": false,
+            "includeNonBillable": true
+          },
+          "budgetEstimate": null,
+          "estimateReset": null,
+          "template": false,
+          "public": true
+        }
+      ]
+    }
+  ]
+}

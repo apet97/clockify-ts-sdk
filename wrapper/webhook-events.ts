@@ -81,16 +81,13 @@ export interface WebhookPayloadEmbeddedTag {
     archived?: boolean | undefined;
 }
 
+/** A time entry of a delivery. Only TIME_ENTRY_SPLIT also has a taskId and tagIds: read the IDs from `task` and `tags`. */
 export interface WebhookPayloadTimeEntry {
     id: string;
     /** Null for an entry created through the API without a description. */
     description: string | null;
-    /** Absent when the entry has no tags. */
-    tagIds?: string[] | undefined;
     userId: string;
     billable: boolean;
-    /** Absent when the entry has no task. */
-    taskId?: string | null | undefined;
     projectId: string | null;
     timeInterval: ClockifyWebhookTimeInterval;
     workspaceId: string;
@@ -131,7 +128,13 @@ export interface WebhookEventTimeEntryRestored extends WebhookPayloadTimeEntry {
     event: "TIME_ENTRY_RESTORED";
 }
 
-export interface WebhookEventTimeEntrySplit extends WebhookPayloadTimeEntry {
+/** The entry that was split. Recorded with taskId and tagIds beside `task` and `tags`, null when the entry has none. */
+export interface WebhookPayloadSplitTimeEntry extends WebhookPayloadTimeEntry {
+    taskId: string | null;
+    tagIds: string[] | null;
+}
+
+export interface WebhookEventTimeEntrySplit extends WebhookPayloadSplitTimeEntry {
     event: "TIME_ENTRY_SPLIT";
 }
 
@@ -218,7 +221,8 @@ export interface WebhookInvoiceItem {
     unitPrice: number;
     amount: number;
     itemType: string | null;
-    timeEntryIds: string[];
+    /** The IDs of what the item bills. Recorded empty for an item that was typed in. */
+    entityIds?: string[] | undefined;
 }
 
 export interface WebhookPayloadInvoice {
@@ -474,21 +478,35 @@ export interface WebhookEventUserGroupDeleted extends WebhookPayloadUserGroup {
     event: "USER_GROUP_DELETED";
 }
 
+interface WebhookPayloadRates {
+    hourlyRate: {
+        amount: number;
+    } | null;
+    costRate: {
+        amount: number;
+    } | null;
+}
+
+/** The membership whose rate changed. */
+export interface WebhookPayloadRatedMember extends WebhookPayloadRates {
+    userId: string;
+    targetId: string;
+    membershipType: string;
+    membershipStatus: string;
+}
+
+/** The project whose own rate changed. */
+export interface WebhookPayloadRatedProject extends WebhookPayloadEmbeddedProject, WebhookPayloadRates {
+    id: string;
+    name: string;
+}
+
 export interface WebhookPayloadRate {
     workspaceId: string;
+    /** Recorded: "PROJECT_MEMBER" with the membership, and "PROJECT" with the project. */
     rateChangeSource: string;
-    modifiedEntity: {
-        userId: string;
-        hourlyRate: {
-            amount: number;
-        } | null;
-        costRate: {
-            amount: number;
-        } | null;
-        targetId: string;
-        membershipType: string;
-        membershipStatus: string;
-    };
+    /** Only the membership has a `userId`. */
+    modifiedEntity: WebhookPayloadRatedMember | WebhookPayloadRatedProject;
     currency: {
         id: string;
         code: string;

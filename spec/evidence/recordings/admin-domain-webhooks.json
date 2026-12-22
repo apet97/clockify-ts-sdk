@@ -1,0 +1,1121 @@
+{
+  "description": "Answers of the webhooks operations of the admin domain (scripts/live/admin-domain-probe.mjs) on developer.clockify.me, each row with the role of its API key. No person was invited or changed and no schedule was published. Every record made was removed. In a success, text other than IDs, enums, instants and the probe's own names is masked as redacted, and a list keeps its first rows and its count.",
+  "environment": "developer",
+  "recordedAt": "2026-12-22T01:09:56.889Z",
+  "producer": "scripts/live/admin-domain-probe.mjs",
+  "context": {
+    "role": "owner",
+    "plan": "ENTERPRISE",
+    "tokenType": "apiKey",
+    "workspaceSettings": {
+      "activeBillableHours": true,
+      "adminOnlyPages": [],
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "auditLogSettings": {
+        "auditEnabled": false,
+        "clientAuditing": false,
+        "clientStartedRecording": null,
+        "expensesAuditing": false,
+        "expensesStartedRecording": null,
+        "projectAuditing": false,
+        "projectStartedRecording": null,
+        "tagAuditing": false,
+        "tagStartedRecording": null,
+        "timeEntryAuditing": false,
+        "timeEntryStartedRecording": null
+      },
+      "automaticLock": null,
+      "breakSettings": {
+        "breaksEnabled": true,
+        "defaultBreakEntities": {
+          "projectId": null,
+          "taskId": null
+        }
+      },
+      "canManagerEditUsersTime": false,
+      "canManagerLaunchKiosk": false,
+      "canSeeTimeSheet": true,
+      "canSeeTracker": true,
+      "companyAddress": "",
+      "currencyFormat": "VALUE_SPACE_CURRENCY",
+      "customLabels": {
+        "projectGroupingLabel": "project",
+        "projectLabel": "project",
+        "taskLabel": "task"
+      },
+      "decimalFormat": false,
+      "defaultBillableProjects": true,
+      "durationFormat": "FULL",
+      "entityCreationPermissions": {
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE",
+        "whoCanCreateTasks": "EVERYONE"
+      },
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "expensesEnabled": true,
+      "favoriteEntriesEnabled": false,
+      "forceDescription": false,
+      "forceProjects": true,
+      "forceTags": false,
+      "forceTasks": false,
+      "highResolutionScreenshots": false,
+      "invoicingEnabled": true,
+      "isCostRateActive": true,
+      "isProjectPublicByDefault": true,
+      "kioskAuthType": null,
+      "kioskAutologinEnabled": false,
+      "kioskEnabled": false,
+      "kioskPhotoCaptureEnabled": false,
+      "kioskProjectsAndTasksEnabled": false,
+      "locationsEnabled": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "multiFactorEnabled": false,
+      "numberFormat": "PERIOD_COMMA",
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "onlyAdminsCreateTag": false,
+      "onlyAdminsCreateTask": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeeBillableRates": true,
+      "onlyAdminsSeeDashboard": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "overtimeCalculationPeriod": "DAILY",
+      "projectFavorites": true,
+      "projectGroupingLabel": "CLIENT",
+      "projectLabel": "project",
+      "projectPickerSpecialFilter": false,
+      "round": {
+        "minutes": "15",
+        "round": "Round to nearest"
+      },
+      "schedulingEnabled": true,
+      "schedulingSettings": {
+        "canSeeBillableAndCostAmount": false,
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "whoCanCreateAssignments": "ADMINS"
+      },
+      "screenshotsEnabled": false,
+      "taskBillableEnabled": false,
+      "taskLabel": "task",
+      "taskRateEnabled": false,
+      "timeApprovalEnabled": true,
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false,
+        "showDefaultPoliciesMessageToUsers": []
+      },
+      "timeRoundingInReports": false,
+      "timeTrackingMode": "DEFAULT",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "trackTimeDownToSecond": true,
+      "weekStart": "MONDAY",
+      "whitelistedForAggregateView": false,
+      "workCapacity": "PT8H",
+      "workingDays": [
+        "FRIDAY",
+        "MONDAY",
+        "THURSDAY",
+        "TUESDAY",
+        "WEDNESDAY"
+      ]
+    }
+  },
+  "workspaceSettings": {
+    "unchanged": true
+  },
+  "rows": [
+    {
+      "case": "create",
+      "operationId": "createWebhook",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "status": 201,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "body": {
+          "name": "zz-tw-admin-a",
+          "url": "https://example.invalid/zz-tw-admin",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID",
+          "triggerSource": [
+            "000000000000000000000001"
+          ]
+        }
+      },
+      "response": {
+        "id": "000000000000000000000002",
+        "userId": "000000000000000000000003",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-tw-admin-a",
+        "url": "https://example.invalid/zz-tw-admin",
+        "authToken": "redacted",
+        "webhookEvent": "NEW_TAG",
+        "triggerSourceType": "WORKSPACE_ID",
+        "triggerSource": [
+          "000000000000000000000001"
+        ],
+        "disabledReasons": [],
+        "enabled": true,
+        "deliveryEnabled": true,
+        "planEnabled": true
+      }
+    },
+    {
+      "case": "create.empty-source",
+      "operationId": "createWebhook",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "status": 201,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "body": {
+          "name": "zz-tw-admin-b",
+          "url": "https://example.invalid/zz-tw-admin",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID",
+          "triggerSource": []
+        }
+      },
+      "response": {
+        "id": "000000000000000000000004",
+        "userId": "000000000000000000000003",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-tw-admin-b",
+        "url": "https://example.invalid/zz-tw-admin",
+        "authToken": "redacted",
+        "webhookEvent": "NEW_TAG",
+        "triggerSourceType": "WORKSPACE_ID",
+        "triggerSource": [
+          "000000000000000000000001"
+        ],
+        "disabledReasons": [],
+        "enabled": true,
+        "deliveryEnabled": true,
+        "planEnabled": true
+      }
+    },
+    {
+      "case": "create.other-source",
+      "operationId": "createWebhook",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "body": {
+          "name": "zz-tw-admin-c",
+          "url": "https://example.invalid/zz-tw-admin",
+          "webhookEvent": "NEW_TASK",
+          "triggerSourceType": "PROJECT_ID",
+          "triggerSource": [
+            "000000000000000000000005"
+          ]
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Project with ID 000000000000000000000005 doesn't belong to Workspace with ID 000000000000000000000001"
+      }
+    },
+    {
+      "case": "create.name-1",
+      "operationId": "createWebhook",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "body": {
+          "name": "z",
+          "url": "https://example.invalid/zz-tw-admin",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID",
+          "triggerSource": [
+            "000000000000000000000001"
+          ]
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "length must be between 2 and 30"
+      }
+    },
+    {
+      "case": "create.name-31",
+      "operationId": "createWebhook",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "body": {
+          "name": "zz-tw-admin-xxxxxxxxxxxxxxxxxxx",
+          "url": "https://example.invalid/zz-tw-admin",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID",
+          "triggerSource": [
+            "000000000000000000000001"
+          ]
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "length must be between 2 and 30"
+      }
+    },
+    {
+      "case": "create.name-blank",
+      "operationId": "createWebhook",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "body": {
+          "name": " ",
+          "url": "https://example.invalid/zz-tw-admin",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID",
+          "triggerSource": [
+            "000000000000000000000001"
+          ]
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "length must be between 2 and 30"
+      }
+    },
+    {
+      "case": "create.name-null",
+      "operationId": "createWebhook",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "body": {
+          "name": null,
+          "url": "https://example.invalid/zz-tw-admin",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID",
+          "triggerSource": [
+            "000000000000000000000001"
+          ]
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Webhook already exists"
+      }
+    },
+    {
+      "case": "create.http-url",
+      "operationId": "createWebhook",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "status": 201,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "body": {
+          "name": "zz-tw-admin-e",
+          "url": "http://example.invalid/zz-tw-admin",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID",
+          "triggerSource": [
+            "000000000000000000000001"
+          ]
+        }
+      },
+      "response": {
+        "id": "000000000000000000000006",
+        "userId": "000000000000000000000003",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-tw-admin-e",
+        "url": "redacted",
+        "authToken": "redacted",
+        "webhookEvent": "NEW_TAG",
+        "triggerSourceType": "WORKSPACE_ID",
+        "triggerSource": [
+          "000000000000000000000001"
+        ],
+        "disabledReasons": [],
+        "enabled": true,
+        "deliveryEnabled": true,
+        "planEnabled": true
+      }
+    },
+    {
+      "case": "create.bad-url",
+      "operationId": "createWebhook",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "body": {
+          "name": "zz-tw-admin-f",
+          "url": "zz-not-a-url",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID",
+          "triggerSource": [
+            "000000000000000000000001"
+          ]
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "must be a valid URL"
+      }
+    },
+    {
+      "case": "create.bad-event",
+      "operationId": "createWebhook",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "body": {
+          "name": "zz-tw-admin-g",
+          "url": "https://example.invalid/zz-tw-admin",
+          "webhookEvent": "BOGUS",
+          "triggerSourceType": "WORKSPACE_ID",
+          "triggerSource": [
+            "000000000000000000000001"
+          ]
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "You entered invalid value for field: [webhookEvent]. This field can't be empty and can't be null. Make sure that every value representing: [webhookEvent] must be from the following set: NEW_PROJECT, NEW_TASK, NEW_CLIENT, NEW_TIMER_STARTED, TIMER_STOPPED, TIME_ENTRY_UPDATED, TIME_ENTRY_DELETED, TIME_ENTRY_SPLIT, NEW_TIME_ENTRY, TIME_ENTRY_RESTORED, NEW_TAG, USER_DELETED_FROM_WORKSPACE, USER_JOINED_WORKSPACE, USER_DEACTIVATED_ON_WORKSPACE, USER_ACTIVATED_ON_WORKSPACE, USER_EMAIL_CHANGED, USER_UPDATED, NEW_INVOICE, INVOICE_UPDATED, NEW_APPROVAL_REQUEST, APPROVAL_REQUEST_STATUS_UPDATED, TIME_OFF_REQUESTED, TIME_OFF_REQUEST_UPDATED, TIME_OFF_REQUEST_APPROVED, TIME_OFF_REQUEST_REJECTED, TIME_OFF_REQUEST_STARTED, TIME_OFF_REQUEST_WITHDRAWN, BALANCE_UPDATED, TAG_UPDATED, TAG_DELETED, TASK_UPDATED, CLIENT_UPDATED, TASK_DELETED, CLIENT_DELETED, EXPENSE_RESTORED, ASSIGNMENT_CREATED, ASSIGNMENT_DELETED, ASSIGNMENT_PUBLISHED, ASSIGNMENT_UPDATED, EXPENSE_CREATED, EXPENSE_DELETED, EXPENSE_UPDATED, PROJECT_UPDATED, PROJECT_DELETED, USER_GROUP_CREATED, USER_GROUP_UPDATED, USER_GROUP_DELETED, USERS_INVITED_TO_WORKSPACE, LIMITED_USERS_ADDED_TO_WORKSPACE, COST_RATE_UPDATED, BILLABLE_RATE_UPDATED."
+      }
+    },
+    {
+      "case": "create.bad-type",
+      "operationId": "createWebhook",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "body": {
+          "name": "zz-tw-admin-h",
+          "url": "https://example.invalid/zz-tw-admin",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "BOGUS",
+          "triggerSource": [
+            "000000000000000000000001"
+          ]
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "You entered invalid value for field: [triggerSourceType]. This field can't be empty and can't be null. Make sure that every value representing: [triggerSourceType] must be from the following set: PROJECT_ID, USER_ID, TAG_ID, TASK_ID, WORKSPACE_ID, ASSIGNMENT_ID, EXPENSE_ID."
+      }
+    },
+    {
+      "case": "create.duplicate",
+      "operationId": "createWebhook",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "body": {
+          "name": "zz-tw-admin-a",
+          "url": "https://example.invalid/zz-tw-admin",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID",
+          "triggerSource": [
+            "000000000000000000000001"
+          ]
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Webhook with name 'zz-tw-admin-a' already exists"
+      }
+    },
+    {
+      "case": "list",
+      "operationId": "getWebhooksOnWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {
+          "type": "USER_CREATED"
+        }
+      },
+      "response": {
+        "workspaceWebhookCount": 7,
+        "webhooks": [
+          {
+            "id": "000000000000000000000006",
+            "userId": "000000000000000000000003",
+            "workspaceId": "000000000000000000000001",
+            "name": "zz-tw-admin-e",
+            "url": "redacted",
+            "authToken": "redacted",
+            "webhookEvent": "NEW_TAG",
+            "triggerSourceType": "WORKSPACE_ID",
+            "triggerSource": [
+              "000000000000000000000001"
+            ],
+            "disabledReasons": [],
+            "enabled": true,
+            "deliveryEnabled": true,
+            "planEnabled": true
+          },
+          {
+            "id": "000000000000000000000004",
+            "userId": "000000000000000000000003",
+            "workspaceId": "000000000000000000000001",
+            "name": "zz-tw-admin-b",
+            "url": "https://example.invalid/zz-tw-admin",
+            "authToken": "redacted",
+            "webhookEvent": "NEW_TAG",
+            "triggerSourceType": "WORKSPACE_ID",
+            "triggerSource": [
+              "000000000000000000000001"
+            ],
+            "disabledReasons": [],
+            "enabled": true,
+            "deliveryEnabled": true,
+            "planEnabled": true
+          },
+          {
+            "id": "000000000000000000000002",
+            "userId": "000000000000000000000003",
+            "workspaceId": "000000000000000000000001",
+            "name": "zz-tw-admin-a",
+            "url": "https://example.invalid/zz-tw-admin",
+            "authToken": "redacted",
+            "webhookEvent": "NEW_TAG",
+            "triggerSourceType": "WORKSPACE_ID",
+            "triggerSource": [
+              "000000000000000000000001"
+            ],
+            "disabledReasons": [],
+            "enabled": true,
+            "deliveryEnabled": true,
+            "planEnabled": true
+          },
+          {
+            "id": "000000000000000000000007",
+            "userId": "000000000000000000000003",
+            "workspaceId": "000000000000000000000001",
+            "name": "redacted",
+            "url": "redacted",
+            "authToken": "redacted",
+            "webhookEvent": "NEW_TIMER_STARTED",
+            "triggerSourceType": "WORKSPACE_ID",
+            "triggerSource": [
+              "000000000000000000000001"
+            ],
+            "disabledReasons": [
+              "DELIVERY_FAILURES"
+            ],
+            "enabled": true,
+            "deliveryEnabled": false,
+            "planEnabled": true
+          },
+          {
+            "id": "000000000000000000000008",
+            "userId": "000000000000000000000003",
+            "workspaceId": "000000000000000000000001",
+            "name": "redacted",
+            "url": "redacted",
+            "authToken": "redacted",
+            "webhookEvent": "NEW_TIME_ENTRY",
+            "triggerSourceType": "WORKSPACE_ID",
+            "triggerSource": [
+              "000000000000000000000001"
+            ],
+            "disabledReasons": [
+              "DELIVERY_FAILURES"
+            ],
+            "enabled": true,
+            "deliveryEnabled": false,
+            "planEnabled": true
+          },
+          {
+            "id": "000000000000000000000009",
+            "userId": "000000000000000000000003",
+            "workspaceId": "000000000000000000000001",
+            "name": "redacted",
+            "url": "redacted",
+            "authToken": "redacted",
+            "webhookEvent": "NEW_TIMER_STARTED",
+            "triggerSourceType": "WORKSPACE_ID",
+            "triggerSource": [
+              "000000000000000000000001"
+            ],
+            "disabledReasons": [
+              "DELIVERY_FAILURES"
+            ],
+            "enabled": true,
+            "deliveryEnabled": false,
+            "planEnabled": true
+          },
+          {
+            "id": "000000000000000000000010",
+            "userId": "000000000000000000000003",
+            "workspaceId": "000000000000000000000001",
+            "name": "redacted",
+            "url": "redacted",
+            "authToken": "redacted",
+            "webhookEvent": "NEW_TIMER_STARTED",
+            "triggerSourceType": "WORKSPACE_ID",
+            "triggerSource": [
+              "000000000000000000000001"
+            ],
+            "disabledReasons": [
+              "DELIVERY_FAILURES"
+            ],
+            "enabled": true,
+            "deliveryEnabled": false,
+            "planEnabled": true
+          }
+        ]
+      }
+    },
+    {
+      "case": "update.same",
+      "operationId": "updateWebhook",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000002",
+        "body": {
+          "name": "zz-tw-admin-a",
+          "url": "https://example.invalid/zz-tw-admin",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID",
+          "triggerSource": [
+            "000000000000000000000001"
+          ]
+        }
+      },
+      "response": {
+        "id": "000000000000000000000002",
+        "userId": "000000000000000000000003",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-tw-admin-a",
+        "url": "https://example.invalid/zz-tw-admin",
+        "authToken": "redacted",
+        "webhookEvent": "NEW_TAG",
+        "triggerSourceType": "WORKSPACE_ID",
+        "triggerSource": [
+          "000000000000000000000001"
+        ],
+        "disabledReasons": [],
+        "enabled": true,
+        "deliveryEnabled": true,
+        "planEnabled": true
+      }
+    },
+    {
+      "case": "update.other-event",
+      "operationId": "updateWebhook",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000002",
+        "body": {
+          "name": "zz-tw-admin-a2",
+          "url": "https://example.invalid/zz-tw-admin",
+          "webhookEvent": "NEW_CLIENT",
+          "triggerSourceType": "WORKSPACE_ID",
+          "triggerSource": [
+            "000000000000000000000001"
+          ]
+        }
+      },
+      "response": {
+        "id": "000000000000000000000002",
+        "userId": "000000000000000000000003",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-tw-admin-a2",
+        "url": "https://example.invalid/zz-tw-admin",
+        "authToken": "redacted",
+        "webhookEvent": "NEW_CLIENT",
+        "triggerSourceType": "WORKSPACE_ID",
+        "triggerSource": [
+          "000000000000000000000001"
+        ],
+        "disabledReasons": [],
+        "enabled": true,
+        "deliveryEnabled": true,
+        "planEnabled": true
+      }
+    },
+    {
+      "case": "update.taken-name",
+      "operationId": "updateWebhook",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000002",
+        "body": {
+          "name": "zz-tw-admin-b",
+          "url": "https://example.invalid/zz-tw-admin",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID",
+          "triggerSource": [
+            "000000000000000000000001"
+          ]
+        }
+      },
+      "response": {
+        "id": "000000000000000000000002",
+        "userId": "000000000000000000000003",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-tw-admin-b",
+        "url": "https://example.invalid/zz-tw-admin",
+        "authToken": "redacted",
+        "webhookEvent": "NEW_TAG",
+        "triggerSourceType": "WORKSPACE_ID",
+        "triggerSource": [
+          "000000000000000000000001"
+        ],
+        "disabledReasons": [],
+        "enabled": true,
+        "deliveryEnabled": true,
+        "planEnabled": true
+      }
+    },
+    {
+      "case": "update.unknown",
+      "operationId": "updateWebhook",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000005",
+        "body": {
+          "name": "zz-tw-admin-z",
+          "url": "https://example.invalid/zz-tw-admin",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID",
+          "triggerSource": [
+            "000000000000000000000001"
+          ]
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Webhook doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "update.unknown",
+      "operationId": "updateWebhook",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "status": 403,
+      "role": "member",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000005",
+        "body": {
+          "name": "zz-tw-admin-z",
+          "url": "https://example.invalid/zz-tw-admin",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID",
+          "triggerSource": [
+            "000000000000000000000001"
+          ]
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "case": "token",
+      "operationId": "patchWorkspacesWorkspaceIdWebhooksWebhookIdToken",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/token",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000002/token"
+      },
+      "response": {
+        "id": "000000000000000000000002",
+        "userId": "000000000000000000000003",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-tw-admin-b",
+        "url": "https://example.invalid/zz-tw-admin",
+        "authToken": "redacted",
+        "webhookEvent": "NEW_TAG",
+        "triggerSourceType": "WORKSPACE_ID",
+        "triggerSource": [
+          "000000000000000000000001"
+        ],
+        "disabledReasons": [],
+        "enabled": true,
+        "deliveryEnabled": true,
+        "planEnabled": true
+      }
+    },
+    {
+      "case": "logs.size-0",
+      "operationId": "getWebhookLogs",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs",
+        "query": {
+          "size": "0"
+        },
+        "body": {}
+      },
+      "response": {
+        "code": 501,
+        "message": "Page size must be a positive value"
+      }
+    },
+    {
+      "case": "statuses.size-0",
+      "operationId": "getWebhookEventStatusesWithLatestLog",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000002/statuses",
+        "query": {
+          "size": "0"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Page size must be a positive value"
+      }
+    },
+    {
+      "case": "logs.size-negative",
+      "operationId": "getWebhookLogs",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs",
+        "query": {
+          "size": "-1"
+        },
+        "body": {}
+      },
+      "response": {
+        "code": 501,
+        "message": "Page size must be a positive value"
+      }
+    },
+    {
+      "case": "statuses.size-negative",
+      "operationId": "getWebhookEventStatusesWithLatestLog",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000002/statuses",
+        "query": {
+          "size": "-1"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "Page size must be a positive value"
+      }
+    },
+    {
+      "case": "logs.page-negative",
+      "operationId": "getWebhookLogs",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs",
+        "query": {
+          "page": "-1"
+        },
+        "body": {}
+      },
+      "response": [],
+      "count": 0,
+      "lastPage": true
+    },
+    {
+      "case": "statuses.page-negative",
+      "operationId": "getWebhookEventStatusesWithLatestLog",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000002/statuses",
+        "query": {
+          "page": "-1"
+        }
+      },
+      "response": [],
+      "count": 0
+    },
+    {
+      "case": "logs.page-1",
+      "operationId": "getWebhookLogs",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs",
+        "query": {
+          "page": "1"
+        },
+        "body": {}
+      },
+      "response": [],
+      "count": 0,
+      "lastPage": true
+    },
+    {
+      "case": "statuses.page-1",
+      "operationId": "getWebhookEventStatusesWithLatestLog",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000002/statuses",
+        "query": {
+          "page": "1"
+        }
+      },
+      "response": [],
+      "count": 0
+    },
+    {
+      "case": "logs.none",
+      "operationId": "getWebhookLogs",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs",
+        "body": {}
+      },
+      "response": [],
+      "count": 0,
+      "lastPage": true
+    },
+    {
+      "case": "statuses.none",
+      "operationId": "getWebhookEventStatusesWithLatestLog",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000002/statuses"
+      },
+      "response": [],
+      "count": 0
+    },
+    {
+      "case": "logs.unknown",
+      "operationId": "getWebhookLogs",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000005/logs",
+        "body": {}
+      },
+      "response": {
+        "code": 501,
+        "message": "Webhook doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "statuses.unknown",
+      "operationId": "getWebhookEventStatusesWithLatestLog",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000005/statuses"
+      },
+      "response": {
+        "code": 501,
+        "message": "Webhook doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "logs.status-invalid",
+      "operationId": "getWebhookLogs",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs",
+        "body": {
+          "status": "BOGUS"
+        }
+      },
+      "response": {
+        "code": 501,
+        "message": "You entered invalid value for field: [status]. This field can't be empty and can be null. Make sure that every value representing: [status] must be from the following set: ALL, SUCCEEDED, FAILED."
+      }
+    },
+    {
+      "case": "logs.reversed",
+      "operationId": "getWebhookLogs",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs",
+        "body": {
+          "from": "2026-12-20T00:00:00Z",
+          "to": "2026-12-01T00:00:00Z"
+        }
+      },
+      "response": [],
+      "count": 0,
+      "lastPage": true
+    },
+    {
+      "case": "cleanup",
+      "operationId": "deleteWebhook",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000002"
+      },
+      "response": null
+    },
+    {
+      "case": "cleanup",
+      "operationId": "deleteWebhook",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000004"
+      },
+      "response": null
+    },
+    {
+      "case": "cleanup",
+      "operationId": "deleteWebhook",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "status": 200,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000006"
+      },
+      "response": null
+    },
+    {
+      "case": "gone",
+      "operationId": "getWebhookById",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000002"
+      },
+      "response": {
+        "code": 501,
+        "message": "Webhook doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "gone",
+      "operationId": "getWebhookById",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000004"
+      },
+      "response": {
+        "code": 501,
+        "message": "Webhook doesn't belong to Workspace"
+      }
+    },
+    {
+      "case": "gone",
+      "operationId": "getWebhookById",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "status": 400,
+      "role": "owner",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000006"
+      },
+      "response": {
+        "code": 501,
+        "message": "Webhook doesn't belong to Workspace"
+      }
+    }
+  ]
+}

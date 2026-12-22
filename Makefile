@@ -85,9 +85,14 @@ live-harness-tests:
 	node --test scripts/live/orchestrator.test.mjs scripts/live/cleanup.test.mjs \
 		scripts/live/project-update-omission-probe.test.mjs scripts/lib/live-differential.test.mjs \
 		scripts/live/role-access-probe.test.mjs scripts/live/write-semantics-round.test.mjs \
-		scripts/live/invoice-units-probe.test.mjs scripts/live/webhook-redelivery-probe.test.mjs \
-		scripts/live/developer-recording.test.mjs scripts/sealed/sealed.test.mjs \
-		scripts/drift/drift.test.mjs
+		scripts/live/invoice-units-probe.test.mjs scripts/live/directory-callers.test.mjs \
+		scripts/live/money-probe.test.mjs scripts/live/probe-queue.test.mjs scripts/live/report-measure-probe.test.mjs \
+		scripts/live/reads-import.test.mjs scripts/live/reads-probe.test.mjs scripts/live/reads-writes.test.mjs \
+		scripts/live/webhook-redelivery-probe.test.mjs \
+		scripts/live/webhook-events-probe.test.mjs \
+		scripts/live/developer-recording.test.mjs scripts/live/addon-user-token-probe.test.mjs \
+		scripts/sealed/sealed.test.mjs scripts/live/differential.test.mjs \
+		scripts/drift/drift.test.mjs scripts/drift/drift-plan.test.mjs
 perfect-live: live-harness-tests sdk-wrapper-build
 	node scripts/run-live-proof.mjs
 
@@ -216,6 +221,7 @@ testkit-check: testkit-build
 	node scripts/testkit-consumer.mjs
 	node --test scripts/emulator-agreement.test.mjs
 	node scripts/emulator-agreement.mjs --check
+	node scripts/twin/coverage.mjs --check
 	npm run twin:baseline:test
 
 mock-contract:

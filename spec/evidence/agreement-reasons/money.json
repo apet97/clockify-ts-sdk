@@ -1,0 +1,27 @@
+[
+  {
+    "match": { "action": "expenses.get", "metrics": ["http", "transport"], "observed": 400, "predicted": 200, "transport": 200 },
+    "reason": "Row 1235 created the expense and answered 201. Row 1236 read it as the next request and got 400, the answer for an expense that does not exist. Row 1237 then deleted the same expense and answered 200. The read reached a copy of the data without the new expense. 969 of the 971 compared reads of an expense show it, so the recording cannot say when the delay occurs.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-20261214072858001.json#rows/1236"
+  },
+  {
+    "match": { "action": "expenses.get", "metrics": ["http", "transport"], "observed": 404, "predicted": 200, "transport": 200 },
+    "reason": "Row 1245 created the expense and answered 201. Row 1246 read it as the next request and got 404. Row 1248 deleted the same expense and answered 200, so it existed. 969 of the 971 compared reads of an expense show it, so the recording cannot say when the delay occurs.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-member-rates-on-20261214044552030.json#rows/1246"
+  },
+  {
+    "match": { "action": "expenseCategories.delete", "metrics": ["http", "transport"], "observed": 400, "predicted": 204, "transport": 204 },
+    "reason": "Row 1190 archived the category and answered archived true. The delete in row 1191 is refused, as for an active category. Row 1192 is the same delete, sent again as the next request, and answered 204. The delete can read the state before the archive. 618 of the 620 compared deletes answer 204, so the recording cannot say when the delay occurs.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-wide-members-dashboard-20261214065611929.json#rows/1191"
+  },
+  {
+    "match": { "action": "expenseCategories.archive", "metrics": ["fields"], "observed": 200, "fields": ["name"] },
+    "reason": "Row 1189 renamed the category and its answer has the new name. Row 1190 archived the category as the next request, and its answer has the old name. The archive read the state before the rename. The other 429 of 430 answers have the present name, so the recording cannot say when the delay occurs.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-wide-members-dashboard-20261214065611929.json#rows/1190"
+  },
+  {
+    "match": { "action": "invoices.get", "metrics": ["http", "transport"], "observed": 400, "predicted": 200, "transport": 200 },
+    "reason": "Row 192 created the invoice and answered 201. Row 193 read it as the next request and got 400, the answer for an invoice that does not exist. Row 194 sent the same read again and got 200. 1,799 other reads of a new invoice show it, so the recording cannot say when the delay occurs.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-domains-20261214074313933.json#rows/193"
+  }
+]

@@ -1,0 +1,279 @@
+// The rules of the reports, one case for each: the recorded row behind every answer, what the twin refuses to guess, and the
+// recorded bounds, pages and links that report-surface.test.mjs does not hold.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+import { createClockifyEmulator } from "../emulator.mjs";
+
+const read = (file) => JSON.parse(readFileSync(new URL("../../" + file, import.meta.url)));
+const recording = (name) => read("spec/evidence/recordings/" + name + ".json").rows;
+const hex = (number) => number.toString(16).padStart(24, "0");
+const usd = (amount) => ({ amount, currency: "USD" });
+const project = hex(1), category = hex(2), other = hex(3), local = createClockifyEmulator(), self = local.userId;
+const week = { dateRangeStart: "2026-11-30T00:00:00.000Z", dateRangeEnd: "2026-12-06T23:59:59.999Z", timeZone: "UTC" };
+const entry = (changes) => ({ id: hex(16), userId: self, description: "Work", projectId: project, taskId: null, tagIds: [], billable: true, type: "REGULAR", isLocked: false,
+    hourlyRate: usd(7200), costRate: usd(0), timeInterval: { start: "2026-12-01T10:00:00Z", end: "2026-12-01T11:00:00Z", duration: "PT1H", timeZone: "UTC" }, ...changes });
+const expense = (changes) => ({ id: hex(32), userId: self, date: "2026-12-01T00:00:00Z", projectId: project, categoryId: category, notes: "Taxi", billable: true, quantity: 1, total: 500, ...changes });
+/** An approved whole day off, and a holiday of everyone, both on the day of the entry. */
+const absence = (changes) => ({ id: hex(6), userId: self, status: { statusType: "APPROVED" }, timeOffPeriod: { period: { start: "2026-12-01T00:00:00Z", end: "2026-12-01T23:59:59Z" } }, ...changes });
+const holiday = (changes) => ({ id: hex(8), name: "Holiday", everyoneIncludingNew: true, occursAnnually: false, datePeriod: { startDate: "2026-12-01", endDate: "2026-12-01" }, ...changes });
+const clock = { timeZone: "UTC", weekStart: "MONDAY", dateFormat: "DD/MM/YYYY" };
+const grants = { owner: ["WORKSPACE_OWN", "WORKSPACE_ADMIN"], admin: ["WORKSPACE_ADMIN"], team_manager: ["TEAM_MANAGER"], project_manager: ["PROJECT_MANAGER"], member: [],
+    "team_manager+project_manager": ["TEAM_MANAGER", "PROJECT_MANAGER"] };
+
+/** A twin whose caller has this role. `settings` changes the workspace, `seed` replaces tables. */
+function twin({ role = "owner", settings = {}, ...seed } = {}) {
+    const people = [{ id: self, name: "Caller", email: "caller@example.invalid", status: "ACTIVE", settings: clock, roles: grants[role].map((name) => ({ role: name, entities: [] })) },
+        { id: other, name: "Other", email: "other@example.invalid", status: "ACTIVE", settings: clock, roles: role === "owner" ? [] : grants.owner.map((name) => ({ role: name })) }];
+    return createClockifyEmulator({ role, userId: self, rateLimit: false, settings: { ...local.settings, ...settings }, seed: {
+        users: people, projects: [{ id: project, name: "Billing", public: true, clientId: null }], expenseCategories: [{ id: category, name: "Travel" }], ...seed } });
+}
+const filters = { detailed: { detailedFilter: { page: 1, pageSize: 50 } }, summary: { summaryFilter: { groups: ["PROJECT"] } },
+    weekly: { weeklyFilter: { group: "USER", subgroup: "TIME" } }, attendance: { attendanceFilter: {} }, "expenses/detailed": {} };
+const kinds = Object.keys(filters);
+async function send(caller, method, path, body) {
+    const response = await caller.fetch(path, { method, ...(body !== undefined && { body: JSON.stringify(body) }) }), text = await response.text();
+    // An answer that rests on the rule for admins names its recorded row in httpSource.
+    const { source, httpSource = source } = caller.requests?.at(-1) ?? {};
+    return { status: response.status, body: text ? JSON.parse(text) : null, source: httpSource };
+}
+const ask = (caller, kind, changes) => send(caller, "POST", "/workspaces/" + caller.workspaceId + "/reports/" + kind,
+    Array.isArray(changes) ? changes : { ...week, ...filters[kind], ...changes });
+const share = (caller, verb = "", body, query = "") => send(caller, body ? (verb ? "PUT" : "POST") : "GET", "/workspaces/" + caller.workspaceId + "/shared-reports" + verb + query, body);
+
+test("every answer about a report cites a recorded row of the same operation with the same status", async () => {
+    const files = new Map(), seen = new Set(), routes = new Map(read("spec/surface/operation-parity.json").operations.map((op) => [op.method + " " + op.path, op.sdk]));
+    const check = ({ status, source }, method, path, label) => {
+        if (status === 501) return;
+        const [file, row] = (source ?? "").split(/#\/?rows\//);
+        assert.ok(row, label + " answers " + status + " with the source " + source);
+        if (!files.has(file)) files.set(file, read(file));
+        const shown = files.get(file).rows[Number(row)];
+        assert.deepEqual([routes.get(shown.method + " " + shown.path), shown.status], [routes.get(method + " " + path), status], label + " cites " + source);
+        seen.add(label.split(" ")[0] + " " + status);
+    };
+    const wrong = [{}, { amountShown: "HIDE_AMOUNT" }, { amountShown: "EARNED" }, { amountShown: "COST" }, { amountShown: "ALL" }, { billable: "maybe" }, { dateRangeStart: null }, { timeZone: "Mars" },
+        { dateRangeStart: "2027-01-01T00:00:00.000Z" }, { weekStart: "NEVER" }, { users: { ids: [self], contains: "CONTAINS", status: "GONE" } }, { detailedFilter: null, summaryFilter: null, weeklyFilter: null, attendanceFilter: null },
+        { detailedFilter: { sortColumn: "USER_DATE" }, attendanceFilter: { sortColumn: "GROUP" } }, { attendanceFilter: { workFilters: [{ value: "x" }] }, detailedFilter: { pageSize: 1001 } }];
+    for (const role of Object.keys(grants)) {
+        for (const settings of [{}, { onlyAdminsSeeBillableRates: false }, { isCostRateActive: false }, { adminOnlyPages: ["REPORTS"] }]) {
+            const caller = twin({ role, settings });
+            for (const kind of kinds) for (const changes of wrong) {
+                check(await ask(caller, kind, changes), "POST", "/workspaces/{workspaceId}/reports/" + kind, kind + " as " + role + " with " + JSON.stringify({ settings, changes }));
+            }
+        }
+        const shared = "/workspaces/{workspaceId}/shared-reports", saved = { name: "Saved", type: "SUMMARY", isPublic: true, filter: { ...week, ...filters.summary, exportType: "JSON_V1" } };
+        for (const userId of [self, other]) {
+            const caller = twin({ role, sharedReports: [{ id: hex(48), workspaceId: local.workspaceId, name: "Kept", isPublic: true, type: "SUMMARY", userId, filter: saved.filter }] });
+            const at = "/workspaces/" + caller.workspaceId + "/shared-reports", label = " as " + role + ", author " + (userId === self ? "self" : "other");
+            for (const query of ["", "?pageSize=0", "?sharedReportsFilter=x", "?sharedReportsFilter=ALL_ADMIN"]) check(await send(caller, "GET", at + query), "GET", shared, "list" + label + query);
+            for (const changes of [{}, { name: "" }, { name: "Kept" }, { type: "X" }, { type: "ATTENDANCE" }, { filter: null }]) check(await send(caller, "POST", at, { ...saved, ...changes }), "POST", shared, "create" + label + JSON.stringify(changes));
+            for (const id of [hex(48), hex(49)]) {
+                check(await send(caller, "GET", "/shared-reports/" + id + "?exportType=JSON"), "GET", "/shared-reports/{sharedReportId}", "view" + label);
+                for (const name of ["Next", ""]) check(await send(caller, "PUT", at + "/" + id, { ...saved, name }), "PUT", shared + "/{sharedReportId}", "update" + label);
+                check(await send(caller, "DELETE", at + "/" + id), "DELETE", shared + "/{sharedReportId}", "delete" + label);
+            }
+        }
+    }
+    for (const kind of ["detailed", "summary", "weekly"]) for (const status of [200, 400, 403]) assert.ok(seen.has(kind + " " + status), kind + " " + status);
+    for (const answer of ["attendance 403", "attendance 200", "expenses/detailed 200", "list 200", "create 200", "create 403", "view 200", "update 200", "delete 204", "delete 403"]) assert.ok(seen.has(answer), answer);
+});
+
+const locked = [[{ isLocked: true }, /is locked;/], ...[{ approvalRequestId: hex(5) }, { approvalStatus: "APPROVED" }, { approved: true }].map((state) => [state, /needs the approval request/])];
+const settled = [...[{ locked: true }, { invoiced: true }, { invoiceId: hex(5) }].map((state) => [state, /is locked or invoiced;/]), [{ approvalRequestId: hex(5) }, /needs the approval request/]];
+const only = (ids, contains = "CONTAINS") => ({ ids, contains, status: "ALL" });
+/** What no recording shows: the seed, the kind of report, the change of the request, and the reason. */
+const unanswered = [
+    ...locked.flatMap(([state, reason]) => ["detailed", "summary", "weekly"].flatMap((kind) => [undefined, "APPROVED", "UNAPPROVED", "ALL"].map((approvalState) =>
+        [{ entries: [entry(state)] }, kind, { approvalState }, reason]))),
+    ...settled.flatMap(([state, reason]) => [{}, { approvalState: "APPROVED" }, { invoicingState: "INVOICED" }, { invoicingState: "UNINVOICED" }].map((changes) =>
+        [{ expenses: [expense(state)] }, "expenses/detailed", changes, reason])),
+    ...kinds.flatMap((kind) => ["garbage", "2026-13-01T00:00:00Z", "2026-02-30T00:00:00Z", "2026-12-01T25:00:00Z", 5].flatMap((bound) => ["dateRangeStart", "dateRangeEnd"].map((key) =>
+        [{}, kind, { [key]: bound }, new RegExp(key + " is not an instant")]))),
+    ...kinds.map((kind) => [{}, kind, [], /needs a body/]),
+    ...["False", 0, 2, []].flatMap((billable) => [[{ entries: [entry()] }, "detailed", { billable }, /billable as true or false/], [{ expenses: [expense()] }, "expenses/detailed", { billable }, /billable as true or false/]]),
+    ...["archived", "withoutDescription", "rounding"].map((key) => [{ entries: [entry()] }, "detailed", { [key]: "true" }, new RegExp(key + " as true or false")]),
+    [{ entries: [entry()] }, "detailed", { description: 5 }, /description as text/],
+    ...[0, -1, 1.5].flatMap((value) => ["page", "pageSize"].flatMap((key) => [[{}, "attendance", { attendanceFilter: { [key]: value } }, /page and pageSize of 1 or more/],
+        [{}, "expenses/detailed", { [key]: value }, /page and pageSize of 1 or more/]])),
+    [{}, "attendance", { attendanceFilter: { groups: "USER" } }, /as lists/],
+    [{}, "attendance", { attendanceFilter: { workFilters: {} } }, /as lists/],
+    [{}, "attendance", { attendanceFilter: { startFilters: [null] } }, /as lists/],
+    ...["projects", "clients", "tasks", "users", "userGroups", "tags"].flatMap((name) => [undefined, "CONTAINS_ONLY"].map((contains) =>
+        [{ entries: [entry()] }, "detailed", { [name]: { ids: [], contains } }, /empty list of ids/])),
+    [{ expenses: [expense()] }, "expenses/detailed", { categories: { ids: [] } }, /empty list of ids/],
+    [{ entries: [entry()] }, "detailed", { tags: { ...only([]), containedInTimeentry: "DOES_NOT_CONTAIN" } }, /empty list of tags/],
+    [{ entries: [entry({ hourlyRate: null })] }, "weekly", { amountShown: "HIDE_AMOUNT" }, /needs an integer hourlyRate/],
+    [{ entries: [entry({ costRate: null })] }, "weekly", { amountShown: "COST" }, /needs an integer costRate/],
+    [{ entries: [entry({ costRate: null })] }, "detailed", { amountShown: "EARNED" }, /hourlyRate and costRate/],
+    [{ role: "member", settings: { onlyAdminsSeeAllTimeEntries: true }, expenses: [expense()] }, "expenses/detailed", {}, /only admins see all time entries/],
+    [{ timeOffRequests: [absence({ timeUnit: "HOURS", timeOffPeriod: { period: { start: "2026-12-01T08:00:00Z", end: "2026-12-01T17:00:00Z" } } })] }, "attendance", {}, /more hours off than working time/],
+    [{ timeOffRequests: [absence({ timeOffPeriod: { halfDay: true, period: { start: "2026-12-01T00:00:00Z", end: "2026-12-02T23:59:59Z" } } })] }, "attendance", {}, /over more than one day/],
+    [{ timeOffRequests: [absence({ timeUnit: "DAYS", timeOffPeriod: { period: { start: "2026-12-01T08:00:00Z", end: "2026-12-01T17:00:00Z" } } })] }, "attendance", {}, /runs from 00:00:00 to 23:59:59/],
+    [{ timeOffRequests: [absence({ timeOffPeriod: undefined })] }, "attendance", {}, /needs timeOffPeriod\.period/],
+    [{ timeOffRequests: [absence()], holidays: [holiday()] }, "attendance", {}, /two kinds of time off/],
+    [{ holidays: [holiday({ occursAnnually: true, datePeriod: { startDate: "2025-12-01", endDate: "2025-12-01" } })] }, "attendance", {}, /yearly holiday/],
+    [{ timeOffRequests: [absence()] }, "attendance", { attendanceFilter: { groups: ["USER"], hasTimeOff: true } }, /grouped attendance with or without time off/],
+    [{ entries: [entry({ type: "TIME_OFF" })] }, "attendance", {}, /type TIME_OFF is recorded in attendance alone, on a day/],
+    [{ entries: [entry({ type: "HOLIDAY" }), entry({ id: hex(17) })], holidays: [holiday()] }, "attendance", {}, /type HOLIDAY is recorded in attendance alone/],
+    [{ settings: { overtimeCalculationPeriod: "WEEKLY" } }, "attendance", {}, /overtime counted by day/],
+    ...[{ attendanceFilter: { groups: ["USER"] } }, { users: only([other]) }, { userGroups: only([hex(7)]) }].map((changes) => [{ role: "project_manager" }, "attendance", changes, /project manager's attendance/]),
+];
+test("a report that no recording covers answers 501 and names what is missing", async () => {
+    for (const [seed, kind, changes, reason] of unanswered) {
+        const label = kind + " " + JSON.stringify([changes, seed]), { status, body } = await ask(twin(seed), kind, changes);
+        assert.deepEqual([status, body.code], [501, "emulator_unknown"], label);
+        assert.match(body.message, reason, label);
+    }
+});
+
+test("the settings that refuse a report refuse it for the recorded roles only", async () => {
+    for (const amountShown of ["COST", "PROFIT", "EARNED"]) for (const kind of ["detailed", "summary"]) {
+        // capabilities-sweep-cost-rates-off-20261214011217437.json rows 105 and 109.
+        assert.equal((await ask(twin({ settings: { isCostRateActive: false } }), kind, { amountShown })).status, amountShown === "EARNED" ? 200 : 400);
+    }
+    for (const role of ["owner", "admin", "team_manager", "project_manager", "member"]) {
+        // capabilities-sweep-member-reports-off-20261214040456452.json row 75.
+        assert.equal((await ask(twin({ role, settings: { adminOnlyPages: ["REPORTS"] } }), "attendance")).status, role === "member" ? 403 : 200, role);
+    }
+});
+
+test("a weekly report takes the ends around midnight that Clockify takes, and abstains between them and the refused ones", async () => {
+    const midnight = (date, changes) => entry({ ...changes, timeInterval: { start: date + "T00:00:00Z", end: date + "T01:00:00Z", duration: "PT1H", timeZone: "UTC" } });
+    const caller = twin({ entries: [entry(), midnight("2026-12-07", { id: hex(17) })] }), until = (dateRangeEnd) => ask(caller, "weekly", { dateRangeEnd });
+    // live-report-ranges.json rows 8, 9 and 12, and the two ends of the calendar week.
+    const dates = ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"];
+    for (const end of ["2026-12-06T23:59:00Z", "2026-12-06T23:59:59Z", "2026-12-06T23:59:59.999Z"]) {
+        const { status, body } = await until(end);
+        assert.deepEqual([status, body.totals?.[0].totalTime, body.totalsByDay?.map((cell) => cell.date)], [200, 3600, dates], end);
+    }
+    // Rows 10, 11, 13 and 14, and the 29 days of repeats-admin-reads.json.
+    for (const end of ["2026-12-06T00:00:00Z", "2026-12-07T12:00:00Z", "2026-12-13T23:59:59.999Z", "2026-12-29T00:00:00Z"]) {
+        assert.deepEqual(await until(end).then(({ status, body }) => [status, body.code, body.message]), [400, 501, "Please select date range of exactly 7 days for weekly report"], end);
+    }
+    for (const end of ["2026-12-06T00:00:01Z", "2026-12-06T23:58:59Z", "2026-12-07T00:00:02Z", "2026-12-07T11:59:59Z"]) {
+        const { status, body } = await until(end);
+        assert.equal(status, 501, end);
+        assert.match(body.message, /23:59:00 of its seventh day to 00:00:01/);
+    }
+    // The end is inclusive, so an entry of the eighth day can be in the range. It would count in the total and in no day.
+    const empty = twin({ entries: [entry()] });
+    for (const end of ["2026-12-07T00:00:00Z", "2026-12-07T00:00:01Z"]) {
+        assert.match((await until(end)).body.message, /outside its seven days/, end);
+        assert.deepEqual((await ask(empty, "weekly", { dateRangeEnd: end })).body.totalsByDay.map((cell) => cell.date), dates, end);
+    }
+});
+
+test("a weekly report without amounts still shows the owner what each day earned, and needs no cost rate for it", async () => {
+    // capabilities-sweep-reference-reports-20261214002911512.json row 111.
+    for (const costRate of [usd(4800), null]) for (const amountShown of ["HIDE_AMOUNT", "EARNED"]) {
+        const { status, body } = await ask(twin({ entries: [entry({ costRate })] }), "weekly", { amountShown });
+        assert.equal(status, 200, body.message);
+        assert.deepEqual(body.totalsByDay[1], { date: "2026-12-01", duration: 3600, amount: 7200, amountByCurrency: [{ currency: "USD", amount: 7200 }] });
+    }
+});
+
+test("a weekly group without a project has no name, colour or client", async () => {
+    const [, , { response }] = recording("reads-uncalled-admin"), wanted = response.groupOne.find((group) => group._id === null);
+    const caller = twin({ entries: [entry(), entry({ id: hex(17), projectId: null })] });
+    const { body: { groupOne } } = await ask(caller, "weekly", { weeklyFilter: { group: "PROJECT", subgroup: "TIME" } });
+    assert.deepEqual(Object.keys(groupOne.find((group) => group._id === null)).sort(), Object.keys(wanted).sort());
+    const { body: { groupOne: [person] } } = await ask(caller, "weekly");
+    assert.deepEqual(person.children.map((group) => [group._id, group.name]), [[project, "Billing"], [null, undefined]]);
+});
+
+test("a detailed row names custom fields only in a workspace that has one", async () => {
+    // capabilities-sweep-baseline-20261213213822215.json row 86 comes from a workspace without a custom field, report-surface-detailed.json row 34 from one with nine.
+    const [bare] = read("spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json").rows[86].response.timeentries, full = recording("report-surface-detailed")[34].response.timeentries[0];
+    const field = { id: hex(80), name: "Site", type: "TXT", entityType: "TIMEENTRY" };
+    for (const [customFields, recorded] of [[[], bare], [[field], full]]) {
+        const { body: { timeentries: [row] } } = await ask(twin({ entries: [entry()], customFields }), "detailed");
+        assert.equal("customFields" in row, "customFields" in recorded, customFields.length + " fields");
+    }
+});
+
+test("a weekly report reads the date of each entry once", async (t) => {
+    const entries = Array.from({ length: 60 }, (_, index) => entry({ id: hex(100 + index) })), caller = twin({ entries });
+    const { DateTimeFormat } = Intl;
+    let made = 0;
+    t.after(() => { Intl.DateTimeFormat = DateTimeFormat; });
+    Intl.DateTimeFormat = function counted(...options) {
+        made++;
+        return new DateTimeFormat(...options);
+    };
+    assert.equal((await ask(caller, "weekly")).body.totals[0].entriesCount, 60);
+    assert.ok(made < 2 * entries.length, made + " time zone readings for " + entries.length + " entries");
+});
+
+test("an entry that starts exactly on a bound is in the report", async () => {
+    const rows = recording("reports"), made = rows.slice(5, 14).map(({ response }) => response), rate = new Map(rows.slice(1, 3).map(({ response }) => [response.id, response]));
+    const caller = twin({ projects: [...rate.values()].map(({ id, clientId }) => ({ id, name: id, public: true, clientId: clientId || null })), clients: [{ id: rows[0].response.id, name: "Client" }],
+        entries: made.map((row) => entry({ ...row, userId: self, tagIds: [], hourlyRate: rate.get(row.projectId).hourlyRate, costRate: rate.get(row.projectId).costRate ?? usd(0) })) });
+    for (const row of rows.slice(26, 29)) {
+        const { body: { totals: [total], groupOne } } = await ask(caller, "summary", row.request.body), [wanted] = row.response.totals;
+        assert.deepEqual(["totalTime", "totalBillableTime", "entriesCount"].map((key) => total[key]), ["totalTime", "totalBillableTime", "entriesCount"].map((key) => wanted[key]), row.case);
+        assert.deepEqual(groupOne.map((group) => [group._id, group.duration]), row.response.groupOne.map((group) => [group._id, group.duration]), row.case);
+    }
+});
+
+test("the link of a detailed shared report gives the recorded rows and pages", async () => {
+    const { response } = recording("reads-uncalled-member")[5], { timeentries: shown, totals: [total] } = response, sum = (part) => shown.reduce((all, row) => all + part(row), 0);
+    const zones = new Map([[0, "UTC"], [3600, "Europe/Belgrade"]]), idOf = (index) => hex(0xf00000 - index), records = (rows) => [...new Map(rows.map((row) => [row.id, row])).values()];
+    const people = records(shown.map(({ userId }) => ({ id: userId, name: "redacted", email: "redacted", status: "ACTIVE", settings: clock, roles: [] })));
+    const work = shown.map((row, index) => entry({ id: idOf(index), userId: row.userId, description: row.description, projectId: row.projectId, taskId: row.taskId, tagIds: row.tags?.map((tag) => tag._id) ?? row.tagIds,
+        billable: row.billable, type: row.type, hourlyRate: usd(row.earnedRate), costRate: usd(row.costRate),
+        timeInterval: { start: row.timeInterval.start, end: row.timeInterval.end, timeZone: zones.get(row.timeInterval.offStart) } }));
+    // The recording shows the first 50 rows and the totals of all. Three older entries carry what the others add, and the rest are empty.
+    const billable = total.totalBillableTime - sum((row) => row.billable ? row.timeInterval.duration : 0), idle = total.totalTime - total.totalBillableTime - sum((row) => row.billable ? 0 : row.timeInterval.duration);
+    const carried = [[3600, total.totalAmount - sum((row) => row.amount), true], [billable - 3600, 0, true], [idle, 0, false]], from = Date.parse("2026-01-02T00:00:00Z"), stamp = (at) => new Date(at).toISOString().replace(".000Z", "Z");
+    for (let index = shown.length; index < total.entriesCount; index++) {
+        const [seconds, rate, paid] = carried[index - shown.length] ?? [0, 0, false];
+        work.push(entry({ id: idOf(index), description: "Older", projectId: null, billable: paid, hourlyRate: usd(rate), timeInterval: { start: stamp(from), end: stamp(from + seconds * 1000), timeZone: "UTC" } }));
+    }
+    const author = twin({ entries: work, users: [{ id: self, name: "Author", email: "author@example.invalid", status: "ACTIVE", settings: clock, roles: grants.owner.map((role) => ({ role })) },
+        { id: other, name: "Reader", email: "reader@example.invalid", status: "ACTIVE", settings: clock, roles: [] }, ...people], projects: records(shown.filter((row) => row.projectId).map((row) => ({ id: row.projectId, name: row.projectName, color: row.projectColor, clientId: row.clientId || null, public: true }))),
+    clients: records(shown.filter((row) => row.clientId).map((row) => ({ id: row.clientId, name: row.clientName }))), tasks: records(shown.filter((row) => row.taskId).map((row) => ({ id: row.taskId, name: row.taskName, projectId: row.projectId, status: "ACTIVE" }))),
+    tags: records(shown.flatMap((row) => row.tags ?? []).map((tag) => ({ id: tag._id, name: tag.name }))) });
+    const { entries } = author.state;
+    // The twin's own sample entries come first.
+    entries.splice(0, entries.length - work.length);
+    const { body: saved } = await share(author, "", { name: "Year", type: "DETAILED", isPublic: true, filter: { dateRangeStart: "2026-01-01T00:00:00.000Z", dateRangeEnd: "2026-12-31T23:59:59.999Z", timeZone: "UTC",
+        exportType: "JSON_V1", detailedFilter: { page: 1, pageSize: 50 } } });
+    const reader = author.asUser(other, { settings: author.settings }), open = (query) => send(reader, "GET", "/shared-reports/" + saved.id + "?" + new URLSearchParams(query));
+    const { status, body } = await open(recording("reads-uncalled-member")[5].request.query);
+    assert.equal(status, 200, body.message);
+    assert.deepEqual(body.totals, [total]);
+    // The twin has no custom fields here, the recorded zone names are redacted, and seven recorded rows show the fields of a withdrawn approval.
+    const plainRow = ({ _id, customFields, userCustomFields, approved_by, approvalSubmissionDate, approvalSubmissionTime, currentApprovalLevel, timeInterval: { timeZone, ...timeInterval }, ...row }) => ({ ...row, timeInterval });
+    assert.deepEqual(body.timeentries.map(plainRow), shown.map(plainRow));
+    assert.deepEqual(body.timeentries.map((row) => row._id), shown.map((_, index) => idOf(index)));
+    const all = new Set([930, 927]);
+    for (const row of [...recording("reads-uncalled-paging-admin"), ...recording("reads-r13-member-paging")].filter((item) => item.path === "/shared-reports/{sharedReportId}")) {
+        const { query } = row.request, { timeentries } = (await open(query)).body, skipped = (Number(query.page ?? 1) - 1) * Number(query.pageSize ?? 50);
+        assert.equal(timeentries.length, all.has(row.response.count) ? total.entriesCount : row.response.count, JSON.stringify(query));
+        assert.equal(timeentries[0]?._id, row.response.count ? idOf(skipped) : undefined, JSON.stringify(query));
+    }
+});
+
+test("a shared report that no recording covers is not saved, listed or opened", async () => {
+    const saved = { name: "Saved", type: "SUMMARY", isPublic: false, filter: { ...week, ...filters.summary } }, kept = { id: hex(48), name: "Kept", type: "SUMMARY", isPublic: true, filter: { ...saved.filter, ...week } };
+    const missing = async (reply, reason) => {
+        const { status, body } = await reply;
+        assert.equal(status, 501, JSON.stringify(body));
+        assert.match(body.message, reason);
+    };
+    const owner = twin();
+    for (const [type, filter] of [["SUMMARY", filters.summary], ["DETAILED", filters.detailed], ["WEEKLY", filters.weekly], ["EXPENSE_DETAILED", {}]]) {
+        await missing(share(owner, "", { ...saved, type, filter: { ...week, ...filter, dateRangeStart: "garbage" } }), /dateRangeStart is not an instant/);
+    }
+    assert.deepEqual(owner.state.sharedReports, []);
+    const open = (caller) => send(caller, "GET", "/shared-reports/" + kept.id + "?exportType=JSON");
+    await missing(open(twin({ sharedReports: [{ ...kept, isPublic: false, userId: other }] })), /private shared report of another user/);
+    await missing(open(twin({ sharedReports: [{ ...kept, userId: other }] })), /reports of an administrator/);
+    // The recorded project managers list a workspace without reports of others, and open none.
+    await missing(open(twin({ role: "project_manager", sharedReports: [{ ...kept, userId: other }] })), /project manager who opens/);
+    await missing(share(twin({ role: "project_manager", sharedReports: [{ ...kept, userId: other }] })), /project manager's list/);
+    await missing(share(twin({ role: "project_manager" }), "", undefined, "?sharedReportsFilter=ALL_ADMIN"), /project manager's list/);
+    assert.equal((await share(twin({ role: "project_manager", sharedReports: [{ ...kept, isPublic: false, userId: self }] }))).body.count, 1);
+});

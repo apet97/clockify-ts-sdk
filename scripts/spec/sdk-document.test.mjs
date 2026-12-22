@@ -43,7 +43,7 @@ test("each time entry type names one list of values, and a write takes the recor
         for (const item of Object.values(value)) collect(item);
     };
     for (const row of rows()) collect(row.response);
-    assert.deepEqual([...recorded].sort(), ["BREAK", "REGULAR"]);
+    assert.deepEqual([...recorded].sort(), ["BREAK", "HOLIDAY", "REGULAR", "TIME_OFF"]);
     assert.ok([...recorded].every(type => entryType.includes(type)));
 });
 
@@ -82,17 +82,20 @@ test("the descriptions tell the rules that Clockify's refusals name", () => {
     assert.ok(schemas.AttendanceFilter.properties.pageSize.description.includes("At most 201"));
 });
 
-test("the time unit of a policy: every accepted create sends it, and an empty create is refused with its values", () => {
-    const creates = rows().filter(row => row.status === 201 && row.operationId === "createTimeOffPolicy" && row.request?.body);
-    assert.ok(creates.length > 10);
-    assert.deepEqual([...new Set(creates.map(row => row.request.body.timeUnit))].sort(), ["DAYS", "HOURS"]);
-    const { description } = schemas.CreateTimeOffPolicyRequest.properties.timeUnit;
-    assert.ok(description.includes("Every accepted create in the recordings sends it"));
+test("the time unit of a policy: every accepted create sends it, and a create without it is refused with its values", () => {
+    const creates = rows().filter(row => row.method === "POST" && row.request?.body && /\/time-off\/policies$/.test(row.path));
+    const accepted = creates.filter(row => row.status === 201);
+    assert.ok(accepted.length > 10);
+    assert.deepEqual([...new Set(accepted.map(row => row.request.body.timeUnit))].sort(), ["DAYS", "HOURS"]);
     const refusal = "You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]";
-    const refused = rows().filter(row => row.operationId === "createTimeOffPolicy" && row.response?.message === refusal);
+    const refused = creates.filter(row => row.response?.message === refusal);
     assert.ok(refused.length > 10);
-    for (const { status, response, request } of refused) assert.deepEqual([status, response.code, request.body], [400, 501, {}]);
-    assert.ok(description.includes(refusal));
-    // The recorded updates without a time unit are of policies in DAYS, so they do not tell "keeps" from "resets".
+    for (const { status, response, request } of refused) assert.deepEqual([status, response.code, "timeUnit" in request.body], [400, 501, false]);
+    // One of them is a create that Clockify accepts when it names the unit (live-policies.json rows 59 and 0).
+    const fields = ({ request: { body } }) => Object.keys(body).filter(key => key !== "timeUnit").sort().join();
+    assert.ok(refused.some(row => accepted.some(other => fields(other) === fields(row))));
+    const { description } = schemas.CreateTimeOffPolicyRequest.properties.timeUnit;
+    assert.ok(description.includes("refuses a create without it") && description.includes(refusal));
+    // Recorded updates of a policy in HOURS do not show its unit afterwards, so the text says nothing about an update.
     assert.doesNotMatch(description, /update/i);
 });

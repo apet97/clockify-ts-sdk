@@ -62,18 +62,19 @@ const maxZoneOffsetMs = 14 * 3_600_000;
  * any offset, as the wall-clock time of its UTC instant in the caller's time zone, for the caller's own list and for
  * another user's. The listed user's zone had no effect. time-entry-list-bound-edges-2026-12-21: an entry that starts
  * exactly on `start` is in the list, and one that starts exactly on `end` is not.
+ * probe-entry-list-bounds: get-week-before replaces both bounds with the seven times 24 hours before its instant.
  * Answers `{ rows }`, or `{ refused: [reason, parameter] }` when a bound has no reading, or when the caller's zone
  * is not known and an entry starts near a bound.
  */
-export function entriesInListWindow(rows, { start, end }, callerZone) {
+export function entriesInListWindow(rows, { start, end, "get-week-before": before }, callerZone) {
     const known = typeof callerZone === "string";
     const read = (value) => known ? utcDigitsIn(Date.parse(value), callerZone) : Date.parse(value);
-    const lower = start ? read(start) : -Infinity;
-    const upper = end ? read(end) : Infinity;
+    const upper = before || end ? read(before || end) : Infinity;
+    const lower = before ? upper - 7 * 86_400_000 : start ? read(start) : -Infinity;
     if (lower === undefined || upper === undefined) {
         return { refused: utcDigitsIn(0, callerZone) === undefined ?
             ["The twin cannot read a time bound in the time zone " + callerZone + " of the seeded caller.", "seed.users"] :
-            ["The twin reads a time bound only when it is an instant.", "query." + (lower === undefined ? "start" : "end")] };
+            ["The twin reads a time bound only when it is an instant.", "query." + (before ? "get-week-before" : lower === undefined ? "start" : "end")] };
     }
     const startOf = (row) => Date.parse(row.timeInterval.start);
     if (!known && rows.some(row => Math.min(Math.abs(startOf(row) - lower), Math.abs(startOf(row) - upper)) <= maxZoneOffsetMs)) {
@@ -82,7 +83,8 @@ export function entriesInListWindow(rows, { start, end }, callerZone) {
     return { rows: rows.filter(row => lower <= startOf(row) && startOf(row) < upper) };
 }
 
-function zoneOffsetMs(instant, timeZone) {
+/** Milliseconds that a time zone is ahead of UTC at an instant. */
+export function zoneOffsetMs(instant, timeZone) {
     const format = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" });
     const part = Object.fromEntries(format.formatToParts(new Date(instant)).map(({ type, value }) => [type, Number(value)]));
     return Date.UTC(part.year, part.month - 1, part.day, part.hour, part.minute, part.second) - Math.floor(instant / 1000) * 1000;

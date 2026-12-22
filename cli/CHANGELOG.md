@@ -20,7 +20,9 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Changed
 
+- The help of `approvals submit-with-type` and `approvals submit-for-user-with-type` says which instant `--period-start` takes: the first day of the period at 00:00 UTC. A week begins on the person's own week start.
 - The error text of a refused call is Clockify's sentence alone, such as `Can't edit locked time entry.`, without the error class and the status line before it. JSON output keeps the status in `status`. `api --all` still names the page that failed: `HTTP 403 on page 2: …`.
+- The README and the skills that `clk115 skill install` copies are shorter. The facts are the same. `clk115 skill install --force` replaces an installed copy.
 - A command that writes reads the workspace facts of the write guard (the plan, the settings and the caller's role) once before its first write and keeps them for 60 seconds. `batch` therefore sends a few GET requests before its first row. The interrupt test counts the rows that were written, not every request.
 - Paging defaults and caps, `api` body limits and deadline, and `batch` waits, concurrency and row limits are read from the SDK's generated behaviour policy (`@apet97/clockify115-sdk/behavior`). The values are the same.
 - `batch` and `operations call` refuse an empty, blank or partly blank required ID list before the first request.
@@ -35,6 +37,8 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 ### Fixed
 
 - `api --all` says that rows may be missing when a page before the last one holds fewer rows than asked for, and `--require-complete` fails. The note on a report without amounts says that its billable time of 0 proves nothing.
+- `api GET /workspaces/{workspaceId}/entities/created --all` (also `updated` and `deleted`) starts at page 1 and prints every page. It started at page 0. Clockify answers page 0 with the first page ([`live-entity-changes.json`](../spec/evidence/recordings/live-entity-changes.json), rows 19 to 30), so page 1 repeated it, and the command stopped after one page and warned that the endpoint ignores pagination.
+- `api GET /workspaces/{workspaceId}/webhooks/{webhookId}/statuses --all` starts at page 1 and prints every page, for the same reason ([`live-webhooks.json`](../spec/evidence/recordings/live-webhooks.json), rows 47, 48, 58 and 59). It printed only the first page. `webhooks recover` starts at page 1 too: it read the first page twice and stopped one page early.
 - `entries list` with an RFC3339 `--from` or `--to` lists the entries that start between those instants. Clockify reads the bounds as wall-clock time in the caller's time zone ([72 live lists](../spec/evidence/drift/time-entry-list-caller-zone-2026-12-21.json)), so outside UTC the window was shifted by the user's UTC offset. The command now asks for a window 14 hours wider on each side and keeps the entries that start in the one given, so a page can hold fewer rows than `--limit`. A calendar date (`YYYY-MM-DD`) is unchanged: it is a day in your Clockify time zone.
 - The README's `batch` section matches the code: `rejected` means the write was never sent, and a write answered 429 or another 4xx is `unknown` and never resent (AM-4).
 - `changes apply` closes the plan journal also when the plan stops while the journal is still opening. A journal read after close fails with "The journal is closed."

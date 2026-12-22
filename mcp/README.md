@@ -1,151 +1,36 @@
 # @apet97/clockify115-mcp
 
-TypeScript MCP server for Clockify, built on
-`@apet97/clockify115-sdk`. Local stdio
-serves one user and one pinned `CLOCKIFY_WORKSPACE_ID`; the optional remote
-binary accepts each caller’s Clockify API key over stateless HTTP. Both keep
-workflow tools first and domain CRUD second.
+The MCP server for Clockify, built on `@apet97/clockify115-sdk`. It needs Node.js `>=22.13.0`.
 
-Requires Node.js `>=22.13.0`.
+- **stdio** (`clockify115-mcp`) serves one user and one workspace, pinned by `CLOCKIFY_WORKSPACE_ID`.
+- **Remote HTTP** (`clockify115-mcp-http`, self-hosted) takes each caller's Clockify API key over stateless HTTP. An
+  internet-facing API-key deployment needs a TLS proxy with a rate limit per IP address.
 
-This checkout ships MCP `2026-07-28`, the remote HTTP/admin service, and the
-Reports App. Remote mode is self-hosted. An internet-facing API-key deployment needs a TLS proxy with per-IP rate limiting.
-Operators can also use an existing OAuth issuer with PostgreSQL.
-
-This package ships 167 tools: 25 workflow, orientation and discovery tools plus 142
-domain tools. The default list stays fixed. Use a listed workflow directly, or
-call `clockify_tools_search` with a task and invoke the returned entry point.
-The full curated catalog is available with `CLOCKIFY_MCP_TOOLS=full`.
-
-The server uses the stable MCP `2026-07-28` protocol through the v2 TypeScript
-server/node packages and `@modelcontextprotocol/ext-apps` v2. The stdio and HTTP
-transports retain legacy clients through the SDK's dual-era handlers. On
-`2026-07-28`, cacheable responses carry security-scoped SEP-2549 cache hints
-(`public` / 300 s for `server/discover`, static prompts, static resource listings,
-static guides, and the Reports App bundle). Per-caller `tools/list` uses a
-private 300 s hint for a deployment-static selection and a private 0 ms hint
-when the HTTP request supplies `x-clockify-tool-categories`. Live
-`resources/read` defaults to private / 0 ms. The
-stateless remote HTTP surface advertises `listChanged: false` while refusing
-`subscriptions/listen` in-band. Five read-only report tools can render the
-single `ui://clockify115/reports-dashboard` MCP App; all other tools are
-model-only. Paged reports fetch the canonical App page only for a direct call
-from a UI-capable host. Plain and delegated calls return the requested report page.
-
-Product posture: keep it workflow-first, easy to install, and
-strict about receipts (`ids`, `changed`, `next`, stable errors,
-recovery).
-
-`clockify_entity_changes_list` is an explicitly experimental read surface. Its
-required `changeType` selects exactly one created, updated, or deleted generated
-endpoint per call; responses are returned unchanged with an experimental API
-warning, not merged into a synthetic audit timeline.
-
-See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for client setup and Reports App support.
+The package ships 167 tools: 25 workflow, orientation and discovery tools, and 142 domain tools. The default list is
+fixed. Call a listed workflow tool directly, or call `clockify_tools_search` with a task and then call the entry point
+that it returns. For client setup and Reports App support, see the
+[MCP host compatibility guide](../docs/mcp-host-compatibility.md).
 
 ## Install
-
-The fastest working path is npm. A one-click bundle and a manual MCP-client
-config follow for other setups.
-
-### npm (recommended)
 
 ```sh
 npm i -g @apet97/clockify115-mcp
 ```
 
-Unofficial, published under the personal `@apet97` scope. It installs
-`clockify115-mcp`, `clockify115-mcp-http`, and `clockify115-mcp-admin`.
+This installs `clockify115-mcp`, `clockify115-mcp-http` and `clockify115-mcp-admin`. The package is unofficial and is
+published under the personal `@apet97` scope.
 
-### One-click bundle
-
-Download the `clockify115-mcp-<version>.mcpb` asset from the
-[latest `mcp-v*` release](https://github.com/apet97/clockify-ts-sdk/releases)
-and open it with Claude Desktop, or build the bundle from a clone:
-
-```sh
-make mcpb
-```
-
-This writes `mcp/clockify115-mcp-<version>.mcpb`, a self-contained bundle you can
-open with Claude Desktop the same way. The bundle intentionally contains
-only local stdio plus the Reports App. It excludes HTTP, admin, OAuth,
-PostgreSQL, migrations, and their remote-only dependencies; use the npm package
-or its source-built container image for remote mode.
-
-### Manual MCP client config
-
-If your MCP client reads an `mcpServers` config instead of an `.mcpb`, use the
-JSON block in [Configure local stdio](#configure-local-stdio). Note that `"command": "clockify115-mcp"`
-requires the binary to be on your `PATH` first, so install the package globally. Otherwise point `command` at an
-absolute executable path, or use `"command": "node", "args": ["/absolute/path/to/mcp/dist/index.js"]`.
-
-### Where to get your two values
-
-- **API key**: Clockify -> Profile -> **API**, then generate a key.
-- **Workspace id**: the 24-character id in your Clockify URL after
-  `/workspaces/`.
-
-### Verify it works
-
-Ask your assistant to call `clockify_status`. It should report your user, your
-workspace, and any running timer.
+For Claude Desktop, you can use a bundle instead. Open the `clockify115-mcp-<version>.mcpb` asset of the
+[latest `mcp-v*` release](https://github.com/apet97/clockify-ts-sdk/releases), or run `make mcpb` in a clone. That writes
+`mcp/clockify115-mcp-<version>.mcpb`. The bundle has only local stdio and the Reports App: no HTTP, admin, OAuth,
+PostgreSQL or migrations. For remote mode, use the npm package or its source-built container image.
 
 ## Configure local stdio
 
-The `clockify115-mcp` local stdio server reads `CLOCKIFY_API_KEY` and
-`CLOCKIFY_WORKSPACE_ID` from
-its process environment. `CLOCKIFY_BASE_URL` is optional and should
-only be used for mock/replay gateways or private test environments.
-Code that calls `loadContext()` directly can opt into a trusted non-Clockify
-HTTPS proxy with `allowNonClockifyHttpsHost: true`; cleartext non-loopback
-destinations remain rejected.
+You need two values:
 
-Optional `CLOCKIFY_REGION` (`global`, `eu`, `us`, `uk`, `au`, or `developer`)
-selects a Clockify routing profile; optional `CLOCKIFY_SUBDOMAIN` selects a
-workspace subdomain and requires `CLOCKIFY_REGION` to be `eu`/`us`/`uk`/`au`.
-Both are mutually exclusive with `CLOCKIFY_BASE_URL`. Every profile follows
-the base URLs in Clockify's [API docs](https://docs.clockify.me/#section/API-URLs);
-only `global` has also been checked live, and the server notes any other
-profile on stderr at startup.
-
-Set `CLOCKIFY_MCP_TOOLS` to `lean` (default), `full`, or a comma-separated
-selection such as `lean,reports,tags`. Categories and resource groups add
-direct tools. Bare names retain their category and group meanings. Use
-`group:reports` for the five interactive report tools and `category:reports`
-to include shared-report management. The desktop bundle selects `lean,group:reports`.
-Ordinary lean clients can execute the same reports.
-Search returns risk, confirmation policy, input schema and entry point. Pass
-`{tool, arguments}` to `clockify_tools_read` or `clockify_tools_write`.
-Search returns three matches by default and accepts an explicit limit up to eight.
-If a match contains `describe`, search that exact name for its complete schema.
-
-Set `CLOCKIFY_MCP_READ_ONLY=true` for a deployment that must not change
-anything. Write tools are then absent from the listing and from search, results,
-guides and prompts name none of them, and a call that reaches a write by any other
-route is refused before a request is sent. General advice on writes, and SDK and
-CLI examples, stay. Any value other than `true` or `false`
-(or `1`, `yes`, `on`, `0`, `no`, `off`), an empty one included, stops the server
-from starting. The setting
-applies to every caller of an HTTP deployment. It limits this server, not the
-API key, so use a key whose Clockify role matches what the agent may do.
-
-A direct `tools/call` for a hidden tool returns JSON-RPC error `-32602`, for
-example `Tool clockify_projects_list disabled`. Search the exact name, then
-call its `entryPoint`. For this example, call `clockify_tools_read` with
-`{"tool":"clockify_projects_list","arguments":{}}`. Hidden writes use
-`clockify_tools_write` with the same argument shape.
-
-Claude Code can load definitions on demand. Every surface marks
-`clockify_status`, `clockify_tools_search`, `clockify_tools_read` and
-`clockify_tools_write` with `_meta["anthropic/alwaysLoad"] = true` so the
-host can load the entry points upfront. [Claude Code MCP tool search](https://code.claude.com/docs/en/mcp#scale-with-mcp-tool-search)
-
-HTTP uses the same `CLOCKIFY_MCP_TOOLS` selector. Host operators can add
-more groups per request with `x-clockify-tool-categories`. API-key HTTP
-authenticates the key with `GET /user` before discovery or previews and reuses a successful
-check for 60 seconds by default. Search and execution work
-with the original headers throughout.
+- **API key:** Clockify -> Profile -> **API**.
+- **Workspace ID:** the 24-character ID after `/workspaces/` in your Clockify URL.
 
 ```json
 {
@@ -161,85 +46,118 @@ with the original headers throughout.
 }
 ```
 
+`clockify115-mcp` must be on your `PATH`: install the package globally. Otherwise, set `command` to an absolute path, or
+use `"command": "node", "args": ["/absolute/path/to/mcp/dist/index.js"]`. To check the setup, ask the assistant to call
+`clockify_status`. It reports your user, your workspace and any running timer.
+
+| Variable | Effect |
+|---|---|
+| `CLOCKIFY_API_KEY`, `CLOCKIFY_WORKSPACE_ID` | Required. |
+| `CLOCKIFY_BASE_URL` | Only for mock/replay gateways and private test environments. |
+| `CLOCKIFY_REGION` | `global`, `eu`, `us`, `uk`, `au` or `developer`. |
+| `CLOCKIFY_SUBDOMAIN` | A workspace subdomain. It needs `CLOCKIFY_REGION` `eu`, `us`, `uk` or `au`. |
+| `CLOCKIFY_MCP_TOOLS` | The listed tools: `lean` (default), `full`, or `lean` plus groups and categories. |
+| `CLOCKIFY_MCP_READ_ONLY` | `true` removes every write. |
+
+- `CLOCKIFY_REGION` and `CLOCKIFY_SUBDOMAIN` do not go with `CLOCKIFY_BASE_URL`. Each region follows the base URLs in
+  Clockify's [API docs](https://docs.clockify.me/#section/API-URLs). Only `global` is checked live, and the server says so
+  on stderr at startup when you use another one.
+- Code that calls `loadContext()` can accept a trusted non-Clockify HTTPS proxy with `allowNonClockifyHttpsHost: true`.
+  Cleartext destinations that are not loopback stay rejected.
+
+### Listed tools
+
+- A selection such as `lean,reports,tags` adds direct tools. A bare name selects a category or a resource group.
+  `group:reports` is the five report tools with the App, and `category:reports` adds shared-report management. The
+  desktop bundle uses `lean,group:reports`. Lean clients can run the same reports through search.
+- `clockify_tools_search` returns the risk, confirmation policy, input schema and entry point of each match: three matches
+  by default, at most eight with `limit`. If a match has `describe`, search for that exact name to get its full schema.
+- Pass `{tool, arguments}` to `clockify_tools_read` or `clockify_tools_write`.
+- A direct `tools/call` of a hidden tool fails with JSON-RPC error `-32602`, for example
+  `Tool clockify_projects_list disabled`. Call `clockify_tools_read` with
+  `{"tool":"clockify_projects_list","arguments":{}}`. Hidden writes use `clockify_tools_write` in the same way.
+- `clockify_status`, `clockify_tools_search`, `clockify_tools_read` and `clockify_tools_write` have
+  `_meta["anthropic/alwaysLoad"] = true`, so [Claude Code tool search](https://code.claude.com/docs/en/mcp#scale-with-mcp-tool-search)
+  loads them first.
+- HTTP uses the same `CLOCKIFY_MCP_TOOLS`. A host can add groups per request with `x-clockify-tool-categories`.
+
+### Read-only mode
+
+Set `CLOCKIFY_MCP_READ_ONLY=true` when a deployment must not change anything. Write tools are then absent from the list
+and from search, and no result, guide or prompt names them. A call that reaches a write by another route is refused before
+a request is sent. General advice on writes and the SDK and CLI examples stay. The accepted values are `true`, `false`,
+`1`, `0`, `yes`, `no`, `on` and `off`. Any other value, also an empty one, stops the server from starting. The setting
+applies to every caller of an HTTP deployment. It limits this server, not the API key, so use a key whose Clockify role
+matches what the agent can do.
+
 ## Exact API operations
 
-Search `clockify_tools_search` with an OpenAPI operation ID, a method and path, or
-a task prefixed with `raw API`. The result includes the tool name, input schema,
-and entry point. Use `clockify_tools_read` or `clockify_tools_write` with
-`{tool, arguments}`. For example, search for `getWorkspaceProjects` and pass
-`{"query":{"page-size":25}}` as the target arguments. The server supplies the
-authorized workspace. Account-level operations use the caller's credential.
+Search `clockify_tools_search` with an OpenAPI operation ID, a method and path, or a task that starts with `raw API`. Call
+the result through `clockify_tools_read` or `clockify_tools_write` with `{tool, arguments}`. For example, search for
+`getWorkspaceProjects` and pass `{"query":{"page-size":25}}` as the arguments. The server supplies the authorized
+workspace. Account-level operations use the caller's credential.
 
-Every exact write requires `dry_run: true`. Inspect the method, host, path,
-query and body, then repeat the business arguments with the one-use
-`confirm_token`. The receipt's `data` holds a JSON response; a binary response
-is an embedded resource. A response over 1 MiB fails with an error that names
-its size. For `uploadImage`, supply
-`body.filename`, `body.contentType` and `body.dataBase64`. For an expense attachment,
-pass base64 in the documented `body.file` string.
-
-Lean and full keep their curated listings. Set `CLOCKIFY_MCP_TOOLS=full,group:api`
-to advertise all exact operations as well. HTTP callers can request `group:api`
-in `x-clockify-tool-categories`. Discovery and execution also work with the default listing.
+- Every exact write needs `dry_run: true`. Check the method, host, path, query and body. Then send the same business
+  arguments with the one-use `confirm_token`.
+- The receipt's `data` holds a JSON response. A binary response is an embedded resource. A response over 1 MiB fails with
+  an error that names its size.
+- For `uploadImage`, give `body.filename`, `body.contentType` and `body.dataBase64`. For an expense attachment, give base64
+  in the `body.file` string.
+- `CLOCKIFY_MCP_TOOLS=full,group:api` lists all exact operations too. HTTP callers can ask for `group:api` in
+  `x-clockify-tool-categories`.
 
 ## Reports App
 
-MCP Apps-capable hosts can render one self-contained, adaptive time ledger for
-these tools:
+Hosts that support MCP Apps show one self-contained time ledger for `clockify_reports_summary`,
+`clockify_reports_detailed`, `clockify_reports_weekly`, `clockify_reports_attendance` and `clockify_reports_expense`.
 
-- `clockify_reports_summary`
-- `clockify_reports_detailed`
-- `clockify_reports_weekly`
-- `clockify_reports_attendance`
-- `clockify_reports_expense`
+- The resource is `ui://clockify115/reports-dashboard`, MIME type `text/html;profile=mcp-app`. It allows no external
+  connections, resources or frames, asks for no host permissions and loads no external fonts or scripts.
+- Its app-only data is at most 64 KiB. Hosts without Apps support still get the full text and structured receipt.
+- Report amounts in the receipt are integer minor units, with `meta.amountUnit`, the currency and a major-unit total. The
+  ledger shows major units with the currency code. Summary charts rank groups by time and by amount separately.
+- The App only repeats those five reports. Detailed, attendance and expense pages have 50 rows, and a weekly regrouping
+  keeps the week. Date changes, other report types, complex filters and save or share requests go back to the host with
+  `sendMessage`. The App never calls Clockify or writes a shared report.
+- A paged report fetches the App's page size only for a direct call from a host with UI. Other calls get the page that they
+  ask for. No other tool has an App.
 
-The dashboard resource is
-`ui://clockify115/reports-dashboard` with MIME type
-`text/html;profile=mcp-app`. It has empty external connection, resource, and
-frame allowlists, requests no host permissions, and loads no external fonts or
-scripts. Its app-only model is capped at 64 KiB; the normal text and structured
-receipt remain meaningful in hosts without Apps support. Summary charts rank groups
-separately by time and amount. Report amounts are integer minor units in the tool
-receipt, which states `meta.amountUnit`, the currency and a major-unit total; the
-ledger shows major units with the currency code.
+## Protocol
 
-The App may repeat only those five read-only report calls. It fixes detailed,
-attendance, and expense pages at 50 rows, and weekly regrouping preserves the
-exact week. Date changes, incompatible report switches, complex filters, and
-save/share requests are handed back to the host with `sendMessage`. The App
-never calls Clockify or shared-report writes directly.
+- The server speaks MCP `2026-07-28` with the v2 TypeScript server and Node packages and `@modelcontextprotocol/ext-apps`
+  v2. stdio and HTTP also serve legacy clients.
+- Cache hints (SEP-2549): `server/discover`, static prompts, static resource lists, guides and the App bundle are
+  `public` for 300 s. `tools/list` is `private` for 300 s, or 0 ms when the request has `x-clockify-tool-categories`. Live
+  `resources/read` is `private` for 0 ms.
+- Remote HTTP declares `listChanged: false` and refuses `subscriptions/listen` in-band.
 
 ## Remote HTTP service
 
-Install the package, build and link this checkout, or use the source-built
-container image. Then run:
+Install the package, link this checkout, or use the source-built container image:
 
 ```sh
 clockify115-mcp-http --help
 clockify115-mcp-admin --help
 ```
 
-The default HTTP deployment accepts `POST /mcp` with a caller-owned Clockify key
-in `Authorization: Bearer <key>` or `X-Api-Key`. Pin each request with
-`X-Clockify-Workspace-Id` or `?workspace_id=<workspace>`. Each request gets a fresh
-SDK client and MCP context. Clockify enforces the caller’s permissions. Keep
-`CLOCKIFY_API_KEY` and `CLOCKIFY_WORKSPACE_ID` absent from the service environment.
+- The default deployment takes `POST /mcp` with the caller's Clockify key in `Authorization: Bearer <key>` or `X-Api-Key`.
+  Give the workspace in `X-Clockify-Workspace-Id` or `?workspace_id=<workspace>`.
+- Each request gets a new SDK client and MCP context, and Clockify enforces the caller's permissions. Keep
+  `CLOCKIFY_API_KEY` and `CLOCKIFY_WORKSPACE_ID` out of the service environment.
+- API-key HTTP uses the global Clockify hosts only. For regional and subdomain accounts, use stdio. Keep
+  `CLOCKIFY_REGION`, `CLOCKIFY_SUBDOMAIN` and `CLOCKIFY_BASE_URL` out of the service environment.
+- API-key HTTP checks the key with `GET /user` before discovery or previews, and reuses a successful check for 60 seconds by
+  default.
+- Run the [single-service Compose deployment](../deploy/mcp-remote/compose.yaml) behind HTTPS, and monitor `GET /healthz`
+  and `GET /readyz` with an allowed Host.
+- A confirmation token expires after five minutes and lives on one replica. Send a caller's preview and confirmation to the
+  same replica, or preview again.
 
-API-key HTTP uses the global Clockify API hosts. Regional and subdomain accounts
-should use the stdio server, which supports `CLOCKIFY_REGION`, `CLOCKIFY_SUBDOMAIN`
-and `CLOCKIFY_BASE_URL`. Leave all three absent from the API-key service environment.
+For OAuth metadata, encrypted credentials and confirmations across replicas, set `CLOCKIFY_MCP_AUTH_MODE=oauth`. The
+[remote operations guide](../docs/mcp-remote-operations.md) has deployment, client setup, proxy requirements, admin
+procedures and rollback.
 
-Use the [single-service Compose deployment](../deploy/mcp-remote/compose.yaml)
-behind HTTPS. Monitor `GET /healthz` and `GET /readyz` with an allowed Host.
-Confirmation tokens expire after five minutes and live on one replica. Route a
-caller’s preview and confirmation to that replica, or repeat the preview.
-
-For the advanced service with OAuth metadata, encrypted credentials and
-cross-replica confirmations, set `CLOCKIFY_MCP_AUTH_MODE=oauth`. Deployment, client configuration,
-proxy requirements, admin procedures and rollback are in the
-[remote operations guide](../docs/mcp-remote-operations.md).
-
-Programmatic deployments can import the transport without starting a process:
+### Embed the server
 
 ```ts
 import {
@@ -248,15 +166,26 @@ import {
 } from "@apet97/clockify115-mcp/http";
 ```
 
-An injected `resolveContext` can throw `PrincipalNotProvisionedError` to return
-the documented sanitized 403 outcome. The same export exposes
-`ingressRequestIdFromAuth` for request correlation without importing concrete
-PostgreSQL or OAuth modules.
+- These imports start no process. An injected `resolveContext` can throw `PrincipalNotProvisionedError` to answer a
+  sanitized 403. `ingressRequestIdFromAuth` from the same export correlates requests without the PostgreSQL or OAuth
+  modules.
+- For an explicit credential and route, call `createContext(ClockifyContextConfig)` from the `./client` export. Without
+  request authorization, it behaves as local use does.
+- `loadContext()` accepts SDK `composedFetch` hooks, for example OpenTelemetry:
 
-Local and embedded callers can construct an explicit credential/routing
-context with `createContext(ClockifyContextConfig)` from the package's
-`./client` export. Request authorization is optional there; omitting it retains
-the local behavior.
+```ts
+import { buildServer } from "@apet97/clockify115-mcp/server";
+import { loadContext } from "@apet97/clockify115-mcp/client";
+import { otelHooks } from "@apet97/clockify115-sdk/otel-hooks";
+
+const ctx = loadContext(process.env, {
+    hooks: otelHooks({
+        startSpan: (name, attrs) => tracer.startSpan(name, { attributes: attrs }),
+    }),
+});
+
+const server = buildServer(ctx);
+```
 
 ## Workflow Tools
 
@@ -294,18 +223,17 @@ the local behavior.
 
 ### Check access and review a batch
 
-Use `clockify_tools_search` for `clockify_can` or `clockify_apply_plan`. In lean mode the returned
-entry point wraps the arguments below. In full mode call the tools directly.
+Find `clockify_can` or `clockify_apply_plan` with `clockify_tools_search`. In lean mode, the returned entry point wraps the
+arguments below. In full mode, call the tools directly.
 
-`clockify_can` accepts a dotted operation such as `projects.create` and optional `entity` facts.
-It reads the signed-in caller, workspace and visible roles. It returns the SDK decision, grade,
-sources and match details without calling the requested operation. A hidden or combined role can
-leave the answer unknown. A known plan exclusion still applies. `clockify_status` and
-`clockify_doctor` use the same engine for a set of common examples. Check the entity and evidence
-on each statement. Cached switches are for display only.
+`clockify_can` takes a dotted operation such as `projects.create` and optional `entity` facts. It reads the signed-in
+caller, the workspace and the visible roles, and returns the SDK decision, grade, sources and match details. It does not
+call the operation. A hidden or combined role can leave the answer unknown. A known plan exclusion still applies.
+`clockify_status` and `clockify_doctor` use the same engine for common examples. Check the entity and the evidence of each
+statement. Cached switches are for display only.
 
-Use `clockify_plan_change` with a free-text `goal` to choose tools offline. For a real diff,
-supply `changes` instead. This example reads the workspace without writing.
+`clockify_plan_change` with a free-text `goal` suggests tools and calls nothing. With `changes`, it reads the workspace and
+returns a diff. It writes nothing.
 
 ```json
 {
@@ -319,35 +247,32 @@ supply `changes` instead. This example reads the workspace without writing.
 }
 ```
 
-The [SDK planner](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/plan.md) supports create,
-update and delete on projects, tasks, clients, tags and completed time entries. Use a stable key
-for each intended change. An update takes a record `path` and a `patch`. A deletion needs its path.
-A task creation also needs its parent project in `path`. An unknown permission remains uncertain.
-Review the proposed values and resolve restrictions before continuing.
+The [SDK planner](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/plan.md) creates, updates and deletes projects,
+tasks, clients, tags and completed time entries. Give each change a stable key. An update takes a record `path` and a
+`patch`. A delete needs `path`. A task create also needs the parent project in `path`. An unknown permission stays
+uncertain.
 
-1. Inspect `data.plan_id`, the caller, the diffs and the number of mutations. A restricted batch has no apply step.
-2. Preview `clockify_apply_plan` with the same `changes`, `plan_id`, your chosen `budget` and `dry_run: true`.
-   The budget covers the entire plan. The suggested action uses the mutation count.
-3. Review the preview, then replace `dry_run` with the one-use `confirm_token`. The server checks the
-   caller, diff, tool policy and SDK restrictions again. Replan if a record changed.
-4. If execution stops, inspect `plan.results` and `changed` in the error. A `reconcile` step may have
-   taken effect. Read the affected records before making a new plan.
+1. Read `data.plan_id`, the caller, the diffs and the number of mutations. Resolve restrictions: a restricted batch has no
+   apply step.
+2. Preview `clockify_apply_plan` with the same `changes`, the `plan_id`, a `budget` and `dry_run: true`. The budget covers
+   the whole plan. The suggested action uses the mutation count.
+3. Review the preview. Then replace `dry_run` with the one-use `confirm_token`. The server checks the caller, the diff, the
+   tool policy and the SDK restrictions again. If a record changed, plan again.
+4. If execution stops, read `plan.results` and `changed` in the error. A `reconcile` step can have taken effect. Read the
+   affected records before you make a new plan.
 
-The SDK's in-memory journal belongs to the current client. Another process or a new client, including
-a stateless request, can have a new journal. Confirmation tokens prevent reusing one preview.
-For restartable jobs use [CLI apply](https://github.com/apet97/clockify-ts-sdk/blob/main/cli/README.md#review-and-apply-changes)
-with a persistent journal. Keep plans and previews private because they contain workspace data.
+The SDK journal is in memory and belongs to the client. A new process or client, also each stateless request, can have a
+new journal. A confirmation token stops the reuse of one preview. For a job that must restart, use
+[CLI apply](https://github.com/apet97/clockify-ts-sdk/blob/main/cli/README.md#review-and-apply-changes) with a persistent
+journal. Plans and previews hold workspace data: keep them private.
 
 ### Resolve work by name
 
-CLI and MCP name lookups use the SDK's intent resolver. An exact ID can avoid a name search.
-If a task list is closed, the resolver checks the parent project's tasks. A name seen only in
-time-entry history produces a clarification. Verify and pass the task ID to proceed. An incomplete
-or ambiguous search cannot authorize creating or modifying a record.
+CLI and MCP name lookups use the SDK's intent resolver. An exact ID avoids a name search. When a task list is closed, the
+resolver reads the tasks of the parent project. A name that is only in time-entry history gives a clarification: check it
+and pass the task ID. An incomplete or ambiguous search cannot create or change a record.
 
-### Create work objects
-
-Create reusable work objects:
+### Time tracking
 
 ```json
 {
@@ -361,8 +286,6 @@ Create reusable work objects:
     }
 }
 ```
-
-Log finished work:
 
 ```json
 {
@@ -378,116 +301,47 @@ Log finished work:
 }
 ```
 
-Start, stop, and switch timers (each line is a separate call):
+One call per line:
 
 ```jsonl
 { "name": "clockify_start_work", "arguments": { "project": "Website", "description": "Bugfixing" } }
 { "name": "clockify_stop_work", "arguments": {} }
 { "name": "clockify_stop_work", "arguments": { "task": "Implementation", "description": "Done" } }
 { "name": "clockify_switch_work", "arguments": { "project": "API", "description": "Review" } }
-```
-
-Review and fix (one call per line):
-
-```jsonl
 { "name": "clockify_review_day", "arguments": { "date": "2026-05-26", "include_entries": true } }
 { "name": "clockify_review_week", "arguments": { "week_start": "2026-05-26" } }
 { "name": "clockify_fix_entry", "arguments": { "entry_id": "ENTRY_ID", "new_description": "Corrected description" } }
 ```
 
-Every tool publishes a risk class at
-`_meta["io.github.apet97.clockify115/risk"]` and its confirmation mode at
-`_meta["io.github.apet97.clockify115/confirmation"]`. Read and routine writes
-remain one-call operations. Business writes, external side effects, privileged
-writes, and destructive writes are two-step operations: run with `dry_run:true`
-first, then re-run the same business arguments with the short-lived, single-use
-`confirm_token`. The token executes the exact stored preview instead of resolving
-or rebuilding it again.
+### Preview and confirm
 
-A preview of an update that replaces a whole record (an invoice, a webhook, a
-holiday, a time-off policy, an expense category, a project's members or
-estimates, the archive step before a project, client or task delete, and the
-archive steps of `clockify_demo_cleanup`) stores the full body and the record
-as it was read. Before sending it, the confirmed call reads the record again;
-when someone changed it after the preview, also in a field the call itself sets,
-nothing is sent and the call answers `conflict`: run `dry_run` again and
-confirm the new token. Clockify's routes take no version or `If-Match`, so
-this re-read narrows the window for a lost edit to the moment between the read
-and the write; it does not close it.
+Each tool gives its risk class in `_meta["io.github.apet97.clockify115/risk"]` and its confirmation mode in
+`_meta["io.github.apet97.clockify115/confirmation"]`. Reads and routine writes are one call. Business writes, external side
+effects, privileged writes and destructive writes are two calls:
 
-Cancellation propagates to the active Clockify request, and a multi-step tool
-does not start its next request after cancellation. A request cancelled before
-execution begins does not consume its confirmation token. Once a confirmed
-mutation may have begun, however, its single-use token stays consumed because
-the remote outcome can be ambiguous; read back the affected records, then run a
-fresh `dry_run`.
+1. Call with `dry_run: true`.
+2. Send the same business arguments with the `confirm_token`. It is short-lived, works once and runs the stored preview
+   exactly. Direct and delegated calls can use each other's token for the same target, workspace and arguments, in the same
+   confirmation store.
 
-```json
-{
-    "name": "clockify_invoice_client_work",
-    "arguments": {
-        "client": "Acme",
-        "currency": "USD",
-        "issued_date": "2026-05-26",
-        "due_date": "2026-06-09",
-        "dry_run": true
-    }
-}
+Some updates replace a whole record: an invoice, a webhook, a holiday, a time-off policy, an expense category, a project's
+members or estimates, the archive step before a project, client or task delete, and the archive steps of
+`clockify_demo_cleanup`. For these, the preview stores the full body and the record as read. The confirmed call reads the
+record again. If someone changed it, also in a field that the call sets, nothing is sent and the call answers `conflict`:
+run `dry_run` again. Clockify takes no version or `If-Match`, so a change between this read and the write is still lost.
+
+A cancel stops the active Clockify request, and a multi-step tool sends no further request. A cancel before execution keeps
+the token. After a confirmed write can have started, the token stays used: read the records back, then run a new `dry_run`.
+
+```jsonl
+{ "name": "clockify_invoice_client_work", "arguments": { "client": "Acme", "currency": "USD", "issued_date": "2026-05-26", "due_date": "2026-06-09", "dry_run": true } }
+{ "name": "clockify_record_expense", "arguments": { "amount": 42.5, "category": "Travel", "project": "Website", "notes": "Taxi to customer site", "dry_run": true } }
+{ "name": "clockify_request_time_off", "arguments": { "policy": "Vacation", "start": "2026-06-01", "end": "2026-06-03", "note": "Family trip", "dry_run": true } }
+{ "name": "clockify_schedule_work", "arguments": { "user": "alice@example.com", "project": "Website", "start": "2026-05-27", "end": "2026-05-31", "hours_per_day": 6, "dry_run": true } }
+{ "name": "clockify_setup_webhook", "arguments": { "name": "Time entry audit", "url": "https://example.com/clockify", "webhook_event": "NEW_TIME_ENTRY", "dry_run": true } }
 ```
 
-```json
-{
-    "name": "clockify_record_expense",
-    "arguments": {
-        "amount": 42.5,
-        "category": "Travel",
-        "project": "Website",
-        "notes": "Taxi to customer site",
-        "dry_run": true
-    }
-}
-```
-
-```json
-{
-    "name": "clockify_request_time_off",
-    "arguments": {
-        "policy": "Vacation",
-        "start": "2026-06-01",
-        "end": "2026-06-03",
-        "note": "Family trip",
-        "dry_run": true
-    }
-}
-```
-
-```json
-{
-    "name": "clockify_schedule_work",
-    "arguments": {
-        "user": "alice@example.com",
-        "project": "Website",
-        "start": "2026-05-27",
-        "end": "2026-05-31",
-        "hours_per_day": 6,
-        "dry_run": true
-    }
-}
-```
-
-```json
-{
-    "name": "clockify_setup_webhook",
-    "arguments": {
-        "name": "Time entry audit",
-        "url": "https://example.com/clockify",
-        "webhook_event": "NEW_TIME_ENTRY",
-        "dry_run": true
-    }
-}
-```
-
-Demo fixture helpers (one call per line):
+### Demo data
 
 ```jsonl
 { "name": "clockify_demo_seed", "arguments": { "run_id": "smoke" } }
@@ -495,74 +349,51 @@ Demo fixture helpers (one call per line):
 { "name": "clockify_demo_cleanup", "arguments": { "run_id": "smoke", "confirm_token": "TOKEN_FROM_PREVIEW" } }
 ```
 
-`clockify_demo_seed` creates only prefix-namespaced objects, and `clockify_demo_cleanup` requires a
-stored-preview confirmation token and publishes `destructiveHint:true` so a
-client surfaces it as destructive before execution.
-
-The seed receipt includes cleanup arguments for the seeded day. Standalone
-cleanup scans entries during the 30 UTC calendar days ending at tomorrow’s
-midnight. Supplying one bound anchors that 30-day interval. Supply both bounds
-to select an explicit range. If a deletion fails, the receipt records any
-completed archive or task status update and identifies the object to verify.
+`clockify_demo_seed` creates only objects with the run's prefix. `clockify_demo_cleanup` needs a preview token and declares
+`destructiveHint:true`. The seed receipt gives the cleanup arguments for its day. Without bounds, cleanup scans the entries
+of the 30 UTC calendar days that end at tomorrow's midnight. One bound anchors that 30-day interval, and two bounds set the
+range. If a delete fails, the receipt records each completed archive or task status update and names the object to check.
 
 ## Dates and time zones
 
-Clockify reads a time-entry list window as a **wall clock in the caller's time zone**
-(the zone of the account whose key makes the call), not as the UTC instant the `Z` suffix
-denotes. The listed user's zone has no effect. A window with a numeric offset is turned
-into UTC first and then read the same way ([API behavior](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/api-behavior.md#dates-and-time-zones)). On time-entry lists the start is
-inclusive, the end is exclusive, and both are truncated to whole seconds. Three
-consequences:
+Clockify reads the window of a time-entry list as a **wall clock in the caller's time zone** (the zone of the account whose
+key makes the call), not as the UTC instant that `Z` means. The listed user's zone has no effect. A window with a numeric
+offset is first turned into UTC. The start is inclusive, the end is exclusive, and both are cut to whole seconds. See
+[API behavior](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/api-behavior.md#dates-and-time-zones).
 
-- **Whole days are correct.** `clockify_review_day` and `clockify_review_week`
-  require both `start` and `end` for a custom range. By default they
-  review the account's local day: they ask for it 14 hours wider on each side
-  and keep the entries whose start instant falls inside it.
-- **The default day is the account's today.** An omitted `date` / `week_start`
-  resolves to today in the account's time zone (UTC when the zone is unknown).
-- **Report bounds and results follow `timeZone`.** All five report tools pass
-  the requested zone through without browser reinterpretation. Their
-  `dateRangeStart`/`dateRangeEnd` values are read in that zone and results are
-  rendered in it. Pass `"UTC"` for literal UTC bounds. Attendance uses an
-  inclusive end instant; a whole UTC day ends at `23:59:59.999Z`, not the next
-  midnight.
-  The same instant is `2026-08-07T22:15:00Z` from the core host and
-  `2026-08-08T10:15:00+12:00` from the reports host under `Pacific/Auckland` — a
-  different calendar date, so never take a day by slicing a report timestamp.
-
-An impossible day such as `2026-02-30` is rejected. It is not rolled forward.
+- `clockify_review_day` and `clockify_review_week` need both `start` and `end` for a custom range. By default they review
+  the account's local day: they ask for it 14 hours wider on each side and keep the entries that start inside it.
+- Without `date` or `week_start`, the day is today in the account's time zone (UTC when the zone is unknown).
+- The five report tools pass `timeZone` to Clockify unchanged. Clockify reads `dateRangeStart` and `dateRangeEnd` in that
+  zone and renders the results in it. Pass `"UTC"` for literal UTC bounds.
+- Attendance has an inclusive end instant: a whole UTC day ends at `23:59:59.999Z`, not at the next midnight.
+- Never take a day by cutting a report timestamp. Under `Pacific/Auckland`, the core host gives `2026-08-07T22:15:00Z` and
+  the reports host gives `2026-08-08T10:15:00+12:00` for the same instant.
+- An impossible day such as `2026-02-30` is rejected. It does not roll forward.
 
 ## Resources and Prompts
 
-The server exposes seven resources: six guide and diagnostic resources for
-agent discovery, plus the Reports App:
+| Resource | Content |
+|---|---|
+| `clockify://guide/axioms` | Product rules and safety limits. |
+| `clockify://guide/workflows` | Workflow tools first, and tool order. |
+| `clockify://guide/safety` | Write safety: `dry_run` and `confirm_token`. |
+| `clockify://guide/agent-mode` | When to use the read-only discovery tools. |
+| `clockify://guide/which-tool` | From an intent to the first tool. |
+| `clockify://mcp/doctor` | Local readiness checks, with no network. |
+| `ui://clockify115/reports-dashboard` | The Reports App. |
 
-- `clockify://guide/axioms` — product axioms and safety boundaries.
-- `clockify://guide/workflows` — workflow-first guidance and tool sequencing.
-- `clockify://guide/safety` — write-safety rules including dry_run and confirm_token.
-- `clockify://guide/agent-mode` — when to use the read-only discovery tools.
-- `clockify://guide/which-tool` — intent → first-tool decision tree across time tracking, billing, and admin.
-- `clockify://mcp/doctor` — No-network diagnostics checklist for local readiness.
-- `ui://clockify115/reports-dashboard` — self-contained Reports App resource.
-
-The read-only `clockify_docs_search`, `clockify_operation_guide`, and
-`clockify_sdk_snippet` tools help an agent pick the smallest correct SDK, CLI,
-or MCP path before touching live data.
-
-Prompts:
-
-- `clockify-workflow-plan` — interactive workflow plan for time tracking and admin flows.
-- `clockify-getting-started` — first-run setup walkthrough from API key and workspace to your first logged entry.
+The prompts are `clockify-workflow-plan` (a plan for time tracking and admin tasks) and `clockify-getting-started` (from API
+key and workspace to the first logged entry). Before live data, the read-only tools `clockify_docs_search`,
+`clockify_operation_guide` and `clockify_sdk_snippet` help an agent choose the smallest correct SDK, CLI or MCP path.
 
 ## Naming
 
-Tools follow two grammars. **Workflow tools** read as action
-verb-phrases (`clockify_log_work`, `clockify_review_day`,
-`clockify_create_work_package`) so an agent picks them by intent.
-**Domain tools** follow `clockify_<group>_<action>`
-(`clockify_projects_create`, `clockify_entries_delete`) to mirror the
-underlying Clockify resource. The workspace group also exposes `clockify_can` and
-`clockify_apply_plan` for SDK operations spanning resources.
+Workflow tools are verb phrases (`clockify_log_work`, `clockify_review_day`). Domain tools are
+`clockify_<group>_<action>` (`clockify_projects_create`, `clockify_entries_delete`). The workspace group also has
+`clockify_can` and `clockify_apply_plan`. `clockify_entity_changes_list` is experimental: its required `changeType` selects
+one endpoint (created, updated or deleted) per call, and the response is returned unchanged with a warning, not merged into
+an audit timeline.
 
 ## Domain Tools
 
@@ -594,27 +425,8 @@ underlying Clockify resource. The workspace group also exposes `clockify_can` an
 
 ## Result Envelope
 
-Every tool returns JSON in both `content[0].text` and
-`structuredContent`. Every advertised tool carries a compact output schema requiring `ok` and `action`. The server validates successful structured results against the complete envelope.
-
-Invalid arguments return `isError: true`, `ok: false`, and `error.code` set to
-`invalid_request` on direct and executor calls. The message identifies the
-fields and recovery points to the target’s schema in `clockify_tools_search`.
-All listed and search-returned input schemas are fully inlined.
-
-After a possibly committed write, recovery sets `retryable: false` and asks
-the caller to read the affected state before repeating the operation.
-Multi-step receipts retain acknowledged changes, including a stopped timer
-or an archived object. Scheduling create and copy receipts list every distinct
-created assignment ID. When create succeeds but the publish response is lost,
-the tool reads back the assignments. If publication cannot be verified,
-`meta.published` is `"unknown"` and the next step is verification.
-
-The curated `clockify_shared_reports_view` accepts `JSON_V1` and `JSON`.
-For a PDF or spreadsheet, use the corresponding exact API operation. It returns
-the file as an embedded resource, up to 1 MiB.
-
-Success:
+Every tool returns JSON in `content[0].text` and in `structuredContent`, and has an output schema that requires `ok` and
+`action`. The server validates successful structured results against the full envelope.
 
 ```json
 {
@@ -638,11 +450,8 @@ Success:
 }
 ```
 
-Name resolution (`clarification`): when a name is passed where a
-user/group/project id is expected and it is ambiguous or unknown, the
-tool returns a success-shaped receipt that asks for disambiguation
-instead of calling Clockify. `candidates` carries the real ids the
-agent should pick from.
+A `clarification` has the shape of a success but does nothing: a user, group or project name is ambiguous or unknown.
+Choose from the real IDs in `candidates`.
 
 ```json
 {
@@ -659,8 +468,7 @@ agent should pick from.
 }
 ```
 
-Recoverable error (API failures also include optional HTTP `status` and numeric
-Clockify `serverCode` when present):
+An API failure can also have the HTTP `status` and Clockify's numeric `serverCode`.
 
 ```json
 {
@@ -674,60 +482,18 @@ Clockify `serverCode` when present):
 }
 ```
 
-Stable error codes:
+- Invalid arguments give `isError: true`, `ok: false` and `error.code: "invalid_request"`, on direct and delegated calls.
+  The message names the fields, and `recovery` points to the schema in `clockify_tools_search`. All listed and returned
+  input schemas are fully inlined.
+- After a write that can have committed, `recovery.retryable` is `false`: read the state before you repeat the operation.
+  A `connection_error` with a `status` means that the write timed out after Clockify answered 2xx.
+- Multi-step receipts keep the acknowledged changes, such as a stopped timer or an archived object. Scheduling create and
+  copy receipts list every created assignment ID. If the publish response is lost, the tool reads the assignments back. If
+  it cannot verify the publication, `meta.published` is `"unknown"` and the next step is to check.
+- `clockify_shared_reports_view` takes `JSON_V1` and `JSON`. For a PDF or spreadsheet, use the exact API operation, which
+  returns an embedded resource of at most 1 MiB.
 
-| Code | Meaning |
-|---|---|
-| `invalid_request` | Local validation or Clockify 400. |
-| `auth_or_permission` | Clockify 401/403. |
-| `feature_unavailable` | Plan-gated feature, disabled workspace setting (e.g. Original time view, Breaks, rates), or plan quota (codes 4000, 4033, 40999). |
-| `not_found` | Missing ID or unresolved exact match. |
-| `conflict` | Clockify 409. |
-| `rate_limited` | Clockify 429. |
-| `clockify_upstream_error` | Clockify 5xx. |
-| `connection_error` | Could not reach Clockify before any HTTP response (network/DNS/TLS), or a write's timeout fired after Clockify answered 2xx (`status` set; read back before repeating). |
-| `aborted` | The caller cancelled the request. |
-| `rate_limited_retry_after` | Clockify 429 that named a `Retry-After` / `X-RateLimit-Reset` window. |
-| `addon_token_restricted` | Add-on-token 401 on an endpoint outside the token's allowed surface. |
-| `active_resource_delete_blocked` | Clockify 400 refusing a bare DELETE of an active project, task, client, expense category, or time-off policy. |
-| `manual_time_tracking_disabled` | Workspace enforces Force timer (`STOPWATCH_ONLY`, 403 code 4030). |
-| `entry_locked` | Time entry or expense falls inside a locked period (403 codes 1003 / 1006). |
-| `role_access_restricted` | A name lookup needs a list the role may not read; the recovery names the workspace switch and who can change it. |
-| `entry_approved` | Time entry falls inside an approved timesheet period (403 code 4005, every role); the approval must be withdrawn first. |
-| `error` | Unknown local/runtime error. |
-| `setup_required` | Server started without `CLOCKIFY_API_KEY` / `CLOCKIFY_WORKSPACE_ID`. |
-
-The generated registry ([`docs/error-codes.md`](../docs/error-codes.md)) is the full list.
-
-## Telemetry
-
-`loadContext()` accepts SDK `composedFetch` hooks, so hosted callers or
-tests can wire OpenTelemetry without forking the MCP server:
-
-```ts
-import { buildServer } from "@apet97/clockify115-mcp/server";
-import { loadContext } from "@apet97/clockify115-mcp/client";
-import { otelHooks } from "@apet97/clockify115-sdk/otel-hooks";
-
-const ctx = loadContext(process.env, {
-    hooks: otelHooks({
-        startSpan: (name, attrs) => tracer.startSpan(name, { attributes: attrs }),
-    }),
-});
-
-const server = buildServer(ctx);
-```
-
-## Check the tool count
-
-```sh
-clockify115-mcp <<<'{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' \
-  | jq '.result.tools | length'
-```
-
-The default list contains 25 advertised tools. Full mode lists all 167.
-Direct and delegated confirmation tokens are interchangeable for the same
-target, workspace and arguments within the same confirmation store.
+The error codes, their meanings and recovery are in [`docs/error-codes.md`](../docs/error-codes.md).
 
 ## License
 

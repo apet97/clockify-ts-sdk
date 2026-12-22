@@ -1,0 +1,4131 @@
+{
+ "description": "Answers of developer.clockify.me to the questions of scripts/live/questions/project-records.jsonl, sent by scripts/live/probe-queue.mjs with one API key for each role. The case of a row is the question; .need, .before and .after rows are the requests around it. Free text is stored as redacted. Every record was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-22T01:19:34.709Z",
+ "producer": "scripts/live/probe-queue.mjs",
+ "context": {
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "workspaceSettings": {
+   "timeRoundingInReports": false,
+   "onlyAdminsSeeBillableRates": true,
+   "activeBillableHours": true,
+   "onlyAdminsCanChangeBillableStatus": false,
+   "onlyAdminsCreateProject": true,
+   "onlyAdminsSeeDashboard": false,
+   "defaultBillableProjects": true,
+   "lockTimeEntries": null,
+   "lockTimeZone": "Europe/Belgrade",
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "projectFavorites": true,
+   "canSeeTimeSheet": true,
+   "canSeeTracker": true,
+   "projectPickerSpecialFilter": false,
+   "forceProjects": true,
+   "forceTasks": false,
+   "forceTags": false,
+   "forceDescription": false,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeePublicProjectsEntries": false,
+   "onlyAdminsSeeProjectStatus": false,
+   "trackTimeDownToSecond": true,
+   "projectGroupingLabel": "CLIENT",
+   "adminOnlyPages": [],
+   "automaticLock": null,
+   "onlyAdminsCreateTag": false,
+   "timeApprovalEnabled": true,
+   "approvalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "screenshotsEnabled": false,
+   "highResolutionScreenshots": false,
+   "locationsEnabled": true,
+   "onlyAdminsCreateTask": false,
+   "timeTrackingMode": "DEFAULT",
+   "taskBillableEnabled": false,
+   "taskRateEnabled": false,
+   "invoicingEnabled": true,
+   "expensesEnabled": true,
+   "schedulingEnabled": true,
+   "companyAddress": "",
+   "canManagerEditUsersTime": false,
+   "timeOff": {
+    "active": true,
+    "regularUserCanSeeOtherUsersTimeOff": false,
+    "showDefaultPoliciesMessageToUsers": []
+   },
+   "auditLogSettings": {
+    "timeEntryStartedRecording": null,
+    "projectStartedRecording": null,
+    "clientStartedRecording": null,
+    "tagStartedRecording": null,
+    "expensesStartedRecording": null,
+    "auditEnabled": false,
+    "timeEntryAuditing": false,
+    "projectAuditing": false,
+    "clientAuditing": false,
+    "tagAuditing": false,
+    "expensesAuditing": false
+   },
+   "schedulingSettings": {
+    "enabled": true,
+    "everyoneCanSeeAllAssignments": false,
+    "whoCanCreateAssignments": "ADMINS",
+    "canSeeBillableAndCostAmount": false
+   },
+   "kioskEnabled": false,
+   "kioskAuthType": null,
+   "kioskProjectsAndTasksEnabled": false,
+   "kioskAutologinEnabled": false,
+   "canManagerLaunchKiosk": false,
+   "kioskPhotoCaptureEnabled": false,
+   "multiFactorEnabled": false,
+   "numberFormat": "PERIOD_COMMA",
+   "currencyFormat": "VALUE_SPACE_CURRENCY",
+   "favoriteEntriesEnabled": false,
+   "breakSettings": {
+    "breaksEnabled": true,
+    "defaultBreakEntities": {
+     "projectId": null,
+     "taskId": null
+    }
+   },
+   "weekStart": "MONDAY",
+   "timeViewMode": "TIME_SENSITIVE_VIEW",
+   "whitelistedForAggregateView": false,
+   "workCapacity": "PT8H",
+   "overtimeCalculationPeriod": "DAILY",
+   "decimalFormat": false,
+   "durationFormat": "FULL",
+   "entityCreationPermissions": {
+    "whoCanCreateTasks": "EVERYONE",
+    "whoCanCreateProjectsAndClients": "ADMINS",
+    "whoCanCreateTags": "EVERYONE"
+   },
+   "projectLabel": "project",
+   "taskLabel": "task",
+   "customLabels": {
+    "projectGroupingLabel": "project",
+    "projectLabel": "project",
+    "taskLabel": "task"
+   },
+   "workingDays": [
+    "TUESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "WEDNESDAY",
+    "MONDAY"
+   ],
+   "isCostRateActive": true,
+   "expenseApprovalSettings": {
+    "approvalEnabled": true,
+    "approvalPeriod": "WEEKLY",
+    "approvalRoles": [
+     "ADMIN",
+     "TEAM_MANAGER"
+    ]
+   },
+   "isProjectPublicByDefault": true
+  }
+ },
+ "rows": [
+  {
+   "case": "project-expense.need.client",
+   "role": "owner",
+   "operationId": "postWorkspacesWorkspaceIdClients",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "body": {
+     "name": "zz-probe-mxy0mn25-deep-owner"
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000002",
+    "name": "zz-probe-mxy0mn25-deep-owner",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": false,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000003",
+    "currencyCode": "USD"
+   },
+   "bind": "client"
+  },
+  {
+   "case": "project-expense.need.p",
+   "role": "owner",
+   "operationId": "createProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-probe-mxy0mn25-deep-p",
+     "isPublic": true,
+     "clientId": "000000000000000000000002",
+     "billable": true
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-probe-mxy0mn25-deep-p",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000002",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000004",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#FF5722",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "zz-probe-mxy0mn25-deep-owner",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": true
+   },
+   "bind": "p"
+  },
+  {
+   "case": "project-expense.need.q",
+   "role": "owner",
+   "operationId": "createProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-probe-mxy0mn25-deep-q",
+     "isPublic": true
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000006",
+    "name": "zz-probe-mxy0mn25-deep-q",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000006",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#E91E63",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": true
+   },
+   "bind": "q"
+  },
+  {
+   "case": "project-expense.need.r",
+   "role": "owner",
+   "operationId": "createProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-probe-mxy0mn25-deep-r",
+     "isPublic": false
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-probe-mxy0mn25-deep-r",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000007",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#039BE5",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": false
+   },
+   "bind": "r"
+  },
+  {
+   "case": "project-expense.need.t",
+   "role": "owner",
+   "operationId": "addTaskOnProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/tasks",
+    "body": {
+     "name": "zz-probe-mxy0mn25-deep-task",
+     "status": "DONE"
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000008",
+    "name": "zz-probe-mxy0mn25-deep-task",
+    "projectId": "000000000000000000000004",
+    "assigneeIds": [],
+    "assigneeId": null,
+    "userGroupIds": [],
+    "estimate": "PT0S",
+    "status": "DONE",
+    "budgetEstimate": 0,
+    "duration": "PT0S",
+    "billable": true,
+    "hourlyRate": null,
+    "costRate": null
+   },
+   "bind": "t"
+  },
+  {
+   "case": "project-expense.need.field",
+   "role": "owner",
+   "operationId": "createWorkspaceCustomField",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/custom-fields",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields",
+    "body": {
+     "name": "zz-probe-mxy0mn25-deep-field",
+     "type": "TXT",
+     "entityType": "TIMEENTRY",
+     "status": "INVISIBLE"
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000009",
+    "workspaceId": "000000000000000000000001",
+    "name": "zz-probe-mxy0mn25-deep-field",
+    "description": null,
+    "type": "TXT",
+    "placeholder": null,
+    "allowedValues": [],
+    "workspaceDefaultValue": null,
+    "onlyAdminCanEdit": false,
+    "required": false,
+    "status": "INVISIBLE",
+    "entityType": "TIMEENTRY",
+    "projectDefaultValues": []
+   },
+   "bind": "field"
+  },
+  {
+   "case": "project-expense.need.category",
+   "role": "owner",
+   "operationId": "addExpenseCategory",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses/categories",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses/categories",
+    "body": {
+     "name": "zz-probe-mxy0mn25-category"
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000010",
+    "name": "zz-probe-mxy0mn25-category",
+    "hasUnitPrice": false,
+    "priceInCents": 0,
+    "unit": "",
+    "workspaceId": "000000000000000000000001",
+    "archived": false
+   },
+   "bind": "category"
+  },
+  {
+   "case": "project-expense",
+   "role": "owner",
+   "operationId": "createExpense",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/expenses",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/expenses",
+    "body": {
+     "amount": "12",
+     "categoryId": "000000000000000000000010",
+     "date": "2024-03-04T00:00:00Z",
+     "projectId": "000000000000000000000004",
+     "userId": "000000000000000000000005"
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000011",
+    "workspaceId": "000000000000000000000001",
+    "userId": "000000000000000000000005",
+    "date": "2024-03-04T00:00:00Z",
+    "projectId": "000000000000000000000004",
+    "taskId": null,
+    "categoryId": "000000000000000000000010",
+    "notes": null,
+    "quantity": 1,
+    "billable": false,
+    "fileId": null,
+    "total": 1200,
+    "locked": false
+   }
+  },
+  {
+   "case": "project-field",
+   "role": "owner",
+   "operationId": "updateProjectCustomField",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/custom-fields/000000000000000000000009",
+    "body": {
+     "status": "VISIBLE",
+     "defaultValue": "deep"
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000009",
+    "workspaceId": "000000000000000000000001",
+    "name": "zz-probe-mxy0mn25-deep-field",
+    "description": null,
+    "type": "TXT",
+    "placeholder": null,
+    "allowedValues": [],
+    "workspaceDefaultValue": null,
+    "onlyAdminCanEdit": false,
+    "required": false,
+    "status": "INVISIBLE",
+    "entityType": "TIMEENTRY",
+    "projectDefaultValues": [
+     {
+      "projectId": "000000000000000000000004",
+      "value": "redacted",
+      "status": "VISIBLE"
+     }
+    ]
+   }
+  },
+  {
+   "case": "get-hydrated",
+   "role": "owner",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004",
+    "query": {
+     "hydrated": "true"
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-probe-mxy0mn25-deep-p",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000002",
+    "client": {
+     "id": "000000000000000000000002",
+     "name": "zz-probe-mxy0mn25-deep-owner",
+     "email": null,
+     "ccEmails": null,
+     "workspaceId": "000000000000000000000001",
+     "archived": false,
+     "address": null,
+     "note": null,
+     "currencyId": "000000000000000000000003"
+    },
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000004",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#FF5722",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": false,
+    "tasks": [
+     {
+      "id": "000000000000000000000008",
+      "name": "zz-probe-mxy0mn25-deep-task",
+      "projectId": "000000000000000000000004",
+      "assigneeIds": [],
+      "assigneeId": null,
+      "userGroupIds": [],
+      "estimate": "PT0S",
+      "status": "DONE",
+      "budgetEstimate": null,
+      "duration": null,
+      "billable": true,
+      "hourlyRate": null,
+      "costRate": null,
+      "favorite": false
+     }
+    ],
+    "note": "",
+    "duration": "PT0S",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "customFields": [
+     {
+      "customFieldId": "000000000000000000000012",
+      "name": "redacted",
+      "type": "TXT",
+      "value": null,
+      "status": "INVISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000013",
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE",
+      "value": null,
+      "status": "INVISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000014",
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE",
+      "value": "redacted",
+      "status": "INVISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000015",
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE",
+      "value": null,
+      "status": "INVISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000016",
+      "name": "redacted",
+      "type": "TXT",
+      "value": null,
+      "status": "INVISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000017",
+      "name": "redacted",
+      "type": "TXT",
+      "value": null,
+      "status": "VISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000018",
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE",
+      "value": null,
+      "status": "VISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000009",
+      "name": "zz-probe-mxy0mn25-deep-field",
+      "type": "TXT",
+      "value": "redacted",
+      "status": "VISIBLE"
+     }
+    ],
+    "currency": {
+     "id": "000000000000000000000003",
+     "code": "USD"
+    },
+    "expenses": [
+     {
+      "id": "000000000000000000000011",
+      "workspaceId": "000000000000000000000001",
+      "userId": "000000000000000000000005",
+      "date": "2024-03-04T00:00:00Z",
+      "projectId": "000000000000000000000004",
+      "taskId": null,
+      "categoryId": "000000000000000000000010",
+      "notes": null,
+      "quantity": 1,
+      "billable": false,
+      "fileId": null,
+      "fileUrl": "",
+      "total": 1200,
+      "locked": false
+     }
+    ],
+    "favorite": false,
+    "template": false,
+    "public": true
+   }
+  },
+  {
+   "case": "list-hydrated",
+   "role": "owner",
+   "operationId": "getWorkspaceProjects",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {
+     "name": "zz-probe-mxy0mn25-deep-p",
+     "hydrated": "true"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": [
+    {
+     "id": "000000000000000000000004",
+     "name": "zz-probe-mxy0mn25-deep-p",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "000000000000000000000002",
+     "client": {
+      "id": "000000000000000000000002",
+      "name": "zz-probe-mxy0mn25-deep-owner",
+      "email": null,
+      "ccEmails": null,
+      "workspaceId": "000000000000000000000001",
+      "archived": false,
+      "address": null,
+      "note": null,
+      "currencyId": "000000000000000000000003"
+     },
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000004",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#FF5722",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "tasks": [
+      {
+       "id": "000000000000000000000008",
+       "name": "zz-probe-mxy0mn25-deep-task",
+       "projectId": "000000000000000000000004",
+       "assigneeIds": [],
+       "assigneeId": null,
+       "userGroupIds": [],
+       "estimate": "PT0S",
+       "status": "DONE",
+       "budgetEstimate": null,
+       "duration": null,
+       "billable": true,
+       "hourlyRate": null,
+       "costRate": null,
+       "favorite": false
+      }
+     ],
+     "note": "",
+     "duration": "PT0S",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": null,
+     "customFields": [
+      {
+       "customFieldId": "000000000000000000000012",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "INVISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000013",
+       "name": "redacted",
+       "type": "DROPDOWN_SINGLE",
+       "value": null,
+       "status": "INVISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000014",
+       "name": "redacted",
+       "type": "DROPDOWN_SINGLE",
+       "value": "redacted",
+       "status": "INVISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000015",
+       "name": "redacted",
+       "type": "DROPDOWN_SINGLE",
+       "value": null,
+       "status": "INVISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000016",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "INVISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000017",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000018",
+       "name": "redacted",
+       "type": "DROPDOWN_SINGLE",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000019",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "INVISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000020",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000021",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000022",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000023",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000024",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000025",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000026",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000009",
+       "name": "zz-probe-mxy0mn25-deep-field",
+       "type": "TXT",
+       "value": "redacted",
+       "status": "VISIBLE"
+      }
+     ],
+     "currency": {
+      "id": "000000000000000000000003",
+      "code": "USD"
+     },
+     "expenses": [
+      {
+       "id": "000000000000000000000011",
+       "workspaceId": "000000000000000000000001",
+       "userId": "000000000000000000000005",
+       "date": "2024-03-04T00:00:00Z",
+       "projectId": "000000000000000000000004",
+       "taskId": null,
+       "categoryId": "000000000000000000000010",
+       "notes": null,
+       "quantity": 1,
+       "billable": false,
+       "fileId": null,
+       "fileUrl": "",
+       "total": 1200,
+       "locked": false
+      }
+     ],
+     "favorite": false,
+     "template": false,
+     "public": true
+    }
+   ]
+  },
+  {
+   "case": "get-hydrated-no-field",
+   "role": "owner",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000006",
+    "query": {
+     "hydrated": "true"
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000006",
+    "name": "zz-probe-mxy0mn25-deep-q",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "",
+    "client": null,
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000006",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#E91E63",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": false,
+    "tasks": [],
+    "note": "",
+    "duration": "PT0S",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "customFields": [
+     {
+      "customFieldId": "000000000000000000000012",
+      "name": "redacted",
+      "type": "TXT",
+      "value": null,
+      "status": "INVISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000013",
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE",
+      "value": null,
+      "status": "INVISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000014",
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE",
+      "value": "redacted",
+      "status": "INVISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000015",
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE",
+      "value": null,
+      "status": "INVISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000016",
+      "name": "redacted",
+      "type": "TXT",
+      "value": null,
+      "status": "INVISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000017",
+      "name": "redacted",
+      "type": "TXT",
+      "value": null,
+      "status": "VISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000018",
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE",
+      "value": null,
+      "status": "VISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000009",
+      "name": "zz-probe-mxy0mn25-deep-field",
+      "type": "TXT",
+      "value": null,
+      "status": "INVISIBLE"
+     }
+    ],
+    "currency": {
+     "id": "000000000000000000000003",
+     "code": "USD"
+    },
+    "expenses": [],
+    "favorite": false,
+    "template": false,
+    "public": true
+   }
+  },
+  {
+   "case": "budget-p",
+   "role": "owner",
+   "operationId": "updateProjectEstimate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/estimate",
+    "body": {
+     "budgetEstimate": {
+      "active": true,
+      "estimate": 20000,
+      "type": "MANUAL"
+     }
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-probe-mxy0mn25-deep-p",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000002",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000004",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#FF5722",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "zz-probe-mxy0mn25-deep-owner",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": {
+     "estimate": 20000,
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeExpenses": false
+    },
+    "estimateReset": null,
+    "template": false,
+    "public": true
+   }
+  },
+  {
+   "case": "budget-q",
+   "role": "owner",
+   "operationId": "updateProjectEstimate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000006/estimate",
+    "body": {
+     "budgetEstimate": {
+      "active": true,
+      "estimate": 10000,
+      "type": "MANUAL"
+     }
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000006",
+    "name": "zz-probe-mxy0mn25-deep-q",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000006",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#E91E63",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": {
+     "estimate": 10000,
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeExpenses": false
+    },
+    "estimateReset": null,
+    "template": false,
+    "public": true
+   }
+  },
+  {
+   "case": "sort-budget-ascending",
+   "role": "owner",
+   "operationId": "getWorkspaceProjects",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {
+     "name": "zz-probe-mxy0mn25-deep-",
+     "sort-column": "BUDGET",
+     "sort-order": "ASCENDING"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": [
+    {
+     "id": "000000000000000000000004",
+     "name": "zz-probe-mxy0mn25-deep-p",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "000000000000000000000002",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000004",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#FF5722",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "zz-probe-mxy0mn25-deep-owner",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": {
+      "estimate": 20000,
+      "type": "MANUAL",
+      "resetOption": null,
+      "active": true,
+      "includeExpenses": false
+     },
+     "estimateReset": null,
+     "template": false,
+     "public": true
+    },
+    {
+     "id": "000000000000000000000006",
+     "name": "zz-probe-mxy0mn25-deep-q",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000006",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#E91E63",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": {
+      "estimate": 10000,
+      "type": "MANUAL",
+      "resetOption": null,
+      "active": true,
+      "includeExpenses": false
+     },
+     "estimateReset": null,
+     "template": false,
+     "public": true
+    },
+    {
+     "id": "000000000000000000000007",
+     "name": "zz-probe-mxy0mn25-deep-r",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000007",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#039BE5",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": null,
+     "estimateReset": null,
+     "template": false,
+     "public": false
+    }
+   ]
+  },
+  {
+   "case": "sort-budget-descending",
+   "role": "owner",
+   "operationId": "getWorkspaceProjects",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {
+     "name": "zz-probe-mxy0mn25-deep-",
+     "sort-column": "BUDGET",
+     "sort-order": "DESCENDING"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": [
+    {
+     "id": "000000000000000000000004",
+     "name": "zz-probe-mxy0mn25-deep-p",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "000000000000000000000002",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000004",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#FF5722",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "zz-probe-mxy0mn25-deep-owner",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": {
+      "estimate": 20000,
+      "type": "MANUAL",
+      "resetOption": null,
+      "active": true,
+      "includeExpenses": false
+     },
+     "estimateReset": null,
+     "template": false,
+     "public": true
+    },
+    {
+     "id": "000000000000000000000006",
+     "name": "zz-probe-mxy0mn25-deep-q",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000006",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#E91E63",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": {
+      "estimate": 10000,
+      "type": "MANUAL",
+      "resetOption": null,
+      "active": true,
+      "includeExpenses": false
+     },
+     "estimateReset": null,
+     "template": false,
+     "public": true
+    },
+    {
+     "id": "000000000000000000000007",
+     "name": "zz-probe-mxy0mn25-deep-r",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000007",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#039BE5",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": null,
+     "estimateReset": null,
+     "template": false,
+     "public": false
+    }
+   ]
+  },
+  {
+   "case": "sort-progress-ascending",
+   "role": "owner",
+   "operationId": "getWorkspaceProjects",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {
+     "name": "zz-probe-mxy0mn25-deep-",
+     "sort-column": "PROGRESS",
+     "sort-order": "ASCENDING"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": [
+    {
+     "id": "000000000000000000000007",
+     "name": "zz-probe-mxy0mn25-deep-r",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000007",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#039BE5",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": null,
+     "estimateReset": null,
+     "template": false,
+     "public": false
+    },
+    {
+     "id": "000000000000000000000004",
+     "name": "zz-probe-mxy0mn25-deep-p",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "000000000000000000000002",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000004",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#FF5722",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "zz-probe-mxy0mn25-deep-owner",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": {
+      "estimate": 20000,
+      "type": "MANUAL",
+      "resetOption": null,
+      "active": true,
+      "includeExpenses": false
+     },
+     "estimateReset": null,
+     "template": false,
+     "public": true
+    },
+    {
+     "id": "000000000000000000000006",
+     "name": "zz-probe-mxy0mn25-deep-q",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000006",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#E91E63",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": {
+      "estimate": 10000,
+      "type": "MANUAL",
+      "resetOption": null,
+      "active": true,
+      "includeExpenses": false
+     },
+     "estimateReset": null,
+     "template": false,
+     "public": true
+    }
+   ]
+  },
+  {
+   "case": "sort-progress-descending",
+   "role": "owner",
+   "operationId": "getWorkspaceProjects",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {
+     "name": "zz-probe-mxy0mn25-deep-",
+     "sort-column": "PROGRESS",
+     "sort-order": "DESCENDING"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": [
+    {
+     "id": "000000000000000000000004",
+     "name": "zz-probe-mxy0mn25-deep-p",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "000000000000000000000002",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000004",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#FF5722",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "zz-probe-mxy0mn25-deep-owner",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": {
+      "estimate": 20000,
+      "type": "MANUAL",
+      "resetOption": null,
+      "active": true,
+      "includeExpenses": false
+     },
+     "estimateReset": null,
+     "template": false,
+     "public": true
+    },
+    {
+     "id": "000000000000000000000006",
+     "name": "zz-probe-mxy0mn25-deep-q",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000006",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#E91E63",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": {
+      "estimate": 10000,
+      "type": "MANUAL",
+      "resetOption": null,
+      "active": true,
+      "includeExpenses": false
+     },
+     "estimateReset": null,
+     "template": false,
+     "public": true
+    },
+    {
+     "id": "000000000000000000000007",
+     "name": "zz-probe-mxy0mn25-deep-r",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000007",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#039BE5",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": null,
+     "estimateReset": null,
+     "template": false,
+     "public": false
+    }
+   ]
+  },
+  {
+   "case": "users-owner",
+   "role": "owner",
+   "operationId": "getWorkspaceProjects",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {
+     "name": "zz-probe-mxy0mn25-deep-",
+     "users": "000000000000000000000005"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": [
+    {
+     "id": "000000000000000000000004",
+     "name": "zz-probe-mxy0mn25-deep-p",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "000000000000000000000002",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000004",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#FF5722",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "zz-probe-mxy0mn25-deep-owner",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": {
+      "estimate": 20000,
+      "type": "MANUAL",
+      "resetOption": null,
+      "active": true,
+      "includeExpenses": false
+     },
+     "estimateReset": null,
+     "template": false,
+     "public": true
+    },
+    {
+     "id": "000000000000000000000006",
+     "name": "zz-probe-mxy0mn25-deep-q",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000006",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#E91E63",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": {
+      "estimate": 10000,
+      "type": "MANUAL",
+      "resetOption": null,
+      "active": true,
+      "includeExpenses": false
+     },
+     "estimateReset": null,
+     "template": false,
+     "public": true
+    },
+    {
+     "id": "000000000000000000000007",
+     "name": "zz-probe-mxy0mn25-deep-r",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000007",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#039BE5",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": null,
+     "estimateReset": null,
+     "template": false,
+     "public": false
+    }
+   ]
+  },
+  {
+   "case": "users-member-public",
+   "role": "owner",
+   "operationId": "getWorkspaceProjects",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {
+     "name": "zz-probe-mxy0mn25-deep-",
+     "users": "000000000000000000000027"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": []
+  },
+  {
+   "case": "users-member-not-contained",
+   "role": "owner",
+   "operationId": "getWorkspaceProjects",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {
+     "name": "zz-probe-mxy0mn25-deep-",
+     "users": "000000000000000000000027",
+     "contains-user": "false"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": [
+    {
+     "id": "000000000000000000000004",
+     "name": "zz-probe-mxy0mn25-deep-p",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "000000000000000000000002",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000004",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#FF5722",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "zz-probe-mxy0mn25-deep-owner",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": {
+      "estimate": 20000,
+      "type": "MANUAL",
+      "resetOption": null,
+      "active": true,
+      "includeExpenses": false
+     },
+     "estimateReset": null,
+     "template": false,
+     "public": true
+    },
+    {
+     "id": "000000000000000000000006",
+     "name": "zz-probe-mxy0mn25-deep-q",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000006",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#E91E63",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": {
+      "estimate": 10000,
+      "type": "MANUAL",
+      "resetOption": null,
+      "active": true,
+      "includeExpenses": false
+     },
+     "estimateReset": null,
+     "template": false,
+     "public": true
+    },
+    {
+     "id": "000000000000000000000007",
+     "name": "zz-probe-mxy0mn25-deep-r",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000007",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#039BE5",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": null,
+     "estimateReset": null,
+     "template": false,
+     "public": false
+    }
+   ]
+  },
+  {
+   "case": "rename-to-name-of-other-client",
+   "role": "owner",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000006",
+    "body": {
+     "name": "zz-probe-mxy0mn25-deep-p",
+     "isPublic": true
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000006",
+    "name": "zz-probe-mxy0mn25-deep-p",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "",
+    "workspaceId": "000000000000000000000001",
+    "billable": false,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000006",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#E91E63",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": {
+     "estimate": 10000,
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeExpenses": false
+    },
+    "estimateReset": null,
+    "template": false,
+    "public": true
+   }
+  },
+  {
+   "case": "rename-back",
+   "role": "owner",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000006",
+    "body": {
+     "name": "zz-probe-mxy0mn25-deep-q",
+     "isPublic": true
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000006",
+    "name": "zz-probe-mxy0mn25-deep-q",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "",
+    "workspaceId": "000000000000000000000001",
+    "billable": false,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000006",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#E91E63",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": {
+     "estimate": 10000,
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeExpenses": false
+    },
+    "estimateReset": null,
+    "template": false,
+    "public": true
+   }
+  },
+  {
+   "case": "template-mark",
+   "role": "owner",
+   "operationId": "updateProjectTemplate",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/template",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/template",
+    "body": {
+     "isTemplate": true
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-probe-mxy0mn25-deep-p",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000002",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000004",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#FF5722",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "zz-probe-mxy0mn25-deep-owner",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": {
+     "estimate": 20000,
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeExpenses": false
+    },
+    "estimateReset": null,
+    "template": true,
+    "public": true
+   }
+  },
+  {
+   "case": "copy-full",
+   "role": "owner",
+   "operationId": "createProjectFromTemplate",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/from-template",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/from-template",
+    "body": {
+     "templateProjectId": "000000000000000000000004",
+     "name": "zz-probe-mxy0mn25-deep-copy",
+     "clientId": "000000000000000000000002",
+     "color": "#8BC34A",
+     "isPublic": false
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000028",
+    "name": "zz-probe-mxy0mn25-deep-copy",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000002",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000028",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#8BC34A",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "zz-probe-mxy0mn25-deep-owner",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": {
+     "estimate": 20000,
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeExpenses": false
+    },
+    "estimateReset": null,
+    "template": false,
+    "public": false
+   }
+  },
+  {
+   "case": "copy-list",
+   "role": "owner",
+   "operationId": "getWorkspaceProjects",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {
+     "name": "zz-probe-mxy0mn25-deep-copy",
+     "hydrated": "true"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": [
+    {
+     "id": "000000000000000000000028",
+     "name": "zz-probe-mxy0mn25-deep-copy",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "000000000000000000000002",
+     "client": {
+      "id": "000000000000000000000002",
+      "name": "zz-probe-mxy0mn25-deep-owner",
+      "email": null,
+      "ccEmails": null,
+      "workspaceId": "000000000000000000000001",
+      "archived": false,
+      "address": null,
+      "note": null,
+      "currencyId": "000000000000000000000003"
+     },
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000028",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#8BC34A",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "tasks": [
+      {
+       "id": "000000000000000000000029",
+       "name": "zz-probe-mxy0mn25-deep-task",
+       "projectId": "000000000000000000000028",
+       "assigneeIds": [],
+       "assigneeId": null,
+       "userGroupIds": [],
+       "estimate": "PT0S",
+       "status": "ACTIVE",
+       "budgetEstimate": null,
+       "duration": null,
+       "billable": true,
+       "hourlyRate": null,
+       "costRate": null,
+       "favorite": false
+      }
+     ],
+     "note": "",
+     "duration": "PT0S",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": {
+      "estimate": 20000,
+      "type": "MANUAL",
+      "resetOption": null,
+      "active": true,
+      "includeExpenses": false
+     },
+     "customFields": [
+      {
+       "customFieldId": "000000000000000000000012",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "INVISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000013",
+       "name": "redacted",
+       "type": "DROPDOWN_SINGLE",
+       "value": null,
+       "status": "INVISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000014",
+       "name": "redacted",
+       "type": "DROPDOWN_SINGLE",
+       "value": "redacted",
+       "status": "INVISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000015",
+       "name": "redacted",
+       "type": "DROPDOWN_SINGLE",
+       "value": null,
+       "status": "INVISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000016",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "INVISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000017",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000018",
+       "name": "redacted",
+       "type": "DROPDOWN_SINGLE",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000019",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "INVISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000020",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000021",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000022",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000023",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000024",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000025",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000026",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000009",
+       "name": "zz-probe-mxy0mn25-deep-field",
+       "type": "TXT",
+       "value": "redacted",
+       "status": "VISIBLE"
+      }
+     ],
+     "currency": {
+      "id": "000000000000000000000003",
+      "code": "USD"
+     },
+     "expenses": [],
+     "favorite": false,
+     "template": false,
+     "public": false
+    }
+   ]
+  },
+  {
+   "case": "copy-without-visibility",
+   "role": "owner",
+   "operationId": "createProjectFromTemplate",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/from-template",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/from-template",
+    "body": {
+     "templateProjectId": "000000000000000000000004",
+     "name": "zz-probe-mxy0mn25-deep-copy-default"
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000030",
+    "name": "zz-probe-mxy0mn25-deep-copy-default",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000030",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#689F38",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": {
+     "estimate": 20000,
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeExpenses": false
+    },
+    "estimateReset": null,
+    "template": false,
+    "public": true
+   }
+  },
+  {
+   "case": "copy-from-no-template",
+   "role": "owner",
+   "operationId": "createProjectFromTemplate",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/from-template",
+   "status": 403,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/from-template",
+    "body": {
+     "templateProjectId": "000000000000000000000006",
+     "name": "zz-probe-mxy0mn25-deep-copy-plain",
+     "isPublic": true
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 403,
+    "message": "You don't have permission to perform this action."
+   }
+  },
+  {
+   "case": "copy-default-list",
+   "role": "owner",
+   "operationId": "getWorkspaceProjects",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {
+     "name": "zz-probe-mxy0mn25-deep-copy-default",
+     "hydrated": "true"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": [
+    {
+     "id": "000000000000000000000030",
+     "name": "zz-probe-mxy0mn25-deep-copy-default",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "",
+     "client": null,
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000030",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#689F38",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "tasks": [
+      {
+       "id": "000000000000000000000031",
+       "name": "zz-probe-mxy0mn25-deep-task",
+       "projectId": "000000000000000000000030",
+       "assigneeIds": [],
+       "assigneeId": null,
+       "userGroupIds": [],
+       "estimate": "PT0S",
+       "status": "ACTIVE",
+       "budgetEstimate": null,
+       "duration": null,
+       "billable": true,
+       "hourlyRate": null,
+       "costRate": null,
+       "favorite": false
+      }
+     ],
+     "note": "",
+     "duration": "PT0S",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": {
+      "estimate": 20000,
+      "type": "MANUAL",
+      "resetOption": null,
+      "active": true,
+      "includeExpenses": false
+     },
+     "customFields": [
+      {
+       "customFieldId": "000000000000000000000012",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "INVISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000013",
+       "name": "redacted",
+       "type": "DROPDOWN_SINGLE",
+       "value": null,
+       "status": "INVISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000014",
+       "name": "redacted",
+       "type": "DROPDOWN_SINGLE",
+       "value": "redacted",
+       "status": "INVISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000015",
+       "name": "redacted",
+       "type": "DROPDOWN_SINGLE",
+       "value": null,
+       "status": "INVISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000016",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "INVISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000017",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000018",
+       "name": "redacted",
+       "type": "DROPDOWN_SINGLE",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000019",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "INVISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000020",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000021",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000022",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000023",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000024",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000025",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000026",
+       "name": "redacted",
+       "type": "TXT",
+       "value": null,
+       "status": "VISIBLE"
+      },
+      {
+       "customFieldId": "000000000000000000000009",
+       "name": "zz-probe-mxy0mn25-deep-field",
+       "type": "TXT",
+       "value": "redacted",
+       "status": "VISIBLE"
+      }
+     ],
+     "currency": {
+      "id": "000000000000000000000003",
+      "code": "USD"
+     },
+     "expenses": [],
+     "favorite": false,
+     "template": false,
+     "public": true
+    }
+   ]
+  },
+  {
+   "case": "copy-taken-name",
+   "role": "owner",
+   "operationId": "createProjectFromTemplate",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/from-template",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/from-template",
+    "body": {
+     "templateProjectId": "000000000000000000000004",
+     "name": "zz-probe-mxy0mn25-deep-q"
+    }
+   },
+   "headers": {},
+   "response": {
+    "code": 501,
+    "message": "zz-probe-mxy0mn25-deep-q project for client  already exists."
+   }
+  },
+  {
+   "case": "copy-other-case",
+   "role": "owner",
+   "operationId": "createProjectFromTemplate",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects/from-template",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/from-template",
+    "body": {
+     "templateProjectId": "000000000000000000000004",
+     "name": "zz-probe-mxy0mn25-DEEP-Q"
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000032",
+    "name": "zz-probe-mxy0mn25-DEEP-Q",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "",
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000032",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#AB47BC",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": false,
+    "duration": "PT0S",
+    "clientName": "",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": {
+     "estimate": 20000,
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeExpenses": false
+    },
+    "estimateReset": null,
+    "template": false,
+    "public": true
+   }
+  },
+  {
+   "case": "names-mixed-case",
+   "role": "owner",
+   "operationId": "getWorkspaceProjects",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {
+     "name": "zz-probe-mxy0mn25-deep-"
+    }
+   },
+   "headers": {
+    "last-page": "true"
+   },
+   "response": [
+    {
+     "id": "000000000000000000000028",
+     "name": "zz-probe-mxy0mn25-deep-copy",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "000000000000000000000002",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000028",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#8BC34A",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "zz-probe-mxy0mn25-deep-owner",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": {
+      "estimate": 20000,
+      "type": "MANUAL",
+      "resetOption": null,
+      "active": true,
+      "includeExpenses": false
+     },
+     "estimateReset": null,
+     "template": false,
+     "public": false
+    },
+    {
+     "id": "000000000000000000000030",
+     "name": "zz-probe-mxy0mn25-deep-copy-default",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000030",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#689F38",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": {
+      "estimate": 20000,
+      "type": "MANUAL",
+      "resetOption": null,
+      "active": true,
+      "includeExpenses": false
+     },
+     "estimateReset": null,
+     "template": false,
+     "public": true
+    },
+    {
+     "id": "000000000000000000000004",
+     "name": "zz-probe-mxy0mn25-deep-p",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "000000000000000000000002",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000004",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#FF5722",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "zz-probe-mxy0mn25-deep-owner",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": {
+      "estimate": 20000,
+      "type": "MANUAL",
+      "resetOption": null,
+      "active": true,
+      "includeExpenses": false
+     },
+     "estimateReset": null,
+     "template": true,
+     "public": true
+    },
+    {
+     "id": "000000000000000000000006",
+     "name": "zz-probe-mxy0mn25-deep-q",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "",
+     "workspaceId": "000000000000000000000001",
+     "billable": false,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000006",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#E91E63",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": {
+      "estimate": 10000,
+      "type": "MANUAL",
+      "resetOption": null,
+      "active": true,
+      "includeExpenses": false
+     },
+     "estimateReset": null,
+     "template": false,
+     "public": true
+    },
+    {
+     "id": "000000000000000000000032",
+     "name": "zz-probe-mxy0mn25-DEEP-Q",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000032",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#AB47BC",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": {
+      "estimate": 20000,
+      "type": "MANUAL",
+      "resetOption": null,
+      "active": true,
+      "includeExpenses": false
+     },
+     "estimateReset": null,
+     "template": false,
+     "public": true
+    },
+    {
+     "id": "000000000000000000000007",
+     "name": "zz-probe-mxy0mn25-deep-r",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000005",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000007",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#039BE5",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT0S",
+     "clientName": "",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": null,
+     "estimateReset": null,
+     "template": false,
+     "public": false
+    }
+   ]
+  },
+  {
+   "case": "workspace-fields",
+   "role": "owner",
+   "operationId": "listWorkspaceCustomFields",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/custom-fields",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/custom-fields"
+   },
+   "headers": {},
+   "response": [
+    {
+     "id": "000000000000000000000012",
+     "workspaceId": "000000000000000000000001",
+     "name": "redacted",
+     "description": null,
+     "type": "TXT",
+     "placeholder": "redacted",
+     "allowedValues": [],
+     "workspaceDefaultValue": null,
+     "onlyAdminCanEdit": false,
+     "required": false,
+     "status": "INVISIBLE",
+     "entityType": "TIMEENTRY",
+     "projectDefaultValues": []
+    },
+    {
+     "id": "000000000000000000000013",
+     "workspaceId": "000000000000000000000001",
+     "name": "redacted",
+     "description": null,
+     "type": "DROPDOWN_SINGLE",
+     "placeholder": "redacted",
+     "allowedValues": [
+      "redacted",
+      "redacted"
+     ],
+     "workspaceDefaultValue": null,
+     "onlyAdminCanEdit": false,
+     "required": false,
+     "status": "INVISIBLE",
+     "entityType": "TIMEENTRY",
+     "projectDefaultValues": []
+    },
+    {
+     "id": "000000000000000000000014",
+     "workspaceId": "000000000000000000000001",
+     "name": "redacted",
+     "description": null,
+     "type": "DROPDOWN_SINGLE",
+     "placeholder": "redacted",
+     "allowedValues": [
+      "redacted",
+      "redacted",
+      "redacted"
+     ],
+     "workspaceDefaultValue": "redacted",
+     "onlyAdminCanEdit": false,
+     "required": false,
+     "status": "INVISIBLE",
+     "entityType": "TIMEENTRY",
+     "projectDefaultValues": []
+    },
+    {
+     "id": "000000000000000000000015",
+     "workspaceId": "000000000000000000000001",
+     "name": "redacted",
+     "description": null,
+     "type": "DROPDOWN_SINGLE",
+     "placeholder": "redacted",
+     "allowedValues": [
+      "redacted",
+      "redacted",
+      "redacted",
+      "redacted"
+     ],
+     "workspaceDefaultValue": null,
+     "onlyAdminCanEdit": false,
+     "required": false,
+     "status": "INVISIBLE",
+     "entityType": "TIMEENTRY",
+     "projectDefaultValues": []
+    },
+    {
+     "id": "000000000000000000000016",
+     "workspaceId": "000000000000000000000001",
+     "name": "redacted",
+     "description": null,
+     "type": "TXT",
+     "placeholder": "redacted",
+     "allowedValues": [],
+     "workspaceDefaultValue": null,
+     "onlyAdminCanEdit": false,
+     "required": false,
+     "status": "INVISIBLE",
+     "entityType": "TIMEENTRY",
+     "projectDefaultValues": []
+    },
+    {
+     "id": "000000000000000000000017",
+     "workspaceId": "000000000000000000000001",
+     "name": "redacted",
+     "description": null,
+     "type": "TXT",
+     "placeholder": "redacted",
+     "allowedValues": [],
+     "workspaceDefaultValue": null,
+     "onlyAdminCanEdit": false,
+     "required": false,
+     "status": "VISIBLE",
+     "entityType": "TIMEENTRY",
+     "projectDefaultValues": [
+      {
+       "projectId": "000000000000000000000033",
+       "value": "redacted",
+       "status": "VISIBLE"
+      }
+     ]
+    },
+    {
+     "id": "000000000000000000000018",
+     "workspaceId": "000000000000000000000001",
+     "name": "redacted",
+     "description": null,
+     "type": "DROPDOWN_SINGLE",
+     "placeholder": null,
+     "allowedValues": [
+      "redacted",
+      "redacted",
+      "redacted"
+     ],
+     "workspaceDefaultValue": null,
+     "onlyAdminCanEdit": false,
+     "required": false,
+     "status": "VISIBLE",
+     "entityType": "TIMEENTRY",
+     "projectDefaultValues": []
+    },
+    {
+     "id": "000000000000000000000009",
+     "workspaceId": "000000000000000000000001",
+     "name": "zz-probe-mxy0mn25-deep-field",
+     "description": null,
+     "type": "TXT",
+     "placeholder": null,
+     "allowedValues": [],
+     "workspaceDefaultValue": null,
+     "onlyAdminCanEdit": false,
+     "required": false,
+     "status": "INVISIBLE",
+     "entityType": "TIMEENTRY",
+     "projectDefaultValues": [
+      {
+       "projectId": "000000000000000000000004",
+       "value": "redacted",
+       "status": "VISIBLE"
+      },
+      {
+       "projectId": "000000000000000000000028",
+       "value": "redacted",
+       "status": "VISIBLE"
+      },
+      {
+       "projectId": "000000000000000000000030",
+       "value": "redacted",
+       "status": "VISIBLE"
+      },
+      {
+       "projectId": "000000000000000000000032",
+       "value": "redacted",
+       "status": "VISIBLE"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case": "get-hydrated-user-fields",
+   "role": "owner",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004",
+    "query": {
+     "hydrated": "true",
+     "custom-field-entity-type": "USER"
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-probe-mxy0mn25-deep-p",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000002",
+    "client": {
+     "id": "000000000000000000000002",
+     "name": "zz-probe-mxy0mn25-deep-owner",
+     "email": null,
+     "ccEmails": null,
+     "workspaceId": "000000000000000000000001",
+     "archived": false,
+     "address": null,
+     "note": null,
+     "currencyId": "000000000000000000000003"
+    },
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000004",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#FF5722",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": false,
+    "tasks": [
+     {
+      "id": "000000000000000000000008",
+      "name": "zz-probe-mxy0mn25-deep-task",
+      "projectId": "000000000000000000000004",
+      "assigneeIds": [],
+      "assigneeId": null,
+      "userGroupIds": [],
+      "estimate": "PT0S",
+      "status": "DONE",
+      "budgetEstimate": null,
+      "duration": null,
+      "billable": true,
+      "hourlyRate": null,
+      "costRate": null,
+      "favorite": false
+     }
+    ],
+    "note": "",
+    "duration": "PT0S",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": {
+     "estimate": 20000,
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeExpenses": false
+    },
+    "customFields": [
+     {
+      "customFieldId": "000000000000000000000019",
+      "name": "redacted",
+      "type": "TXT",
+      "value": null,
+      "status": "INVISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000020",
+      "name": "redacted",
+      "type": "TXT",
+      "value": null,
+      "status": "VISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000021",
+      "name": "redacted",
+      "type": "TXT",
+      "value": null,
+      "status": "VISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000022",
+      "name": "redacted",
+      "type": "TXT",
+      "value": null,
+      "status": "VISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000023",
+      "name": "redacted",
+      "type": "TXT",
+      "value": null,
+      "status": "VISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000024",
+      "name": "redacted",
+      "type": "TXT",
+      "value": null,
+      "status": "VISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000025",
+      "name": "redacted",
+      "type": "TXT",
+      "value": null,
+      "status": "VISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000026",
+      "name": "redacted",
+      "type": "TXT",
+      "value": null,
+      "status": "VISIBLE"
+     }
+    ],
+    "currency": {
+     "id": "000000000000000000000003",
+     "code": "USD"
+    },
+    "expenses": [
+     {
+      "id": "000000000000000000000011",
+      "workspaceId": "000000000000000000000001",
+      "userId": "000000000000000000000005",
+      "date": "2024-03-04T00:00:00Z",
+      "projectId": "000000000000000000000004",
+      "taskId": null,
+      "categoryId": "000000000000000000000010",
+      "notes": null,
+      "quantity": 1,
+      "billable": false,
+      "fileId": null,
+      "fileUrl": "",
+      "total": 1200,
+      "locked": false
+     }
+    ],
+    "favorite": false,
+    "template": true,
+    "public": true
+   }
+  },
+  {
+   "case": "get-hydrated-entry-fields",
+   "role": "owner",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004",
+    "query": {
+     "hydrated": "true",
+     "custom-field-entity-type": "TIMEENTRY"
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-probe-mxy0mn25-deep-p",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000002",
+    "client": {
+     "id": "000000000000000000000002",
+     "name": "zz-probe-mxy0mn25-deep-owner",
+     "email": null,
+     "ccEmails": null,
+     "workspaceId": "000000000000000000000001",
+     "archived": false,
+     "address": null,
+     "note": null,
+     "currencyId": "000000000000000000000003"
+    },
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000004",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#FF5722",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": false,
+    "tasks": [
+     {
+      "id": "000000000000000000000008",
+      "name": "zz-probe-mxy0mn25-deep-task",
+      "projectId": "000000000000000000000004",
+      "assigneeIds": [],
+      "assigneeId": null,
+      "userGroupIds": [],
+      "estimate": "PT0S",
+      "status": "DONE",
+      "budgetEstimate": null,
+      "duration": null,
+      "billable": true,
+      "hourlyRate": null,
+      "costRate": null,
+      "favorite": false
+     }
+    ],
+    "note": "",
+    "duration": "PT0S",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": {
+     "estimate": 20000,
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeExpenses": false
+    },
+    "customFields": [
+     {
+      "customFieldId": "000000000000000000000012",
+      "name": "redacted",
+      "type": "TXT",
+      "value": null,
+      "status": "INVISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000013",
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE",
+      "value": null,
+      "status": "INVISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000014",
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE",
+      "value": "redacted",
+      "status": "INVISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000015",
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE",
+      "value": null,
+      "status": "INVISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000016",
+      "name": "redacted",
+      "type": "TXT",
+      "value": null,
+      "status": "INVISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000017",
+      "name": "redacted",
+      "type": "TXT",
+      "value": null,
+      "status": "VISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000018",
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE",
+      "value": null,
+      "status": "VISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000009",
+      "name": "zz-probe-mxy0mn25-deep-field",
+      "type": "TXT",
+      "value": "redacted",
+      "status": "VISIBLE"
+     }
+    ],
+    "currency": {
+     "id": "000000000000000000000003",
+     "code": "USD"
+    },
+    "expenses": [
+     {
+      "id": "000000000000000000000011",
+      "workspaceId": "000000000000000000000001",
+      "userId": "000000000000000000000005",
+      "date": "2024-03-04T00:00:00Z",
+      "projectId": "000000000000000000000004",
+      "taskId": null,
+      "categoryId": "000000000000000000000010",
+      "notes": null,
+      "quantity": 1,
+      "billable": false,
+      "fileId": null,
+      "fileUrl": "",
+      "total": 1200,
+      "locked": false
+     }
+    ],
+    "favorite": false,
+    "template": true,
+    "public": true
+   }
+  },
+  {
+   "case": "get-hydrated-expense-limit",
+   "role": "owner",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004",
+    "query": {
+     "hydrated": "true",
+     "expense-limit": "0"
+    }
+   },
+   "headers": {},
+   "response": {
+    "id": "000000000000000000000004",
+    "name": "zz-probe-mxy0mn25-deep-p",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "000000000000000000000002",
+    "client": {
+     "id": "000000000000000000000002",
+     "name": "zz-probe-mxy0mn25-deep-owner",
+     "email": null,
+     "ccEmails": null,
+     "workspaceId": "000000000000000000000001",
+     "archived": false,
+     "address": null,
+     "note": null,
+     "currencyId": "000000000000000000000003"
+    },
+    "workspaceId": "000000000000000000000001",
+    "billable": true,
+    "memberships": [
+     {
+      "userId": "000000000000000000000005",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000004",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#FF5722",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": false,
+    "tasks": [
+     {
+      "id": "000000000000000000000008",
+      "name": "zz-probe-mxy0mn25-deep-task",
+      "projectId": "000000000000000000000004",
+      "assigneeIds": [],
+      "assigneeId": null,
+      "userGroupIds": [],
+      "estimate": "PT0S",
+      "status": "DONE",
+      "budgetEstimate": null,
+      "duration": null,
+      "billable": true,
+      "hourlyRate": null,
+      "costRate": null,
+      "favorite": false
+     }
+    ],
+    "note": "",
+    "duration": "PT0S",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": {
+     "estimate": 20000,
+     "type": "MANUAL",
+     "resetOption": null,
+     "active": true,
+     "includeExpenses": false
+    },
+    "customFields": [
+     {
+      "customFieldId": "000000000000000000000012",
+      "name": "redacted",
+      "type": "TXT",
+      "value": null,
+      "status": "INVISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000013",
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE",
+      "value": null,
+      "status": "INVISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000014",
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE",
+      "value": "redacted",
+      "status": "INVISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000015",
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE",
+      "value": null,
+      "status": "INVISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000016",
+      "name": "redacted",
+      "type": "TXT",
+      "value": null,
+      "status": "INVISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000017",
+      "name": "redacted",
+      "type": "TXT",
+      "value": null,
+      "status": "VISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000018",
+      "name": "redacted",
+      "type": "DROPDOWN_SINGLE",
+      "value": null,
+      "status": "VISIBLE"
+     },
+     {
+      "customFieldId": "000000000000000000000009",
+      "name": "zz-probe-mxy0mn25-deep-field",
+      "type": "TXT",
+      "value": "redacted",
+      "status": "VISIBLE"
+     }
+    ],
+    "currency": {
+     "id": "000000000000000000000003",
+     "code": "USD"
+    },
+    "expenses": [
+     {
+      "id": "000000000000000000000011",
+      "workspaceId": "000000000000000000000001",
+      "userId": "000000000000000000000005",
+      "date": "2024-03-04T00:00:00Z",
+      "projectId": "000000000000000000000004",
+      "taskId": null,
+      "categoryId": "000000000000000000000010",
+      "notes": null,
+      "quantity": 1,
+      "billable": false,
+      "fileId": null,
+      "fileUrl": "",
+      "total": 1200,
+      "locked": false
+     }
+    ],
+    "favorite": false,
+    "template": true,
+    "public": true
+   }
+  },
+  {
+   "case": "project-fields",
+   "role": "owner",
+   "operationId": "listProjectCustomFields",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000004/custom-fields"
+   },
+   "headers": {},
+   "response": [
+    {
+     "id": "000000000000000000000012",
+     "workspaceId": "000000000000000000000001",
+     "name": "redacted",
+     "description": null,
+     "type": "TXT",
+     "placeholder": "redacted",
+     "allowedValues": [],
+     "workspaceDefaultValue": null,
+     "onlyAdminCanEdit": false,
+     "required": false,
+     "status": "INVISIBLE",
+     "entityType": "TIMEENTRY",
+     "projectDefaultValues": []
+    },
+    {
+     "id": "000000000000000000000013",
+     "workspaceId": "000000000000000000000001",
+     "name": "redacted",
+     "description": null,
+     "type": "DROPDOWN_SINGLE",
+     "placeholder": "redacted",
+     "allowedValues": [
+      "redacted",
+      "redacted"
+     ],
+     "workspaceDefaultValue": null,
+     "onlyAdminCanEdit": false,
+     "required": false,
+     "status": "INVISIBLE",
+     "entityType": "TIMEENTRY",
+     "projectDefaultValues": []
+    },
+    {
+     "id": "000000000000000000000014",
+     "workspaceId": "000000000000000000000001",
+     "name": "redacted",
+     "description": null,
+     "type": "DROPDOWN_SINGLE",
+     "placeholder": "redacted",
+     "allowedValues": [
+      "redacted",
+      "redacted",
+      "redacted"
+     ],
+     "workspaceDefaultValue": "redacted",
+     "onlyAdminCanEdit": false,
+     "required": false,
+     "status": "INVISIBLE",
+     "entityType": "TIMEENTRY",
+     "projectDefaultValues": []
+    },
+    {
+     "id": "000000000000000000000015",
+     "workspaceId": "000000000000000000000001",
+     "name": "redacted",
+     "description": null,
+     "type": "DROPDOWN_SINGLE",
+     "placeholder": "redacted",
+     "allowedValues": [
+      "redacted",
+      "redacted",
+      "redacted",
+      "redacted"
+     ],
+     "workspaceDefaultValue": null,
+     "onlyAdminCanEdit": false,
+     "required": false,
+     "status": "INVISIBLE",
+     "entityType": "TIMEENTRY",
+     "projectDefaultValues": []
+    },
+    {
+     "id": "000000000000000000000016",
+     "workspaceId": "000000000000000000000001",
+     "name": "redacted",
+     "description": null,
+     "type": "TXT",
+     "placeholder": "redacted",
+     "allowedValues": [],
+     "workspaceDefaultValue": null,
+     "onlyAdminCanEdit": false,
+     "required": false,
+     "status": "INVISIBLE",
+     "entityType": "TIMEENTRY",
+     "projectDefaultValues": []
+    },
+    {
+     "id": "000000000000000000000017",
+     "workspaceId": "000000000000000000000001",
+     "name": "redacted",
+     "description": null,
+     "type": "TXT",
+     "placeholder": "redacted",
+     "allowedValues": [],
+     "workspaceDefaultValue": null,
+     "onlyAdminCanEdit": false,
+     "required": false,
+     "status": "VISIBLE",
+     "entityType": "TIMEENTRY",
+     "projectDefaultValues": [
+      {
+       "projectId": "000000000000000000000033",
+       "value": "redacted",
+       "status": "VISIBLE"
+      }
+     ]
+    },
+    {
+     "id": "000000000000000000000018",
+     "workspaceId": "000000000000000000000001",
+     "name": "redacted",
+     "description": null,
+     "type": "DROPDOWN_SINGLE",
+     "placeholder": null,
+     "allowedValues": [
+      "redacted",
+      "redacted",
+      "redacted"
+     ],
+     "workspaceDefaultValue": null,
+     "onlyAdminCanEdit": false,
+     "required": false,
+     "status": "VISIBLE",
+     "entityType": "TIMEENTRY",
+     "projectDefaultValues": []
+    },
+    {
+     "id": "000000000000000000000009",
+     "workspaceId": "000000000000000000000001",
+     "name": "zz-probe-mxy0mn25-deep-field",
+     "description": null,
+     "type": "TXT",
+     "placeholder": null,
+     "allowedValues": [],
+     "workspaceDefaultValue": null,
+     "onlyAdminCanEdit": false,
+     "required": false,
+     "status": "INVISIBLE",
+     "entityType": "TIMEENTRY",
+     "projectDefaultValues": [
+      {
+       "projectId": "000000000000000000000004",
+       "value": "redacted",
+       "status": "VISIBLE"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

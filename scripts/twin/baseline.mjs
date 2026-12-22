@@ -1,10 +1,11 @@
 import { fileURLToPath } from "node:url";
 import { isDirectInvocation, writeFileAtomic } from "../live/live-evidence-attestation.mjs";
 import { baselineSources, measureDeliveries } from "./sources.mjs";
-import { projection, checkRetained, showsExtension } from "./projection.mjs";
+import { projection, checkRetained, showsExtension, unretained } from "./projection.mjs";
 import { recorderChange } from "../model/retained.mjs";
 import { replayPools } from "../model/pools.mjs";
-import { replay, withheldBody } from "./replay.mjs";
+import { replay } from "./replay.mjs";
+import { withheldBody } from "./sent-body.mjs";
 
 const counts = () => ({rows:0, http:0, ceiling:0, matched:0, mismatched:0, "not-comparable":0,
     afterUnknownOutcome:0, extraKeysOnly:{early:0,current:0}, reasons:{}, status:{}, shape:{}, matchesByProvenance:{}, droppedKeys:0, codeDiffers:0, lastPageDiffers:0});
@@ -80,7 +81,7 @@ export async function measure(sources) {
                 const mode = projection(record,row,run.settings);
                 checkRetained(record.cassette,row,mode);
                 for (const id of mode.extensions) selected.set(id,selected.get(id) || showsExtension(row.response));
-                possible.push(row.status != null && !mode.uncited && !withheldBody(row) && !(row.operationId === "getWorkspaceInfo" && row.role === "owner") &&
+                possible.push(row.status != null && !mode.uncited && !withheldBody(row, { ...mode, unretained: unretained(run.recordedAt, mode.reports) }) && !(row.operationId === "getWorkspaceInfo" && row.role === "owner") &&
                     (row.status === 204 || (row.response != null && !(mode.withhold && row.status >= 200 && row.status < 300))));
             }
             for (const [id,present] of selected) {
@@ -150,14 +151,14 @@ export function summary({ fingerprint, extensions, projectionHashes, includingOw
 
 export function checkPools({ totals, pools }) {
     const expected = { historical:[1211,27,1], heldOut:[61984,1,446], other:[2068,1,36], timing:[783,0,3],
-        derive:[115325,2,389], interrupted:[28064,3,43] };
+        derive:[118050,2,390], interrupted:[28064,3,43] };
     if (Object.keys(pools).length !== Object.keys(expected).length) throw new Error("Baseline pool inventory changed");
     for (const [pool, [rows, missing, files]] of Object.entries(expected)) {
         if (pools[pool]?.rows !== rows || pools[pool].files !== files || pools[pool].http !== rows - missing) {
             throw new Error("Baseline inventory changed in " + pool);
         }
     }
-    if (totals.rows !== 209435 || totals.http !== 209401) throw new Error("Baseline inventory changed");
+    if (totals.rows !== 212160 || totals.http !== 212126) throw new Error("Baseline inventory changed");
 }
 
 if (isDirectInvocation(process.argv[1], import.meta.filename)) {

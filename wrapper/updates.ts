@@ -1,5 +1,6 @@
 import { PartialOperationError } from "./errors.js";
 import { money as moneyPolicy } from "./generated/behavior-policy.js";
+import { entryTagIds, entryTaskId } from "./internal/entry-links.js";
 import { keepInvoiceTaxes } from "./internal/invoice-taxes.js";
 import { isRecord } from "./internal/is-record.js";
 import { findAssignment, findCustomField, findExpenseCategory, findHoliday, findProjectCustomField, findSharedReport } from "./lookup.js";
@@ -57,21 +58,22 @@ export class UnsafeUpdateError extends Error {
 brandErrorClass(UnsafeUpdateError, "UnsafeUpdateError");
 
 /**
- * A project update asked for a private project on the Free plan. Owner-stated, not measured
- * (updateProject.free-plan-public): Free has no private projects and refuses a project PUT without
- * isPublic: true; the status and text of that refusal are unknown. Nothing was sent.
+ * A project update asked for a private project on the Free plan. Free has no private
+ * projects and refuses a project PUT without isPublic: true (updateProject.free-plan-public, recorded: 403).
+ * Nothing was sent.
  */
 export class FreePlanProjectError extends Error {
     readonly claim = "updateProject.free-plan-public";
     constructor() {
-        super("Cannot make a project private on the Free plan: a project update there must send isPublic: true (updateProject.free-plan-public, owner-stated). Nothing was sent.");
+        super("Cannot make a project private on the Free plan: a project update there must send isPublic: true (updateProject.free-plan-public). Nothing was sent.");
         this.name = "FreePlanProjectError";
     }
 }
 brandErrorClass(FreePlanProjectError, "FreePlanProjectError");
 
 interface Field {
-    readonly from?: string;
+    /** Where the current record holds the value: a path, or a function that reads it. */
+    readonly from?: string | ((record: Json) => unknown);
     readonly is?: (value: unknown) => boolean;
     readonly fields?: Fields;
     readonly to?: (value: unknown, record: Json) => unknown;
@@ -119,7 +121,8 @@ const rate: Field = {
 const period: Field = { is: oneOf("MONTH", "YEAR") };
 const timeUnit: Field = { is: oneOf("DAYS", "HOURS") };
 
-function valueAt(record: unknown, path: string): unknown {
+function valueAt(record: unknown, path: string | ((record: Json) => unknown)): unknown {
+    if (typeof path === "function") return isRecord(record) ? path(record) : undefined;
     return path.split(".").reduce<unknown>((value, part) => (isRecord(value) ? value[part] : undefined), record);
 }
 
@@ -329,7 +332,7 @@ export const projectUpdate = entityUpdate<
     {
         read: (client, ref, options) => client.projects.get(ref, options),
         write: (client, ref, body, options) => client.projects.update({ ...ref, body }, options),
-        // Owner-stated (updateProject.free-plan-public): Free has no private projects, and a project PUT there
+        // updateProject.free-plan-public: Free has no private projects, and a project PUT there
         // must send isPublic: true. ENTERPRISE_YEAR_2021-style subscription names are matched by their prefix.
         finish: (body, _current, patch, { plan }) => {
             if (plan?.split("_")[0] !== "FREE") return body;
@@ -369,8 +372,9 @@ export const timeEntryUpdate = entityUpdate<
         description: text,
         billable: requiredFlag,
         projectId: text,
-        taskId: text,
-        tagIds: texts,
+        // Most webhook deliveries hold the task and the tags only as records.
+        taskId: { ...text, from: entryTaskId },
+        tagIds: { ...texts, from: entryTagIds },
         customFields: {
             from: "customFieldValues",
             is: (value) => Array.isArray(value) && value.every(isRecord),

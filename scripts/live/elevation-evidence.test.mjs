@@ -140,3 +140,15 @@ test("only the bulk-delete route accepts a pair of repeated synthetic entry iden
     const query = { "time-entry-ids": [one, two] };
     assert.throws(() => validateElevationCassette({ ...run, rows: [{ ...row, request: { ...request, query } }] }), /invalid request/);
 });
+
+test("a parameter that the operation declares as a list may repeat: at least two strings", () => {
+    const query = (extra) => validateElevationCassette({ ...run, rows: [{ ...row, request: { ...request, query: { page: "1", ...extra } } }] });
+    assert.doesNotThrow(() => query({ statuses: "PAID" }));
+    assert.doesNotThrow(() => query({ statuses: ["PAID", "SENT"] }));
+    assert.doesNotThrow(() => query({ statuses: ["PAID", "SENT", "VOID"] }));
+    for (const statuses of [[], ["PAID"], ["PAID", 2], [["PAID"], "SENT"], { 0: "PAID", 1: "SENT" }]) {
+        assert.throws(() => query({ statuses }), /invalid request/);
+    }
+    // The operation takes one page, and it has no parameter "tags".
+    for (const extra of [{ page: ["1", "2"] }, { tags: ["one", "two"] }]) assert.throws(() => query(extra), /invalid request/);
+});

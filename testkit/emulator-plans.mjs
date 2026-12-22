@@ -41,16 +41,12 @@ export function refuseUnavailableSettings(plan, patch) {
     }
 }
 
-/** The answer for a call whose feature the plan lacks: inferred from the feature-off recording, else documented text. */
-export function planAnswer(features) {
-    return matrix().unavailableAnswer(features?.[0] ?? "", "plan");
-}
-
 let catalog;
 /**
- * Clockify validates a request body (400) before its plan or feature gate (spec/evidence/plan-unavailable-20261220.json#/rows/9).
- * Returns the reply for a body that lacks a field the official schema requires, or undefined. The text is inferred:
- * recorded replies name the field ("Invoice number is required").
+ * The reply for a body that lacks a field the official schema requires, on a plan without the feature, or undefined. It is
+ * inferred twice. The order: Clockify validates a body before it refuses a feature that an ENTERPRISE workspace switched
+ * off (spec/evidence/plan-unavailable-20261220.json#/rows/9), and no recording shows it for a plan gate. The text: recorded
+ * replies name the field ("Invoice number is required").
  */
 export function bodyRefusal(action, method, body) {
     if (!["POST", "PUT", "PATCH"].includes(method)) return;
@@ -65,15 +61,53 @@ export function bodyRefusal(action, method, body) {
     return { status: 400, body: { code: 501, message: name + " is required" }, label: "inferred" };
 }
 
-/** The owner-stated Free rule: a project PUT must send isPublic true. Returns the plan refusal, or undefined. */
-export function ownerStatedRefusal(action, plan, body) {
-    if (action !== "projects.update") return;
+// The stored record that an update replaces: the table and the path parameter that names it.
+const replaced = {
+    "projects.update": ["projects", "projectId"], "tasks.update": ["tasks", "taskId"],
+    "timeEntries.update": ["entries", "timeEntryId"], "clients.update": ["clients", "clientId"],
+};
+
+// The records that a request names, for the operations that look them up before the plan gate.
+const named = {
+    "approvals.updateStatus": ({ path, state }) => [state.approvals, [path.approvalRequestId]],
+    "timeEntries.deleteMany": ({ query, state }) => [state.entries, [query["time-entry-ids"]].flat()],
+};
+
+// A search of the audit log on TRIAL: 401 without a body, for the owner and for each other role (capabilities-audit-member-20261213085618556.json
+// row 11, ...-project-manager-20261213085650581.json row 11, ...-team-manager-20261213085634869.json row 11).
+const auditLog = { status: 401, body: null, label: "recorded",
+    source: "spec/evidence/cassettes/elevation/capabilities-access-20261213044148188.json#rows/3" };
+
+/**
+ * The plan gate that this request meets, or undefined: { requiredPlan, features, answer }. `answer` is what Clockify
+ * answers, or undefined when no recording shows it. The stored record tells a change from a value that an update sends
+ * back. `kept` marks an update that only sends back a paid rate, break or field value: no recording shows if it is accepted.
+ */
+export function planRefusal(action, plan, { body, query, path, state, userId, role, tokenType }) {
     const normalized = tier(plan);
     if (!normalized) return;
-    try {
-        matrix().checkPlan(action, { supplied: plan, plan: normalized, features: null, settings: {} }, { body });
-    } catch (error) {
-        if (error?.name !== "PlanUnavailableError") throw error;
-        return { requiredPlan: error.requiredPlan, answer: { ...error.answer, label: "owner-stated" } };
+    const [table, key] = replaced[action] ?? [];
+    const current = table && state[table].find(row => row.id === path[key]);
+    const target = action === "timeEntries.update" ? current?.userId : action.startsWith("timeEntries.") ? path.userId : undefined;
+    const entity = target ? { subject: target === userId ? "self" : "other" } : {};
+    const gate = (stored) => {
+        try {
+            matrix().checkPlan(action, { supplied: plan, plan: normalized, features: null, settings: {} }, { body, query, path }, entity, stored);
+        } catch (error) {
+            if (error?.name !== "PlanUnavailableError") throw error;
+            return error;
+        }
+    };
+    const error = gate(current);
+    if (!error) {
+        const kept = current && gate();
+        return kept && { requiredPlan: kept.requiredPlan, features: kept.features, kept: true };
     }
+    const { requiredPlan, features } = error;
+    if (action === "auditLogReport.search" && plan === "TRIAL" && tokenType === "apiKey") return { requiredPlan, features, answer: auditLog };
+    const lookup = matrix().planLookup(action, normalized);
+    const [records, ids] = lookup ? named[action]({ path, query, state }) : [];
+    const answer = lookup && ids.some(id => !records.some(row => row.id === id)) ? lookup : error.answer;
+    // The recordings are the owner's, with an API key.
+    return { requiredPlan, features, answer: answer && { ...answer, label: role === "owner" && tokenType === "apiKey" ? answer.label : "inferred" } };
 }

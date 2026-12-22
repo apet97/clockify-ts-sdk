@@ -1,14 +1,7 @@
 # @apet97/clockify115-cli
 
-Command-line interface for [Clockify](https://clockify.me/), built on
-top of `@apet97/clockify115-sdk`.
-
-Requires Node.js `>=22.13.0`.
-
-Two binaries, identical behavior:
-
-- `clockify115` — full name
-- `clk115` — short alias
+The command line for [Clockify](https://clockify.me/), built on `@apet97/clockify115-sdk`. It needs Node.js `>=22.13.0`.
+The binaries `clockify115` and `clk115` are the same program.
 
 ```sh
 npm i -g @apet97/clockify115-cli
@@ -20,13 +13,13 @@ clk115 start "WIP refactor" -p "Acme Corp"
 clk115 stop
 ```
 
-See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for client setup and Reports App support.
+For client setup and Reports App support, see the [MCP host compatibility guide](../docs/mcp-host-compatibility.md).
 
 ## Credentials
 
-`clk115 auth login` reads the API key from stdin or a hidden prompt, checks it with Clockify, and keeps it in the OS
-keychain (macOS keychain, or the Secret Service through `secret-tool` on Linux). Other platforms have no store: set
-`CLOCKIFY_API_KEY` there. A key is never read from an argument and never written to a file.
+`clk115 auth login` reads the API key from stdin or a hidden prompt, checks it with Clockify and keeps it in the OS
+keychain: the macOS keychain, or the Secret Service through `secret-tool` on Linux. Other platforms have no store, so
+set `CLOCKIFY_API_KEY` there. No command reads a key from an argument or writes it to a file.
 
 ```sh
 clk115 auth login                                   # the first profile becomes the current one
@@ -36,42 +29,39 @@ clk115 auth status --json                           # which key is used, checked
 clk115 auth exec -- clockify115-mcp                 # run a program with the credential in its environment
 ```
 
-- `CLOCKIFY_API_KEY` in the environment wins over the current profile. An explicit `--profile` wins over the whole
-  environment: no `CLOCKIFY_*` key, workspace or route applies. `CLOCKIFY_API_KEY` and `CLOCKIFY_PROFILE` together are
-  an error.
-- A stored key belongs to one profile and one route: the region and subdomain, or the scheme, host and port of
-  `--base-url`. With another route it is not found, so it is never sent there. A route without `--base-url` has up to three hosts, all of them Clockify's: the API,
-  the reports, and the audit log, which Clockify serves for every region from one host.
-- `auth login` takes the route from its flags or from the profile it replaces, not from the environment or the top of
-  the rc file. A new profile uses the global host unless you pass `--region`, `--subdomain` or `--base-url`.
-- `auth exec` gives the program the route that the key was stored for, whatever its own environment or rc file says.
-  Ctrl-C in a terminal reaches the program directly. SIGTERM and SIGHUP are passed on to it; a SIGINT sent to `clk115`
-  alone is passed on only without a terminal, because it would reach a program in the same terminal twice.
-- `auth logout` deletes the key from the keychain. It stays valid in Clockify until you replace it there.
-- Any program that runs as you can ask the keychain for the key. The gain over a shell profile is that the key is
-  encrypted at rest and appears in no file, argument or host configuration.
+- `CLOCKIFY_API_KEY` in the environment wins over the current profile.
+- An explicit `--profile` wins over the whole environment: no `CLOCKIFY_*` key, workspace or route applies.
+- `CLOCKIFY_API_KEY` together with `CLOCKIFY_PROFILE` is an error.
+- A stored key belongs to one profile and one route. A route is the region and subdomain, or the scheme, host and port
+  of `--base-url`. With another route the key is not found, so it is never sent there.
+- A route without `--base-url` has up to three hosts, all of them Clockify's: the API, the reports and the audit log.
+  Clockify serves the audit log for every region from one host.
+- `auth login` takes the route from its flags or from the profile that it replaces, not from the environment or the top
+  of the rc file. A new profile uses the global host unless you pass `--region`, `--subdomain` or `--base-url`.
+- `auth exec` gives the program the route of the stored key, whatever the program's environment or rc file says.
+- `auth exec` passes SIGTERM and SIGHUP on to the program. Ctrl-C in a terminal reaches the program directly. A SIGINT
+  that only `clk115` receives is passed on only without a terminal.
+- `auth logout` deletes the key from the keychain. The key stays valid in Clockify until you replace it there.
+- Any program that runs as you can ask the keychain for the key. Compared with a shell profile, the key is encrypted at
+  rest and is in no file, argument or host configuration.
 
 ## Configuration
 
-In precedence order (highest wins):
+A higher item in this list wins:
 
-1. **Command-line flags:** `--workspace`, `--base-url`, `--region`, `--subdomain`, `--profile`
-   (credentials are never accepted on argv)
-2. **Environment variables:** `CLOCKIFY_API_KEY`, `CLOCKIFY_WORKSPACE_ID`,
-   `CLOCKIFY_PROFILE`,
-   optional `CLOCKIFY_BASE_URL` for mock/replay or private gateway tests,
-   optional `CLOCKIFY_REGION`/`CLOCKIFY_SUBDOMAIN` for regional routing
-3. **Rc file:** `clockifyrc.json`, then `.clockifyrc.json`, both looked up in
-   `$CLOCKIFY_HOME` when it is set and in your home directory otherwise
+1. **Flags:** `--workspace`, `--base-url`, `--region`, `--subdomain`, `--profile`. No flag takes a credential.
+2. **Environment variables:** `CLOCKIFY_API_KEY`, `CLOCKIFY_WORKSPACE_ID`, `CLOCKIFY_PROFILE`, `CLOCKIFY_BASE_URL`,
+   `CLOCKIFY_REGION`, `CLOCKIFY_SUBDOMAIN`.
+3. **Rc file:** `clockifyrc.json`, then `.clockifyrc.json`, in `$CLOCKIFY_HOME` when it is set, otherwise in your home
+   directory.
 
-`--region` (`global`, `eu`, `us`, `uk`, `au`, or `developer`) selects a Clockify
-routing profile; `--subdomain` selects a workspace subdomain and requires
-`--region` to be `eu`/`us`/`uk`/`au`. Both are mutually exclusive with
-`--base-url`/`CLOCKIFY_BASE_URL`. Every profile follows the base URLs in
-Clockify's [API docs](https://docs.clockify.me/#section/API-URLs); only `global`
-has also been checked live, and the CLI notes any other profile on stderr.
+`--region` is `global`, `eu`, `us`, `uk`, `au` or `developer`. `--subdomain` selects a workspace subdomain and needs
+`--region` `eu`, `us`, `uk` or `au`. Neither goes with `--base-url` or `CLOCKIFY_BASE_URL`. Each region follows the base
+URLs in Clockify's [API docs](https://docs.clockify.me/#section/API-URLs). Only `global` is checked live, and the CLI
+says so on stderr when you use another one.
 
-Rc file shape:
+Do not set `baseUrl` for normal Clockify use. It is for tests against a mock or a gateway on this machine, for example
+with `make mock-clockify`. The CLI accepts only a Clockify host or a loopback host there.
 
 ```json
 {
@@ -83,127 +73,95 @@ Rc file shape:
 }
 ```
 
-`auth login`, `auth use` and `auth logout` maintain `profile` and `profiles`. A selected profile uses its own workspace
-and route, not the ones beside it in the file.
-
-A route in the rc file or the profile is used as a whole. When a flag or a variable names a base URL or a region,
-`baseUrl`, `region` and `subdomain` of the file do not apply. A subdomain alone (`--subdomain`, `CLOCKIFY_SUBDOMAIN`)
-refines that route. Flags and variables combine: `--region us` with `CLOCKIFY_SUBDOMAIN=acme` is `acme` in the US.
-
-For each unknown rc-file key, the CLI writes one warning to stderr, names the
-nearest known key, ignores the unknown key, and continues.
-
-An rc file that contains `apiKey` is rejected. Remove the secret and
-set `CLOCKIFY_API_KEY` in the process environment instead.
-
-Do not set `baseUrl` for normal Clockify use. It exists so tests can
-point the CLI at `make mock-clockify` or a replay gateway without
-touching production credentials.
+- `auth login`, `auth use` and `auth logout` maintain `profile` and `profiles`.
+- A selected profile uses its own workspace and route, not the ones beside it in the file.
+- A route in the rc file or in a profile is used as a whole. When a flag or a variable names a base URL or a region, the
+  file's `baseUrl`, `region` and `subdomain` do not apply.
+- A subdomain alone (`--subdomain`, `CLOCKIFY_SUBDOMAIN`) refines the route. Flags and variables combine: `--region us`
+  with `CLOCKIFY_SUBDOMAIN=acme` is `acme` in the US.
+- For each unknown key, the CLI writes a warning with the nearest known key to stderr and ignores the key.
+- The CLI refuses an rc file that contains `apiKey` or another secret. Remove it and set `CLOCKIFY_API_KEY`.
 
 ## Output modes
 
-- **Default:** human-friendly tables via `cli-table3`. The `plan` command prints a complete JSON snapshot by default.
-- **`--output <mode>`:** `table`, `json`, `ndjson`, or `csv`. `--json` is a
-  shortcut for `--output json`.
-- **`--fields <a,b.c>`:** print only these fields, in this order; dots reach nested fields. Works in every mode. A field
-  that no record has prints as null (empty in a table or CSV), with a warning. Where the fields do not depend on what
-  Clockify answers (`batch`, `operations`, `webhooks listen`, `doctor` and others), an unknown one is a usage error
-  before anything is sent.
-- **`--compact`:** single-line JSON without indentation.
-- **`--select <path>`:** print a dot-path (e.g. `--select data.id` or
-  `--select 0.name`) before emitting JSON or NDJSON. An unknown path is treated like an unknown field.
+| Option | Effect |
+|---|---|
+| (default) | Tables. `plan` prints complete JSON instead. |
+| `--output <mode>` | `table`, `json`, `ndjson` or `csv`. `--json` is `--output json`. |
+| `--fields <a,b.c>` | Print only these fields, in this order. Dots reach nested fields. |
+| `--compact` | JSON on one line. Implies `--output json`. |
+| `--select <path>` | Print one dot path (`data.id`, `0.name`) as JSON or NDJSON. Implies `--output json`. |
+| `--no-color` | No ANSI codes. |
 
-With `--output ndjson`, the CLI writes each array item as one JSON value on its
-own line, without a wrapping array; a non-array result is one line.
+- A `--fields` name that no record has prints as null (empty in a table or CSV), with a warning. An unknown `--select`
+  path acts the same way. When the fields do not depend on Clockify's answer (`batch`, `operations`, `webhooks listen`,
+  `doctor` and others), an unknown name is a usage error before anything is sent.
+- `ndjson` writes one JSON value per array item and per line. A result that is not an array is one line.
+- `csv` follows RFC 4180. Text that a spreadsheet would run as a formula gets a leading `'`: it starts with `=`, `+`,
+  `-`, `@`, the full-width form of one of them, a tab or a line break. A line break in a cell is a line feed. An empty
+  cell that is alone on its line is `""`.
+- `clk115 reports` prints the rows of a report, one entry or group each. Other commands print Clockify's answer, one
+  line per record. `reports detailed` reads one page and warns when the page is full.
+- Color is off when a stream is not a terminal, when `NO_COLOR` is set or `TERM` is `dumb`. `FORCE_COLOR` turns it on.
+- When the output cannot be written, the command exits 1 with `fatal: the output could not be written`. When the reader
+  closes the pipe (`| head -1`), the command ends quietly. `batch` and `webhooks listen` stop and exit 1.
 
-With `--output csv`, quoting follows RFC 4180, and text that a spreadsheet would run as a formula (it starts with `=`,
-`+`, `-`, `@`, the full-width form of one of them, a tab or a line break) gets a leading `'`. Every line break in a cell
-is written as a line feed, and an empty cell that is alone on its line as `""`. `clk115 reports` prints the rows of a
-report, one entry or group each; other commands print what Clockify answers, one line per record. `reports detailed`
-reads one page, and warns when that page is full.
+### Results and errors
 
-Output that cannot be written exits 1 with `fatal: the output could not be written`. A reader that closes the pipe
-(`| head -1`) ends the command quietly, except where that would hide something: `batch` and `webhooks listen` stop and
-exit 1.
+A single-record write in `json` or `ndjson` prints a receipt: `ok`, `action`, `entity`, `ids`, `changed`, `warnings` and
+`next`. Top-level fields such as `id` are also there, for simple scripts. A read prints the object or array, with no `ok`.
 
-In `json` and `ndjson` modes, errors go to stderr as `{"ok": false, "error":
-"...", "code": "...", "recovery": "...", "retryable": true|false}`. An API
-failure also carries `"status"` (the HTTP status) and, when Clockify returned
-one, `"serverCode"` (its numeric body code, e.g. `403` with `4030`); usage and
-local errors omit both. Mutation failures also report `stage` and `replaySafe`.
-A failed prerequisite read can be retried when `retryable` is true. After an
-ambiguous or applied write, read the record back before taking further action.
-A raw response that cannot be rendered exits 1 with its HTTP status.
-Successful single-record write commands in JSON and NDJSON include receipt fields:
-`ok`, `action`, `entity`, `ids`, `changed`, `warnings`, and `next`.
-Top-level fields such as `id` are also present for simple shell scripts.
-Read-only commands (e.g. `status`, `entries list`) print the requested
-object or array directly, with no `ok` wrapper. `--no-color` disables
-ANSI codes, and color is off when a stream is not a TTY unless `FORCE_COLOR`
-enables it.
+In `json` and `ndjson`, an error goes to stderr as `{"ok": false, "error": "...", "code": "...", "recovery": "...",
+"retryable": true|false}`:
 
-A failed delete can follow a successful update. For tasks, clients and projects,
-the error includes `completedStage` (`marked_done` or `archived`) and a `next`
-command to inspect the resource. The command exits 1 and leaves concurrent
-edits intact after the delete attempt. `completedStage` names the state the
-resource had reached. For clients and projects, `archiveAction` says who brought
-it there: `archived_by_call`, or `already_archived` before this command ran.
+- An API failure adds `status` (HTTP) and, when Clockify sent one, `serverCode` (its numeric body code, such as `403`
+  with `4030`). Usage errors and local errors have neither.
+- A failed write adds `stage` and `replaySafe`. After an ambiguous or applied write, read the record back first.
+- A failed read before a write can be retried when `retryable` is true.
+- A raw response that cannot be printed exits 1 with its HTTP status.
 
-`status` reports `timerState`. An `unavailable` state carries `timerStateReason`:
-`user_id_missing`, `response_unrecognized` or `workspace_not_set`. Only a list
-that Clockify returned and that holds no running entry of yours is `idle`.
+The delete of a project, client or task first archives it or marks it done. If the delete then fails, the command exits
+1. The error has `completedStage` (`archived` or `marked_done`) and a `next` command that shows the record. For clients
+and projects, `archiveAction` is `archived_by_call` or `already_archived`. Your concurrent edits stay.
 
-Scheduling with `--publish` publishes all drafts for the selected user in the
-start/end window. The receipt identifies that window in `publishScope`.
-A create response that identifies no assignment exits 1 and publishes nothing.
-The write may have applied, so the error has `replaySafe: false` and gives the
-command that lists the window.
-When a scheduling publish response is lost, the CLI reads the assignment back.
-A verified publication exits 0. A refused publish or verified draft exits 1
-with the created assignment ID and publish request. If the read cannot verify
-publication, the receipt says `published: "unknown"` and gives a read-back
-command to run before retrying.
+`status` reports `timerState`. It is `idle` only when Clockify returned a list with no running entry of yours. With
+`unavailable`, `timerStateReason` is `user_id_missing`, `response_unrecognized` or `workspace_not_set`.
 
-`expenses list` prints a JSON array, one expense per NDJSON line, or a table.
-Reaching `--limit` returns the requested prefix. Reaching `--max-pages` first
-can leave matching expenses unexamined. In either case the command exits 0
-and warns on stderr, or exits 1 with `--require-complete`. To continue, keep
-the same filters and page size and append the printed
-`--page N --offset M --max-pages K` flags. At the last supported page the
-warning says when there is no further cursor.
+### Scheduling with `--publish`
 
-Add `--with-meta` for machine-readable scan metadata. JSON then returns
-`{"items":[…],"meta":{…}}`. NDJSON appends one final `{"meta":{…}}` line,
-even for zero expenses. With NDJSON, `--select` applies to the expense rows.
-Complete scans report `meta.hasMore: false`. When a cursor is available,
-`nextPage`, `nextOffset` (defaults to zero), and `nextMaxPages` provide the
-three continuation values.
+`--publish` publishes all drafts of the selected user in the start/end window. The receipt names that window in
+`publishScope`.
+
+- If the create answer names no assignment, the command exits 1 and publishes nothing. The write can have applied:
+  `replaySafe` is `false`, and the error gives the command that lists the window.
+- If the publish answer is lost, the CLI reads the assignment back. A verified publication exits 0.
+- A refused publish or a verified draft exits 1, with the assignment ID and the publish request.
+- If the read cannot verify publication, the receipt has `published: "unknown"` and a command to run before you retry.
+
+### Expense lists
+
+`expenses list` prints a JSON array, NDJSON lines or a table. When `--limit` is reached, you have the first matching
+rows. When `--max-pages` is reached first, matching expenses can stay unread. In both cases the command warns on stderr
+and exits 0, or exits 1 with `--require-complete`. To continue, keep the filters and the page size and add the printed
+`--page N --offset M --max-pages K`. At the last supported page the warning says that there is no next cursor.
+
+`--with-meta` adds the scan data: JSON is `{"items":[…],"meta":{…}}`, and NDJSON ends with one `{"meta":{…}}` line,
+also for zero rows. `--select` then applies to the NDJSON rows. A complete scan has `meta.hasMore: false`. Otherwise
+`nextPage`, `nextOffset` (default 0) and `nextMaxPages` are the values to continue with.
 
 ### Money units
 
-Clockify's wire units are not uniform. The CLI's amount fields use these units:
-
-- `expenses create --amount` and `expenses update --amount` accept major
-  currency units, so `42.50` means 42.50 in the selected currency. An amount
-  above 9007199254740991 exits 2, because the number sent could differ from the
-  one typed.
-- `expenses list` exposes the response total as `totalMinor` in minor units
-  (42.50 is `4250` for a two-decimal currency), with `amountSource: "total"`.
-  An omitted total gives `totalMinor: null`, `amountSource: "unavailable"`, and
-  an em dash in the table. The JSON `amount` field falls back to the per-unit
-  amount, quantity or zero.
-- Invoice `amount` values from `invoices list` and `invoices create` receipts
-  are also minor units. `invoices list` adds `totalMinor` and `amountSource` with
-  the same rules: an omitted amount gives `totalMinor: null`,
-  `amountSource: "unavailable"`, and an em dash in the table, while the JSON
-  `amount` field stays `0`.
-- `reports summary|detailed|weekly` run once more without amounts when the role
-  may not see them, with a warning; the time totals cover the entries the user
-  may see.
-
-Use an emitted `currency` value when present; otherwise apply the workspace or
-entity currency. The raw `api` command always returns Clockify's response
-without unit conversion.
+- `expenses create --amount` and `expenses update --amount` take major currency units: `42.50` is 42.50. An amount above
+  9007199254740991 exits 2, because the number that is sent could differ from yours.
+- `expenses list` gives `totalMinor` in minor units (42.50 is `4250` for two decimals) with `amountSource: "total"`.
+  Without a total it gives `totalMinor: null`, `amountSource: "unavailable"` and an em dash in the table. The JSON
+  `amount` then is the per-unit amount, the quantity or zero.
+- `amount` from `invoices list` and `invoices create` is also in minor units. `invoices list` adds `totalMinor` and
+  `amountSource` by the same rules, and its JSON `amount` stays `0` without a total.
+- When the role cannot see amounts, `reports summary`, `detailed` and `weekly` run again without them and warn. The time
+  totals cover the entries that the user can see.
+- Use the `currency` value when there is one, otherwise the currency of the workspace or record.
+- `api` returns Clockify's answer with no unit conversion.
 
 ## Commands
 
@@ -301,40 +259,29 @@ without unit conversion.
 
 ## Examples
 
-Start a timer with project / task by name:
-
 ```sh
+# Start a timer with project and task by name
 clk115 start "fix flaky test" -p "ACME Backend" -t "QA" --tag urgent
-```
 
-Log a 90-minute entry that ended now:
-
-```sh
+# Log 90 minutes that end now
 clk115 log 1h30m "RFC review"
-```
 
-Log a 30-minute entry ending at a specific UTC time, in JSON for
-piping into `jq`:
-
-```sh
+# Log 30 minutes that end at a given time, and print the new ID
 clk115 --json log 30m "Daily standup" --end 2026-05-25T17:00:00Z | jq .id
-```
 
-List the 50 most recent entries, filtered by description:
-
-```sh
+# The 50 newest entries with a description filter
 clk115 entries list --limit 50 --description deploy
 ```
 
-The scripts in [`examples/`](./examples) are ready to run with `CLOCKIFY_API_KEY` and `CLOCKIFY_WORKSPACE_ID` set:
-`status.sh`, `list-projects.sh`, `log-time.sh [project]`, `daily-timesheet.sh [day]`, and `export-json.sh [directory]`,
-which never leaves a partial export behind its final name. `mock-run.sh` needs no key: start `make mock-clockify` in the
-repository first.
+The scripts in [`examples/`](./examples) need `CLOCKIFY_API_KEY` and `CLOCKIFY_WORKSPACE_ID`: `status.sh`,
+`list-projects.sh`, `log-time.sh [project]`, `daily-timesheet.sh [day]` and `export-json.sh [directory]`.
+`export-json.sh` never leaves a partial export under its final name. `mock-run.sh` needs no key: first run
+`make mock-clockify` in the repository.
 
 ## Every operation
 
-When no command fits, search the catalog of all public API operations, read the schema, and call it. `list` and `show`
-need no credentials. The input of `call` is checked before anything is sent.
+When no command fits, search the catalog of all public API operations, read the schema and call the operation. `list`
+and `show` need no credentials. `call` checks its input before it sends anything.
 
 ```sh
 clk115 operations list archive a project
@@ -344,17 +291,16 @@ clk115 operations call tags.create --body '{"name":"focus"}' --dry-run
 clk115 operations call invoices.export -p invoiceId=64c777ddd3fcab07cfbb210c -q userLocale=en-US --output-file invoice.pdf
 ```
 
-A file goes to `--output-file`, which must not exist yet, or to a redirected stdout, byte for byte. `operations call`
-and `batch` leave out a webhook's signing token, and show nothing of an answer that may hold one and is not JSON.
-
-`clk115 commands --json` describes every command, with its options, defaults and risk: `read`, `local` (changes only
-this machine), `write` or `destructive`.
+- A file answer goes to `--output-file`, which must not exist yet, or to a redirected stdout, byte for byte.
+- `operations call` and `batch` remove a webhook's signing token. They show nothing of an answer that is not JSON and
+  can hold a token.
+- `clk115 commands --json` describes every command: options, defaults and risk. The risk is `read`, `local` (changes
+  only this machine), `write` or `destructive`.
 
 ## Check a permission
 
-Use the SDK operation name with `can`. The CLI reads the signed-in user, current workspace and visible role assignments.
-It never calls the operation you are checking. Supply only known facts about that operation in `--entity`, as JSON,
-`@file` or `-` for stdin.
+Give `can` an SDK operation name. It reads the signed-in user, the workspace and the visible role assignments. It never
+calls the operation. Put only known facts in `--entity`, as JSON, `@file` or `-` for stdin.
 
 ```sh
 clk115 can projects.create --entity '{"visibility":"private"}' --json
@@ -362,16 +308,15 @@ clk115 can timeEntries.createForUser --entity '{"subject":"other"}'
 clk115 can auditLogReport.search
 ```
 
-A successful lookup exits 0 for all three answers. Check `status` for `supported`, `restricted` or `unknown`.
-The `evidence` field distinguishes observations, inferences, documented exclusions and missing evidence.
-Use `--json` for the sources, plan normalization, matched and ignored settings, and `match.blockedSettings`.
-Hidden or mixed roles can leave an answer unknown. A documented plan exclusion still applies.
-See [capability evidence and limits](../docs/capabilities.md).
+The command exits 0 for each answer. Read `status`: `supported`, `restricted` or `unknown`. `evidence` says whether this
+is an observation, an inference, a documented exclusion or missing evidence. `--json` adds the sources, the plan
+normalization, the matched and ignored settings and `match.blockedSettings`. Hidden or mixed roles can leave the answer
+unknown. A documented plan exclusion still applies. See [capability evidence and limits](../docs/capabilities.md).
 
 ## Review and apply changes
 
-Use a JSON array of [SDK workspace changes](../docs/plan.md). Give every logical change a stable, unique key.
-For example, save this as `changes.json` in a private directory.
+Write a JSON array of [SDK workspace changes](../docs/plan.md) with a stable, unique `key` for each change. Keep it, for
+example as `changes.json`, in a private directory.
 
 ```json
 [
@@ -388,84 +333,85 @@ cat plan.json
 clk115 apply @plan.json --budget 2 --journal changes.sqlite --json
 ```
 
-Both commands accept `-` in place of `@file` for stdin. Planning only reads data. It supports `.create`, `.update`
-and `.delete` for `timeEntries`, `projects`, `clients`, `tags` and `tasks`. Use `body` on create, `path` and `patch` on update,
-and `path` on delete. Task creates also take `path.projectId`. Supply IDs in the path. A time entry create requires
-start and end timestamps with offsets. Rate amounts use the SDK's minor currency units. Deletes do no implicit archival.
+Both commands also take `-` for stdin. `plan` only reads. It supports `.create`, `.update` and `.delete` for
+`timeEntries`, `projects`, `clients`, `tags` and `tasks`:
 
-Use `--output table` for a summary. Save the complete JSON, without projections, to apply it later. It contains original
-records and proposed requests. Keep it private and only accept plans from a trusted source. The digest detects edits
-but cannot authenticate the author. Review every item's `capability`, `restriction` and `request`. An unknown capability
-can still be attempted by an explicit apply. SDK safeguards including locks and required fields can block it.
+- A create takes `body`. A task create also takes `path.projectId`.
+- An update takes `path` and `patch`. A delete takes `path`. Put IDs in `path`.
+- A time entry create needs start and end timestamps with offsets.
+- Rate amounts use the SDK's minor currency units.
+- A delete archives nothing first.
 
-Apply rechecks the workspace, caller, settings and outstanding records before sending changes. Choose a
-nonnegative integer budget that covers the entire plan, including completed mutations on resume. Reads and
-unchanged items cost zero. A scope mismatch, insufficient budget or known restriction stops the run before writing.
-The JSON result gives `complete`, `applied`, `skipped`, `unchanged` and a `results` array of per-change outcomes.
-The CLI stops on the first failed or uncertain write and exits 1. Read stdout for progress and stderr for recovery.
+`--output table` gives a summary. To apply later, save the complete JSON without projections. It holds original records
+and requests: keep it private and accept plans only from a trusted source. The digest detects edits but cannot
+authenticate the author. Before you apply, review each item's `capability`, `restriction` and `request`. `apply` can try
+an unknown capability, and SDK safeguards such as locks and required fields can still stop it.
 
-- Reuse the same plan, budget and journal on resume. Committed changes are skipped. A definite `failed` write
-  can be attempted again on a later explicit apply.
-- For `reconcile` or a pending reservation after a crash, ensure no other writer is active. Compare the original
-  request with Clockify. Follow [SDK recovery](../docs/plan.md#recovery) with the compatible
-  [SQLite journal adapter](../examples/plan-journal.mjs), using `journalKey` and `record` from the result.
-  Leave the record unresolved if the outcome remains uncertain. Switching to a fresh journal could duplicate work.
-- Choose a persistent filename in a private directory. The journal stores fingerprints, revisions, states and record
-  IDs. On POSIX systems, new files use mode `0600` and must remain private to the owner. The CLI rejects linked
-  files. On Windows, use a directory restricted to your account.
+`apply` checks the workspace, caller, settings and open records again before it writes. `--budget` must cover every
+change of the plan, the completed ones too. Reads and unchanged items cost nothing. A wrong scope, a small budget or a
+known restriction stops the run before the first write. The result has `complete`, `applied`, `skipped`, `unchanged` and
+`results`. The CLI stops at the first failed or uncertain write and exits 1: progress is on stdout, recovery on stderr.
+
+- To resume, use the same plan, budget and journal. `apply` skips committed changes and can try a `failed` write again.
+- After `reconcile`, or a pending reservation after a crash, make sure that no other writer is active. Compare the
+  request with Clockify, then follow [SDK recovery](../docs/plan.md#recovery) with the
+  [SQLite journal adapter](../examples/plan-journal.mjs) and the `journalKey` and `record` of the result. Leave the record
+  unresolved if the outcome stays uncertain. A new journal can write twice.
+- Keep the journal in a private directory. It holds fingerprints, revisions, states and record IDs. On POSIX, a new file
+  has mode `0600` and must stay private to its owner, and the CLI refuses a linked file. On Windows, use a directory that
+  only your account can open.
 
 ## Batches
 
-`batch` runs one operation per NDJSON row. Every row is checked before the first request, so one bad row means that
-nothing is sent (exit 2).
+`batch` runs one operation per NDJSON row. It checks every row first, so one bad row means that nothing is sent (exit 2).
 
 ```sh
 echo '{"operation":"tags.create","body":{"name":"focus"},"id":"row-1"}' | clk115 batch --dry-run
 clk115 batch @rows.ndjson --on-error continue > results.ndjson
 ```
 
-Each row gets one result line with its `index`, `id`, `operation`, `outcome` and `data` or `error`:
+Each row gets one result line with `index`, `id`, `operation`, `outcome` and `data` or `error`:
 
 | Outcome | Meaning |
 |---|---|
 | `ok` | Clockify answered with success. |
-| `rejected` | Nothing changed: the write was never sent (for example the connection was refused), or Clockify refused it for its rate limit on every send. |
-| `unknown` | The write may have applied. Read the record back before you send the row again. |
+| `rejected` | Nothing changed. The write was never sent (for example, the connection was refused), or Clockify refused each send for its rate limit. |
+| `unknown` | The write can have applied. Read the record back before you send the row again. |
 | `failed` | A read failed. |
 | `skipped` | The row was not sent. |
 
-A read is retried after a 429. A write is sent again only after Clockify's own rate-limit refusal (a 429 whose
-`message` is "Too many requests!" or "Too many requests"), which comes before the write is applied: after the asked
-wait, or 1 s doubling to 10 s, at most 10 times; refused every time, it is `rejected`. A write answered with another
-429, or with another 4xx, has an `unknown` outcome: it may have applied, so it is never sent again and the batch
-stops (AM-4). A read permits up to three
-waits of at most a minute each.
-A longer rate limit or an uncertain write stops the batch even with `--on-error continue`. Interrupting the batch (Ctrl-C, SIGTERM, or a terminal that closes) lets the
-requests in flight finish. Interrupting it again gives them up, and a write that was given up is `unknown`. When the
-output cannot be written the batch stops, and every result goes to stderr; so it does when nobody reads the output
-within a second after the second interrupt. Each way, every row is reported. Requests run one at a time unless
-`--concurrency` says otherwise (8 at most). `--max-requests` (1000) guards against a wrong file.
+- `--concurrency` sets the requests in flight: default 1, maximum 8. `--max-requests` (1000) guards against a wrong file.
+- A read answered with 429 waits at most three times, at most one minute each.
+- A write is sent again only after Clockify's own rate-limit refusal (a 429 with the `message` "Too many requests!" or
+  "Too many requests"), which comes before the write applies. It waits as long as asked, or 1 s doubling to 10 s, at
+  most 10 times. Then it is `rejected`.
+- A write answered with another 429, or with another 4xx, is `unknown`. It is never sent again and the batch stops.
+- A longer rate limit or an uncertain write stops the batch, also with `--on-error continue`.
+- One interrupt (Ctrl-C, SIGTERM or a closed terminal) lets the requests in flight finish. A second one gives them up,
+  and a write that was given up is `unknown`.
+- When the output cannot be written, the batch stops and every result goes to stderr. The same happens when nobody reads
+  the output within one second after the second interrupt. Every row is reported each way.
 
 ## Webhooks on this machine
 
-`webhooks listen` verifies deliveries on a loopback port, prints each one as a JSON line, and can pass it to a local
-handler. Clockify delivers to public `https://` URLs only, so put your own tunnel in front. A delivery that cannot be
-printed or handed on is answered with 500, so that Clockify sends it again. `--max` counts what was printed. `--forward`
-passes on the bytes that arrived. An interrupt finishes the deliveries that have arrived in full, and drops the others.
-`webhooks trigger` sends a signed delivery to a local handler, and `webhooks recover` reads what Clockify could not
-deliver in the last 7 days. The signing secret comes from Clockify (`--webhook`) or from stdin (`--secret-stdin`), and
-goes to loopback addresses only.
+- `webhooks listen` verifies deliveries on a loopback port, prints each one as a JSON line and can `--forward` the bytes
+  to a local handler. Clockify delivers only to public `https://` URLs, so put your own tunnel in front.
+- A delivery that cannot be printed or forwarded gets a 500, so Clockify sends it again. `--max` counts printed
+  deliveries. An interrupt finishes the deliveries that arrived in full and drops the others.
+- `webhooks trigger` sends a signed delivery to a local handler. `webhooks recover` reads what Clockify could not deliver
+  in the last 7 days.
+- The signing secret comes from Clockify (`--webhook`) or from stdin (`--secret-stdin`). Deliveries go only to loopback
+  addresses.
 
 ## Agent skills
 
-`clk115 skill install` copies the skills that come with this version, each with the references that its `SKILL.md`
-links to, to `.claude/skills` (`--personal` for your home, `--dir` for another agent). It refuses a skill directory, its
-`references` directory or one of its files that is a symbolic link; the directories above may be links. In Claude Code the skills and the MCP server also come as one plugin:
+`clk115 skill install` copies the skills of this version, with the references that each `SKILL.md` links to, into
+`.claude/skills`. `--personal` uses your home directory, `--dir` another directory, and `--force` replaces a changed
+skill. The command refuses a skill directory, `references` directory or file that is a symbolic link. The directories
+above can be links. Claude Code can also get the skills and the MCP server as one plugin:
 `/plugin install clockify115 --marketplace apet97/clockify-ts-sdk`.
 
 ## The raw API
-
-Call a path directly through the SDK client:
 
 ```sh
 clk115 api GET '/workspaces/{workspaceId}/tags' --query page-size=20 --output json
@@ -473,34 +419,24 @@ clk115 api GET '/workspaces/{workspaceId}/projects' --all --page-size 50 --outpu
 clk115 api POST '/workspaces/{workspaceId}/tags' --body '{"name":"billable"}' --include-headers
 ```
 
-`{workspaceId}` is filled from `--workspace` or `CLOCKIFY_WORKSPACE_ID`.
-`--all` walks `page`/`page-size` until a short or empty page (bounded by
-`--max-pages`), and `--body` also accepts `@file` or `-` for stdin. If the walk
-stops because it hit `--max-pages`, the collection is incomplete and a `WARN`
-line goes to **stderr**; stdout stays byte-identical either way. A script that
-must not continue with a partial collection adds `--require-complete`: the rows
-are printed and the command exits 1.
-
-An exact duplicate of the previous page stops the walk before adding its rows.
-The warning identifies an endpoint that ignores pagination. Raw HTTP errors
-use the same Clockify body-code classification as curated commands. A failed
-response whose body cannot be read keeps its HTTP status, and `--include-headers`
-prints it with `data: null` and the read failure as `bodyError`.
+- `--workspace` or `CLOCKIFY_WORKSPACE_ID` fills `{workspaceId}`. `--body` also takes `@file` or `-` for stdin.
+- `--all` reads pages until a short or empty page: `--page-size` 50 and `--max-pages` 20 by default. When it stops at
+  `--max-pages`, a `WARN` line on stderr says that the result is incomplete, and stdout is the same. With
+  `--require-complete`, the rows are printed and the command exits 1.
+- A page that repeats the previous one stops `--all`, and a warning says that the endpoint ignores pagination.
+- Errors use the same codes as the other commands. If the body of a failed response cannot be read, the HTTP status
+  stays, and `--include-headers` prints `data: null` with the reason in `bodyError`.
 
 ### Binary responses
 
-For binary exports, redirect stdout to a file or pipe it to another program.
-The CLI writes the response bytes verbatim. A terminal, JSON/NDJSON mode,
-`--include-headers` and `--all` cannot carry them. An `Accept` header that names
-only binary types then fails before any request is sent (exit 2). Without one,
-the CLI learns the type from the response and fails after the request was sent
-(exit 1), so a write may already have applied.
+For a binary export, redirect stdout or pipe it. The CLI writes the bytes unchanged. A terminal, JSON or NDJSON,
+`--include-headers` and `--all` cannot carry them. An `Accept` header with only binary types then fails before any request is sent (exit 2).
+Without that header, the CLI learns the type from the response and fails after the request was sent (exit 1), so a write
+can have applied.
 
 ## Shell completion
 
-`clk115 completion <shell>` prints a completion script for `bash`, `zsh`, or
-`fish` to stdout (it contacts nothing). Install it once into your shell's
-completion location:
+`clk115 completion <shell>` prints a script for `bash`, `zsh` or `fish` and contacts nothing. Both binaries accept it.
 
 ```sh
 # bash (Linux)
@@ -516,21 +452,21 @@ mkdir -p ~/.config/fish/completions
 clk115 completion fish > ~/.config/fish/completions/clk115.fish
 ```
 
-With `--json` or `--output ndjson`, the completion script is one JSON string.
-
-For a one-off in the current shell: `source <(clk115 completion bash)`. The
-`clockify115` binary accepts the same subcommand.
+For the current shell only: `source <(clk115 completion bash)`. With `--json` or `--output ndjson`, the script is one
+JSON string.
 
 ## Exit codes
 
-- `0` — success, including `--help` and `--version`
-- `1` — runtime or API failure (missing credentials, HTTP errors, network failures)
-- `2` — usage or local input validation error (unknown flag, missing required argument, invalid enum, date or filter). Nothing was changed: only reads, such as a name lookup, can have been sent before it.
+| Code | Meaning |
+|---|---|
+| `0` | Success, also `--help` and `--version`. |
+| `1` | Runtime or API failure: missing credentials, HTTP errors, network failures. |
+| `2` | Usage or input error: unknown flag, missing argument, invalid enum, date or filter. Nothing changed: only reads, such as a name lookup, can have been sent. |
 
-`auth exec` exits as the program it ran, with `128` plus the signal number when a signal ended it. `batch`,
-`webhooks recover` and `webhooks listen --max` exit with `129` (SIGHUP), `130` (SIGINT) or `143` (SIGTERM) exactly when
-an interrupt cut their work short, and report what they did. Any other command that a signal ends prints nothing more: a
-write that was in flight may have applied.
+`auth exec` exits with the code of the program, or 128 plus the signal number. `batch`, `webhooks recover` and
+`webhooks listen --max` exit with `129` (SIGHUP), `130` (SIGINT) or `143` (SIGTERM) only when the interrupt cut their
+work short, and they report what they did. When a signal ends another command, it prints nothing more, and a write in
+flight can have applied.
 
 ## License
 

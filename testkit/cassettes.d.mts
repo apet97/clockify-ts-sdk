@@ -33,7 +33,7 @@ export interface EvidenceProjection {
 }
 
 /** Use a single projector across one run to keep synthetic IDs stable. */
-export function projectEvidence(workspaceId: WorkspaceInput, options?: { reports?: boolean }): EvidenceProjection;
+export function projectEvidence(workspaceId: WorkspaceInput, options?: { reports?: boolean; testWorkspace?: boolean }): EvidenceProjection;
 
 export interface RecorderOptions {
     workspaceId: WorkspaceInput;

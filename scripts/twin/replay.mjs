@@ -5,21 +5,7 @@ import { lockProfile } from "../../testkit/fixtures.mjs";
 import { project, projection, unretained } from "./projection.mjs";
 import { compare } from "./score.mjs";
 import { observe } from "./seed.mjs";
-import { matchRoute } from "../../testkit/emulator-admission.mjs";
-import { EMPTY_BODY_REFUSALS } from "../../testkit/emulator-write-refusals.mjs";
-
-/**
- * A recorded write whose body is `{}` and that Clockify accepted, for an operation whose truly empty body Clockify
- * refuses (spec/evidence/samples/write-refusals-repeat-*.json, testkit/emulator-write-refusals.mjs): the recorder kept
- * no fields of the body it sent, so replaying `{}` would not repeat the recorded request.
- */
-export function withheldBody(row) {
-    const body = row.request?.body;
-    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length) return false;
-    if (!(row.status >= 200 && row.status < 300)) return false;
-    const action = matchRoute({ method: row.method, path: row.request.path })?.action;
-    return Boolean(action && EMPTY_BODY_REFUSALS[action]);
-}
+import { sentBody } from "./sent-body.mjs";
 
 const roster = new Map(emulatorRoles.slice(1).map((role, index) => [role, {
     id: String(9001 + index).padStart(24, "0"), status: "ACTIVE", name: "Test " + role, settings: { timeZone: "Europe/Belgrade" },
@@ -27,6 +13,9 @@ const roster = new Map(emulatorRoles.slice(1).map((role, index) => [role, {
         role: name === "admin" ? "WORKSPACE_ADMIN" : name.toUpperCase(),
     })),
 }]));
+// Roles & permissions of the developer workspace leave team managers out of creating projects and clients: each of the 18
+// creates that spec/evidence/role-rows/ and recordings/ hold for one answers 403. No reply of the API names the switch.
+export const grants = { developer: { teamManagerCreation: false } };
 const compact = Object.keys(lockProfile).sort();
 const profile = settings => ({ settings,
     ...(isDeepStrictEqual(Object.keys(settings).sort(), compact) && { recordedSettings: "0.11" }) });
@@ -48,11 +37,21 @@ function inputFor({ operationId, method, request, settings, role, tokenType, pla
     } };
 }
 
+/** Each role's time zone, as the first entry that the role made for itself shows it. Some list bounds and week starts follow it. */
+function recordedZones(rows) {
+    const zones = new Map();
+    for (const { role, method, request, status, response } of rows) {
+        const zone = response?.timeInterval?.timeZone;
+        if (zone && !zones.has(role) && method === "POST" && status === 201 && /^\/workspaces\/[^/]+\/time-entries$/.test(request.path)) zones.set(role, zone);
+    }
+    return zones;
+}
+
 // A sender receives requests and run context only. The scorer cannot reach mutable emulator state.
-function sender(first, settings, now) {
+function sender(first, settings, now, zones, scope) {
     const options = { now, rateLimit: false, decisions: "model", role: "owner", plan: first.plan, region: first.region,
         tokenType: first.tokenType, workspaceId: first.request.path.split("/")[2],
-        ...profile(settings[first.settings]), seed: { users: [...roster.values()] } };
+        ...profile(settings[first.settings]), ...(zones.has("owner") && { timeZone: zones.get("owner") }), seed: { users: [...roster].map(([role, user]) => zones.has(role) ? { ...user, settings: { timeZone: zones.get(role) } } : user) } };
     const local = createClockifyEmulator(options);
     let calls = 0;
     let workspacePlan = first.plan, ownerSettings = options.settings;
@@ -73,7 +72,7 @@ function sender(first, settings, now) {
             }
             unsupported ||= !isDeepStrictEqual(current, ownerSettings);
         } else {
-            actor = local.asUser(roster.get(role).id, profile(current));
+            actor = local.asUser(roster.get(role).id, { ...profile(current), ...(scope && { scope }) });
         }
         const query = new URLSearchParams();
         for (const [key, item] of Object.entries(request.query)) {
@@ -120,16 +119,17 @@ export async function replay(record, run, accept, seedFrom) {
         if (row.role !== "owner" && !roster.has(row.role)) throw new Error("Unrecognised actor");
     }
     const known = new Map();
-    const engine = sender(inputFor(run.rows[0], known), run.settings, run.recordedAt);
+    const engine = sender(inputFor(run.rows[0], known), run.settings, run.recordedAt, recordedZones(run.rows), grants[run.environment]);
     try {
         for (const row of run.rows) {
             // The recorder states that the caller targets itself. Bind its redacted user ID to the local actor.
             const target = /\/user\/([^/]+)\//.exec(row.request.path)?.[1];
             if (target && row.entity?.subject === "self" && !known.has(target)) known.set(target, engine.actorId(row.role));
-            const input = inputFor(row, known);
-            const mode = projection(record, input, run.settings);
+            const mode = projection(record, row, run.settings);
             mode.unretained = unretained(run.recordedAt, mode.reports);
-            mode.bodyWithheld = withheldBody(row);
+            const { body, withheld } = sentBody(row, mode, engine.calls());
+            mode.bodyWithheld = withheld.length > 0;
+            const input = inputFor({ ...row, request: { ...row.request, body } }, known);
             const reply = await engine.dispatch(input);
             const projected = project(reply.data, reply.status, mode);
             const score = compare(row, { ...reply, ...projected }, mode);

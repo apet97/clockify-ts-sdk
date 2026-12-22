@@ -44,9 +44,7 @@ test("complete compact manual entries use a measured POST even without a Kiosk s
         assert.equal(explicit.status, modern ? 201 : 501);
         if (modern) assert.equal(receipt(e.requests.at(-1).source).request.body.billable, false);
         const entries = structuredClone(e.state.entries);
-        for (const extra of [{ billable: true }, { customFields: [] }, { tagIds: [body.tagIds[0], body.tagIds[0]] }]) {
-            assert.equal((await post(e, { ...body, ...extra })).status, 501);
-        }
+        assert.equal((await post(e, { ...body, tagIds: [body.tagIds[0], body.tagIds[0]] })).status, 501);
         assert.deepEqual(e.state.entries, entries);
     }
 });
@@ -66,11 +64,15 @@ test("omitted billability preserves the measured project, task and stored entry 
             assert.equal(saved.billable, adminOnly);
             assert.equal(e.state.entries.find(entry => entry.id === saved.id).billable, adminOnly);
         }
+        // Without the setting an omitted flag is false whatever the project and task hold (entry-rules-2026-12-22.json).
         const entries = structuredClone(e.state.entries);
-        assert.equal((await post(e, { ...body, billable: false })).status, 501);
         e.state.tasks.find(t => t.id === body.taskId).billable = false;
-        assert.equal((await post(e, body)).status, 501);
-        assert.deepEqual(e.state.entries, entries);
+        for (const next of [body, { ...body, billable: false }]) {
+            const reply = await post(e, next);
+            assert.equal(reply.status, adminOnly ? 501 : 201);
+            if (!adminOnly) assert.equal((await reply.json()).billable, false);
+        }
+        if (adminOnly) assert.deepEqual(e.state.entries, entries);
     }
 });
 
@@ -86,7 +88,7 @@ function linkedTarget(options = {}) {
 test("an owner needs a confirmed target and a failed DELETE preserves the entry and receipt", async () => {
     const { e, entry, request, remove } = linkedTarget({ rateLimit: { limit: 1, windowMs: 1000 } });
     const before = structuredClone(e.state.entries);
-    assert.equal((await remove()).status, 501);
+    assert.equal(predictClockifyRequest(request, context(e)).http, null);
     const read = await e.fetch(request.path);
     assert.equal(read.status, 200);
     assert.equal((await remove()).status, modern ? 429 : 501);
@@ -111,7 +113,7 @@ test("an owner needs a confirmed target and a failed DELETE preserves the entry 
 });
 
 test("stale, speculative or unrelated confirmations cannot authorize an owner deletion", async () => {
-    const { e, entry, request, remove } = linkedTarget();
+    const { e, entry, request } = linkedTarget();
     const confirmed = { method: "GET", status: 200, entry: await (await e.fetch(request.path)).json() };
     const check = (entryReceipt, options, fields) =>
         predictClockifyRequest({ ...request, ...fields }, { ...context(e), entryReceipt, ...options }).http;
@@ -130,28 +132,34 @@ test("stale, speculative or unrelated confirmations cannot authorize an owner de
     }
     entry.description = "Edited after read";
     assert.equal(check(confirmed), null);
-    assert.equal((await remove()).status, 501);
-    assert.equal(e.state.entries.find(row => row.id === entry.id).description, entry.description);
 });
 
+/** A delete that a recording of the same target confirms cites that recording. The measured entry rules admit the others. */
+async function deletes({ e, remove }, confirmed) {
+    const reply = await remove();
+    assert.equal(reply.status, 204);
+    assert.equal(reply.headers.get("X-Clockify-Emulator"), "observed");
+    assert.equal(e.requests.at(-1).source === "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/83", !(confirmed && modern));
+}
+
 test("a different settings profile requires its own target confirmation", async () => {
-    const { e, entry, request, remove } = linkedTarget();
-    assert.equal((await e.fetch(request.path)).status, 200);
-    e.settings.forceProjects = true;
-    assert.equal((await remove()).status, 501);
-    assert.ok(e.state.entries.some(row => row.id === entry.id));
-    assert.equal((await e.fetch(request.path)).status, modern ? 200 : 501);
-    assert.equal((await remove()).status, modern ? 204 : 501);
+    for (const again of [false, true]) {
+        const { e, request, remove } = linkedTarget();
+        assert.equal((await e.fetch(request.path)).status, 200);
+        e.settings.forceProjects = true;
+        if (again) assert.equal((await e.fetch(request.path)).status, 200);
+        await deletes({ e, remove }, again);
+    }
 });
 
 test("a member read cannot confirm an owner delete", async () => {
     const reader = { id: "reader", name: "Reader", status: "ACTIVE", roles: [] };
-    const { e, entry, request, remove } = linkedTarget({ seed: { users: [reader] } });
-    const member = e.asUser(entry.userId, { settings: e.settings });
-    assert.equal((await member.fetch(request.path)).status, modern ? 200 : 501);
-    const other = e.asUser(reader.id, { settings: e.settings });
-    assert.equal((await other.fetch(request.path)).status, 200);
-    assert.equal((await remove()).status, 501);
-    assert.equal((await e.fetch(request.path)).status, 200);
-    assert.equal((await remove()).status, modern ? 204 : 501);
+    for (const owned of [false, true]) {
+        const { e, entry, request, remove } = linkedTarget({ seed: { users: [reader] } });
+        for (const id of [entry.userId, reader.id]) {
+            assert.equal((await e.asUser(id, { settings: e.settings }).fetch(request.path)).status, 200);
+        }
+        if (owned) assert.equal((await e.fetch(request.path)).status, 200);
+        await deletes({ e, remove }, owned);
+    }
 });

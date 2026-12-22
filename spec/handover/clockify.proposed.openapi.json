@@ -1313,6 +1313,9 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         "summary": "Find clients on a workspace",
@@ -1365,6 +1368,9 @@
               }
             },
             "description": "Created"
+          },
+          "400": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           },
           "403": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
@@ -1491,6 +1497,9 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           },
           "403": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
@@ -5308,6 +5317,9 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         "summary": "Get all projects on a workspace",
@@ -5360,6 +5372,9 @@
               }
             },
             "description": "Created"
+          },
+          "400": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           },
           "403": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
@@ -6327,8 +6342,14 @@
             },
             "description": "OK"
           },
+          "400": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          },
           "403": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+          },
+          "404": {
+            "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         "summary": "Find tasks on a project",
@@ -6737,6 +6758,9 @@
             },
             "description": "OK"
           },
+          "400": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          },
           "403": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
           }
@@ -6848,6 +6872,9 @@
           },
           "403": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+          },
+          "404": {
+            "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         "summary": "Update a task on a project",
@@ -8305,6 +8332,9 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         "summary": "Find tags on a workspace",
@@ -8357,6 +8387,9 @@
               }
             },
             "description": "Created"
+          },
+          "400": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           },
           "403": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
@@ -8423,6 +8456,9 @@
             },
             "description": "OK"
           },
+          "400": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          },
           "403": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
           },
@@ -8483,6 +8519,9 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           },
           "500": {
             "description": "Recorded reply status 500. The recordings keep the status; they establish no body, cause or permission rule."
@@ -8551,6 +8590,9 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           },
           "403": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
@@ -9398,6 +9440,9 @@
           },
           "403": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+          },
+          "404": {
+            "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         "summary": "Update time entry on a workspace",
@@ -11756,6 +11801,9 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           },
           "403": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."

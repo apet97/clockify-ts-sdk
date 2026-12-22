@@ -310,7 +310,7 @@ export async function* undeliveredWebhookEvents(
     const request = options.signal ? { abortSignal: options.signal } : {};
     const webhook = await client.webhooks.get({ workspaceId, webhookId }, request);
     const seen = new Set<string>();
-    for (let page = paging.deliveryStart; page < maxPages; page += 1) {
+    for (let page = paging.deliveryStart; page < paging.deliveryStart + maxPages; page += 1) {
         const { data: rows, lastPageHeader, partial } = await readPage(
             client.webhooks.getWebhookEventStatusesWithLatestLog(
                 { workspaceId, webhookId, page, size: pageSize, statuses: status },

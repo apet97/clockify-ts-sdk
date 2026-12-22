@@ -4,7 +4,7 @@ Build with `npm run build -w testkit` and run `node examples/testkit.mjs`. The [
 
 ## Emulate a workspace
 
-Use `createClockifyEmulator` for tests that change a workspace and inspect it again. Use `seedWorkspace` for the original named scenarios and `createReplay` to replay a specific recording in order. The [agreement report](./emulator-agreement.md) measures the emulator against the [role matrix](../spec/evidence/role-access-matrix.json) and the [registered recordings](../spec/evidence/live-probe-ledger.json). It counts unanswered requests in coverage and separates held-out results from agreement with training data.
+Use `createClockifyEmulator` for tests that change a workspace and inspect it again. Use `seedWorkspace` for the original named scenarios and `createReplay` to replay a specific recording in order. The [agreement report](./emulator-agreement.md) measures the emulator against the [role matrix](../spec/evidence/role-access-matrix.json) and the [registered recordings](../spec/evidence/live-probe-ledger.json). It counts unanswered requests in coverage and separates held-out results from agreement with training data. The [coverage table](./twin-coverage.md) lists all 175 operations: which ones the emulator answers with a recorded reply behind the answer, for which roles, and why the others are missing.
 
 ```js
 import assert from "node:assert/strict";
@@ -60,7 +60,7 @@ For a team manager writing another person's time or expense, bind the relationsh
 
 The predictors return `status`, `http`, `code` and a source when available. They preserve the bundled SDK's match details and recovery advice. A null HTTP status means the model lacks an observed HTTP answer. Even a documented plan restriction does not establish a particular server status. `emulatorEvidence().sources` lists recording paths and SHA-256 digests. The packaged model needs no repository checkout, live connection or external SDK installation.
 
-The HTTP transport models resource creation, reading, editing and deletion for measured clients, tags, projects and tasks. It also supports selected completed entry, timer, batch, workspace, user, approval-related entry, list and webhook requests. Generated IDs, fixture data and simulated response bodies are local. A supported permission alone cannot supply an unmeasured response body or transition.
+The HTTP transport models resource creation, reading, editing and deletion for measured clients, tags, projects and tasks. It also supports selected completed entry, timer, batch, workspace, user, approval-related entry, list and webhook requests. Clients, tags, user groups and custom fields answer each request as the [directory recordings](../spec/evidence/recordings/directory-clients.json) show, for the owner, admin, team manager and member: the refusals, the list parameters and the records that a delete changes. No one is a project manager in that workspace, so a project manager gets only the answers that another workspace shows. The emulator returns a local 501 where a hidden permission of a team manager decides (`scope.teamManagerCreation`), and for a body value of a JSON type that no recorded write has. Generated IDs, fixture data and simulated response bodies are local. A supported permission alone cannot supply an unmeasured response body or transition.
 
 Project creation distinguishes explicit `isPublic: true`, explicit `false` and a name alone. A name-only create requires a receipt for the same `isProjectPublicByDefault` setting. The emulator uses the visibility returned in that receipt. The creator receives an active project membership. Only the owner's public project setups measured an explicit `billable` flag.
 
@@ -99,20 +99,26 @@ With an add-on installation token, a read of an ID that never existed gets 400 w
 [scope recording](../spec/evidence/recordings/addon-scopes.json) shows that answer: one client, tag, project, task,
 invoice, expense or time entry, a missing project's task list, custom fields or scheduling totals, and a missing
 invoice's export or payments. A task read needs both IDs missing, as recorded. A missing scope still answers 401 first.
-The recording keeps no message, so the emulator sends "Record doesn't belong to Workspace", as the
-[API behavior guide](./api-behavior.md#errors-and-limits) describes for a wrong ID. No capture reads a deleted record.
+The recording keeps no message. For an invoice or an expense the emulator sends the message that an API key gets. For
+the others it sends "Record doesn't belong to Workspace", as the
+[API behavior guide](./api-behavior.md#errors-and-limits) describes for a wrong ID. Only a deleted expense or invoice has
+a recorded read.
 
 These requests also return the local unknown result:
 
-- A read of a project or task ID that does not exist with an API key, or of a missing task in an existing project with
-  an add-on token.
+- A read of a task, or of the task list, of a project that does not exist, with the API key of a team manager, a project
+  manager or a member.
 - The task list of a private project for a team manager, project manager or member who joined it. A member who did
   not join the `hidden` fixture project gets the recorded 403.
-- A detailed report whose `projects` filter has a `status` key. The
-  [report rules](../testkit/README.md#detailed-reports) take `status` only in the `users` filter. The message names
-  the `status` key.
-- An expense list with an add-on token. The [scope recording](../spec/evidence/recordings/addon-scopes.json) keeps
-  only its status, 200. [Successful expense list bodies](#expenses) are unmodeled for every caller.
+- A request with a user token whose person has lost the role that the token was signed for, the exchange included, and
+  every request with a user token after the roster gives the emulator's own user another role. Also every request but
+  `GET /user` with the user token of the add-on's own user.
+- The exchange with an add-on token and an API key together, or for an ID of 24 characters that is not lower-case
+  hexadecimal.
+- A request with a user token when the manifest lacks the scope of the operation. The message names the scope. The
+  installation token gets the recorded 401.
+- An operation that Clockify closes to add-ons, with a user token. Only `webhooks.list` was recorded, for an owner, an
+  admin and a member.
 
 ### Filter local lists
 
@@ -131,18 +137,26 @@ The [list tests](../testkit/test/emulator-list.test.mjs) exercise the emulator t
   Request `"include-roles": true` to include roles.
 - For [entries](../spec/official/clockify.official.openapi.yaml#L7735), combine a single
   project, task and tag ID with a description or a requirement for a linked project
-  or task. Use UTC timestamps ending in `Z` for date filters. Clockify reads them
+  or task. A `tags` parameter sent more than once lists the entries that have every
+  tag. Write a time bound as `2024-03-04T08:00:00Z` or with an offset such as `+02:00`;
+  another form, such as `+0200` or a date alone, gets Clockify's 400. Clockify reads bounds
   as wall-clock time in the caller's [time zone](./api-behavior.md#dates-and-time-zones),
   and the emulator does the same. When the caller's zone is unknown and an entry starts
-  within 14 hours of a bound, the emulator answers 501.
+  within 14 hours of a bound, the emulator answers 501. `get-week-before` lists the
+  168 hours before its instant and replaces the other filters and the page number.
+  `hydrated=true` returns the project, task, tags and user as records; a caller who
+  is no administrator sees less of them in another user's entry. A project manager gets
+  the 501, because no recording shows such an entry to that role. Of two entries with the
+  same start, the one created later comes first.
 - Other supported filters include task activity, project visibility, template status,
   billable projects, archived records, a single excluded tag ID and time-off policy status.
 
 A query requiring absent data, an ambiguous case comparison, repeated scalar
-parameters, multiple tags, hydration or an unmodeled sort returns an unknown response.
+parameters or an unmodeled sort returns an unknown response.
 An unknown local response uses HTTP 501 and does not consume the simulated request budget.
-A `page-size` above 200 gets one too, although Clockify [answered larger pages](./api-behavior.md#lists)
-from the time-entry, project, client and tag lists.
+A `page-size` works up to the largest one that Clockify accepted for the list: 5000 for time entries, projects, tasks,
+clients, tags, users and groups, and 200 for time-off policies. Above that, these lists get
+Clockify's 400. A list without a recorded maximum answers up to 200 ([list rules](./api-behavior.md#lists)).
 For example, a successful basic project GET does not establish the hydrated response.
 The emulator declines unsupported detail query options. It also leaves linked records
 intact when it cannot model the effects of deleting a parent, such as a task with saved time.
@@ -165,13 +179,13 @@ On the owner profile a new draft inherits the project's billable flag. Use `seri
 
 ### Expense categories
 
-The emulator models name-only category creation and renaming. Archive a category before deleting it. A category with a unit price, a reference from a saved expense or an unconfirmed state falls outside those controls. A refusal leaves the category unchanged.
+The emulator creates, renames, prices, archives, restores and deletes categories as the [recorded requests](../spec/evidence/recordings/money-expenses.json) show. An update sets every field: a field that the body leaves out goes back to its default. An archived category takes no update and no new expense, and only an archived category can be deleted, also when an expense still uses it. `priceInCents` is in cents, and a price needs a `unit`.
 
-Use `seed.expenseCategories` to add records with an ID, name and explicit archive flag. Lists return `{ count, categories }`. The first page supports prefix filters and separate active and archived results when all matches fit. Ambiguous name matches, later pages and restoring an archived category return the local 501 response. See the [recorded workflow](../scripts/live/elevation-finance.mjs).
+Use `seed.expenseCategories` to add records with an ID, name and explicit archive flag. Lists return `{ count, categories }`. The `name` filter matches inside a name in any letter case, and a list without `archived` holds both kinds.
 
 ### Expenses
 
-Use the SDK or send `FormData` through `local.fetch` or the loopback server. The [expense probes](../scripts/live/elevation-finance.mjs) exercised a nonbillable expense for one active user, with an active category and no project, task or file. Keep the amount at 1 and supply a whole-second UTC timestamp and nonempty notes. Only a notes change was measured.
+Use the SDK or send `FormData` through `local.fetch` or the loopback server. The request and the answer use different units. `amount` in the request is in whole currency units, and `total` in the answer is in cents, rounded half up. When the category has a unit price, `amount` counts units, and `total` is that count times `priceInCents`.
 
 ```js
 import assert from "node:assert/strict";
@@ -184,10 +198,12 @@ const ws = createClockifyClient({ apiKey: "offline", fetch: local.fetch, retryPo
 const category = await ws.expenseCategories.create({ name: "Transit" });
 const fields = {
     categoryId: category.id, userId: local.fixtures.otherUserId,
-    amount: 1, billable: false, notes: "Airport bus", date: "2026-12-16T11:50:00Z",
+    amount: 12.5, billable: false, notes: "Airport bus", date: "2026-12-16T11:50:00Z",
 };
 const { id: expenseId } = await ws.expenses.create(fields);
-assert.equal((await ws.expenses.get({ expenseId })).quantity, 1);
+const expense = await ws.expenses.get({ expenseId });
+assert.equal(expense.quantity, 1);
+assert.equal(expense.total, 1250);
 await ws.expenses.update({ ...fields, expenseId, notes: "Return trip", changeFields: ["NOTES"] });
 await ws.expenses.delete({ expenseId });
 assert.equal(local.state.expenses.length, 0);
@@ -195,13 +211,17 @@ assert.equal(local.state.expenses.length, 0);
 
 On the default profile the owner can create an expense for a member. That member can read and delete it, but receives 403 when creating or editing it. See the [shared workspace tests](../testkit/test/emulator-expenses.test.mjs) for the difference between the caller and the user on the expense.
 
-An expense created in the emulator reads 200 with an add-on token. No capture reads a deleted expense or reads a missing expense ID with an API key, so both return the local unknown result.
+An update changes only the fields that `changeFields` names, but `userId`, `amount`, `date` and `categoryId` must be in every body. `PROJECT` needs a project, so an update cannot remove the project of an expense. A read of a deleted or unknown expense answers 400.
 
-The emulator returns the entered amount as `quantity` and omits the computed total. Receipt uploads, receipt bytes, successful expense list bodies and expenses in locked workspaces remain unmodeled. The [agreement benchmark](./emulator-agreement.md) checks retained fields on individual reads. Recordings omit notes and file contents, so the transport skips expense POSTs and PUTs. The permission comparison still uses the available request facts.
+A list holds the expenses of one user, the caller without `user-id`, with the newest date first. With an add-on token, a list without `user-id` holds everybody's, as [recorded](../spec/evidence/recordings/addon-user-tokens-expenses.json); the user token of a team manager or a member gets 403 for it. Its `dailyTotals` and `weeklyTotals` cover each week that the page touches, from the caller's `weekStart`. In the list, `quantity` is the total in cents when the category has no unit price.
 
-### Empty draft invoices
+Receipts can be PNG or PDF files. Clockify checks the declared type and the content, and refuses plain text with code 4015. A download answers the same bytes as `application/octet-stream`. The recordings are [money-expenses.json](../spec/evidence/recordings/money-expenses.json), [money-expense-lists.json](../spec/evidence/recordings/money-expense-lists.json) and [money-roles.json](../spec/evidence/recordings/money-roles.json).
 
-The [finance probes](../scripts/live/elevation-finance.mjs) used an active client without contact details, one workspace currency (USD) and a zero-value `UNSENT` draft. The owner could read the draft, add a note and delete it. Both managers and the member received HTTP 403 with code 501. All requests in this example stay in memory.
+These requests return the local unknown result: a write while `lockTimeEntries` or `automaticLock` is set, a write to an expense that is locked or submitted, a delete of an expense or a time entry that an invoice holds, a receipt of another type, and a write for a user without an active role.
+
+### Invoices
+
+Every amount of an invoice is in cents. The `quantity` of a line is in hundredths, so 1.5 hours are 150. A percentage is stored in hundredths of a percent. No invoice is sent to anybody.
 
 ```js
 import assert from "node:assert/strict";
@@ -211,38 +231,49 @@ import { createClockifyEmulator } from "@apet97/clockify115-testkit/emulator";
 const local = createClockifyEmulator({ rateLimit: false });
 const ws = createClockifyClient({ apiKey: "offline", fetch: local.fetch, retryPolicy: false })
     .workspace(local.workspaceId);
-const { id: clientId } = await ws.clients.create({ name: "Drafts" });
-const header = {
+const { id: clientId } = await ws.clients.create({ name: "Billing" });
+const { id: invoiceId } = await ws.invoices.create({
     clientId, currency: "USD", number: "INV-01",
-    issuedDate: "2026-12-16T11:50:00Z", dueDate: "2026-12-23T12:00:00Z",
-};
-const { id: invoiceId } = await ws.invoices.create(header);
-const draft = await ws.invoices.get({ invoiceId });
-assert.equal(draft.status, "UNSENT");
-assert.equal(draft.amount, 0);
-assert.equal(draft.paid, null);
-assert.deepEqual(await ws.invoicePayments.list({ invoiceId, "page-size": 5 }), []);
-await ws.invoices.updateStatus({ invoiceId, invoiceStatus: "UNSENT" });
-await ws.invoices.update({ invoiceId, ...header, note: "Local review" });
-assert.equal((await ws.invoices.get({ invoiceId })).note, "Local review");
-await ws.invoices.delete({ invoiceId });
-const page = await ws.invoices.filter({
-    page: 1, pageSize: 1, clients: { contains: "CONTAINS", ids: [clientId], status: "ACTIVE" },
+    issuedDate: "2026-12-16T11:50:00Z", dueDate: "2099-12-23T12:00:00Z",
 });
-assert.deepEqual(page, { total: 0, invoices: [] });
+await ws.invoiceItems.create({
+    invoiceId, description: "Design", itemType: "Service", quantity: 150, unitPrice: 8000, applyTaxes: "NONE",
+});
+await ws.invoices.updateStatus({ invoiceId, invoiceStatus: "SENT" });
+await ws.invoicePayments.create({ invoiceId, amount: 5000, paymentDate: "2026-12-17T09:00:00Z" });
+const invoice = await ws.invoices.get({ invoiceId });
+assert.equal(invoice.amount, 12000);
+assert.equal(invoice.balance, 7000);
+assert.equal(invoice.status, "PARTIALLY_PAID");
 ```
 
-Use a unique number and whole UTC seconds. The recorded dates are seven days and ten minutes apart. Repeat the exact header on the first note edit. The local emulator echoes the dates and note from the request. The recorder omits those fields and the number, so the agreement report excludes incomplete writes from HTTP transport comparisons.
+The recordings show some behavior that an add-on must expect:
 
-The [empty-draft checks](../spec/evidence/cassettes/elevation/capabilities-finance-empty-20261213060310573.json) confirmed `items: []`, no imported time or expenses and an empty payments page. A missing item list cannot establish an empty draft. The only status request repeats `UNSENT`. General invoice lists, nonempty results, line items, exports, payment writes and status changes have no simulated success. No invoice is sent.
+- **Update.** A PUT replaces the header. A field that the body leaves out, such as `subject` or `companyId`, is removed. Only the client stays.
+- **Status.** A payment moves the invoice to `PARTIALLY_PAID` or `PAID`. A status change removes every payment. A line that is added later does not change the status, so a `PAID` invoice can have a balance. A `SENT` invoice is `OVERDUE` from the UTC day after its due date. A `VOID` invoice takes no update, payment or import.
+- **Copies.** A copy takes the next number after the newest invoice of the workspace, not after the invoice that it copies. Two invoices can have the same number.
+- **Lists.** Both lists order by the number of the invoice, as text and in any letter case. That is also the order of the column `ID`.
+- **Import.** The bounds are wall-clock times in the caller's time zone. The `Z` is ignored and the upper bound is exclusive. An empty `ids` list filters nothing.
+- **Taxes.** The answer keeps the percentages, but every tax amount is 0.
+- **Settings.** The settings of the workspace give a new invoice its subject, note, taxes and company. A settings PUT with only `labels` puts the defaults and the export fields back to their first values. A PUT accepts the body of a settings read, which names the total label `totalAmount`. To change that label, send it as `totalAmountDue`.
+
+An export answers a small PDF as `application/octet-stream`. It stands in for the document, whose content is not recorded.
+
+Seeded invoices can leave fields out. The payments of a seeded invoice that has a `paid` amount are unknown, so its payment list, new payments and payment deletions return the local unknown result. A seeded invoice whose `amount` is not what its lines and discount give can be read and paid, but its header and lines take no write. These requests also return the local unknown result:
+
+- `companies` or an unknown field in a filter, `timeViewMode` in a create, a payment without an amount, and a date without seconds
+- a value of another JSON type than the recordings have, for example `"false"` for a flag
+- a percentage such as 8.2, whose hundredths have no exact binary value
+- a copy when the newest invoice has no number, or a number that ends in more than three digits
+- an import that groups or rounds in a way that no recording shows, that mixes currencies, or that takes an expense whose category has another unit price now
+
+The recordings are the `money-*.json` files in [the recordings folder](../spec/evidence/recordings), and the [replay test](../testkit/test/money-recordings.test.mjs) compares every answer with them.
 
 ### Custom field workflows
 
-Use a fresh emulator to exercise one field at a time. The [field tests](../testkit/test/emulator-fields.test.mjs) cover workspace creation, renaming, deletion, project reads, overrides and role refusals. A non-owner can read a public project's optional text field yet receive HTTP 403 when editing it. A project manager's roster must include the project assignments, even if the list is empty.
+Use a fresh emulator to exercise one field at a time. The [field tests](../testkit/test/emulator-fields.test.mjs) cover workspace creation, renaming, deletion, project reads, overrides and role refusals. A non-owner can read a public project's optional text field yet receive HTTP 403 when editing it.
 
-For workspace and project field lists, use the first page and omit `page-size`
-or specify 50 or 200. The emulator returns a local 501 for other sizes and later
-pages. This also applies when a workspace scan reads custom fields. Use the
+Clockify ignores `page` and `page-size` in workspace and project field lists, and the emulator does the same. Use the
 [seeded mock server](../testkit/README.md) for a pagination test with smaller pages.
 
 With the full settings sweep, creating a field with `required: true` saved it as **optional**. Enable it with a second request. This example uses the SDK and an entirely local transport.
@@ -317,13 +348,9 @@ All four roles received those results. Under `DEFAULT`, both starts succeeded. T
 
 ### One-minute time reports
 
-With the settings sweep in the bundled evidence, the [report example in the tests](../testkit/test/emulator-reports.test.mjs) exercises summary, detailed and weekly POSTs through `local.fetch`. Each response requires a matching recorded permission and a verified report shape. Earlier models can predict some permissions without returning a report body.
+The settings sweep in the bundled evidence holds reports over single one-minute entries, for each role and report setting. The emulator [computes the same replies](../testkit/README.md#detailed-reports) from its records, so a test needs no special fixture: seed an entry with `hourlyRate` and `costRate`, and ask for the report.
 
-Seed one unlocked, non-billable `REGULAR` entry from 10:00 to 10:01 UTC on December 1, 2026. Include `duration: "PT1M"`, its recorded entry time zone (`America/Los_Angeles` or `Europe/Belgrade`), an exact unique description, and explicit project, task and tag IDs or nulls. Supply active users and their roles. Project filters require a public active project. For the tagged project case include the active task and the tag.
-
-Request JSON, UTC and `rounding: false`. Use the full UTC day for summary and detailed reports. Group summary by project and user for a project entry, or project and task for a projectless entry. Detailed requests use page 1 and page size 5. Weekly reports group by user and time over November 29 through December 5. Each request selects a single user and the entry description.
-
-`HIDE_AMOUNT` preserves masked fields. In a weekly report, a caller with hidden rates sees a null currency on the populated day and no group amount. `EARNED`, `COST` and `PROFIT` require permission and **both** entry rates explicitly set to zero USD. For these three measures, the weekly total and child day retain the minute while the top-level and parent daily durations are zero. This control does no financial calculation. Missing rate controls, nonzero rates and multiple matching entries receive the local unknown response unless the request fits a [computed detailed](../testkit/README.md#detailed-reports) or [summary report](../testkit/README.md#summary-reports).
+In a weekly report with `HIDE_AMOUNT`, a caller who may not see rates gets a null currency on the day with time and no amount in the groups. With `EARNED`, `COST` or `PROFIT` and rates of zero, the total and the child's day keep the minute, while the days of the totals and of the parent group show zero.
 
 ### Empty groups and private reports
 
@@ -331,9 +358,11 @@ The emulator models name-only group creation, listing, renaming and removal. Sup
 
 The [project controls](../testkit/test/emulator-project-controls.test.mjs) start with a new public project owned by its only active member and an empty group. On this fixture, `projects.setMembers` with `remove: false`, no user IDs and one group **adds** the group. On a separate fresh project, `projects.updateMemberships` with an empty membership list and one group **replaces** the owner’s project membership. Both replies put the group ID in the `userId` slot. These operations leave the workspace roster intact. Use an explicit empty `teamManagers` array on a seeded group. Other membership edits remain unsupported.
 
-A project template switch is separate from the deprecated personal time-entry templates. Use `seed: { templates: [] }` only when the personal lists are empty for all callers. A list permission can be known even if the local fetch has no modeled list to return. The project read tests also check that hiding a member’s zero USD rate leaves the owner’s copy intact.
+A project template switch is separate from the deprecated personal time-entry templates. Use `seed: { templates: [] }` only when the personal lists are empty for all callers. `seed.templates` can also hold templates. With `decisions: "model"` the emulator reads, renames and deletes them. A list permission can be known even if the local fetch has no modeled list to return. The project read tests also check that hiding a member’s zero USD rate leaves the owner’s copy intact.
 
-The [calendar examples](../testkit/test/emulator-calendar.test.mjs) use one empty group with no managers. The owner can create a days policy without accrual, check the empty balances, rename it, archive it and then delete it. An assignment read depends on the caller and the requested user. The holiday controls cover only June 1, 2099, without annual repetition or automatic time entries. Remove the linked policy, holiday or project before editing or deleting the group. Other audiences and dates lack equivalent controls.
+The twin answers time off, holidays, approval requests and member profiles in the order in which Clockify checks them: the body, the caller's role, then the record. The [tests](../testkit/test/emulator-people.test.mjs) replay recorded requests, from the creation of a policy to the withdrawal of a request, and compare the whole reply. A request that no recording decides gets HTTP 501 with the reason. Examples are a request for more than one day, a request for half a day, a request past the balance of a policy that does not allow a negative balance, a request of a user who does not work from Monday to Friday, an approval week of a user outside UTC, and a caller with two roles. A refusal message that starts with `unknown:` marks a text that the recording does not keep. A team manager needs a seeded role that lists the managed users (`roles: [{ role: "TEAM_MANAGER", entities: [{ id }] }]`). Remove a group from its policies, holidays and projects before you edit or delete it.
+
+The list of approval requests has one item for each request: `approvalRequest`, its `entries` and their sums. Without `status` it has only the pending requests. The list of holidays has no pages. Seed the schedule of a member with `seed.memberProfiles` (`weekStart`, `workCapacity`, `workingDays`), and existing requests and balances with `seed.timeOffRequests` and `seed.balanceAssignments`.
 
 The [private report controls](../scripts/live/elevation-calendar.mjs) cover seven-day `SUMMARY` reports grouped by `USER`, with `exportType: "JSON_V1"` and `isPublic: false`. Send only `name`, `type`, `isPublic` and `filter`. Use the workspace routes to create, list, rename or delete these reports. The recorded create and update replies used null for both audience lists. The list route used empty arrays and omitted the creator and workspace IDs.
 
@@ -434,17 +463,17 @@ The emulator otherwise calculates project totals from saved entries immediately.
 
 Register `NEW_TAG` with the workspace webhook route and pass `onWebhook(request)` to the emulator. The handler receives a local Request and returns a Response. The registered URL remains inert. The [delivery recording](../spec/evidence/cassettes/elevation/sync-postgres-delivery-20261213051338138.json) confirms this event, its payload and one successful status. The [retry recording](../spec/evidence/cassettes/elevation/sync-postgres-delivery-20261213050547452.json) includes a RETRYING status.
 
-After creating a tag, call `await local.advance(0)` to deliver its original payload. Each attempt carries the local hook token, `Clockify-Webhook-Event-Type`, the [recorded tag action URL](../wrapper/tests/fixtures/webhook-events/new-tag.json) and a fresh `Idempotency-Key`. The action URL is a header value. The emulator never opens it. A missing handler behaves like an unreachable receiver. By default a failed attempt follows the [measured schedule](./api-behavior.md#webhooks) (`MEASURED_RETRY_MS` in `testkit/emulator-webhooks.mjs`: 60 s, 11 minutes, then 31 minutes), then repeats the last gap until 24 hours after the first attempt and marks the event `FAILED`. The 24-hour window is owner-stated, not measured (claim `delivery.redelivery-window`, `REDELIVERY_WINDOW_MS`): Clockify sends nothing after it. How often Clockify redelivers inside the window is unknown, so the repeated 31-minute gap is the twin's choice, not a Clockify fact. Configure a sequence such as `webhookRetryMs: [100, 500]` to retry exactly that often, or use an empty array to disable retries. Inspect `local.events` for individual attempts and the webhook status and log routes for the latest outcome. While an attempt is scheduled, its event's `dueAt` holds the virtual time it runs at, so a test can advance to the next redelivery.
+After creating a tag, call `await local.advance(0)` to deliver its original payload. Each attempt carries the local hook token, `Clockify-Webhook-Event-Type`, the [recorded tag action URL](../wrapper/tests/fixtures/webhook-events/new-tag.json) and a fresh `Idempotency-Key`. The action URL is a header value. The emulator never opens it. A missing handler behaves like an unreachable receiver. By default a failed attempt follows the [measured schedule](./api-behavior.md#webhooks) (`MEASURED_RETRY_MS` in `testkit/emulator-webhooks.mjs`: 60 s, 11 minutes, then 31 minutes), then repeats the last gap until 24 hours after the first attempt and marks the event `FAILED`. The 24-hour window is owner-stated, not measured (claim `delivery.redelivery-window`, `REDELIVERY_WINDOW_MS`): Clockify sends nothing after it. How often Clockify redelivers inside the window is unknown, so the repeated 31-minute gap is the twin's choice, not a Clockify fact. Configure a sequence such as `webhookRetryMs: [100, 500]` to retry exactly that often, or use an empty array to disable retries. Inspect `local.events` or the log route for each attempt and the status route for the latest outcome of an event. While an attempt is scheduled, its event's `dueAt` holds the virtual time it runs at, so a test can advance to the next redelivery.
 
 Only enabled workspace subscriptions with a local token can queue deliveries.
 A rename requires `enabled`, `deliveryEnabled` and `planEnabled` to be true on the saved hook.
 An omitted or disabled switch leaves the rename unmodeled. A redacted seed cannot supply that token. Deleting a hook cancels pending deliveries and retries immediately. If the handler deletes the hook during delivery, the emulator records that attempt and schedules no retry.
 
-The local log and status routes show one latest attempt per event for [seven days](./api-behavior.md#webhooks) on the virtual clock. The emulator measures that window from the latest attempt. Older events remain in `local.events` for inspection.
+The log route has one row for each attempt and the status route one row for each event with its latest attempt, both [as recorded](../spec/evidence/recordings/webhook-redelivery.json). `webhookEventStatusId` of a log row names the event, and `webhookLogId` of an event names its latest log row. `retryCount` counts the attempts after the first. A row stays for [seven days](./api-behavior.md#webhooks) after its attempt on the virtual clock. Older events remain in `local.events` for inspection. `responseBody` is null when nobody answered. The recordings hold no text of an answer, so the twin leaves the field out when somebody did.
 
-The [log search](../spec/official/clockify.official.openapi.yaml#L30309) accepts a JSON object. Use `from` and `to` for exclusive UTC bounds such as `2026-12-16T12:00:00Z` or `2026-12-16T12:00:00.500Z`. Results start with the oldest matching response unless `sortByNewest` is true. The `status` field accepts `ALL`, `SUCCEEDED` or `FAILED`. A failed-only log search returns the local 501 if a matching event is still retrying, since the recordings do not show how that filter treats an interim failure.
+The [log search](../spec/official/clockify.official.openapi.yaml#L30309) accepts a JSON object. Use `from` and `to` for exclusive UTC bounds such as `2026-12-16T12:00:00Z` or `2026-12-16T12:00:00.500Z`. Results start with the newest attempt, or with the oldest if `sortByNewest` is false. The `status` field accepts `ALL`, `SUCCEEDED` or `FAILED`. `FAILED` lists each refused attempt, also of an event that is [still in retry](../spec/evidence/recordings/live-webhooks.json). A search for one of the two returns the local 501 while an event has a refused and an accepted attempt, since no recording has such an event.
 
-The [status route](../spec/official/clockify.official.openapi.yaml#L9025) accepts one `statuses` query value of `SUCCEEDED`, `RETRYING` or `FAILED`. Both routes take zero-based `page` and a `size` from 1 through 200. Unsupported filters receive the local 501.
+The [status route](../spec/official/clockify.official.openapi.yaml#L9025) accepts one `statuses` query value of `SUCCEEDED`, `RETRYING` or `FAILED`. Its list starts with the event whose latest attempt is the oldest. Both routes take a `page` from 1, where 0 is the first page too, and a `size` from 1 through 5000. Unsupported filters receive the local 501.
 
 ## Select a workspace
 

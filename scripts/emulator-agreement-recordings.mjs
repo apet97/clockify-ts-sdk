@@ -8,7 +8,8 @@ import { expenseFacts, expenseInput } from "../testkit/emulator-expenses.mjs";
 import { fieldDefaults, fieldRequest } from "../testkit/emulator-fields.mjs";
 import { fieldInstant } from "../testkit/entry-shapes.mjs";
 import { lockProfile } from "../testkit/fixtures.mjs";
-import { withheldBody } from "./twin/replay.mjs";
+import { asRecorded, projection, unretained } from "./twin/projection.mjs";
+import { sentBody } from "./twin/sent-body.mjs";
 
 const ok = (status) => status >= 200 && status < 300;
 const record = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
@@ -25,6 +26,11 @@ export function partition({ pool }) {
     return pool === "derive" ? "training" : pool;
 }
 
+// A developer session masks the billing plan in the answer ("ENTERPRISE_YEAR_2021" is not in the recorder's
+// vocabulary). The recorder then names the plan it read from that answer on the row.
+const answeredPlan = ({ response, plan }) =>
+    response?.featureSubscriptionType === "redacted" ? plan : response?.featureSubscriptionType;
+
 export function recordedProfile(run, row) {
     const { response, settings: label, plan, request } = row;
     const settings = run.settings[label];
@@ -32,7 +38,7 @@ export function recordedProfile(run, row) {
     const projected = entrySettings(settings);
     if (!record(projected) || !record(raw) ||
         (response.id !== undefined && response.id !== request.path.split("/")[2]) ||
-        (response.featureSubscriptionType !== undefined && response.featureSubscriptionType !== plan) ||
+        (response.featureSubscriptionType !== undefined && answeredPlan(row) !== plan) ||
         Object.keys(raw).some(key => Object.hasOwn(projected, key) && !isDeepStrictEqual(raw[key], projected[key]))) return {};
     if (run.schemaVersion === 1 && compact(settings) &&
         label === "profile-" + createHash("sha256").update(JSON.stringify(settings)).digest("hex").slice(0, 12)) {
@@ -79,12 +85,37 @@ const collections = new Map([
     ["timeEntries", "entries"], ["users", "users"], ["memberProfiles", "memberProfiles"], ["expenses", "expenses"], ["invoices", "invoices"],
     ["customFields", "customFields"], ["webhooks", "webhooks"], ["approvals", "approvals"],
     ["scheduling", "assignments"], ["expenseCategories", "expenseCategories"], ["userGroups", "groups"], ["sharedReports", "sharedReports"],
+    ["timeOff", "timeOffRequests"], ["templateDeprecated", "templates"],
 ]);
+
+/**
+ * The user behind each role's key and the time zone of that user, from the rows that show them. For a whole recording one key
+ * belongs to one user with one zone, so a later row names the caller of an earlier one. `callers(run)(index)` leaves out what
+ * the row at `index` itself shows. A new entry takes the zone of its caller. An update keeps the zone of the stored entry.
+ */
+function callers(run, actionFor) {
+    const shown = { actor: new Map() }, zones = new Map(), rows = new Map();
+    const note = (key, index) => rows.set(key, [...rows.get(key) ?? [], index]);
+    for (const [index, row] of run.rows.entries()) {
+        const action = actionFor(row), { userId: maker, timeInterval } = row.response ?? {};
+        for (const [role, userId] of identities(action, row)) {
+            if (!id(userId)) continue;
+            rememberActor(shown, role, userId);
+            note(role, index);
+        }
+        const zone = timeInterval?.timeZone;
+        if (action !== "timeEntries.create" || !ok(row.status) || !zone || zone === "redacted") continue;
+        zones.set(maker, zones.has(maker) && zones.get(maker) !== zone ? undefined : zone);
+        note(maker, index);
+    }
+    const known = (map, index) => new Map([...map].filter(([key]) => rows.get(key).some(at => at !== index)));
+    return (index) => ({ actor: known(shown.actor, index), zones: known(zones, index) });
+}
 
 function memory() {
     return {
-        actor: new Map(), callerSettings: new Map(), entryInputs: new Map(), switches: new Map(), deleted: new Set(),
-        workspace: undefined, unverifiedTasks: new Set(), entryReceipts: new Map(),
+        actor: new Map(), zones: new Map(), callerSettings: new Map(), entryInputs: new Map(), switches: new Map(), deleted: new Set(),
+        workspace: undefined, shown: new Set(), unverifiedTasks: new Set(), entryReceipts: new Map(), invoiceLines: new Map(),
         seed: Object.fromEntries([...collections.values()].map((name) => [name, new Map()])),
     };
 }
@@ -96,6 +127,28 @@ function rememberActor(state, role, userId) {
         throw new Error("conflicting actor identity in recording");
     }
     state.actor.set(role, userId);
+}
+
+/** The callers that one row shows, as pairs of role and user ID. */
+function identities(action, { role, status, path, request, response, entity }) {
+    const workspaceId = request?.path?.split("/")[2];
+    const found = [];
+    if (entity?.subject === "self") {
+        const { userId } = routeParams(path, request.path);
+        const { contains, ids } = request.body?.users ?? {};
+        if (userId) found.push([role, userId]);
+        if (action === "reports.weekly" && contains === "CONTAINS" && ids?.length === 1) found.push([role, ids[0]]);
+    }
+    if (!ok(status)) return found;
+    if (action === "timeEntries.create") found.push([role, response?.userId]);
+    if (action === "sharedReports.create" && request.body?.isPublic === false && response?.isPublic === false &&
+        response.type === "SUMMARY" && response.workspaceId === workspaceId) found.push([role, response.userId]);
+    if (action === "users.list" && Array.isArray(response)) {
+        const owner = response.find(user => user?.status === "ACTIVE" && Array.isArray(user.roles) &&
+            user.roles.some(binding => binding?.role === "WORKSPACE_OWN"));
+        if (owner && rosterAssignment(response, owner.id, workspaceId)?.role === "owner") found.push(["owner", owner.id]);
+    }
+    return found;
 }
 
 function timerRead(state, row, entry) {
@@ -113,15 +166,20 @@ function timerRead(state, row, entry) {
     return entry;
 }
 
+/** A recording keeps only the name of a receipt file. The emulator asks for a file part, and reads no byte of it. */
+const withReceipt = (body) => typeof body?.file === "string" ? { ...body, file: { type: "", bytes: new Uint8Array(1) } } : body;
+
 function savedExpense(state, verb, params, body, item) {
     if (item.workspaceId !== params.workspaceId || (params.expenseId && params.expenseId !== item.id)) return;
     if (verb === "create") {
         const category = state.seed.expenseCategories.get(body?.categoryId);
-        if (expenseInput(verb, body, true) && category?.workspaceId === item.workspaceId && category.archived === false &&
+        if (expenseInput(verb, withReceipt(body), true) && category?.workspaceId === item.workspaceId && category.archived === false &&
             item.userId === body.userId && item.date === body.date && item.billable === body.billable &&
             (item.categoryId === undefined || item.categoryId === body.categoryId) &&
-            item.fileId === null && item.taskId === null && item.projectId === null && item.locked === false) {
-            return { categoryId: body.categoryId, quantity: body.amount, ...item };
+            (body.file === undefined ? item.fileId === null : typeof item.fileId === "string") && item.taskId === null && item.projectId === null && item.locked === false) {
+            // The recorder drops the total. Without a unit price it is the amount in cents: money-roles.json row 8.
+            const total = category.hasUnitPrice === false && { total: Math.round(body.amount * 100) };
+            return { categoryId: body.categoryId, quantity: body.amount, ...total, ...item };
         }
         return item;
     }
@@ -132,7 +190,78 @@ function savedExpense(state, verb, params, body, item) {
     if (item.billable !== prior.billable && (verb !== "get" || Object.hasOwn(item, "billable"))) return item;
     if (verb === "update" && (!expenseInput(verb, body, true) || body.userId !== prior.userId ||
         body.categoryId !== prior.categoryId || body.amount !== prior.quantity || body.date !== prior.date)) return item;
-    return { categoryId: prior.categoryId, quantity: prior.quantity, billable: prior.billable, ...item };
+    // The amount did not change, so the total did not either.
+    return { categoryId: prior.categoryId, quantity: prior.quantity, billable: prior.billable,
+        ...(prior.total !== undefined && { total: prior.total }), ...item };
+}
+
+/**
+ * The item lines of an invoice, from its creation on. Many recorded replies leave `items` out, but a new invoice has no
+ * line, and each later line comes from a recorded request. Any other change makes the lines unknown.
+ */
+function rememberLines({ invoiceLines }, action, { path, request, response }) {
+    const { invoiceId = response?.id, order } = routeParams(path, request.path);
+    const lines = invoiceLines.get(invoiceId);
+    const { quantity, unitPrice } = request.body ?? {};
+    if (action === "invoices.create") invoiceLines.set(invoiceId, []);
+    else if (Array.isArray(response?.items) && response.id === invoiceId) invoiceLines.set(invoiceId, response.items);
+    else if (action === "invoiceItems.create" && lines && Number.isFinite(quantity) && Number.isFinite(unitPrice)) {
+        invoiceLines.set(invoiceId, [...lines, { order: lines.length + 1, quantity, unitPrice }]);
+    } else if (action === "invoiceItems.delete" && lines?.[order - 1]) {
+        invoiceLines.set(invoiceId, lines.toSpliced(order - 1, 1).map((line, index) => ({ ...line, order: index + 1 })));
+    } else if (action.startsWith("invoiceItems.")) invoiceLines.delete(invoiceId);
+}
+
+/**
+ * The templates that the recording shows, and the roles in `listedTemplates`: the replay knows each template of such a
+ * role, from an empty unfiltered list on. A reply with a template that nobody created here ends that.
+ */
+function rememberTemplates(state, verb, { role, path, request, response, lastPage }) {
+    const { seed: { templates }, deleted, workspace } = state;
+    const { templateId } = routeParams(path, request.path);
+    if (verb === "delete1") {
+        templates.delete(templateId);
+        deleted.add("templateDeprecated/" + templateId);
+        return;
+    }
+    const items = [response].flat(), known = items.every(item => id(item?.id));
+    const foreign = known && verb !== "createMany" && items.some(item => !templates.has(item.id));
+    for (const item of items) if (id(item?.id) && !deleted.has("templateDeprecated/" + item.id)) templates.set(item.id, item);
+    if (foreign || (verb === "createMany" && !known)) workspace?.listedTemplates.delete(role);
+    else if (verb === "getTemplates" && !Object.keys(request.query).length && lastPage !== false && Array.isArray(response) &&
+        !response.length && state.actor.has(role)) workspace?.listedTemplates.add(role);
+}
+
+/**
+ * The time-off requests that a reply shows. The recorder drops the state of a request. The policy decides it for a new request, and
+ * an accepted change names the next one. A list alone leaves it unknown.
+ */
+function rememberRequests({ seed: { timeOffRequests, policies }, deleted }, verb, { request, response }) {
+    for (const item of verb === "list" ? response?.requests ?? [] : [response]) {
+        if (!id(item?.id) || deleted.has("timeOff/" + item.id)) continue;
+        const prior = timeOffRequests.get(item.id), approval = policies.get(item.policyId)?.approve?.requiresApproval;
+        const statusType = verb === "changeTimeOffRequestStatus" ? request.body?.status :
+            verb.startsWith("submit") && typeof approval === "boolean" ? approval ? "PENDING" : "APPROVED" : prior?.status?.statusType;
+        timeOffRequests.set(item.id, { ...prior, ...item, ...(statusType && { status: { statusType, ...item.status } }) });
+    }
+}
+
+/** The entries that a list of approval requests shows. The owner of a request owns its entries. A fuller record of an entry stays. */
+function rememberApproved({ seed: { entries }, deleted }, { response }) {
+    for (const { approvalRequest, entries: linked } of Array.isArray(response) ? response : []) {
+        const { workspaceId, owner } = approvalRequest ?? {};
+        for (const item of linked ?? []) {
+            if (!id(item?.id) || !item.timeInterval || !id(owner?.userId) || entries.has(item.id) || deleted.has("timeEntries/" + item.id)) continue;
+            entries.set(item.id, { ...item, workspaceId, userId: owner.userId });
+        }
+    }
+}
+
+/** Collects the ID of each record in a reply, also of a record that the replay does not remember. */
+function collectShown(shown, value) {
+    if (value === null || typeof value !== "object") return;
+    if (id(value.id)) shown.add(value.id);
+    for (const item of Object.values(value)) collectShown(shown, item);
 }
 
 function remember(state, action, row, run, index) {
@@ -141,7 +270,12 @@ function remember(state, action, row, run, index) {
         ["projects.create", "tasks.create"].includes(action)) {
         state.switches.set(row.settings + "/" + action.split(".")[0], entity.teamManagerCreation);
     }
+    // No reply names the right of team managers to create projects and clients. An accepted or refused client shows it.
+    if (holdsRole(role, "team_manager") && action === "clients.create" && [201, 403].includes(status)) {
+        state.switches.set(row.settings + "/projects", status === 201);
+    }
     if (!ok(status)) return;
+    collectShown(state.shown, response);
     if (action.startsWith("timeEntries.") && state.workspace?.confirmed &&
         row.settings === state.workspace.label && row.plan === state.workspace.plan &&
         request.path.split("/")[2] === state.workspace.workspaceId) {
@@ -159,28 +293,29 @@ function remember(state, action, row, run, index) {
                 state.switches.clear();
                 state.entryReceipts.clear();
             }
-            const singleUsd = response?.id === workspaceId && response.currencies?.length === 1 &&
-                response.currencies[0].code === "USD" && response.currencies[0].isDefault === true;
+            const listed = response?.id === workspaceId ? response.currencies ?? [] : [];
+            const singleUsd = listed.length === 1 && listed[0].code === "USD" && listed[0].isDefault === true;
+            // Some recorders left out which currency is the default one. The twin gets a list only when each row is whole.
+            const currencies = listed.length && listed.every(row => id(row.id) && typeof row.isDefault === "boolean") ? listed : undefined;
             const profile = recordedProfile(run, row);
             if (!profile.settings) {
                 Object.assign(state, memory());
                 return;
             }
             const raw = response?.workspaceSettings;
-            const confirmed = record(raw) && response.id === workspaceId && response.featureSubscriptionType === row.plan &&
+            const confirmed = record(raw) && response.id === workspaceId && answeredPlan(row) === row.plan &&
                 isDeepStrictEqual(entrySettings(profile.settings), entrySettings(raw)) &&
                 (!compact(raw) || profile.recordedSettings === "0.11");
             if (!confirmed) state.entryReceipts.clear();
-            state.workspace = { ...profile, plan: row.plan, label: row.settings, workspaceId, singleUsd, confirmed,
-                currencyId: singleUsd ? response.currencies[0].id : undefined, createdClients: new Set(),
+            state.workspace = { ...profile, plan: row.plan, label: row.settings, workspaceId, singleUsd, currencies, confirmed, createdClients: new Set(),
                 createdProjects: same && confirmed ? current.createdProjects : new Set(),
                 unlinked: same && confirmed ? current.unlinked : new Map(),
-                emptyTemplates: same && confirmed ? current.emptyTemplates : new Set(),
+                listedTemplates: same && confirmed ? current.listedTemplates : new Set(),
                 createdTasks: same && confirmed ? current.createdTasks : new Map() };
         } else if (same) {
             const own = response?.workspaceSettings;
             state.callerSettings.delete(role);
-            if (status === 200 && response?.id === workspaceId && response.featureSubscriptionType === row.plan &&
+            if (status === 200 && response?.id === workspaceId && answeredPlan(row) === row.plan &&
                 record(own) && Object.keys(current.settings).every((key) => Object.hasOwn(own, key)) &&
                 !JSON.stringify(own).includes('"redacted"')) state.callerSettings.set(role, own);
         }
@@ -207,13 +342,15 @@ function remember(state, action, row, run, index) {
     if (action === "clients.create" && role === "owner" && status === 201 && id(response?.id) &&
         state.workspace && response.workspaceId === state.workspace.workspaceId && response.archived === false &&
         typeof response.name === "string" && response.name === request.body?.name) state.workspace.createdClients.add(response.id);
+    if (family === "invoices" || family === "invoiceItems") rememberLines(state, action, row);
     if (family === "invoiceItems" || family === "invoicePayments" || action === "invoices.updateStatus") {
         const { invoiceId } = routeParams(row.path, request.path);
         const unchanged = action === "invoices.updateStatus" && request.body?.invoiceStatus === "UNSENT" &&
             state.seed.invoices.get(invoiceId)?.status === "UNSENT";
         const empty = action === "invoicePayments.list" && Array.isArray(response) && !response.length && row.lastPage === true;
         if (!unchanged && !empty && id(invoiceId) && !state.deleted.has("invoices/" + invoiceId)) {
-            state.seed.invoices.set(invoiceId, { id: invoiceId });
+            // An item write answers with the invoice.
+            state.seed.invoices.set(invoiceId, family === "invoiceItems" && response?.id === invoiceId ? response : { id: invoiceId });
         }
         return;
     }
@@ -224,15 +361,8 @@ function remember(state, action, row, run, index) {
             return;
         }
     }
-    if (family === "templateDeprecated") {
-        const prior = state.workspace?.emptyTemplates;
-        if (prior && role && state.actor.has(role)) {
-            if (verb === "getTemplates" && !Object.keys(request.query).length && row.lastPage !== false &&
-                Array.isArray(response) && !response.length) prior.add(role);
-            else if (verb !== "getTemplates" || response?.length) prior.delete(role);
-        }
-        return;
-    }
+    if (action === "approvals.list") return rememberApproved(state, row);
+    if (family === "templateDeprecated") return rememberTemplates(state, verb, row);
     if (family === "projects" && row.method !== "GET" &&
         !["create", "updateTemplate", "setMembers", "updateMemberships"].includes(verb)) {
         state.workspace?.unlinked.delete(routeParams(row.path, request.path).projectId);
@@ -253,20 +383,16 @@ function remember(state, action, row, run, index) {
         }
         return;
     }
+    if (action === "workspaces.updateUserStatus") {
+        // The recordings hold no person in the reply. Clockify accepted the write, so the person has the status that it names.
+        const { userId } = routeParams(row.path, request.path);
+        const person = state.seed.users.get(userId);
+        if (person) state.seed.users.set(userId, { ...person, status: request.body.status });
+        return;
+    }
     const objects = state.seed[collections.get(family)];
     if (!objects) return;
-    if (action === "timeEntries.create") rememberActor(state, role, response?.userId);
-    if (action === "sharedReports.create" && request.body?.isPublic === false && response?.isPublic === false &&
-        response.type === "SUMMARY" && response.workspaceId === request.path.split("/")[2]) {
-        rememberActor(state, role, response.userId);
-    }
-    if (action === "users.list" && Array.isArray(response)) {
-        const owner = response.find(user => user?.status === "ACTIVE" && Array.isArray(user.roles) &&
-            user.roles.some(binding => binding?.role === "WORKSPACE_OWN"));
-        if (owner && rosterAssignment(response, owner.id, request.path.split("/")[2])?.role === "owner") {
-            rememberActor(state, "owner", owner.id);
-        }
-    }
+    for (const [caller, userId] of identities(action, { ...row, entity: undefined })) rememberActor(state, caller, userId);
     function remove(key) {
         objects.delete(key);
         if (family === "customFields") {
@@ -280,9 +406,10 @@ function remember(state, action, row, run, index) {
             state.entryReceipts.delete(key);
         }
     }
-    if (verb === "delete" || verb === "deleteForWorkspace" || action === "scheduling.deleteRecurring") {
+    if (verb === "delete" || verb === "deleteForWorkspace" || verb === "withdraw" || action === "scheduling.deleteRecurring") {
         return remove(request.path.split("/").at(-1));
     }
+    if (family === "timeOff") return rememberRequests(state, verb, row);
     if (family === "scheduling" && !["list", "createRecurring", "updateRecurring", "changeRecurringPeriod", "copy"].includes(verb)) return;
     if (action === "timeEntries.deleteMany") {
         for (const key of request.query["time-entry-ids"] ?? []) remove(key);
@@ -320,10 +447,31 @@ function remember(state, action, row, run, index) {
             continue;
         }
         if (action === "sharedReports.list") {
-            const prior = objects.get(item.id);
-            if (!prior || prior.workspaceId !== request.path.split("/")[2] ||
+            const prior = objects.get(item.id), workspaceId = request.path.split("/")[2];
+            if (!prior) {
+                // The list shows that the report exists. Its creator stays unknown.
+                const { userId, ...shown } = item;
+                objects.set(item.id, { ...shown, workspaceId });
+                continue;
+            }
+            if (prior.workspaceId !== workspaceId ||
                 !id(prior.userId) || (item.userId != null && item.userId !== prior.userId)) continue;
             objects.set(item.id, { ...prior, ...item });
+            continue;
+        }
+        if (action === "expenseCategories.create" && request.body && !["hasUnitPrice", "priceInCents"].some(key => key in request.body)) {
+            // The recorder drops the price. A category that was created with its name alone has none: money-roles.json row 2.
+            objects.set(item.id, { hasUnitPrice: false, ...item });
+            continue;
+        }
+        if (action === "timeOffPolicies.list") {
+            // The recorder keeps three fields of a listed policy. The reply that created it showed the others.
+            objects.set(item.id, { ...objects.get(item.id), ...item });
+            continue;
+        }
+        if (action === "invoices.create" && state.actor.has(role)) {
+            // The reply leaves out who made the invoice. Each later read names the caller of the creation.
+            objects.set(item.id, { userId: state.actor.get(role), ...item });
             continue;
         }
         if (family === "timeEntries") {
@@ -386,8 +534,11 @@ function routeParams(template, path) {
         key.startsWith("{") ? [[key.slice(1, -1), parts[index]]] : []));
 }
 
-function snapshot(state) {
-    return Object.fromEntries(Object.entries(state.seed).map(([key, values]) => [key, [...values.values()]]));
+function snapshot({ seed, invoiceLines, zones }) {
+    const rows = Object.fromEntries(Object.entries(seed).map(([key, values]) => [key, [...values.values()]]));
+    rows.users = rows.users.map(row => zones.get(row.id) ? { ...row, settings: { ...row.settings, timeZone: zones.get(row.id) } } : row);
+    rows.invoices = rows.invoices.map(row => invoiceLines.has(row.id) ? { ...row, items: invoiceLines.get(row.id) } : row);
+    return rows;
 }
 
 function confirmedPost({ body }, reply, context) {
@@ -573,42 +724,80 @@ const mutationFields = {
         "automaticTimeEntryCreation", "users", "userGroups"],
     sharedReports: ["name", "type", "workspaceId", "userId", "isPublic", "visibleToUsers", "visibleToUserGroups"],
 };
-async function transport(model, action, request, context, workspace, pathParams) {
+
+/** The table that holds the record of a path parameter. The recorder keeps no reply that shows the records of the last two. */
+const pathTables = { timeEntryId: "entries", projectId: "projects", taskId: "tasks", clientId: "clients", tagId: "tags", invoiceId: "invoices",
+    policyId: "policies", customFieldId: "customFields", balanceAssignmentId: undefined, paymentId: undefined };
+
+/**
+ * Whether Clockify gave a record that no earlier row shows. Its 2xx proves that the record exists, and the emulator cannot know it. A
+ * refused read stays compared. So does one of a record that the recording deleted, and one of a record that an earlier reply shows but
+ * the replay does not remember.
+ */
+function unshown({ seed, shown, deleted }, { method, status }, params) {
+    return ok(status) && Object.entries(params).some(([name, key]) => {
+        if (!Object.hasOwn(pathTables, name)) return false;
+        const table = pathTables[name];
+        return !table || (method === "GET" && !seed[table].has(key) && !shown.has(key) && ![...deleted].some(item => item.endsWith("/" + key)));
+    });
+}
+
+/**
+ * What the twin needs for an answer and no recording has: the numbers of the invoices, and the files of the receipts. A comparison never
+ * sees them, because the recorders left both out of the replies. An invoice without a number stays so where another one has its recorded number.
+ */
+function addStandIns(state) {
+    if (!state.invoices.some(row => row.number !== undefined)) state.invoices.forEach((row, index) => { row.number = "stand-in-" + (index + 1); });
+    state.receipts = new Map(state.expenses.filter(row => row.fileId).map(row => [row.fileId, { name: "stand-in.png", bytes: new Uint8Array(1) }]));
+}
+
+async function transport({ model, claims }, action, request, context, workspace, pathParams, unknownTarget) {
     if (action === "expenses.create" || action === "expenses.update") return { reason: "expense-form-redacted" };
     if (pathParams.expenseId && action.startsWith("expenses.")) {
         const target = context.seed.expenses.find(item => item.id === pathParams.expenseId);
         if (!target || !context.seed.users.some(user => user.id === target.userId) ||
             (action !== "expenses.downloadReceipt" && !context.seed.expenseCategories.some(item => item.id === target.categoryId))) {
-            return { reason: "transport-abstained" };
+            return { reason: "unrecorded-state" };
         }
     }
     if (!context.userId || conflictingCaller(context.seed.users, context.userId, context.role, context.workspaceId)) {
         return { reason: "actor-not-established" };
     }
-    if (drafts.has(action) && (!workspace.confirmed || !workspace.singleUsd || !id(workspace.currencyId))) {
-        return { reason: "transport-abstained" };
+    if (unknownTarget) return { reason: "unrecorded-state" };
+    if (drafts.has(action) && (!workspace.confirmed || !workspace.singleUsd || !workspace.currencies)) {
+        return { reason: "unrecorded-state" };
     }
     if (action === "invoices.filter" && request.body?.clients &&
-        !workspace.createdClients.has(request.body.clients.ids?.[0])) return { reason: "transport-abstained" };
+        !workspace.createdClients.has(request.body.clients.ids?.[0])) return { reason: "unrecorded-state" };
     const emulator = model.createClockifyEmulator({ ...context, rateLimit: false });
-    if (drafts.has(action)) {
-        emulator.workspace.currencies[0].id = workspace.currencyId;
+    addStandIns(emulator.state);
+    if (workspace.currencies && (drafts.has(action) || request.body?.currencyId)) {
+        emulator.workspace.currencies.splice(0, Infinity, ...workspace.currencies);
     }
     const params = new URLSearchParams();
     for (const [key, values] of Object.entries(request.query)) {
         for (const value of Array.isArray(values) ? values : [values]) params.append(key, value);
     }
-    const response = await emulator.fetch(request.path + (params.size ? "?" + params : ""), {
+    const send = () => emulator.fetch(request.path + (params.size ? "?" + params : ""), {
         method: request.method,
         ...(request.body !== undefined && {
             headers: { "content-type": "application/json" }, body: JSON.stringify(request.body),
         }),
     });
-    const kind = response.headers.get("X-Clockify-Emulator");
-    if (kind === "unknown") return { reason: "transport-abstained" };
-    if (kind !== "observed") return { reason: "synthetic-transport" };
+    const kindOf = reply => reply.headers.get("X-Clockify-Emulator");
+    let response = await send();
+    if (kindOf(response) === "unknown") {
+        // No recorded decision covers the request. The behaviour model may still decide it from the replayed state.
+        emulator.configure({ decisions: "model" });
+        response = await send();
+    }
+    if (kindOf(response) === "unknown") return { reason: "transport-abstained" };
+    const modeled = response.headers.get("X-Clockify-Emulator-Decision") === "model";
+    if (kindOf(response) !== "observed" && !modeled) return { reason: "synthetic-transport" };
     const requestLog = emulator.requests.at(-1);
     if (requestLog?.action !== action) throw new Error("transport matched a different operation");
+    const source = modeled ? claims.cite(action, context.role, response.status) : requestLog.source;
+    if (!source && !modeled) return { reason: "uncited-answer" };
     const { projectId, taskId } = pathParams;
     const totalTarget = action === "projects.get" && workspace.createdProjects.has(projectId) &&
         context.seed.projects.some(item => item.id === projectId) ? projectId :
@@ -619,8 +808,9 @@ async function transport(model, action, request, context, workspace, pathParams)
         action === "timeOffPolicies.get" || action === "holidays.delete" || action === "balances.listForPolicy" ||
         action === "balanceAssignment.getBalanceAssignmentsForUserAndPolicy" ||
         action === "expenses.get" || action === "memberProfiles.get" || action.startsWith("scheduling.") || drafts.has(action);
-    const text = ok(response.status) && compareBody ? await response.text() : "";
-    return { http: response.status, source: requestLog.source, totalTarget, body: text ? JSON.parse(text) : null,
+    const text = !ok(response.status) || compareBody ? await response.text() : "";
+    const body = text ? JSON.parse(text) : null;
+    return { http: response.status, source, modeled, totalTarget, body, code: ok(response.status) ? null : body?.code ?? null,
         httpSource: requestLog.httpSource, entryReceiptSource: requestLog.entryReceiptSource,
         lastPage: response.headers.get("Last-Page") };
 }
@@ -634,14 +824,14 @@ function durationDifferences({ totalTarget, body }, { response }) {
     return differences;
 }
 
-function invoiceDifferences(action, trial, row) {
+function invoiceDifferences(action, trial, row, kept) {
     if (!ok(trial.http)) return;
     const { response } = row;
     if (action === "invoicePayments.list" || action === "invoices.filter") {
         const filtered = action === "invoices.filter";
         const items = filtered ? response?.invoices : response;
         if (!Array.isArray(items)) return;
-        const predicted = filtered ? trial.body?.invoices : trial.body;
+        const predicted = filtered ? kept(trial.body)?.invoices : kept(trial.body);
         const differences = [];
         if (!isDeepStrictEqual(items, predicted)) differences.push(filtered ? "invoices" : "payments");
         if (filtered && response.total !== trial.body?.total) differences.push("total");
@@ -653,25 +843,34 @@ function invoiceDifferences(action, trial, row) {
         "containsImportedTimes", "containsImportedExpenses"];
     if (action !== "invoices.create") keys.push("id");
     const retained = keys.filter(key => Object.hasOwn(response, key) && response[key] !== "redacted");
-    if (retained.length) return retained.filter(key => !isDeepStrictEqual(response[key], trial.body?.[key]));
+    const body = kept(trial.body);
+    if (retained.length) return retained.filter(key => !isDeepStrictEqual(response[key], body?.[key]));
 }
 
-function reportDifferences(action, trial, row) {
+/** Drops each value that the recording masks, from the recording and from the prediction. It is no evidence. */
+function unmasked(predicted, recorded) {
+    if (Array.isArray(predicted) && Array.isArray(recorded)) {
+        const items = recorded.map((item, index) => unmasked(predicted[index], item));
+        return [[...items.map(([item]) => item), ...predicted.slice(recorded.length)], items.map(([, item]) => item)];
+    }
+    if (!record(predicted) || !record(recorded)) return [predicted, recorded];
+    const masked = (key) => recorded[key] === "redacted" || (key === "name" && recorded[key] === "Example");
+    const left = { ...predicted }, right = { ...recorded };
+    for (const key of Object.keys(recorded)) {
+        if (masked(key)) {
+            delete left[key];
+            delete right[key];
+        } else if (Object.hasOwn(predicted, key)) [left[key], right[key]] = unmasked(predicted[key], recorded[key]);
+    }
+    return [left, right];
+}
+
+function reportDifferences(action, trial, row, kept) {
     if (!ok(trial.http) || !Array.isArray(row.response?.totals)) return;
     const keys = action === "reports.detailed" ? ["totals", "timeentries"] :
         action === "reports.weekly" ? ["totals", "groupOne", "totalsByDay"] : ["totals", "groupOne"];
-    const retained = (items) => items === undefined ? undefined :
-        JSON.parse(JSON.stringify(items, (key, value) =>
-            value === "redacted" || (key === "name" && value === "Example") ? undefined : value));
-    // A field the recording redacted is not evidence, so the prediction's copy is dropped too.
-    const unredacted = (predicted, recorded) => {
-        if (Array.isArray(predicted) && Array.isArray(recorded)) return predicted.map((item, index) => unredacted(item, recorded[index]));
-        if (!record(predicted) || !record(recorded)) return predicted;
-        return Object.fromEntries(Object.entries(predicted).filter(([key]) => recorded[key] !== "redacted")
-            .map(([key, value]) => [key, unredacted(value, recorded[key])]));
-    };
-    const differences = keys.filter((key) =>
-        !isDeepStrictEqual(retained(row.response?.[key]), retained(unredacted(trial.body?.[key], row.response?.[key]))));
+    const body = kept(trial.body);
+    const differences = keys.filter((key) => !isDeepStrictEqual(...unmasked(body?.[key], row.response[key])));
     if (row.lastPage !== undefined && String(row.lastPage) !== trial.lastPage) differences.push("Last-Page");
     return differences;
 }
@@ -682,7 +881,7 @@ function alignTargets(predicted, observed) {
     if (aligned.every(Boolean)) return aligned;
 }
 
-function assignmentDifferences(action, predicted, observed) {
+function assignmentDifferences(action, predicted, observed, kept) {
     if (!Array.isArray(observed) || observed.some(row => !id(row?.id))) return;
     if (!Array.isArray(predicted) || predicted.length !== observed.length) return ["length"];
     const generated = action === "scheduling.copy" || action === "scheduling.createRecurring";
@@ -691,7 +890,7 @@ function assignmentDifferences(action, predicted, observed) {
     if (!items) return ["id"];
     const differences = new Set();
     for (const [index, row] of observed.entries()) {
-        const result = items[index];
+        const result = kept(items[index]);
         if (!result) return ["id"];
         for (const field of ["workspaceId", "userId", "projectId", "taskId", "hoursPerDay", "period",
             "published", "recurring", "billable"]) {
@@ -703,16 +902,20 @@ function assignmentDifferences(action, predicted, observed) {
     return [...differences];
 }
 
-function fieldDifferences(action, predicted, observed) {
+/** What the recorder keeps of a custom field value in a member profile (scripts/live/elevation-profile-field.mjs, projectedValue). */
+const profileValue = ({ customFieldId, userId, value }) => ({ customFieldId, ...(userId && { userId }), ...(value != null && value !== "" && { value }) });
+
+/** `kept` reduces an item of the prediction to what the recorder keeps, for each value that is compared whole. */
+function fieldDifferences(action, predicted, observed, kept) {
     if (action === "balanceAssignment.getBalanceAssignmentsForUserAndPolicy" && Array.isArray(observed)) {
-        return isDeepStrictEqual(predicted, observed) ? [] : ["assignments"];
+        return isDeepStrictEqual(kept(predicted), observed) ? [] : ["assignments"];
     }
     if (action === "balances.listForPolicy" && Number.isInteger(observed?.count)) {
         return predicted?.count === observed.count ? [] : ["count"];
     }
     if (action.startsWith("memberProfiles.")) {
         if (!Array.isArray(observed?.userCustomFieldValues)) return;
-        return isDeepStrictEqual(predicted?.userCustomFieldValues, observed.userCustomFieldValues) ? [] : ["userCustomFieldValues"];
+        return isDeepStrictEqual(kept(predicted)?.userCustomFieldValues?.map(profileValue), observed.userCustomFieldValues) ? [] : ["userCustomFieldValues"];
     }
     if (action === "users.updateUserCustomFieldValue") {
         if (id(observed?.customFieldId) && id(observed.userId) && typeof observed.value === "string" && observed.value !== "redacted") {
@@ -720,7 +923,7 @@ function fieldDifferences(action, predicted, observed) {
         }
         return;
     }
-    if (action.startsWith("scheduling.")) return assignmentDifferences(action, predicted, observed);
+    if (action.startsWith("scheduling.")) return assignmentDifferences(action, predicted, observed, kept);
     const categories = action === "expenseCategories.list";
     if (categories || action === "customFields.listForWorkspace" || action === "customFields.listForProject") {
         if (categories) {
@@ -736,7 +939,7 @@ function fieldDifferences(action, predicted, observed) {
         if (!items) return ["id"];
         const differences = observed.flatMap((item, index) =>
             fieldDifferences(categories ? "expenseCategories.update" : "customFields.updateForWorkspace",
-                items[index], item) ?? []);
+                items[index], item, kept) ?? []);
         return [...new Set(differences)];
     }
     if (action === "timeEntries.startTimer" || action === "timeEntries.deleteMany") {
@@ -745,7 +948,7 @@ function fieldDifferences(action, predicted, observed) {
         const items = alignTargets(predicted, observed);
         if (!items) return ["id"];
         const differences = observed.flatMap((item, index) =>
-            fieldDifferences("timeEntries.update", items[index], item) ?? []);
+            fieldDifferences("timeEntries.update", items[index], item, kept) ?? []);
         return [...new Set(differences)];
     }
     const [family, verb] = action.split(".");
@@ -771,7 +974,11 @@ function fieldDifferences(action, predicted, observed) {
         const value = read(observed, key);
         return value !== undefined && value !== "redacted" && value !== "Example" && !Number.isNaN(value);
     });
-    if (fields.length) return fields.filter((key) => !isDeepStrictEqual(read(predicted, key), read(observed, key)));
+    const whole = fields.some(key => typeof read(observed, key) === "object") ? kept(predicted) : predicted;
+    if (fields.length) return fields.filter((key) => {
+        const value = read(observed, key);
+        return !isDeepStrictEqual(read(typeof value === "object" ? whole : predicted, key), value);
+    });
 }
 
 export function observedSupport(action, row, previous) {
@@ -792,14 +999,15 @@ export function observedSupport(action, row, previous) {
         ["settings", "role", "region", "tokenType", "plan"].every(key => previous[key] === row[key])) return "restricted";
 }
 
-function outcomes(action, row, previous, prediction, trial, permission, unmodeled) {
+function outcomes(action, row, previous, prediction, trial, permission, historical) {
     const actual = observedSupport(action, row, previous);
     const fields = trial.differences;
     const numeric = Number.isSafeInteger;
     return {
-        http: numeric(prediction.http) ? prediction.http === row.status : unmodeled ?? "no-http-prediction",
+        http: numeric(prediction.http) ? prediction.http === row.status :
+            historical ? "no-historical-rule" : trial.reason ?? "no-http-prediction",
         support: !actual ? "ambiguous-observation" : (permission ?? prediction).status === "unknown" ?
-            "no-support-prediction" : (permission ?? prediction).status === actual,
+            (!historical && trial.reason) || "no-support-prediction" : (permission ?? prediction).status === actual,
         code: !numeric(row.code) ? "no-observed-code" : !numeric(prediction.code) ? "no-code-prediction" :
             prediction.code === row.code,
         transport: trial.reason ?? (trial.http === row.status),
@@ -845,15 +1053,129 @@ export function transientReply(rows, index) {
     return { kind: "unexplained" };
 }
 
+/** Without the behaviour model's claims, no answer has a citation beyond the emulator's own. */
+const noClaims = { cite: () => undefined };
+
 export const metrics = ["http", "support", "code", "transport", "fields"];
 
 function provenance({ status, source, evidence, rule, derivedFrom }) {
     return { status, source, ...(evidence === "derived" && { evidence, rule, derivedFrom }) };
 }
 
-/** With `wanted`, a row of another operation only changes what the replay remembers. It gets no prediction. */
-export async function* compareRecording({ run, historical = false, actionFor, model, wanted = () => true }) {
+const unanswered = (reason) => ({ prediction: { status: "unknown", http: null, code: null }, trial: { reason } });
+
+/** A row whose workspace, plan or settings no earlier read confirmed. It gets no answer, and the replay learns nothing from it. */
+function elsewhere({ workspace }, action, { role, plan, settings, request }) {
+    return Object.keys(workspace?.settings ?? {}).length > 0 && (action !== "workspaces.get" || role !== "owner") &&
+        (workspace.plan !== plan || workspace.label !== settings || workspace.workspaceId !== request.path.split("/")[2]);
+}
+
+/** What the emulator says about one request, from the state that the earlier rows left. */
+async function answered({ model, claims }, state, action, row, run, { body, withheld }) {
+    const { role, entity: labeled } = row;
+    const { workspace } = state;
+    if (!workspace?.settings || !Object.keys(workspace.settings).length) return unanswered("no-prior-workspace-snapshot");
+    let prediction, permission;
+    const { plan } = workspace;
+    const settings = state.callerSettings.get(role) ?? workspace.settings;
+    const { region, tokenType } = row;
+    const { method, request: { path, query } } = row;
+    const request = { method, path, query, ...(body !== undefined && { body }) };
+    const workspaceId = path.split("/")[2];
+    const params = routeParams(row.path, path);
+    const userId = state.actor.get(role);
+    const seed = snapshot(state);
+    const listed = workspace.listedTemplates.has(role);
+    if (!listed && !seed.templates.length) delete seed.templates;
+    if (["projects.updateTemplate", "projects.setMembers", "projects.updateMemberships"].includes(action)) {
+        seed.projects = seed.projects.map(project => {
+            if (project.id !== params.projectId || project.clientId !== "redacted" ||
+                project.workspaceId !== workspaceId || !workspace.unlinked.has(project.id) ||
+                workspace.unlinked.get(project.id) !== project.name) return project;
+            const fresh = { ...project };
+            delete fresh.clientId;
+            return fresh;
+        });
+    }
+    const now = dispatchClock(action, request, row.entity, row.observed?.startOffsetMs, run.recordedAt, settings);
+    if (now === false || outsideTaskControls(action, params, request, seed, state.unverifiedTasks)) {
+        return unanswered("missing-or-conflicting-request-facts");
+    }
+    const context = { role, plan, settings, region, tokenType,
+        ...(workspace.recordedSettings && compact(settings) && { recordedSettings: workspace.recordedSettings }) };
+    const creation = holdsRole(role, "team_manager") && /^(?:clients|projects)\./.test(action) ?
+        state.switches.get(workspace.label + "/projects") : undefined;
+    const wire = { ...context, workspaceId, userId, seed, ...(now && { now }),
+        scope: { kiosk: settings.kioskEnabled, ...(creation !== undefined && { teamManagerCreation: creation }) } };
+    if (role === "owner" && action === "timeEntries.delete" && state.entryReceipts.has(params.timeEntryId)) {
+        wire.entryReceipt = state.entryReceipts.get(params.timeEntryId);
+    }
+    if (labeled !== undefined) {
+        const entity = entityFor(state, action, row, settings, request);
+        if (!entity) {
+            return unanswered("missing-or-conflicting-request-facts");
+        }
+        prediction = model.predictClockifyResponse(action, { ...context, entity });
+        const switches = ["kiosk", "teamManagerCreation", "managerEntryVisibility", "managerBillableEdit", "managedUser"];
+        for (const key of switches) if (Object.hasOwn(entity, key)) wire.scope[key] = entity[key];
+        if (typeof entity.managedUser === "boolean") {
+            wire.scope.userId = params.userId ?? (action === "expenses.create" ? body?.userId :
+                params.timeEntryId ? state.seed.entries.get(params.timeEntryId)?.userId :
+                    state.seed.expenses.get(params.expenseId)?.userId);
+        }
+        if (action === "reports.weekly" && (body?.dateRangeStart || body?.dateRangeEnd)) {
+            permission = { ...provenance(prediction), http: prediction.http, ...(prediction.httpSource && { httpSource: prediction.httpSource }) };
+            prediction = model.predictClockifyRequest(request, wire);
+        }
+    } else if (action === "expenses.create" && role === "owner" && id(userId) && id(body?.userId) &&
+        rosterAssignment(seed.users, userId, workspaceId)?.role === role &&
+        expenseFacts("create", params, { ...request, body: withReceipt(body) }, wire, true)) {
+        const subject = userId === body.userId ? "self" : "other";
+        prediction = model.predictClockifyResponse(action, { ...context, entity: { subject, project: false, billable: false } });
+    } else prediction = model.predictClockifyRequest(request, wire);
+    let trial;
+    if (reports.has(action) && userId && prediction.status !== "restricted" &&
+        ![userId, ...(body?.users?.ids ?? [])].every(target => seed.users.some(user =>
+            user.id === target && user.status === "ACTIVE" && Array.isArray(user.roles)))) {
+        trial = { reason: "unrecorded-state" };
+    } else if (withheld.length) {
+        // The kept body is not the request that Clockify answered.
+        trial = { reason: "request-body-withheld" };
+    } else if (params.templateId && !listed && !state.seed.templates.has(params.templateId)) {
+        // The emulator takes a template that its seed lacks as one that does not exist.
+        trial = { reason: "unrecorded-state" };
+    } else trial = await transport({ model, claims }, action, request, wire, workspace, params, unshown(state, row, params));
+    // The amounts of a report depend on the currencies of the workspace.
+    if (reports.has(action) && !workspace.singleUsd) trial.uncompared = true;
+    return { prediction, permission, trial };
+}
+
+/**
+ * The strict admission may have no HTTP status for a request. Then the emulator's own reply is the prediction. A request
+ * that the emulator was not asked, or did not answer, has none: the recordings may agree about it, but that says nothing
+ * about the emulator.
+ */
+function completed({ prediction, permission, trial }) {
+    // The admission can know the answer to a request and not know the permission alone. The answer then decides both.
+    if (prediction.http !== null) return { prediction, permission: permission?.status === "unknown" ? undefined : permission, decision: "recorded" };
+    if (trial.http === undefined) return { prediction, permission };
+    return {
+        prediction: { status: ok(trial.http) ? "supported" : "restricted", http: trial.http, code: trial.code, source: trial.source,
+            ...(trial.httpSource && { httpSource: trial.httpSource }),
+            ...(trial.entryReceiptSource && { entryReceiptSource: trial.entryReceiptSource }) },
+        // The admission's own answer about the permission stays scored.
+        permission: [permission, provenance(prediction)].find(own => own && own.status !== "unknown"),
+        decision: trial.modeled ? "model" : "recorded",
+    };
+}
+
+/**
+ * With `wanted`, a row of another operation only changes what the replay remembers. It gets no prediction. `source` is the
+ * registered entry of the recording. It tells which keys the recorder kept.
+ */
+export async function* compareRecording({ run, source, historical = false, actionFor, model, claims = noClaims, wanted = () => true }) {
     const state = memory();
+    const actors = historical ? undefined : callers(run, actionFor);
     for (const [index, row] of run.rows.entries()) {
         const action = actionFor(row);
         if ((row.status !== null && (!Number.isInteger(row.status) || row.status < 100 || row.status > 599)) ||
@@ -869,126 +1191,37 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
             yield skip(historical ? "prerequisite-missing" : "no-response");
             continue;
         }
-        if (historical && !wanted(action)) {
+        const ignored = historical || elsewhere(state, action, row);
+        if (!historical) Object.assign(state, actors(index));
+        if (!wanted(action)) {
+            if (!ignored) remember(state, action, row, run);
             yield skip("not-selected");
             continue;
         }
-        let prediction, permission, unmodeled;
-        let trial = { reason: "historical-no-wire-request" };
+        let reply, withheld = [];
         if (historical) {
-            prediction = model.predictClockifyResponse(action, { role, plan: row.plan, region: "global",
-                tokenType: "apiKey", historical: { profile: row.profile, case: row.case } });
+            reply = { trial: { reason: "historical-no-wire-request" }, prediction: model.predictClockifyResponse(action,
+                { role, plan: row.plan, region: "global", tokenType: "apiKey", historical: { profile: row.profile, case: row.case } }) };
         } else {
-            const workspace = state.workspace;
-            if (!workspace || !workspace.settings || !Object.keys(workspace.settings).length) {
-                yield skip("no-prior-workspace-snapshot");
-                remember(state, action, row, run);
-                continue;
-            }
-            const { plan } = workspace;
-            const settings = state.callerSettings.get(role) ?? workspace.settings;
-            if ((action !== "workspaces.get" || role !== "owner") &&
-                (plan !== row.plan || workspace.label !== row.settings || workspace.workspaceId !== row.request.path.split("/")[2])) {
-                yield skip("unverified-workspace-change");
-                continue;
-            }
-            const { region, tokenType } = row;
-            const { method, request: { path, query, body } } = row;
-            const request = { method, path, query, ...(body !== undefined && { body }) };
-            const workspaceId = path.split("/")[2];
-            const params = routeParams(row.path, path);
-            if (row.entity?.subject === "self" && params.userId) {
-                rememberActor(state, role, params.userId);
-            }
-            if (action === "reports.weekly" && row.entity?.subject === "self" &&
-                body?.users?.contains === "CONTAINS" && body.users.ids?.length === 1) {
-                rememberActor(state, role, body.users.ids[0]);
-            }
-            if (!wanted(action)) {
-                yield skip("not-selected");
-                remember(state, action, row, run);
-                continue;
-            }
-            const userId = state.actor.get(role);
-            const seed = snapshot(state);
-            if (workspace.emptyTemplates.has(role)) seed.templates = [];
-            if (["projects.updateTemplate", "projects.setMembers", "projects.updateMemberships"].includes(action)) {
-                seed.projects = seed.projects.map(project => {
-                    if (project.id !== params.projectId || project.clientId !== "redacted" ||
-                        project.workspaceId !== workspaceId || !workspace.unlinked.has(project.id) ||
-                        workspace.unlinked.get(project.id) !== project.name) return project;
-                    const fresh = { ...project };
-                    delete fresh.clientId;
-                    return fresh;
-                });
-            }
-            const now = dispatchClock(action, request, row.entity, row.observed?.startOffsetMs, run.recordedAt, settings);
-            if (now === false || outsideTaskControls(action, params, request, seed, state.unverifiedTasks)) {
-                yield skip("missing-or-conflicting-request-facts");
-                remember(state, action, row, run);
-                continue;
-            }
-            const context = { role, plan, settings, region, tokenType,
-                ...(workspace.recordedSettings && compact(settings) && { recordedSettings: workspace.recordedSettings }) };
-            const wire = { ...context, workspaceId, userId, seed, ...(now && { now }), scope: { kiosk: settings.kioskEnabled } };
-            if (role === "owner" && action === "timeEntries.delete" && state.entryReceipts.has(params.timeEntryId)) {
-                wire.entryReceipt = state.entryReceipts.get(params.timeEntryId);
-            }
-            if (kind === "entity") {
-                const entity = entityFor(state, action, row, settings, request);
-                if (!entity) {
-                    yield skip("missing-or-conflicting-request-facts");
-                    remember(state, action, row, run);
-                    continue;
-                }
-                prediction = model.predictClockifyResponse(action, { ...context, entity });
-                const switches = ["kiosk", "teamManagerCreation", "managerEntryVisibility", "managerBillableEdit", "managedUser"];
-                for (const key of switches) if (Object.hasOwn(entity, key)) wire.scope[key] = entity[key];
-                if (typeof entity.managedUser === "boolean") {
-                    wire.scope.userId = params.userId ?? (action === "expenses.create" ? body?.userId :
-                        params.timeEntryId ? state.seed.entries.get(params.timeEntryId)?.userId :
-                            state.seed.expenses.get(params.expenseId)?.userId);
-                }
-                if (action === "reports.weekly" && (body?.dateRangeStart || body?.dateRangeEnd)) {
-                    permission = provenance(prediction);
-                    prediction = model.predictClockifyRequest(request, wire);
-                    if (!userId) unmodeled = "weekly-actor-not-established";
-                    else if (permission.status !== "unknown") unmodeled = "weekly-request-not-modeled";
-                }
-            } else if (action === "expenses.create" && role === "owner" && id(userId) && id(body?.userId) &&
-                rosterAssignment(seed.users, userId, workspaceId)?.role === role &&
-                expenseFacts("create", params, request, wire, true)) {
-                const subject = userId === body.userId ? "self" : "other";
-                prediction = model.predictClockifyResponse(action, { ...context, entity: { subject, project: false, billable: false } });
-            } else {
-                prediction = model.predictClockifyRequest(request, wire);
-                if (prediction.status === "unknown" && action === "timeEntries.delete" && role === "owner" &&
-                    !wire.entryReceipt && seed.entries.some(entry => entry.id === params.timeEntryId)) {
-                    unmodeled = "unconfirmed-owner-delete";
-                }
-            }
-            if (reports.has(action) && userId && prediction.status !== "restricted" && (!workspace.singleUsd ||
-                ![userId, ...(body?.users?.ids ?? [])].every(target => seed.users.some(user =>
-                    user.id === target && user.status === "ACTIVE" && Array.isArray(user.roles))))) {
-                trial = { reason: "transport-abstained" };
-            } else if (withheldBody(row)) {
-                // The recorder kept no field of the body, so `{}` is not the request that Clockify accepted.
-                trial = { reason: "request-body-withheld" };
-            } else trial = await transport(model, action, request, wire, workspace, params);
-            remember(state, action, row, run);
+            const mode = source ? projection(source, row, run.settings) : {};
+            if (source) mode.unretained = unretained(run.recordedAt, mode.reports);
+            const sent = sentBody(row, mode, index);
+            ({ withheld } = sent);
+            reply = ignored ? unanswered("unverified-workspace-change") : await answered({ model, claims }, state, action, row, run, sent);
+            if (!ignored) remember(state, action, row, run);
         }
-        if (!["supported", "restricted", "unknown"].includes(prediction.status) ||
-            (prediction.action && prediction.action !== action)) throw new Error("invalid benchmark prediction");
-        if (prediction.status === "unknown" && !unmodeled) {
-            if (historical) unmodeled = "no-historical-rule";
-            else if (kind === "request" && !prediction.entity) unmodeled = "unmodeled-request-or-target";
-            else unmodeled = "no-matching-context";
-        }
+        // The row itself disproves another status. Only an answer that equals the recorded one needs a second row that shows it.
+        if (reply.trial.modeled && !reply.trial.source && reply.trial.http === row.status) reply.trial = { reason: "uncited-answer" };
+        const { trial } = reply;
+        if (!["supported", "restricted", "unknown"].includes(reply.prediction.status) ||
+            (reply.prediction.action && reply.prediction.action !== action)) throw new Error("invalid benchmark prediction");
+        const { prediction, permission, decision } = historical ? { ...reply, decision: "recorded" } : completed(reply);
+        const kept = source && !historical ? asRecorded(source, row, run) : data => data;
         if (trial.totalTarget && ok(row.status) && ok(trial.http)) trial.differences = durationDifferences(trial, row);
-        else if (ok(row.status) && trial.http) trial.differences = reports.has(action) ?
-            reportDifferences(action, trial, row) : drafts.has(action) ?
-                invoiceDifferences(action, trial, row) : fieldDifferences(action, trial.body, row.response);
-        const results = outcomes(action, row, run.rows[index - 1], prediction, trial, permission, unmodeled);
+        else if (ok(row.status) && trial.http && !trial.uncompared) trial.differences = reports.has(action) ?
+            reportDifferences(action, trial, row, kept) : drafts.has(action) ?
+                invoiceDifferences(action, trial, row, kept) : fieldDifferences(action, trial.body, row.response, kept);
+        const results = outcomes(action, row, run.rows[index - 1], prediction, trial, permission, historical);
         yield {
             index, kind, action, role,
             ...(results.http === false && { transient: transientReply(run.rows, index) }),
@@ -997,11 +1230,11 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
             predicted: { ...provenance(prediction), http: prediction.http, code: prediction.code,
                 ...(prediction.httpSource && { httpSource: prediction.httpSource }),
                 ...(prediction.entryReceiptSource && { entryReceiptSource: prediction.entryReceiptSource }) },
-            permission,
-            transport: trial.http ?? null, transportSource: trial.source,
+            permission, ...(results.http === true || results.http === false ? { decision } : {}),
+            transport: trial.http ?? null, transportSource: trial.source, ...(trial.modeled && { transportModeled: true }),
             ...(trial.httpSource && { transportHttpSource: trial.httpSource }),
             ...(trial.entryReceiptSource && { transportEntryReceiptSource: trial.entryReceiptSource }),
-            differingFields: trial.differences,
+            differingFields: trial.differences, ...(withheld.length && { withheld }),
             results,
         };
     }

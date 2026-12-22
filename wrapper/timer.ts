@@ -6,6 +6,7 @@ import {
     errorsMatchTimerRequiredTask,
     paging,
 } from "./generated/behavior-policy.js";
+import { entryTagIds, entryTaskId, type EntryLinks } from "./internal/entry-links.js";
 import { matches } from "./internal/policy-match.js";
 import type { ClockifyRequestOptions } from "./request-options.js";
 import type { ClockifyApi } from "./requests.js";
@@ -45,15 +46,19 @@ export function requiredFieldsNamed(detail: string): RequiredEntryField[] {
     );
 }
 
-/** The fields of `fields` that the entry lacks: no project, no task, no tag, or a blank description. */
+/**
+ * The fields of `fields` that the entry lacks: no project, no task, no tag, or a blank description. `entry` is a request
+ * body, an entry that a read answered, or the payload of a webhook delivery, which holds the task and the tags as records.
+ */
 export function entryLacks(
     fields: readonly RequiredEntryField[],
-    entry: { projectId?: unknown; taskId?: unknown; tagIds?: unknown; description?: unknown },
+    entry: EntryLinks & { projectId?: unknown; description?: unknown },
 ): RequiredEntryField[] {
+    const taskId = entryTaskId(entry), tagIds = entryTagIds(entry);
     const present: Record<RequiredEntryField, boolean> = {
         project: typeof entry.projectId === "string" && entry.projectId !== "",
-        task: typeof entry.taskId === "string" && entry.taskId !== "",
-        tag: Array.isArray(entry.tagIds) && entry.tagIds.length > 0,
+        task: typeof taskId === "string" && taskId !== "",
+        tag: Array.isArray(tagIds) && tagIds.length > 0,
         description: typeof entry.description === "string" && entry.description.trim() !== "",
     };
     return [...new Set(fields)].filter((field) => !present[field]);

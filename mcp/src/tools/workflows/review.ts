@@ -1,15 +1,15 @@
 import { policy } from "@apet97/clockify115-sdk/behavior";
-import { entryListBounds, entryStartsIn, startOfDayIn } from "@apet97/clockify115-sdk/dates";
+import { approvalPeriod, entryListBounds, entryStartsIn } from "@apet97/clockify115-sdk/dates";
 import { iterAll } from "@apet97/clockify115-sdk/iter";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { z } from "zod";
 
 import { MAX_PAGE_SIZE, zNumberLike } from "../../arg-shapes.js";
-import { dayIn } from "../../calendar.js";
+import { dayIn, workspaceCalendar, type CalendarContext } from "../../calendar.js";
 import { offeredActions } from "../../read-only.js";
 import { successResult, type NextAction } from "../../result.js";
 import type { WorkspaceAccess } from "../../workspace-diagnostics.js";
-import { approvalPeriodStart } from "../approvals.js";
+import { APPROVAL_PERIODS } from "../approvals.js";
 
 import { dateRange, reviewCursor, reviewWindow, selfId, summarizeEntries } from "./resolve.js";
 import type { AnyRecord } from "./types.js";
@@ -19,7 +19,7 @@ const MAX_ISSUE_ROWS = 100;
 const REVIEW_MAX_PAGES = policy.paging.reviewPages;
 
 const DAY_DESCRIPTION =
-    'YYYY-MM-DD or a relative day ("yesterday", "last monday"); default: today in the account\'s time zone. Weeks start on the workspace\'s week start.';
+    'YYYY-MM-DD or a relative day ("yesterday", "last monday"); default: today in the account\'s time zone. Weeks start on the account\'s own week start.';
 
 export function reviewInputSchema({ week }: { week: boolean }) {
     return {
@@ -52,11 +52,10 @@ export async function reviewPeriod(ctx: Context, action: string, given: AnyRecor
     const { resume, reviewedStart } = followUpStart(given.start, action === "clockify_review_week");
     const cursor = reviewCursor(resume);
     const args = { ...given, start: cursor.start };
-    const calendar = await ctx.calendar?.();
     const access = await ctx.workspaceAccess?.().catch(() => undefined);
-    const weekStart = calendar?.weekStart ?? access?.weekStart;
-    const range = dateRange(action, args, calendar ?? (weekStart === undefined ? undefined : { timeZone: "UTC", weekStart }));
-    const window = reviewWindow(range, args, calendar?.timeZone ?? "UTC");
+    const calendar = (await ctx.calendar?.()) ?? workspaceCalendar(access);
+    const range = dateRange(action, args, calendar);
+    const window = reviewWindow(range, args, calendar.timeZone);
     if (reviewedStart !== undefined && Date.parse(reviewedStart) > Date.parse(window.start)) throw invalidStart(given.start);
     const reviewed = { start: reviewedStart ?? new Date(window.start).toISOString(), end: window.end };
     const userId = await selfId(ctx);
@@ -93,7 +92,7 @@ export async function reviewPeriod(ctx: Context, action: string, given: AnyRecor
         });
     }
     const offer = action === "clockify_review_week" && access
-        ? approvalOffer(reviewed, { ...access, ...(weekStart !== undefined && { weekStart }) }, calendar?.timeZone)
+        ? approvalOffer(reviewed, access, calendar)
         : undefined;
     if (offer) next.push(...offeredActions([offer]));
     if (!next.length) next.push({ tool: "clockify_log_work", reason: "Log any missing work discovered during review." });
@@ -114,27 +113,25 @@ export async function reviewPeriod(ctx: Context, action: string, given: AnyRecor
 }
 
 /**
- * The submission that follows a weekly review: the approval period of the first reviewed day, counted in the account's
- * time zone. Every page of one review passes the range the first page reviewed, so all pages offer one submission.
- * When the submission covers more than the reviewed days, or only some of them, the reason names those days. The
- * reviewed week is the submitted week only for the same instants, not only the same dates: a review from 23:00 leaves
- * out hours the submission holds.
+ * The submission that follows a weekly review: the account's approval period that holds the first reviewed day. Every
+ * page of one review passes the range the first page reviewed, so all pages offer one submission. When the submission
+ * covers more than the reviewed days, or only some of them, the reason names those days. The reviewed week is the
+ * submitted week only for the same instants, not only the same dates: a review from 23:00 leaves out hours the
+ * submission holds.
  */
 export function approvalOffer(
     reviewed: { start: string; end: string },
-    access: Pick<WorkspaceAccess, "approvalPeriod" | "weekStart">,
-    timeZone = "UTC",
+    access: Pick<WorkspaceAccess, "approvalPeriod">,
+    calendar: CalendarContext,
 ): NextAction | undefined {
-    const period = access.approvalPeriod;
+    const period = APPROVAL_PERIODS.find((known) => known === access.approvalPeriod);
     if (!period) return undefined;
-    const date = dayIn(reviewed.start, timeZone);
-    const lastDay = dayIn(new Date(Date.parse(reviewed.end) - 1), timeZone);
-    const periodOf = (day: string) => approvalPeriodStart(period, day, access.weekStart).slice(0, 10);
-    const periodStart = periodOf(date);
-    const lastPeriod = periodOf(lastDay);
-    const weekEnd = new Date(Date.parse(`${periodStart}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
-    const midnight = (day: string) => Date.parse(startOfDayIn(day, timeZone));
-    const sameWeek = period === "WEEKLY" && Date.parse(reviewed.start) === midnight(periodStart) && Date.parse(reviewed.end) === midnight(weekEnd);
+    const date = dayIn(reviewed.start, calendar.timeZone);
+    const lastDay = dayIn(new Date(Date.parse(reviewed.end) - 1), calendar.timeZone);
+    const { from: periodStart, ...submitted } = approvalPeriod(date, calendar, period);
+    const { from: lastPeriod } = approvalPeriod(lastDay, calendar, period);
+    const same = (left: string, right: string) => Date.parse(left) === Date.parse(right);
+    const sameWeek = period === "WEEKLY" && same(reviewed.start, submitted.start) && same(reviewed.end, submitted.end);
     const days = `the reviewed days (${date} to ${lastDay})`;
     const reason = sameWeek
         ? "Submit the reviewed week's timesheet for approval."

@@ -1,113 +1,86 @@
 # webhooks
 
-9 methods on `client.webhooks`.
+`client.webhooks`: 9 methods. [Full types](https://apet97.github.io/clockify-ts-sdk/).
 
-> Compact reference auto-generated from the synced SDK. For full type expansions, see the [TypeDoc reference](../../../docs/api/).
+A request type with body fields also accepts them nested: the path and query fields, then `body: { ... }`.
 
-## Methods
+## `listForAddon`
 
-### `listForAddon`
+`ListForAddonWebhooksRequest`:
 
-**Request fields** (`ListForAddonWebhooksRequest`):
+- `workspaceId` (`string`, required)
+- `addonId` (`string`, required)
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `addonId` (`string`, required) — Represents an addon identifier across the system.
+## `list`
 
-### `list`
+`ListWebhooksRequest`:
 
-**Request fields** (`ListWebhooksRequest`):
-
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `workspaceId` (`string`, required)
 - `type` (`ClockifyApi.WebhookType`, optional) — Represents a webhook type.
 
-### `create`
+## `create`
 
-**Request fields** (`WebhookRequest`):
+`WebhookRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `workspaceId` (`string`, required)
 - `name` (`string`, required) — Represents a webhook name.
-- `triggerSource` (`string[]`, required)
-- `triggerSourceType` (`ClockifyApi.WebhookEventTriggerSourceType`, required) — USER_EMAIL_CHANGED and USER_UPDATED require USER_ID.
-- `url` (`string`, required) — Represents a webhook target url.
-- `webhookEvent` (`ClockifyApi.WebhookEventType`, required)
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `body` (`WebhookRequestBody`, required)
-- `name` (`string`, required) — Represents a webhook name.
-- `triggerSource` (`string[]`, required)
+- `triggerSource` (`string[]`, required) — Represents a list of trigger sources. USER_EMAIL_CHANGED and USER_UPDATED require at least one user id.
 - `triggerSourceType` (`ClockifyApi.WebhookEventTriggerSourceType`, required) — USER_EMAIL_CHANGED and USER_UPDATED require USER_ID.
 - `url` (`string`, required) — Represents a webhook target url.
 - `webhookEvent` (`ClockifyApi.WebhookEventType`, required)
 
-### `get`
+## `get`
 
-**Request fields** (`GetWebhooksRequest`):
+`GetWebhooksRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `webhookId` (`string`, required) — Represents a webhook identifier across the system.
+- `workspaceId` (`string`, required)
+- `webhookId` (`string`, required)
 
-### `update`
+## `update`
 
-**Request fields** (`UpdateWebhooksRequest`):
+`UpdateWebhooksRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `webhookId` (`string`, required) — Represents a webhook identifier across the system.
+- `workspaceId` (`string`, required)
+- `webhookId` (`string`, required)
 - `name` (`string`, required) — Represents a webhook name.
-- `triggerSource` (`string[]`, required)
-- `triggerSourceType` (`ClockifyApi.WebhookEventTriggerSourceType`, required) — USER_EMAIL_CHANGED and USER_UPDATED require USER_ID.
-- `url` (`string`, required) — Represents a webhook target url.
-- `webhookEvent` (`ClockifyApi.WebhookEventType`, required)
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `webhookId` (`string`, required) — Represents a webhook identifier across the system.
-- `body` (`UpdateWebhooksRequestBody`, required)
-- `name` (`string`, required) — Represents a webhook name.
-- `triggerSource` (`string[]`, required)
+- `triggerSource` (`string[]`, required) — Represents a list of trigger sources. USER_EMAIL_CHANGED and USER_UPDATED require at least one user id.
 - `triggerSourceType` (`ClockifyApi.WebhookEventTriggerSourceType`, required) — USER_EMAIL_CHANGED and USER_UPDATED require USER_ID.
 - `url` (`string`, required) — Represents a webhook target url.
 - `webhookEvent` (`ClockifyApi.WebhookEventType`, required)
 
-### `delete`
+## `delete`
 
-**Request fields** (`DeleteWebhooksRequest`):
+`DeleteWebhooksRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `webhookId` (`string`, required) — Represents a webhook identifier across the system.
+- `workspaceId` (`string`, required)
+- `webhookId` (`string`, required)
 
-### `searchLogs`
+## `searchLogs`
 
-**Request fields** (`SearchLogsWebhooksRequest`):
+`SearchLogsWebhooksRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `webhookId` (`string`, required) — Represents a webhook identifier across the system.
-- `page` (`number`, optional) — Page number.
-- `size` (`number`, optional) — Page size.
+- `workspaceId` (`string`, required)
+- `webhookId` (`string`, required)
+- `page` (`number`, optional) — 1-based page index. Default 1.
+- `size` (`number`, optional)
 - `from` (`string`, optional) — Represents date and time in yyyy-MM-ddThh:mm:ssZ format. If provided, results will include logs which occurred after this value.
-- `sortByNewest` (`boolean \| null`, optional) — If set to true, logs will be sorted with most recent first.
-- `status` (`"ALL" \| "SUCCEEDED" \| "FAILED"`, optional) — Filters logs by status.
-- `to` (`string`, optional) — Represents date and time in yyyy-MM-ddThh:mm:ssZ format. If provided, results will include logs which occurred before this value.
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `webhookId` (`string`, required) — Represents a webhook identifier across the system.
-- `page` (`number`, optional) — Page number.
-- `size` (`number`, optional) — Page size.
-- `body` (`SearchLogsWebhooksRequestBody`, required)
-- `from` (`string`, optional) — Represents date and time in yyyy-MM-ddThh:mm:ssZ format. If provided, results will include logs which occurred after this value.
-- `sortByNewest` (`boolean \| null`, optional) — If set to true, logs will be sorted with most recent first.
-- `status` (`"ALL" \| "SUCCEEDED" \| "FAILED"`, optional) — Filters logs by status.
+- `sortByNewest` (`boolean | null`, optional) — If set to true, logs will be sorted with most recent first.
+- `status` (`"ALL" | "SUCCEEDED" | "FAILED"`, optional) — Filters logs by status.
 - `to` (`string`, optional) — Represents date and time in yyyy-MM-ddThh:mm:ssZ format. If provided, results will include logs which occurred before this value.
 
-### `getWebhookEventStatusesWithLatestLog`
+## `getWebhookEventStatusesWithLatestLog`
 
-**Request fields** (`GetWebhookEventStatusesWithLatestLogWebhooksRequest`):
+`GetWebhookEventStatusesWithLatestLogWebhooksRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `webhookId` (`string`, required) — Represents a webhook identifier across the system.
-- `page` (`number`, optional) — Page number.
-- `size` (`number`, optional) — Page size.
-- `statuses` (`"SUCCEEDED" \| "RETRYING" \| "FAILED"`, optional) — Represents a filter for webhook event status.
+- `workspaceId` (`string`, required)
+- `webhookId` (`string`, required)
+- `page` (`number`, optional) — 1-based page index. Default 1.
+- `size` (`number`, optional)
+- `statuses` (`"SUCCEEDED" | "RETRYING" | "FAILED"`, optional) — Represents a filter for webhook event status.
 
-### `updateToken`
+## `updateToken`
 
-**Request fields** (`UpdateTokenWebhooksRequest`):
+`UpdateTokenWebhooksRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `webhookId` (`string`, required) — Represents a webhook identifier across the system.
-
+- `workspaceId` (`string`, required)
+- `webhookId` (`string`, required)

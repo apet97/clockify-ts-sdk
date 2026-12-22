@@ -1,0 +1,171 @@
+[
+  {
+    "match": {
+      "action": "timeEntries.updateForUser",
+      "metrics": [
+        "http",
+        "support",
+        "transport",
+        "fields"
+      ],
+      "observed": 200,
+      "predicted": 400,
+      "transport": 400,
+      "fields": [
+        "userId",
+        "description",
+        "type",
+        "billable",
+        "projectId",
+        "taskId",
+        "tagIds",
+        "isLocked",
+        "timeInterval.start",
+        "timeInterval.end",
+        "timeInterval.duration",
+        "customFieldValues",
+        "id"
+      ]
+    },
+    "reason": "An update gave the timer a value for the required field before this stop (row 39), and the recorder dropped the value. The replayed timer looks like the one of row 38, whose stop Clockify refused.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216081730910.json#rows/40"
+  },
+  {
+    "match": {
+      "action": "timeEntries.delete",
+      "metrics": [
+        "http",
+        "transport"
+      ],
+      "observed": 404,
+      "predicted": 204,
+      "transport": 204
+    },
+    "reason": "Another user created the entry one row earlier with 201, and the delete did not find it yet. The same pair of requests succeeded in rows 10 and 11.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-full-baseline-20261214001659088.json#rows/13"
+  },
+  {
+    "match": {
+      "action": "timeEntries.delete",
+      "metrics": [
+        "http",
+        "transport"
+      ],
+      "observed": 404,
+      "predicted": 400,
+      "transport": 400
+    },
+    "reason": "One request deleted two entries (row 513). The next deletes of the two answered 400 (row 515) and 404 (this row), so the recording shows both answers for the same state.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-full-task-billability-20261214013304091.json#rows/516"
+  },
+  {
+    "match": {
+      "action": "timeEntries.updateForUser",
+      "metrics": [
+        "http",
+        "transport"
+      ],
+      "observed": 404,
+      "predicted": 200,
+      "transport": 200
+    },
+    "reason": "The timer was running: the list one row earlier shows it, and the owner deleted it one row later with 204. The stop did not find it.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-core-20261214091329148.json#rows/701"
+  },
+  {
+    "match": {
+      "action": "timeEntries.create",
+      "metrics": [
+        "http",
+        "transport"
+      ],
+      "observed": 400,
+      "predicted": 201,
+      "transport": 201
+    },
+    "reason": "The task and the tag of the request were created one and two rows earlier with 201. The reply keeps no message, so the recording does not show which record Clockify refused.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-member-reports-off-20261214034751591.json#rows/271"
+  },
+  {
+    "match": {
+      "action": "timeEntries.create",
+      "metrics": [
+        "fields"
+      ],
+      "observed": 201,
+      "fields": [
+        "customFieldValues"
+      ]
+    },
+    "reason": "The reply does not hold the time-entry field that the list of row 121 shows. The field was created moments before. In the developer-reports recordings no row shows the fields of the workspace.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005442032.json#rows/125"
+  },
+  {
+    "match": {
+      "action": "timeEntries.createForUser",
+      "metrics": [
+        "fields"
+      ],
+      "observed": 201,
+      "fields": [
+        "customFieldValues"
+      ]
+    },
+    "reason": "The reply does not hold the time-entry field that the workspace had, which was created or changed moments before.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005442032.json#rows/370"
+  },
+  {
+    "match": {
+      "action": "timeEntries.delete",
+      "metrics": [
+        "http",
+        "transport"
+      ],
+      "observed": 400,
+      "predicted": 204,
+      "transport": 204
+    },
+    "reason": "The entry was created one row earlier with 201, and the delete did not find it yet.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005442032.json#rows/371"
+  },
+  {
+    "match": {
+      "action": "timeEntries.get",
+      "metrics": [
+        "http",
+        "transport"
+      ],
+      "observed": 400,
+      "predicted": 200,
+      "transport": 200
+    },
+    "reason": "The entry was created one row earlier with 201. The same read answered 200 in row 13.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-round-six-minutes-domains-20261214082109225.json#rows/11"
+  },
+  {
+    "match": {
+      "action": "timeEntries.duplicate",
+      "metrics": [
+        "transport"
+      ],
+      "observed": 400,
+      "transport": 201
+    },
+    "reason": "The entry has no description. The recorder writes Example for it (row 84), so the replayed entry has the description that the workspace forces.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-targets-forcedescription-20261213234252937.json#rows/85"
+  },
+  {
+    "match": {
+      "action": "timeEntries.update",
+      "metrics": [
+        "fields"
+      ],
+      "observed": 200,
+      "fields": [
+        "customFieldValues"
+      ]
+    },
+    "reason": "No row of the recording shows the time-entry fields of the workspace.",
+    "evidence": "spec/evidence/cassettes/elevation/developer-reports-a-20261219171554010.json#rows/16"
+  }
+]

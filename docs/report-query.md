@@ -1,6 +1,6 @@
 # Report queries
 
-Run `node examples/report-query.mjs` from a built checkout. It replays the [recorded trial](../spec/evidence/cassettes/elevation/reports-verify-20261213035909229.json) through the testkit without a key. The example checks five entries over three pages and prints the separate earnings.
+Run `node examples/report-query.mjs` from a built checkout. It replays the [recorded trial](../spec/evidence/cassettes/elevation/reports-verify-20261213035909229.json) through the testkit without a key, checks five entries in three pages and prints the earnings.
 
 ## Choose a period and filters
 
@@ -18,9 +18,16 @@ const first = await week.detailed({ page: 1, pageSize: 100, sortColumn: "DATE" }
 console.log(report.totals, billable.amounts.byCurrency, first.request);
 ```
 
-The builder makes no requests until execution. Modifiers return new queries. `where` merges filters and replaces any earlier selection for the same field. Use one or more 24-character hexadecimal IDs for each of `users`, `projects`, `clients`, `tasks` and `tags`. Blank ID lists are rejected to prevent unintentional broad searches. Optional text filters are a nonempty `description` or `withoutDescription: true`. Summary accepts one to three distinct groups. The default is PROJECT. Weekly accepts USER or PROJECT and requires exactly seven calendar days.
+The builder sends nothing until you run a report. Each modifier returns a new query.
 
-Both endpoints of the date range are local dates. Set the IANA time zone at construction or derive a new query with `.timeZone(zone)`. For a user's own day, week or month, pass `localPeriod(day, { timeZone, period, weekStart })` from `@apet97/clockify115-sdk/dates`: it is such a range, with the week starting on the user's `weekStart`. The [boundary probe](../spec/evidence/cassettes/elevation/reports-shape-20261213035458398.json) returned two rows on December 1 in UTC and three in Los Angeles using the same report bounds. Clockify interpreted the fields as wall times even with the Z suffix. Reconciliation separately computes the instants at local midnight and the following midnight with `startOfDayIn`. It widens the entry-list bounds with `entryListBounds`, then checks each start instant against the half-open interval. This also handles 23-hour and 25-hour days.
+- `where` merges filters and replaces an earlier selection of the same field.
+- `users`, `projects`, `clients`, `tasks` and `tags` each take one or more IDs of 24 hexadecimal characters. An empty list is rejected, so that a search is not broad by accident.
+- The text filters are a non-empty `description` or `withoutDescription: true`.
+- Summary takes one to three different groups; the default is PROJECT. Weekly takes USER or PROJECT and needs exactly seven calendar days.
+
+`from` and `through` are local dates. Set the IANA time zone at construction, or with `.timeZone(zone)`. For a user's own day, week or month, pass `localPeriod(day, { timeZone, period, weekStart })` from `@apet97/clockify115-sdk/dates`, with the user's `weekStart`.
+
+Clockify reads the report bounds as wall-clock times, even with the `Z` suffix: with the same bounds, the [boundary probe](../spec/evidence/cassettes/elevation/reports-shape-20261213035458398.json) returned two rows on December 1 in UTC and three in Los Angeles. For its own comparison, reconciliation computes the instants of local midnight with `startOfDayIn`, widens the entry list with `entryListBounds` and keeps the entries whose start is in the half-open interval. This also handles days of 23 and 25 hours.
 
 ## Stream details
 
@@ -34,15 +41,15 @@ for await (const row of week.entries({ pageSize: 100 })) {
 }
 ```
 
-The iterator retains a bounded number of page fingerprints and the prior page's IDs. It requests no next page after an early break. The local page size range is 1–1000 and the default is 50. An optional page limit includes an empty end probe if there is no single reliable count. Reaching the limit while incomplete throws. The iterator checks for a changing count, adjacent duplicate IDs, repeated pages, cycles and early exhaustion. Concurrent edits can still move rows across distant pages. There is no server-side snapshot guarantee.
+The page size is 1–1000, default 50. An early `break` requests no further page. `maxPages` includes an empty end probe if no reliable count exists, and it throws if the data is incomplete at the limit. The iterator also checks for a changed count, adjacent duplicate IDs, repeated pages, cycles and an early end. Clockify has no server-side snapshot: concurrent edits can still move rows between distant pages.
 
 ## Read financial amounts
 
-`summary()`, `weekly()`, `detailed()` and each streamed page expose the request, original data, fallback flag, time totals and a currency breakdown. The original response can contain an aggregate spanning currencies. The [trial response](../spec/evidence/cassettes/elevation/reports-verify-20261213035909229.json) returned the same global totals on every page. Use `amounts.byCurrency` once. In that run USD had 21,000 minor units and EUR had 16,000. Never add the per-page totals or sum TOTAL with EARNED.
+`summary()`, `weekly()`, `detailed()` and each streamed page give the request, the original data, a fallback flag, time totals and a currency breakdown. Use `amounts.byCurrency` one time: the [trial response](../spec/evidence/cassettes/elevation/reports-verify-20261213035909229.json) had the same global totals on each page (USD 21,000 and EUR 16,000 minor units). Do not add per-page totals, and do not add TOTAL to EARNED. The original response can have one aggregate across currencies.
 
-`reportAmounts(totals, rows?)` works with existing response objects. It keeps TOTAL, EARNED, COST, PROFIT and uncategorized AMOUNT measures separate. A row may reveal another currency. Groups and individual pages can be partial or overlap, so they cannot establish the entire report value. Unattributable or conflicting amounts appear under `unknown`. The [shared report fixture](../spec/evidence/fixtures/shared-report.data.json) includes fractional minor units, which are preserved. A declared multi-currency report may contain only one currency after filtering.
+`reportAmounts(totals, rows?)` reads an existing response. It keeps TOTAL, EARNED, COST, PROFIT and uncategorized AMOUNT apart. A row can show another currency. A group or a page can be partial or overlap, so it does not give the value of the whole report. An amount that cannot be attributed, or that conflicts, is in `unknown`. Fractional minor units are kept ([shared report fixture](../spec/evidence/fixtures/shared-report.data.json)). A report declared as multi-currency can have one currency after a filter.
 
-By default the existing `runTimeReport` helper can retry a 403 once with hidden amounts. Later pages reuse that choice. Select `.amounts("EARNED")`, `"COST"`, `"PROFIT"` or `"HIDE_AMOUNT"` to set an explicit measure. A refusal for an explicit choice propagates. Rounding defaults to false.
+By default, `runTimeReport` can retry a 403 one time with hidden amounts, and later pages keep that choice. `.amounts("EARNED")`, `"COST"`, `"PROFIT"` or `"HIDE_AMOUNT"` sets an explicit measure, and its refusal reaches you. Rounding is off by default.
 
 ## Investigate differences
 
@@ -56,48 +63,79 @@ const rounded = await week.amounts("EARNED").rounding(true).reconcile();
 console.log(rounded.differences);
 ```
 
-Choose summary (the default), detailed or weekly. The method obtains global report totals and reads time entries independently for the selected users. Omitting users requires listing the visible roster. A client filter additionally looks up active and archived projects. Read failures propagate. Local selection takes any selected ID within a dimension and intersects the dimensions. Description matching uses a case-insensitive substring or exactly empty text. These local rules and current client links can differ from historical report visibility. The calls can observe different moments.
+`reconcile` takes `summary` (default), `detailed` or `weekly`. It gets the report totals and reads the time entries of the selected users itself. Without a users filter it lists the visible roster. With a client filter it also reads the active and archived projects. A read failure reaches you. Its local rules: any selected ID of one dimension, the intersection of the dimensions, and for the description a case-insensitive substring or exactly empty text. These rules and the current client links can differ from what the report saw, and the calls see different moments.
 
-Time and money each return `matched`, `different` or `unknown`. Time checks the entry count, elapsed seconds and billable seconds. A `COST`, `PROFIT` or `HIDE_AMOUNT` report gives 0 billable seconds whatever the time is, so the SDK leaves this 0 out and time is `unknown` with the warning `missing-report-time`. Money checks the selected measure within each currency. `EARNED` uses the hourly rate for billable time. `COST` uses the cost rate for all time, including nonbillable entries. `PROFIT` subtracts costs from earnings. The SDK sums exact products of rates and seconds before dividing by 3,600. It preserves fractional minor units and does no currency conversion. A currency mismatch between a billable entry's hourly and cost rates leaves profit unknown.
+`time` and `money` are each `matched`, `different` or `unknown`:
 
-The [rate probe](../spec/evidence/cassettes/elevation/reports-rates-20261213035604129.json) captured both list projections. Running timers, missing rates, hidden amounts and ambiguous totals can leave results unknown. A weekly null total is unknown. If the calculation would lose the distinction between two adjacent rate-second products, the result is unknown with an `unsafe-amount` warning.
+- Time compares the entry count, elapsed seconds and billable seconds. A report with `COST`, `PROFIT` or `HIDE_AMOUNT` gives 0 billable seconds whatever the time is, so the SDK leaves this 0 out: `time` is `unknown`, with the warning `missing-report-time`.
+- Money compares the chosen measure per currency. `EARNED` is the hourly rate over billable time. `COST` is the cost rate over all time, nonbillable entries included. `PROFIT` is earnings minus costs.
+- The SDK sums exact products of rate and seconds, then divides by 3,600. It keeps fractions and converts no currency. A billable entry whose hourly and cost rates differ in currency leaves profit unknown.
+- A running timer, a missing rate, a hidden amount or an ambiguous total can leave a result unknown. A weekly total of null is unknown. A result that would lose the distinction between adjacent rate-second products is unknown, with the warning `unsafe-amount`.
 
-Each difference gives the reported value, computed value and signed delta. When rounding is enabled and a difference exists, the SDK asks for the same report with rounding disabled. `matches-without-rounding` records agreement on that read. When the per-currency TOTAL matches the independent calculation and EARNED matches that value rounded to whole minor units, the comparison can report [matches-rounded-minor-units](./domain.md). The delta stays visible.
+Each difference has the reported value, the computed value and the signed delta.
 
-For an explicit `EARNED` query, `matches-time-and-minor-rounding` checks the effect of both duration and money rounding. It requires one currency and one hourly rate for fully billable entries. Both reports must agree with the entry count, price their own seconds exactly in `TOTAL` and return that amount rounded to whole minor units in `EARNED`. Disabling rounding must bring the seconds back into agreement with the entries. The SDK never infers a workspace rounding rule. Unexplained differences retain `unknown`.
+| Code | When |
+| --- | --- |
+| `matches-without-rounding` | Rounding was on. The SDK asked again with rounding off, and that read agrees. |
+| [`matches-rounded-minor-units`](./domain.md#money) | TOTAL per currency equals the computation, and EARNED equals it rounded to whole minor units. The delta stays visible. |
+| `matches-time-and-minor-rounding` | Explicit `EARNED` only, with one currency and one hourly rate on fully billable entries. Both reports agree with the entry count, price their own seconds exactly in TOTAL and return it rounded in EARNED. With rounding off, the seconds agree with the entries. |
+| `matches-earned-billable-time` | With `reconcile(kind, { compareEarned: true })` on an explicit `COST` or `PROFIT`, when an `EARNED` read agrees with the entries. Only then does the result show the zero and the delta, with `earnedBillableSeconds` and `time: "different"`. |
 
-To investigate zero billable seconds on an explicit `COST` or `PROFIT` query, opt into `reconcile(kind, { compareEarned: true })`. When an unrounded report has comparable money, the entry count and total time match, and entries show positive billable time, the SDK requests one additional `EARNED` report. If the same query then agrees with the entries, the difference records `earnedBillableSeconds` and `matches-earned-billable-time`. The result then shows Clockify's zero, the signed difference and `time: "different"`. Recorded reports return billable seconds only when `EARNED` is requested, through `amountShown` or `amounts`. A refusal of the explicit comparison propagates. The default performs no extra earnings query.
+The SDK infers no rounding rule of the workspace. An unexplained difference stays `unknown`. `compareEarned` sends one extra `EARNED` report only if an unrounded report has comparable money, the entry count and total time match, and the entries have billable time; its refusal reaches you.
 
-## Reproduce the live check
+## What the reports returned
 
-Run [`node examples/report-measures.mjs`](../examples/report-measures.mjs) from a built checkout to replay the measures, currency and rounding checks offline.
+Clockify returns billable seconds only when `EARNED` is requested. In a [read-only comparison](../spec/evidence/cassettes/elevation/reports-measures-amounts-readonly-20261218002059863.json) over 266 entries (`node scripts/live/elevation-measures.mjs --amounts-readonly`), in detailed, summary and weekly reports:
 
-In a [paired rounding test](../spec/evidence/cassettes/elevation/reports-measures-rounded-20261213091208931.json), the owner logged 1,349 billable seconds and 1,801 nonbillable seconds. Summary, detailed and weekly reports returned the same results across 24 queries. The table shows the named measures in USD minor units. The unrounded `PROFIT` response carried `-1502.0000000000002` in `TOTAL` and `-1502` in `PROFIT`.
+- `COST`, `PROFIT` and `HIDE_AMOUNT` alone returned zero billable seconds. Adding `EARNED` did not change the `COST` total.
+- With `amountShown` and `amounts` both sent, `amounts` decided. `totalAmount` had the first requested measure.
+- `totals.amounts` listed `EARNED`, `COST` and `PROFIT` in that order, whatever the request order. `PROFIT` equalled `EARNED` minus `COST`.
+- An empty week returned `totals: [null]`.
+
+In a [paired rounding test](../spec/evidence/cassettes/elevation/reports-measures-rounded-20261213091208931.json), the owner logged 1,349 billable and 1,801 nonbillable seconds. Summary, detailed and weekly reports agreed over 24 queries. USD minor units:
 
 | Rounding | Seconds | Billable seconds in `EARNED` | Earned | Cost | Profit |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Off | 3,150 | 1,349 | 2,698 | 4,200 | −1,502 |
 | Nearest 15 minutes | 2,700 | 900 | 1,800 | 3,600 | −1,800 |
 
-Each `HIDE_AMOUNT`, `COST` and `PROFIT` query returned zero billable seconds in both settings. The rounded detailed entries lasted 900 and 1,800 seconds. In the owner's weekly `HIDE_AMOUNT` response the totals omitted earnings, but group and day amounts still showed them. Avoid sharing raw report responses based solely on the requested measure.
+- The unrounded `PROFIT` response had `-1502.0000000000002` in `TOTAL` and `-1502` in `PROFIT`.
+- Each `HIDE_AMOUNT`, `COST` and `PROFIT` query returned zero billable seconds in both settings. The rounded detailed entries lasted 900 and 1,800 seconds.
+- In the owner's weekly `HIDE_AMOUNT` response, the totals had no earnings, but the group and day amounts did. **Do not share a raw report response because of the measure you requested.**
 
-A [read-only comparison](../spec/evidence/cassettes/elevation/reports-measures-amounts-readonly-20261218002059863.json) used `node scripts/live/elevation-measures.mjs --amounts-readonly` over 266 existing entries. Detailed, summary and weekly reports returned billable seconds only when `EARNED` was requested. `COST`, `PROFIT` and `HIDE_AMOUNT` alone returned zero billable seconds, and adding `EARNED` left the `COST` total unchanged. When both fields were sent, `amounts` decided. `totals.amounts` listed `EARNED`, `COST` and `PROFIT` in that order whatever the request order, `totalAmount` carried the first requested measure, and `PROFIT` equalled `EARNED` minus `COST`. An empty week returned `totals: [null]`.
+The [end-to-end comparison](../spec/evidence/cassettes/elevation/reports-measures-comparison-20261213080752382.json) (`node scripts/live/elevation-measures.mjs --comparison`) matched the independent USD amounts for all nine combinations of report type and measure. A nonbillable hour had an hourly rate of zero and kept its cost rate.
 
-The [end-to-end comparison](../spec/evidence/cassettes/elevation/reports-measures-comparison-20261213080752382.json) used `node scripts/live/elevation-measures.mjs --comparison`. The nine combinations of report type and measure matched the independently computed USD amounts. Six additional earnings queries confirmed the billable-time discrepancy for cost and profit. The [first attempt](../spec/evidence/cassettes/elevation/reports-measures-comparison-20261213071255723.json) stopped at a rate check. The nonbillable hour had an hourly rate of zero and retained its cost rate. The probe now checks that combination explicitly.
+In the [four-role trial](../spec/evidence/cassettes/elevation/reports-measures-20261213050121455.json), the owner logged one billable and one nonbillable hour on a public project. All three report types gave 7,200 earned, 9,600 cost and −2,400 profit (USD minor units). The owner's `COST` and `PROFIT` reports had zero billable seconds while the entries and `EARNED` had 3,600: money matched and time differed. The cause is unknown. The team manager, project manager and member got HTTP 403 for the three explicit measures and 200 for `HIDE_AMOUNT`.
 
-In the [four-role trial](../spec/evidence/cassettes/elevation/reports-measures-20261213050121455.json), the owner logged one billable hour and one nonbillable hour on a public project. Summary, detailed and weekly reports agreed on 7,200 earned, 9,600 cost and −2,400 profit in USD minor units. The owner's `COST` and `PROFIT` reports returned zero billable seconds while the entries and `EARNED` showed 3,600. Money matched and time differed. The cause is unknown. For these same entries the team manager, project manager and member each received HTTP 403 for all three explicit measures and HTTP 200 for `HIDE_AMOUNT`.
+In a [fully billable control](../spec/evidence/cassettes/elevation/reports-measures-subjects-20261213062624362.json), each role logged one hour and requested reports of its own hour; the owner also queried the member's. To the owner, all three report types returned 7,200 earned, 4,800 cost and 2,400 profit for each hour. Only `EARNED` reported 3,600 billable seconds. Each other role could get hidden amounts of its own hour and got 403 for the other three measures.
 
-The [rounding probe](../scripts/live/elevation-rounding.mjs) used seven billable entries at USD 9 per hour. Across all three report types, omitting rounding or sending `false` gave 9,061 seconds. The unrounded USD `TOTAL` was 2,265.25 minor units and `EARNED` was 2,265. With `rounding(true)`, the observed durations were [9,900 seconds for nearest 15 minutes](../spec/evidence/cassettes/elevation/reports-rounding-nearest-15-20261213044720622.json), [12,600 for up 15](../spec/evidence/cassettes/elevation/reports-rounding-up-15-20261213044801916.json), [7,200 for down 15](../spec/evidence/cassettes/elevation/reports-rounding-down-15-20261213044849077.json) and [9,000 for nearest 10](../spec/evidence/cassettes/elevation/reports-rounding-nearest-10-20261213045513391.json). These results cover those four workspace settings and samples.
+Rounding was also measured with seven billable entries at USD 9 per hour ([probe](../scripts/live/elevation-rounding.mjs)). In all three report types, no `rounding` field and `false` both gave 9,061 seconds, with an unrounded `TOTAL` of 2,265.25 and `EARNED` of 2,265 minor units. With `rounding(true)`:
 
-In a [fully billable control](../spec/evidence/cassettes/elevation/reports-measures-subjects-20261213062624362.json) each role logged one hour, then requested reports for that user's own hour. The owner also queried the member's hour. All three report types returned 7,200 earned, 4,800 cost and 2,400 profit in USD minor units to the owner for each hour tested. Only `EARNED` reported 3,600 billable seconds. `HIDE_AMOUNT`, `COST` and `PROFIT` reported zero. Each other role could fetch hidden amounts on its own hour and received HTTP 403 for the other three measures.
-
-The [before](../spec/evidence/cassettes/elevation/reports-before-20261213035127036.json) and [after](../spec/evidence/cassettes/elevation/reports-after-20261213040036600.json) reads confirm USD as the sole default. During verification the pinned sandbox also had EUR. With both temporarily configured, the guarded `node scripts/live/elevation-reports.mjs` creates two clients, two projects, one tag and five entries. It checks all three reports and cleans the records. Register each run with `node scripts/live/elevation-evidence.mjs --register <pool>`. Choose the pool before recording. Use `derive` to build rules, `heldOut` for independent verification, `timing` for timed probes, `interrupted` for incomplete runs or `other` to keep a capture sealed. Register one pool at a time. The [first shape check](../spec/evidence/cassettes/elevation/reports-shape-20261213035438429.json) ended early because the probe expected a currency string. Hydrated projects in that capture use a currency object with a code. All temporary records were removed.
+| Workspace rounding | Seconds |
+| --- | ---: |
+| [Nearest 15 minutes](../spec/evidence/cassettes/elevation/reports-rounding-nearest-15-20261213044720622.json) | 9,900 |
+| [Up 15 minutes](../spec/evidence/cassettes/elevation/reports-rounding-up-15-20261213044801916.json) | 12,600 |
+| [Down 15 minutes](../spec/evidence/cassettes/elevation/reports-rounding-down-15-20261213044849077.json) | 7,200 |
+| [Nearest 10 minutes](../spec/evidence/cassettes/elevation/reports-rounding-nearest-10-20261213045513391.json) | 9,000 |
 
 ## Reading individual rows
 
-Use `detailedRowId`, `detailedFields` and `detailedTags` from
-`@apet97/clockify115-sdk/reports` to read the identity, custom fields and tags.
-`attendanceEntries` and `attendanceTimes` expose attendance rows and clock times.
-`detailedAmount` selects COST, EARNED or PROFIT. Pass the requested amount mode
-to interpret a scalar value. Like `expenseReportAmount`, it returns undefined
-when the amount is unavailable. Only combine values with the same known currency.
+From `@apet97/clockify115-sdk/reports`: `detailedRowId`, `detailedFields` and `detailedTags` read the identity, custom fields and tags of a row. `attendanceEntries` and `attendanceTimes` give attendance rows and clock times. `detailedAmount` selects COST, EARNED or PROFIT; pass the requested amount mode to interpret a scalar value. It returns undefined, as `expenseReportAmount` does, when the amount is unavailable. Combine only values of one known currency.
+
+## Repeat the live check
+
+`node examples/report-measures.mjs` [replays](../examples/report-measures.mjs) the measures, currency and rounding checks offline.
+
+The live run needs EUR as a second currency of the pinned sandbox, whose default is USD ([before](../spec/evidence/cassettes/elevation/reports-before-20261213035127036.json), [after](../spec/evidence/cassettes/elevation/reports-after-20261213040036600.json)). `node scripts/live/elevation-reports.mjs` creates two clients, two projects, one tag and five entries, checks the three reports and removes the records.
+
+### Register a recording
+
+Run `node scripts/live/elevation-evidence.mjs --register <pool>` after each run, one pool at a time. Choose the pool before you record:
+
+| Pool | Use |
+| --- | --- |
+| `derive` | Builds rules |
+| `heldOut` | Independent verification |
+| `timing` | Timed probes |
+| `interrupted` | Incomplete runs |
+| `other` | A capture that stays sealed |

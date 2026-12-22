@@ -2,6 +2,8 @@
 
 ## SDK request lifecycle
 
+These properties cover the request loops of the SDK. A caller's resend after Clockify's own refusal is in [Ambiguous writes](#ambiguous-writes-am-4-end-to-end).
+
 | Property | Bounded promise |
 | --- | --- |
 | P1 · `WriteSentAtMostOnce` | A call of the write repeat class (every POST and PATCH, every raw or passthrough write, and every PUT or DELETE without observed harmless-write evidence) is sent at most once, whatever it is answered, a 429 included (AM-4). |
@@ -35,15 +37,16 @@
 
 ## Ambiguous writes (AM-4, end to end)
 
-`AmbiguousWrite` follows one call through the SDK (`runWrite`), plan apply, `clk115 batch` and the add-on client. Answers are `ok`, a 429, another error reply, a 5xx, a timeout, a disconnect, a create with no usable ID, and a send that never left the client.
+`AmbiguousWrite` follows one call through the SDK (`runWrite`), plan apply, `clk115 batch` and the add-on client. Answers are `ok`, Clockify's own refusal, a 429 with another body, another error reply, a 5xx, a timeout, a disconnect, a create with no usable ID, and a send that never left the client.
 
 | Property | Bounded promise |
 | --- | --- |
-| `NoBlindResend` | A write is never sent again unless a settled read-back confirmed it absent. Only plan apply resends, and only then. |
-| `WriteSentAtMostOnce` | A write is sent once, or twice in plan apply after a confirmed absence. |
+| `NoBlindResend` | A write is sent again only with proof that it was not applied: Clockify's own refusal, or (plan apply only) a settled read-back that found it absent. |
+| `WriteSentAtMostOnce` | Apart from the sends that Clockify refused, a write is sent once, or twice in plan apply after a confirmed absence. |
+| `RefusalsBounded` | The resends after a refusal stay within `RefusalRetries`, and only a write has them. |
 | `NoDuplicateApplication` | The client's own repeats never apply a write twice. Requires A16b. |
 | `ReadBudgetBounded` | A read is sent at most 1 + `Limit` times: one budget per call shared by the generated and composed loops, three waits in `batch`, three attempts in the add-on client. |
-| `OutcomeTruthful` | `created` means applied; `notSent` and `absent` mean not applied. |
+| `OutcomeTruthful` | `created` means applied; `notSent`, `refused` and `absent` mean not applied. |
 | `AmbiguousEnds` | An ambiguous write ends `created` (found by read-back), `absent` (confirmed absent) or `flagged` (possibly committed, unknown or stopped). |
 | `Terminates`, `AmbiguousResolves` | Under weak fairness every call ends, and every ambiguous write reaches one of those three ends. |
 
@@ -97,11 +100,11 @@ These hold whatever a garbage collector takes, at any step, for typed calls, `cl
 | `InvalidBatchSendsNothing` | One bad row means that no row is sent. |
 | `AppliedAtMostOnce` | The write of a row applies at most once. |
 | `ReadsResentOnlyAfter429` | Only a read waits out a 429 and is sent again, within the stop signal and the wait budget. |
-| `WriteSentOnce` | A write row is sent at most once (AM-4). |
+| `WriteSentOnce` | A write row is sent again only after Clockify's own refusal of each earlier send, at most `MaxRefusals` times (AM-4). |
 | `StopIsFinal` | After an interrupt, a result that could not be written, an unknown outcome, a 429 that was not waited out or, with `--on-error stop`, any outcome but `ok`, no row starts and no waiting row is sent again. |
-| `UnknownStopsBatch` | The worker sets the stop signal when it reports an unknown write, including a write answered 429 or another error reply, or a create with no required ID in its reply. This also holds for the last row. |
+| `UnknownStopsBatch` | The worker sets the stop signal when it reports an unknown write, including a write answered with a 429 of another body or another error reply, or a create with no required ID in its reply. This also holds for the last row. |
 | `SkippedWasNotSent` | A row reported as `skipped` was never sent. |
-| `OutcomeIsTruthful` | `ok` means that the write applied. `rejected` means that it was never sent. A lost or abandoned write, a write answered 429 or another error reply, or a create missing its required ID must be `unknown`. |
+| `OutcomeIsTruthful` | `ok` means that the write applied. `rejected` means that it was never applied: never sent, or refused each time. A lost or abandoned write, a write answered with a 429 of another body or another error reply, or a create missing its required ID must be `unknown`. |
 | `EveryRowReportedOnce` | When the command ends, every row of a valid batch has exactly one result. |
 | `QuitEnds` | After the second interrupt, every unfinished state allows a worker to advance, even when nobody reads the output. |
 
@@ -159,4 +162,9 @@ These hold whatever a garbage collector takes, at any step, for typed calls, `cl
 
 ## MCP write recovery
 
-`DispatchedWriteRecovery` checks the read-back recovery override on an error envelope. Any dispatched write classified as unknown or possibly committed sets a sticky flag for that invocation. Lookups, previews without a write and definite failures leave it alone. An unrelated invocation can fail concurrently without inheriting the flag. A write Clockify acknowledged whose response could not be read or decoded reports the stage `applied_render_failed`, and no retry delay is offered for a write that may have applied. The override keeps an action the tool named only when that action is a read, and the 403 explanation added after `errorResult` keeps the read-back of a flagged invocation, so neither offers a write that may already have applied. A rate-limited read offers the same call again, with its arguments, unless its recovery names another tool; an invocation that is not a read never repeats itself, so a rate limit never offers again a write that may have applied.
+`DispatchedWriteRecovery` checks the read-back override of an error envelope:
+
+- A dispatched write that is unknown or possibly committed sets a sticky flag for that invocation. Lookups, previews without a write and definite failures do not. An unrelated invocation that fails at the same time does not get the flag.
+- A write that Clockify acknowledged, with a response that cannot be read or decoded, reports the stage `applied_render_failed`. A write that can have applied gets no retry delay.
+- The override keeps an action that the tool named only if the action is a read. The 403 explanation that comes after `errorResult` keeps the read-back of a flagged invocation. So neither offers a write that can already have applied.
+- A rate-limited read offers the same call again, with its arguments, unless its recovery names another tool. An invocation that is not a read never repeats itself.

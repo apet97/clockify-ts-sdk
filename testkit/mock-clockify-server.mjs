@@ -3,7 +3,7 @@ import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
-import { activeMembership, isoDuration, fieldInstant, fixtureFieldValue } from "./entry-shapes.mjs";
+import { activeMembership, isoDuration, fieldInstant, fixtureFieldValue, personSettings } from "./entry-shapes.mjs";
 import {
     defaultReportPageSize, maxReportPage, maxReportPageSize, reportAmounts, reportGroup, reportRounder, reportTotals,
     entriesInListWindow, roundingProfiles,
@@ -764,7 +764,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         profilePicture: "",
         memberships: [activeMembership(workspaceId, user.id, "WORKSPACE")],
         customFields: [],
-        settings: { weekStart: "MONDAY", timeZone: index === 0 ? userTimeZone : "UTC", timeFormat: "HOUR24", dateFormat: "YYYY-MM-DD", lang: "en" },
+        settings: personSettings(index === 0 ? userTimeZone : "UTC"),
         roles: index === 0 ? ownRoles : [],
     }));
     const membership = (projectId, id) => activeMembership(projectId, id, "PROJECT");
@@ -785,6 +785,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         estimate: { estimate: "PT0S", type: "AUTO" },
         timeEstimate: { estimate: "PT0S", type: "AUTO", resetOption: null, active: false, includeNonBillable: true },
         budgetEstimate: null,
+        estimateReset: null,
         template: false,
         memberships: members.map((id) => membership(FX.projects[kind].id, id)),
         ...extra,
@@ -861,6 +862,10 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                 userIds: [],
                 userGroupIds: [],
                 color: "#8BC34A",
+                icon: null,
+                automaticAccrual: null,
+                projectId: null,
+                automaticTimeEntryCreation: null,
             },
         ],
         expenseCategories: [{ id: FX.expenseCategory.id, name: FX.expenseCategory.name, workspaceId, archived: false, hasUnitPrice: false, priceInCents: 0, unit: "" }],
@@ -1486,7 +1491,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             if (projectId) rows = rows.filter((item) => item.projectId === projectId);
             const taskId = query.get("task");
             if (taskId) rows = rows.filter((item) => item.taskId === taskId);
-            rows = [...rows].sort((left, right) => Date.parse(right.timeInterval.start) - Date.parse(left.timeInterval.start));
+            rows = [...rows].reverse().sort((left, right) => Date.parse(right.timeInterval.start) - Date.parse(left.timeInterval.start));
             return list(query.get("hydrated") === "true" ? rows.map(hydrate) : rows);
         };
 

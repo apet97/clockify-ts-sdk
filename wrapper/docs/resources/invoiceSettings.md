@@ -1,28 +1,20 @@
 # invoiceSettings
 
-2 methods on `client.invoiceSettings`.
+`client.invoiceSettings`: 2 methods. [Full types](https://apet97.github.io/clockify-ts-sdk/).
 
-> Compact reference auto-generated from the synced SDK. For full type expansions, see the [TypeDoc reference](../../../docs/api/).
+A request type with body fields also accepts them nested: the path and query fields, then `body: { ... }`.
 
-## Methods
+## `get`
 
-### `get`
+`GetInvoiceSettingsRequest`:
 
-**Request fields** (`GetInvoiceSettingsRequest`):
+- `workspaceId` (`string`, required)
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+## `update`
 
-### `update`
+`UpdateInvoiceSettingsRequest`:
 
-**Request fields** (`UpdateInvoiceSettingsRequest`):
-
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `workspaceId` (`string`, required)
 - `defaults` (`ClockifyApi.InvoiceDefaultSettingsRequestV1`, optional)
 - `exportFields` (`ClockifyApi.InvoiceExportFieldsRequest`, optional)
 - `labels` (`ClockifyApi.LabelsCustomizationRequest`, required)
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `body` (`UpdateInvoiceSettingsRequestBody`, required)
-- `defaults` (`ClockifyApi.InvoiceDefaultSettingsRequestV1`, optional)
-- `exportFields` (`ClockifyApi.InvoiceExportFieldsRequest`, optional)
-- `labels` (`ClockifyApi.LabelsCustomizationRequest`, required)
-

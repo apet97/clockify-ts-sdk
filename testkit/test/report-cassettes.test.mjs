@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { createRecorder, createReplay } from "../cassettes.mjs";
+import { createRecorder, createReplay, projectEvidence } from "../cassettes.mjs";
 
 const workspaceId = "a".repeat(24);
 const alias = "b".repeat(24);
@@ -148,4 +148,20 @@ test("a client-filtered reconciliation can replay active and archived project pa
         assert.deepEqual(await response.json(), []);
     }
     replay.assertDone();
+});
+
+test("a developer recording keeps the fields of expenses, invoices and holidays, and the names that a test gave", () => {
+    const { clean } = projectEvidence(workspaceId, { reports: true, testWorkspace: true });
+    const kept = { categoryId: null, notes: "zz-sdk-test-notes", hasUnitPrice: true, priceInCents: 250, unit: "zz-sdk-test-unit",
+        number: "zz-sdk-test-1", dueDate: "2033-01-05T00:00:00Z", taxPercent: 5, itemType: "Service", quantity: 100, unitPrice: 50,
+        applyTaxes: "TAX1", datePeriod: { startDate: "2033-01-05", endDate: "2033-01-06" }, occursAnnually: false,
+        allowedValues: ["zz-sdk-test-option"], recurringAssignment: { repeat: true, weeks: 2 } };
+    assert.deepEqual(clean(kept), kept);
+    // A text that no test wrote is private: it stays masked in every one of these fields.
+    assert.deepEqual(clean({ notes: "Lunch with a client", number: "INV-7", unit: "km", subject: "Work in May", allowedValues: ["Blue"] }),
+        { notes: "redacted", number: "redacted", unit: "redacted", subject: "redacted", allowedValues: ["redacted"] });
+    // Every other recorder, createRecorder included, drops the fields: in a user's workspace they are real prices.
+    assert.deepEqual(projectEvidence(workspaceId, { reports: true }).clean({ priceInCents: 250, unitPrice: 50, dueDate: "2033-01-05T00:00:00Z", notes: "zz-sdk-test-notes" }), {});
+    // An ID inside a name could name a real record.
+    assert.deepEqual(clean({ notes: "zz-sdk-test-" + "b".repeat(24) }), { notes: "redacted" });
 });

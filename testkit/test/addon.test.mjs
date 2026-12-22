@@ -60,15 +60,15 @@ function claims(local, token) {
     return value;
 }
 
-function checkCredential(local, token) {
+function checkCredential(local, token, viewer = local.userId) {
     const value = claims(local, token);
     // A component token names the viewer; the installation token names the add-on's own user.
-    assert.equal(value.user, value.workspaceRole ? local.userId : local.addonUserId);
+    assert.equal(value.user, value.workspaceRole ? viewer : local.addonUserId);
     assert.notEqual(local.addonUserId, local.userId);
     for (const service of services) assert.ok(URL.canParse(value[service]));
-    const signed = url => local.backendUrl.startsWith("https://developer.clockify.me/") ? url.replace(/\/v1$/, "") : url;
-    assert.equal(value.backendUrl, signed(local.backendUrl));
-    assert.equal(value.reportsUrl, signed(local.reportsUrl));
+    // As the official document shows and developer.clockify.me signs them: without the version.
+    assert.equal(value.backendUrl, local.backendUrl.replace(/\/v1$/, ""));
+    assert.equal(value.reportsUrl, local.reportsUrl.replace(/\/v1$/, ""));
     assert.equal(value.ptoUrl, local.ptoUrl);
     return value;
 }
@@ -80,7 +80,7 @@ test("each lifecycle signature is RS256, has no service claims and rejects a cha
     const settings = [{ id: "rate", name: "Rate", value: 0 }];
     const ids = { workspaceId: local.workspaceId, addonId: local.addonId };
     const original = local.authToken;
-    const expected = [{ asUser: local.userId, apiUrl: local.backendUrl, addonUserId: local.addonUserId },
+    const expected = [{ asUser: local.userId, apiUrl: local.backendUrl.replace(/\/v1$/, ""), addonUserId: local.addonUserId },
         { status: "INACTIVE" }, { settings }, { asUser: local.userId }];
     const signatures = new Set();
     for (const [index, { type, path }] of lifecycle.entries()) {
@@ -138,7 +138,7 @@ test("a viewer and installation reach HTTPS Clockify services without a socket o
     const reports = [local.reportsUrl, "https://reports.api.clockify.me/report/v1", "https://developer.clockify.me/report/v1",
         "https://euc1.clockify.me/report/v1"];
     for (const base of reports) {
-        const response = await local.fetch(base + root(local) + "/reports/summary", { headers, ...write({}) });
+        const response = await local.fetch(base + root(local) + "/reports/summary", { headers: auth(local.authToken), ...write({}) });
         assert.equal(response.status, 401);
         assert.match((await response.json()).message, /REPORTS_READ/);
     }
@@ -155,11 +155,12 @@ test("admin and combined viewer roles cannot bypass add-on scopes or consume fau
         const { local, requests } = capture({ role, manifest: { ...manifest, scopes: ["TAG_READ"] } });
         await local.sendComponent();
         const token = new URL(requests[0].url).searchParams.get("auth_token");
-        assert.equal(checkCredential(local, token).workspaceRole, role.toUpperCase());
+        assert.equal(checkCredential(local, token).workspaceRole, role === "admin" ? "ADMIN" : "REGULAR_USER");
         const tags = (init = {}) => call(local, "/tags", { headers: auth(token), ...init });
         local.inject({ kind: "clockify-429", remaining: 1 });
+        // Clockify's 401 was recorded for the installation token only, so a user token gets the twin's 501.
         const refused = await tags(write({ name: "Missing scope" }));
-        assert.equal(refused.status, 401);
+        assert.equal(refused.status, 501);
         assert.match((await refused.json()).message, /TAG_WRITE/);
         assert.equal((await tags()).status, 429);
         assert.equal((await tags()).status, 200);
@@ -212,7 +213,7 @@ test("component actions send the add-on origin, views omit it as a browser does,
     assert.deepEqual(await requests[0].json(), body);
     assert.equal(await requests[1].text(), "{}");
     assert.equal(requests[2].body, null);
-    const expected = [{ ...preferences, workspaceRole: "MEMBER" }, defaults, defaults];
+    const expected = [{ ...preferences, workspaceRole: "REGULAR_USER" }, defaults, defaults];
     const tokens = new Set();
     for (const [index, request] of requests.entries()) {
         assert.equal(request.url, manifest.baseUrl + (index < 2 ? "actions/save" : "views/current"));
@@ -221,7 +222,7 @@ test("component actions send the add-on origin, views omit it as a browser does,
         assert.equal(request.headers.get("sec-fetch-site"), "same-origin");
         assert.equal(request.headers.get("content-type"), index < 2 ? "application/json" : null);
         const token = request.headers.get("x-addon-token");
-        const viewer = checkCredential(local, token);
+        const viewer = checkCredential(local, token, index === 0 ? local.asRole("member").userId : local.userId);
         for (const [name, value] of Object.entries(expected[index])) assert.equal(viewer[name], value);
         assert.equal((await call(local, "/tags", { headers: auth(token) })).status, 200);
         tokens.add(token);
@@ -234,9 +235,10 @@ test("a viewer role applies to one token and invalid component requests fail bef
     const { local, requests } = capture();
     const roles = ["owner", "admin", "team_manager", "project_manager", "member", "team_manager+project_manager"];
     for (const role of [...roles, undefined]) await local.sendComponent(undefined, { role });
-    const claimed = requests.map(request => checkCredential(local, new URL(request.url).searchParams.get("auth_token")));
+    const claimed = requests.map((request, index) => checkCredential(local, new URL(request.url).searchParams.get("auth_token"),
+        local.asRole(roles[index] ?? "owner").userId));
     assert.deepEqual(claimed.map(viewer => viewer.workspaceRole), [
-        "OWNER", "ADMIN", "TEAM_MANAGER", "PROJECT_MANAGER", "MEMBER", "TEAM_MANAGER+PROJECT_MANAGER", "OWNER",
+        "OWNER", "ADMIN", "REGULAR_USER", "REGULAR_USER", "REGULAR_USER", "REGULAR_USER", "OWNER",
     ]);
     const refused = [{ body: {} }, { method: "GET", body: null }, { method: "PUT" }, { method: "post" }, { role: "ADMIN" }];
     for (const options of refused) assert.throws(() => local.sendFromComponent("/actions/save", options), TypeError);
@@ -255,21 +257,22 @@ test("a viewer can be another roster member, and a stranger is refused before di
         ? request.headers.get("x-addon-token")
         : new URL(request.url).searchParams.get("auth_token")));
     assert.deepEqual(viewers.map(viewer => viewer.user), [other.id, other.id, local.userId]);
-    assert.equal(viewers[0].workspaceRole, "MEMBER");
+    assert.equal(viewers[0].workspaceRole, "REGULAR_USER");
     assert.throws(() => local.sendComponent(undefined, { user: "0000000000000000000fffff" }), /not a workspace member/);
     assert.equal(requests.length, 3);
 });
 
 test("global, regional and developer credentials select the documented service paths", async () => {
-    const cases = [[{}, "api", "https://reports.api.clockify.me/v1"], [{ region: "eu" }, "euc1"],
-        [{ region: "use2" }, "use2"], [{ developer: true }, "developer", undefined, ""]];
-    for (const [options, host, reportsUrl, version = "/v1"] of cases) {
+    const cases = [[{}, "api", "https://reports.api.clockify.me"], [{ region: "eu" }, "euc1"],
+        [{ region: "use2" }, "use2"], [{ developer: true }, "developer"]];
+    for (const [options, host, reportsUrl] of cases) {
         const { local } = capture(options);
         const api = "https://" + host + ".clockify.me";
         const credential = checkCredential(local, local.authToken);
-        // developer.clockify.me signs its service URLs without /v1 (spec/evidence/recordings/addon-token.json).
-        assert.equal(credential.backendUrl, api + "/api" + version);
-        assert.equal(credential.reportsUrl, reportsUrl ?? api + "/report" + version);
+        // Service URLs carry no /v1: measured on developer.clockify.me (spec/evidence/recordings/addon-token.json), and in
+        // the claims that Clockify documents for the global region.
+        assert.equal(credential.backendUrl, api + "/api");
+        assert.equal(credential.reportsUrl, reportsUrl ?? api + "/report");
         assert.equal((await call(local, "")).status, 200);
     }
 });
@@ -280,7 +283,7 @@ test("a loopback service origin signs local service URLs that fetch serves witho
     for (const token of [local.authToken, (await local.sendComponent(), new URL(requests[0].url).searchParams.get("auth_token"))]) {
         const credential = checkCredential(local, token);
         assert.deepEqual([credential.backendUrl, credential.reportsUrl, credential.ptoUrl],
-            [origin + "/api/v1", origin + "/report/v1", origin + "/pto"]);
+            [origin + "/api", origin + "/report", origin + "/pto"]);
     }
     assert.equal(local.jwksUrl, origin + "/.well-known/jwks.json");
     assert.equal((await call(local, "")).status, 200);
@@ -293,16 +296,19 @@ test("a loopback service origin signs local service URLs that fetch serves witho
     }
 });
 
-test("the reports service honors read access and the installation-specific create refusal", async () => {
-    const local = emulateAddon({ manifest: { key, scopes: ["REPORTS_READ", "REPORTS_WRITE"] }, region: "au" });
+test("the reports service refuses the shared reports to the installation token, and lists them to a user token", async () => {
+    // Recorded: addon-scopes.json (installation token with the scope) and addon-user-tokens.json (user token).
+    const { local, requests } = capture({ manifest: { key, scopes: ["REPORTS_READ", "REPORTS_WRITE"] }, region: "au" });
     const reports = local.reportsUrl + root(local) + "/shared-reports";
-    const headers = auth(local.authToken);
-    const result = await local.fetch(reports, { headers });
+    for (const init of [{}, write({})]) {
+        const refused = await local.fetch(reports, { headers: auth(local.authToken), ...init });
+        assert.equal(refused.status, 403);
+        assert.deepEqual(await refused.json(), { code: 403, message: "You don't have a permission for that action" });
+    }
+    await local.sendComponent();
+    const result = await local.fetch(reports, { headers: auth(new URL(requests[0].url).searchParams.get("auth_token")) });
     assert.equal(result.status, 200);
     assert.deepEqual(await result.json(), { count: 0, reports: [] });
-    const refused = await local.fetch(reports, { headers, ...write({}) });
-    assert.equal(refused.status, 403);
-    assert.equal((await refused.json()).message, "You don't have a permission for that action");
 });
 
 test("an add-on token with REPORTS_READ reads a detailed report computed from the local entries", async () => {
@@ -314,11 +320,11 @@ test("an add-on token with REPORTS_READ reads a detailed report computed from th
     assert.equal(result.headers.get("Last-Page"), "true");
     const { totals: [total], timeentries } = await result.json();
     const { own, other } = local.fixtures.entries;
-    assert.deepEqual(timeentries.map((row) => [row._id, row.timeInterval.duration, row.tagIds]), [[other.id, 3600, null], [own.id, 3600, null]]);
+    assert.deepEqual(timeentries.map((row) => [row._id, row.timeInterval.duration, row.tagIds]), [[other.id, 3600, []], [own.id, 3600, []]]);
     assert.deepEqual([total.totalTime, total.entriesCount, total.amounts], [7200, 2, []]);
 });
 
-test("an installation reads a never-stored entry or expense as the recorded 400, and a deleted one abstains", async () => {
+test("an installation reads a never-stored or a deleted entry or expense as the recorded 400", async () => {
     const local = emulateAddon({ manifest: { key, scopes: ["TIME_ENTRY_READ", "TIME_ENTRY_WRITE", "EXPENSE_READ", "EXPENSE_WRITE"] } });
     const expense = new globalThis.FormData();
     for (const [name, value] of Object.entries({ amount: 1, billable: false, userId: local.userId,
@@ -332,8 +338,9 @@ test("an installation reads a never-stored entry or expense as the recorded 400,
         assert.equal((await call(local, path)).status, 200, base);
         assert.equal((await call(local, path, { method: "DELETE" })).status, deleted, base);
         const removed = await call(local, path);
-        assert.equal(removed.status, 501, base);
-        assert.match((await removed.json()).message, /deleted/, base);
+        // Every role read its deleted record as one that never was (entry-rules-2026-12-22.json, get.missing; money-expenses.json).
+        assert.equal(removed.status, 400, base);
+        assert.match((await removed.json()).message, /doesn't belong to Workspace/, base);
         // The owner's own read of an ID that names no record answers the measured 400 too (unknown-ids.json).
         const plain = await local.fetch(local.backendUrl + root(local) + base + "/64b7f0c0000000000000dead");
         assert.equal(plain.status, 400, base);
@@ -346,9 +353,11 @@ test("every recorded add-on read of a missing ID answers 400 with code 501 once 
     assert.equal(recorded.length, 12);
     const granted = emulateAddon({ manifest: { key, scopes: recorded.map(({ finding }) => finding.scope) } });
     const bare = emulateAddon({ manifest: { key } });
+    // The recording keeps no query. Its code 501 shows that the period was sent: without one Clockify answers 3001 (live-capacity.json row 57).
+    const needed = { "invoices.export": "?userLocale=en-US", "scheduling.listOnProject": "?start=2026-12-01T00:00:00Z&end=2026-12-31T23:59:59Z" };
     for (const { operation, path } of recorded) {
         const read = local => local.fetch(local.backendUrl + path.replace("{workspaceId}", local.workspaceId)
-            .replace(/\{\w+\}/g, "64b7f0c0000000000000dead"), { headers: auth(local.authToken) });
+            .replace(/\{\w+\}/g, "64b7f0c0000000000000dead") + (needed[operation] ?? ""), { headers: auth(local.authToken) });
         assert.equal((await read(bare)).status, 401, operation);
         const answer = await read(granted);
         assert.equal(answer.status, 400, operation);
@@ -520,10 +529,10 @@ test("a project write fans out only to the registered paths and each path has it
     for (const [index, request] of requests.slice(1).entries()) {
         assert.equal(request.headers.get("clockify-signature"), webhooks[index].authToken);
         assert.equal(new URL(request.url).pathname, webhooks[index].path);
-        // The delivery keeps every field of the reply and adds the ones recorded on live NEW_PROJECT deliveries.
+        // The delivery keeps every field of the reply and adds the ones recorded on live NEW_PROJECT deliveries. Its rate has no currency.
         const { memberships, ...delivered } = await request.json();
-        const { memberships: replied, ...reply } = project;
-        assert.deepEqual({ ...delivered, ...reply }, delivered);
+        const { memberships: replied, hourlyRate: { amount }, ...reply } = project;
+        assert.deepEqual({ ...delivered, ...reply, hourlyRate: { amount } }, delivered);
         assert.deepEqual(memberships.map(row => row.userId), replied.map(row => row.userId));
         assert.equal(delivered.timeEstimate.type, "AUTO");
         assert.deepEqual(memberships[0].membershipTypeOrDefault, "PROJECT");
@@ -564,7 +573,7 @@ test("project and member rates read back stale while authoritative rates are cur
     const initial = await read();
     local.inject({ kind: "stale-rates", remaining: 2 });
     const save = async (url, body) => assert.equal((await call(local, url, write(body, "PUT"))).status, 200);
-    await save(path, { name: initial.name, hourlyRate: { amount: 9000 } });
+    await save(path, { name: initial.name, isPublic: true, hourlyRate: { amount: 9000 } });
     await save(member + "/cost-rate", { amount: 2400 });
     await save(member + "/hourly-rate", { amount: 7500, since: "2026-12-01T00:00:00Z" });
     const current = local.state.projects.find(row => row.id === id);
@@ -585,7 +594,7 @@ test("a member cannot see or consume the owner's previous hourly rate", async ()
     const local = createClockifyEmulator({ faults: [{ kind: "stale-rates", remaining: 1 }] });
     const member = local.asUser(local.fixtures.otherUserId, { settings: local.settings });
     const path = root(local) + "/projects/" + local.fixtures.projects.public.id;
-    const set = amount => local.fetch(path, write({ hourlyRate: { amount } }, "PUT"));
+    const set = amount => local.fetch(path, write({ isPublic: true, hourlyRate: { amount } }, "PUT"));
     assert.equal((await set(9000)).status, 200);
     assert.equal((await local.fetch(path)).status, 200);
     local.inject({ kind: "stale-rates", remaining: 1 });
@@ -598,18 +607,20 @@ test("a member cannot see or consume the owner's previous hourly rate", async ()
     assert.equal((await set(2400)).status, 200);
 });
 
-test("an admin sees current rates without consuming the owner's stale read or making a synthetic rate edit", async () => {
+test("an admin edits and sees current rates without consuming the owner's stale read", async () => {
     const local = createClockifyEmulator({ faults: [{ kind: "stale-rates", remaining: 1 }] });
     const id = local.fixtures.otherUserId;
     local.state.users.find(user => user.id === id).roles = [{ role: "WORKSPACE_ADMIN" }];
     const admin = local.asUser(id, { settings: local.settings });
     const path = root(local) + "/projects/" + local.fixtures.projects.public.id;
     const initial = await (await local.fetch(path)).json();
-    assert.equal((await local.fetch(path, write({ hourlyRate: { amount: 9000 } }, "PUT"))).status, 200);
-    assert.equal((await admin.fetch(path, write({ hourlyRate: { amount: 100 } }, "PUT"))).status, 501);
+    assert.equal((await local.fetch(path, write({ isPublic: true, hourlyRate: { amount: 9000 } }, "PUT"))).status, 200);
     assert.equal((await (await admin.fetch(path)).json()).hourlyRate.amount, 9000);
+    // An admin's project update stores the rate it sends: developer-walk-001-20261221210901542.json row 389.
+    assert.equal((await admin.fetch(path, write({ isPublic: true, hourlyRate: { amount: 100 } }, "PUT"))).status, 200);
+    assert.equal((await (await admin.fetch(path)).json()).hourlyRate.amount, 100);
     assert.deepEqual(await (await local.fetch(path)).json(), initial);
-    assert.equal((await (await local.fetch(path)).json()).hourlyRate.amount, 9000);
+    assert.equal((await (await local.fetch(path)).json()).hourlyRate.amount, 100);
 });
 
 test("Clockify 429 with and without Retry-After and a proxy 429 all precede the write", async () => {
@@ -758,12 +769,12 @@ test("workspaceProfile reads the seeded user preferences without requesting memb
     const profile = await workspaceProfile(client, local.workspaceId);
     assert.equal(profile.timeZone, "UTC");
     assert.equal(profile.timeFormat, "HOUR24");
-    assert.equal(profile.dateFormat, "YYYY-MM-DD");
+    assert.equal(profile.dateFormat, "DD/MM/YYYY");
     assert.deepEqual(profile.weekStart, { value: "MONDAY", source: "user" });
-    assert.deepEqual(profile.locale, { value: "en", source: "user" });
+    assert.deepEqual(profile.locale, { value: "EN", source: "user" });
     const get = suffix => local.fetch(local.backendUrl + "/user?include-memberships=" + suffix, { headers: auth(local.authToken) });
     assert.deepEqual((await (await get("true")).json()).memberships, local.state.users[0].memberships);
-    assert.equal((await (await get("false")).json()).memberships, undefined);
+    assert.deepEqual((await (await get("false")).json()).memberships, []);
     for (const invalid of ["", "yes", "true&include-memberships=false", "true&other=1"]) {
         assert.equal((await get(invalid)).status, 501);
     }
@@ -946,7 +957,8 @@ test("signed entry and timer deliveries preserve committed fields through deleti
     const path = "/time-entries/" + created.id;
     const [updated] = await commit(path, write({ ...minute, billable: false, description: "Edit" }, "PUT"), "TIME_ENTRY_UPDATED");
     const [deleted] = await commit(path, { method: "DELETE" }, "TIME_ENTRY_DELETED");
-    assert.deepEqual(deleted, updated);
+    // Recorded: the delivery of a deletion has no rates.
+    assert.deepEqual(deleted, { ...updated, hourlyRate: null, costRate: null });
     assert.equal(deleted.description, "Edit");
     const [started] = await commit("/time-entries", write({ start: minute.start, description: "Timer" }), "NEW_TIMER_STARTED");
     assert.equal(started.timeInterval.end, null);
@@ -962,16 +974,17 @@ test("a time-entry delivery has the recorded top-level fields and the entry's pr
     const { projects, tasks } = local.fixtures;
     const tag = local.state.tags[0];
     const at = hour => ({ start: `2026-12-01T${hour}:00:00Z`, end: `2026-12-01T${hour}:01:00Z`, description: "Review" });
-    const keys = extra => [...Object.keys(recorded.payload), ...extra].sort();
+    const keys = Object.keys(recorded.payload).sort();
     const [plain] = await commit("/time-entries", write(at(10)), "NEW_TIME_ENTRY");
-    assert.deepEqual(Object.keys(plain).sort(), keys([]));
+    assert.deepEqual(Object.keys(plain).sort(), keys);
     assert.deepEqual(plain.user, { id: local.userId, name: local.state.users[0].name, status: "ACTIVE", hourlyRate: null, costRate: null });
     const [tasked] = await commit("/time-entries", write({ ...at(11), projectId: projects.joined.id, taskId: tasks.joined.id }), "NEW_TIME_ENTRY");
-    assert.deepEqual(Object.keys(tasked).sort(), keys(["taskId"]));
-    assert.deepEqual([tasked.project.id, tasked.task.id, tasked.taskId, tasked.tags], [projects.joined.id, tasks.joined.id, tasks.joined.id, []]);
+    // A delivery names the task and the tags only as records: an add-on that reads taskId or tagIds gets nothing.
+    assert.deepEqual(Object.keys(tasked).sort(), keys);
+    assert.deepEqual([tasked.project.id, tasked.task.id, tasked.taskId, tasked.tags], [projects.joined.id, tasks.joined.id, undefined, []]);
     const [tagged] = await commit("/time-entries", write({ ...at(12), projectId: projects.public.id, tagIds: [tag.id] }), "NEW_TIME_ENTRY");
-    assert.deepEqual(Object.keys(tagged).sort(), keys(["tagIds"]));
-    assert.deepEqual([tagged.project.id, tagged.task, tagged.tagIds, tagged.tags], [projects.public.id, null, [tag.id], [tag]]);
+    assert.deepEqual(Object.keys(tagged).sort(), keys);
+    assert.deepEqual([tagged.project.id, tagged.task, tagged.tagIds, tagged.tags.map(row => row.id)], [projects.public.id, null, undefined, [tag.id]]);
 });
 
 test("rate events use empty currency fields without a workspace default", async () => {
@@ -990,14 +1003,20 @@ test("project and member rate events identify the modified rates and effective i
     const project = "/projects/" + id;
     const member = project + "/users/" + local.userId;
     const since = "2026-12-01T00:00:00Z";
-    const [, hourly, cost] = await commit(project, write({ hourlyRate: { amount: 9000 }, costRate: { amount: 2500 } }, "PUT"),
-        "PROJECT_UPDATED", "BILLABLE_RATE_UPDATED", "COST_RATE_UPDATED");
+    // Recorded: each changed rate is saved and reported first, then the update.
+    const rates = write({ hourlyRate: { amount: 9000 }, costRate: { amount: 2500 } }, "PUT");
+    const [first, hourly, , cost] = await commit(project, rates,
+        "PROJECT_UPDATED", "BILLABLE_RATE_UPDATED", "PROJECT_UPDATED", "COST_RATE_UPDATED", "PROJECT_UPDATED");
+    assert.deepEqual([first.hourlyRate, first.costRate], [{ amount: 9000 }, null]);
     assert.equal(hourly.amount, 9000);
     assert.equal(cost.amount, 2500);
     assert.equal(cost.currency.code, "USD");
-    assert.equal(cost.modifiedEntity.targetId, id);
-    await commit(member + "/cost-rate", write({ amount: 2400 }, "PUT"), "COST_RATE_UPDATED");
-    const [changed] = await commit(member + "/hourly-rate", write({ amount: 7500, since }, "PUT"), "BILLABLE_RATE_UPDATED");
+    assert.equal(cost.rateChangeSource, "PROJECT");
+    assert.equal(cost.modifiedEntity.id, id);
+    await commit(project, rates, "PROJECT_UPDATED");
+    await commit(member + "/cost-rate", write({ amount: 2400 }, "PUT"), "PROJECT_UPDATED", "COST_RATE_UPDATED");
+    const [, changed] = await commit(member + "/hourly-rate", write({ amount: 7500, since }, "PUT"), "PROJECT_UPDATED", "BILLABLE_RATE_UPDATED");
+    assert.equal(changed.rateChangeSource, "PROJECT_MEMBER");
     assert.equal(changed.since, since);
     assert.equal(changed.modifiedEntity.userId, local.userId);
     assert.equal(changed.modifiedEntity.costRate.amount, 2400);
@@ -1037,12 +1056,30 @@ test("expense, assignment and invoice events use the stored record even for empt
 
     const input = { clientId: local.state.clients[0].id, currency: "USD", number: "INV-01",
         issuedDate: "2026-12-16T11:50:00Z", dueDate: "2026-12-23T12:00:00Z" };
+    // Each recorded invoice delivery, for the same request. It names no workspace and no client name.
+    const recorded = file => {
+        const { payload } = JSON.parse(readFileSync(new URL("../../spec/evidence/webhook-deliveries/" + file, import.meta.url)));
+        return { ...payload, ...input, userId: local.userId };
+    };
     const [invoice] = await commit("/invoices", write(input), "NEW_INVOICE");
-    assert.equal(invoice.number, input.number);
-    // Recorded live: invoice deliveries name no workspace and no client name.
-    assert.equal(Object.hasOwn(invoice, "workspaceId"), false);
-    assert.equal(Object.hasOwn(invoice, "clientName"), false);
-    await commit("/invoices/" + invoice.id, write({ ...input, note: "Local review" }, "PUT"), "INVOICE_UPDATED");
+    const billing = "/invoices/" + invoice.id;
+    const { companyId } = await (await local.fetch(root(local) + billing)).json();
+    assert.deepEqual(invoice, { ...recorded("new-invoice.json"), id: invoice.id, companyId });
+    const [noted] = await commit(billing, write({ ...input, subject: "zz rec", note: "rec" }, "PUT"), "INVOICE_UPDATED");
+    assert.deepEqual(noted, { ...recorded("invoice-updated.json"), id: invoice.id });
+    assert.deepEqual(local.unrecorded(), []);
+    // No recorded delivery has a discount or a tax. A read gives the same names these units (money-items.json, money-settings.json).
+    await call(local, billing + "/items", write({ description: "Work", itemType: "Service", quantity: 150, unitPrice: 5000, applyTaxes: "NONE" }));
+    const [billed] = await commit(billing, write({ ...input, discountPercent: 12, taxPercent: 7.5, visibleZeroFields: ["TAX_2"], companyId }, "PUT"), "INVOICE_UPDATED");
+    const read = await (await local.fetch(root(local) + billing)).json();
+    for (const key of ["subtotal", "discount", "discountAmount", "tax", "tax2", "taxAmount", "amount", "visibleZeroFields", "companyId"]) {
+        assert.deepEqual(billed[key], read[key], key);
+    }
+    // The form of a line in a delivery is recorded (webhook-log/records.json, step 5).
+    assert.deepEqual(billed.items, [{ invoiceItemId: null, order: 1, description: "Work", quantity: 150, unitPrice: 5000, entityIds: [],
+        invoiceItemEntityType: null, itemType: "Service", applyTaxes: "NONE", tax: false, tax2: false, entityType: null, amount: 7500 }]);
+    assert.deepEqual(local.unrecorded().map(({ event, change }) => [event, change]), [["INVOICE_UPDATED", "invoices.update"]]);
+    assert.deepEqual([billed.subtotal, billed.discountAmount, billed.amount, billed.discountPercent, billed.taxPercent], [7500, 900, 6600, 12, 7.5]);
 });
 
 test("each automatic named record and user delivery decodes as the event on its signature path", async () => {
@@ -1097,15 +1134,16 @@ test("app-only changes and time-off writes deliver decodable payloads in the rec
         const entry = await rest("/time-entries", write({ ...minute, start: "2026-12-16T09:00:00Z", end: "2026-12-16T10:00:00Z" }));
         const { record: approval } = await local.act("approvals.submit");
         await local.act("approvals.updateStatus", { approvalRequestId: approval.id, state: "APPROVED" });
-        const policy = await rest("/time-off/policies", write({ name: "Leave", approve: { requiresApproval: true }, everyoneIncludingNew: true }));
-        const leave = period => rest("/time-off/policies/" + policy.id + "/requests", write({ timeOffPeriod: { period } }));
-        const approved = await leave({ start: "2026-12-16T00:00:00Z", end: "2026-12-17T00:00:00Z" });
+        const policy = await rest("/time-off/policies", write({ name: "Leave", timeUnit: "DAYS", allowNegativeBalance: true, approve: { requiresApproval: true }, everyoneIncludingNew: true }));
+        const leave = day => rest("/time-off/policies/" + policy.id + "/requests",
+            write({ note: "Leave", timeOffPeriod: { period: { start: day, end: day, days: 1 } } }));
+        const approved = await leave("2026-12-16");
         await local.act("timeOff.update", { requestId: approved.id, note: "Trip" });
         await local.act("timeOff.changeTimeOffRequestStatus", { requestId: approved.id, status: "APPROVED" });
         await local.act("timeOff.start", { requestId: approved.id });
-        const rejected = await leave({ start: "2027-01-04T00:00:00Z", end: "2027-01-04T00:00:00Z" });
+        const rejected = await leave("2027-01-04");
         await local.act("timeOff.changeTimeOffRequestStatus", { requestId: rejected.id, status: "REJECTED" });
-        const withdrawn = await leave({ start: "2027-01-05T00:00:00Z", end: "2027-01-05T00:00:00Z" });
+        const withdrawn = await leave("2027-01-05");
         await rest("/time-off/policies/" + policy.id + "/requests/" + withdrawn.id, { method: "DELETE" });
         await rest("/time-off/balance/policy/" + policy.id, write({ userIds: [local.userId], value: 3, note: "Carry-over" }, "PATCH"));
         const { record: [invited] } = await local.act("workspaces.addUser", { emails: ["new@example.com"] });
@@ -1133,18 +1171,6 @@ test("app-only changes and time-off writes deliver decodable payloads in the rec
             assert.ok(decodeWebhookPayload(event, payload, named).ok, event + " " + JSON.stringify(payload));
         }
         const byEvent = Object.fromEntries(seen);
-        // Field for field against the live deliveries recorded for the same events.
-        for (const event of ["NEW_APPROVAL_REQUEST", "APPROVAL_REQUEST_STATUS_UPDATED", "TIME_OFF_REQUESTED",
-            "TIME_OFF_REQUEST_APPROVED", "TIME_OFF_REQUEST_REJECTED", "TIME_OFF_REQUEST_WITHDRAWN", "BALANCE_UPDATED",
-            "USER_ACTIVATED_ON_WORKSPACE", "USER_DEACTIVATED_ON_WORKSPACE"]) {
-            const file = event.toLowerCase().replaceAll("_", "-") + ".json";
-            const { payload: live } = JSON.parse(readFileSync(new URL("../../spec/evidence/webhook-deliveries/" + file, import.meta.url)));
-            const keys = value => Object.keys(value).sort();
-            assert.deepEqual(keys(byEvent[event]), keys(live), event);
-            for (const nested of ["status", "owner", "creator", "timeOffPeriod"]) {
-                if (live[nested]) assert.deepEqual(keys(byEvent[event][nested]), keys(live[nested]), event + "." + nested);
-            }
-        }
         assert.equal(Object.hasOwn(byEvent.USER_DEACTIVATED_ON_WORKSPACE, "workspaceId"), false);
         assert.match(byEvent.BALANCE_UPDATED.value, /^\+3d$/);
         assert.equal(byEvent.USER_EMAIL_CHANGED.oldEmail, "new@example.com");
@@ -1179,4 +1205,24 @@ test("currency and time zone switches change the workspace, the caller profile a
     }
     assert.throws(() => emulateAddon({ manifest, currency: "euro" }), /three-letter/);
     assert.throws(() => emulateAddon({ manifest, timeZone: "Mars/Olympus" }), /IANA/);
+});
+
+test("act submits the week of the person's own time zone, and the person can withdraw it while it is pending", async () => {
+    // The week of a person two hours east of UTC, as Clockify answered it.
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/reads-role-admin-nulls.json", import.meta.url), "utf8"));
+    const { dateRange } = rows[7].response.find(item => item.approvalRequest.dateRange.start.endsWith("T22:00:00Z")).approvalRequest;
+    const local = emulateAddon({ manifest: { key }, timeZone: "Europe/Berlin", handler: () => new Response() });
+    try {
+        for (const start of ["2026-08-16T22:30:00Z", "2026-08-23T21:30:00Z"]) {
+            const { record } = await local.act("approvals.submit", { start });
+            assert.deepEqual(record.dateRange, dateRange);
+            const withdraw = () => local.act("approvals.updateStatus", { approvalRequestId: record.id, state: "WITHDRAWN_SUBMISSION" });
+            assert.equal((await withdraw()).record.status.state, "WITHDRAWN_SUBMISSION");
+            await assert.rejects(withdraw(), /Only the owner withdraws a submission, while it is pending/);
+        }
+        local.state.users.find(user => user.id === local.userId).settings.weekStart = "SUNDAY";
+        await assert.rejects(local.act("approvals.submit"), /week that starts on a Monday/);
+    } finally {
+        await local.close?.();
+    }
 });

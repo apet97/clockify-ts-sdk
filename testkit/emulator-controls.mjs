@@ -13,6 +13,39 @@ export function holdsRole(actor, role) {
 export const managesWork = actor => holdsRole(actor, "team_manager") || holdsRole(actor, "project_manager");
 export const administers = actor => actor === "owner" || actor === "admin";
 
+/**
+ * Whether the caller manages the project, or any project when the call names none: administrators manage all, a project manager those that
+ * its role lists in the roster (`roles[].entities`), and nobody else any. Undefined for a project manager whose role has no such list.
+ */
+export function managesProject({ role, users, userId }, projectId) {
+    if (administers(role)) return true;
+    if (!holdsRole(role, "project_manager")) return false;
+    const entities = users?.find(user => user.id === userId)?.roles?.find(held => held?.role === "PROJECT_MANAGER")?.entities;
+    if (!Array.isArray(entities) || entities.some(item => !item?.id || (item.type ?? item.entityType ?? "PROJECT") !== "PROJECT")) return undefined;
+    return projectId === undefined ? entities.length > 0 : entities.some(item => item.id === projectId);
+}
+
+/**
+ * Whether the creation of tasks is not for everyone. A project manager's own workspace read says so in whoCanCreateTasks only: it
+ * shows onlyAdminsCreateTask false (capabilities-sweep-member-tasks-off-20261214031741139.json row 51).
+ */
+export const tasksReserved = settings => settings?.onlyAdminsCreateTask === true ||
+    ["ADMINS", "ADMINS_AND_PROJECT_MANAGERS"].includes(settings?.entityCreationPermissions?.whoCanCreateTasks);
+
+/**
+ * Whether a setting that reserves the creation of projects and clients, tasks or tags for administrators leaves this role out. It
+ * refuses a member, a team manager without the grant of Roles & permissions, a project manager where projects are for
+ * ADMINS only (capabilities-creation-20261213063218389.json rows 37 to 39, ...063328538.json row 46), and a project manager's task in
+ * a project that it does not manage (rows 16 and 18 of these files, and ...062936918.json row 18).
+ */
+export function creationRefused(role, settings, scope, setting, managed) {
+    if (role === "project_manager" && setting === "onlyAdminsCreateTask") return managed === false && tasksReserved(settings);
+    if (settings?.[setting] !== true) return false;
+    const who = settings.entityCreationPermissions?.whoCanCreateProjectsAndClients ?? settings.whoCanCreateProjectsAndClients;
+    return role === "member" || (role === "team_manager" && scope?.teamManagerCreation === false) ||
+        (role === "project_manager" && setting === "onlyAdminsCreateProject" && who === "ADMINS");
+}
+
 export function timerStartAt(body, facts, now) {
     const start = body?.start;
     if (!fieldInstant(start) || !fieldInstant(now) || facts?.mode !== "timer" || facts.subject !== "self" ||
@@ -71,8 +104,9 @@ export function actorMatches(actor, role) {
     return activeRosterUser(actor) && explicitRole(actor) === role;
 }
 
-const claimsOwnership = user => user?.status === "ACTIVE" && Array.isArray(user.roles) &&
-    user.roles.some(binding => ["OWNER", "WORKSPACE_OWN"].includes(binding?.role));
+/** Whether the roster gives the user the role of the owner. Clockify names it WORKSPACE_OWN; an older seed can say OWNER. */
+export const namedOwner = user => Array.isArray(user?.roles) && user.roles.some(binding => ["OWNER", "WORKSPACE_OWN"].includes(binding?.role));
+const claimsOwnership = user => user?.status === "ACTIVE" && namedOwner(user);
 
 export function rosterAssignment(users, id, workspaceId) {
     const found = users.filter(row => row?.id === id);

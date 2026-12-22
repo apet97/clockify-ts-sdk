@@ -1,18 +1,21 @@
 import { isRecord } from "./internal/is-record.js";
 import type { ClockifyApi } from "./src/index.js";
-import { CLOCKIFY_WEBHOOK_EVENT_NAMES, type WebhookEventName, type WebhookEventOf } from "./webhook-events.js";
+import {
+    CLOCKIFY_WEBHOOK_EVENT_NAMES, type WebhookEventName, type WebhookEventOf, type WebhookPayloadRatedMember, type WebhookPayloadRatedProject,
+} from "./webhook-events.js";
 
 export type PayloadEvidence = "recorded" | "documented" | "constructed" | "unverified";
 
 // Events with at least one redacted live delivery: tests/fixtures/webhook-events/new-tag.json and
-// new-time-entry.json, and one file per event under spec/evidence/webhook-deliveries (recorded 2026-12-20).
+// new-time-entry.json, one file per event under spec/evidence/webhook-deliveries (recorded 2026-12-20), and the
+// deliveries of each change of a run under spec/evidence/webhook-log (read from Clockify's delivery log, 2026-12-22).
 const recorded: readonly WebhookEventName[] = [
     "APPROVAL_REQUEST_STATUS_UPDATED", "ASSIGNMENT_CREATED", "ASSIGNMENT_DELETED", "ASSIGNMENT_PUBLISHED",
     "ASSIGNMENT_UPDATED", "BALANCE_UPDATED", "BILLABLE_RATE_UPDATED", "CLIENT_DELETED", "CLIENT_UPDATED",
-    "COST_RATE_UPDATED", "EXPENSE_CREATED", "EXPENSE_DELETED", "EXPENSE_UPDATED", "INVOICE_UPDATED",
+    "COST_RATE_UPDATED", "EXPENSE_CREATED", "EXPENSE_DELETED", "EXPENSE_RESTORED", "EXPENSE_UPDATED", "INVOICE_UPDATED",
     "NEW_APPROVAL_REQUEST", "NEW_CLIENT", "NEW_INVOICE", "NEW_PROJECT", "NEW_TAG", "NEW_TASK", "NEW_TIMER_STARTED",
     "NEW_TIME_ENTRY", "PROJECT_DELETED", "PROJECT_UPDATED", "TAG_DELETED", "TAG_UPDATED", "TASK_DELETED",
-    "TASK_UPDATED", "TIMER_STOPPED", "TIME_ENTRY_DELETED", "TIME_ENTRY_UPDATED", "TIME_OFF_REQUESTED",
+    "TASK_UPDATED", "TIMER_STOPPED", "TIME_ENTRY_DELETED", "TIME_ENTRY_RESTORED", "TIME_ENTRY_SPLIT", "TIME_ENTRY_UPDATED", "TIME_OFF_REQUESTED",
     "TIME_OFF_REQUEST_APPROVED", "TIME_OFF_REQUEST_REJECTED", "TIME_OFF_REQUEST_WITHDRAWN",
     "USER_ACTIVATED_ON_WORKSPACE", "USER_DEACTIVATED_ON_WORKSPACE", "USER_GROUP_CREATED", "USER_GROUP_DELETED",
     "USER_GROUP_UPDATED",
@@ -22,7 +25,7 @@ const fixtures: Partial<Record<WebhookEventName, PayloadEvidence>> = Object.from
 /**
  * Evidence for each event's payload shape. Every recorded event decodes its redacted delivery in tests;
  * the remaining events are unverified because no public API call could drive them without inviting,
- * deleting or renaming a real user, or they have no public trigger (split, restore, time-off start and update).
+ * deleting or renaming a real user, or they have no public trigger (time-off start and update).
  */
 export const WEBHOOK_PAYLOAD_EVIDENCE = Object.freeze(
     Object.fromEntries(CLOCKIFY_WEBHOOK_EVENT_NAMES.map((event) => [event, fixtures[event] ?? "unverified"])) as Record<WebhookEventName, PayloadEvidence>,
@@ -84,14 +87,13 @@ const customFieldValues = list(shape({
     customFieldId: text, value: (value): value is unknown => value !== undefined, timeEntryId: maybeText, sourceType: maybeText,
 }));
 const entryFields = {
-    id: text, description: nullableText, tagIds: optional(strings), userId: text, billable: bool, taskId: optionalNullableText,
+    id: text, description: nullableText, userId: text, billable: bool,
     projectId: nullableText, workspaceId: text, timeInterval: shape({ start: text, end: nullableText, duration: nullableText }),
     project: optional(nullable(shape(project))), task: optional(nullable(shape(task))), tags: optional(list(shape(tag))),
     user: optional(shape({ ...named, email: maybeText, profilePicture: maybeText })),
 };
-const timeEntry = shape<Payload<"TIME_ENTRY_UPDATED">>({
-    ...entryFields, isLocked: bool, hourlyRate: nullable(number), costRate: nullable(number), customFieldValues,
-});
+const fullEntry = { ...entryFields, isLocked: bool, hourlyRate: nullable(number), costRate: nullable(number), customFieldValues };
+const timeEntry = shape<Payload<"TIME_ENTRY_UPDATED">>(fullEntry);
 const sparseEntry = shape<Payload<"NEW_TIME_ENTRY">>({
     ...entryFields, isLocked: maybeBool, hourlyRate: optional(nullable(number)), costRate: optional(nullable(number)),
     customFieldValues: optional(customFieldValues),
@@ -110,7 +112,7 @@ const invoice = shape<Payload<"NEW_INVOICE">>({
     currency: text, subject: text, note: text, clientId: text, clientName: maybeText, clientAddress: maybeText, userId: text,
     items: list(shape({
         order: number, quantity: number, description: text, unitPrice: number, amount: number,
-        itemType: nullableText, timeEntryIds: strings,
+        itemType: nullableText, entityIds: optional(strings),
     })),
 });
 const userFields = { id: text, email: text, name: text, profilePicture: maybeText, settings: optional(isRecord) };
@@ -155,12 +157,14 @@ const assignment = shape<Payload<"ASSIGNMENT_CREATED">>({
 });
 const group = shape({ id: text, name: text, workspaceId: text, userIds: strings, teamManagers: strings });
 const amount = shape({ amount: number });
+const rates = { hourlyRate: nullable(amount), costRate: nullable(amount) };
+const ratedMember = shape<WebhookPayloadRatedMember>({
+    ...rates, userId: text, targetId: text, membershipType: text, membershipStatus: text,
+});
+const ratedProject = shape<WebhookPayloadRatedProject>({ ...project, ...rates, id: text, name: text });
 const rate = shape<Payload<"COST_RATE_UPDATED">>({
     workspaceId: text, rateChangeSource: text, currency: shape({ id: text, code: text }), amount: number, since: text,
-    modifiedEntity: shape({
-        userId: text, hourlyRate: nullable(amount), costRate: nullable(amount), targetId: text, membershipType: text,
-        membershipStatus: text,
-    }),
+    modifiedEntity: (value): value is WebhookPayloadRatedMember | WebhookPayloadRatedProject => ratedMember(value) || ratedProject(value),
 });
 
 const codecs: { [Name in WebhookEventName]: Guard<Payload<Name>> } = {
@@ -170,7 +174,7 @@ const codecs: { [Name in WebhookEventName]: Guard<Payload<Name>> } = {
     TIME_ENTRY_UPDATED: timeEntry,
     TIME_ENTRY_DELETED: timeEntry,
     TIME_ENTRY_RESTORED: timeEntry,
-    TIME_ENTRY_SPLIT: timeEntry,
+    TIME_ENTRY_SPLIT: shape({ ...fullEntry, taskId: nullableText, tagIds: nullable(strings) }),
     NEW_PROJECT: projectPayload,
     PROJECT_UPDATED: projectPayload,
     PROJECT_DELETED: projectPayload,

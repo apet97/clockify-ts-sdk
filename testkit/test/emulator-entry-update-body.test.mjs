@@ -27,9 +27,10 @@ test("a full-body update with an empty customFields list is decided like the sam
     assert.equal(updated.status, 200);
     assert.equal(updated.body.description, "ABC-1");
     assert.deepEqual(updated.body.customFieldValues, []);
-    // No recording shows Clockify's answer to a value for a field the workspace does not have: the twin abstains.
+    // Clockify ignores a value for a field the workspace does not have (entry-rules-2026-12-22.json, field.update.unknown-field).
     const field = { customFieldId: "a".repeat(24), value: "x" };
     const unknown = await send("PUT", entries + "/" + created.body.id, { ...full, customFields: [field] });
-    assert.equal(unknown.status, 501);
+    assert.equal(unknown.status, 200);
+    assert.deepEqual(unknown.body.customFieldValues, []);
     emulator.close();
 });

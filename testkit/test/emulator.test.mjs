@@ -50,10 +50,12 @@ test("assigned tasks cannot borrow an unassigned request or nested project contr
     assert.equal(decision("/time-entries", linked).http, 201);
     const counts = () => [e.state.tasks.length, e.state.projects.length, e.state.entries.length];
     const before = counts();
-    for (const assignment of [{ assigneeId: e.userId }, { assigneeIds: [e.userId] }, { userGroupIds: ["group"] }]) {
+    // An unknown group is refused as recorded: probe-project-writes.json row 5. No recording has a group ID that is no ID.
+    for (const [assignment, status] of [[{ assigneeId: e.userId }, 501], [{ assigneeIds: [e.userId] }, 501],
+        [{ userGroupIds: ["f".repeat(24)] }, 400], [{ userGroupIds: ["group"] }, 501]]) {
         const body = { ...create, ...assignment };
         assert.equal(decision(tasks, body).http, null);
-        assert.equal((await submit(e, tasks, body)).status, 501);
+        assert.equal((await submit(e, tasks, body)).status, status);
         assert.equal(decision(tasks + "/" + task.id, body, "PUT").http, null);
         Object.assign(task, assignment);
         assert.equal(decision(tasks + "/" + task.id, create, "PUT").http, null);
@@ -128,9 +130,9 @@ test("an incomplete weekly request cannot borrow a full report's permission resu
     const entity = { role: "owner", userId: "actor", workspaceId: "work", settings: emulatorSettings(),
         seed: { projects: [{ id: "public", archived: false, public: true }] } };
     const body = { users: { ids: ["actor"] }, projects: { contains: "CONTAINS", ids: ["public"] },
-        amountShown: "HIDE_AMOUNT", dateRangeStart: "2026-12-06T00:00:00Z", dateRangeEnd: "2026-12-06T23:59:59.999Z" };
+        amountShown: "HIDE_AMOUNT", weeklyFilter: { group: "USER", subgroup: "TIME" }, dateRangeStart: "2026-12-06T00:00:00Z", dateRangeEnd: "2026-12-06T23:59:59.999Z" };
     const request = { method: "POST", path: "/workspaces/work/reports/weekly", body };
-    assert.equal(predictClockifyRequest(request, entity).http, null);
+    assert.equal(predictClockifyRequest(request, entity).http, 400);
     body.dateRangeEnd = "2026-12-12T23:59:59.999Z";
     assert.equal(predictClockifyRequest(request, entity).http, 200);
 });
@@ -174,7 +176,7 @@ test("unknown operations, incomplete settings and unmeasured writes never reach 
     for (const response of [
         await submit(e, "/projects", { name: "Example" }),
         await e.fetch("/workspaces/elsewhere/tags", { method: "POST", body: JSON.stringify({ name: "Example" }) }),
-        await e.fetch("/workspaces/" + e.workspaceId + "/users", { method: "POST", body: "{}" }),
+        await e.fetch("/workspaces/" + e.workspaceId + "/users", { method: "POST", body: JSON.stringify({ email: "new@example.invalid" }) }),
         await e.fetch("/not-a-route", { headers: { "x-mock-status": "200" } }),
     ]) {
         assert.equal(response.status, 501);
@@ -235,7 +237,8 @@ test("project visibility follows the recorded request variant and the caller's w
                 assert.equal(record.billable, row.response.billable);
                 assert.equal(record.archived, row.response.archived);
                 if (row.response.memberships?.length === 1) {
-                    assert.deepEqual(record.memberships, [{ userId: e.userId, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null }]);
+                    assert.deepEqual(record.memberships, [{ userId: e.userId, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null,
+                        targetId: record.id, membershipType: "PROJECT" }]);
                 }
                 assert.equal(e.state.projects.find((p) => p.id === record.id).public, record.public);
             }
@@ -270,7 +273,7 @@ test("an owner can create a nonbillable public project and its task inherits tha
     assert.equal(member.state.projects.length, before);
 });
 
-test("the owner and an admin read running entries with a null end and duration, other roles abstain", async () => {
+test("the owner and an admin read running entries with a null end and duration, other roles only their own", async () => {
     const start = "2026-12-16T11:00:00Z";
     for (const role of ["owner", "admin", "team_manager", "project_manager", "member"]) {
         const other = { id: "e0000000000000000000a001", userId: "0000000000000000000000b2", timeInterval: { start, end: null } };
@@ -279,7 +282,8 @@ test("the owner and an admin read running entries with a null end and duration, 
         const own = await json(submit(e, "/time-entries", { start, description: "Timer" }), 201);
         for (const id of [own.id, other.id]) {
             const read = get(e, "/time-entries/" + id);
-            if (role === "owner" || role === "admin") {
+            // entry-rules-2026-12-22.json, update.no-end.read: every role reads its own running entry.
+            if (role === "owner" || role === "admin" || id === own.id) {
                 // A local write stamps the caller's zone and replies with zoned wall-clock times; the seeded entry has none.
                 assert.deepEqual((await json(read, 200)).timeInterval, { start, end: null, duration: null,
                     ...(id === own.id && { timeZone: "UTC", zonedStart: "2026-12-16T11:00:00", zonedEnd: null }) });
@@ -303,7 +307,7 @@ test("a seeded entry reads back with the recorded duration form", async () => {
     assert.deepEqual([read.projectId, read.taskId, read.type, read.customFieldValues], [null, null, "REGULAR", []]);
 });
 
-test("an owner's API-key read of a missing or malformed ID answers the measured 400, other roles abstain", async () => {
+test("an owner's API-key read of a missing or malformed ID answers the measured 400, and a member's entry and project reads answer as recorded", async () => {
     const e = createClockifyEmulator();
     const project = e.fixtures.projects.public.id;
     for (const id of ["64b7f0c0000000000000dead", "not-an-id"]) {
@@ -314,7 +318,11 @@ test("an owner's API-key read of a missing or malformed ID answers the measured 
         }
     }
     const member = createClockifyEmulator({ role: "member" });
-    assert.equal((await json(get(member, "/time-entries/64b7f0c0000000000000dead"), 501)).code, "emulator_unknown");
+    assert.equal((await json(get(member, "/time-entries/64b7f0c0000000000000dead"), 400)).message, "Time entry doesn't belong to Workspace");
+    assert.deepEqual(await json(get(member, "/projects/64b7f0c0000000000000dead"), 403), { code: 501, message: "Access Denied" });
+    assert.deepEqual(await json(get(member, "/projects/64b7f0c0000000000000dead/tasks"), 403), { code: 501, message: "Access Denied" });
+    assert.equal((await json(get(member, "/projects/not-an-id/tasks"), 501)).code, "emulator_unknown");
+    assert.deepEqual(await json(get(e, "/projects/not-an-id/tasks"), 404), { code: 501, message: "PROJECT with ID 'not-an-id' not found" });
 });
 
 test("an owner's replace update without its needed field answers the measured 400 and changes nothing", async () => {
@@ -336,8 +344,8 @@ test("an owner's replace update without its needed field answers the measured 40
     assert.equal((await json(get(e, "/tags/" + tag.id), 200)).archived, false);
     assert.equal((await json(submit(e, "/tags/" + tag.id, { name: "Sprint", archived: true }, "PUT"), 200)).archived, true);
     const member = createClockifyEmulator({ role: "member" });
-    const refusal = await json(submit(member, "/tags/" + member.fixtures.tag.id, { archived: true }, "PUT"), 501);
-    assert.equal(refusal.code, "emulator_unknown");
+    // The name comes before the role (directory-tags.json rows update.role-no-name).
+    assert.deepEqual(await json(submit(member, "/tags/" + member.fixtures.tag.id, { archived: true }, "PUT"), 400), { code: 501, message: "Tag name is required" });
 });
 
 test("an owner's write with an empty body answers the measured refusal, other roles only where measured", async () => {
@@ -393,7 +401,8 @@ test("an owner's write past a measured input limit or with a taken name answers 
         assert.ok(e.state.entries.some(row => row.id === entry.id));
     }
     const member = createClockifyEmulator({ role: "member" });
-    assert.notEqual((await submit(member, "/tags", { name: "x".repeat(101) })).status, 400);
+    // The length comes before the role too (input-limits-member.json).
+    assert.equal((await submit(member, "/tags/" + member.fixtures.tag.id, { name: "x".repeat(101) }, "PUT")).status, 400);
 });
 
 test("an owner's write that names no record, leaves out the name, reuses a name or deletes an active record answers the measured refusal", async () => {
@@ -416,9 +425,9 @@ test("an owner's write that names no record, leaves out the name, reuses a name 
         ["/tags", { name: "Sprint" }, "POST", "Tag with name 'Sprint' already exists"],
         ["/tags/not-an-id", undefined, "DELETE", "Tag doesn't belong to Workspace"],
         ["/projects", {}, "POST", "Project name is required"],
-        ["/projects", { name: "x", clientId: missing }, "POST", "Client doesn't belong to Workspace"],
-        ["/projects", { name: "x", clientId: archived.id }, "POST", "You can not create entities for archived client."],
-        ["/projects/" + project, { name: "x", clientId: archived.id }, "PUT", "Can't set archived client."],
+        ["/projects", { name: "xx", clientId: missing }, "POST", "Client doesn't belong to Workspace"],
+        ["/projects", { name: "xx", clientId: archived.id }, "POST", "You can not create entities for archived client."],
+        ["/projects/" + project, { name: "xx", clientId: archived.id }, "PUT", "Can't set archived client."],
         ["/projects/" + missing, undefined, "DELETE", "Project doesn't belong to Workspace"],
         ["/projects/" + project, undefined, "DELETE", "Cannot delete an active project"],
         ["/projects/" + missing + "/tasks", { name: "x" }, "POST", "Project doesn't belong to Workspace"],
@@ -464,8 +473,9 @@ test("an approved entry is readable, an unchanged replacement is refused and an 
         const same = { description, billable, projectId, taskId, tagIds, type, start, end };
         const refusal = await json(submit(e, route, same, "PUT"), 403);
         assert.equal(refusal.code, role === "owner" ? 4005 : 501);
-        const changed = await json(submit(e, route, { ...same, description: "Different" }, "PUT"), 501);
-        assert.equal(changed.code, "emulator_unknown");
+        // A role below administrator writes no entry of another user, whatever it changes.
+        const changed = await json(submit(e, route, { ...same, description: "Different" }, "PUT"), role === "owner" ? 501 : 403);
+        assert.equal(changed.code, role === "owner" ? "emulator_unknown" : 501);
         assert.deepEqual(await json(get(e, route), 200), original);
     }
 });
@@ -525,7 +535,8 @@ test("a required custom value blocks completion, leaves the running entry intact
     assert.equal(saved.customFieldValues[0].value, false);
     const timer = await json(submit(e, "/time-entries", { start: minute.start, description: "Still open" }), 201);
     assert.equal(timer.timeInterval.end, null);
-    assert.deepEqual(timer.customFieldValues, [{ customFieldId: e.state.customFields[0].id }]);
+    const [{ id: customFieldId, name, type }] = e.state.customFields;
+    assert.deepEqual(timer.customFieldValues, [{ customFieldId, timeEntryId: timer.id, value: null, name, type }]);
     assert.equal((await submit(e, user, { end: minute.end }, "PATCH")).status, 400);
     assert.equal(e.state.entries.find((row) => row.id === timer.id).timeInterval.end, null);
 });
@@ -536,7 +547,7 @@ test("an active task alone cannot satisfy the paired project and task requiremen
     const before = e.state.entries.length;
     const input = { ...minute, taskId: e.fixtures.tasks.public.id };
     assert.equal((await json(submit(e, "/time-entries", input), 400)).code, 501);
-    assert.equal((await submit(e, "/time-entries", { ...input, taskId: "unknown" })).status, 501);
+    assert.equal((await submit(e, "/time-entries", { ...input, taskId: "unknown" })).status, 400);
     assert.equal(e.state.entries.length, before);
     const linked = await json(submit(e, "/time-entries", { ...input, projectId: e.fixtures.projects.public.id }), 201);
     assert.equal(linked.taskId, input.taskId);
@@ -577,7 +588,7 @@ test("a single completed bulk edit replaces the original without starting a time
     const input = { id: original.id, ...minute, description: "Finished", billable: false };
     const own = "/user/" + e.userId + "/time-entries";
     const before = structuredClone(e.state.entries);
-    for (const unmeasured of [[null], [input, input], [{ ...input, tagIds: [e.fixtures.tag.id] }],
+    for (const unmeasured of [[null], [input, input],
         [{ ...input, end: "2026-12-01T10:00:00.900Z" }], [{ ...input, end: "2027-02-30T10:00:00Z" }]]) {
         assert.equal((await submit(e, own, unmeasured, "PUT")).status, 501);
         assert.deepEqual(e.state.entries, before);
@@ -603,8 +614,8 @@ test("paired invoice and delete operations verify both IDs and preserve the entr
         const before = structuredClone(e.state.entries);
         const own = "/user/" + e.userId + "/time-entries?time-entry-ids=";
         const remove = (pair) => submit(e, own + pair.join("&time-entry-ids="), undefined, "DELETE");
-        for (const invalid of [[ids[0], ids[0]], [ids[0], "other"], [ids[0]]]) {
-            assert.equal((await remove(invalid)).status, 501);
+        for (const [invalid, status] of [[[ids[0], ids[0]], 501], [[ids[0], "other"], 400]]) {
+            assert.equal((await remove(invalid)).status, status);
         }
         const mark = await submit(e, "/time-entries/invoiced", { invoiced: false, timeEntryIds: ids }, "PATCH");
         assert.equal(mark.status, role === "owner" ? 200 : 403);
@@ -622,17 +633,16 @@ test("a local caller can identify itself on either transport without a permissio
     const base = await e.listen();
     const member = e.asUser("editor", { settings: e.settings });
     assert.equal((await member.fetch("/user?include-accounts=true")).status, 501);
-    assert.equal((await e.fetch("/workspaces")).status, 501);
     const current = await member.fetch("/user");
-    assert.equal(current.headers.get("X-Clockify-Emulator"), "synthetic");
-    assert.deepEqual(await json(current, 200), { id: member.userId, name: "Editor" });
+    assert.equal(current.headers.get("X-Clockify-Emulator"), "observed");
+    const { id, name } = await json(current, 200);
+    assert.deepEqual({ id, name }, { id: member.userId, name: "Editor" });
     assert.equal((await member.fetch("/user")).status, 429);
     const primary = await json(fetch(base + "/user"), 200);
     assert.equal(primary.id, e.userId);
     assert.ok(primary.email);
     assert.equal(primary.roles, undefined);
-    assert.equal(e.requests.at(-1).kind, "synthetic");
-    assert.equal(e.requests.at(-1).source, undefined);
+    assert.equal(e.requests.at(-1).source, "spec/evidence/recordings/live-roles.json#/rows/0");
     assert.equal(predictClockifyRequest({ method: "GET", path: "/user" },
         { userId: e.userId, workspaceId: e.workspaceId, settings: e.settings, role: e.role, plan: "TRIAL" }).http, null);
     await e.advance(1000);
@@ -640,7 +650,8 @@ test("a local caller can identify itself on either transport without a permissio
     assert.equal((await member.fetch("/user")).status, 501);
 });
 
-test("deleting an occupied task or project cannot strand a saved minute", async () => {
+test("the saved minutes of a deleted task or project stay and lose their link", async () => {
+    // probe-project-writes.json rows 28 to 36.
     const e = createClockifyEmulator({ rateLimit: false });
     const project = await json(submit(e, "/projects", { name: "Scope", isPublic: true }), 201);
     const path = "/projects/" + project.id;
@@ -648,21 +659,20 @@ test("deleting an occupied task or project cannot strand a saved minute", async 
     const target = path + "/tasks/" + task.id;
     const entry = await json(submit(e, "/time-entries", { ...minute, projectId: project.id, taskId: task.id }), 201);
     await json(submit(e, target, { name: task.name, status: "DONE" }, "PUT"), 200);
-    assert.equal((await submit(e, target, undefined, "DELETE")).status, 501);
-    assert.equal((await json(get(e, "/time-entries/" + entry.id), 200)).taskId, task.id);
+    await json(submit(e, target, undefined, "DELETE"), 200);
+    const link = async () => { const { projectId, taskId } = await json(get(e, "/time-entries/" + entry.id), 200); return { projectId, taskId }; };
+    assert.deepEqual(await link(), { projectId: project.id, taskId: null });
     await json(submit(e, path, { name: project.name, isPublic: true, archived: true }, "PUT"), 200);
-    assert.equal((await submit(e, path, undefined, "DELETE")).status, 501);
-    assert.ok(e.state.projects.some(row => row.id === project.id));
-    assert.ok(e.state.tasks.some(row => row.id === task.id && row.projectId === project.id));
-    assert.ok(e.state.entries.some(row => row.id === entry.id && row.taskId === task.id));
+    await json(submit(e, path, undefined, "DELETE"), 200);
+    assert.deepEqual(await link(), { projectId: null, taskId: null });
 });
 
 test("unmodeled detail options never consume the caller's allowance for plain reads", async () => {
     const e = createClockifyEmulator({ rateLimit: { limit: 2, windowMs: 1000 } });
     const entry = "/time-entries/" + e.fixtures.entries.own.id;
     const project = "/projects/" + e.fixtures.projects.public.id;
-    for (const query of [entry + "?hydrated=true", entry + "?consider-duration-format=true",
-        project + "?hydrated=true", project + "?expense-limit=3"]) assert.equal((await get(e, query)).status, 501);
+    for (const query of [entry + "?hydrated=yes", entry + "?consider-duration-format=true",
+        project + "?expense-limit=many"]) assert.equal((await get(e, query)).status, 501);
     assert.equal((await get(e, entry)).status, 200);
     assert.equal((await get(e, project)).status, 200);
     assert.equal((await get(e, entry)).status, 429);

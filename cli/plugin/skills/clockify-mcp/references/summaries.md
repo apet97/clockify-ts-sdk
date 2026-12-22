@@ -1,6 +1,7 @@
 # Reports
 
-Pass the required arguments directly, through `clockify_tools_read` when a report tool is not listed. Their schemas are large.
+The schemas are large, so pass the required arguments directly. If a report tool is not listed, call it through
+`clockify_tools_read`.
 
 | Tool | Required arguments |
 |---|---|
@@ -14,7 +15,7 @@ Pass the required arguments directly, through `clockify_tools_read` when a repor
 - After `amounts_hidden`, report time only. Never compute money from rates.
 - Only owners and admins create a shared report through the API. Others use the share icon in the web app.
 
-Fewer tokens for numbers the user only reads:
+If the user only reads the numbers, the command line costs fewer tokens:
 
 ```sh
 clk115 reports summary --from 2026-12-01 --to 2026-12-07 --groups PROJECT,TASK --json

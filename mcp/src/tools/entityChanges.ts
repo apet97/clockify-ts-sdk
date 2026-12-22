@@ -35,7 +35,7 @@ export function registerEntityChangesTools(server: McpServer, ctx: Context): voi
                 types: zStringList(z.array(z.enum(ENTITY_CHANGE_TYPES)).min(1)),
                 start: z.string().min(1).optional(),
                 end: z.string().min(1).optional(),
-                page: zNumberLike(z.number().int().min(0)).optional().describe("Zero-based page number."),
+                page: zNumberLike(z.number().int().min(1)).optional().describe("1-based page number. Default 1."),
                 limit: zNumberLike(z.number().int().min(1)).optional().describe("Records per page."),
             },
             idempotent: true,

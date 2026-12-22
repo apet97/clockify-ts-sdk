@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { entryLacks } from "../timer.js";
+import { timeEntryUpdate } from "../updates.js";
 import { decodeWebhookPayload, WEBHOOK_PAYLOAD_EVIDENCE } from "../webhook-codecs.js";
 import { CLOCKIFY_WEBHOOK_EVENT_NAMES, type WebhookEventName } from "../webhook-events.js";
 import { constructEvent } from "../webhooks.js";
@@ -64,5 +66,50 @@ describe("recorded webhook deliveries", () => {
         expect(of("NEW_INVOICE")).not.toHaveProperty("clientName");
         expect(of("NEW_PROJECT")).toMatchObject({ hourlyRate: { amount: expect.any(Number) } });
         expect(of("NEW_PROJECT")).not.toHaveProperty("hourlyRate.currency");
+    });
+});
+
+// Each change of one run with every delivery it raised, read from Clockify's delivery log (2026-12-22).
+const LOG = join(DIR, "../webhook-log");
+interface Logged {
+    steps: { action: string; label: string; deliveries: { event: WebhookEventName; body: Record<string, unknown> }[] }[];
+}
+const logged = readdirSync(LOG).flatMap((file) => (JSON.parse(readFileSync(join(LOG, file), "utf8")) as Logged).steps)
+    .flatMap(({ action, label, deliveries: rows }) => rows.map(({ event, body }) => ({ title: action + " (" + label + ") " + event, event, body })));
+const isEntry = (event: WebhookEventName) => /TIME_ENTRY|TIMER/.test(event);
+
+describe("deliveries of the webhook log", () => {
+    it("hold 88 deliveries, 14 of them for changes that only Clockify's page can make", () => {
+        expect(logged).toHaveLength(88);
+    });
+
+    it.each(logged)("$title decodes", ({ event, body }) => {
+        expect(decodeWebhookPayload(event, body)).toEqual({ ok: true, event, payload: body, evidence: "recorded" });
+    });
+
+    const entries = [
+        ...deliveries.map(({ headers, payload }) => ({ event: headers["Clockify-Webhook-Event-Type"], body: payload })), ...logged,
+    ].filter(({ event }) => isEntry(event));
+
+    it("name the task and the tags of an entry as records, only a split also by ID, and the helpers read both", () => {
+        const seen = new Set<string>();
+        for (const { event, body } of entries) {
+            const decoded = decodeWebhookPayload("TIME_ENTRY_UPDATED", body);
+            if (!decoded.ok) throw new Error(event + " " + decoded.message);
+            const { task, tags = [] } = decoded.payload;
+            // A split sends null for an entry without a task or without tags.
+            const links = { taskId: task?.id ?? null, tagIds: tags.length ? tags.map(({ id }) => id) : null };
+            if (event === "TIME_ENTRY_SPLIT") expect(body).toMatchObject(links);
+            else for (const name of Object.keys(links)) expect(body).not.toHaveProperty(name);
+            seen.add([task ? "task" : "no task", tags.length ? "tags" : "no tags"].join(", "));
+            expect(entryLacks(["task", "tag"], decoded.payload)).toEqual([...(task ? [] : ["task"]), ...(tags.length ? [] : ["tag"])]);
+            // A full update from a delivery keeps the task and the tags.
+            const update = timeEntryUpdate.body(body, { description: "new" });
+            expect(update.taskId).toBe(task?.id);
+            // Null is what a read answers for no tags: the update then names none.
+            expect(update.tagIds).toEqual(body.tagIds === null ? undefined : tags.map(({ id }) => id));
+            expect(timeEntryUpdate.changed(body, { taskId: update.taskId, tagIds: update.tagIds })).toEqual([]);
+        }
+        expect([...seen].sort()).toEqual(["no task, no tags", "no task, tags", "task, no tags", "task, tags"]);
     });
 });

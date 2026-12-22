@@ -1,0 +1,100 @@
+[
+  {
+    "match": {
+      "action": "clients.delete",
+      "metrics": [
+        "http",
+        "transport"
+      ],
+      "observed": 400,
+      "predicted": 200,
+      "transport": 200
+    },
+    "reason": "The request before this one archived the client and answered 200 with archived true, and the delete still answers as for an active client. The recording cannot say how long the delete reads the earlier state.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-member-projects-off-20261214025524981.json#rows/1321"
+  },
+  {
+    "match": {
+      "action": "clients.update",
+      "metrics": [
+        "http",
+        "transport"
+      ],
+      "observed": 400,
+      "predicted": 200,
+      "transport": 200
+    },
+    "reason": "The owner created the client two requests earlier with status 201, and the update answers 400 as for a client that does not exist. The recording cannot say when a new client becomes visible to the next request.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-entities-20261214154159073.json#rows/515"
+  },
+  {
+    "match": {
+      "action": "customFields.listForProject",
+      "metrics": [
+        "fields"
+      ],
+      "observed": 200,
+      "fields": [
+        "length"
+      ]
+    },
+    "reason": "A request just before created the field, or showed it on the project, and the list does not hold it yet. In one recording the next list, sent right after, holds it, so the recording cannot say when a write becomes visible to a list.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-default-billability-off-fields-20261214091130893.json#rows/37"
+  },
+  {
+    "match": {
+      "action": "customFields.listForWorkspace",
+      "metrics": [
+        "fields"
+      ],
+      "observed": 200,
+      "fields": [
+        "length"
+      ]
+    },
+    "reason": "In 65 of these 67 rows the list is the first request that shows the field: the workspace had it before the recording began, so the replay does not hold it (for example capabilities-entry-field-measure-20261213070151779.json row 1). In the other two, this row and capabilities-validation-sweep-holdout-b-fields-20261214112900750.json row 195, the request before deleted the field and answered 204, and the list still shows it. The recordings cannot say how long the list reads the earlier state.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005442032.json#rows/375"
+  },
+  {
+    "match": {
+      "action": "tags.delete",
+      "metrics": [
+        "http",
+        "transport"
+      ],
+      "observed": 404,
+      "predicted": 200,
+      "transport": 200
+    },
+    "reason": "The owner created the tag in an earlier request of the same recording, with status 201, and the delete answers 404. The recording cannot say when a new tag becomes visible to the next request, and in every other recording the delete of a tag that exists answers 200.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-20261214072344371.json#rows/748"
+  },
+  {
+    "match": {
+      "action": "tags.get",
+      "metrics": [
+        "http",
+        "transport"
+      ],
+      "observed": 500,
+      "predicted": 200,
+      "transport": 200
+    },
+    "reason": "Clockify answered 500 for a tag that the request before this one created, and the request after this one deleted the same tag with status 200. The server error is a fault of that one request.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-sweep-round-up-core-20261214082906271.json#rows/263"
+  },
+  {
+    "match": {
+      "action": "tags.update",
+      "metrics": [
+        "http",
+        "transport"
+      ],
+      "observed": 400,
+      "predicted": 200,
+      "transport": 200
+    },
+    "reason": "The request before this one created the tag with status 201, and the update answers 400 as for a tag that does not exist. The recording cannot say when a new tag becomes visible to the next request.",
+    "evidence": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entities-20261214114554526.json#rows/472"
+  }
+]

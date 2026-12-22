@@ -6,7 +6,7 @@ import { baselinePaths, baselineSources, checkInputs, measureDeliveries } from "
 
 test("every registered file has the pinned contents and number of rows", () => {
     const sources = baselineSources();
-    assert.equal(sources.records.size, 918);
+    assert.equal(sources.records.size, 919);
     assert.match(sources.fingerprint, /^[a-f0-9]{64}$/);
     let elevation = 0, missing = 0;
     for (const record of sources.records.values()) {
@@ -20,11 +20,11 @@ test("every registered file has the pinned contents and number of rows", () => {
         missing += run.rows.filter(row => row.status === null).length;
         for (const row of run.rows) assert.ok(sources.actionFor(row));
     }
-    assert.equal(elevation, 208224);
+    assert.equal(elevation, 210949);
     assert.equal(missing, 7);
     assert.equal(sources.scopes.length, 311);
     assert.equal(sources.scopes.filter(item => item.mode === "granted").length, 136);
-    assert.equal(sources.synthetic.length, 11);
+    assert.equal(sources.synthetic.length, 10);
     assert.equal(Object.keys(sources.deliveries).length, 2);
     assert.throws(() => sources.load({ ...[...sources.records.values()][1], sha256: "0" }), /changed/);
     assert.throws(() => sources.load({ ...[...sources.records.values()][1], calls: 0 }), /registration/);

@@ -32,20 +32,21 @@ test("the quota for each plan and token type comes from the generated behaviour 
     assert.deepEqual(fixed.rateLimit, { limit: 2, windowMs: 10 });
 });
 
-test("a plan switch gates documented features with the documented refusal, and abstain mode answers 501", async () => {
+test("a plan switch gates features with the recorded refusal, and abstain mode answers 501", async () => {
     const e = createClockifyEmulator({ rateLimit: false });
-    e.configure({ plan: "BASIC", planGates: "abstain" });
-    const abstain = await call(e, "/custom-fields");
+    e.configure({ plan: "FREE", planGates: "abstain" });
+    const abstain = await call(e, "/shared-reports");
     assert.equal(abstain.status, 501);
-    assert.match((await abstain.json()).message, /PRO|plan/i);
+    assert.match((await abstain.json()).message, /BASIC plan\. With planGates abstain/);
     e.configure({ planGates: "refuse" });
-    const gated = await call(e, "/custom-fields");
-    assert.equal(gated.status, 403);
-    assert.equal(gated.headers.get("X-Clockify-Emulator"), "synthetic");
-    assert.equal(gated.headers.get("X-Clockify-Emulator-Plan"), "PRO");
-    assert.deepEqual(await gated.json(), { code: 403, message: "Wrong subscription plan" });
+    const gated = await call(e, "/shared-reports");
+    assert.equal(gated.status, 400);
+    assert.equal(gated.headers.get("X-Clockify-Emulator"), "observed");
+    assert.equal(gated.headers.get("X-Clockify-Emulator-Plan"), "BASIC");
+    // spec/evidence/plan-free-20261222.json, sharedReports.list
+    assert.deepEqual(await gated.json(), { code: 402, message: "You don't have access to shared reports. To access shared reports upgrade to Basic plan" });
     e.configure({ plan: "TRIAL" });
-    assert.notEqual((await call(e, "/custom-fields")).status, 403);
+    assert.equal((await call(e, "/shared-reports")).headers.get("X-Clockify-Emulator-Plan"), null);
 });
 
 test("an invalid patch is rejected whole and changes nothing", () => {
@@ -103,7 +104,7 @@ test("a single non-USD default currency prices a report in that currency, and a 
     stale.configure({ currencies: [{ code: "EUR", isDefault: true }] });
     const refused = await call(stale, "/reports/summary", "POST", body);
     assert.equal(refused.status, 501);
-    assert.match((await refused.json()).message, /hourlyRate and costRate in one workspace currency \(EUR\)/);
+    assert.match((await refused.json()).message, /hourlyRate in one workspace currency \(EUR\)/);
 });
 
 test("read lag can be switched on and off for a live emulator", async () => {
@@ -206,18 +207,19 @@ test("asRole binds a roster member that holds the requested role", async () => {
 });
 
 test("model decisions answer a context the recordings do not cover, from state and the model's observed outcomes", async () => {
-    const missingId = "c".repeat(24);
-    const strict = createClockifyEmulator({ rateLimit: false, role: "member" });
-    const modeled = createClockifyEmulator({ rateLimit: false, role: "member", decisions: "model" });
-    assert.equal((await call(strict, "/time-entries/" + missingId)).status, 501);
-    const answered = await call(modeled, "/time-entries/" + missingId);
-    assert.equal(answered.status, 400);
+    // No recording has a caller with two roles who deletes a webhook that is not there. Each role alone is refused.
+    const role = "team_manager+project_manager", stranger = "/webhooks/" + "c".repeat(24);
+    const strict = createClockifyEmulator({ rateLimit: false, role });
+    const modeled = createClockifyEmulator({ rateLimit: false, role, decisions: "model" });
+    assert.equal((await call(strict, stranger, "DELETE")).status, 501);
+    const answered = await call(modeled, stranger, "DELETE");
+    assert.equal(answered.status, 403);
     assert.equal(answered.headers.get("X-Clockify-Emulator"), "synthetic");
     assert.equal((await answered.json()).code, 501);
     assert.throws(() => modeled.configure({ decisions: "guess" }), TypeError);
     assert.equal(modeled.environment().decisions, "model");
     modeled.configure({ decisions: "recorded" });
-    assert.equal((await call(modeled, "/time-entries/" + missingId)).status, 501);
+    assert.equal((await call(modeled, stranger, "DELETE")).status, 501);
 });
 
 test("a refused report of the developer workspace does not refuse every report of the Enterprise plan", async () => {
@@ -258,14 +260,14 @@ test("a two-currency report prices each currency separately and adds the scalar 
 test("change lists answer an untracked type only for a window that ends before the journal begins", async () => {
     const e = createClockifyEmulator({ rateLimit: false, decisions: "model" });
     const since = new Date(e.now?.() ?? Date.now());
-    const window = (start, end) => "?type=CUSTOM_FIELDS&start=" + start.toISOString().replace(/\.\d+Z$/, "Z") +
+    const window = (start, end) => "?type=INVOICES&start=" + start.toISOString().replace(/\.\d+Z$/, "Z") +
         "&end=" + end.toISOString().replace(/\.\d+Z$/, "Z") + "&limit=1";
     const before = await call(e, "/entities/created" + window(new Date(since - 86_400_000), new Date(since - 3_600_000)));
     assert.equal(before.status, 200);
     assert.deepEqual(await before.json(), []);
     const after = await call(e, "/entities/created" + window(new Date(since - 3_600_000), new Date(+since + 86_400_000)));
     assert.equal(after.status, 501);
-    const unknown = await call(e, "/entities/created" + window(new Date(since - 86_400_000), new Date(since - 3_600_000)).replace("CUSTOM_FIELDS", "WIDGETS"));
+    const unknown = await call(e, "/entities/created" + window(new Date(since - 86_400_000), new Date(since - 3_600_000)).replace("INVOICES", "WIDGETS"));
     assert.notEqual(unknown.status, 200);
 });
 
@@ -282,7 +284,7 @@ test("an administrator's rate writes update the workspace or one member and repl
     assert.equal(cost.status, 200);
     const updated = (await cost.json()).memberships.find(row => row.userId === member.userId);
     assert.deepEqual(updated.costRate, { amount: 500, currency: workspace.hourlyRate.currency });
-    assert.equal((await call(e, "/users/" + "f".repeat(24) + "/cost-rate", "PUT", { amount: 500 })).status, 501);
+    assert.equal((await call(e, "/users/" + "f".repeat(24) + "/cost-rate", "PUT", { amount: 500 })).status, 400);
 });
 
 test("an add-on webhook list for an add-on with no registrations is empty and counts none", async () => {
@@ -340,12 +342,13 @@ test("recorded decisions answer project and entry updates that change fields", a
     assert.equal(edit.status, 200);
     const saved = await edit.json();
     assert.equal(saved.billable, true);
-    assert.deepEqual(saved.customFieldValues, [{ customFieldId: field.id, value: "T-1" }]);
+    const values = [{ customFieldId: field.id, timeEntryId: entry.id, value: "T-1", name: "Ticket", type: "TXT" }];
+    assert.deepEqual(saved.customFieldValues, values);
+    // Clockify ignores a value for a field the workspace does not have (entry-rules-2026-12-22.json, field.update.unknown-field).
     const ghost = await call(e, "/time-entries/" + entry.id, "PUT", { start: "2026-11-12T10:00:00Z", end: "2026-11-12T10:01:00Z",
         description: "Work", customFields: [{ customFieldId: "f".repeat(24), value: "T-2" }] });
-    assert.equal(ghost.status, 501);
-    assert.equal((await call(e, "/time-entries", "POST", { start: "2026-11-12T11:00:00Z", end: "2026-11-12T11:01:00Z",
-        customFields: [{ customFieldId: "f".repeat(24), value: "T-3" }] })).status, 501);
+    assert.equal(ghost.status, 200);
+    assert.deepEqual((await ghost.json()).customFieldValues, values);
 });
 
 test("entries on a private project read back for their owner and refuse non-members", async () => {
@@ -419,19 +422,45 @@ test("a member creates nothing the workspace reserves for admins", async () => {
     assert.equal((await send("/projects/" + e.state.projects[0].id + "/tasks", { name: "Reserved" })).status, 403);
 });
 
-test("a Free-plan project update without isPublic: true is refused (owner-stated, refusal text unknown)", async () => {
-    const e = createClockifyEmulator({ rateLimit: false, plan: "FREE" });
-    const project = e.state.projects.find(row => row.archived === false);
-    const refused = await call(e, "/projects/" + project.id, "PUT", { archived: true });
-    assert.equal(refused.status, 400);
-    assert.equal(refused.headers.get("X-Clockify-Emulator-Evidence"), "owner-stated");
-    assert.match((await refused.json()).message, /^unknown: .*updateProject\.free-plan-public/);
-    const sent = await call(e, "/projects/" + project.id, "PUT", { archived: true, isPublic: false });
-    assert.equal(sent.status, 400);
-    const kept = await call(e, "/projects/" + project.id, "PUT", { name: project.name, archived: false, isPublic: true, billable: project.billable });
-    assert.notEqual(kept.headers.get("X-Clockify-Emulator-Evidence"), "owner-stated");
-    const enterprise = createClockifyEmulator({ rateLimit: false, plan: "ENTERPRISE" });
-    const other = enterprise.state.projects.find(row => row.archived === false);
-    const accepted = await call(enterprise, "/projects/" + other.id, "PUT", { archived: true });
-    assert.notEqual(accepted.headers.get("X-Clockify-Emulator-Evidence"), "owner-stated");
+const startTimer = (e, more = {}, path = "/time-entries", fetch = e.fetch) => fetch("/workspaces/" + e.workspaceId + path, {
+    method: "POST", body: JSON.stringify({ start: new Date(e.now()).toISOString().replace(/\.\d+Z$/, "Z"), description: "Timer", ...more }) });
+
+test("the start of a timer stops the caller's running one at the time of the request", async () => {
+    // spec/evidence/webhook-log/entries.json: the second start names 01:28:56, and the first timer ended at 01:28:59.
+    for (const options of [{}, { decisions: "model" }]) {
+        const e = createClockifyEmulator({ now: "2026-12-22T01:28:53Z", ...options });
+        const first = await (await startTimer(e)).json();
+        await e.advance(6_000);
+        const reply = await startTimer(e, { start: "2026-12-22T01:28:56Z" });
+        assert.equal(reply.status, 201);
+        const second = await reply.json();
+        const { start, end, duration } = e.state.entries.find(({ id }) => id === first.id).timeInterval;
+        assert.deepEqual([start, end, duration], [first.timeInterval.start, "2026-12-22T01:28:59Z", "PT6S"]);
+        assert.deepEqual(e.state.entries.filter(({ timeInterval }) => !timeInterval.end).map(({ id }) => id), [second.id]);
+    }
 });
+
+test("a start that no recording covers leaves the running timer as it is", async () => {
+    for (const options of [{}, { decisions: "model" }]) {
+        for (const [settings, path, clock] of [
+            [{ timeTrackingMode: "STOPWATCH_ONLY" }, "/time-entries"], [{}, "/user/{self}/time-entries"], [{}, "/time-entries", "2026-12-22T02:00:00Z"],
+        ]) {
+            const e = createClockifyEmulator({ now: "2026-12-22T01:28:53Z", ...options });
+            const { id } = await (await startTimer(e, clock && { start: clock })).json();
+            Object.assign(e.workspace.workspaceSettings, settings);
+            const reply = await startTimer(e, {}, path.replace("{self}", e.userId));
+            assert.equal(reply.status, 501);
+            assert.deepEqual(e.state.entries.filter(({ timeInterval }) => !timeInterval.end).map(row => row.id), [id]);
+        }
+    }
+});
+
+test("a caller sees a later change of the workspace, with its own settings", async () => {
+    const e = createClockifyEmulator({ decisions: "model" });
+    const member = e.asRole("member", { settings: { ...e.settings, forceDescription: true, onlyAdminsSeeBillableRates: false } });
+    e.workspace.memberships = [{ userId: member.userId, membershipStatus: "ACTIVE", hourlyRate: { amount: 50 }, costRate: null }];
+    const seen = await (await member.fetch("/workspaces/" + e.workspaceId)).json();
+    assert.deepEqual([seen.memberships[0].hourlyRate, seen.workspaceSettings.forceDescription], [{ amount: 50 }, true]);
+    assert.equal(e.workspace.workspaceSettings.forceDescription, false);
+});
+

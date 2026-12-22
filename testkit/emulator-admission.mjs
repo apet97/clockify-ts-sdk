@@ -1,22 +1,29 @@
 import { isDeepStrictEqual } from "node:util";
-import { entrySecond, fixtureFieldValue, fieldInstant as finiteInstant, utcInstant } from "./entry-shapes.mjs";
+import { entrySecond, fixtureFieldValue, utcInstant } from "./entry-shapes.mjs";
 import {
-    administers, assignedTask, conflictingCaller, emulatorRoles, holdsRole, managesWork, outsideTaskControls, rosterAssignment, timerStartAt,
+    administers, assignedTask, conflictingCaller, creationRefused, emulatorRoles, holdsRole, managesProject, managesWork, outsideTaskControls, rosterAssignment, tasksReserved, timerStartAt,
 } from "./emulator-controls.mjs";
 import { compactSettingsKeys, completeManualControl, completeManualPost, entrySettings, isApproved, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
+import { storedInput } from "./emulator-input-limits.mjs";
 import { projectControlFacts } from "./emulator-project-controls.mjs";
+import { recordConflict } from "./emulator-projects.mjs";
+import { seesProject } from "./emulator-entities.mjs";
 import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
 import { roleMatrix } from "./fixtures.mjs";
+import { PAGING } from "./emulator-behavior.generated.mjs";
 import { measuredRoleAnswer, roleOperationId } from "./emulator-roles.generated.mjs";
 import { assignmentFacts } from "./emulator-assignments.mjs";
 import { categoryFacts } from "./emulator-categories.mjs";
 import { invoiceFacts } from "./emulator-invoices.mjs";
 import { expenseFacts } from "./emulator-expenses.mjs";
+import { measuredRefusal } from "./emulator-measured-refusals.generated.mjs";
+import { answeredReport, reportKind, reportRefusal } from "./emulator-report-rules.mjs";
+import { sharedReportRefusal } from "./emulator-shared-reports.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
 import { enabledWebhook, modeledWebhookInput } from "./emulator-webhooks.mjs";
-import { explained, outside, plain, unaccepted } from "./emulator-values.mjs";
+import { explained, nameTaken, outside, plain, templateProjects, unaccepted } from "./emulator-values.mjs";
 
 let compiled;
 function model() {
@@ -49,7 +56,7 @@ function model() {
     }
     const routes = data.routes.map(([method, path, action]) => {
         const parts = path.split("/").slice(1);
-        return { method, parts, action, literals: parts.filter((part) => !part.startsWith("{")).length };
+        return { method, path, parts, action, literals: parts.filter((part) => !part.startsWith("{")).length };
     }).sort((a, b) => b.literals - a.literals);
     compiled = { canPerform, outcomes, routes, evidence: data.evidence, entryControls: data.entryControls,
         profiles: data.profiles, projectBilling: data.projectBilling, manualPosts, ownerDeletes, fieldControls,
@@ -78,10 +85,6 @@ export function measuredDefaultVisibility(setting) {
 export function measuredProjectBillable(role, visibility, setting, recording) {
     if (typeof setting !== "boolean" && !(setting === undefined && recording === "0.11")) return;
     return model().projectBilling[[role === "admin" ? "owner" : role, visibility ?? "omitted", setting ?? "compact"].join("/")];
-}
-
-export function measuredReport(source) {
-    return model().outcomes.get(source)?.[2]?.report;
 }
 
 export function measuredEntryBillable(source) {
@@ -129,20 +132,34 @@ export function predictClockifyResponse(action, context) {
     const httpSource = decision.evidence === "inferred" ? inferredReceipt(role, decision, outcomes) : undefined;
     const [http, code] = outcomes.get(decision.evidence === "observed" ? decision.source : httpSource) ?? [null, null];
     if (decision.status === "unknown" && role !== undefined) {
-        const measured = measuredDenial(action, role, context.settings);
+        const measured = measuredForRole(action, role, context);
         if (measured) return measured;
     }
     return { action, ...decision, http, code, ...(httpSource && { httpSource }) };
 }
 
+// An administrator has the owner's rights (capability-roles.json), and the owner sets a task's rates when the workspace has them.
+const ownerTaskRates = "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/";
+const taskRates = {
+    "tasks.updateBillableRate": { row: 19, needs: ["taskRateEnabled"] },
+    "tasks.updateCostRate": { row: 18, needs: ["taskRateEnabled", "isCostRateActive"] },
+};
+
 /**
- * A refusal from the generated role x setting table (spec/model/roles.json) when the rule model
- * has no answer. Only a measured denial answers; otherwise the result stays unknown.
+ * An answer that was measured for the role when the rule model has none: a refusal from the generated role x setting
+ * table (spec/model/roles.json) or a stored task rate. Otherwise the result stays unknown.
  */
-function measuredDenial(action, role, settings = {}) {
+function measuredForRole(action, role, { settings = {}, entity }) {
     const operationId = roleOperationId(action);
     if (operationId === action || !plain(settings)) return undefined;
     const nested = plain(settings.entityCreationPermissions) ? settings.entityCreationPermissions : {};
+    const rate = administers(role) && taskRates[action];
+    // The matrix does not hold taskRateEnabled in its settings, and its refusals of an administrator were measured without task rates.
+    if (rate && rate.needs.every(key => settings[key] === true)) {
+        return role === "owner" || entity?.archived !== false ? undefined : { action, status: "supported", evidence: "inferred",
+            source: "spec/evidence/capability-roles.json#/admin", httpSource: ownerTaskRates + rate.row, http: 200, code: null,
+            reason: "An administrator has the owner's rights." };
+    }
     const answer = measuredRoleAnswer(operationId, role, { ...nested, ...settings });
     if (answer.decision !== "deny" || !answer.denial) return undefined;
     return { action, status: "restricted", evidence: "observed", source: answer.denial.source,
@@ -179,7 +196,7 @@ export function matchRoute(request) {
             if (!part.startsWith("{")) return parts[i] === part;
             params[part.slice(1, -1)] = parts[i];
             return true;
-        })) return { action: route.action, params };
+        })) return { action: route.action, path: route.path, params };
     }
 }
 
@@ -209,24 +226,18 @@ function projectFacts(project, { userId, role, seed }, management = true) {
     }
     const facts = { visibility: project.public ? "public" : "private", archived: project.archived };
     if (management) {
-        if (administers(role)) facts.managed = true;
-        else if (holdsRole(role, "project_manager")) {
-            const roles = byId(seed, "users", userId)?.roles;
-            const manager = Array.isArray(roles) && roles.find((r) => r?.role === "PROJECT_MANAGER");
-            if (!Array.isArray(manager?.entities) || !manager.entities.every(item => nonempty(item?.id) &&
-                (item.type === undefined || item.type === "PROJECT") &&
-                (item.entityType === undefined || item.entityType === "PROJECT"))) {
-                return outside("The caller's PROJECT_MANAGER role in the seed must list its projects as entities with an id.", "seed.users");
-            }
-            facts.managed = manager.entities.some(item => item.id === project.id);
-        } else facts.managed = false;
+        facts.managed = managesProject({ role, users: seed.users, userId }, project.id);
+        if (facts.managed === undefined) return outside("The caller's PROJECT_MANAGER role in the seed must list its projects as entities with an id.", "seed.users");
     }
-    if (!project.public) {
+    // Membership changes nothing for an administrator (developer-walk-001-20261221210901542.json rows 454 to 459, 488 and 569,
+    // directory-clients.json rows 84 to 87): it gets the answers of an owner who is a member.
+    if (!project.public && administers(role)) facts.projectMember = true;
+    else if (!project.public) {
         if (!userId || !Array.isArray(project.memberships) || project.userGroups?.length ||
             !project.memberships.every(item => nonempty(item?.userId) && item.membershipStatus === "ACTIVE")) {
             return outside("A private project is recorded only with a memberships list of ACTIVE users and no user groups.", "seed.projects");
         }
-        facts.projectMember = project.memberships.some(item => item.userId === userId);
+        facts.projectMember = seesProject(project, seed, userId);
     }
     return facts;
 }
@@ -573,8 +584,9 @@ function timeFacts(action, params, query, body, ctx) {
         if (mistyped) {
             return outside("A new entry is recorded with billable as true or false, description as text, and projectId and taskId as nonempty text.", "body." + mistyped);
         }
-        if (!body.end && seed.entries?.some((r) => r.userId === userId && r.timeInterval?.end == null)) {
-            return outside("No recording starts a timer while the caller has a running entry.", "seed.entries");
+        if (!body.end && action === "timeEntries.createForUser" &&
+            seed.entries?.some((r) => r.userId === params.userId && r.timeInterval?.end == null)) {
+            return outside("No recording starts a timer for the user in the path while that user has a running entry.", "seed.entries");
         }
         const facts = entryFacts(action, { ...body, userId: params.userId ?? userId }, body, ctx);
         return action === "timeEntries.create" && body.end == null ? timerFacts(body, facts, ctx) : facts;
@@ -639,7 +651,7 @@ function groupFacts(verb, params, query, body, seed) {
     if (!["create", "update", "delete"].includes(verb)) return outside("Of the user group writes, only create, update and delete are recorded.");
     if (verb !== "delete") {
         if (!only(body, ["name"])) return unaccepted("body", body, ["name"]);
-        if (!nonempty(body.name) || seed.groups?.some((group) => group.name === body.name)) {
+        if (!nonempty(body.name) || nameTaken(seed.groups, body.name)) {
             return outside("A user group write is recorded only with a nonempty name that no group of the seed has.", "body.name");
         }
     }
@@ -655,54 +667,49 @@ function groupFacts(verb, params, query, body, seed) {
     return outside("An update or delete is recorded only for a group of the seed without members and without team managers.", "path.groupId");
 }
 
-export function privateSummary(report) {
-    return only(report, ["id", "name", "userId", "workspaceId", "isPublic", "type", "visibleToUsers", "visibleToUserGroups"]) &&
-        report.type === "SUMMARY" && report.isPublic === false && nonempty(report.userId) &&
-        [report.visibleToUsers, report.visibleToUserGroups].every((value) =>
-            value === null || (Array.isArray(value) && value.length === 0));
-}
-
-function summaryInput(body) {
-    const { filter } = body;
-    return only(body, ["name", "isPublic", "type", "filter"]) &&
-        nonempty(body.name) && body.type === "SUMMARY" && body.isPublic === false &&
-        only(filter, ["exportType", "dateRangeStart", "dateRangeEnd", "summaryFilter"]) &&
-        filter.exportType === "JSON_V1" && finiteInstant(filter.dateRangeStart) && finiteInstant(filter.dateRangeEnd) &&
-        Date.parse(filter.dateRangeEnd) - Date.parse(filter.dateRangeStart) === 7 * 86400000 &&
-        only(filter.summaryFilter, ["groups"]) && Array.isArray(filter.summaryFilter.groups) &&
-        filter.summaryFilter.groups.length === 1 && filter.summaryFilter.groups[0] === "USER";
-}
-
 const flag = value => value === "true" || value === "false";
 const positive = value => typeof value === "string" && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
-const size = value => positive(value) && Number(value) <= 200;
+/** A page size up to the largest one that the list accepted. */
+const size = (value, action) => positive(value) && Number(value) <= (PAGING.operations[action]?.maxPageSize ?? 200);
 const page = { page: positive, "page-size": size };
 const named = { ...page, name: nonempty };
 const searchable = { ...named, "strict-name-search": flag };
 const singleId = value => nonempty(value) && !value.includes(",");
+const oneOf = (...values) => value => values.includes(value);
+const direction = oneOf("ASCENDING", "DESCENDING");
+/** Page 0 is the first page of these lists, as page 1 is. */
+const fromMinusOne = value => ["0", "-1"].includes(value) || positive(value);
 export const listInstant = utcInstant;
-/** A list bound: a UTC instant, or one written with a numeric offset (measured with +02:00 and -05:00). */
-const listBound = value => utcInstant(value) || (typeof value === "string" && /[+-]\d{2}:\d{2}$/.test(value) &&
+/** A list bound: nothing, a UTC instant, or one written with a numeric offset (measured with +02:00 and -05:00). */
+const listBound = value => value === "" || utcInstant(value) || (typeof value === "string" && /[+-]\d{2}:\d{2}$/.test(value) &&
     utcInstant(value.slice(0, -6) + "Z") && Number.isFinite(Date.parse(value)));
 export const membershipStates = ["PENDING", "ACTIVE", "DECLINED", "INACTIVE"];
 export const defaultAccounts = ["ACTIVE", "PENDING_EMAIL_VERIFICATION", "NOT_REGISTERED"];
-export const accountStates = [...defaultAccounts, "LIMITED", "DELETED", "LIMITED_DELETED"];
+/** The account statuses that the list and the filter of people take. A person in the seed can also have that of a deleted account. */
+export const listedAccounts = [...defaultAccounts, "LIMITED"];
+export const accountStates = [...listedAccounts, "DELETED", "LIMITED_DELETED"];
+/** One ID, or a list of them when the request sends the parameter more than once. */
+const singleIds = value => [].concat(value).every(singleId);
 const listQueries = {
-    "users.list": { ...named, email: nonempty, "include-roles": flag,
+    "projects.get": { hydrated: flag, "custom-field-entity-type": oneOf("TIMEENTRY", "USER"), "expense-limit": value => /^\d+$/.test(value) },
+    // Measured (admin-domain-reads.json, reads-role-*-paging.json): page 0 and a negative page answer the first page, and a page holds up to 5,000 users.
+    "users.list": { ...named, page: value => /^-?\d+$/.test(value) && Number.isSafeInteger(Number(value)),
+        "page-size": value => positive(value) && Number(value) <= PAGING.operations["users.list"].maxPageSize, email: nonempty, "include-roles": flag,
         status: value => value === "ALL" || membershipStates.includes(value),
-        memberships: value => value === "NONE" || value === "WORKSPACE",
-        "account-statuses": value => accountStates.includes(value) },
-    "tasks.list": { ...searchable, "is-active": flag },
-    "projects.list": { ...searchable, archived: flag, "is-template": flag, billable: value => value === "true",
-        access: value => ["PUBLIC", "PRIVATE"].includes(value), hydrated: value => value === "false" },
+        memberships: oneOf("NONE", "WORKSPACE", "PROJECT"),
+        "account-statuses": value => listedAccounts.includes(value) },
+    "tasks.list": { ...searchable, page: fromMinusOne, "page-size": positive, "is-active": flag, "sort-column": oneOf("ID", "NAME"), "sort-order": direction },
+    "projects.list": { ...searchable, page: fromMinusOne, "page-size": positive, archived: value => value === "" || flag(value), "is-template": flag, billable: flag,
+        access: oneOf("PUBLIC", "PRIVATE"), hydrated: flag, "sort-column": oneOf("ID", "NAME", "CLIENT_NAME", "DURATION", "BUDGET", "PROGRESS"), "sort-order": direction,
+        clients: singleIds, "contains-client": flag, users: value => [].concat(value).every(id => /^[0-9a-f]{24}$/.test(id)), "contains-user": flag,
+        "client-status": oneOf("ACTIVE", "ARCHIVED", "ALL"), "user-status": oneOf("ACTIVE", "INACTIVE"), "user-groups": singleIds, "contains-group": flag },
     "clients.list": { ...named, archived: flag },
     "tags.list": { ...searchable, archived: flag, "excluded-ids": singleId },
     "userGroups.list": { ...named, includeTeamManagers: flag },
-    "sharedReports.list": { page: positive, pageSize: size, sharedReportsFilter: value => value === "ALL" },
     "timeEntries.listInProgress": page,
-    "timeEntries.listForUser": { ...page, description: nonempty, start: listBound, end: listBound,
-        project: singleId, task: singleId, tags: singleId, "project-required": flag, "task-required": flag,
-        "in-progress": value => value === "true", hydrated: value => value === "false",
+    "timeEntries.listForUser": { ...page, page: fromMinusOne, description: nonempty, start: listBound, end: listBound,
+        "get-week-before": listBound, project: singleId, task: singleId, tags: singleIds, "project-required": flag, "task-required": flag,
+        "in-progress": flag, hydrated: flag,
         timeViewMode: value => value === "TIME_SENSITIVE_VIEW" },
     "timeOffPolicies.list": { ...named, status: value => ["ACTIVE", "ARCHIVED", "ALL"].includes(value) },
     "holidays.list": page,
@@ -711,7 +718,6 @@ const listQueries = {
 const simpleReads = new Set([
     "workspaces.get", "users.list", "users.filterWorkspaceUsers", "projects.list", "clients.list", "tags.list",
     "timeOff.list", "timeOffPolicies.list", "holidays.list",
-    "sharedReports.list", "reports.attendance", "expenseReport.generateDetailedReportV1",
     "scheduling.list", "scheduling.listPerProject", "schedulingDeprecated.getProjectTotals", "scheduling.getUsersCapacityFiltered",
 ]);
 
@@ -763,11 +769,12 @@ function templateFacts(verb, params, { body, query = {} }, { seed }) {
     }
     if (verb === "createMany") {
         if (!Array.isArray(body) || !body.length) return { empty: true };
-        const project = byId(seed, "projects", body[0]?.projectsAndTasks?.[0]?.projectId);
-        if (!project || !nonempty(body[0].name)) {
-            return outside("A new template needs a name and, as its first project, a project of the seed.", project ? "body.name" : "body.projectsAndTasks");
+        const projects = templateProjects(body, seed.projects), unnamed = body.some(item => !nonempty(item?.name));
+        if (!projects || unnamed) {
+            return outside("Each new template needs a name and tuples that name projects of the seed.", projects ? "body.name" : "body.projectsAndTasks");
         }
-        return { empty: false, project: true, visibility: project.public ? "public" : "private", archived: project.archived === true };
+        return { empty: false, project: true, visibility: projects.every(project => project.public) ? "public" : "private",
+            archived: projects.some(project => project.archived === true) };
     }
     const row = byId(seed, "templates", params.templateId);
     const project = row && byId(seed, "projects", row.projectsAndTasks?.[0]?.projectId);
@@ -793,7 +800,7 @@ function requestFacts({ action, params }, request, ctx) {
                 return outside("The twin does not answer this list with the query parameter " + key + ".", "query." + key,
                     Object.keys(filters).map(name => "query." + name));
             }
-            if (!filters[key](value)) return outside("No recording shows this list with " + key + "=" + value + ".", "query." + key);
+            if (!filters[key](value, action)) return outside("No recording shows this list with " + key + "=" + value + ".", "query." + key);
         }
         if (query.start && query.end && Date.parse(query.start) > Date.parse(query.end)) {
             return outside("No recording shows a list whose start is after its end.", "query.start");
@@ -817,20 +824,6 @@ function requestFacts({ action, params }, request, ctx) {
     if (ctx.decisions === "model" && timeOffActions.has(action)) return timeOffFacts(action, params, request, ctx);
     if (ctx.decisions === "model" && resource === "templateDeprecated") return templateFacts(verb, params, request, ctx);
     if (resource === "userGroups") return groupFacts(verb, params, query, body, seed);
-    if (resource === "sharedReports") {
-        if (verb !== "delete" && !summaryInput(body)) {
-            return outside("A shared report is recorded only as a private SUMMARY report with a name, grouped by USER, over 7 days, with exportType JSON_V1.", "body");
-        }
-        if (verb === "create") return { visibility: "private" };
-        const target = byId(seed, "sharedReports", params.sharedReportId);
-        if (!target) return absent("sharedReports", "path.sharedReportId");
-        if (!privateSummary(target)) {
-            return outside("The seeded shared report must be a private SUMMARY report with a user and no audience.", "seed.sharedReports");
-        }
-        const actor = subject(userId, target.userId);
-        if (actor) return managerFacts({ visibility: "private", subject: actor }, ctx);
-        return noIdentity("seed.sharedReports");
-    }
     if (resource === "entityChangesExperimental") {
         return query.type ? { changes: query.type } : outside("The list of changes is recorded only with the query parameter type.", "query.type");
     }
@@ -847,13 +840,16 @@ function requestFacts({ action, params }, request, ctx) {
     }
     if (["tags.create", "clients.create", "projects.create"].includes(action)) {
         if (!nonempty(body.name)) return outside("A create is recorded only with a nonempty name.", "body.name");
-        const unrecorded = ["hourlyRate", "costRate", "memberships", "userGroups", "currencyId", "tasks"].find(key => body[key]);
-        if (unrecorded) return outside("No recording creates this record with " + unrecorded + " in the body.", "body." + unrecorded);
         const grant = creationGrant(action, settings, scope);
-        if (action !== "projects.create") return grant;
-        if (body.billable !== undefined && (!administers(ctx.role) || body.isPublic !== true ||
-            typeof body.billable !== "boolean")) {
-            return outside("billable is recorded only as true or false in an owner's or admin's create of a project with isPublic true.", "body.billable");
+        const project = action === "projects.create";
+        // A caller who may create no project is refused whatever else the body holds.
+        if (project && creationRefused(ctx.role, settings, scope, "onlyAdminsCreateProject")) return grant;
+        const unrecorded = ["hourlyRate", "costRate", "memberships", "userGroups", "currencyId", "tasks"].find(key => body[key] &&
+            !(project && administers(ctx.role) && ["hourlyRate", "costRate"].includes(key)));
+        if (unrecorded) return outside("No recording creates this record with " + unrecorded + " in the body.", "body." + unrecorded);
+        if (!project) return grant;
+        if (body.billable !== undefined && (!administers(ctx.role) || typeof body.billable !== "boolean")) {
+            return outside("billable is recorded only as true or false in an owner's or admin's create of a project.", "body.billable");
         }
         if (body.isPublic === undefined) return { ...grant, usesProjectDefault: true };
         if (body.isPublic === false) return { ...grant, visibility: "private" };
@@ -881,6 +877,10 @@ function requestFacts({ action, params }, request, ctx) {
             if (verb === "create") {
                 const grant = creationGrant(action, settings, scope);
                 if (!nonempty(body.name) || !grant) return outside("A task is recorded only with a nonempty name.", "body.name");
+                if (ctx.role === "project_manager" && facts.managed && tasksReserved(settings)) {
+                    return outside("No recording shows a project manager who creates a task in a project that it manages while whoCanCreateTasks is not EVERYONE.",
+                        "settings.entityCreationPermissions");
+                }
                 return { ...facts, ...grant };
             }
             if (verb === "list") return facts;
@@ -892,12 +892,8 @@ function requestFacts({ action, params }, request, ctx) {
         }
         if (resource === "projects") {
             if (verb === "update") {
-                if (!nonempty(body.name)) return outside("An update is recorded only with a nonempty name.", "body.name");
-                const unrecorded = ["hourlyRate", "costRate", "memberships"].find(key => body[key]) ??
-                    (body.isPublic != null && body.isPublic !== project.public ? "isPublic" : undefined);
-                if (unrecorded) {
-                    return outside("No recording updates a project with rates or memberships in the body, or with a changed isPublic.", "body." + unrecorded);
-                }
+                if (body.name !== undefined && !nonempty(body.name)) return outside("An update is recorded only without a name or with a nonempty one.", "body.name");
+                if (body.memberships) return outside("No recording updates a project with memberships in the body.", "body.memberships");
             }
             if (["updateTemplate", "setMembers", "updateMemberships"].includes(verb)) {
                 return projectControlFacts(action, params, request, ctx, facts);
@@ -908,35 +904,6 @@ function requestFacts({ action, params }, request, ctx) {
             }
         }
         return facts;
-    }
-    if (resource === "reports") {
-        if (verb === "weekly" && (!finiteInstant(body.dateRangeStart) || !finiteInstant(body.dateRangeEnd) ||
-            Date.parse(body.dateRangeEnd) - Date.parse(body.dateRangeStart) !== 7 * 86400000 - 1)) {
-            return outside("A weekly report is recorded for a range of exactly 7 days less 1 millisecond.", "body.dateRangeStart");
-        }
-        const general = ["detailed", "summary"].includes(verb) && body.description === undefined;
-        const ids = body.users?.ids ?? (general ? [] : undefined);
-        if (!Array.isArray(ids) || (!general && ids.length !== 1) || (body.users && !ids.length) ||
-            (body.users?.contains && body.users.contains !== "CONTAINS")) {
-            return outside(general ? "A users filter is recorded with a nonempty list of ids and contains CONTAINS." :
-                "This report is recorded for one user: users.ids with one ID, and contains CONTAINS.", "body.users");
-        }
-        const targets = ids.map((id) => subject(userId, id));
-        if (targets.includes(undefined)) return noIdentity("body.users");
-        const measure = body.amountShown ?? (general ? "EARNED" : undefined);
-        if (!measure) return outside("This report is recorded only with amountShown in the body.", "body.amountShown");
-        const facts = { subject: targets.length === 1 ? targets[0] : "other", measure };
-        if (body.projects && !(general && administers(ctx.role))) {
-            if (body.projects?.ids?.length !== 1 || body.projects.contains !== "CONTAINS") {
-                return outside("For this caller, a projects filter is recorded with one ID and contains CONTAINS.", "body.projects");
-            }
-            const project = projectFacts(byId(seed, "projects", body.projects.ids[0]), ctx, false);
-            if (!project) return;
-            if (body.description) Object.assign(facts, project, { project: true });
-            else if (project.visibility === "public" && !project.archived) facts.visibility = "public";
-            else return outside("Without a description filter, a projects filter is recorded only for a public project that is not archived.", "body.projects");
-        }
-        return managerFacts(facts, ctx);
     }
     if (resource === "webhooks") {
         if (!modeledWebhookInput(verb, request)) return outside("No recording covers a webhook request with this body and query.", "body");
@@ -966,6 +933,45 @@ function recordedReply(role, source, recordedBy = "owner") {
         { source: "spec/evidence/capability-roles.json#/admin", evidence: "inferred", httpSource: source };
 }
 
+/**
+ * A report is decided by its request: the measured checks of emulator-report-rules.mjs, then 200. The evidence of a 200
+ * is a recorded 200 of the same report for the same role, and that of a refusal the first row with the same status and code.
+ */
+function reportDecision(action, body, { role, plan, settings }) {
+    const gate = predictClockifyResponse(action, { plan });
+    if (gate.evidence === "documented" && gate.status === "restricted") return gate;
+    const kind = reportKind(action), [refusal, why] = explained(() => reportRefusal(kind, body, { role, settings }));
+    if (refusal === null) return unexplained(action, why);
+    if (refusal) {
+        const { status: http, code, message: reason, source = measuredRefusal(action, http, code) } = refusal;
+        if (!source) return unknown("Clockify refuses this request in another report, and no recording shows it for this one: " + reason, action, "body");
+        return { action, status: "restricted", evidence: "observed", source, http, code, reason };
+    }
+    const { decision } = measuredRoleAnswer(roleOperationId(action), role, settings), source = answeredReport(kind, role, body);
+    if (["deny", "unknown"].includes(decision) || !source) return unknown("No recording shows this report for this role in these settings.", action, "role");
+    return { action, status: "supported", evidence: "observed", source, http: 200, code: null };
+}
+
+/** The answer to a shared-report request. sharedReportRefusal holds the rule; an accepted request cites the model, or the role's own row. */
+function sharedReportDecision(action, params, request, options) {
+    const { role, plan, settings, userId, seed } = options, gate = predictClockifyResponse(action, { plan });
+    if (gate.evidence === "documented" && gate.status === "restricted") return gate;
+    const [refusal, why] = explained(() => sharedReportRefusal(action.split(".")[1], params, request, options));
+    if (refusal === null) return unexplained(action, why);
+    if (refusal) {
+        const { http, code, message: reason } = refusal;
+        return { action, status: "restricted", evidence: "observed", source: measuredRefusal(action, http, code), http, code, reason };
+    }
+    const target = byId(seed, "sharedReports", params.sharedReportId);
+    const { isPublic = false } = target ?? (action === "sharedReports.create" ? request.body : { isPublic: true });
+    const entity = { ...(!isPublic && { visibility: "private" }), ...(target && { subject: subject(userId, target.userId) }) };
+    const modeled = predictClockifyResponse(action, { ...options, entity });
+    if (modeled.status === "supported") return { ...modeled, entity };
+    const { source, decision } = measuredRoleAnswer(roleOperationId(action), role, settings);
+    if (decision === "deny" || !source) return unknown("No recording shows this shared-report request for this role in these settings.", action, "role");
+    return { action, entity, status: "supported", evidence: "observed", source, http: action === "sharedReports.delete" ? 204 : 200, code: null };
+}
+
 function adminTarget(action, params, query, body, { role, seed, workspaceId }) {
     if (role !== "admin") return outside("This operation is recorded only for an admin who acts on another admin or on the owner.", "role");
     if (Object.keys(query).length) return outside("This operation is recorded without query parameters.", "query." + Object.keys(query)[0]);
@@ -986,7 +992,8 @@ export function predictClockifyRequest(request, options) {
     if (!plain(options)) return unknown("Supply a workspace context.", action);
     const { role, plan = "TRIAL", settings, recordedSettings, userId, workspaceId, region = "global", tokenType = "apiKey",
         seed = {}, scope = {} } = options;
-    if (!workspaceId || workspaceId !== params.workspaceId || !validActor(options) || !plain(settings) || !plain(seed) || !plain(scope)) {
+    // The link of a shared report is the only answered path without a workspace.
+    if (!workspaceId || workspaceId !== (action === "sharedReports.view" ? workspaceId : params.workspaceId) || !validActor(options) || !plain(settings) || !plain(seed) || !plain(scope)) {
         return unknown("The workspace, role or settings are missing or inconsistent.", action);
     }
     for (const [key, rows] of Object.entries(seed)) {
@@ -999,6 +1006,10 @@ export function predictClockifyRequest(request, options) {
     }
     if (conflictingCaller(seed.users, userId, role, workspaceId)) {
         return unknown("The caller conflicts with the local roster.", action, "seed.users");
+    }
+    if (reportKind(action)) return reportDecision(action, request.body, { role, plan, settings });
+    if (action.startsWith("sharedReports.")) {
+        return sharedReportDecision(action, params, request, { role, plan, settings, recordedSettings, userId, region, tokenType, seed });
     }
     const running = action === "timeEntries.get" && byId(seed, "entries", params.timeEntryId);
     if (running?.timeInterval?.end === null) {
@@ -1051,6 +1062,12 @@ export function predictClockifyRequest(request, options) {
         entity.managerBillableEdit = scope.managerBillableEdit;
     }
     const decision = predictClockifyResponse(action, { role, plan, settings, recordedSettings, userId, region, tokenType, entity });
+    // The recorded success is that of a free name and an open client.
+    const conflict = decision.status === "supported" && plain(request.body) && recordConflict(action, params, storedInput(action, request.body), seed);
+    if (conflict) {
+        if (action.startsWith("projects.") && !administers(role)) return unknown("Only administrators have a recording of this refusal: " + conflict, action, "role");
+        return { action, entity, status: "restricted", evidence: "observed", source: measuredRefusal(action, 400, 501), http: 400, code: 501, reason: conflict };
+    }
     if (action === "timeEntries.create" && decision.http !== null && completeManualControl(entity)) {
         const shape = manualPostShape(request, { seed, settings, workspaceId, userId });
         const { manualPosts } = model();

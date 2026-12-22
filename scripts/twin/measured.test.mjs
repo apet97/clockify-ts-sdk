@@ -6,7 +6,7 @@ import test from "node:test";
 
 import { missingIdFiles, missingIdTable } from "../live/write-errors-claims.mjs";
 import { MISSING_ID_REFUSALS } from "../../testkit/emulator-write-refusals.mjs";
-import { measuredFiles, measuredPattern, measureRecorded, summarize } from "./measured.mjs";
+import { measuredFiles, measuredPattern, measureRecorded, replaySession, summarize } from "./measured.mjs";
 import { splitOf } from "./split.mjs";
 
 const root = new URL("../../", import.meta.url);
@@ -70,6 +70,173 @@ test("a row is bound only from earlier rows: never from its own answer or a late
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }
+});
+
+// Two users of one session: the caller, whom an entry of the caller names, and another one.
+function people(dir, role) {
+    const ws = "000000000000000000000001", caller = "000000000000000000000071", other = "000000000000000000000072";
+    const start = "2026-12-19T08:00:00Z", end = "2026-12-19T09:00:00Z";
+    const entry = { case: "entry", method: "POST", path: "/workspaces/{workspaceId}/time-entries", status: 201,
+        request: { path: `/workspaces/${ws}/time-entries`, body: { start, end, description: "Seen entry" } },
+        response: { id: "000000000000000000000073", userId: caller, description: "Seen entry" } };
+    const list = user => ({ case: "list", method: "GET", path: "/workspaces/{workspaceId}/user/{userId}/time-entries", status: 200,
+        request: { path: `/workspaces/${ws}/user/${user}/time-entries` }, response: [] });
+    const file = join(dir, "reads-people-" + role + ".json");
+    writeFileSync(file, JSON.stringify({ context: { role, plan: "ENTERPRISE", tokenType: "apiKey" }, rows: [list(caller), entry, list(caller), list(other)] }));
+    return file;
+}
+
+test("a user ID is the caller after an entry of the caller names it, and else a member that only an administrator can name", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "measured-"));
+    try {
+        const bindings = async role => (await measureRecorded([people(dir, role)])).map(row => row.unbound ? "unbound" : row.binding.join());
+        assert.deepEqual(await bindings("member"), ["unbound", "", "caller", "unbound"]);
+        // The owner's first row comes before the entry, so its user is a member; the entry does not change that.
+        assert.deepEqual(await bindings("owner"), ["member", "", "member", "member"]);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test("an ID in a query or a body is bound from earlier rows, and never when the probe named it as missing", async () => {
+    const ws = "000000000000000000000001", tag = "000000000000000000000077", missing = "000000000000000000000078", nobody = "000000000000000000000079";
+    const tags = { method: "GET", path: "/workspaces/{workspaceId}/tags", status: 200, response: [] };
+    const query = { ...tags, case: "query", path: "/workspaces/{workspaceId}/expenses", request: { path: `/workspaces/${ws}/expenses`, query: { "user-id": nobody } } };
+    const entry = (tagIds, more = {}) => ({ case: "body", method: "POST", path: "/workspaces/{workspaceId}/time-entries", status: 201, response: {},
+        request: { path: `/workspaces/${ws}/time-entries`, body: { start: "2026-12-19T08:00:00Z", end: "2026-12-19T09:00:00Z", tagIds, ...more } } });
+    const list = { ...tags, case: "list", request: { path: `/workspaces/${ws}/tags` }, response: [{ id: tag, name: "Seen tag", archived: false }] };
+    const gone = { ...tags, case: "gone", path: tags.path + "/{tagId}", status: 400, request: { path: `/workspaces/${ws}/tags/${missing}` }, response: { code: 501 }, entity: { missingId: true } };
+    const rows = [entry([tag]), list, entry([tag]), query, gone, entry([missing]),
+        { ...entry([], { userId: "000000000000000000000080" }), entity: { missingId: true, refField: "userId" } }];
+    const found = [];
+    await replaySession("reads-references.json", { context: { role: "owner", plan: "ENTERPRISE", tokenType: "apiKey" }, rows }, new Map(),
+        ({ binding }, row, { status, unshown }) => found.push([binding.join(), status, unshown]));
+    // The tag of row 0 is shown only by row 1. The user of the query is a member of the workspace. Row 5 names the ID
+    // that row 4 named as missing, and row 6 names a missing user in its body.
+    assert.deepEqual(found.map(([binding]) => binding), ["", "", "seeded", "member", "absent", "", ""]);
+    assert.deepEqual(found.map(([, , unshown]) => unshown), [true, false, false, false, false, false, true]);
+    assert.equal(found[2][1], 201);
+});
+
+test("a case that is named never sends an ID that the workspace never had", async () => {
+    const file = "spec/evidence/recordings/live-group-members.json", found = new Map();
+    const run = JSON.parse(readFileSync(new URL(file, root), "utf8"));
+    await replaySession(file, run, new Map(), ({ role, unbound, twin }, row) => {
+        if (/never/.test(row.case)) found.set(row.case, { ...found.get(row.case), [role]: [unbound, twin.status, twin.message].join() });
+    });
+    const refused = text => ({ owner: text, admin: text, team_manager: "false,403,Access Denied", member: "false,403,Access Denied" });
+    assert.deepEqual(Object.fromEntries(found), {
+        "add.never-user": refused("false,400,User doesn't belong to Workspace"),
+        "add.never-group": refused("false,400,User group doesn't belong to Workspace"),
+        "remove.never-user": refused("false,404,USER with ID '000000000000000000000007' not found"),
+        "remove.never-group": refused("false,400,User group doesn't belong to Workspace"),
+    });
+    // A person that an earlier answer showed stays a member there, and the word alone says nothing about an ID.
+    const ws = "/workspaces/000000000000000000000001", person = "000000000000000000000081";
+    const read = (name, query) => ({ case: name, role: "owner", method: "GET", path: ws + "/expenses", status: 200, response: {}, request: { path: ws + "/expenses", query } });
+    const people = { ...read("people"), path: ws + "/users", request: { path: ws + "/users" }, response: [{ id: person, name: "Member", status: "ACTIVE" }] };
+    const bindings = [];
+    await replaySession("live-names.json", { context: { plan: "ENTERPRISE" }, rows: [people, read("list.never", { "user-id": person }), read("list.never-set", { "user-id": "000000000000000000000082" })] },
+        new Map(), ({ binding }) => bindings.push(binding.join()));
+    assert.deepEqual(bindings, ["", "member", "member"]);
+});
+
+test("the head of a recording names its callers with their time zones and rates", async () => {
+    const ws = "000000000000000000000001", owner = "000000000000000000000002", member = "000000000000000000000003";
+    const create = { case: "create", role: "member", method: "POST", path: "/workspaces/{workspaceId}/time-entries", status: 201, response: {},
+        request: { path: `/workspaces/${ws}/time-entries`, body: { start: "2026-12-19T08:00:00Z", end: "2026-12-19T09:00:00Z", billable: true } } };
+    const list = { case: "list", role: "owner", method: "GET", path: "/workspaces/{workspaceId}/user/{userId}/time-entries", status: 200, response: [],
+        request: { path: `/workspaces/${ws}/user/${member}/time-entries` } };
+    const read = (name, tail, query) => ({ case: name, role: "owner", method: "GET", path: "/workspaces/{workspaceId}" + tail, status: 200, response: {}, request: { path: `/workspaces/${ws}${tail}`, query } });
+    const replay = async more => {
+        const found = [];
+        await replaySession("live-callers.json", { context: { plan: "ENTERPRISE", ...more }, rows: [create, list, read("workspace", ""), read("people", "/users", { memberships: "WORKSPACE" })] }, new Map(), (score, row, { body }) => found.push([score.binding.join(), body]));
+        return found.slice(1);
+    };
+    const rate = amount => ({ hourlyRate: { amount, currency: "USD" } });
+    const [[binding, entries], [, { hourlyRate }], [, people]] = await replay({ callers: { owner, member }, timeZones: { member: "Europe/Belgrade" }, rates: { workspace: rate(50), member: rate(1200) } });
+    assert.deepEqual([binding, entries.at(-1).timeInterval.timeZone, hourlyRate.amount], ["caller", "Europe/Belgrade", 50]);
+    assert.equal(people.find(({ id }) => id === entries.at(-1).userId).memberships[0].hourlyRate.amount, 1200);
+    // Without the head, the replay takes the member of the path for another person, who has no entries.
+    assert.deepEqual((await replay({}))[0], ["member", []]);
+});
+
+test("the team manager of a live recording manages none of the callers that the head names", async () => {
+    const owner = "000000000000000000000002", lead = "000000000000000000000004", ask = {};
+    const row = { case: "list", role: "team_manager", method: "POST", path: "/workspaces/{workspaceId}/time-off/requests", status: 401,
+        response: { message: "Unauthorized", code: 401 }, request: { path: "/workspaces/000000000000000000000001/time-off/requests",
+            body: { page: 1, pageSize: 200, statuses: ["ALL"], users: [owner], start: "2027-06-01T00:00:00Z", end: "2027-07-31T23:59:59Z" } } };
+    for (const environment of ["developer", "test"]) {
+        await replaySession("live-managed.json", { environment, context: { plan: "ENTERPRISE", callers: { owner, team_manager: lead } }, rows: [row] },
+            new Map(), (score, recorded, { status }) => { ask[environment] = status; });
+    }
+    // The team manager of the test workspace manages somebody, and no recording says whom.
+    assert.deepEqual(ask, { developer: 401, test: 501 });
+});
+
+test("an answer about records that the workspace had before the recording is not scored", async () => {
+    const row = { case: "list", role: "owner", method: "GET", path: "/workspaces/{workspaceId}/tags", status: 200, response: [], request: { path: "/workspaces/000000000000000000000001/tags" } };
+    const scores = [];
+    await replaySession("live-existing.json", { context: { plan: "ENTERPRISE" }, rows: [row, { ...row, existing: true }] }, new Map(), score => scores.push(score.unbound));
+    assert.deepEqual(scores, [false, true]);
+});
+
+test("each record of an answer that lists several new ones is known to the rows after it", async () => {
+    const id = number => String(number).padStart(24, "0"), ws = "/workspaces/" + id(1), at = ws + "/scheduling/assignments/";
+    const row = (name, method, path, status, response, request) => ({ case: name, role: "owner", method, path, status, response, request: { path, ...request } });
+    const start = "2099-06-02T00:00:00Z", week = "2099-06-09T00:00:00Z";
+    const assignment = (number, date) => ({ id: id(number), userId: id(3), projectId: id(2), hoursPerDay: 2, period: { start: date, end: date }, published: false });
+    const rows = [
+        row("project", "POST", ws + "/projects", 201, { id: id(2), name: "zz-a", public: true }, { body: { name: "zz-a", isPublic: true } }),
+        row("series", "POST", at + "recurring", 201, [assignment(11, start), assignment(12, week)],
+            { body: { userId: id(3), projectId: id(2), start, end: start, hoursPerDay: 2, recurringAssignment: { repeat: true, weeks: 2 } } }),
+        row("delete", "DELETE", at + "recurring/" + id(12), 200, [assignment(12, week)], { query: { seriesUpdateOption: "THIS_ONE" } }),
+        row("list", "GET", at + "all", 200, [assignment(11, start)], { query: { start, end: week } }),
+    ];
+    const shown = [];
+    await replaySession("live-list-example.json", { recordedAt: "2026-12-22T10:00:00Z", context: { plan: "ENTERPRISE", callers: { owner: id(3) } }, rows }, new Map(),
+        ({ binding }, { case: name }, { status, body }) => shown.push([name, status, binding, Array.isArray(body) ? body.map(({ period }) => period.start) : undefined]));
+    // The deletion takes the second assignment of the twin's own series, and no copy of it that the replay adds.
+    assert.deepEqual(shown.slice(1), [["series", 201, [], [start, week]], ["delete", 200, [], [week]], ["list", 200, [], [start]]]);
+});
+
+test("the clock of the twin follows the recorded time of each request", async () => {
+    const ws = "/workspaces/000000000000000000000001", tag = ws + "/tags";
+    const write = (sentMs, method, path, name) => ({ case: name, role: "owner", method, path, status: 200, response: { id: "000000000000000000000077" }, request: { path, body: { name } }, observed: { sentMs, receivedMs: sentMs + 200 } });
+    const query = { type: "TAGS", start: "2026-12-22T10:00:05Z", end: "2026-12-22T10:01:00Z" };
+    const list = { case: "list", role: "owner", method: "GET", path: ws + "/entities/updated", status: 200, response: [], request: { path: ws + "/entities/updated", query }, observed: { sentMs: 11_000 } };
+    const shown = [], rows = [write(0, "POST", tag, "zz-a"), write(10_000, "PUT", tag + "/000000000000000000000077", "zz-b"), list];
+    await replaySession("live-clock-example.json", { recordedAt: "2026-12-22T10:00:00Z", context: { plan: "ENTERPRISE" }, rows }, new Map(), (score, row, { body }) => shown.push(body));
+    // The list shows a record that is older than its period and changed inside it. With a clock that stands still it is empty.
+    assert.deepEqual(shown[2].map(row => [row.name, row.auditMetadata]), [["zz-b", { updatedAt: "2026-12-22T10:00:10Z", createdAt: "2026-12-22T10:00:00Z" }]]);
+});
+
+test("a row of the time before a changed setting runs under the baseline", async () => {
+    const ws = "/workspaces/000000000000000000000001";
+    const settings = role => ({ case: "settings", role, method: "GET", path: "/workspaces/{workspaceId}", status: 200, response: {}, request: { path: ws } });
+    const { workspaceSettings } = JSON.parse(readFileSync(new URL("spec/evidence/recordings/live-roles.json", root), "utf8")).context;
+    const context = { plan: "ENTERPRISE", workspaceSettings: { ...workspaceSettings, forceProjects: false, timeOff: { ...workspaceSettings.timeOff, active: false } },
+        baseline: { forceProjects: true, "timeOff.active": true } };
+    const shown = [];
+    await replaySession("live-settings-example.json", { context, rows: ["owner", "member"].flatMap(role => [{ ...settings(role), settings: "baseline" }, settings(role)]) }, new Map(),
+        (score, row, { body }) => shown.push([body.workspaceSettings.forceProjects, body.workspaceSettings.timeOff.active]));
+    assert.deepEqual(shown, [[true, true], [false, false], [true, true], [false, false]]);
+});
+
+test("a setup row the owner made in another role's recording runs as the owner", async () => {
+    const file = "spec/evidence/recordings/repeats-member-finance.json";
+    const { rows } = JSON.parse(readFileSync(new URL(file, root), "utf8"));
+    const results = await measureRecorded([file]);
+    assert.deepEqual(results.map(r => r.role), results.map(r => rows[r.index].actor ?? "member"));
+    assert.equal(results.filter(r => r.role === "owner").length, 7);
+});
+
+test("a quoted ID that the replay never bound is no difference", async () => {
+    const results = await measureRecorded(["spec/evidence/recordings/effects-r13-effect.json"]);
+    // Row 23: "Cannot resubmit entries for user <the caller>, workspace ...".
+    const quoted = results.find(r => r.index === 23);
+    assert.match(quoted.recorded.message, /^Cannot resubmit entries for user 0{20}\d{4}, workspace/);
+    assert.equal(quoted.matched, true, JSON.stringify(quoted));
 });
 
 test("the twin's missing-id table reads no held-out session", () => {

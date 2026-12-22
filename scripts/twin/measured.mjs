@@ -3,14 +3,21 @@
 // through the twin and count how often it gives Clockify's answer: the same status and, for a refusal,
 // the same body code and a message Clockify gave for the same request. twin:fidelity does not replay
 // these files; this is their own agreement measure. Rows that name a record the recording did not
-// create (pre-existing workspace data the twin cannot hold) are counted as unbound, outside the score.
+// create (pre-existing workspace data the twin cannot hold) are counted as unbound, outside the score, and so are rows
+// whose body lacks a field that nobody can complete (sent-body.mjs).
 //
 // Binding. A path ID is bound three ways, all from what the recording knew before the row was sent:
 // - created: an earlier row's create answer, matched to the record the twin created for the same request;
 // - seeded: an earlier row's answer (a read, list, create or update) showed the record, so it is copied into the
 //   twin's workspace before this row runs (the latest earlier copy, with IDs the replay already bound translated);
 // - absent: the probe named this ID as missing when it built the request (row.entity.missingId, field = the path
-//   parameter), or an earlier row already did; the twin gets an ID it holds no record for.
+//   parameter), or an earlier row already did; the twin gets an ID it holds no record for;
+// - caller or member: a user ID. It is a caller when the head of the recording says so (context.callers), or when an
+//   entry that the caller created earlier names it. For an owner or an admin, any other user that no probe named as missing is an active member without a role, whom the twin gets
+//   before this row runs. For a lower role the user stays unbound: the caller and another user get different answers.
+// An ID in a query or a body is bound to a record or a user in the same way.
+// A row with `existing` shows records that the workspace had before the recording. It is replayed and not scored.
+// A row with `settings: "baseline"` ran before the setting was changed that the recording is about (context.baseline).
 // Nothing reads the row's own answer or a later row to bind it. Every file is one session. Files whose name hashes
 // into the held-out split are reported apart. They are unseen by the binding rules and MISSING_ID_REFUSALS only:
 // EMPTY_BODY_REFUSALS and the behaviour-model claims were built from every recording, held-out included.
@@ -18,14 +25,18 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isDirectInvocation, writeFileAtomic } from "../live/live-evidence-attestation.mjs";
 import { matchRoute } from "../../testkit/emulator-admission.mjs";
+import { activeMembership } from "../../testkit/entry-shapes.mjs";
 import { splitOf } from "./split.mjs";
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
+import { grants } from "./replay.mjs";
+import { sentBody } from "./sent-body.mjs";
 
 const root = new URL("../../", import.meta.url);
 const read = path => JSON.parse(readFileSync(new URL(path, root), "utf8"));
 const workspaceId = "000000000000000000000001";
 const objectId = /^[0-9a-f]{24}$/;
-export const measuredPattern = /^(?:write-errors|reads|repeats|lag|omissions|effects|input-limits|settings|clears-roles)-?.*\.json$|^write-errors\.json$/;
+const unboundId = "<unbound ID>";
+export const measuredPattern = /^(?:write-errors|reads|repeats|lag|omissions|effects|input-limits|settings|clears-roles|probe|directory|money|live)-?.*\.json$|^write-errors\.json$/;
 
 export function measuredFiles() {
     const recordings = readdirSync(new URL("spec/evidence/recordings/", root)).filter(name => measuredPattern.test(name))
@@ -43,7 +54,19 @@ const paramTables = { timeEntryId: "entries", id: undefined, expenseId: "expense
     policyId: "policies", holidayId: "holidays", webhookId: "webhooks", sharedReportId: "sharedReports",
     categoryId: "expenseCategories", assignmentId: "assignments", approvalRequestId: "approvals",
     customFieldId: "customFields", templateId: "templates", requestId: "timeOffRequests",
-    balanceAssignmentId: "balanceAssignments" };
+    balanceAssignmentId: "balanceAssignments", userId: "users" };
+// The same for a key of a query or a body: an ID, a list of IDs, or a filter that holds a list of `ids`.
+const referenceTables = { ...paramTables, id: undefined, assignee: "users", users: "users", clients: "clients", projects: "projects",
+    tasks: "tasks", tags: "tags", tagIds: "tags", userIds: "users", userGroups: "groups", userGroupIds: "groups", timeEntryIds: "entries",
+    templateProjectId: "projects", "assigned-to": "users", "project-id": "projects", "user-id": "users" };
+
+/** Each ID that a query or a body names, with the twin table of the key above it. */
+function references(value, key = "", out = []) {
+    if (Array.isArray(value)) value.forEach(item => references(item, key, out));
+    else if (value && typeof value === "object") for (const [k, item] of Object.entries(value)) references(item, k === "ids" ? key : k, out);
+    else if (typeof value === "string" && objectId.test(value)) out.push([referenceTables[key], value]);
+    return out;
+}
 
 /** Records an answer shows: the body itself, its items, or the items of an array it carries one level down. */
 function shownRecords(response) {
@@ -63,8 +86,11 @@ const routes = (() => {
     const { operations } = read("spec/surface/operation-parity.json");
     return new Map(operations.map(op => [op.method + " " + op.path, op.operationId]));
 })();
+/** The searches that are sent with POST and answer with a list of records. */
+const searches = new Set(["filterWorkspaceUsers", "getWebhookLogs"]);
 const operationOf = row => row.operationId ?? routes.get(row.method + " " + (row.path ?? "").split("?")[0]) ?? row.method + " " + row.path;
-const roleOf = (row, context) => (row.role ?? context?.role ?? "owner").replaceAll("-", "_");
+// A row that names an actor was sent by that caller instead: the owner prepares and removes the records of a role recording.
+const roleOf = (row, context) => (row.role ?? row.actor ?? context?.role ?? "owner").replaceAll("-", "_");
 const keyOf = (file, row, context) => [operationOf(row), row.case ?? "", roleOf(row, context), row.status].join("|");
 // The recorder replaced some messages with "redacted"; those rows compare status and code only.
 const messageOf = body => body && typeof body === "object" && !Array.isArray(body) && typeof body.message === "string" &&
@@ -78,7 +104,7 @@ function translate(value, known, key = "") {
 }
 
 function requestFor(row, known) {
-    const raw = (row.request?.path ?? row.path).replaceAll("{workspaceId}", workspaceId);
+    const raw = row.request.path;
     const unbound = raw.split("/").filter(part => objectId.test(part) && part !== workspaceId && !known.has(part));
     const path = raw.split("/").map(part => known.get(part) ?? part).join("/");
     const query = new URLSearchParams();
@@ -106,15 +132,44 @@ function requestFor(row, known) {
     return { target: path + (query.size ? "?" + query : ""), init, unbound };
 }
 
+// The whole-reply probes send one ID that no workspace has, and name each such case after it: never, update.never, never.read,
+// add.never-user (UNKNOWN in scripts/live/whole-reply-helpers.mjs). Every other ID of the row was shown or accepted before.
+const namedNever = /(?:^|[.-])never(?:-(?:user|group|policy|field|project|template))?(?:\.|$)/;
+
 /**
- * Bind the path IDs of a row no earlier create bound, from what earlier rows showed (seen) or the probe named as
- * missing (absent). Returns how each was bound.
+ * Bind the IDs of a row that no earlier create bound, from what earlier rows showed (seen, and `caller` for the user
+ * who sends the row) or the probe named as missing (absent). Returns how each was bound.
  */
-function bindPath(row, known, seen, absent, twin, fresh, origin) {
+function bindIds(row, known, seen, absent, twin, fresh, origin, caller) {
     const raw = (row.request?.path ?? row.path).replaceAll("{workspaceId}", workspaceId).split("?")[0];
     const route = matchRoute({ method: row.method, path: raw });
     const how = new Set(raw.split("/").map(part => origin.get(part)).filter(Boolean));
+    const bind = (table, id) => {
+        const record = seen.get(id);
+        const keep = (local, name) => { known.set(id, local); origin.set(id, name); how.add(name); };
+        if (table === "users") {
+            if (caller.recorded === id) return keep(caller.local, "caller");
+            if (!caller.administers) return;
+            const local = fresh("5eed");
+            const membership = () => activeMembership(workspaceId, local, "WORKSPACE");
+            twin.state.users.push({ id: local, name: "Local member", email: local + "@example.invalid", status: "ACTIVE", roles: [],
+                settings: { timeZone: "UTC" }, memberships: [membership()] });
+            twin.workspace.memberships.push(membership());
+            return keep(local, "member");
+        }
+        if (!table || !record || !Array.isArray(twin.state[table])) return;
+        const local = { ...translate(structuredClone(record), known), id: fresh("5eed"), workspaceId };
+        twin.state[table].push(local);
+        keep(local.id, "seeded");
+    };
     if (!route) return [...how];
+    const leave = id => {
+        absent.add(id);
+        known.set(id, fresh("ab5e"));
+        origin.set(id, "absent");
+        how.add("absent");
+    };
+    const never = id => namedNever.test(row.case) && !seen.has(id) && caller.recorded !== id;
     // A probe's missing ID is in the path unless it names a body field (refField) instead.
     const missing = row.entity?.missingId === true && row.entity.refField === undefined;
     const label = missing ? row.entity.field : undefined;
@@ -124,22 +179,14 @@ function bindPath(row, known, seen, absent, twin, fresh, origin) {
     const sole = missing && open.length === 1 && !Object.values(route.params).some(id => absent.has(id));
     for (const [param, id] of open) {
         const named = label !== undefined ? label === param : sole;
-        if (absent.has(id) || named) {
-            absent.add(id);
-            known.set(id, fresh("ab5e"));
-            origin.set(id, "absent");
-            how.add("absent");
-            continue;
+        if (absent.has(id) || named || never(id)) leave(id);
+        else bind(paramTables[param], id);
+    }
+    // A probe that names a missing record in the body keeps that ID unknown.
+    if (row.entity?.refField === undefined) {
+        for (const [table, id] of references([row.request?.query, row.request?.body])) {
+            if (!known.has(id)) never(id) ? leave(id) : bind(table, id);
         }
-        const table = paramTables[param];
-        const record = seen.get(id);
-        if (!table || !record || !Array.isArray(twin.state[table])) continue;
-        const local = { ...translate(structuredClone(record), known), id: fresh("5eed") };
-        if (local.workspaceId !== undefined) local.workspaceId = workspaceId;
-        twin.state[table].push(local);
-        known.set(id, local.id);
-        origin.set(id, "seeded");
-        how.add("seeded");
     }
     return [...how];
 }
@@ -152,9 +199,12 @@ function settingsOf(context) {
     return settings && Object.hasOwn(settings, "onlyAdminsCreateProject") ? settings : undefined;
 }
 
-async function replayFile(file, messages, accept) {
-    const run = read(file);
-    if (!Array.isArray(run.rows)) return 0;
+/**
+ * Replays one session. `accept` gets the score of each row, the recorded row, and the twin's reply. `unshown` tells that
+ * the query or the body names a record that no earlier row showed.
+ */
+export async function replaySession(file, run, messages, accept) {
+    if (!Array.isArray(run.rows)) return;
     const context = run.context ?? {};
     const options = { role: "owner", plan: context.plan ?? "ENTERPRISE", workspaceId, rateLimit: false, decisions: "model",
         now: run.recordedAt ?? "2026-12-20T12:00:00Z",
@@ -165,18 +215,50 @@ async function replayFile(file, messages, accept) {
     let counter = 0;
     const fresh = prefix => prefix + (++counter).toString(16).padStart(20, "0");
     const split = splitOf(file);
-    const actors = new Map();
+    const actors = new Map(), callers = new Map(), scope = grants[run.environment];
     const actor = role => {
         if (role === "owner") return twin;
-        if (!actors.has(role)) actors.set(role, twin.asRole(role));
+        if (!actors.has(role)) actors.set(role, twin.asRole(role, scope && { scope }));
         return actors.get(role);
+    };
+    Object.assign(twin.workspace, structuredClone(context.rates?.workspace));
+    for (const [role, id] of Object.entries(context.callers ?? {})) {
+        const local = actor(role).userId, person = twin.state.users.find(user => user.id === local);
+        if (context.timeZones?.[role]) person.settings.timeZone = context.timeZones[role];
+        Object.assign(person.memberships.find(({ membershipType }) => membershipType === "WORKSPACE"), structuredClone(context.rates?.[role]));
+        known.set(id, local);
+        origin.set(id, "caller");
+        callers.set(role, id);
+        // The team manager of the developer workspace manages two people, and neither of them is a caller (live-roles.json row 8).
+        if (role === "team_manager" && run.environment === "developer") {
+            person.roles.find(binding => binding.role === "TEAM_MANAGER").entities = [];
+            actors.delete(role);
+        }
+    }
+    // A recording of a changed setting names the values before the change (context.baseline), and marks the rows of that time.
+    let before = false;
+    const settle = (baseline) => {
+        if (!context.baseline || baseline === before) return;
+        before = baseline;
+        for (const [path, value] of Object.entries(context.baseline)) {
+            const keys = path.split("."), last = keys.pop(), at = (settings) => keys.reduce((item, key) => item[key], settings);
+            at(twin.workspace.workspaceSettings)[last] = structuredClone(baseline ? value : at(settingsOf(context))[last]);
+        }
+        actors.clear(); // Each caller holds a copy of the settings.
     };
     try {
         for (const [index, row] of run.rows.entries()) {
             if (!Number.isInteger(row.status) || !row.method) continue;
+            settle(row.settings === "baseline");
             const role = roleOf(row, context);
-            const binding = bindPath(row, known, seen, absent, twin, fresh, origin);
-            const { target, init, unbound } = requestFor(row, known);
+            const binding = bindIds(row, known, seen, absent, twin, fresh, origin,
+                { recorded: callers.get(role), local: actor(role).userId, administers: role === "owner" || role === "admin" });
+            const named = { ...row, request: { ...row.request, path: (row.request?.path ?? row.path).replaceAll("{workspaceId}", workspaceId) } };
+            const { body: sent, withheld } = sentBody(named, {}, index);
+            const { target, init, unbound } = requestFor({ ...named, request: { ...named.request, body: sent } }, known);
+            // The clock follows the recording, because a period can lie between two of its writes. A row without a time does not move it.
+            const time = Date.parse(run.recordedAt) + row.observed?.sentMs;
+            if (time > twin.now()) await twin.advance(time - twin.now());
             let status, body;
             try {
                 const response = await actor(role).fetch(target, init);
@@ -187,26 +269,35 @@ async function replayFile(file, messages, accept) {
                 status = "throws";
                 body = { message: String(error.message) };
             }
-            // Bind a record the recording created to the one the twin created.
-            const made = Array.isArray(body) && body.length === 1 ? body[0] : body;
+            // Bind a record the recording created to the one the twin created. A write can answer with several records in one order, such as
+            // a series of assignments. A search creates none, so the place in its list says nothing.
             const answer = Array.isArray(row.response) && row.response.length === 1 ? row.response[0] : row.response;
-            if (row.method === "POST" && row.status < 300 && status < 300 && typeof made?.id === "string" && typeof answer?.id === "string" && !known.has(answer.id)) {
-                known.set(answer.id, made.id);
+            const [made, recorded] = [body, row.response].map(reply => Array.isArray(reply) ? reply : [reply]);
+            const writes = row.method === "POST" ? made.length === 1 || !searches.has(operationOf(row)) : row.method !== "GET" && Array.isArray(row.response);
+            if (row.status < 300 && status < 300 && made.length === recorded.length && writes) {
+                for (const [i, item] of recorded.entries()) {
+                    if (typeof made[i]?.id === "string" && typeof item?.id === "string" && !known.has(item.id)) known.set(item.id, made[i].id);
+                }
             }
             // Only now, after the row ran, does its answer become something later rows may be seeded from.
             if (row.status < 300) for (const record of shownRecords(row.response)) seen.set(record.id, record);
+            // An entry that a caller creates without naming a user belongs to the caller.
+            if (row.status === 201 && /\/workspaces\/[^/]+\/time-entries$/.test(row.path) && objectId.test(answer?.userId)) callers.set(role, answer.userId);
             const recordedCode = codeOf(row.response), recordedMessage = messageOf(row.response);
-            // A message that quotes an ID quotes the twin's; read it back as the recorded ID it stands for.
+            // A message that quotes an ID quotes the twin's; read it back as the recorded ID it stands for. An ID that the replay
+            // never bound (the caller's own) has no counterpart to compare with.
             const recordedIds = new Map([...known].map(([recorded, local]) => [local, recorded]));
-            const twinMessage = messageOf(body)?.replace(/\b[0-9a-f]{24}\b/g, id => recordedIds.get(id) ?? id) ?? null;
+            const twinMessage = messageOf(body)?.replace(/\b[0-9a-f]{24}\b/g, id => recordedIds.get(id) ?? unboundId) ?? null;
+            const comparable = message => message.replace(/\b[0-9a-f]{24}\b/g, id => known.has(id) ? id : unboundId);
             const same = { status: status === row.status,
                 code: row.status < 400 || recordedCode === null || codeOf(body) === recordedCode,
                 message: row.status < 400 || recordedMessage === null ||
-                    (messages.get(keyOf(file, row, context)) ?? new Set([recordedMessage])).has(twinMessage) };
-            accept({ file, split, index, operationId: operationOf(row), role, case: row.case ?? null, unbound: unbound.length > 0, binding,
+                    [...messages.get(keyOf(file, row, context)) ?? [recordedMessage]].some(message => comparable(message) === twinMessage) };
+            accept({ file, split, index, operationId: operationOf(row), role, case: row.case ?? null, unbound: row.existing === true || unbound.length > 0 || withheld.length > 0, binding,
                 recorded: { status: row.status, code: recordedCode, message: recordedMessage },
                 twin: { status, code: codeOf(body), message: twinMessage }, same,
-                matched: same.status && same.code && same.message });
+                matched: same.status && same.code && same.message }, row, { status, body,
+                    unshown: references([row.request?.query, row.request?.body]).some(([table, id]) => table && !known.has(id)) });
         }
     } finally {
         await twin.close();
@@ -227,7 +318,7 @@ export async function measureRecorded(files = measuredFiles()) {
         }
     }
     const results = [];
-    for (const file of files) await replayFile(file, messages, item => results.push(item));
+    for (const file of files) await replaySession(file, read(file), messages, item => results.push(item));
     return results;
 }
 

@@ -25,7 +25,8 @@ function allClaims(model) {
 
 /** Coverage of one run: per-claim states, counts per subject, and the status of each SDK assumption. */
 export function coverage(model, run) {
-    const steps = run?.steps ?? [];
+    // A check that the workspace plan made impossible checked nothing.
+    const steps = (run?.steps ?? []).map((s) => ({ ...s, checks: s.checks.filter((c) => c.result !== "unavailable") }));
     const probed = new Set(steps.filter((s) => !s.abstained).map((s) => s.operationId));
     const checked = new Map();
     for (const check of steps.flatMap((s) => s.checks)) {

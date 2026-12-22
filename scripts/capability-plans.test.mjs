@@ -107,7 +107,8 @@ test("mixed operations depend on the requested features and require all of them"
     assert.equal(canPerform("timeEntries.update", {
         ...free, entity: { billable: true, changesBillable: false },
     }).status, "unknown");
-    expectUpgrade("reports.summary", { ...free, entity: { measure: "EARNED" } }, "BASIC");
+    // A FREE workspace answered this one with 200 (spec/evidence/plan-free-20261222.json).
+    assert.equal(canPerform("reports.summary", { ...free, entity: { measure: "EARNED" } }).status, "unknown");
     assert.equal(canPerform("reports.summary", { ...free, entity: { measure: "HIDE_AMOUNT" } }).status, "unknown");
     expectUpgrade("reports.summary", { plan: "STANDARD", entity: { measure: "COST" } }, "PRO");
     const revenue = canPerform("reports.summary", { plan: "STANDARD", entity: { measure: "EARNED" } });
@@ -136,7 +137,8 @@ test("ordinary requests do not inherit restrictions from unrelated premium optio
     expectUpgrade("reports.summary", { ...standard, entity: { fieldTarget: "USER" } }, "PRO");
     expectUpgrade("timeEntries.update", { ...standard, entity: { customFieldSupplied: true } }, "PRO");
     expectUpgrade("clients.update", { ...standard, entity: { clientCurrency: true } }, "PRO");
-    expectUpgrade("tasks.create", { ...free, entity: { billable: true } }, "STANDARD");
+    // A FREE workspace accepted a billable task (spec/evidence/plan-free-20261222.json).
+    assert.equal(canPerform("tasks.create", { ...free, entity: { billable: true } }).status, "unknown");
     expectUpgrade("tasks.update", { ...free, entity: { budget: true } }, "PRO");
     expectUpgrade("projects.create", { ...free, entity: { timeEstimate: true } }, "BASIC");
     const rate = canPerform("projects.create", { ...free, entity: { hourlyRate: true, billable: true, costRate: true } });

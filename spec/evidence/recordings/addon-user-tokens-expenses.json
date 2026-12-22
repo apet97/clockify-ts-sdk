@@ -1,0 +1,479 @@
+{
+  "description": "Who a request with an add-on token acts as on developer.clockify.me. `exchange`: the route that turns the installation token into the user token of one person. `comparisons`: the same request with a person's API key and with that person's user token, one directly after the other; `equal` compares status and whole body before the redaction, apart from the order of a list and the ID and name of a record that each request made. `installation`: the installation token on operations that mean the caller. The add-on declares every scope. IDs are ordinals (`people` names them); text is masked; a list keeps its length and two rows. No token is kept.",
+  "environment": "developer",
+  "recordedAt": "2026-12-22T01:47:31.816Z",
+  "producer": "scripts/live/addon-user-token-probe.mjs",
+  "context": {
+    "plan": "ENTERPRISE",
+    "tokenType": "addon",
+    "workspaceSettings": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "canManagerEditUsersTime": false,
+      "weekStart": "MONDAY",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "isCostRateActive": true,
+      "isProjectPublicByDefault": true
+    }
+  },
+  "people": {
+    "owner": "000000000000000000000002",
+    "admin": "000000000000000000000003",
+    "team_manager": "000000000000000000000004",
+    "member": "000000000000000000000005",
+    "other member": "000000000000000000000006",
+    "add-on user": "000000000000000000000007"
+  },
+  "requests": 29,
+  "cleanup": {
+    "made": 0,
+    "leftBehind": []
+  },
+  "exchange": [
+    {
+      "case": "the installation token, for the owner",
+      "method": "POST",
+      "path": "/api/addon/user/<owner>/token",
+      "status": 200,
+      "contentType": "text/plain;charset=UTF-8",
+      "body": "the bare token",
+      "claims": {
+        "addonId": "<add-on>",
+        "backendUrl": "https://developer.clockify.me/api",
+        "exp": 1797905834,
+        "iat": 1797904034,
+        "iss": "clockify",
+        "jti": "<48 characters>",
+        "language": "EN",
+        "locationsUrl": "https://developer.clockify.me/locations",
+        "ptoUrl": "https://developer.clockify.me/pto",
+        "reportsUrl": "https://developer.clockify.me/report",
+        "screenshotsUrl": "https://developer.clockify.me/screenshots",
+        "sub": "<manifest key>",
+        "theme": "DEFAULT",
+        "type": "addon",
+        "user": "<owner>",
+        "workspaceId": "<workspace>",
+        "workspaceRole": "OWNER",
+        "lifetimeSeconds": 1800
+      }
+    },
+    {
+      "case": "the installation token, for the admin",
+      "method": "POST",
+      "path": "/api/addon/user/<admin>/token",
+      "status": 200,
+      "contentType": "text/plain;charset=UTF-8",
+      "body": "the bare token",
+      "claims": {
+        "addonId": "<add-on>",
+        "backendUrl": "https://developer.clockify.me/api",
+        "exp": 1797905834,
+        "iat": 1797904034,
+        "iss": "clockify",
+        "jti": "<48 characters>",
+        "language": "EN",
+        "locationsUrl": "https://developer.clockify.me/locations",
+        "ptoUrl": "https://developer.clockify.me/pto",
+        "reportsUrl": "https://developer.clockify.me/report",
+        "screenshotsUrl": "https://developer.clockify.me/screenshots",
+        "sub": "<manifest key>",
+        "theme": "DEFAULT",
+        "type": "addon",
+        "user": "<admin>",
+        "workspaceId": "<workspace>",
+        "workspaceRole": "ADMIN",
+        "lifetimeSeconds": 1800
+      }
+    },
+    {
+      "case": "the installation token, for the team_manager",
+      "method": "POST",
+      "path": "/api/addon/user/<team_manager>/token",
+      "status": 200,
+      "contentType": "text/plain;charset=UTF-8",
+      "body": "the bare token",
+      "claims": {
+        "addonId": "<add-on>",
+        "backendUrl": "https://developer.clockify.me/api",
+        "exp": 1797905835,
+        "iat": 1797904035,
+        "iss": "clockify",
+        "jti": "<48 characters>",
+        "language": "EN",
+        "locationsUrl": "https://developer.clockify.me/locations",
+        "ptoUrl": "https://developer.clockify.me/pto",
+        "reportsUrl": "https://developer.clockify.me/report",
+        "screenshotsUrl": "https://developer.clockify.me/screenshots",
+        "sub": "<manifest key>",
+        "theme": "DEFAULT",
+        "type": "addon",
+        "user": "<team_manager>",
+        "workspaceId": "<workspace>",
+        "workspaceRole": "REGULAR_USER",
+        "lifetimeSeconds": 1800
+      }
+    },
+    {
+      "case": "the installation token, for the member",
+      "method": "POST",
+      "path": "/api/addon/user/<member>/token",
+      "status": 200,
+      "contentType": "text/plain;charset=UTF-8",
+      "body": "the bare token",
+      "claims": {
+        "addonId": "<add-on>",
+        "backendUrl": "https://developer.clockify.me/api",
+        "exp": 1797905836,
+        "iat": 1797904036,
+        "iss": "clockify",
+        "jti": "<48 characters>",
+        "language": "EN",
+        "locationsUrl": "https://developer.clockify.me/locations",
+        "ptoUrl": "https://developer.clockify.me/pto",
+        "reportsUrl": "https://developer.clockify.me/report",
+        "screenshotsUrl": "https://developer.clockify.me/screenshots",
+        "sub": "<manifest key>",
+        "theme": "DEFAULT",
+        "type": "addon",
+        "user": "<member>",
+        "workspaceId": "<workspace>",
+        "workspaceRole": "REGULAR_USER",
+        "lifetimeSeconds": 1800
+      }
+    },
+    {
+      "case": "the installation token, for the add-on's own user",
+      "method": "POST",
+      "path": "/api/addon/user/<add-on user>/token",
+      "status": 200,
+      "contentType": "text/plain;charset=UTF-8",
+      "body": "the bare token",
+      "claims": {
+        "addonId": "<add-on>",
+        "backendUrl": "https://developer.clockify.me/api",
+        "exp": 1797905850,
+        "iat": 1797904050,
+        "iss": "clockify",
+        "jti": "<48 characters>",
+        "locationsUrl": "https://developer.clockify.me/locations",
+        "ptoUrl": "https://developer.clockify.me/pto",
+        "reportsUrl": "https://developer.clockify.me/report",
+        "screenshotsUrl": "https://developer.clockify.me/screenshots",
+        "sub": "<manifest key>",
+        "type": "addon",
+        "user": "<add-on user>",
+        "workspaceId": "<workspace>",
+        "workspaceRole": "REGULAR_USER",
+        "lifetimeSeconds": 1800
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "operation": "expenses.list",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/expenses",
+      "query": {
+        "page-size": "200"
+      },
+      "apiKey": {
+        "status": 200,
+        "response": {},
+        "count": 15,
+        "listed": 15,
+        "listedOf": {
+          "owner": 15
+        }
+      },
+      "userToken": {
+        "status": 200,
+        "response": {},
+        "count": 62,
+        "listed": 62,
+        "listedOf": {
+          "owner": 15,
+          "another person": 26,
+          "admin": 6,
+          "member": 8,
+          "team_manager": 7
+        }
+      },
+      "equal": false,
+      "differs": [
+        "dailyTotals",
+        "expenses.count",
+        "expenses.expenses",
+        "weeklyTotals"
+      ]
+    },
+    {
+      "operation": "expenses.list",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/expenses",
+      "query": {
+        "page-size": "200"
+      },
+      "apiKey": {
+        "status": 200,
+        "response": {},
+        "count": 6,
+        "listed": 6,
+        "listedOf": {
+          "admin": 6
+        }
+      },
+      "userToken": {
+        "status": 200,
+        "response": {},
+        "count": 62,
+        "listed": 62,
+        "listedOf": {
+          "owner": 15,
+          "another person": 26,
+          "admin": 6,
+          "member": 8,
+          "team_manager": 7
+        }
+      },
+      "equal": false,
+      "differs": [
+        "dailyTotals",
+        "expenses.count",
+        "expenses.expenses",
+        "weeklyTotals"
+      ]
+    },
+    {
+      "operation": "expenses.list",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/expenses",
+      "query": {
+        "page-size": "200"
+      },
+      "apiKey": {
+        "status": 200,
+        "response": {},
+        "count": 7,
+        "listed": 7,
+        "listedOf": {
+          "team_manager": 7
+        }
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": false,
+      "differs": [
+        "dailyTotals",
+        "expenses",
+        "weeklyTotals",
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "expenses.list",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/expenses",
+      "query": {
+        "page-size": "200"
+      },
+      "apiKey": {
+        "status": 200,
+        "response": {},
+        "count": 8,
+        "listed": 8,
+        "listedOf": {
+          "member": 8
+        }
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": false,
+      "differs": [
+        "dailyTotals",
+        "expenses",
+        "weeklyTotals",
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "expenses.list",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/expenses",
+      "query": {
+        "page-size": "200",
+        "user-id": "000000000000000000000005"
+      },
+      "note": "the member's expenses",
+      "apiKey": {
+        "status": 200,
+        "response": {},
+        "count": 8,
+        "listed": 8,
+        "listedOf": {
+          "member": 8
+        }
+      },
+      "userToken": {
+        "status": 200,
+        "response": {},
+        "count": 8,
+        "listed": 8,
+        "listedOf": {
+          "member": 8
+        }
+      },
+      "equal": true
+    },
+    {
+      "operation": "expenses.list",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/expenses",
+      "query": {
+        "page-size": "200",
+        "user-id": "000000000000000000000005"
+      },
+      "note": "the caller's expenses",
+      "apiKey": {
+        "status": 200,
+        "response": {},
+        "count": 8,
+        "listed": 8,
+        "listedOf": {
+          "member": 8
+        }
+      },
+      "userToken": {
+        "status": 200,
+        "response": {},
+        "count": 8,
+        "listed": 8,
+        "listedOf": {
+          "member": 8
+        }
+      },
+      "equal": true
+    },
+    {
+      "operation": "expenses.get",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000008",
+      "note": "an expense of the caller",
+      "apiKey": {
+        "status": 200,
+        "response": {
+          "id": "000000000000000000000008",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000005",
+          "date": "2026-11-10T12:00:00Z",
+          "projectId": "000000000000000000000009",
+          "taskId": "000000000000000000000010",
+          "billable": true,
+          "fileId": null,
+          "locked": false
+        }
+      },
+      "userToken": {
+        "status": 200,
+        "response": {
+          "id": "000000000000000000000008",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000005",
+          "date": "2026-11-10T12:00:00Z",
+          "projectId": "000000000000000000000009",
+          "taskId": "000000000000000000000010",
+          "billable": true,
+          "fileId": null,
+          "locked": false
+        }
+      },
+      "equal": true
+    }
+  ],
+  "installation": [
+    {
+      "operation": "expenses.list",
+      "case": "every expense",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/expenses",
+      "query": {
+        "page-size": "200"
+      },
+      "status": 200,
+      "response": {},
+      "count": 62,
+      "listed": 62,
+      "listedOf": {
+        "owner": 15,
+        "another person": 26,
+        "admin": 6,
+        "member": 8,
+        "team_manager": 7
+      }
+    },
+    {
+      "operation": "users.getCurrentUser",
+      "case": "the user token of the add-on's own user",
+      "method": "GET",
+      "path": "/user",
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000002",
+        "name": "Example",
+        "memberships": [],
+        "status": "ACTIVE",
+        "customFields": []
+      },
+      "idIs": "owner"
+    }
+  ]
+}

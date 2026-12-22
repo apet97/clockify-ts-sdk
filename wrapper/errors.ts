@@ -470,7 +470,8 @@ export function isServiceUnavailableError(err: unknown): err is ServiceUnavailab
 
 /**
  * Whether a call got no usable answer: the connection failed, the body was lost, or the client's timeout fired.
- * True for exactly the errors that classifyClockifyError calls connection_error, promoted or not.
+ * True for exactly the errors that classifyClockifyError calls connection_error, promoted or not. Repeat only a read:
+ * a write may have been applied, so ask classifyWriteOutcome and read the record back.
  */
 export function isConnectionError(err: unknown): err is ClockifyConnectionError | ClockifyApiTimeoutError {
     const promoted = promoteApiError(err);

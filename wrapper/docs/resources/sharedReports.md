@@ -1,72 +1,56 @@
 # sharedReports
 
-5 methods on `client.sharedReports`.
+`client.sharedReports`: 5 methods. [Full types](https://apet97.github.io/clockify-ts-sdk/).
 
-> Compact reference auto-generated from the synced SDK. For full type expansions, see the [TypeDoc reference](../../../docs/api/).
+A request type with body fields also accepts them nested: the path and query fields, then `body: { ... }`.
 
-## Methods
+## `view`
 
-### `view`
-
-**Request fields** (`ViewSharedReportsRequest`):
+`ViewSharedReportsRequest`:
 
 - `sharedReportId` (`string`, required)
-- `exportType` (`"JSON_V1" \| "JSON" \| "CSV" \| "XLSX" \| "PDF"`, optional) — Output format for shared report execution (JSON, CSV, XLSX, PDF).
+- `exportType` (`"JSON_V1" | "JSON" | "CSV" | "XLSX" | "PDF"`, optional) — Output format for shared report execution (JSON, CSV, XLSX, PDF).
 - `dateRangeStart` (`string`, optional) — Overrides the saved range start. `YYYY-MM-DDTHH:MM:SS`.
 - `dateRangeEnd` (`string`, optional) — Overrides the saved range end. `YYYY-MM-DDTHH:MM:SS`.
 - `sortColumn` (`string`, optional) — Validated against the report type; an unknown column returns 400.
-- `sortOrder` (`"ASCENDING" \| "DESCENDING"`, optional) — Sort direction for shared report rows (ASCENDING or DESCENDING).
+- `sortOrder` (`"ASCENDING" | "DESCENDING"`, optional) — Sort direction for shared report rows (ASCENDING or DESCENDING).
 - `page` (`number`, optional) — 1-based page number for shared report pagination (integer, default 1).
 - `pageSize` (`number`, optional) — Number of rows per page for shared report execution (integer, default 50).
 - `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 
-### `list`
+## `list`
 
-**Request fields** (`ListSharedReportsRequest`):
+`ListSharedReportsRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `workspaceId` (`string`, required)
 - `page` (`number`, optional) — 1-based page number for shared report pagination (integer, default 1).
 - `pageSize` (`number`, optional) — Number of rows per page for shared report execution (integer, default 50).
-- `sharedReportsFilter` (`"ALL" \| "ALL_ADMIN" \| "CREATED_BY_ME" \| "SHARED_WITH_ME"`, optional) — Filters shared reports by origin.
+- `sharedReportsFilter` (`"ALL" | "ALL_ADMIN" | "CREATED_BY_ME" | "SHARED_WITH_ME"`, optional) — Filters shared reports by origin.
 
-### `create`
+## `create`
 
-**Request fields** (`SharedReportCreate`):
+`SharedReportCreate`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `workspaceId` (`string`, required)
 - `filter` (`ClockifyApi.SharedReportFilter`, required)
 - `isPublic` (`boolean`, optional)
 - `name` (`string`, required)
-- `type` (`"SUMMARY" \| "DETAILED" \| "WEEKLY" \| "EXPENSE_DETAILED" \| "INVOICE_TIME" \| "KIOSK_PIN_LIST" \| "ATTENDANCE_DETAILED" \| "ATTENDANCE_SUMMARY" \| "ASSIGNMENT_LIST" \| "ASSIGNMENT_SCHEDULE" \| "APPROVAL_DETAILED" \| "APPROVAL_SUMMARY" \| "BALANCE_LIST" \| "INVOICE_AMOUNT_LIST" \| "INVOICE_DETAILED" \| "TIMEOFF_DETAILED" \| "TIMEOFF_HOLIDAY" \| "TIMEOFF_BALANCE" \| "EXPENSE_SUMMARY"`, required)
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `body` (`SharedReportCreateBody`, required)
-- `filter` (`ClockifyApi.SharedReportFilter`, required)
-- `isPublic` (`boolean`, optional)
-- `name` (`string`, required)
-- `type` (`"SUMMARY" \| "DETAILED" \| "WEEKLY" \| "EXPENSE_DETAILED" \| "INVOICE_TIME" \| "KIOSK_PIN_LIST" \| "ATTENDANCE_DETAILED" \| "ATTENDANCE_SUMMARY" \| "ASSIGNMENT_LIST" \| "ASSIGNMENT_SCHEDULE" \| "APPROVAL_DETAILED" \| "APPROVAL_SUMMARY" \| "BALANCE_LIST" \| "INVOICE_AMOUNT_LIST" \| "INVOICE_DETAILED" \| "TIMEOFF_DETAILED" \| "TIMEOFF_HOLIDAY" \| "TIMEOFF_BALANCE" \| "EXPENSE_SUMMARY"`, required)
+- `type` (`"SUMMARY" | "DETAILED" | "WEEKLY" | "EXPENSE_DETAILED" | "INVOICE_TIME" | "KIOSK_PIN_LIST" | "ATTENDANCE_DETAILED" | "ATTENDANCE_SUMMARY" | "ASSIGNMENT_LIST" | "ASSIGNMENT_SCHEDULE" | "APPROVAL_DETAILED" | "APPROVAL_SUMMARY" | "BALANCE_LIST" | "INVOICE_AMOUNT_LIST" | "INVOICE_DETAILED" | "TIMEOFF_DETAILED" | "TIMEOFF_HOLIDAY" | "TIMEOFF_BALANCE" | "EXPENSE_SUMMARY"`, required)
 
-### `update`
+## `update`
 
-**Request fields** (`UpdateSharedReportsRequest`):
+`UpdateSharedReportsRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `workspaceId` (`string`, required)
 - `sharedReportId` (`string`, required)
 - `filter` (`ClockifyApi.SharedReportFilter`, required)
 - `isPublic` (`boolean`, optional)
 - `name` (`string`, required)
-- `type` (`"SUMMARY" \| "DETAILED" \| "WEEKLY" \| "EXPENSE_DETAILED" \| "INVOICE_TIME" \| "KIOSK_PIN_LIST" \| "ATTENDANCE_DETAILED" \| "ATTENDANCE_SUMMARY" \| "ASSIGNMENT_LIST" \| "ASSIGNMENT_SCHEDULE" \| "APPROVAL_DETAILED" \| "APPROVAL_SUMMARY" \| "BALANCE_LIST" \| "INVOICE_AMOUNT_LIST" \| "INVOICE_DETAILED" \| "TIMEOFF_DETAILED" \| "TIMEOFF_HOLIDAY" \| "TIMEOFF_BALANCE" \| "EXPENSE_SUMMARY"`, required)
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `type` (`"SUMMARY" | "DETAILED" | "WEEKLY" | "EXPENSE_DETAILED" | "INVOICE_TIME" | "KIOSK_PIN_LIST" | "ATTENDANCE_DETAILED" | "ATTENDANCE_SUMMARY" | "ASSIGNMENT_LIST" | "ASSIGNMENT_SCHEDULE" | "APPROVAL_DETAILED" | "APPROVAL_SUMMARY" | "BALANCE_LIST" | "INVOICE_AMOUNT_LIST" | "INVOICE_DETAILED" | "TIMEOFF_DETAILED" | "TIMEOFF_HOLIDAY" | "TIMEOFF_BALANCE" | "EXPENSE_SUMMARY"`, required)
+
+## `delete`
+
+`DeleteSharedReportsRequest`:
+
+- `workspaceId` (`string`, required)
 - `sharedReportId` (`string`, required)
-- `body` (`UpdateSharedReportsRequestBody`, required)
-- `filter` (`ClockifyApi.SharedReportFilter`, required)
-- `isPublic` (`boolean`, optional)
-- `name` (`string`, required)
-- `type` (`"SUMMARY" \| "DETAILED" \| "WEEKLY" \| "EXPENSE_DETAILED" \| "INVOICE_TIME" \| "KIOSK_PIN_LIST" \| "ATTENDANCE_DETAILED" \| "ATTENDANCE_SUMMARY" \| "ASSIGNMENT_LIST" \| "ASSIGNMENT_SCHEDULE" \| "APPROVAL_DETAILED" \| "APPROVAL_SUMMARY" \| "BALANCE_LIST" \| "INVOICE_AMOUNT_LIST" \| "INVOICE_DETAILED" \| "TIMEOFF_DETAILED" \| "TIMEOFF_HOLIDAY" \| "TIMEOFF_BALANCE" \| "EXPENSE_SUMMARY"`, required)
-
-### `delete`
-
-**Request fields** (`DeleteSharedReportsRequest`):
-
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `sharedReportId` (`string`, required)
-

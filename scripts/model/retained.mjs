@@ -1,5 +1,5 @@
 import { projectEvidence } from "../../testkit/cassettes.mjs";
-import { projection, project } from "../twin/projection.mjs";
+import { projection, project, unretained } from "../twin/projection.mjs";
 import { isBinary } from "../twin/score.mjs";
 
 // Latest key-set expansion. Earlier retained values can be positive evidence,
@@ -36,6 +36,7 @@ export function retained({record,run,row}) {
     const mode=projection(record,row,run.settings);
     // A member can inherit the owner's profile. The recorder expands
     // settings only when this reply has forceProjects (elevation.mjs).
+    mode.unretained=unretained(run.recordedAt,mode.reports);
     if(mode.fullWorkspace)mode.fullWorkspace=Object.hasOwn(row.response?.workspaceSettings??{},"forceProjects");
     const requestBody=!row.request ? "not-retained" : mode.uncited || mode.rewritten ? "probe"
         : Object.hasOwn(row.request,"body") ? "retained" : "omitted";
@@ -61,7 +62,8 @@ export function completeSinglePage(row) {
 // Using only the key's name would fail for nested filtered objects, arrays
 // of custom fields, workspace extensions and probe-specific summaries.
 function keeps({mode,status},side,path) {
-    const recorder=projectEvidence("000000000000000000000001",{reports:mode.reports});
+    if(path.some(key=>mode.unretained?.has(key)))return false;
+    const recorder=projectEvidence("000000000000000000000001",{reports:mode.reports,testWorkspace:mode.testWorkspace});
     if(side==="query") return path.length===1 && Object.hasOwn(recorder.query([[path[0],"true"]]),path[0]);
     const sample=path.reduceRight((v,k)=>typeof k==="number"?[v]:{[k]:v},true);
     if(mode.fullWorkspace && sample.workspaceSettings && typeof sample.workspaceSettings==="object") {

@@ -71,13 +71,11 @@ test("a refusal from each part of the twin names its operation and the parameter
         ["router", local, ws + "/tags", { method: "POST", body: "x", headers: { "Content-Type": "multipart/form-data; boundary=x" } },
             "tags.create", "header.Content-Type", /multipart/],
         ["router", local, ws + "/tags", json({ name: "x".repeat(1_100_000) }), "tags.create", "body", /larger than 1048576 bytes/],
-        ["router", local, ws + "/time-entries", json({ ...entry, customFields: [{ customFieldId: absent, value: "x" }] }),
-            "timeEntries.create", "body.customFields", /custom field the workspace does not have/],
         // The admission of the request: a list parameter, a value, a target, a body field.
-        ["admission", local, own + "?get-week-before=2026-12-01T00:00:00Z", undefined, "timeEntries.listForUser",
-            "query.get-week-before", /does not answer this list with the query parameter get-week-before/],
+        ["admission", local, own + "?consider-duration-format=true", undefined, "timeEntries.listForUser",
+            "query.consider-duration-format", /does not answer this list with the query parameter consider-duration-format/],
         ["admission", local, ws + "/projects?archived=maybe", undefined, "projects.list", "query.archived", /archived=maybe/],
-        ["admission", member, ws + "/time-entries/" + absent, undefined, "timeEntries.get", "path.timeEntryId", /seed holds no single record in entries/],
+        ["admission", member, own + "?project=" + absent, undefined, "timeEntries.listForUser", "query.project", /seed holds no single record in projects/],
         ["admission", local, ws + "/time-entries", json({ ...entry, zzExtra: 1 }), "timeEntries.create", "body.zzExtra", /body key zzExtra/],
         ["admission", local, ws + "/projects", json({ name: "zz-refusal", memberships: [{ userId: local.userId }] }),
             "projects.create", "body.memberships", /memberships in the body/],
@@ -86,18 +84,18 @@ test("a refusal from each part of the twin names its operation and the parameter
             "timeEntries.create", "settings.timeTrackingMode", /settings prevent a match.*timeTrackingMode/],
         // The stored records: the seed cannot answer the filter; a read of one record takes no query.
         ["records", roster, ws + "/users?status=ACTIVE", undefined, "users.list", "query.status", /`status`.*seed.*memberships.*WORKSPACE/s],
-        ["records", local, ws + "/projects/" + local.fixtures.projects.public.id + "?hydrated=true", undefined, "projects.get",
+        ["records", local, ws + "/projects/" + local.fixtures.projects.public.id + "/tasks/" + local.fixtures.tasks.public.id + "?hydrated=true", undefined, "tasks.get",
             "query.hydrated", /without query parameters/],
-        // The recorded controls of one family: a page and a body field that no recording has.
-        ["controls", local, ws + "/expenses/categories?page=2", undefined, "expenseCategories.list", "query.page", /only with page 1/],
+        // The recorded controls of one family: a sort column and a body that no recording has.
+        ["controls", local, ws + "/expenses/categories?sort-column=UNIT", undefined, "expenseCategories.list", "query.sort-column", /only without a sort, and sorted by NAME/],
         ["controls", local, ws + "/expenses/categories", json({ name: "zz-refusal", hasUnitPrice: true }), "expenseCategories.create",
-            "body.hasUnitPrice", /body key hasUnitPrice/],
-        ["controls", local, ws + "/webhooks", json({ name: "h", url: "https://example.invalid/h", webhookEvent: "NEW_TAG",
+            "body.unit", /without a unit price/],
+        ["controls", local, ws + "/webhooks", json({ name: null, url: "https://example.invalid/h", webhookEvent: "NEW_TAG",
             triggerSourceType: "WORKSPACE_ID", triggerSource: [] }), "webhooks.create", "body.name", /text of 2 to 30 characters/],
         // The reports.
         ["reports", local, ws + "/reports/detailed", json({ ...report, exportType: "CSV" }), "reports.detailed", "body.exportType", /exportType JSON/],
-        ["reports", local, ws + "/reports/detailed", json({ ...report, detailedFilter: { page: 3, pageSize: 1 } }), "reports.detailed",
-            "body.detailedFilter.page", /page past the last entry/],
+        ["reports", local, ws + "/reports/detailed", json({ ...report, userLocale: "en" }), "reports.detailed",
+            "body.userLocale", /report field userLocale/],
     ];
     const sources = new Set();
     for (const [source, caller, path, init, operation, parameter, reason] of cases) {
@@ -112,8 +110,8 @@ test("a refusal from each part of the twin names its operation and the parameter
     assert.deepEqual([...sources], ["router", "admission", "capabilities", "records", "controls", "reports"]);
 
     // What the twin answers instead, where its own tables say so: the parameters that the list accepts.
-    const { closest } = await refusal(local, await local.fetch(own + "?get-week-before=x"), "closest");
-    assert.ok(closest.includes("query.start") && closest.includes("query.page-size") && !closest.includes("query.get-week-before"));
+    const { closest } = await refusal(local, await local.fetch(own + "?consider-duration-format=x"), "closest");
+    assert.ok(closest.includes("query.start") && closest.includes("query.page-size") && !closest.includes("query.consider-duration-format"));
     for (const parameter of closest) {
         const name = parameter.slice("query.".length);
         const value = { page: "1", "page-size": "5", start: entry.start, end: entry.end, hydrated: "false", "in-progress": "true",
@@ -121,6 +119,32 @@ test("a refusal from each part of the twin names its operation and the parameter
         const response = await local.fetch(own + "?" + name + "=" + encodeURIComponent(value));
         if (response.status === 501) assert.doesNotMatch((await response.json()).reason, /does not answer this list with the query parameter/, parameter);
     }
+});
+
+test("an update does not get a refusal that only the create is known to have", async (t) => {
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-holidays.json", import.meta.url), "utf8"));
+    const local = createClockifyEmulator({ rateLimit: false, plan: "ENTERPRISE", now: "2026-12-21T12:00:00Z" });
+    t.after(() => local.close());
+    const ws = "/workspaces/" + local.workspaceId, period = rows[91].request.body.datePeriod;
+    const body = { name: "Closed", everyoneIncludingNew: true, occursAnnually: false, datePeriod: { ...period, endDate: period.startDate } };
+    const send = async (path, value, method) => {
+        const response = await local.fetch(ws + path, json(value, method));
+        return { response, reply: response.status === 501 ? undefined : await response.clone().json() };
+    };
+    const { reply: { id: holiday } } = await send("/holidays", body);
+    const reversed = { ...body, name: "Reversed", datePeriod: period };
+    const created = await send("/holidays", reversed);
+    assert.deepEqual([created.response.status, created.reply], [rows[27].status, rows[27].response]);
+    const updated = await send("/holidays/" + holiday, reversed, "PUT");
+    assert.deepEqual([updated.response.status, updated.reply.datePeriod], [rows[91].status, rows[91].response.datePeriod]);
+    const [listed] = await (await local.fetch(ws + "/holidays")).json();
+    assert.deepEqual(listed.datePeriod, rows[100].response.find(row => row.id === rows[91].response.id).datePeriod);
+    const yearly = await send("/holidays/" + holiday, { ...reversed, occursAnnually: true }, "PUT");
+    assert.equal((await refusal(local, yearly.response, "yearly")).parameter, "body.datePeriod");
+
+    const { reply: tag } = await send("/tags", { name: "plain" });
+    assert.equal((await send("/tags", { name: "a<b>" })).response.status, 400);
+    assert.equal((await refusal(local, (await send("/tags/" + tag.id, { name: "a<b>" }, "PUT")).response, "tag")).parameter, "body.name");
 });
 
 test("the refusals that return before the operation is decided are in the request log", async (t) => {
@@ -150,7 +174,7 @@ test("the refusals that return before the operation is decided are in the reques
 
 test("no refusal that the operation catalog can provoke lacks its operation or uses a sentence that explains nothing", async (t) => {
     const { operations } = JSON.parse(readFileSync(new URL("../../spec/surface/operation-parity.json", import.meta.url), "utf8"));
-    const reasons = new Map();
+    const reasons = new Map(), asked = new Set();
     // The path parameters name a record of the seed where it holds one, and then a record that it does not hold.
     const tables = { projectId: "projects", taskId: "tasks", timeEntryId: "entries", tagId: "tags", clientId: "clients", userId: "users" };
     for (const [role, decisions] of [["owner", "recorded"], ["member", "recorded"], ["team_manager", "recorded"], ["project_manager", "model"]]) {
@@ -173,10 +197,12 @@ test("no refusal that the operation catalog can provoke lacks its operation or u
                 }
             }
         }
+        for (const { action } of local.requests) asked.add(action);
     }
-    // The sweep is a real one: it reaches most operations and many different reasons.
-    assert.ok(new Set([...reasons.keys()].map(key => key.split(": ")[0])).size > 100, "operations refused: " + reasons.size);
-    assert.ok(new Set([...reasons.keys()].map(key => key.slice(key.indexOf(": ") + 2))).size > 40);
+    // The sweep is a real one: it asks every operation of the catalog and meets many different reasons.
+    assert.equal(asked.size, operations.length);
+    assert.ok(new Set([...reasons.keys()].map(key => key.split(": ")[0])).size > 60, "operations refused: " + reasons.size);
+    assert.ok(new Set([...reasons.keys()].map(key => key.slice(key.indexOf(": ") + 2))).size > 30);
     const unexplained = [...reasons].filter(([key]) => lastResort.some(pattern => pattern.test(key.slice(key.indexOf(": ") + 2))));
     assert.deepEqual(unexplained.map(([key, label]) => label + " => " + key), []);
 

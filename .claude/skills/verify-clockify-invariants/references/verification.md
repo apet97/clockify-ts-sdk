@@ -42,7 +42,7 @@ Exit code 0.
 
 ```text
 CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node formal/verify.mjs
-TLC: /Users/15x/.cache/tla2tools/v1.7.4/tla2tools.jar (v1.7.4)   sync commit: 8e1bc5c96356a5a13ef36be8cbb6712ea40faa97   runs: 19
+TLC: ~/.cache/tla2tools/v1.7.4/tla2tools.jar (v1.7.4)   sync commit: 8e1bc5c96356a5a13ef36be8cbb6712ea40faa97   runs: 19
 PASS       key-verification               all invariants hold                              generated=27011 distinct=4720 depth=15 2.7s
 PASS       write-recovery                 all invariants hold                              generated=661 distinct=36 depth=5 1.8s
 PASS       api-key-confirm                all invariants hold                              generated=67090317 distinct=609171 depth=20 417.8s
@@ -74,7 +74,7 @@ Exit code 0.
 
 ```text
 CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node formal/verify.mjs --mutants
-TLC: /Users/15x/.cache/tla2tools/v1.7.4/tla2tools.jar (v1.7.4)   sync commit: 8e1bc5c96356a5a13ef36be8cbb6712ea40faa97   runs: 188
+TLC: ~/.cache/tla2tools/v1.7.4/tla2tools.jar (v1.7.4)   sync commit: 8e1bc5c96356a5a13ef36be8cbb6712ea40faa97   runs: 188
 CAUGHT     mut-addon-stale                StaleIgnored violated, as required               generated=1249 distinct=397 depth=5 1.5s
            shortest trace: Initial -> Dispatch -> Expire -> Dispatch -> Finish
            break: apply a previous installation's reply
@@ -644,7 +644,7 @@ Exit code 0.
 
 ```text
 CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node formal/verify.mjs --deep
-TLC: /Users/15x/.cache/tla2tools/v1.7.4/tla2tools.jar (v1.7.4)   sync commit: 8e1bc5c96356a5a13ef36be8cbb6712ea40faa97   runs: 2
+TLC: ~/.cache/tla2tools/v1.7.4/tla2tools.jar (v1.7.4)   sync commit: 8e1bc5c96356a5a13ef36be8cbb6712ea40faa97   runs: 2
 PASS       sdk-deep                       all invariants hold                              generated=56335386 distinct=22267202 depth=22 2007.4s
 PASS       confirm-deep                   all invariants hold                              generated=9978800 distinct=3726528 depth=26 495.0s
 total 2007.4s

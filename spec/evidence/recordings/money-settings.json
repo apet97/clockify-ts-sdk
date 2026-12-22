@@ -1,0 +1,1264 @@
+{
+ "description": "The invoice settings with one owner key under the settings lock: what an update keeps, what a new invoice takes from them, and the refusals. The settings were restored and read back.",
+ "environment": "developer",
+ "recordedAt": "2026-12-22T01:17:41.802Z",
+ "producer": "scripts/live/money-probe.mjs settings",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "settings": {
+   "expensesEnabled": true,
+   "invoicingEnabled": true,
+   "lockTimeEntries": null,
+   "automaticLock": null,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeeBillableRates": true,
+   "timeRoundingInReports": false,
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "decimalFormat": false,
+   "forceProjects": true
+  },
+  "currencies": [
+   {
+    "code": "USD",
+    "isDefault": true
+   }
+  ],
+  "users": {
+   "owner": "000000000000000000000002",
+   "admin": "000000000000000000000003",
+   "team_manager": "000000000000000000000004",
+   "second_member": "000000000000000000000005",
+   "member": "000000000000000000000006"
+  },
+  "calendars": {
+   "owner": {
+    "weekStart": "WEDNESDAY",
+    "timeZone": "Europe/Belgrade",
+    "dateFormat": "DD/MM/YYYY"
+   },
+   "admin": {
+    "weekStart": "MONDAY",
+    "timeZone": "Etc/UTC",
+    "dateFormat": "DD/MM/YYYY"
+   },
+   "team_manager": {
+    "weekStart": "MONDAY",
+    "timeZone": "Etc/UTC",
+    "dateFormat": "DD/MM/YYYY"
+   },
+   "second_member": {
+    "weekStart": "MONDAY",
+    "timeZone": "Etc/UTC",
+    "dateFormat": "DD/MM/YYYY"
+   },
+   "member": {
+    "weekStart": "MONDAY",
+    "timeZone": "Etc/UTC",
+    "dateFormat": "DD/MM/YYYY"
+   }
+  }
+ },
+ "rows": [
+  {
+   "case": "read",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "labels": {
+     "issueDate": "Issue date",
+     "dueDate": "Due date",
+     "billFrom": "Bill from",
+     "billTo": "Bill to",
+     "description": "DESCRIPTION",
+     "quantity": "QUANTITY",
+     "unitPrice": "UNIT PRICE",
+     "amount": "AMOUNT",
+     "subtotal": "SUBTOTAL",
+     "discount": "DISCOUNT",
+     "tax": "TAX",
+     "tax2": "TAX 2",
+     "total": "TOTAL",
+     "paid": "PAID",
+     "totalAmount": "TOTAL AMOUNT DUE",
+     "notes": "NOTES",
+     "itemType": "ITEM TYPE"
+    },
+    "defaults": {
+     "tax": 0,
+     "tax2": 0,
+     "taxPercent": 0,
+     "tax2Percent": 0,
+     "subject": "",
+     "notes": "",
+     "taxType": "SIMPLE",
+     "dueDays": 10,
+     "defaultImportExpenseItemTypeId": "000000000000000000000007",
+     "defaultImportTimeItemTypeId": "000000000000000000000008",
+     "companyId": "000000000000000000000009",
+     "itemTypeId": "000000000000000000000008"
+    },
+    "exportFields": {
+     "quantity": true,
+     "unitPrice": true,
+     "itemType": true,
+     "tax": true,
+     "tax2": true,
+     "rtl": false
+    }
+   }
+  },
+  {
+   "case": "fixture.client",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "query": {},
+    "body": {
+     "name": "zz-money-settings-mxy0kjgs-client1"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000010",
+    "name": "zz-money-settings-mxy0kjgs-client1",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": false,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000011",
+    "currencyCode": "USD"
+   }
+  },
+  {
+   "case": "update.all",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings",
+    "query": {},
+    "body": {
+     "labels": {
+      "totalAmountDue": "zz-money-DUE",
+      "issueDate": "Issue date",
+      "dueDate": "Due date",
+      "billFrom": "Bill from",
+      "billTo": "Bill to",
+      "description": "DESCRIPTION",
+      "quantity": "QUANTITY",
+      "unitPrice": "UNIT PRICE",
+      "amount": "zz-money-AMOUNT",
+      "subtotal": "SUBTOTAL",
+      "discount": "DISCOUNT",
+      "tax": "TAX",
+      "tax2": "TAX 2",
+      "total": "TOTAL",
+      "paid": "PAID",
+      "notes": "NOTES",
+      "itemType": "ITEM TYPE"
+     },
+     "exportFields": {
+      "quantity": true,
+      "unitPrice": true,
+      "itemType": true,
+      "tax": false,
+      "tax2": true,
+      "rtl": true
+     },
+     "defaults": {
+      "taxPercent": 7.5,
+      "tax2Percent": 2,
+      "subject": "zz-money-subject",
+      "notes": "zz-money-notes",
+      "taxType": "COMPOUND",
+      "dueDays": 21,
+      "companyId": "000000000000000000000009",
+      "itemTypeId": "000000000000000000000008"
+     }
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "update.all.read",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "labels": {
+     "issueDate": "Issue date",
+     "dueDate": "Due date",
+     "billFrom": "Bill from",
+     "billTo": "Bill to",
+     "description": "DESCRIPTION",
+     "quantity": "QUANTITY",
+     "unitPrice": "UNIT PRICE",
+     "amount": "zz-money-AMOUNT",
+     "subtotal": "SUBTOTAL",
+     "discount": "DISCOUNT",
+     "tax": "TAX",
+     "tax2": "TAX 2",
+     "total": "TOTAL",
+     "paid": "PAID",
+     "totalAmount": "zz-money-DUE",
+     "notes": "NOTES",
+     "itemType": "ITEM TYPE"
+    },
+    "defaults": {
+     "tax": 750,
+     "tax2": 200,
+     "taxPercent": 7.5,
+     "tax2Percent": 2,
+     "subject": "zz-money-subject",
+     "notes": "zz-money-notes",
+     "taxType": "COMPOUND",
+     "dueDays": 21,
+     "defaultImportExpenseItemTypeId": "000000000000000000000007",
+     "defaultImportTimeItemTypeId": "000000000000000000000008",
+     "companyId": "000000000000000000000009",
+     "itemTypeId": "000000000000000000000008"
+    },
+    "exportFields": {
+     "quantity": true,
+     "unitPrice": true,
+     "itemType": true,
+     "tax": false,
+     "tax2": true,
+     "rtl": true
+    }
+   }
+  },
+  {
+   "case": "invoice.create",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {},
+    "body": {
+     "currency": "USD",
+     "number": "zz-money-settings-mxy0kjgs-inv2",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "clientId": "000000000000000000000010"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000012",
+    "clientId": "000000000000000000000010",
+    "currency": "USD",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "number": "zz-money-settings-mxy0kjgs-inv2",
+    "billFrom": "(the workspace name)"
+   }
+  },
+  {
+   "case": "invoice.read",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000012",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000012",
+    "number": "zz-money-settings-mxy0kjgs-inv2",
+    "status": "UNSENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 0,
+    "discount": 0,
+    "tax": 750,
+    "tax2": 200,
+    "taxType": "COMPOUND",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 0,
+    "paid": null,
+    "balance": 0,
+    "currency": "USD",
+    "subject": "zz-money-subject",
+    "note": "zz-money-notes",
+    "clientId": "000000000000000000000010",
+    "clientName": "zz-money-settings-mxy0kjgs-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [],
+    "visibleZeroFields": [
+     "TAX_2",
+     "TAX"
+    ],
+    "companyId": "000000000000000000000009",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "(the workspace name)"
+   }
+  },
+  {
+   "case": "invoice.duplicate",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000012/duplicate",
+    "query": {}
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000013",
+    "number": "zz-money-settings-mxy0kjgs-inv3",
+    "status": "UNSENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 0,
+    "discount": 0,
+    "tax": 750,
+    "tax2": 200,
+    "taxType": "COMPOUND",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 0,
+    "paid": null,
+    "balance": 0,
+    "currency": "USD",
+    "subject": "zz-money-subject",
+    "note": "zz-money-notes",
+    "clientId": "000000000000000000000010",
+    "clientName": "zz-money-settings-mxy0kjgs-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [],
+    "visibleZeroFields": [
+     "TAX_2",
+     "TAX"
+    ],
+    "companyId": "000000000000000000000009",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "(the workspace name)"
+   }
+  },
+  {
+   "case": "update.one-tax",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings",
+    "query": {},
+    "body": {
+     "labels": {
+      "totalAmountDue": "TOTAL AMOUNT DUE",
+      "issueDate": "Issue date",
+      "dueDate": "Due date",
+      "billFrom": "Bill from",
+      "billTo": "Bill to",
+      "description": "DESCRIPTION",
+      "quantity": "QUANTITY",
+      "unitPrice": "UNIT PRICE",
+      "amount": "AMOUNT",
+      "subtotal": "SUBTOTAL",
+      "discount": "DISCOUNT",
+      "tax": "TAX",
+      "tax2": "TAX 2",
+      "total": "TOTAL",
+      "paid": "PAID",
+      "notes": "NOTES",
+      "itemType": "ITEM TYPE"
+     },
+     "exportFields": {
+      "quantity": true,
+      "unitPrice": true,
+      "itemType": true,
+      "tax": true,
+      "tax2": true,
+      "rtl": false
+     },
+     "defaults": {
+      "taxPercent": 0,
+      "tax2Percent": 2,
+      "subject": "",
+      "notes": "",
+      "taxType": "SIMPLE",
+      "dueDays": 10,
+      "companyId": "000000000000000000000009",
+      "itemTypeId": "000000000000000000000008"
+     }
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "invoice.create.one-tax",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {},
+    "body": {
+     "currency": "USD",
+     "number": "zz-money-settings-mxy0kjgs-inv3",
+     "issuedDate": "2031-03-01T00:00:00Z",
+     "dueDate": "2031-03-31T00:00:00Z",
+     "clientId": "000000000000000000000010"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000014",
+    "clientId": "000000000000000000000010",
+    "currency": "USD",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "number": "zz-money-settings-mxy0kjgs-inv3",
+    "billFrom": "(the workspace name)"
+   }
+  },
+  {
+   "case": "invoice.read.one-tax",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000014",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000014",
+    "number": "zz-money-settings-mxy0kjgs-inv3",
+    "status": "UNSENT",
+    "issuedDate": "2031-03-01T00:00:00Z",
+    "dueDate": "2031-03-31T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 0,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 200,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 0,
+    "paid": null,
+    "balance": 0,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000010",
+    "clientName": "zz-money-settings-mxy0kjgs-client1",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [],
+    "visibleZeroFields": [
+     "TAX_2"
+    ],
+    "companyId": "000000000000000000000009",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "(the workspace name)"
+   }
+  },
+  {
+   "case": "update.labels-only",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings",
+    "query": {},
+    "body": {
+     "labels": {
+      "totalAmountDue": "TOTAL AMOUNT DUE",
+      "issueDate": "Issue date",
+      "dueDate": "Due date",
+      "billFrom": "Bill from",
+      "billTo": "Bill to",
+      "description": "DESCRIPTION",
+      "quantity": "QUANTITY",
+      "unitPrice": "UNIT PRICE",
+      "amount": "AMOUNT",
+      "subtotal": "SUBTOTAL",
+      "discount": "DISCOUNT",
+      "tax": "TAX",
+      "tax2": "TAX 2",
+      "total": "TOTAL",
+      "paid": "PAID",
+      "notes": "NOTES",
+      "itemType": "ITEM TYPE"
+     }
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "update.labels-only.read",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "labels": {
+     "issueDate": "Issue date",
+     "dueDate": "Due date",
+     "billFrom": "Bill from",
+     "billTo": "Bill to",
+     "description": "DESCRIPTION",
+     "quantity": "QUANTITY",
+     "unitPrice": "UNIT PRICE",
+     "amount": "AMOUNT",
+     "subtotal": "SUBTOTAL",
+     "discount": "DISCOUNT",
+     "tax": "TAX",
+     "tax2": "TAX 2",
+     "total": "TOTAL",
+     "paid": "PAID",
+     "totalAmount": "TOTAL AMOUNT DUE",
+     "notes": "NOTES",
+     "itemType": "ITEM TYPE"
+    },
+    "defaults": {
+     "tax": 0,
+     "tax2": 0,
+     "taxPercent": 0,
+     "tax2Percent": 0,
+     "subject": "",
+     "notes": "",
+     "taxType": "SIMPLE",
+     "dueDays": 10,
+     "defaultImportExpenseItemTypeId": "000000000000000000000007",
+     "defaultImportTimeItemTypeId": "000000000000000000000008",
+     "companyId": "000000000000000000000009",
+     "itemTypeId": "000000000000000000000008"
+    },
+    "exportFields": {
+     "quantity": true,
+     "unitPrice": true,
+     "itemType": true,
+     "tax": true,
+     "tax2": true,
+     "rtl": false
+    }
+   }
+  },
+  {
+   "case": "update.no-labels",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings",
+    "query": {},
+    "body": {
+     "exportFields": {
+      "quantity": true,
+      "unitPrice": true,
+      "itemType": true,
+      "tax": true,
+      "tax2": true,
+      "rtl": false
+     },
+     "defaults": {
+      "taxPercent": 0,
+      "tax2Percent": 0,
+      "subject": "",
+      "notes": "",
+      "taxType": "SIMPLE",
+      "dueDays": 10,
+      "companyId": "000000000000000000000009",
+      "itemTypeId": "000000000000000000000008"
+     }
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "must not be null",
+    "code": 501
+   }
+  },
+  {
+   "case": "update.label-missing",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings",
+    "query": {},
+    "body": {
+     "labels": {
+      "totalAmountDue": "TOTAL AMOUNT DUE",
+      "issueDate": "Issue date",
+      "dueDate": "Due date",
+      "billFrom": "Bill from",
+      "billTo": "Bill to",
+      "description": "DESCRIPTION",
+      "quantity": "QUANTITY",
+      "unitPrice": "UNIT PRICE",
+      "subtotal": "SUBTOTAL",
+      "discount": "DISCOUNT",
+      "tax": "TAX",
+      "tax2": "TAX 2",
+      "total": "TOTAL",
+      "paid": "PAID",
+      "notes": "NOTES",
+      "itemType": "ITEM TYPE"
+     },
+     "exportFields": {
+      "quantity": true,
+      "unitPrice": true,
+      "itemType": true,
+      "tax": true,
+      "tax2": true,
+      "rtl": false
+     },
+     "defaults": {
+      "taxPercent": 0,
+      "tax2Percent": 0,
+      "subject": "",
+      "notes": "",
+      "taxType": "SIMPLE",
+      "dueDays": 10,
+      "companyId": "000000000000000000000009",
+      "itemTypeId": "000000000000000000000008"
+     }
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "must not be blank",
+    "code": 501
+   }
+  },
+  {
+   "case": "update.label-21",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings",
+    "query": {},
+    "body": {
+     "labels": {
+      "totalAmountDue": "TOTAL AMOUNT DUE",
+      "issueDate": "Issue date",
+      "dueDate": "Due date",
+      "billFrom": "Bill from",
+      "billTo": "Bill to",
+      "description": "DESCRIPTION",
+      "quantity": "QUANTITY",
+      "unitPrice": "UNIT PRICE",
+      "amount": "xxxxxxxxxxxxxxxxxxxxx",
+      "subtotal": "SUBTOTAL",
+      "discount": "DISCOUNT",
+      "tax": "TAX",
+      "tax2": "TAX 2",
+      "total": "TOTAL",
+      "paid": "PAID",
+      "notes": "NOTES",
+      "itemType": "ITEM TYPE"
+     },
+     "exportFields": {
+      "quantity": true,
+      "unitPrice": true,
+      "itemType": true,
+      "tax": true,
+      "tax2": true,
+      "rtl": false
+     },
+     "defaults": {
+      "taxPercent": 0,
+      "tax2Percent": 0,
+      "subject": "",
+      "notes": "",
+      "taxType": "SIMPLE",
+      "dueDays": 10,
+      "companyId": "000000000000000000000009",
+      "itemTypeId": "000000000000000000000008"
+     }
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "'Amount' custom label can't be longer than 20 characters.",
+    "code": 501
+   }
+  },
+  {
+   "case": "update.label-empty",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings",
+    "query": {},
+    "body": {
+     "labels": {
+      "totalAmountDue": "TOTAL AMOUNT DUE",
+      "issueDate": "Issue date",
+      "dueDate": "Due date",
+      "billFrom": "Bill from",
+      "billTo": "Bill to",
+      "description": "DESCRIPTION",
+      "quantity": "QUANTITY",
+      "unitPrice": "UNIT PRICE",
+      "amount": "",
+      "subtotal": "SUBTOTAL",
+      "discount": "DISCOUNT",
+      "tax": "TAX",
+      "tax2": "TAX 2",
+      "total": "TOTAL",
+      "paid": "PAID",
+      "notes": "NOTES",
+      "itemType": "ITEM TYPE"
+     },
+     "exportFields": {
+      "quantity": true,
+      "unitPrice": true,
+      "itemType": true,
+      "tax": true,
+      "tax2": true,
+      "rtl": false
+     },
+     "defaults": {
+      "taxPercent": 0,
+      "tax2Percent": 0,
+      "subject": "",
+      "notes": "",
+      "taxType": "SIMPLE",
+      "dueDays": 10,
+      "companyId": "000000000000000000000009",
+      "itemTypeId": "000000000000000000000008"
+     }
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "must not be blank",
+    "code": 501
+   }
+  },
+  {
+   "case": "update.tax-101",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings",
+    "query": {},
+    "body": {
+     "labels": {
+      "totalAmountDue": "TOTAL AMOUNT DUE",
+      "issueDate": "Issue date",
+      "dueDate": "Due date",
+      "billFrom": "Bill from",
+      "billTo": "Bill to",
+      "description": "DESCRIPTION",
+      "quantity": "QUANTITY",
+      "unitPrice": "UNIT PRICE",
+      "amount": "AMOUNT",
+      "subtotal": "SUBTOTAL",
+      "discount": "DISCOUNT",
+      "tax": "TAX",
+      "tax2": "TAX 2",
+      "total": "TOTAL",
+      "paid": "PAID",
+      "notes": "NOTES",
+      "itemType": "ITEM TYPE"
+     },
+     "exportFields": {
+      "quantity": true,
+      "unitPrice": true,
+      "itemType": true,
+      "tax": true,
+      "tax2": true,
+      "rtl": false
+     },
+     "defaults": {
+      "taxPercent": 101,
+      "tax2Percent": 0,
+      "subject": "",
+      "notes": "",
+      "taxType": "SIMPLE",
+      "dueDays": 10,
+      "companyId": "000000000000000000000009",
+      "itemTypeId": "000000000000000000000008"
+     }
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Tax must be a value between -100 and 100.",
+    "code": 501
+   }
+  },
+  {
+   "case": "update.days-negative",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings",
+    "query": {},
+    "body": {
+     "labels": {
+      "totalAmountDue": "TOTAL AMOUNT DUE",
+      "issueDate": "Issue date",
+      "dueDate": "Due date",
+      "billFrom": "Bill from",
+      "billTo": "Bill to",
+      "description": "DESCRIPTION",
+      "quantity": "QUANTITY",
+      "unitPrice": "UNIT PRICE",
+      "amount": "AMOUNT",
+      "subtotal": "SUBTOTAL",
+      "discount": "DISCOUNT",
+      "tax": "TAX",
+      "tax2": "TAX 2",
+      "total": "TOTAL",
+      "paid": "PAID",
+      "notes": "NOTES",
+      "itemType": "ITEM TYPE"
+     },
+     "exportFields": {
+      "quantity": true,
+      "unitPrice": true,
+      "itemType": true,
+      "tax": true,
+      "tax2": true,
+      "rtl": false
+     },
+     "defaults": {
+      "taxPercent": 0,
+      "tax2Percent": 0,
+      "subject": "",
+      "notes": "",
+      "taxType": "SIMPLE",
+      "dueDays": -1,
+      "companyId": "000000000000000000000009",
+      "itemTypeId": "000000000000000000000008"
+     }
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "update.no-notes",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings",
+    "query": {},
+    "body": {
+     "labels": {
+      "totalAmountDue": "TOTAL AMOUNT DUE",
+      "issueDate": "Issue date",
+      "dueDate": "Due date",
+      "billFrom": "Bill from",
+      "billTo": "Bill to",
+      "description": "DESCRIPTION",
+      "quantity": "QUANTITY",
+      "unitPrice": "UNIT PRICE",
+      "amount": "AMOUNT",
+      "subtotal": "SUBTOTAL",
+      "discount": "DISCOUNT",
+      "tax": "TAX",
+      "tax2": "TAX 2",
+      "total": "TOTAL",
+      "paid": "PAID",
+      "notes": "NOTES",
+      "itemType": "ITEM TYPE"
+     },
+     "exportFields": {
+      "quantity": true,
+      "unitPrice": true,
+      "itemType": true,
+      "tax": true,
+      "tax2": true,
+      "rtl": false
+     },
+     "defaults": {
+      "taxPercent": 0,
+      "tax2Percent": 0,
+      "subject": "",
+      "taxType": "SIMPLE",
+      "dueDays": 10,
+      "companyId": "000000000000000000000009",
+      "itemTypeId": "000000000000000000000008"
+     }
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "must not be null",
+    "code": 501
+   }
+  },
+  {
+   "case": "update.empty",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings",
+    "query": {},
+    "body": {}
+   },
+   "status": 400,
+   "response": {
+    "message": "must not be null",
+    "code": 501
+   }
+  },
+  {
+   "case": "read.after",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "labels": {
+     "issueDate": "Issue date",
+     "dueDate": "Due date",
+     "billFrom": "Bill from",
+     "billTo": "Bill to",
+     "description": "DESCRIPTION",
+     "quantity": "QUANTITY",
+     "unitPrice": "UNIT PRICE",
+     "amount": "AMOUNT",
+     "subtotal": "SUBTOTAL",
+     "discount": "DISCOUNT",
+     "tax": "TAX",
+     "tax2": "TAX 2",
+     "total": "TOTAL",
+     "paid": "PAID",
+     "totalAmount": "TOTAL AMOUNT DUE",
+     "notes": "NOTES",
+     "itemType": "ITEM TYPE"
+    },
+    "defaults": {
+     "tax": 0,
+     "tax2": 0,
+     "taxPercent": 0,
+     "tax2Percent": 0,
+     "subject": "",
+     "notes": "",
+     "taxType": "SIMPLE",
+     "dueDays": -1,
+     "defaultImportExpenseItemTypeId": "000000000000000000000007",
+     "defaultImportTimeItemTypeId": "000000000000000000000008",
+     "companyId": "000000000000000000000009",
+     "itemTypeId": "000000000000000000000008"
+    },
+    "exportFields": {
+     "quantity": true,
+     "unitPrice": true,
+     "itemType": true,
+     "tax": true,
+     "tax2": true,
+     "rtl": false
+    }
+   }
+  },
+  {
+   "case": "read.admin",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "labels": {
+     "issueDate": "Issue date",
+     "dueDate": "Due date",
+     "billFrom": "Bill from",
+     "billTo": "Bill to",
+     "description": "DESCRIPTION",
+     "quantity": "QUANTITY",
+     "unitPrice": "UNIT PRICE",
+     "amount": "AMOUNT",
+     "subtotal": "SUBTOTAL",
+     "discount": "DISCOUNT",
+     "tax": "TAX",
+     "tax2": "TAX 2",
+     "total": "TOTAL",
+     "paid": "PAID",
+     "totalAmount": "TOTAL AMOUNT DUE",
+     "notes": "NOTES",
+     "itemType": "ITEM TYPE"
+    },
+    "defaults": {
+     "tax": 0,
+     "tax2": 0,
+     "taxPercent": 0,
+     "tax2Percent": 0,
+     "subject": "",
+     "notes": "",
+     "taxType": "SIMPLE",
+     "dueDays": -1,
+     "defaultImportExpenseItemTypeId": "000000000000000000000007",
+     "defaultImportTimeItemTypeId": "000000000000000000000008",
+     "companyId": "000000000000000000000009",
+     "itemTypeId": "000000000000000000000008"
+    },
+    "exportFields": {
+     "quantity": true,
+     "unitPrice": true,
+     "itemType": true,
+     "tax": true,
+     "tax2": true,
+     "rtl": false
+    }
+   }
+  },
+  {
+   "case": "read.member",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings",
+    "query": {}
+   },
+   "status": 403,
+   "response": {
+    "message": "Access Denied",
+    "code": 501
+   }
+  },
+  {
+   "case": "cleanup.invoice",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000014",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.invoice",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000013",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.invoice",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000012",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.client-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000010",
+    "query": {},
+    "body": {
+     "name": "zz-money-settings-mxy0kjgs-client1",
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000010",
+    "name": "zz-money-settings-mxy0kjgs-client1",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": true,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000011"
+   }
+  },
+  {
+   "case": "cleanup.client",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000010",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000010",
+    "name": "zz-money-settings-mxy0kjgs-client1",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": true,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000011"
+   }
+  },
+  {
+   "case": "restore",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings",
+    "query": {},
+    "body": {
+     "labels": {
+      "totalAmountDue": "TOTAL AMOUNT DUE",
+      "issueDate": "Issue date",
+      "dueDate": "Due date",
+      "billFrom": "Bill from",
+      "billTo": "Bill to",
+      "description": "DESCRIPTION",
+      "quantity": "QUANTITY",
+      "unitPrice": "UNIT PRICE",
+      "amount": "AMOUNT",
+      "subtotal": "SUBTOTAL",
+      "discount": "DISCOUNT",
+      "tax": "TAX",
+      "tax2": "TAX 2",
+      "total": "TOTAL",
+      "paid": "PAID",
+      "notes": "NOTES",
+      "itemType": "ITEM TYPE"
+     },
+     "exportFields": {
+      "quantity": true,
+      "unitPrice": true,
+      "itemType": true,
+      "tax": true,
+      "tax2": true,
+      "rtl": false
+     },
+     "defaults": {
+      "taxPercent": 0,
+      "tax2Percent": 0,
+      "subject": "",
+      "notes": "",
+      "taxType": "SIMPLE",
+      "dueDays": 10,
+      "companyId": "000000000000000000000009",
+      "itemTypeId": "000000000000000000000008"
+     }
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "restore.read",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/settings",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/settings",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "labels": {
+     "issueDate": "Issue date",
+     "dueDate": "Due date",
+     "billFrom": "Bill from",
+     "billTo": "Bill to",
+     "description": "DESCRIPTION",
+     "quantity": "QUANTITY",
+     "unitPrice": "UNIT PRICE",
+     "amount": "AMOUNT",
+     "subtotal": "SUBTOTAL",
+     "discount": "DISCOUNT",
+     "tax": "TAX",
+     "tax2": "TAX 2",
+     "total": "TOTAL",
+     "paid": "PAID",
+     "totalAmount": "TOTAL AMOUNT DUE",
+     "notes": "NOTES",
+     "itemType": "ITEM TYPE"
+    },
+    "defaults": {
+     "tax": 0,
+     "tax2": 0,
+     "taxPercent": 0,
+     "tax2Percent": 0,
+     "subject": "",
+     "notes": "",
+     "taxType": "SIMPLE",
+     "dueDays": 10,
+     "defaultImportExpenseItemTypeId": "000000000000000000000007",
+     "defaultImportTimeItemTypeId": "000000000000000000000008",
+     "companyId": "000000000000000000000009",
+     "itemTypeId": "000000000000000000000008"
+    },
+    "exportFields": {
+     "quantity": true,
+     "unitPrice": true,
+     "itemType": true,
+     "tax": true,
+     "tax2": true,
+     "rtl": false
+    }
+   }
+  }
+ ]
+}

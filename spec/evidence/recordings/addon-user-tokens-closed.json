@@ -1,0 +1,2810 @@
+{
+  "description": "Who a request with an add-on token acts as on developer.clockify.me. `exchange`: the route that turns the installation token into the user token of one person. `comparisons`: the same request with a person's API key and with that person's user token, one directly after the other; `equal` compares status and whole body before the redaction, apart from the order of a list and the ID and name of a record that each request made. `installation`: the installation token on operations that mean the caller. The operations are those that no installation token reaches; a comparison without `apiKey` was sent only with the user token. The add-on declares every scope. IDs are ordinals (`people` names them); text is masked; a list keeps its length and two rows. No token is kept.",
+  "environment": "developer",
+  "recordedAt": "2026-12-22T05:21:42.229Z",
+  "producer": "scripts/live/addon-user-token-probe.mjs",
+  "context": {
+    "plan": "ENTERPRISE",
+    "tokenType": "addon",
+    "workspaceSettings": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "canManagerEditUsersTime": false,
+      "weekStart": "MONDAY",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "isCostRateActive": true,
+      "isProjectPublicByDefault": true
+    }
+  },
+  "people": {
+    "owner": "000000000000000000000002",
+    "admin": "000000000000000000000003",
+    "team_manager": "000000000000000000000004",
+    "member": "000000000000000000000005",
+    "other member": "000000000000000000000006",
+    "add-on user": "000000000000000000000007"
+  },
+  "requests": 264,
+  "cleanup": {
+    "made": 12,
+    "leftBehind": []
+  },
+  "exchange": [
+    {
+      "case": "the installation token, for the owner",
+      "method": "POST",
+      "path": "/api/addon/user/<owner>/token",
+      "status": 200,
+      "contentType": "text/plain;charset=UTF-8",
+      "body": "the bare token",
+      "claims": {
+        "addonId": "<add-on>",
+        "backendUrl": "https://developer.clockify.me/api",
+        "exp": 1797918514,
+        "iat": 1797916714,
+        "iss": "clockify",
+        "jti": "<48 characters>",
+        "language": "EN",
+        "locationsUrl": "https://developer.clockify.me/locations",
+        "ptoUrl": "https://developer.clockify.me/pto",
+        "reportsUrl": "https://developer.clockify.me/report",
+        "screenshotsUrl": "https://developer.clockify.me/screenshots",
+        "sub": "<manifest key>",
+        "theme": "DEFAULT",
+        "type": "addon",
+        "user": "<owner>",
+        "workspaceId": "<workspace>",
+        "workspaceRole": "OWNER",
+        "lifetimeSeconds": 1800
+      }
+    },
+    {
+      "case": "the installation token, for the admin",
+      "method": "POST",
+      "path": "/api/addon/user/<admin>/token",
+      "status": 200,
+      "contentType": "text/plain;charset=UTF-8",
+      "body": "the bare token",
+      "claims": {
+        "addonId": "<add-on>",
+        "backendUrl": "https://developer.clockify.me/api",
+        "exp": 1797918515,
+        "iat": 1797916715,
+        "iss": "clockify",
+        "jti": "<48 characters>",
+        "language": "EN",
+        "locationsUrl": "https://developer.clockify.me/locations",
+        "ptoUrl": "https://developer.clockify.me/pto",
+        "reportsUrl": "https://developer.clockify.me/report",
+        "screenshotsUrl": "https://developer.clockify.me/screenshots",
+        "sub": "<manifest key>",
+        "theme": "DEFAULT",
+        "type": "addon",
+        "user": "<admin>",
+        "workspaceId": "<workspace>",
+        "workspaceRole": "ADMIN",
+        "lifetimeSeconds": 1800
+      }
+    },
+    {
+      "case": "the installation token, for the team_manager",
+      "method": "POST",
+      "path": "/api/addon/user/<team_manager>/token",
+      "status": 200,
+      "contentType": "text/plain;charset=UTF-8",
+      "body": "the bare token",
+      "claims": {
+        "addonId": "<add-on>",
+        "backendUrl": "https://developer.clockify.me/api",
+        "exp": 1797918516,
+        "iat": 1797916716,
+        "iss": "clockify",
+        "jti": "<48 characters>",
+        "language": "EN",
+        "locationsUrl": "https://developer.clockify.me/locations",
+        "ptoUrl": "https://developer.clockify.me/pto",
+        "reportsUrl": "https://developer.clockify.me/report",
+        "screenshotsUrl": "https://developer.clockify.me/screenshots",
+        "sub": "<manifest key>",
+        "theme": "DEFAULT",
+        "type": "addon",
+        "user": "<team_manager>",
+        "workspaceId": "<workspace>",
+        "workspaceRole": "REGULAR_USER",
+        "lifetimeSeconds": 1800
+      }
+    },
+    {
+      "case": "the installation token, for the member",
+      "method": "POST",
+      "path": "/api/addon/user/<member>/token",
+      "status": 200,
+      "contentType": "text/plain;charset=UTF-8",
+      "body": "the bare token",
+      "claims": {
+        "addonId": "<add-on>",
+        "backendUrl": "https://developer.clockify.me/api",
+        "exp": 1797918516,
+        "iat": 1797916716,
+        "iss": "clockify",
+        "jti": "<48 characters>",
+        "language": "EN",
+        "locationsUrl": "https://developer.clockify.me/locations",
+        "ptoUrl": "https://developer.clockify.me/pto",
+        "reportsUrl": "https://developer.clockify.me/report",
+        "screenshotsUrl": "https://developer.clockify.me/screenshots",
+        "sub": "<manifest key>",
+        "theme": "DEFAULT",
+        "type": "addon",
+        "user": "<member>",
+        "workspaceId": "<workspace>",
+        "workspaceRole": "REGULAR_USER",
+        "lifetimeSeconds": 1800
+      }
+    },
+    {
+      "case": "the installation token and the owner's API key, for the member",
+      "method": "POST",
+      "path": "/api/addon/user/<member>/token",
+      "status": 401,
+      "contentType": "application/json",
+      "body": "{\"message\":\"Multiple or none auth tokens present\",\"code\":1000}"
+    },
+    {
+      "case": "the member's user token and the member's API key, for the member",
+      "method": "POST",
+      "path": "/api/addon/user/<member>/token",
+      "status": 401,
+      "contentType": "application/json",
+      "body": "{\"message\":\"Multiple or none auth tokens present\",\"code\":1000}"
+    },
+    {
+      "case": "the installation token, for the member's ID in upper case",
+      "method": "POST",
+      "path": "/api/addon/user/<member, in upper case>/token",
+      "status": 400,
+      "contentType": "application/json",
+      "body": "{\"message\":\"User doesn't belong to Workspace\",\"code\":501}"
+    },
+    {
+      "case": "the installation token, for 24 characters that are not hexadecimal",
+      "method": "POST",
+      "path": "/api/addon/user/zzzzzzzzzzzzzzzzzzzzzzzz/token",
+      "status": 400,
+      "contentType": "application/json",
+      "body": "{\"message\":\"invalid hexadecimal character: [z]\",\"code\":501}"
+    }
+  ],
+  "comparisons": [
+    {
+      "operation": "workspaces.list",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces",
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      }
+    },
+    {
+      "operation": "webhooks.listForAddon",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/addons/{addonId}/webhooks",
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "operation": "webhooks.list",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/webhooks",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "webhooks.create",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/webhooks",
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "You entered invalid value for field: [webhookEvent]. This field can't be empty and can't be null. Make sure that every value representing: [webhookEvent] must be from the following set: NEW_PROJECT, NEW_TASK, NEW_CLIENT, NEW_TIMER_STARTED, TIMER_STOPPED, TIME_ENTRY_UPDATED, TIME_ENTRY_DELETED, TIME_ENTRY_SPLIT, NEW_TIME_ENTRY, TIME_ENTRY_RESTORED, NEW_TAG, USER_DELETED_FROM_WORKSPACE, USER_JOINED_WORKSPACE, USER_DEACTIVATED_ON_WORKSPACE, USER_ACTIVATED_ON_WORKSPACE, USER_EMAIL_CHANGED, USER_UPDATED, NEW_INVOICE, INVOICE_UPDATED, NEW_APPROVAL_REQUEST, APPROVAL_REQUEST_STATUS_UPDATED, TIME_OFF_REQUESTED, TIME_OFF_REQUEST_UPDATED, TIME_OFF_REQUEST_APPROVED, TIME_OFF_REQUEST_REJECTED, TIME_OFF_REQUEST_STARTED, TIME_OFF_REQUEST_WITHDRAWN, BALANCE_UPDATED, TAG_UPDATED, TAG_DELETED, TASK_UPDATED, CLIENT_UPDATED, TASK_DELETED, CLIENT_DELETED, EXPENSE_RESTORED, ASSIGNMENT_CREATED, ASSIGNMENT_DELETED, ASSIGNMENT_PUBLISHED, ASSIGNMENT_UPDATED, EXPENSE_CREATED, EXPENSE_DELETED, EXPENSE_UPDATED, PROJECT_UPDATED, PROJECT_DELETED, USER_GROUP_CREATED, USER_GROUP_UPDATED, USER_GROUP_DELETED, USERS_INVITED_TO_WORKSPACE, LIMITED_USERS_ADDED_TO_WORKSPACE, COST_RATE_UPDATED, BILLABLE_RATE_UPDATED."
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be null"
+      },
+      "equal": false,
+      "differs": [
+        "message"
+      ]
+    },
+    {
+      "operation": "webhooks.create",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/webhooks",
+      "body": {
+        "name": "Example",
+        "webhookEvent": "NEW_TAG",
+        "triggerSourceType": "WORKSPACE_ID"
+      },
+      "note": "a complete body",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "webhooks.get",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "webhooks.update",
+      "role": "member",
+      "method": "PUT",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008",
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "You entered invalid value for field: [triggerSourceType]. This field can't be empty and can't be null. Make sure that every value representing: [triggerSourceType] must be from the following set: PROJECT_ID, USER_ID, TAG_ID, TASK_ID, WORKSPACE_ID, ASSIGNMENT_ID, EXPENSE_ID."
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be null"
+      },
+      "equal": false,
+      "differs": [
+        "message"
+      ]
+    },
+    {
+      "operation": "webhooks.update",
+      "role": "member",
+      "method": "PUT",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008",
+      "body": {
+        "name": "Example",
+        "webhookEvent": "NEW_TAG",
+        "triggerSourceType": "WORKSPACE_ID"
+      },
+      "note": "a complete body",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "webhooks.searchLogs",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008/logs",
+      "body": {},
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "webhooks.getWebhookEventStatusesWithLatestLog",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008/statuses",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "webhooks.updateToken",
+      "role": "member",
+      "method": "PATCH",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008/token",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "webhooks.delete",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000008",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "workspaces.addUser",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/users",
+      "query": {
+        "send-email": "false"
+      },
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be blank"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be blank"
+      },
+      "equal": true
+    },
+    {
+      "operation": "workspaces.addLimitedUsersWithInfo",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/limited-users",
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be empty"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be empty"
+      },
+      "equal": true
+    },
+    {
+      "operation": "customFields.createForWorkspace",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/custom-fields",
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 3002,
+        "message": "Cannot invoke \"String.toUpperCase()\" because \"type\" is null"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 3002,
+        "message": "Cannot invoke \"String.toUpperCase()\" because \"type\" is null"
+      },
+      "equal": true
+    },
+    {
+      "operation": "customFields.createForWorkspace",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/custom-fields",
+      "body": {
+        "name": "zz-sdk-test-tokens-mxy96x9w-member0",
+        "type": "TXT",
+        "entityType": "TIMEENTRY",
+        "status": "INVISIBLE"
+      },
+      "note": "a complete body",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "customFields.deleteForWorkspace",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000009",
+      "note": "a record that does not exist",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "entityChangesExperimental.listCreated",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/entities/created",
+      "query": {
+        "type": "TAGS",
+        "start": "2024-02-06T00:00:00Z",
+        "end": "2024-02-06T23:59:59Z"
+      },
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "entityChangesExperimental.listUpdated",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/entities/updated",
+      "query": {
+        "type": "TAGS",
+        "start": "2024-02-06T00:00:00Z",
+        "end": "2024-02-06T23:59:59Z"
+      },
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "entityChangesExperimental.listDeleted",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/entities/deleted",
+      "query": {
+        "type": "TAGS",
+        "start": "2024-02-06T00:00:00Z",
+        "end": "2024-02-06T23:59:59Z"
+      },
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "templateDeprecated.getTemplates",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/templates",
+      "apiKey": {
+        "status": 200,
+        "response": [
+          {
+            "id": "000000000000000000000010",
+            "name": "Example",
+            "userId": "000000000000000000000005",
+            "workspaceId": "000000000000000000000001",
+            "projectsAndTasks": [],
+            "weekStart": null
+          }
+        ]
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "(whole body)"
+      ]
+    },
+    {
+      "operation": "templateDeprecated.getTemplate",
+      "role": "member",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/templates/000000000000000000000009",
+      "note": "a record that does not exist",
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "Template doesn't belong to User"
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "templateDeprecated.createMany",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/templates",
+      "body": [],
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "Request body is incorrect"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "Request body is incorrect"
+      },
+      "equal": true
+    },
+    {
+      "operation": "templateDeprecated.createMany",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/templates",
+      "body": [
+        {
+          "name": "zz-sdk-test-tokens-mxy96x9w-template",
+          "projectsAndTasks": [
+            {
+              "projectId": "000000000000000000000009"
+            }
+          ]
+        }
+      ],
+      "note": "a project that does not exist",
+      "apiKey": {
+        "status": 404,
+        "text": ""
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "(whole body)"
+      ]
+    },
+    {
+      "operation": "balanceAssignment.createBalanceAssignment",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "Balance has to be a positive value"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "Balance has to be a positive value"
+      },
+      "equal": true
+    },
+    {
+      "operation": "balanceAssignment.createBalanceAssignment",
+      "role": "member",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+      "body": {
+        "policyId": "000000000000000000000009",
+        "userIds": [
+          "000000000000000000000005"
+        ]
+      },
+      "note": "a policy that does not exist",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "balanceAssignment.updateBalanceAssignment",
+      "role": "member",
+      "method": "PUT",
+      "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000009/user/000000000000000000000005/policy/000000000000000000000009",
+      "body": {},
+      "note": "a record that does not exist",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "balanceAssignment.deleteBalanceAssignment",
+      "role": "member",
+      "method": "DELETE",
+      "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000009/user/000000000000000000000005/policy/000000000000000000000009",
+      "body": {},
+      "note": "a record that does not exist",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "workspaces.list",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces",
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      }
+    },
+    {
+      "operation": "webhooks.listForAddon",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/addons/{addonId}/webhooks",
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      }
+    },
+    {
+      "operation": "webhooks.list",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/webhooks",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "webhooks.create",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/webhooks",
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be blank"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be blank"
+      },
+      "equal": true
+    },
+    {
+      "operation": "webhooks.create",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/webhooks",
+      "body": {
+        "name": "Example",
+        "webhookEvent": "NEW_TAG",
+        "triggerSourceType": "WORKSPACE_ID"
+      },
+      "note": "a complete body",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "webhooks.get",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000011",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "webhooks.update",
+      "role": "team_manager",
+      "method": "PUT",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000011",
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "You entered invalid value for field: [webhookEvent]. This field can't be empty and can't be null. Make sure that every value representing: [webhookEvent] must be from the following set: NEW_PROJECT, NEW_TASK, NEW_CLIENT, NEW_TIMER_STARTED, TIMER_STOPPED, TIME_ENTRY_UPDATED, TIME_ENTRY_DELETED, TIME_ENTRY_SPLIT, NEW_TIME_ENTRY, TIME_ENTRY_RESTORED, NEW_TAG, USER_DELETED_FROM_WORKSPACE, USER_JOINED_WORKSPACE, USER_DEACTIVATED_ON_WORKSPACE, USER_ACTIVATED_ON_WORKSPACE, USER_EMAIL_CHANGED, USER_UPDATED, NEW_INVOICE, INVOICE_UPDATED, NEW_APPROVAL_REQUEST, APPROVAL_REQUEST_STATUS_UPDATED, TIME_OFF_REQUESTED, TIME_OFF_REQUEST_UPDATED, TIME_OFF_REQUEST_APPROVED, TIME_OFF_REQUEST_REJECTED, TIME_OFF_REQUEST_STARTED, TIME_OFF_REQUEST_WITHDRAWN, BALANCE_UPDATED, TAG_UPDATED, TAG_DELETED, TASK_UPDATED, CLIENT_UPDATED, TASK_DELETED, CLIENT_DELETED, EXPENSE_RESTORED, ASSIGNMENT_CREATED, ASSIGNMENT_DELETED, ASSIGNMENT_PUBLISHED, ASSIGNMENT_UPDATED, EXPENSE_CREATED, EXPENSE_DELETED, EXPENSE_UPDATED, PROJECT_UPDATED, PROJECT_DELETED, USER_GROUP_CREATED, USER_GROUP_UPDATED, USER_GROUP_DELETED, USERS_INVITED_TO_WORKSPACE, LIMITED_USERS_ADDED_TO_WORKSPACE, COST_RATE_UPDATED, BILLABLE_RATE_UPDATED."
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be blank"
+      },
+      "equal": false,
+      "differs": [
+        "message"
+      ]
+    },
+    {
+      "operation": "webhooks.update",
+      "role": "team_manager",
+      "method": "PUT",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000011",
+      "body": {
+        "name": "Example",
+        "webhookEvent": "NEW_TAG",
+        "triggerSourceType": "WORKSPACE_ID"
+      },
+      "note": "a complete body",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "webhooks.searchLogs",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000011/logs",
+      "body": {},
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "webhooks.getWebhookEventStatusesWithLatestLog",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000011/statuses",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "webhooks.updateToken",
+      "role": "team_manager",
+      "method": "PATCH",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000011/token",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "webhooks.delete",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000011",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "workspaces.addUser",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/users",
+      "query": {
+        "send-email": "false"
+      },
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be blank"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be blank"
+      },
+      "equal": true
+    },
+    {
+      "operation": "workspaces.addLimitedUsersWithInfo",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/limited-users",
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be empty"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be empty"
+      },
+      "equal": true
+    },
+    {
+      "operation": "customFields.createForWorkspace",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/custom-fields",
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 3002,
+        "message": "Cannot invoke \"String.toUpperCase()\" because \"type\" is null"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 3002,
+        "message": "Cannot invoke \"String.toUpperCase()\" because \"type\" is null"
+      },
+      "equal": true
+    },
+    {
+      "operation": "customFields.createForWorkspace",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/custom-fields",
+      "body": {
+        "name": "Example",
+        "type": "TXT",
+        "entityType": "TIMEENTRY",
+        "status": "INVISIBLE"
+      },
+      "note": "a complete body",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "customFields.deleteForWorkspace",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000009",
+      "note": "a record that does not exist",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "entityChangesExperimental.listCreated",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/entities/created",
+      "query": {
+        "type": "TAGS",
+        "start": "2024-02-06T00:00:00Z",
+        "end": "2024-02-06T23:59:59Z"
+      },
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "entityChangesExperimental.listUpdated",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/entities/updated",
+      "query": {
+        "type": "TAGS",
+        "start": "2024-02-06T00:00:00Z",
+        "end": "2024-02-06T23:59:59Z"
+      },
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "entityChangesExperimental.listDeleted",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/entities/deleted",
+      "query": {
+        "type": "TAGS",
+        "start": "2024-02-06T00:00:00Z",
+        "end": "2024-02-06T23:59:59Z"
+      },
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "templateDeprecated.getTemplates",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/templates",
+      "apiKey": {
+        "status": 200,
+        "response": [
+          {
+            "id": "000000000000000000000012",
+            "name": "Example",
+            "userId": "000000000000000000000004",
+            "workspaceId": "000000000000000000000001",
+            "projectsAndTasks": [],
+            "weekStart": null
+          }
+        ]
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "(whole body)"
+      ]
+    },
+    {
+      "operation": "templateDeprecated.getTemplate",
+      "role": "team_manager",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/templates/000000000000000000000009",
+      "note": "a record that does not exist",
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "Template doesn't belong to Workspace"
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "templateDeprecated.createMany",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/templates",
+      "body": [],
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "Request body is incorrect"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "Request body is incorrect"
+      },
+      "equal": true
+    },
+    {
+      "operation": "templateDeprecated.createMany",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/templates",
+      "body": [
+        {
+          "name": "zz-sdk-test-tokens-mxy96x9w-template",
+          "projectsAndTasks": [
+            {
+              "projectId": "000000000000000000000009"
+            }
+          ]
+        }
+      ],
+      "note": "a project that does not exist",
+      "apiKey": {
+        "status": 404,
+        "text": ""
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "(whole body)"
+      ]
+    },
+    {
+      "operation": "balanceAssignment.createBalanceAssignment",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "Policy is required"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be empty"
+      },
+      "equal": false,
+      "differs": [
+        "message"
+      ]
+    },
+    {
+      "operation": "balanceAssignment.createBalanceAssignment",
+      "role": "team_manager",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+      "body": {
+        "policyId": "000000000000000000000009",
+        "userIds": [
+          "000000000000000000000005"
+        ]
+      },
+      "note": "a policy that does not exist",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "balanceAssignment.updateBalanceAssignment",
+      "role": "team_manager",
+      "method": "PUT",
+      "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000009/user/000000000000000000000005/policy/000000000000000000000009",
+      "body": {},
+      "note": "a record that does not exist",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "balanceAssignment.deleteBalanceAssignment",
+      "role": "team_manager",
+      "method": "DELETE",
+      "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000009/user/000000000000000000000005/policy/000000000000000000000009",
+      "body": {},
+      "note": "a record that does not exist",
+      "apiKey": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "userToken": {
+        "status": 403,
+        "code": 501,
+        "message": "Access Denied"
+      },
+      "equal": true
+    },
+    {
+      "operation": "workspaces.list",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces",
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      }
+    },
+    {
+      "operation": "webhooks.listForAddon",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/addons/{addonId}/webhooks",
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      }
+    },
+    {
+      "operation": "webhooks.list",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/webhooks",
+      "apiKey": {
+        "status": 200,
+        "response": {
+          "workspaceWebhookCount": 10,
+          "webhooks": {
+            "listLength": 10,
+            "first": [
+              {
+                "id": "000000000000000000000013",
+                "userId": "000000000000000000000002",
+                "workspaceId": "000000000000000000000001",
+                "name": "Example",
+                "webhookEvent": "NEW_TAG",
+                "triggerSourceType": "WORKSPACE_ID",
+                "enabled": true,
+                "deliveryEnabled": true,
+                "planEnabled": true
+              },
+              {
+                "id": "000000000000000000000014",
+                "userId": "000000000000000000000002",
+                "workspaceId": "000000000000000000000001",
+                "name": "Example",
+                "webhookEvent": "NEW_TAG",
+                "triggerSourceType": "WORKSPACE_ID",
+                "enabled": true,
+                "deliveryEnabled": true,
+                "planEnabled": true
+              }
+            ]
+          }
+        }
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "webhooks",
+        "workspaceWebhookCount",
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "webhooks.create",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/webhooks",
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be blank"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "You entered invalid value for field: [webhookEvent]. This field can't be empty and can't be null. Make sure that every value representing: [webhookEvent] must be from the following set: NEW_PROJECT, NEW_TASK, NEW_CLIENT, NEW_TIMER_STARTED, TIMER_STOPPED, TIME_ENTRY_UPDATED, TIME_ENTRY_DELETED, TIME_ENTRY_SPLIT, NEW_TIME_ENTRY, TIME_ENTRY_RESTORED, NEW_TAG, USER_DELETED_FROM_WORKSPACE, USER_JOINED_WORKSPACE, USER_DEACTIVATED_ON_WORKSPACE, USER_ACTIVATED_ON_WORKSPACE, USER_EMAIL_CHANGED, USER_UPDATED, NEW_INVOICE, INVOICE_UPDATED, NEW_APPROVAL_REQUEST, APPROVAL_REQUEST_STATUS_UPDATED, TIME_OFF_REQUESTED, TIME_OFF_REQUEST_UPDATED, TIME_OFF_REQUEST_APPROVED, TIME_OFF_REQUEST_REJECTED, TIME_OFF_REQUEST_STARTED, TIME_OFF_REQUEST_WITHDRAWN, BALANCE_UPDATED, TAG_UPDATED, TAG_DELETED, TASK_UPDATED, CLIENT_UPDATED, TASK_DELETED, CLIENT_DELETED, EXPENSE_RESTORED, ASSIGNMENT_CREATED, ASSIGNMENT_DELETED, ASSIGNMENT_PUBLISHED, ASSIGNMENT_UPDATED, EXPENSE_CREATED, EXPENSE_DELETED, EXPENSE_UPDATED, PROJECT_UPDATED, PROJECT_DELETED, USER_GROUP_CREATED, USER_GROUP_UPDATED, USER_GROUP_DELETED, USERS_INVITED_TO_WORKSPACE, LIMITED_USERS_ADDED_TO_WORKSPACE, COST_RATE_UPDATED, BILLABLE_RATE_UPDATED."
+      },
+      "equal": false,
+      "differs": [
+        "message"
+      ]
+    },
+    {
+      "operation": "webhooks.create",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/webhooks",
+      "body": {
+        "name": "Example",
+        "webhookEvent": "NEW_TAG",
+        "triggerSourceType": "WORKSPACE_ID"
+      },
+      "note": "a complete body",
+      "apiKey": {
+        "status": 201,
+        "response": {
+          "id": "000000000000000000000021",
+          "userId": "000000000000000000000003",
+          "workspaceId": "000000000000000000000001",
+          "name": "Example",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID",
+          "enabled": true,
+          "deliveryEnabled": true,
+          "planEnabled": true
+        }
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "authToken",
+        "deliveryEnabled",
+        "disabledReasons",
+        "enabled",
+        "id",
+        "name",
+        "planEnabled",
+        "triggerSource",
+        "triggerSourceType",
+        "url",
+        "userId",
+        "webhookEvent",
+        "workspaceId",
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "webhooks.get",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000014",
+      "apiKey": {
+        "status": 200,
+        "response": {
+          "id": "000000000000000000000014",
+          "userId": "000000000000000000000002",
+          "workspaceId": "000000000000000000000001",
+          "name": "Example",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID",
+          "enabled": true,
+          "deliveryEnabled": true,
+          "planEnabled": true
+        }
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "authToken",
+        "deliveryEnabled",
+        "disabledReasons",
+        "enabled",
+        "id",
+        "name",
+        "planEnabled",
+        "triggerSource",
+        "triggerSourceType",
+        "url",
+        "userId",
+        "webhookEvent",
+        "workspaceId",
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "webhooks.update",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000014",
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "You entered invalid value for field: [webhookEvent]. This field can't be empty and can't be null. Make sure that every value representing: [webhookEvent] must be from the following set: NEW_PROJECT, NEW_TASK, NEW_CLIENT, NEW_TIMER_STARTED, TIMER_STOPPED, TIME_ENTRY_UPDATED, TIME_ENTRY_DELETED, TIME_ENTRY_SPLIT, NEW_TIME_ENTRY, TIME_ENTRY_RESTORED, NEW_TAG, USER_DELETED_FROM_WORKSPACE, USER_JOINED_WORKSPACE, USER_DEACTIVATED_ON_WORKSPACE, USER_ACTIVATED_ON_WORKSPACE, USER_EMAIL_CHANGED, USER_UPDATED, NEW_INVOICE, INVOICE_UPDATED, NEW_APPROVAL_REQUEST, APPROVAL_REQUEST_STATUS_UPDATED, TIME_OFF_REQUESTED, TIME_OFF_REQUEST_UPDATED, TIME_OFF_REQUEST_APPROVED, TIME_OFF_REQUEST_REJECTED, TIME_OFF_REQUEST_STARTED, TIME_OFF_REQUEST_WITHDRAWN, BALANCE_UPDATED, TAG_UPDATED, TAG_DELETED, TASK_UPDATED, CLIENT_UPDATED, TASK_DELETED, CLIENT_DELETED, EXPENSE_RESTORED, ASSIGNMENT_CREATED, ASSIGNMENT_DELETED, ASSIGNMENT_PUBLISHED, ASSIGNMENT_UPDATED, EXPENSE_CREATED, EXPENSE_DELETED, EXPENSE_UPDATED, PROJECT_UPDATED, PROJECT_DELETED, USER_GROUP_CREATED, USER_GROUP_UPDATED, USER_GROUP_DELETED, USERS_INVITED_TO_WORKSPACE, LIMITED_USERS_ADDED_TO_WORKSPACE, COST_RATE_UPDATED, BILLABLE_RATE_UPDATED."
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be blank"
+      },
+      "equal": false,
+      "differs": [
+        "message"
+      ]
+    },
+    {
+      "operation": "webhooks.update",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000014",
+      "body": {
+        "name": "Example",
+        "webhookEvent": "NEW_TAG",
+        "triggerSourceType": "WORKSPACE_ID"
+      },
+      "note": "a complete body",
+      "apiKey": {
+        "status": 200,
+        "response": {
+          "id": "000000000000000000000014",
+          "userId": "000000000000000000000002",
+          "workspaceId": "000000000000000000000001",
+          "name": "Example",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID",
+          "enabled": true,
+          "deliveryEnabled": true,
+          "planEnabled": true
+        }
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "authToken",
+        "deliveryEnabled",
+        "disabledReasons",
+        "enabled",
+        "id",
+        "name",
+        "planEnabled",
+        "triggerSource",
+        "triggerSourceType",
+        "url",
+        "userId",
+        "webhookEvent",
+        "workspaceId",
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "webhooks.searchLogs",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000014/logs",
+      "body": {},
+      "apiKey": {
+        "status": 200,
+        "response": []
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "(whole body)"
+      ]
+    },
+    {
+      "operation": "webhooks.getWebhookEventStatusesWithLatestLog",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000014/statuses",
+      "apiKey": {
+        "status": 200,
+        "response": []
+      },
+      "userToken": {
+        "status": 200,
+        "response": []
+      },
+      "equal": true
+    },
+    {
+      "operation": "webhooks.updateToken",
+      "role": "admin",
+      "method": "PATCH",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000014/token",
+      "apiKey": {
+        "status": 200,
+        "response": {
+          "id": "000000000000000000000014",
+          "userId": "000000000000000000000002",
+          "workspaceId": "000000000000000000000001",
+          "name": "Example",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID",
+          "enabled": true,
+          "deliveryEnabled": true,
+          "planEnabled": true
+        }
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "authToken",
+        "deliveryEnabled",
+        "disabledReasons",
+        "enabled",
+        "id",
+        "name",
+        "planEnabled",
+        "triggerSource",
+        "triggerSourceType",
+        "url",
+        "userId",
+        "webhookEvent",
+        "workspaceId",
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "webhooks.delete",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000014",
+      "apiKey": {
+        "status": 200,
+        "response": null
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "(whole body)"
+      ]
+    },
+    {
+      "operation": "workspaces.addUser",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/users",
+      "query": {
+        "send-email": "false"
+      },
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be blank"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be blank"
+      },
+      "equal": true
+    },
+    {
+      "operation": "workspaces.addLimitedUsersWithInfo",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/limited-users",
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be empty"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be empty"
+      },
+      "equal": true
+    },
+    {
+      "operation": "customFields.createForWorkspace",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/custom-fields",
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 3002,
+        "message": "Cannot invoke \"String.toUpperCase()\" because \"type\" is null"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 3002,
+        "message": "Cannot invoke \"String.toUpperCase()\" because \"type\" is null"
+      },
+      "equal": true
+    },
+    {
+      "operation": "customFields.createForWorkspace",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/custom-fields",
+      "body": {
+        "name": "zz-sdk-test-tokens-mxy96x9w-admin0",
+        "type": "TXT",
+        "entityType": "TIMEENTRY",
+        "status": "INVISIBLE"
+      },
+      "note": "a complete body",
+      "apiKey": {
+        "status": 201,
+        "response": {
+          "id": "000000000000000000000022",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-sdk-test-tokens-mxy96x9w-admin0",
+          "description": null,
+          "type": "TXT",
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "INVISIBLE",
+          "entityType": "TIMEENTRY"
+        }
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "allowedValues",
+        "description",
+        "entityType",
+        "id",
+        "name",
+        "onlyAdminCanEdit",
+        "placeholder",
+        "projectDefaultValues",
+        "required",
+        "status",
+        "type",
+        "workspaceDefaultValue",
+        "workspaceId",
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "customFields.deleteForWorkspace",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000009",
+      "note": "a record that does not exist",
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "Custom field doesn't belong to Workspace"
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "entityChangesExperimental.listCreated",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/entities/created",
+      "query": {
+        "type": "TAGS",
+        "start": "2024-02-06T00:00:00Z",
+        "end": "2024-02-06T23:59:59Z"
+      },
+      "apiKey": {
+        "status": 200,
+        "response": []
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "(whole body)"
+      ]
+    },
+    {
+      "operation": "entityChangesExperimental.listUpdated",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/entities/updated",
+      "query": {
+        "type": "TAGS",
+        "start": "2024-02-06T00:00:00Z",
+        "end": "2024-02-06T23:59:59Z"
+      },
+      "apiKey": {
+        "status": 200,
+        "response": []
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "(whole body)"
+      ]
+    },
+    {
+      "operation": "entityChangesExperimental.listDeleted",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/entities/deleted",
+      "query": {
+        "type": "TAGS",
+        "start": "2024-02-06T00:00:00Z",
+        "end": "2024-02-06T23:59:59Z"
+      },
+      "apiKey": {
+        "status": 200,
+        "response": []
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "(whole body)"
+      ]
+    },
+    {
+      "operation": "templateDeprecated.getTemplates",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/templates",
+      "apiKey": {
+        "status": 200,
+        "response": []
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "(whole body)"
+      ]
+    },
+    {
+      "operation": "templateDeprecated.getTemplate",
+      "role": "admin",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/templates/000000000000000000000009",
+      "note": "a record that does not exist",
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "Template doesn't belong to User"
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "templateDeprecated.createMany",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/templates",
+      "body": [],
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "Request body is incorrect"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "Request body is incorrect"
+      },
+      "equal": true
+    },
+    {
+      "operation": "templateDeprecated.createMany",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/templates",
+      "body": [
+        {
+          "name": "zz-sdk-test-tokens-mxy96x9w-template",
+          "projectsAndTasks": [
+            {
+              "projectId": "000000000000000000000009"
+            }
+          ]
+        }
+      ],
+      "note": "a project that does not exist",
+      "apiKey": {
+        "status": 404,
+        "text": ""
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "(whole body)"
+      ]
+    },
+    {
+      "operation": "balanceAssignment.createBalanceAssignment",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "Balance has to be a positive value"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be empty"
+      },
+      "equal": false,
+      "differs": [
+        "message"
+      ]
+    },
+    {
+      "operation": "balanceAssignment.createBalanceAssignment",
+      "role": "admin",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+      "body": {
+        "policyId": "000000000000000000000009",
+        "userIds": [
+          "000000000000000000000005"
+        ]
+      },
+      "note": "a policy that does not exist",
+      "apiKey": {
+        "status": 404,
+        "code": 501,
+        "message": "Policy with id: <nobody>, not found"
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "balanceAssignment.updateBalanceAssignment",
+      "role": "admin",
+      "method": "PUT",
+      "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000009/user/000000000000000000000005/policy/000000000000000000000009",
+      "body": {},
+      "note": "a record that does not exist",
+      "apiKey": {
+        "status": 404,
+        "code": 501,
+        "message": "BALANCE_ASSIGNMENT with ID '<nobody>' not found"
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "balanceAssignment.deleteBalanceAssignment",
+      "role": "admin",
+      "method": "DELETE",
+      "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000009/user/000000000000000000000005/policy/000000000000000000000009",
+      "body": {},
+      "note": "a record that does not exist",
+      "apiKey": {
+        "status": 404,
+        "code": 501,
+        "message": "BALANCE_ASSIGNMENT with ID '<nobody>' not found"
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "workspaces.list",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces",
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      }
+    },
+    {
+      "operation": "webhooks.listForAddon",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/addons/{addonId}/webhooks",
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      }
+    },
+    {
+      "operation": "webhooks.list",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/webhooks",
+      "apiKey": {
+        "status": 200,
+        "response": {
+          "workspaceWebhookCount": 12,
+          "webhooks": {
+            "listLength": 12,
+            "first": [
+              {
+                "id": "000000000000000000000023",
+                "userId": "000000000000000000000002",
+                "workspaceId": "000000000000000000000001",
+                "name": "Example",
+                "webhookEvent": "NEW_TAG",
+                "triggerSourceType": "WORKSPACE_ID",
+                "enabled": true,
+                "deliveryEnabled": true,
+                "planEnabled": true
+              },
+              {
+                "id": "000000000000000000000024",
+                "userId": "000000000000000000000002",
+                "workspaceId": "000000000000000000000001",
+                "name": "Example",
+                "webhookEvent": "NEW_TAG",
+                "triggerSourceType": "WORKSPACE_ID",
+                "enabled": true,
+                "deliveryEnabled": true,
+                "planEnabled": true
+              }
+            ]
+          }
+        }
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "webhooks",
+        "workspaceWebhookCount",
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "webhooks.create",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/webhooks",
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be null"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "You entered invalid value for field: [webhookEvent]. This field can't be empty and can't be null. Make sure that every value representing: [webhookEvent] must be from the following set: NEW_PROJECT, NEW_TASK, NEW_CLIENT, NEW_TIMER_STARTED, TIMER_STOPPED, TIME_ENTRY_UPDATED, TIME_ENTRY_DELETED, TIME_ENTRY_SPLIT, NEW_TIME_ENTRY, TIME_ENTRY_RESTORED, NEW_TAG, USER_DELETED_FROM_WORKSPACE, USER_JOINED_WORKSPACE, USER_DEACTIVATED_ON_WORKSPACE, USER_ACTIVATED_ON_WORKSPACE, USER_EMAIL_CHANGED, USER_UPDATED, NEW_INVOICE, INVOICE_UPDATED, NEW_APPROVAL_REQUEST, APPROVAL_REQUEST_STATUS_UPDATED, TIME_OFF_REQUESTED, TIME_OFF_REQUEST_UPDATED, TIME_OFF_REQUEST_APPROVED, TIME_OFF_REQUEST_REJECTED, TIME_OFF_REQUEST_STARTED, TIME_OFF_REQUEST_WITHDRAWN, BALANCE_UPDATED, TAG_UPDATED, TAG_DELETED, TASK_UPDATED, CLIENT_UPDATED, TASK_DELETED, CLIENT_DELETED, EXPENSE_RESTORED, ASSIGNMENT_CREATED, ASSIGNMENT_DELETED, ASSIGNMENT_PUBLISHED, ASSIGNMENT_UPDATED, EXPENSE_CREATED, EXPENSE_DELETED, EXPENSE_UPDATED, PROJECT_UPDATED, PROJECT_DELETED, USER_GROUP_CREATED, USER_GROUP_UPDATED, USER_GROUP_DELETED, USERS_INVITED_TO_WORKSPACE, LIMITED_USERS_ADDED_TO_WORKSPACE, COST_RATE_UPDATED, BILLABLE_RATE_UPDATED."
+      },
+      "equal": false,
+      "differs": [
+        "message"
+      ]
+    },
+    {
+      "operation": "webhooks.create",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/webhooks",
+      "body": {
+        "name": "Example",
+        "webhookEvent": "NEW_TAG",
+        "triggerSourceType": "WORKSPACE_ID"
+      },
+      "note": "a complete body",
+      "apiKey": {
+        "status": 201,
+        "response": {
+          "id": "000000000000000000000025",
+          "userId": "000000000000000000000002",
+          "workspaceId": "000000000000000000000001",
+          "name": "Example",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID",
+          "enabled": true,
+          "deliveryEnabled": true,
+          "planEnabled": true
+        }
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "authToken",
+        "deliveryEnabled",
+        "disabledReasons",
+        "enabled",
+        "id",
+        "name",
+        "planEnabled",
+        "triggerSource",
+        "triggerSourceType",
+        "url",
+        "userId",
+        "webhookEvent",
+        "workspaceId",
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "webhooks.get",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000024",
+      "apiKey": {
+        "status": 200,
+        "response": {
+          "id": "000000000000000000000024",
+          "userId": "000000000000000000000002",
+          "workspaceId": "000000000000000000000001",
+          "name": "Example",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID",
+          "enabled": true,
+          "deliveryEnabled": true,
+          "planEnabled": true
+        }
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "authToken",
+        "deliveryEnabled",
+        "disabledReasons",
+        "enabled",
+        "id",
+        "name",
+        "planEnabled",
+        "triggerSource",
+        "triggerSourceType",
+        "url",
+        "userId",
+        "webhookEvent",
+        "workspaceId",
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "webhooks.update",
+      "role": "owner",
+      "method": "PUT",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000024",
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "You entered invalid value for field: [webhookEvent]. This field can't be empty and can't be null. Make sure that every value representing: [webhookEvent] must be from the following set: NEW_PROJECT, NEW_TASK, NEW_CLIENT, NEW_TIMER_STARTED, TIMER_STOPPED, TIME_ENTRY_UPDATED, TIME_ENTRY_DELETED, TIME_ENTRY_SPLIT, NEW_TIME_ENTRY, TIME_ENTRY_RESTORED, NEW_TAG, USER_DELETED_FROM_WORKSPACE, USER_JOINED_WORKSPACE, USER_DEACTIVATED_ON_WORKSPACE, USER_ACTIVATED_ON_WORKSPACE, USER_EMAIL_CHANGED, USER_UPDATED, NEW_INVOICE, INVOICE_UPDATED, NEW_APPROVAL_REQUEST, APPROVAL_REQUEST_STATUS_UPDATED, TIME_OFF_REQUESTED, TIME_OFF_REQUEST_UPDATED, TIME_OFF_REQUEST_APPROVED, TIME_OFF_REQUEST_REJECTED, TIME_OFF_REQUEST_STARTED, TIME_OFF_REQUEST_WITHDRAWN, BALANCE_UPDATED, TAG_UPDATED, TAG_DELETED, TASK_UPDATED, CLIENT_UPDATED, TASK_DELETED, CLIENT_DELETED, EXPENSE_RESTORED, ASSIGNMENT_CREATED, ASSIGNMENT_DELETED, ASSIGNMENT_PUBLISHED, ASSIGNMENT_UPDATED, EXPENSE_CREATED, EXPENSE_DELETED, EXPENSE_UPDATED, PROJECT_UPDATED, PROJECT_DELETED, USER_GROUP_CREATED, USER_GROUP_UPDATED, USER_GROUP_DELETED, USERS_INVITED_TO_WORKSPACE, LIMITED_USERS_ADDED_TO_WORKSPACE, COST_RATE_UPDATED, BILLABLE_RATE_UPDATED."
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be blank"
+      },
+      "equal": false,
+      "differs": [
+        "message"
+      ]
+    },
+    {
+      "operation": "webhooks.update",
+      "role": "owner",
+      "method": "PUT",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000024",
+      "body": {
+        "name": "Example",
+        "webhookEvent": "NEW_TAG",
+        "triggerSourceType": "WORKSPACE_ID"
+      },
+      "note": "a complete body",
+      "apiKey": {
+        "status": 200,
+        "response": {
+          "id": "000000000000000000000024",
+          "userId": "000000000000000000000002",
+          "workspaceId": "000000000000000000000001",
+          "name": "Example",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID",
+          "enabled": true,
+          "deliveryEnabled": true,
+          "planEnabled": true
+        }
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "authToken",
+        "deliveryEnabled",
+        "disabledReasons",
+        "enabled",
+        "id",
+        "name",
+        "planEnabled",
+        "triggerSource",
+        "triggerSourceType",
+        "url",
+        "userId",
+        "webhookEvent",
+        "workspaceId",
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "webhooks.searchLogs",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000024/logs",
+      "body": {},
+      "apiKey": {
+        "status": 200,
+        "response": []
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "(whole body)"
+      ]
+    },
+    {
+      "operation": "webhooks.getWebhookEventStatusesWithLatestLog",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000024/statuses",
+      "apiKey": {
+        "status": 200,
+        "response": []
+      },
+      "userToken": {
+        "status": 200,
+        "response": []
+      },
+      "equal": true
+    },
+    {
+      "operation": "webhooks.updateToken",
+      "role": "owner",
+      "method": "PATCH",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000024/token",
+      "apiKey": {
+        "status": 200,
+        "response": {
+          "id": "000000000000000000000024",
+          "userId": "000000000000000000000002",
+          "workspaceId": "000000000000000000000001",
+          "name": "Example",
+          "webhookEvent": "NEW_TAG",
+          "triggerSourceType": "WORKSPACE_ID",
+          "enabled": true,
+          "deliveryEnabled": true,
+          "planEnabled": true
+        }
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "authToken",
+        "deliveryEnabled",
+        "disabledReasons",
+        "enabled",
+        "id",
+        "name",
+        "planEnabled",
+        "triggerSource",
+        "triggerSourceType",
+        "url",
+        "userId",
+        "webhookEvent",
+        "workspaceId",
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "webhooks.delete",
+      "role": "owner",
+      "method": "DELETE",
+      "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000024",
+      "apiKey": {
+        "status": 200,
+        "response": null
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "(whole body)"
+      ]
+    },
+    {
+      "operation": "workspaces.addUser",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/users",
+      "query": {
+        "send-email": "false"
+      },
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be blank"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be blank"
+      },
+      "equal": true
+    },
+    {
+      "operation": "workspaces.addLimitedUsersWithInfo",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/limited-users",
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be empty"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be empty"
+      },
+      "equal": true
+    },
+    {
+      "operation": "customFields.createForWorkspace",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/custom-fields",
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 3002,
+        "message": "Cannot invoke \"String.toUpperCase()\" because \"type\" is null"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 3002,
+        "message": "Cannot invoke \"String.toUpperCase()\" because \"type\" is null"
+      },
+      "equal": true
+    },
+    {
+      "operation": "customFields.createForWorkspace",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/custom-fields",
+      "body": {
+        "name": "zz-sdk-test-tokens-mxy96x9w-owner0",
+        "type": "TXT",
+        "entityType": "TIMEENTRY",
+        "status": "INVISIBLE"
+      },
+      "note": "a complete body",
+      "apiKey": {
+        "status": 201,
+        "response": {
+          "id": "000000000000000000000026",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-sdk-test-tokens-mxy96x9w-owner0",
+          "description": null,
+          "type": "TXT",
+          "onlyAdminCanEdit": false,
+          "required": false,
+          "status": "INVISIBLE",
+          "entityType": "TIMEENTRY"
+        }
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "allowedValues",
+        "description",
+        "entityType",
+        "id",
+        "name",
+        "onlyAdminCanEdit",
+        "placeholder",
+        "projectDefaultValues",
+        "required",
+        "status",
+        "type",
+        "workspaceDefaultValue",
+        "workspaceId",
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "customFields.deleteForWorkspace",
+      "role": "owner",
+      "method": "DELETE",
+      "path": "/workspaces/000000000000000000000001/custom-fields/000000000000000000000009",
+      "note": "a record that does not exist",
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "Custom field doesn't belong to Workspace"
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "entityChangesExperimental.listCreated",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/entities/created",
+      "query": {
+        "type": "TAGS",
+        "start": "2024-02-06T00:00:00Z",
+        "end": "2024-02-06T23:59:59Z"
+      },
+      "apiKey": {
+        "status": 200,
+        "response": []
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "(whole body)"
+      ]
+    },
+    {
+      "operation": "entityChangesExperimental.listUpdated",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/entities/updated",
+      "query": {
+        "type": "TAGS",
+        "start": "2024-02-06T00:00:00Z",
+        "end": "2024-02-06T23:59:59Z"
+      },
+      "apiKey": {
+        "status": 200,
+        "response": []
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "(whole body)"
+      ]
+    },
+    {
+      "operation": "entityChangesExperimental.listDeleted",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/entities/deleted",
+      "query": {
+        "type": "TAGS",
+        "start": "2024-02-06T00:00:00Z",
+        "end": "2024-02-06T23:59:59Z"
+      },
+      "apiKey": {
+        "status": 200,
+        "response": []
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "(whole body)"
+      ]
+    },
+    {
+      "operation": "templateDeprecated.getTemplates",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/templates",
+      "apiKey": {
+        "status": 200,
+        "response": []
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "(whole body)"
+      ]
+    },
+    {
+      "operation": "templateDeprecated.getTemplate",
+      "role": "owner",
+      "method": "GET",
+      "path": "/workspaces/000000000000000000000001/templates/000000000000000000000009",
+      "note": "a record that does not exist",
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "Template doesn't belong to Workspace"
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "templateDeprecated.createMany",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/templates",
+      "body": [],
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "Request body is incorrect"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "Request body is incorrect"
+      },
+      "equal": true
+    },
+    {
+      "operation": "templateDeprecated.createMany",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/templates",
+      "body": [
+        {
+          "name": "zz-sdk-test-tokens-mxy96x9w-template",
+          "projectsAndTasks": [
+            {
+              "projectId": "000000000000000000000009"
+            }
+          ]
+        }
+      ],
+      "note": "a project that does not exist",
+      "apiKey": {
+        "status": 404,
+        "text": ""
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "(whole body)"
+      ]
+    },
+    {
+      "operation": "balanceAssignment.createBalanceAssignment",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+      "body": {},
+      "apiKey": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be empty"
+      },
+      "userToken": {
+        "status": 400,
+        "code": 501,
+        "message": "must not be empty"
+      },
+      "equal": true
+    },
+    {
+      "operation": "balanceAssignment.createBalanceAssignment",
+      "role": "owner",
+      "method": "POST",
+      "path": "/workspaces/000000000000000000000001/time-off/balance/assignment",
+      "body": {
+        "policyId": "000000000000000000000009",
+        "userIds": [
+          "000000000000000000000005"
+        ]
+      },
+      "note": "a policy that does not exist",
+      "apiKey": {
+        "status": 404,
+        "code": 501,
+        "message": "Policy with id: <nobody>, not found"
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "balanceAssignment.updateBalanceAssignment",
+      "role": "owner",
+      "method": "PUT",
+      "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000009/user/000000000000000000000005/policy/000000000000000000000009",
+      "body": {},
+      "note": "a record that does not exist",
+      "apiKey": {
+        "status": 404,
+        "code": 501,
+        "message": "BALANCE_ASSIGNMENT with ID '<nobody>' not found"
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "code",
+        "message"
+      ]
+    },
+    {
+      "operation": "balanceAssignment.deleteBalanceAssignment",
+      "role": "owner",
+      "method": "DELETE",
+      "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/000000000000000000000009/user/000000000000000000000005/policy/000000000000000000000009",
+      "body": {},
+      "note": "a record that does not exist",
+      "apiKey": {
+        "status": 404,
+        "code": 501,
+        "message": "BALANCE_ASSIGNMENT with ID '<nobody>' not found"
+      },
+      "userToken": {
+        "status": 401,
+        "code": 401,
+        "message": "API is not accessible."
+      },
+      "equal": false,
+      "differs": [
+        "code",
+        "message"
+      ]
+    }
+  ],
+  "installation": [
+    {
+      "operation": "users.getCurrentUser",
+      "case": "the owner's API key and the member's user token",
+      "method": "GET",
+      "path": "/user",
+      "status": 401,
+      "code": 1000,
+      "message": "Multiple or none auth tokens present"
+    }
+  ]
+}

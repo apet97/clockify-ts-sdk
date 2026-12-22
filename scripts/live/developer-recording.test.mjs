@@ -14,6 +14,18 @@ test("only routes inside the pinned developer workspace pass", () => {
     assert.throws(() => checkTarget(`https://developer.clockify.me/api/v1/workspaces/${ws}`, "6b1dfdbdb943e372855a918b"), /invalid_developer_target/);
 });
 
+test("a session sends nothing to a route outside the pinned workspace", async (t) => {
+    const fetched = t.mock.method(globalThis, "fetch", async () => Response.json([]));
+    const session = createSession({ key: "unused", feature: "developer-walk", quiet: true });
+    for (const tail of ["/../6b1dfdbdb943e372855a918b/tags", "/../../user", "x/tags"]) {
+        await assert.rejects(session.get(tail), /outside_developer_workspace/, tail);
+        await assert.rejects(session.send("POST", tail, {}), /outside_developer_workspace/, tail);
+    }
+    await assert.rejects(session.report("/../6b1dfdbdb943e372855a918b/reports/summary", {}), /outside_developer_workspace/);
+    assert.equal(fetched.mock.callCount(), 0);
+    assert.equal(session.cassette().rows.length, 0);
+});
+
 test("a developer cassette names its environment and pin", () => {
     const run = createSession({ key: "unused", feature: "developer-holidays", quiet: true }).cassette();
     assert.equal(run.environment, "developer");
@@ -49,4 +61,29 @@ test("a role's request carries that role's key and is recorded under that role",
     // The owner's workspace read names the settings profile. Another role's read of the workspace does not change it.
     assert.equal(new Set(rows.map(row => row.settings)).size, 1);
     assert.deepEqual(rows.map(row => row.plan), ["TRIAL", "TRIAL", "TRIAL"]);
+});
+
+test("an expense goes out as a form, a report goes to the report host, and a payment keeps one ID in its list and its path", async (t) => {
+    const ws = "69bda6b317a0c5babe34b4ff", category = "a".repeat(24), invoice = "b".repeat(24), payment = "0ZyXwVuTsRqPoNmLkJiHgFeD";
+    const sent = [];
+    t.mock.method(globalThis, "fetch", async (url, init) => {
+        sent.push({ url: String(url), init });
+        return Response.json(String(url).endsWith("/payments") ? [{ id: payment, amount: 5 }] : {});
+    });
+    const session = createSession({ key: "owner-key", feature: "developer-walk", quiet: true });
+    await session.send("POST", "/expenses", { categoryId: category, amount: 250, notes: "zz-sdk-test-notes", changeFields: ["AMOUNT", "NOTES"] });
+    await session.send("POST", "/reports/summary", { exportType: "JSON_V1" });
+    await session.get("/invoices/" + invoice + "/payments");
+    await session.send("DELETE", "/invoices/" + invoice + "/payments/" + payment);
+    const [expense, report, , remove] = sent;
+    assert.deepEqual([...expense.init.body], [["categoryId", category], ["amount", "250"], ["notes", "zz-sdk-test-notes"],
+        ["changeFields", "AMOUNT"], ["changeFields", "NOTES"]]);
+    assert.equal(expense.init.headers["Content-Type"], undefined);
+    assert.equal(report.url, "https://developer.clockify.me/report/v1/workspaces/" + ws + "/reports/summary");
+    assert.ok(remove.url.endsWith("/payments/" + payment));
+    const { rows } = session.cassette();
+    // The recording shows the form as an object, and the same stand-in ID for the listed and the deleted payment.
+    assert.deepEqual(rows[0].request.body, { categoryId: "000000000000000000000002", amount: 250, notes: "zz-sdk-test-notes", changeFields: ["AMOUNT", "NOTES"] });
+    assert.ok(rows[3].request.path.endsWith("/payments/" + rows[2].response[0].id));
+    assert.ok(!JSON.stringify(rows).includes(payment));
 });
