@@ -430,6 +430,11 @@ function remember(state, action, row, run, index) {
             objects.set(item.id, { ...prior, ...item });
             continue;
         }
+        if (action === "invoices.create" && state.actor.has(role)) {
+            // The reply leaves out who made the invoice. Each later read names the caller of the creation.
+            objects.set(item.id, { userId: state.actor.get(role), ...item });
+            continue;
+        }
         if (family === "timeEntries") {
             if (!item.timeInterval || !id(item.userId)) continue;
             if (["create", "createForUser", "update"].includes(verb)) {
