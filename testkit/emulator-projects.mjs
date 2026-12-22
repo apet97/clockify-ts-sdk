@@ -102,12 +102,9 @@ const fullRequests = {
         owner: { [assigned]: omitted + 36, [grouped]: probe + 14, assigneeIds: writes + 203, assigneeId: probe + 17, userGroupIds: probe + 16, estimate: omitted + 26, budgetEstimate: probe + 16 },
         admin: { [assigned]: omitted + 55, assigneeIds: "reads-effect-e1-admin.json#/rows/11", estimate: "reads-effect-e1-admin.json#/rows/11" },
         project_manager: { [assigned]: omitted + 96, assigneeIds: "reads-effect-e1-project-manager.json#/rows/11", estimate: "reads-effect-e1-project-manager.json#/rows/11" },
-        // The rows cited here for the project manager, the team manager and the member do not show the task before the request, so they may repeat values that it
-        // had already. role-access-matrix.json rows 203 and 552 are of a private project and send the PT3H that the owner's run, the first in its list, had sent
-        // for the same task. So no readable recording shows a change that is accepted here: by a member or a team manager in a private project, by a team
-        // manager in any project that they belong to, or by a project manager. For the refusals see keepsAssignees.
-        // Exception: only a held-out recording, reads-effect-e1-team-manager.json, accepts the assignees of a team manager. For a project that they do not
-        // belong to see keepsAssignees.
+        // The rows cited here for the project manager, the team manager and the member do not show the task before the request. A member and a team manager may
+        // only repeat its values: see keepsAssignees. For a project manager no readable recording shows a change, and nobody held that role to measure it.
+        // Exception: for a team manager's list of assignees, which only an empty one still reaches, the source is held out: reads-effect-e1-team-manager.json.
         team_manager: { assigneeIds: "reads-effect-e1-team-manager.json#/rows/9", estimate: "role-access-matrix.json#/rows/552" },
         member: { assigneeIds: "reads-effect-e1-member.json#/rows/10", estimate: "reads-effect-e1-member.json#/rows/10" },
     },
@@ -118,7 +115,8 @@ const fullRequests = {
     "timeEntries.create": { owner: { [assigned]: nulls + 22 } },
     "timeEntries.get": { owner: { [assigned]: nulls + 24 }, project_manager: { [assigned]: manager + 29 } },
 };
-const belongsTo = (project, userId) => Boolean(project?.memberships?.some(member => member.userId === userId));
+/** Whether a person can belong to the project only through a user group, which no recording of a refused task update has. */
+export const onlyByGroup = (project, userId) => Boolean(project?.userGroups?.length) && !project.memberships?.some(member => member.userId === userId);
 /** What a task has without people, an estimate and a budget, and the lists of a new project without other members and without tasks. */
 const zeroParts = { assigneeIds: [], userGroupIds: [], estimate: "PT0S", budgetEstimate: 0, memberships: [], tasks: [] };
 /**
@@ -303,10 +301,10 @@ export function joinedAnswer(action, { visibility, archived, managed, projectMem
  * Whether the assignees of a task forbid this update of it. An update without `assigneeIds` takes them away (omit-defaults-roles.json rows
  * 36, 55 and 96: the owner, an admin and the project's manager), and a team manager and a member may not do that, not even the assignee: 403,
  * and the task stays as it was (rows 78, 83, 108 and 112; live-project-writes.json rows 204, 205 and 212). Both get the same refusal for the first
- * assignees and for another estimate: a member in every public project (live-member-task-updates.json rows 14, 16, 23 and 25), a team manager in one that
- * they do not belong to, also in a task that they made (live-manager-task-updates.json rows 14, 15, 19 and 20). The accepted requests of
- * a member (reads-effect-e1-member.json row 10, role-access-matrix.json row 203) and of a team manager in a private project that they belong to (row 552
- * there) do not show the task before them and may repeat its values, so they contradict none of this. Undefined for what no recording shows.
+ * assignees and for another estimate, whether they belong to the project or not, in a public project (live-manager-in-project.json rows 15 and 17,
+ * live-manager-task-updates.json rows 14, 15, 19 and 20, live-member-task-updates.json rows 14, 16, 23 and 25) and in a private one (live-manager-in-project.json
+ * rows 29, 31, 35 and 37). The estimate that the task has already is accepted (rows 20 and 22 there). Not measured: somebody who belongs to the project only
+ * through a user group, whose refusal here is inferred because membership changes nothing, and assignees that the task has already. Undefined for what no recording shows.
  */
 export function keepsAssignees({ projectId, taskId }, body, { role, userId, settings, seed }) {
     const project = find(seed.projects, projectId), task = find(seed.tasks, taskId);
@@ -314,11 +312,9 @@ export function keepsAssignees({ projectId, taskId }, body, { role, userId, sett
         managesProject({ role, users: seed.users, userId }, projectId) !== false) return false;
     if (!assignedTask(task)) {
         const people = [body.assigneeIds ?? []].flat(), assigns = people.length > 0 && people.every(id => find(seed.users, id));
-        // No readable row shows such a change by a team manager who belongs to the project, as a member or perhaps through a user group: it stays accepted.
-        // A member is refused outside and inside the project, so a user group makes no difference for them.
-        const refused = role === "member" || (role === "team_manager" && !belongsTo(project, userId) && !project.userGroups?.length);
-        return refused && project.public === true && !project.archived && task.status === "ACTIVE" &&
-            (assigns || (isDuration(body.estimate) && body.estimate !== (task.estimate ?? zeroParts.estimate)));
+        if (!["team_manager", "member"].includes(role) || !(assigns || (isDuration(body.estimate) && body.estimate !== (task.estimate ?? zeroParts.estimate)))) return false;
+        if (project.archived || task.status !== "ACTIVE") return outside("No recording shows whether this role may change the assignees or the estimate of a finished task or in an archived project.", "seed.tasks");
+        return true;
     }
     const named = ["assigneeIds", "assigneeId", "userGroupIds"].find(key => body[key] !== undefined);
     if (named) return outside("No recording shows whether this role may name the assignees of a task that has some.", "body." + named);
