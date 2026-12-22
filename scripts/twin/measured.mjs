@@ -28,6 +28,7 @@ import { matchRoute } from "../../testkit/emulator-admission.mjs";
 import { activeMembership } from "../../testkit/entry-shapes.mjs";
 import { splitOf } from "./split.mjs";
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
+import { twinOfCallers } from "./callers.mjs";
 import { grants } from "./replay.mjs";
 import { sentBody, sentForm } from "./sent-body.mjs";
 
@@ -227,7 +228,7 @@ export async function replaySession(file, run, messages, accept) {
     const options = { role: "owner", plan: context.plan ?? "ENTERPRISE", workspaceId, rateLimit: false, decisions: "model",
         now: run.recordedAt ?? "2026-12-20T12:00:00Z",
         ...(settingsOf(context) && { settings: settingsOf(context) }) };
-    const twin = createClockifyEmulator(options);
+    const twin = run.environment === "developer" && context.callers ? twinOfCallers(createClockifyEmulator, options) : createClockifyEmulator(options);
     // The twin starts with records of its own: a tag, three projects, a policy and more. No recorded workspace has them, and each list and
     // each total would show them. Its people stay, because the callers of the recording take their places.
     for (const table of new Set(Object.values(paramTables))) if (table !== "users" && twin.state[table]) twin.state[table].length = 0;
@@ -336,10 +337,7 @@ export async function replaySession(file, run, messages, accept) {
                 known.set(customField.id, fresh("5eed"));
                 twin.state.customFields.push({ ...customField, id: known.get(customField.id), workspaceId });
             }
-            // Clockify gives the people of a policy an order of its own, and the balances of the policy follow it. The holidays of a person stand by
-            // ID, and IDs of one second do not follow the order of creation. The rows after the first reply that shows such an order know it.
-            const policy = twin.state.policies.find(({ id }) => id === known.get(row.response?.id)), people = row.response?.userIds?.map?.(id => known.get(id));
-            if (policy?.userIds && people?.length === policy.userIds.length && policy.userIds.every(id => people.includes(id))) policy.userIds = people;
+            // The holidays of a person stand by ID, and IDs of one second do not follow the order of creation. The rows after the first list know it.
             if (row.request?.query?.["assigned-to"] && status === 200 && Array.isArray(row.response) && /\/holidays/.test(row.path)) {
                 const order = new Set([undefined, ...row.response.map(({ id }) => known.get(id))]);
                 let last;
