@@ -64,7 +64,8 @@ const routes = (() => {
     return new Map(operations.map(op => [op.method + " " + op.path, op.operationId]));
 })();
 const operationOf = row => row.operationId ?? routes.get(row.method + " " + (row.path ?? "").split("?")[0]) ?? row.method + " " + row.path;
-const roleOf = (row, context) => (row.role ?? context?.role ?? "owner").replaceAll("-", "_");
+// A row that names an actor was sent by that caller instead: the owner prepares and removes the records of a role recording.
+const roleOf = (row, context) => (row.role ?? row.actor ?? context?.role ?? "owner").replaceAll("-", "_");
 const keyOf = (file, row, context) => [operationOf(row), row.case ?? "", roleOf(row, context), row.status].join("|");
 // The recorder replaced some messages with "redacted"; those rows compare status and code only.
 const messageOf = body => body && typeof body === "object" && !Array.isArray(body) && typeof body.message === "string" &&

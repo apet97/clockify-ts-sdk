@@ -72,6 +72,14 @@ test("a row is bound only from earlier rows: never from its own answer or a late
     }
 });
 
+test("a setup row the owner made in another role's recording runs as the owner", async () => {
+    const file = "spec/evidence/recordings/repeats-member-finance.json";
+    const { rows } = JSON.parse(readFileSync(new URL(file, root), "utf8"));
+    const results = await measureRecorded([file]);
+    assert.deepEqual(results.map(r => r.role), results.map(r => rows[r.index].actor ?? "member"));
+    assert.equal(results.filter(r => r.role === "owner").length, 7);
+});
+
 test("the twin's missing-id table reads no held-out session", () => {
     const files = missingIdFiles();
     assert.ok(files.some(([file]) => splitOf(file) === "held-out"), "the inputs include held-out files");
