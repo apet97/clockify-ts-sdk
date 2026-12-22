@@ -231,6 +231,19 @@ test("the body is validated (400) before the plan gate, as Clockify does", async
     assert.deepEqual(await invalid.json(), { code: 501, message: "User group name is required" });
 });
 
+test("a value past a limit is refused as inferred on a plan without the feature: no recording has both", async () => {
+    const long = "x".repeat(251), writes = [["/expenses/categories", { name: long }], ["/custom-fields", { name: long, type: "TXT", entityType: "TIMEENTRY" }]];
+    for (const [plan, expected] of [["FREE", ["synthetic", "inferred"]], ["BASIC", ["synthetic", "inferred"]], ["ENTERPRISE", ["observed", null]]]) {
+        const e = createClockifyEmulator({ plan, rateLimit: false });
+        for (const [url, body] of writes) {
+            const response = await send(e, url, "POST", body);
+            assert.equal(response.status, 400, plan + " " + url);
+            assert.equal((await response.json()).code, 501);
+            assert.deepEqual(label(response), expected, plan + " " + url);
+        }
+    }
+});
+
 test("a Free project PUT must send isPublic true, and another plan does not ask for it", async () => {
     const free = createClockifyEmulator({ plan: "FREE", rateLimit: false });
     const at = (e) => "/projects/" + e.state.projects[0].id;

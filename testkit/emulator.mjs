@@ -773,7 +773,7 @@ export function createClockifyEmulator(options = {}, addon) {
         const quota = (retryAfter, kind) => json(429, quotaBody(identity.plan, credential), {
             ...(retryAfter !== undefined && { "Retry-After": String(retryAfter) }), ...(kind && { [faultMarker]: kind }),
         }, "synthetic");
-        /** The answer of a plan gate that the request meets. Clockify validates the body before the gate: `invalid` is that refusal. */
+        /** The answer of a plan gate that the request meets. `invalid` is the inferred refusal of the body, which goes before the gate. */
         const planReply = (invalid, prediction) => {
             const gate = planRefusal(route.action, identity.plan, { ...request, path: route.params, state, userId, role,
                 tokenType: token === null ? tokenType : "addonToken" });
@@ -851,9 +851,10 @@ export function createClockifyEmulator(options = {}, addon) {
         if (entity && prediction.http !== entity.status) {
             prediction = { action: route.action, status: "supported", http: entity.status, code: null, source: entity.source };
         }
-        // Clockify reads the values of a body before the role, before the plan gate (planReply) and before any record.
+        // Clockify reads the values of a body before the role and before any record. Whether it also does so before the plan
+        // gate is not recorded, so on a plan without the feature the same refusal is inferred.
         const limit = method !== "GET" && limitForEveryRole(route.action, request.body);
-        if (limit) return measured(limit);
+        if (limit) return planReply({ status: limit.status, body: { code: limit.code, message: limit.message }, label: "inferred" }, prediction) ?? measured(limit);
         // Whoever writes it, Clockify stores a name without the space around it, and compares it so with the names that exist.
         request.body = storedInput(route.action, request.body);
         // The operations with money are decided from the state of the twin. A recorded refusal with another status still comes first.
