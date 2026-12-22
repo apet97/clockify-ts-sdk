@@ -35,13 +35,17 @@ Never ask for a key in chat, and never put one in an argument, a file or a commi
 Prefer a named command. If none fits, search the operation catalog. Both work without credentials.
 
 ```sh
-clk115 commands --json                              # every command with options and risk
+clk115 commands --output csv --fields command,risk  # every command
+clk115 reports summary --help                       # the options of one command
 clk115 operations list "archive a project" --json   # ranked search
 clk115 operations show projects.update --json       # input schema, effect, method and path
 ```
 
 `risk` and `effect` say what a call can do: `read`, `local`, `write` and `destructive` for commands;
 `read`, `business_write`, `privileged`, `external_side_effect` and `destructive` for operations.
+
+`operations show` can print more than 20,000 characters. For only the command and the required body fields, add
+`--fields cli,input.properties.body.required`.
 
 ## Read
 
