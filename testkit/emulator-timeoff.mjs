@@ -385,11 +385,14 @@ export const deletedAssignment = (state, id) => deleted.get(state)?.get(id);
 const ownPath = (row, params) => (row.userId === params.userId && row.policyId === params.policyId) ||
     outside("A balance assignment is recorded only with its own user and policy in the path.", row.userId === params.userId ? "path.policyId" : "path.userId");
 
-/** Adds to the balance that the policy gives the user. A user has one assignment for a policy. */
+/**
+ * Adds to the balance that the policy gives the user, down to 0 at the least. A user has one assignment for a policy. With a balance of 0
+ * no list shows it, and with a later value it is there again under the same ID (live-balance-changes.json rows 11 to 49).
+ */
 function addBalance(policyId, userId, amount, dateRange, { state, workspaceId, nextId }) {
-    const row = state.balanceAssignments.find(item => item.policyId === policyId && item.userId === userId);
-    if (row) row.balance = row.accrued = Number(row.balance) + amount;
-    else state.balanceAssignments.push({ id: nextId(), workspaceId, policyId, userId, balance: amount, accrued: amount, dateRange });
+    const row = state.balanceAssignments.find(item => item.policyId === policyId && item.userId === userId), balance = Math.max((Number(row?.balance) || 0) + amount, 0);
+    if (row) row.balance = row.accrued = balance;
+    else state.balanceAssignments.push({ id: nextId(), workspaceId, policyId, userId, balance, accrued: balance, dateRange });
 }
 
 /** A number of a balance, or undefined with the reason. */
@@ -418,10 +421,10 @@ function updateBalances({ params, body }, ctx) {
     const users = balanceUsers(body.userIds, policy, state), ending = expires(policy);
     if (value === undefined || !users || ending === undefined) return;
     if (ending) return outside("No recording updates the balances of a policy whose balances expire.", "seed.policies");
-    // Rows 15 to 19 and 30: -2 for a person without a balance leaves 0.
-    if (value < 0 && users.some(id => balanceOf(policy, id, state).total > 0)) return outside("No recording takes time from a balance above 0.", "body.value");
+    const usesMore = id => { const { total, used } = balanceOf(policy, id, state); return used > Math.max(total + value, 0); };
+    if (value < 0 && users.some(usesMore)) return outside("No recording takes time that a request uses from a balance.", "body.value");
     return success(204, "live-balances.json#/rows/8", () => {
-        for (const id of users) addBalance(policy.id, id, Math.max(value, 0), null, ctx);
+        for (const id of users) addBalance(policy.id, id, value, null, ctx);
         return null;
     });
 }
@@ -486,6 +489,8 @@ export function balanceRows(action, { params, query = {} }, ctx) {
 }
 
 const notFound = id => refusal(404, 501, `BALANCE_ASSIGNMENT with ID '${id}' not found`);
+/** Whether the assignment has a balance, or undefined with the reason. A caller can know its ID from the time before the balance was 0. */
+const holds = row => Number(row.balance) !== 0 || outside("No recording changes or deletes an assignment with a balance of 0.", "path.balanceAssignmentId");
 
 /**
  * The dates of a balance as Clockify stores them, from the first midnight to the last millisecond, or undefined with the reason. The
@@ -517,10 +522,10 @@ const assignments = {
         // repeats-timeoff.json row 13 also sends a page size. A user has one assignment for a policy.
         if (!onlyQuery(query, "page-size")) return;
         if (!objectId(userId) || !objectId(policyId)) return outside("No recording reads balance assignments with a malformed ID.", objectId(userId) ? "path.policyId" : "path.userId");
-        const allowed = userId === ctx.userId || actsFor(ctx, userId), rows = ctx.state.balanceAssignments.filter(row => row.userId === userId && row.policyId === policyId);
+        const allowed = userId === ctx.userId || actsFor(ctx, userId);
         if (allowed !== true) return allowed === false ? denied : undefined;
-        if (rows.some(row => Number(row.accrued) === 0)) return outside("No recording shows whether a person who got a balance of 0 has an assignment.", "seed.balanceAssignments");
-        return success(200, "live-balances.json#/rows/94", rows);
+        return success(200, "live-balances.json#/rows/94",
+            ctx.state.balanceAssignments.filter(row => row.userId === userId && row.policyId === policyId && Number(row.balance) !== 0));
     },
     // live-balances.json rows 90 to 128.
     createBalanceAssignment({ body }, ctx) {
@@ -556,6 +561,7 @@ const assignments = {
         if (!objectId(id)) return outside("No recording updates a balance assignment with a malformed ID.", "path.balanceAssignmentId");
         // Rows 148 and 149: the path of another person or policy finds nothing.
         const row = state.balanceAssignments.find(item => item.id === id && item.userId === params.userId && item.policyId === params.policyId);
+        if (row && !holds(row)) return;
         const policy = row && find(state.policies, row.policyId), change = amount(body.balanceChange, "balanceChange"), range = rangeRefusals(body.dateRange, policy, false);
         if (change === undefined || !range) return;
         const refusals = [!row && notFound(id), ...range], { used = 0 } = row ? balanceOf(policy, row.userId, state) : {}, left = Number(row?.balance) + change;
@@ -581,7 +587,7 @@ const assignments = {
         }
         if (!administers(role)) return denied;
         if ((note ?? "") !== "" && typeof note !== "string") return outside("The note of a deletion is recorded only as text.", "body.note");
-        if ((row ?? gone) && !ownPath(row ?? gone, params)) return;
+        if (((row ?? gone) && !ownPath(row ?? gone, params)) || (row && !holds(row))) return;
         return unless([!objectId(id) && refusal(400, 501, "Invalid ObjectId provided for field 'balanceAssignmentId'"),
             (note ?? "") === "" && refusal(400, 501, "Note field can't be empty."), objectId(id) && !row && !gone && notFound(id),
         ], "body", gone ? success(200, "repeats-timeoff.json#/rows/23", null) : success(200, "live-balances.json#/rows/163", () => {

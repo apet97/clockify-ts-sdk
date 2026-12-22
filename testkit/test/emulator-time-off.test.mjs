@@ -303,7 +303,7 @@ test("the balances of a policy and of a person have Clockify's order, pages and 
 });
 
 test("a balance is granted, changed and removed with Clockify's replies and refusals for each role", async () => {
-    const run = withBalances(), { state, rows, users, send, same } = run, grants = "/time-off/balance/assignment";
+    const run = withBalances(), { state, rows, users, same } = run, grants = "/time-off/balance/assignment";
     await same(...between(8, 178));
     const [limited, expiring] = [90, 124].map(row => rows[row].request.body), { id } = state.balanceAssignments.find(row => row.policyId === expiring.policyId);
     const other = { ...expiring, userIds: [users.admin] }, dates = (start, end) => ({ dateRange: { start, end } });
@@ -316,13 +316,25 @@ test("a balance is granted, changed and removed with Clockify's replies and refu
         ["body.dateRange", "owner", "PUT", own(held), { balanceChange: 1 }], ["body.balanceChange", "owner", "PUT", own(held), { balanceChange: -4, ...dates("2027-02-01", "2027-11-30") }],
         ["body.note", "member", "DELETE", own(held), {}], ["path.balanceAssignmentId", "member", "DELETE", own(held, "zz"), { note: "zz" }], ["body.note", "owner", "DELETE", own(held), { note: 5 }],
     ]);
-    // Time from a balance above 0, a balance of 0 for a new person, and the balances of a policy whose balances expire.
-    const policy = "/time-off/balance/policy/", yearly = rows[8].request.path.split("/").at(-1);
-    await unanswered(run, [["body.value", "owner", "PATCH", policy + yearly, { userIds: [users.owner], value: -1 }], ["seed.policies", "owner", "PATCH", policy + expiring.policyId, { userIds: [users.owner], value: 1 }]]);
-    const path = "/workspaces/" + run.local.workspaceId + policy + limited.policyId;
-    assert.equal((await send({ role: "owner", method: "PATCH", request: { path, body: { userIds: [users.admin], value: 0 } } })).status, 204);
-    await unanswered(run, [["seed.balanceAssignments", "owner", "GET", grants + "/user/" + users.admin + "/policy/" + limited.policyId]]);
+    const policy = "/time-off/balance/policy/";
+    await unanswered(run, [["seed.policies", "owner", "PATCH", policy + expiring.policyId, { userIds: [users.owner], value: 1 }]]);
     // The last day of the balance has passed.
     state.balanceAssignments.find(row => row.id === id).dateRange.end = "2026-12-01T22:59:59.999Z";
     await unanswered(run, [["seed.balanceAssignments", "owner", "GET", policy + expiring.policyId]]);
+});
+
+test("a value below 0 lowers a balance to 0 at the least, and no list shows an assignment of 0", async () => {
+    const run = session("live-balance-changes"), { state, rows, send, same } = run;
+    // Clockify gives the people of a new policy an order of its own.
+    for (const { request, response } of rows.filter(row => row.operationId === "createTimeOffPolicy")) request.body.users.ids = response.userIds;
+    // Three policies: one lets a balance go below 0, one does not, and one has a limit.
+    await same(...between(10, 129));
+    const { path, body: { userIds } } = rows[124].request, policy = path.slice(path.indexOf("/time-off")), policyId = policy.split("/").at(-1);
+    const change = async value => (await send({ role: "owner", method: "PATCH", request: { path, body: { userIds, value } } })).status;
+    const own = "/time-off/balance/assignment/" + state.balanceAssignments.find(row => row.policyId === policyId).id + "/user/" + userIds[0] + "/policy/" + policyId;
+    await unanswered(run, [["path.balanceAssignmentId", "owner", "PUT", own, { balanceChange: 1 }], ["path.balanceAssignmentId", "owner", "DELETE", own, { note: "zz" }]]);
+    // A request uses 3 of 5 days.
+    state.timeOffRequests.push({ id: "9".repeat(24), policyId, userId: userIds[0], balanceDiff: 3, status: { statusType: "PENDING" } });
+    assert.deepEqual([await change(5), await change(-2)], [204, 204]);
+    await unanswered(run, [["body.value", "owner", "PATCH", policy, { userIds, value: -1 }]]);
 });

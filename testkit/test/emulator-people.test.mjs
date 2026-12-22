@@ -436,11 +436,10 @@ test("time off is answered only for a user who works from Monday to Friday", asy
     await check("reads-r13-member#2", "member", "POST", requests, inDays("2027-06-18"), null);
 });
 
-test("a balance does not go down without a recording", async () => {
+test("an assignment does not lose the last of its balance without a recording", async () => {
     const { local, users, check, unrecorded, policy } = await people(), balances = "/time-off/balance/policy/" + policy;
     await check("omissions-balances-admin#7", "admin", "PATCH", balances, { userIds: [users.member], value: 5 });
     const [{ id: assignment }] = local.state.balanceAssignments;
-    await unrecorded("body.value", "admin", "PATCH", balances, { userIds: [users.member], value: -9 });
     await unrecorded("body.balanceChange", "admin", "PUT", "/time-off/balance/assignment/" + assignment + "/user/" + users.member + "/policy/" + policy, { balanceChange: -5 });
     assert.equal(local.state.balanceAssignments[0].balance, 5);
 });
