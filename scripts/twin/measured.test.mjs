@@ -213,9 +213,10 @@ test("a project that the recorder archived without a row can be deleted, and the
     assert.deepEqual(await unlike("live-plan-lists", /^(?:people|refused)\..*unknown/), [8]);
 });
 
-test("the schedule takes each recorded form of a time and refuses the others as recorded", async () => {
-    assert.deepEqual(await unlike("live-time-forms", /^(?:assignments?|publish)\./), [52]);
-    assert.deepEqual(await unlike("live-edges-of-a-period", /^form\.start/), [12]);
+test("the schedule takes each recorded form of a time, and its totals cover the caller's weeks or whole days, as recorded", async () => {
+    assert.deepEqual(await unlike("live-time-forms", /^(?:assignments?|capacity|publish)\./), [57]);
+    assert.deepEqual(await unlike("live-edges-of-a-period", /^(?!managers)/), [165]);
+    assert.deepEqual(await unlike("live-more-time-forms", /^(?:assignment|changes|deliveries)\b/), [65]);
 });
 
 test("a replayed attendance report has neither the twin's own time entries nor a managed person who has left the workspace", async () => {

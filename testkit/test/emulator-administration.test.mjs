@@ -126,7 +126,7 @@ const withoutDropped = ({ dropped, response, ...row }) => {
     return { ...row, response: dropped && assignments ? kept : response };
 };
 
-for (const name of ["live-assignment-filters", "live-assignments-order", "live-capacity", "live-list-pages", "live-missing-fields", "live-plan-order", "live-plan-lists", "live-schedule-days",
+for (const name of ["live-assignment-filters", "live-assignments-order", "live-capacity", "live-edges-of-a-period", "live-list-pages", "live-missing-fields", "live-plan-order", "live-plan-lists", "live-schedule-days",
     "live-settings-all-assignments"]) {
     test("the schedule follows the recorded session " + name, async () => {
         // Clockify has no order for equal assignments on a page that is shorter than the list, unless the request sorts by ID (live-assignments-order.json).
@@ -140,9 +140,19 @@ for (const name of ["live-assignment-filters", "live-assignments-order", "live-c
 test("the schedule takes a time in each recorded form, and gives it back in UTC", async () => {
     const { e, ids } = staffed("live-time-forms");
     // Rows 94 to 150 with the client and the project of the run. The other rows belong to entries, days off, rates and invoices.
-    const rows = recording("live-time-forms").filter(row => /^(client|project|assignments?|publish)\b/.test(row.case));
-    assert.equal(rows.length, 54);
+    const rows = recording("live-time-forms").filter(row => /^(client|project|assignments?|capacity|publish)\b/.test(row.case));
+    assert.equal(rows.length, 59);
     await replay(e, "live-time-forms", { ids, rows, compare: listLength });
+});
+
+test("an update of an assignment, the lists of changes and the deliveries of a webhook take and refuse the recorded forms of a time", async () => {
+    const { e, ids } = staffed("live-more-time-forms");
+    const rows = recording("live-more-time-forms").filter(row => /^(client|project|webhook)$|^(assignment|changes|deliveries)\b/.test(row.case));
+    assert.equal(rows.length, 68);
+    await replay(e, "live-more-time-forms", { ids, rows, compare: listLength });
+    // Two such times in one list of changes are not recorded.
+    const list = `${root(e)}/entities/created?` + new URLSearchParams({ type: "TAGS", start: "2015-10-12", end: "2015-10-14" });
+    assert.equal((await send(e, list)).data.parameter, "query.start");
 });
 
 test("a schedule request with a time in another form has an answer only where Clockify's refusal is recorded", async () => {
@@ -736,7 +746,9 @@ test("a shorter series drops its last rows", async () => {
 test("a list refuses a page, a size or a bound that no recording shows, also when it is empty", async () => {
     const e = createClockifyEmulator(quiet), period = "start=2099-06-01T00:00:00Z&end=2099-06-30T00:00:00Z";
     for (const kind of ["created", "updated", "deleted"]) {
-        for (const query of ["start=garbage", "end=x", "limit=abc", "page=x"]) {
+        // One time that is no time gets the recorded refusal (live-more-time-forms.json rows 340 to 378). Two are not recorded.
+        for (const query of ["start=garbage", "end=x"]) assert.equal((await send(e, `${root(e)}/entities/${kind}?type=TAGS&${query}`)).status, 400, kind + " " + query);
+        for (const query of ["start=garbage&end=x", "limit=abc", "page=x"]) {
             const { status, data } = await send(e, `${root(e)}/entities/${kind}?type=TAGS&${query}`);
             assert.deepEqual([status, data.parameter], [501, "query." + query.split("=")[0]], kind + " " + query);
         }
@@ -817,6 +829,19 @@ test("a team manager is listed for the people it manages, and reads their hours"
     // the person (effects-r13-effect.json rows 53 and 56).
     assert.deepEqual(await hours(only([id]), e), [id]);
     assert.deepEqual(await hours(only([e.userId])), []);
+});
+
+test("a manager gets the whole weeks of a person's totals too, and the label says where no recording shows them", async () => {
+    const e = createClockifyEmulator(quiet), manager = e.asRole("team_manager");
+    await assigned(e, { userId: manager.userId });
+    assert.equal((await send(e, schedule(e) + "publish", "PUT", span)).status, 200);
+    const read = async period => {
+        const reply = await manager.fetch(`${schedule(e)}users/${manager.userId}/totals?${new URLSearchParams(period)}`);
+        return [reply.headers.get("x-clockify-emulator-evidence"), (await reply.json()).totalHoursPerDay.length];
+    };
+    const [label] = await read(span);
+    assert.notEqual(label, "inferred");
+    assert.deepEqual(await read({ start: "2099-06-16T12:00:00Z", end: "2099-06-16T13:00:00Z" }), ["inferred", 3]);
 });
 
 test("while everyone sees all assignments, a project manager's list and a member's write have no recorded answer", async () => {

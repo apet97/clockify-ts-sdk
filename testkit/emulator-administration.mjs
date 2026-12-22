@@ -182,8 +182,13 @@ function webhookFields({ body, query }) {
 const logStates = new Set(["ALL", "SUCCEEDED", "FAILED"]);
 /** The states of a delivery. No recording shows a filter for ALL of them: emulator-webhooks.mjs answers it with its reason. */
 const deliveryStates = new Set(["ALL", "SUCCEEDED", "RETRYING", "FAILED"]);
-/** A `from` that is no date at all (live-webhooks.json row 53, where `to` is none either). */
-const noLogDate = ({ body }) => text(body?.from) && !/^\d/.test(body.from) ? invalid(dateRefusal("from").replace("can't be null", "can be null")) : undefined;
+/** The names of the times of an open period that Clockify refuses, and its sentence, which says that they may be absent (live-more-time-forms.json rows 337 to 393). */
+const noTimes = (period, names) => names.filter(name => text(period?.[name]) && !isTime(period[name]));
+const openDate = name => invalid(dateRefusal(name).replace("can't be null", "can be null"));
+/** Of two such times the search for deliveries names the first (live-webhooks.json row 53). */
+const noLogDate = ({ body }) => { const [name] = noTimes(body, ["from", "to"]); return name && openDate(name); };
+/** No recording has a list of changes with two such times: emulator-changes.mjs gives the reason. */
+const noChangeDate = ({ query }) => { const [name, another] = noTimes(query, ["start", "end"]); return name && !another ? openDate(name) : undefined; };
 /** The tables that hold the records a webhook can watch, by trigger type. */
 const watched = { PROJECT_ID: "projects", USER_ID: "users", TAG_ID: "tags", TASK_ID: "tasks", ASSIGNMENT_ID: "assignments", EXPENSE_ID: "expenses" };
 function triggerSource({ body: { triggerSource: ids, triggerSourceType: type }, seed, workspaceId, entity }) {
@@ -200,7 +205,7 @@ const changeTypes = ["APPROVAL_REQUESTS", "BALANCE", "CLIENTS", "CUSTOM_FIELDS",
     "SCHEDULED_ASSIGNMENT", "TAGS", "TASKS", "TIME_ENTRY", "TIME_ENTRY_CUSTOM_FIELD_VALUE", "TIME_ENTRY_RATE", "TIME_OFF_REQUEST",
     "USER", "USER_GROUPS"];
 const changes = source => ({ http: 200, source, state: ({ query }) => query.type === undefined ? missingParameter("type", "List") :
-    [query.type].flat().some(type => !changeTypes.includes(type)) ? invalid(fromSet("type", changeTypes)) : pageSize(query.limit, "query.limit") });
+    [query.type].flat().some(type => !changeTypes.includes(type)) ? invalid(fromSet("type", changeTypes)) : pageSize(query.limit, "query.limit") ?? noChangeDate({ query }) });
 
 /** The start and the end of an assignment write. An empty text counts as a missing one (live-assignments.json rows 6, 7, 12 and 13). */
 const assignmentPeriod = ({ start, end }, missing, noDate) => period({ start: start === "" ? undefined : start, end: end === "" ? undefined : end }, "body", missing, noDate);
@@ -325,7 +330,8 @@ const rules = {
             reversed(body)) }),
     "scheduling.updateRecurring": schedule("reads-effect-e3-admin.json#/rows/111", { fields: input => first(
         // An update takes any hours: 0, -1, 25 and 0.005 are stored (live-plan-lists.json rows 140 to 144).
-        assignmentPeriod(input.body, undated), numeric(input),
+        // The text of an end that is no time: live-more-time-forms.json rows 318 to 321. No recording has such a start.
+        assignmentPeriod(input.body, undated, wrong => wrong.join() === "end" ? undated("end") : undefined), numeric(input),
         assignmentForms(input), seriesOption(input.body.seriesUpdateOption, "body")),
         state: input => first(assignment(input), reversed(input.body), assignmentTask(input)) }),
     "scheduling.deleteRecurring": schedule("reads-effect-e3-admin.json#/rows/132", {
