@@ -42,12 +42,13 @@ export function zonedWallClock(instant, timeZone) {
  */
 export function entryReply(row) {
     if (!row) return row;
-    const interval = row.timeInterval;
+    // The mark of an invoiced entry shows in the reports only (live-invoiced.json rows 30 to 38).
+    const { invoiced: _, ...entry } = row, interval = row.timeInterval;
     const zone = interval?.timeZone;
     const zoned = zone && interval.zonedStart === undefined ? { ...interval,
         zonedStart: zonedWallClock(interval.start, zone),
         zonedEnd: interval.end ? zonedWallClock(interval.end, zone) : null } : interval;
-    return { projectId: null, taskId: null, type: "REGULAR", kioskId: null, customFieldValues: [], ...row,
+    return { projectId: null, taskId: null, type: "REGULAR", kioskId: null, customFieldValues: [], ...entry,
         ...(interval && { timeInterval: zoned }), approvalStatus: row.approvalStatus ?? null,
         detailedApprovalStatus: row.detailedApprovalStatus ?? null, currentApprovalLevel: row.currentApprovalLevel ?? null };
 }

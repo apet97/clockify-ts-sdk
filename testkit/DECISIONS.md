@@ -30,7 +30,7 @@ Every list reads its `start` and `end` as the wall-clock time of each bound's UT
 - **Member durations.** The member controls hid durations on project reads, lists and creates, and on task reads, creates and updates. The hidden task list was empty. Check the status flag apart from permission, and keep the stored totals. An untimed task has `PT0S` on create and detail, and null in a list.
 - **Delete a parent.** Refuse a delete that leaves a broken reference. Permission alone gives no rule for deleting children.
 - **Billable status.** Tasks inherit the verified project flag. Project creation can depend on the workspace default even when permission does not. Replacement has its own recorded rule.
-- **Mark entries invoiced.** The PATCH succeeded and both entries survived, but later reads omitted the invoiced flag. So the commit leaves the records unchanged.
+- **Mark entries invoiced.** Later reads of the entry omit the mark, and the reports show it. So the state holds the mark, and only a report reads it. An import writes no mark: the line of the invoice names its entries, and the reports look there. After `invoiced: false` the line still names the entry, because no recording reads the invoice at that point. So the twin keeps the entry apart, and answers 501 when it would be imported again.
 - **Omit tags or a custom field.** On PUT the owner saw an empty tag array, other roles saw null. A missing custom value produced a field reference without a value. A webhook needs an array for tags and an explicit value for each custom field.
 
 ### Read one entry

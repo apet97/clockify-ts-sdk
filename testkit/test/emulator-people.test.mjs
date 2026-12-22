@@ -237,6 +237,40 @@ test("the working week of a changed profile counts in the next attendance report
     assert.deepEqual(await capacity(), [0, 21_600]);
 });
 
+test("the scheduling totals have the working time of the profile, and 7 hours a day where the profile has none", async () => {
+    const { local, users } = workspace(), base = "/workspaces/" + local.workspaceId, period = { start: "2026-11-23T00:00:00Z", end: "2026-11-27T23:59:59Z" };
+    local.state.assignments.push({ id: "7".repeat(24), workspaceId: local.workspaceId, userId: users.member, projectId: local.state.projects[0].id, period, hoursPerDay: 2, published: true });
+    const send = (method, path, body) => local.fetch(base + path, { method, ...(body && { body: JSON.stringify(body) }) });
+    const both = async () => {
+        const one = await send("GET", "/scheduling/assignments/users/" + users.member + "/totals?" + new URLSearchParams(period));
+        const all = await send("POST", "/scheduling/assignments/user-filter/totals", period);
+        if (one.status !== 200) return [one.status, all.status, (await one.json()).parameter];
+        const row = await one.json();
+        assert.deepEqual(await all.json(), [row]);
+        return [row.capacityPerDay, row.workingDays];
+    };
+    // The workspace of the first two pairs has 8 hours a day (rows 0 and 35), and the profiles have no capacity.
+    for (const [read, totals] of [["reads-role-admin-nulls#17", "reads-role-admin-nulls#38"], ["reads-r13-admin#0", "reads-r13-admin#26"], ["reads-role-owner-nulls#17", "reads-role-owner-nulls#39"]]) {
+        const { workCapacity, workingDays } = recorded(read).response, { response } = recorded(totals);
+        local.state.memberProfiles = [{ id: users.member, workCapacity, workingDays }];
+        assert.deepEqual(await both(), [response.capacityPerDay, response.workingDays], totals);
+    }
+    const changed = { workCapacity: "PT6H", workingDays: ["MONDAY", "TUESDAY"] };
+    assert.equal((await send("PATCH", "/member-profile/" + users.member, changed)).status, 200);
+    assert.deepEqual(await both(), [21_600, changed.workingDays]);
+    // Every recorded workspace works 8 hours from Monday to Friday. An own working time does not need it.
+    local.configure({ settings: { workCapacity: "PT6H" } });
+    assert.deepEqual(await both(), [21_600, changed.workingDays]);
+    local.state.memberProfiles = [];
+    assert.deepEqual(await both(), [501, 501, "settings.workCapacity"]);
+    local.configure({ settings: { workCapacity: "PT8H" } });
+    assert.deepEqual(await both(), [25_200, ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"]]);
+    // reads-effect-e2-admin.json row 31: a person who left keeps the hours a day, and has no working days.
+    local.state.users.find(user => user.id === users.member).memberships[0].membershipStatus = "INACTIVE";
+    const { capacityPerDay, workingDays } = recorded("reads-effect-e2-admin#31").response[0];
+    assert.deepEqual(await both(), [capacityPerDay, workingDays]);
+});
+
 test("the list of approval requests has the entries and the sums of each request, the latest week first", async () => {
     const zone = "Europe/Berlin", list = recorded("reads-role-admin-nulls#7").response;
     const { local, users, callers } = workspace(all => [all.member]);
