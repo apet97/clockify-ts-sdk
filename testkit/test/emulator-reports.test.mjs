@@ -112,6 +112,14 @@ test("where no recording shows what a new rate does to an entry, the entry loses
     const day = (date) => ({ amountShown: "EARNED", dateRangeStart: date + "T00:00:00.000Z", dateRangeEnd: date + "T23:59:59.999Z" });
     assert.match((await report(local, day("2026-12-03"), 501)).body.message, /needs an integer hourlyRate/);
     assert.equal((await report(local, day("2026-12-02"))).body.totals[0].totalAmount, 4200);
+    // An update keeps the rate of an entry, whatever it is, until it changes the billable flag or the project (live-rates-after-updates.json rows 29 to 48).
+    const after = [];
+    for (const changes of [{ description: "Renamed" }, { billable: false }, { billable: true }]) {
+        const path = "/time-entries/" + "1".repeat(24);
+        await send("PUT", path, { start: "2026-12-03T08:00:00Z", end: "2026-12-03T09:00:00Z", projectId: internal, billable: true, ...changes });
+        after.push((await send("GET", path)).hourlyRate?.amount);
+    }
+    assert.deepEqual(after, [undefined, 0, 1500]);
 });
 
 test("a created entry takes zero or project USD rates, which write replies omit and members read as null", async () => {

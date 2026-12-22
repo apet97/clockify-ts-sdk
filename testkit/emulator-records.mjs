@@ -22,7 +22,7 @@ import {
     taskPlan, taskReply, taskRows, unshownPart, visibleProjects,
 } from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
-import { entryRates, MEMBER_RATE, newRate, newTaskRate, PROJECT_RATE, workspaceMembers } from "./emulator-people-rules.mjs";
+import { entryRates, lostRate, MEMBER_RATE, newRate, newTaskRate, PROJECT_RATE, workspaceMembers } from "./emulator-people-rules.mjs";
 import { alphabetical, assignment } from "./emulator-assignments.mjs";
 import { unrecordedValue } from "./emulator-entry-rules.mjs";
 import { expenseCategory } from "./emulator-categories.mjs";
@@ -784,7 +784,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     // An update gives an entry the rates of today only when it changes the project or the billable flag (live-rates-after-updates.json rows 30 to 55).
     // No recording changes the task while tasks have rates. The entry then takes the rates that count with the new task.
     const decides = ["projectId", "billable", ...(settings.taskRateEnabled ? ["taskId"] : [])];
-    const keeps = current?.hourlyRate && current.costRate && decides.every(key => (record[key] || null) === (current[key] || null));
+    const keeps = current && ["hourlyRate", "costRate"].every(key => current[key] || lostRate(current, key)) &&
+        decides.every(key => (record[key] || null) === (current[key] || null));
     Object.assign(record, keeps ? { hourlyRate: current.hourlyRate, costRate: current.costRate } : entryRates(record, ctx));
     const approval = verb === "update" && !fromTimer ? approvalFields({ ...current, timeInterval: record.timeInterval }, state) : {};
     if (!approval) return;
