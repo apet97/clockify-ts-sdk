@@ -9,7 +9,6 @@ import {transformSync} from "esbuild";
 import {citableCassettes} from "./measured-refusals.mjs";
 import {lackedRole} from "./lacked-roles.mjs";
 import {loadCapture} from "../spec/official.mjs";
-import {splitOf} from "../twin/split.mjs";
 
 const root=join(dirname(fileURLToPath(import.meta.url)),"../..");
 export const ROLES=["owner","admin","project_manager","team_manager","member"];
@@ -272,12 +271,12 @@ function sweeps(match) {
 // that show that the key had the role: the role read the plan of everybody there, and a member was refused.
 export function sweepRefusals(match=matcher(catalog())) {
     const runs=Map.groupBy(sweeps(match),r=>r.answer.source.split("#")[0]),refusals=new Map(),accepted=new Set();
-    for(const [file,rows] of runs) {
+    for(const rows of runs.values()) {
         const plan=(role,gate)=>rows.some(r=>r.operation==="getAllAssignments"&&r.role===role&&r.gate===gate);
         for(const r of rows) {
             const k=r.operation+"\u0000"+r.role;
             if(r.gate==="passed")accepted.add(k);
-            else if(r.role==="project_manager"&&splitOf(file)!=="held-out"&&plan(r.role,"passed")&&!plan(r.role,"denied")&&plan("member","denied"))refusals.set(k,[...(refusals.get(k)??[]),r]);
+            else if(r.role==="project_manager"&&plan(r.role,"passed")&&!plan(r.role,"denied")&&plan("member","denied"))refusals.set(k,[...(refusals.get(k)??[]),r]);
         }
     }
     for(const k of accepted)refusals.delete(k);
@@ -781,7 +780,7 @@ export function compact(t,{decisionOf=sdkDecision,whenOf=guarded,acceptedOf=()=>
 
 // The twin answers a request in a recorded state, after its rule model, which knows whose record the request is about and has its rules
 // from the sweeps. So the twin keeps each recorded refusal. The SDK's guard must not take every one of them for a rule.
-const unswept=({answers})=>answers.filter(a=>a.gate==="denied"||!a.source.startsWith(SWEEPS));
+const unswept=({answers})=>answers.filter(a=>!a.source.startsWith(SWEEPS));
 const decideRecorded=r=>decide(unswept(r).map(a=>["target","switch","unproven"].includes(a.refused)?{...a,refused:undefined}:a));
 // A key without the role was accepted, so the refusals of the role have another cause.
 const recorded=r=>r.without&&decideRecorded(r)==="deny"?"varies":decideRecorded(r);

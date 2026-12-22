@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import { splitOf } from "../twin/split.mjs";
 import { compact, DOUBTED, sweepRefusals, table, citationFindings, checkRoleMatrix, normalPath, recordingState, renderTwin, stateApplies, stateOf, decide, gateOf, PLANNING, ROLES, renderDocs, MEMBERS } from "./role-matrix.mjs";
 import { measuredRoleAnswer, presumesRefusal, roleOperationId, teamUnrecorded } from "../../testkit/emulator-role-answers.mjs";
 import {createRoleLookup} from "../../testkit/emulator-role-lookup.generated.mjs";
@@ -329,7 +330,9 @@ test("a key that did not have the role of its label gives no answer of that role
     // Beside those recordings only the sweeps ask for the created records, and a key that had the role was refused there.
     const [created,...others]=rows.filter(r=>r.operation==="getCreatedEntityInfo"&&r.role==="project_manager");
     assert.deepEqual([created.decision,created.proof?.by,created.answers.map(a=>a.status),others],["deny","role",[403],[]]);
-    const [file,row]=created.answers[0].source.split("#/rows/"),sweep=JSON.parse(readFileSync(new URL("../../"+file,import.meta.url),"utf8")).rows;
+    const [file,row]=created.answers[0].source.split("#/rows/");
+    assert.equal(splitOf(file),"tuning");
+    const sweep=JSON.parse(readFileSync(new URL("../../"+file,import.meta.url),"utf8")).rows;
     assert.deepEqual([sweep[row].role,sweep[row].status,/entities\/created$/.test(sweep[row].path)],["project_manager",403,true]);
     const plan=role=>new Set(sweep.filter(r=>r.role===role&&r.method==="GET"&&r.path.endsWith("/scheduling/assignments/all")).map(r=>r.status));
     assert.deepEqual([[...plan("project_manager")],[...plan("member")]],[[200],[403]]);
