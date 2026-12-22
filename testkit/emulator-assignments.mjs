@@ -309,14 +309,14 @@ function prepared({ verb, params, query, body, page, headers }, { state, workspa
             return updated.map(row => ({ ...row, hoursPerDay: body.hoursPerDay ?? null }));
         };
     }
-    // The copies of a part of a series are drafts and a series of their own, which counts them, also with one row (live-assignment-filters.json rows 207 to 214,
-    // live-plan-forms.json rows 161 and 162).
+    // The copy of one assignment of a series is a draft and a series of its own, of one week (live-plan-forms.json rows 161 and 162).
     if (verb === "copy") {
-        if (!datable(body.userId, ...chosen.map(row => row.includeNonWorkingDays))) return undefined;
+        if (chosen.length > 1) return outside("The copy of several assignments of a series is in no recording that a rule may use.", "body.seriesUpdateOption");
+        const [row] = chosen;
+        if (!datable(body.userId, row.includeNonWorkingDays)) return undefined;
         return () => {
-            const from = chosen.toSorted((a, b) => Date.parse(a.period.start) - Date.parse(b.period.start));
-            const recurring = target.recurring && ["THIS_AND_FOLLOWING", "ALL"].includes(option) ? { ...target.recurring, weeks: from.length, occurrences: from.length, until: from.at(-1).period.start, seriesId: nextId() } : null;
-            const made = from.map(row => ({ ...structuredClone(row), id: nextId(), userId: body.userId, published: false, recurring: recurring && { ...recurring } }));
+            const recurring = target.recurring && ["THIS_AND_FOLLOWING", "ALL"].includes(option) ? { ...target.recurring, weeks: 1, occurrences: 1, until: row.period.start, seriesId: nextId() } : null;
+            const made = [{ ...structuredClone(row), id: nextId(), userId: body.userId, published: false, recurring }];
             rows.push(...made);
             return made;
         };

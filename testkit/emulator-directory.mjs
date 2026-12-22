@@ -107,7 +107,7 @@ function totalsTime(userId, { state, workspace }) {
 
 /**
  * The hours of one person on each assigned day of a period, as the two capacity reads answer them. Clockify gives the days in another order
- * from call to call (live-schedule-days.json rows 32 and 33), so the first day is the last one here: code that takes the first one for the
+ * from call to call (live-capacity.json rows 17 and 26), so the first day is the last one here: code that takes the first one for the
  * earliest fails as it does there.
  */
 function capacity(user, hours, ctx) {

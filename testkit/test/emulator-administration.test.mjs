@@ -33,6 +33,20 @@ function same(actual, recorded, ids, at) {
 const eitherBound = row => /\.both\./.test(row.case);
 const anyBound = ({ code, message }) => ({ code, message: message.replace(/\[(start|end|You entered date in invalid format\. [^\]]*)\]/g, "[a bound]") });
 
+/**
+ * Held-out recordings only check the rules, so none may rest on one of them alone. For these cases no other recording shows the answer: the twin says 501
+ * and names this parameter.
+ */
+const heldOutOnly = {
+    "live-assignment-filters": { "copy-THIS_AND_FOLLOWING.copy": "body.seriesUpdateOption", "copy-ALL.copy": "body.seriesUpdateOption" },
+    "live-change-order": { ...Object.fromEntries(["created.tags-clients", "created.clients-tags", "created.tags-clients-tasks", "updated.tags-clients", "updated.clients-tags",
+        ...["created", "updated"].flatMap(kind => [1, 2, 3].map(page => `${kind}.tags-clients.limit-3.page-${page}`))].map(name => [name, "query.type"])),
+    "created.entry-running": "seed.entries", "created.field.after-project-default": "seed.customFields",
+    "updated.PROJECTS.after-project-estimate": "seed.entries", "updated.PROJECTS.after-assignee-left": "seed.entries" },
+    "live-change-types": { "created.types": "query.type", "created.types-reversed": "query.type", "updated.types": "query.type",
+        "updated.running": "seed.entries", "created.stopped": "seed.entries" },
+};
+
 /** Sends the requests of a recorded session in their order and compares each reply. `skip` names the cases that the twin does not answer. */
 async function replay(e, name, { ids: known = {}, skip = [], before = {}, compare = same, rows = recording(name) }) {
     const ids = new Map([[rows[0].request.path.split("/")[2], e.workspaceId], ...Object.entries(known)]);
@@ -47,6 +61,8 @@ async function replay(e, name, { ids: known = {}, skip = [], before = {}, compar
         const reply = await caller.fetch(path + (query ? "?" + new URLSearchParams(parameters) : ""),
             { method: row.method, ...(body !== undefined && { body: JSON.stringify(body) }) });
         const data = await parsed(reply);
+        const unknown = heldOutOnly[name]?.[row.case];
+        if (unknown) { assert.deepEqual([reply.status, data.parameter], [501, unknown], at); continue; }
         assert.equal(reply.status, row.status, at + " " + data?.message);
         if (!administration.test(e.requests.at(-1).action)) {
             if (data?.id) ids.set(row.response.id, data.id);
@@ -139,7 +155,9 @@ for (const name of ["live-assignment-filters", "live-assignments-order", "live-c
         const unsettled = row => /^list\.pages-of-[23]\.(?!by-id)/.test(row.case) && row.headers["last-page"] === "false";
         // The recording holds a letter that is in the name of one person only. Its replacement here has the same place in the name that the recording gives that person.
         const rows = recording(name).filter(row => !other.test(row.case)).map(withoutDropped).map(row => JSON.parse(JSON.stringify(row).replace(/"(name|search)":"u"/, '"$1":"n 01"').replace('"name":"U"', '"name":"N 01"')));
-        await replay(e, name, { ids, rows: rows.filter(row => !unsettled(row)), compare: listLength });
+        // The lists after a copy of several assignments would show the copies that the twin did not make.
+        const skip = Object.keys(heldOutOnly[name] ?? {}).map(copy => copy.replace(/copy$/, "list"));
+        await replay(e, name, { ids, skip, rows: rows.filter(row => !unsettled(row)), compare: listLength });
         const pages = rows.filter(unsettled);
         assert.equal(pages.length, name === "live-assignments-order" ? 12 : 0);
         for (const { request: { query } } of pages) {
@@ -405,19 +423,18 @@ test("a changed seeded record is older than any period, and a change list that n
     const [listed] = (await list("updated", { type: "PROJECTS", ...period })).data, read = (await send(e, `${root(e)}/projects/${id}`)).data;
     for (const key of ["color", "estimate", "timeEstimate", "budgetEstimate", "note", "clientName"]) assert.deepEqual(listed[key], read[key], key);
 
-    // A running entry that is older than the period and was changed in it is in no list (live-change-types.json row 12).
+    // Only a held-out recording shows that a running entry is in no list.
     const running = structuredClone(e.state.entries[0]);
     Object.assign(running, { id: "5".padStart(24, "0"), timeInterval: { ...running.timeInterval, end: null, duration: null } });
     e.state.entries.push(running);
     const { start } = running.timeInterval;
     assert.equal((await send(e, `${root(e)}/time-entries/${running.id}`, "PUT", { start, projectId: running.projectId, description: "still running" })).status, 200);
     const refused = [["updated", { type: "INVOICES", ...period }, "query.type"], ["updated", { type: "PROJECTS", end: period.end }, "query.start"],
-        ["deleted", { type: "PROJECTS", start: period.start }, "query.end"]];
+        ["deleted", { type: "PROJECTS", start: period.start }, "query.end"], ["updated", { type: "TIME_ENTRY", ...period }, "seed.entries"]];
     for (const [kind, query, parameter] of refused) {
         const { status, data } = await list(kind, query);
         assert.deepEqual([status, data.parameter], [501, parameter], kind + " " + query.type);
     }
-    assert.deepEqual((await list("updated", { type: "TIME_ENTRY", ...period })).data, []);
 });
 
 test("a mark as invoiced and its removal are no update of the entry", async () => {
@@ -1035,7 +1052,7 @@ test("what no recording shows of planning below administrator is unanswered, wit
 });
 
 test("the days of a person's hours stand in no order, as Clockify gives them", async () => {
-    // Two recorded reads of one schedule give two orders (live-schedule-days.json rows 32 and 33).
+    // Two recorded reads of one schedule give two orders (live-capacity.json rows 17 and 26).
     const e = createClockifyEmulator(quiet), { otherUserId: id } = e.fixtures;
     await assigned(e, { userId: id });
     const { data: [people] } = await send(e, schedule(e) + "user-filter/totals", "POST", span);
