@@ -52549,7 +52549,7 @@
     },
     "properties": {
      "amount": {
-      "description": "Represents an expense amount as the double data type.\nLive expense responses expose this value as quantity.",
+      "description": "In major currency units: 12.5 is 12.50, and the reply has `total: 1250` in minor units. In a category with a unit price, the number of units.",
       "format": "double",
       "maximum": 92233720368547760,
       "type": "number"
@@ -54188,7 +54188,7 @@
     },
     "properties": {
      "amount": {
-      "description": "Represents an expense amount as the double data type.",
+      "description": "In major currency units: 12.5 is 12.50, and the reply has `total: 1250` in minor units. In a category with a unit price, the number of units.",
       "format": "double",
       "maximum": 92233720368547760,
       "minimum": 0,

@@ -640,7 +640,7 @@ A project total can disagree with its entries. Check the entries and the total b
 | Invoice and payment amounts, hourly and cost rates | minor units (cents) |
 | Invoice item `unitPrice` | minor units (cents) |
 | Invoice item `quantity` | hundredths of a unit or hour (100 is 1), so `amount = quantity × unitPrice / 100` |
-| Expense `amount`, written | major units (dollars) |
+| Expense `amount`, written | major units: 12.5 is 12.50, and the reply has `total: 1250` in minor units. In a category with a unit price, the number of units |
 | Expense `total`, read | minor units (cents) |
 
 `@apet97/clockify115-sdk/money` converts each of them and refuses an inexact amount. A rate is written as
