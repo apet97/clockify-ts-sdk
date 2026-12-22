@@ -66,6 +66,14 @@ test("an administrator's update without the billable flag takes that of the proj
     assert.deepEqual(await (await change(local, { billable: false })).json(), [draft]);
     // omissions-scheduling-owner.json rows 22 and 23, and reads-effect-e3-admin.json row 112.
     for (const caller of [local, admin]) assert.deepEqual(await (await change(caller)).json(), [{ ...draft, billable: true }]);
+    // While everyone plans, a member and a team manager change their own assignment. No recording has such an update of theirs with two different flags.
+    local.configure({ settings: { schedulingSettings: { enabled: true, everyoneCanSeeAllAssignments: false, whoCanCreateAssignments: "ANYONE" } } });
+    for (const role of ["member", "team_manager"]) {
+        const caller = local.asRole(role), [{ id }] = await (await request("recurring", "POST", { ...input, userId: caller.userId, billable: false })).json();
+        const reply = await request("recurring/" + id, "PATCH", { ...period, hoursPerDay: 1 }, caller);
+        assert.deepEqual([reply.status, (await reply.json()).parameter], [501, "role"], role);
+        assert.equal((await request("recurring/" + id, "PATCH", { ...period, hoursPerDay: 1, billable: false }, caller)).status, 200, role);
+    }
 });
 
 test("unmeasured series and an exhausted quota leave the draft inventory alone", async () => {
