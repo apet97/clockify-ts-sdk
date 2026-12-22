@@ -43,6 +43,17 @@ describe("matchByName", () => {
         expect(matchByName(items, "  BETA ")).toEqual({ kind: "one", entity: items[1] });
         expect(matchByName(items, "Bet")).toEqual({ kind: "none" });
     });
+    it.each(["Field  work", "Field\t work", "Field\t\twork", " Field   work "])(
+        "finds a record by %j, which Clockify stores with one space (live-tag-spaces-at-the-end.json rows 14, 20 and 22)", (name) => {
+            const rows = [{ name: "Fieldwork" }, { name: "Field work" }];
+            expect(matchByName(rows, name)).toEqual({ kind: "one", entity: rows[1] });
+        });
+    it("takes the name as it is written first, because a stored name can hold two spaces (row 16)", () => {
+        const rows = [{ name: "Field work" }, { name: "Field  work" }];
+        expect(matchByName(rows, "Field  work")).toEqual({ kind: "one", entity: rows[1] });
+        expect(matchByName(rows, "Field work")).toEqual({ kind: "one", entity: rows[0] });
+        expect(matchByName(rows.slice(1), "Field work")).toEqual({ kind: "none" });
+    });
     it("reports ambiguous and missing", () => {
         expect(matchByName(items, "Acme").kind).toBe("many");
         expect(matchByName(items, "Nope")).toEqual({ kind: "none" });

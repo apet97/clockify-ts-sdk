@@ -57,6 +57,16 @@ describe("intent references from a command or assistant", () => {
         await expect(resolveIntentRef(api, workspace, { kind: "tag", name: "Café" })).rejects.toMatchObject({ kind: "ambiguous" });
     });
 
+    it("finds a record by a name with two spaces, although a remote filter with two spaces finds only a stored name that has them", async () => {
+        const tags = [{ id: "one", name: "Field work" }];
+        const list = async ({ name }: { name?: string }) => tags.filter(row => !name || row.name.includes(name));
+        const api = client({ tags: { list } });
+        const find = () => resolveIntentRef(api, workspace, { kind: "tag", name: "Field  work" });
+        await expect(find()).resolves.toMatchObject({ id: "one" });
+        tags.push({ id: "two", name: "Field  work" });
+        await expect(find()).resolves.toMatchObject({ id: "two" });
+    });
+
     it("preserves Last-Page through expense category envelopes and sends policy page numbers as strings", async () => {
         const categories = vi.fn(({ page: n }: { page: number }) => n === 1
             ? page({ categories: full([{ id: "old", name: "Train tickets" }]) }, false)

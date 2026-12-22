@@ -51,7 +51,6 @@
     "deadlines.refusal": "4b0aeea4dc3731cd6ce1c465771633493f94d9781714e30e5cb51a5dd65263c5",
     "deadlines.webhook": "dd76db999401a26d2f8bf30778870c23c8488972d704c1bf4a6c17109bff518b",
     "deadlines.mcpBody": "632bb24b226fc12a5c0c1301dfc7e19e840fa00fe10573f4574c367be4ce69e6",
-    "deadlines.mcpDefault": "07555774b216ff137cd68eb1360f9f67a7422db306da03515ea72fd30c23070d",
     "deadlines.mcpMax": "619b5ee8c9aa9bebaace04d65afbc82b55b20ddea3ea6b9e0fd531a346ce1706",
     "paging.walk": "4e431eb035fdc87b806b6401faf2aa3b2f7c4b88f0081ec88b9651a0bcba96eb",
     "paging.default": "67694f6728d4a9b07a527636087761955ccc81c44e0ed8097a4f0546ebb1b121",
@@ -229,7 +228,6 @@
     "deadlines.refusal": "3e1c8de25994baec51b22d6fe69de360d9c26469052c96c28030fc160bc0fb9d",
     "deadlines.webhook": "83cde9c6d987bcfcc50c97cda150292a5906233f9d7381b077600e4c70bc3606",
     "deadlines.mcpBody": "eba8cb95d0ad36e35d40539b47349a89dc02fd06b74c4eae133b8d91747ef1a5",
-    "deadlines.mcpDefault": "f5f202932a85624631a5faa5da5c56b3cad6eb68198dc9a669438be22c7d4efe",
     "deadlines.mcpMax": "85c4b32b0017372b6e3d6e4f21568262a2bfaf12909d53cec7f8c8dc6e417ece",
     "paging.walk": "b2c17cfd7e9b30b512addaa87b5edefd5cff5c995484d7e40728495be633f2be",
     "paging.default": "0617d8a35cbfabda9da8df4ba86c351ede769569dd15bc2dcb2d7f9eda0a7a83",
@@ -574,9 +572,6 @@
     ],
     "deadlines.mcpBody": [
       "C/mcp/src/http-limits.ts#a12d92cd9c92a11875cdcd5b290915cd51cc661e21b3488789c4b1972e049a54"
-    ],
-    "deadlines.mcpDefault": [
-      "C/mcp/src/http-limits.ts#50cf0d33c5e29027ab72424f674bbc77724f1ee52ef4c12582f299118f2296b7"
     ],
     "deadlines.mcpMax": [
       "C/mcp/src/http-limits.ts#a6332c568a042bae6da2fb8157ea7112127c248d5f70534e4e524ab0e215e19a"

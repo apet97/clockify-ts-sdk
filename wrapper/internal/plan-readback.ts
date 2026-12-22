@@ -8,6 +8,7 @@ import { clientUpdate, projectUpdate, tagUpdate, taskUpdate, timeEntryUpdate } f
 import { resolveUncertainWrite, type ReadbackOutcome } from "../write-outcome.js";
 
 import { isRecord } from "./is-record.js";
+import { storedName } from "./name-key.js";
 import type { ChangeDiff, PlanEntityId, WorkspaceChange } from "./plan-diff.js";
 import { canonical } from "./plan-digest.js";
 
@@ -72,12 +73,7 @@ const second = (value: unknown) => {
 const held = (record: Json, key: string) =>
     (key === "start" || key === "end") && isRecord(record.timeInterval) ? record.timeInterval[key] : record[key];
 const blank = (value: unknown) => value === undefined || value === "" ? null : value;
-// The form in which Clockify stores a name, right for each of the 50 names in the recordings input-limits, input-limits-more,
-// live-tag-spaces and live-tag-spaces-at-the-end: a run of white space is one space, each no-break space is one more, and none stays
-// at an end. U+202F stays. A search finds the name only in this form (rows 32 and 33 of the last one). trim() would take more away.
-const storedName = (name: unknown) => typeof name === "string"
-    ? name.replace(/[^\S\u00a0\u2007\u202f\ufeff]+/gu, " ").replace(/\u00a0/gu, " ").replace(/^ +| +$/gu, "") : "";
-// White space, control characters and half surrogate pairs that none of these names has.
+// White space, control characters and half surrogate pairs that no name in the recordings of storedName has.
 const unrecorded = /(?![ \t\r\n\u00a0\u2003\u202f\u3000])[\s\p{Cc}\p{Cs}]/u;
 const words = (value: unknown) => blank(typeof value === "string" ? value.trim().replace(/\s+/gu, " ") : value);
 
