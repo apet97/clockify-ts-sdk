@@ -20,10 +20,13 @@ const tables = [[/\/time-off\/policies\/[0-9a-f]{24}\/requests$/, "timeOffReques
 /** The name and the address of each person that a reply of the session names. */
 function peopleOf(rows) {
     const people = new Map(), note = (userId, name, email) => userId && name && people.set(userId, { name, email: email ?? people.get(userId)?.email });
+    // A list of shared reports has only the name of an author, and the created report has only the ID.
+    const authors = new Map(rows.filter(({ response }) => response?.id && response.filter).map(({ response }) => [response.id, response.userId]));
     const walk = (value) => {
         if (value === null || typeof value !== "object") return;
         note(value.userId, value.userName, value.userEmail);
         note(value.updatedBy, value.updatedByUserName);
+        note(authors.get(value.id), value.reportAuthor);
         if (/^Person \d+$/.test(value.name)) note(value.id ?? value._id, value.name);
         Object.values(value).forEach(walk);
     };
@@ -130,13 +133,13 @@ export async function sameAnswers(name, part, left) {
 
 /**
  * A reply without what a twin cannot repeat: the colours that Clockify picks, the masked IDs of the currencies, the order of the export
- * fields, of the visible columns and of the people who see a report, the custom fields that the recorder left out, the text that it masked in the recorded reply, and what the twin
- * leaves out of the filters of a shared report.
+ * fields, of the visible columns and of the people who see a report, the custom fields that the recorder left out, the text that it masked in
+ * the recorded reply, and what the twin leaves out of the filters of a shared report.
  */
 const isTime = (id) => id?.date === id?.timestamp * 1000;
 /** The currencies of an expense report. The recorder masked their IDs, so only the form of an ID is compared. */
 export const currencyForms = (currencies) => currencies.map(({ _id, workspaceId, ...rest }) => ({ _id: isTime(_id), workspaceId: isTime(workspaceId), ...rest }));
-const leftOut = ["timezone", "subscriptionPlan", "workspace"];
+const leftOut = ["subscriptionPlan", "workspace"];
 export function comparable(value, recorded, key = "") {
     if (recorded === "redacted" && typeof value === "string" && value) return recorded;
     if (/color$/i.test(key) && value) return "(a colour)";

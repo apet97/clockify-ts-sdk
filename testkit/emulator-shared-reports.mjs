@@ -69,8 +69,10 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
         if (filter == null) return refuse(400, 'Cannot invoke "com.clockify.adapter.http.requests.v1.ReportFilterV1.getExportType()" because "this.filter" is null');
         if (name === "") return refuse(400, "saveSharedReportV1.arg0.name: Name must contain more than 2 characters");
         if (type === undefined || (text(type) && !reportTypes.split(", ").includes(type))) return refuse(400, typeRefusal);
-        // live row 24
-        if (plain(filter) && bounds.every((key) => filter[key] == null)) return refuse(400, bounds.map((key) => "saveSharedReportV1.arg0.filter." + key + ": Field " + key + " is required").join(", "));
+        // live row 24, which has the two sentences in the other order in its first recording
+        if (plain(filter) && bounds.every((key) => filter[key] == null)) {
+            return refuse(400, bounds.toReversed().map((key) => "saveSharedReportV1.arg0.filter." + key + ": Field " + key + " is required").join(", "));
+        }
         if (type === "ATTENDANCE" && administers(role)) return failed;
         if (!Object.hasOwn(kinds, type) || !plain(filter)) return unknown("Shared reports are recorded for " + Object.keys(kinds).join(", ") + ".", "body.type");
         if (name != null && (!text(name) || name.length < 3)) return unknown("Recorded names have three or more characters.", "body.name");
@@ -180,8 +182,8 @@ const openedParts = { summaryFilter: { page: 1, pageSize: 0 }, detailedFilter: {
 
 /**
  * The report behind a link, computed as its author sees it: reads-uncalled-member.json row 5 shows amounts to a role that may not see them itself.
- * A range, a page and an order in the query replace the saved ones for this reply (live rows 60 to 64). In filters the week starts on the author's own
- * day (live rows 27 and 33). The twin leaves out three fields: timezone, which the recorder masked, and the plan and the copy of the workspace, which
+ * A range, a page and an order in the query replace the saved ones for this reply (live rows 60 to 64). In filters the first day of the week and the time
+ * zone are those of the author, whoever opens the link (live rows 27, 33, 34, 39 and 44). The twin leaves out the plan and the copy of the workspace, which
  * the recordings show in one state only.
  */
 function openReport(row, { query, page }, ctx) {
@@ -208,7 +210,7 @@ function openReport(row, { query, page }, ctx) {
     return { ...result, ...(row.type === "DETAILED" && { customFields: [] }),
         filters: { id, workspaceId, userId, ...envelope(row), type, exportVisibleCustomFieldIds: [], exportVisibleUserCustomFieldIds: [], exportVisibleElements: visibleElements[type].split(", "),
             filter: readBack({ ...body, ...Object.fromEntries(parts), ...opened, timeFormat, dateFormat }), activeBillableHours, onlyAdminsCanChangeBillableStatus, notes: null, originalLang: "EN",
-            dateFormat, timeFormat, weekStart: weekStartOf(userId, ctx.state), isAdminOrOwner: true } };
+            timezone: author.settings?.timeZone ?? "UTC", dateFormat, timeFormat, weekStart: weekStartOf(userId, ctx.state), isAdminOrOwner: true } };
 }
 
 /** The answer to a request that sharedReportRefusal accepts. A write is a function that makes the change. */
