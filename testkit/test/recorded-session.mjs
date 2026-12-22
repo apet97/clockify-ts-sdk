@@ -39,8 +39,8 @@ export function recordedSession(name, { scopes } = {}) {
     const create = scopes ? options => emulateAddon({ ...options, developer: true, manifest: { key: "example.recorded", scopes }, handler: () => new Response() }) : createClockifyEmulator;
     const twin = create({ role: "owner", userId: callers.owner, workspaceId, plan, decisions: "model", now: recordedAt, settings: workspaceSettings, rateLimit: false, seed: {
         users: [...managed.map((userId) => ({ id: userId, ...people.get(userId), status: "ACTIVE", settings: { timeZone: "Etc/UTC" }, roles: [], memberships: [worker(userId)] })), ...Object.entries(callers).map(([role, userId]) => ({ id: userId, name: people.get(userId)?.name ?? role, email: people.get(userId)?.email ?? role + "@example.invalid", status: "ACTIVE",
-            // A profile without a day goes with MONDAY in the settings (live-approval-details.json row 1, live-roles.json row 1).
-            settings: { timeZone: timeZones[role], weekStart: profiles[role].weekStart ?? "MONDAY" },
+            // The settings say MONDAY for everybody, also beside a profile with another day (live-addon-week-starts.json rows 0 to 4).
+            settings: { timeZone: timeZones[role], weekStart: "MONDAY" },
             // The team manager of the workspace manages two people, and neither of them is a caller (live-roles.json row 8).
             roles: roleBindings(role).map((binding) => binding.role === "TEAM_MANAGER" ? { ...binding, entities: managed.map((item) => ({ id: item, name: people.get(item).name, membershipStatus: "ACTIVE" })) } : binding),
             memberships: [{ ...worker(userId), ...rates[role] }] }))],

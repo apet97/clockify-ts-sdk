@@ -7,7 +7,7 @@ import { approver, keepCovered, listAnswer, requestView } from "./emulator-appro
 import { addRecords, newRecords, resubmitRecords } from "./emulator-approval-records.mjs";
 import { actsFor, denied, inCalendar, manages, onlyQuery, outOfSet, refusal, success } from "./emulator-people-rules.mjs";
 import { weekdays } from "./emulator-report-rules.mjs";
-import { find, outside, text } from "./emulator-values.mjs";
+import { find, outside, text, weekStartOf } from "./emulator-values.mjs";
 
 const seconds = time => new Date(time).toISOString().replace(/\.\d+Z$/, "Z");
 const within = (time, start, end) => Date.parse(time) >= start && Date.parse(time) < end;
@@ -20,12 +20,8 @@ const firstDays = weekdays.slice(0, -1);
  * and the caller's do not (live-approval-weeks.json, live-approval-week-edges.json).
  */
 export function approvalPerson(userId, state) {
-    const { timeZone = "UTC", weekStart = "MONDAY" } = find(state.users, userId)?.settings ?? {}, profile = find(state.memberProfiles ?? [], userId)?.weekStart ?? weekStart;
-    if (profile !== weekStart) {
-        return outside("The member profile of this person starts the week on " + profile + ", and the settings of the user on " + weekStart + ". Every recorded person has the same day in both, " +
-            "and no recording shows an approval week after a change of the profile.", "seed.memberProfiles");
-    }
-    if (!firstDays.includes(weekStart)) return outside("No approval request is recorded for a person whose week starts on " + weekStart + ".", "seed.users", firstDays);
+    const { timeZone = "UTC" } = find(state.users, userId)?.settings ?? {}, weekStart = weekStartOf(userId, state);
+    if (!firstDays.includes(weekStart)) return outside("No approval request is recorded for a person whose week starts on " + weekStart + ".", "seed.memberProfiles", firstDays);
     return { timeZone, weekStart };
 }
 

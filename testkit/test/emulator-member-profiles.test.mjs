@@ -4,6 +4,7 @@ import test from "node:test";
 
 import { memberProfile, profileFacts } from "../emulator-member-profiles.mjs";
 import { createClockifyEmulator } from "../emulator.mjs";
+import { recordedSession } from "./recorded-session.mjs";
 
 const workspaceId = "a".repeat(24), customFieldId = "b".repeat(24);
 const owner = "1".repeat(24), member = "2".repeat(24), project = "3".repeat(24), team = "4".repeat(24);
@@ -230,4 +231,22 @@ test("ambiguous, inactive or foreign seeds never establish a profile", () => {
         assert.equal(actor(state).facts(read(member)), undefined);
         assert.equal(actor(state).prepare(patch(member, "West")), undefined);
     }
+});
+
+test("GET /user shows the first day of the member profile, and the lists of people and a time entry show the one of the settings", async () => {
+    // live-addon-week-starts.json rows 0 to 4: the profile of the owner says WEDNESDAY, and both lists say MONDAY for everybody.
+    const { rows, twin, send } = recordedSession("live-addon-week-starts"), recorded = rows[2].response.map(({ id }) => id);
+    const days = people => Object.fromEntries(people.filter(({ id }) => recorded.includes(id)).map(({ id, settings }) => [id, settings.weekStart]));
+    for (const row of rows.slice(0, 5)) {
+        const { status, body } = await send(row), [now, then] = [body, row.response].map(reply => Array.isArray(reply) ? days(reply) : reply.weekStart ?? reply.settings.weekStart);
+        assert.deepEqual([status, now], [200, then], row.case);
+    }
+    const base = "/workspaces/" + twin.workspaceId, [project] = twin.state.projects, [category] = twin.state.expenseCategories, day = "2026-12-08T", form = new globalThis.FormData();
+    const entry = await (await twin.fetch(base + "/time-entries", { method: "POST", body: JSON.stringify({ start: day + "09:00:00Z", end: day + "10:00:00Z", projectId: project.id }) })).json();
+    // live-other-entries.json row 9.
+    assert.equal((await (await twin.fetch(base + "/time-entries/" + entry.id + "?hydrated=true")).json()).user.settings.weekStart, "MONDAY");
+    // money-expense-lists.json row 14: the weeks of the totals begin on Wednesday. 8 December is a Tuesday.
+    for (const [key, value] of Object.entries({ amount: 5, date: day + "00:00:00Z", userId: twin.userId, categoryId: category.id, projectId: project.id })) form.set(key, String(value));
+    assert.equal((await twin.fetch(base + "/expenses", { method: "POST", body: form })).status, 201);
+    assert.deepEqual((await (await twin.fetch(base + "/expenses")).json()).weeklyTotals.map(({ date }) => date), ["2026-12-02"]);
 });
