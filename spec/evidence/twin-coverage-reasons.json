@@ -1,0 +1,231 @@
+{
+  "workspaces.list": {
+    "kind": "open",
+    "reason": "Only the role matrix has this read, with a status and no reply. Record one reply, and let the twin answer a path without a workspace."
+  },
+  "workspaces.create": {
+    "kind": "cannot be measured",
+    "boundary": "a record outside the test workspace",
+    "reason": "The request creates a workspace, and the API has no operation that deletes one."
+  },
+  "workspaces.addLimitedUsersWithInfo": {
+    "kind": "cannot be measured",
+    "boundary": "a change of a user",
+    "reason": "The request adds people to the workspace."
+  },
+  "workspaces.addUser": {
+    "kind": "cannot be measured",
+    "boundary": "an invitation",
+    "reason": "The request invites a person by email."
+  },
+  "workspaces.updateUserStatus": {
+    "kind": "open",
+    "reason": "The twin refuses the three recorded status changes, because it asks for an admin as the caller."
+  },
+  "workspaceDeprecated.removeMember": {
+    "kind": "cannot be measured",
+    "boundary": "a change of a user",
+    "reason": "The request removes a person from the workspace."
+  },
+  "webhooks.listForAddon": {
+    "kind": "open",
+    "reason": "The one recorded reply with fields is for an installed add-on that the replay does not have. Record a list whose add-on the recording shows."
+  },
+  "webhooks.searchLogs": {
+    "kind": "open",
+    "reason": "The twin matches only empty logs. The recorded logs of a delivered webhook have no counterpart in the twin."
+  },
+  "webhooks.getWebhookEventStatusesWithLatestLog": {
+    "kind": "open",
+    "reason": "The twin matches only empty lists. The recorded delivery statuses have no counterpart in the twin."
+  },
+  "auditLogReport.search": {
+    "kind": "cannot be measured",
+    "boundary": "a production-only host",
+    "reason": "The audit log has its own host, and only for production (spec/surface/service-routing-matrix.json). The developer workspace answers 405."
+  },
+  "entityChangesExperimental.listCreated": {
+    "kind": "open",
+    "reason": "The twin matches only empty lists. It does not send the records of the two recorded lists that have some."
+  },
+  "entityChangesExperimental.listDeleted": {
+    "kind": "open",
+    "reason": "Every recorded list is empty. Record a list after a deletion."
+  },
+  "entityChangesExperimental.listUpdated": {
+    "kind": "open",
+    "reason": "Every recorded list is empty. Record a list after an update."
+  },
+  "files.uploadImage": {
+    "kind": "open",
+    "reason": "Four uploads are recorded. The twin answers only a path that names its workspace."
+  },
+  "users.getCurrentUser": {
+    "kind": "open",
+    "reason": "Only the role matrix has this read, with a status and no reply. Record one reply for each role."
+  },
+  "users.updateUserCustomFieldValue": {
+    "kind": "open",
+    "reason": "The cassettes hold a reply that the probe wrote. The twin refuses the raw recorded writes, because of the custom fields in its seed."
+  },
+  "users.giveRole": {
+    "kind": "open",
+    "reason": "The twin has no answer for the recorded role grants."
+  },
+  "users.removeRole": {
+    "kind": "open",
+    "reason": "The twin has no answer for the recorded role removals."
+  },
+  "userGroups.addMembers": {
+    "kind": "open",
+    "reason": "The twin has no answer for the recorded additions."
+  },
+  "userGroups.removeMember": {
+    "kind": "open",
+    "reason": "The twin has no answer for the recorded removals."
+  },
+  "memberProfiles.get": {
+    "kind": "open",
+    "reason": "The twin's profile does not have all recorded fields, for example weekStart. It refuses the profiles with other custom fields."
+  },
+  "memberProfiles.update": {
+    "kind": "open",
+    "reason": "The twin refuses the raw recorded writes, because of the custom fields in its seed."
+  },
+  "templateDeprecated.getTemplates": {
+    "kind": "open",
+    "reason": "The twin matches only empty lists. It returns no template where the recording has templates."
+  },
+  "invoices.list": {
+    "kind": "open",
+    "reason": "The twin matches only empty lists. It does not list the invoices of the recordings with fields."
+  },
+  "invoices.filter": {
+    "kind": "open",
+    "reason": "The twin's invoices do not have some recorded fields, for example daysOverdue. No recording has some of the fields that it sends."
+  },
+  "invoiceItems.import": {
+    "kind": "open",
+    "reason": "The twin matches only an import that adds no item. It refuses an import that adds items."
+  },
+  "invoicePayments.list": {
+    "kind": "open",
+    "reason": "The twin matches only empty lists. It has no payment, because it cannot create one."
+  },
+  "invoicePayments.create": {
+    "kind": "open",
+    "reason": "The twin has no answer for the recorded payments."
+  },
+  "invoicePayments.delete": {
+    "kind": "open",
+    "reason": "The twin has no answer for the recorded payment deletions."
+  },
+  "invoiceSettings.get": {
+    "kind": "open",
+    "reason": "The cassettes show no field. The twin refuses the reads that show the labels, the defaults and the export fields."
+  },
+  "invoiceSettings.update": {
+    "kind": "open",
+    "reason": "The twin has no answer for the six recorded updates."
+  },
+  "expenses.list": {
+    "kind": "open",
+    "reason": "The twin matches only lists without a recorded field."
+  },
+  "timeOff.submit": {
+    "kind": "open",
+    "reason": "No recorded submission can be sent again: each one lost its body or its policy. Record one with both."
+  },
+  "timeOff.changeTimeOffRequestStatus": {
+    "kind": "open",
+    "reason": "The twin holds no request to decide, because the recorded submission lost its body. Record a submission and its decision together."
+  },
+  "timeOff.withdraw": {
+    "kind": "open",
+    "reason": "The twin holds no request to withdraw, because the recorded submission lost its body. Record a submission and its withdrawal together."
+  },
+  "timeOff.submitForUser": {
+    "kind": "open",
+    "reason": "No recorded submission can be sent again: each one lost its body or its policy. Record one with both."
+  },
+  "balanceAssignment.createBalanceAssignment": {
+    "kind": "open",
+    "reason": "The recordings show the status 201 and no body. The twin sends a list of assignments, which no recording proves."
+  },
+  "balanceAssignment.getBalanceAssignmentsForUserAndPolicy": {
+    "kind": "open",
+    "reason": "The twin sends fields, for example note, that no recorded list shows. Record a list with an assignment."
+  },
+  "balanceAssignment.updateBalanceAssignment": {
+    "kind": "open",
+    "reason": "The recordings do not show the ID of the assignment that they change. Record a creation with its list, then the update."
+  },
+  "balanceAssignment.deleteBalanceAssignment": {
+    "kind": "open",
+    "reason": "The recordings do not show the ID of the assignment that they delete. Record a creation with its list, then the deletion."
+  },
+  "holidays.create": {
+    "kind": "open",
+    "reason": "The twin accepts a holiday only for an empty group. The recorded replies of those requests were written by the probe, so they prove no field. It refuses the raw recorded creations."
+  },
+  "holidays.listInPeriod": {
+    "kind": "open",
+    "reason": "The twin matches only empty lists. It refuses the creation of the holidays that the recorded lists show."
+  },
+  "holidays.update": {
+    "kind": "open",
+    "reason": "The twin accepts only the holiday that it can create, and the recorded replies of those requests were written by the probe. It refuses the raw recorded updates."
+  },
+  "scheduling.listOnProject": {
+    "kind": "open",
+    "reason": "The twin sends no field where the one recorded reply with fields has the project totals."
+  },
+  "schedulingDeprecated.getProjectTotals": {
+    "kind": "open",
+    "reason": "The twin matches only empty lists. It returns no totals where the recording has them."
+  },
+  "approvals.list": {
+    "kind": "open",
+    "reason": "The twin sends the fields of a request at the top of each item. The recorded items do not have them there."
+  },
+  "approvals.submit": {
+    "kind": "open",
+    "reason": "The twin has no answer for the recorded submissions."
+  },
+  "approvals.resubmit": {
+    "kind": "open",
+    "reason": "The twin has no answer for the recorded resubmissions."
+  },
+  "approvals.submitForUser": {
+    "kind": "open",
+    "reason": "The twin has no answer for the recorded submissions for another user."
+  },
+  "approvals.resubmitForUser": {
+    "kind": "open",
+    "reason": "The twin has no answer for the recorded resubmissions for another user."
+  },
+  "approvals.submitForUserWithType": {
+    "kind": "open",
+    "reason": "The twin has no answer for the recorded submissions for another user with a type."
+  },
+  "approvals.submitWithType": {
+    "kind": "open",
+    "reason": "The twin has no answer for the recorded submissions with a type."
+  },
+  "approvals.updateStatus": {
+    "kind": "open",
+    "reason": "The recordings do not show the ID of the approval request that they decide. Record a submission and its decision together."
+  },
+  "expenseReport.generateDetailedReportV1": {
+    "kind": "open",
+    "reason": "The twin's totals do not have the recorded fields."
+  },
+  "sharedReports.view": {
+    "kind": "open",
+    "reason": "The twin answers only a path that names its workspace, and this path does not."
+  },
+  "sharedReports.update": {
+    "kind": "open",
+    "reason": "The replies in the cassettes were written by the probe. The twin refuses most of the raw recorded updates, and its reply has no fixedDate."
+  }
+}

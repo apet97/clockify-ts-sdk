@@ -20,6 +20,7 @@ Then:
 | [`changes.md`](./changes.md) | Follow ordered changes, checkpoint a consumer and replay missed updates and removals. |
 | [`testkit.md`](./testkit.md) | Emulate a workspace with a virtual clock, configure seeded scenarios and replay recorded requests. |
 | [`emulator-agreement.md`](./emulator-agreement.md) | Check per-operation coverage, exact HTTP results and selected response fields across the recordings. |
+| [`twin-coverage.md`](./twin-coverage.md) | See which operations the emulator answers with a recording as the proof, for which roles, and which ones are missing. |
 | [`plan.md`](./plan.md) | Review a diff and resume a journaled import. |
 | [`migration-1.0.md`](./migration-1.0.md) | Every breaking change of the next release (SDK 1.0.0, CLI, testkit) and what to change. |
 | [`intents.md`](./intents.md) | Log time, run timers and ensure named records with receipts. |

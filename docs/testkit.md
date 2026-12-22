@@ -4,7 +4,7 @@ Build with `npm run build -w testkit` and run `node examples/testkit.mjs`. The [
 
 ## Emulate a workspace
 
-Use `createClockifyEmulator` for tests that change a workspace and inspect it again. Use `seedWorkspace` for the original named scenarios and `createReplay` to replay a specific recording in order. The [agreement report](./emulator-agreement.md) measures the emulator against the [role matrix](../spec/evidence/role-access-matrix.json) and the [registered recordings](../spec/evidence/live-probe-ledger.json). It counts unanswered requests in coverage and separates held-out results from agreement with training data.
+Use `createClockifyEmulator` for tests that change a workspace and inspect it again. Use `seedWorkspace` for the original named scenarios and `createReplay` to replay a specific recording in order. The [agreement report](./emulator-agreement.md) measures the emulator against the [role matrix](../spec/evidence/role-access-matrix.json) and the [registered recordings](../spec/evidence/live-probe-ledger.json). It counts unanswered requests in coverage and separates held-out results from agreement with training data. The [coverage table](./twin-coverage.md) lists all 175 operations: which ones the emulator answers with a recorded reply behind the answer, for which roles, and why the others are missing.
 
 ```js
 import assert from "node:assert/strict";

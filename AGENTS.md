@@ -71,6 +71,7 @@ Run them from the repository root. Use Node 22.13 or later.
 | `docs/api-behavior.md`, `spec/model/derived/**`, `spec/model/behavior-model.json`, `wrapper/generated/behavior-*.ts`, `testkit/emulator-behavior.generated.mjs` | `spec/model/`, `spec/evidence/`, `scripts/generate/` | `npm run model:generate` | `npm run model:drift` |
 | `spec/model/roles.json`, `docs/roles-and-permissions.md`, `testkit/emulator-roles.generated.mjs`, `wrapper/internal/role-matrix.generated.ts` | The measured rows, `scripts/model/role-matrix.mjs` | `npm run model:roles` | `npm run model:roles:check` |
 | `testkit/emulator-measured-refusals.generated.mjs` | The measured rows, `scripts/model/measured-refusals.mjs` | `npm run model:refusals` | `npm run model:refusals:check` |
+| `docs/twin-coverage.md`, `spec/evidence/twin-coverage.json` | The recordings, the twin, `spec/evidence/twin-coverage-reasons.json` | `node scripts/twin/coverage.mjs --write` | `node scripts/twin/coverage.mjs --check` |
 | `llms.txt` | `scripts/generate-llms.mjs` | `make llms` | `make llms-drift` |
 | `docs/error-codes.md` | `scripts/generate-error-docs.mjs` | `make error-docs` | `make error-docs-drift` |
 | `docs/troubleshooting.md` | `scripts/generate-troubleshooting.mjs` | `make troubleshooting` | `make troubleshooting-drift` |

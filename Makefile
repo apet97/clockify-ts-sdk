@@ -216,6 +216,7 @@ testkit-check: testkit-build
 	node scripts/testkit-consumer.mjs
 	node --test scripts/emulator-agreement.test.mjs
 	node scripts/emulator-agreement.mjs --check
+	node scripts/twin/coverage.mjs --check
 	npm run twin:baseline:test
 
 mock-contract:
