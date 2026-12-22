@@ -198,7 +198,7 @@ export function entryRefusal(route, request, ctx) {
 }
 
 function recordedRefusal({ action, params }, { body, query }, ctx) {
-    const { state, userId, role, settings, ownUser } = ctx;
+    const { state, userId, role, settings, ownUser, installed } = ctx;
     const [table, verb] = action.split(".");
     if (table !== "timeEntries") return;
     const elevated = administers(role);
@@ -256,6 +256,12 @@ function recordedRefusal({ action, params }, { body, query }, ctx) {
         }
         case "create":
         case "createForUser": {
+            // The roster lacks the add-on's own user, who is no unknown person to Clockify.
+            if (verb === "createForUser" && ownUser?.(target) && (elevated || teamManager)) {
+                return installed && wellFormed(body) && !given(body.end) && !automatic(body) && !badEntry(body, ctx, true) ?
+                    { ...denied, source: "spec/evidence/recordings/live-addon-own-timer.json#/rows/11" } :
+                    unseen("The start of a timer for the add-on's own user is recorded only with the installation token, without an end and with right values.", "path.userId");
+            }
             const unknown = verb === "create" ? undefined : badUser(target, ctx, true);
             if (unknown) return unknown;
             if (foreign) return denied;

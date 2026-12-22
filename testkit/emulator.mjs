@@ -994,7 +994,7 @@ export function createClockifyEmulator(options = {}, addon) {
             actor.receiptSettings = undefined;
         }
         const entryRules = { ...local, state: seed, settings, now: clock.now(), deletedEntries: removedIds,
-            role: role === "owner" || addon?.installation(token) ? "owner" : role };
+            role: role === "owner" || addon?.installation(token) ? "owner" : role, installed };
         const stated = statedBody(route.action, request.body, role, ({ id }) => {
             const { taskId, projectId, timeEntryId = id } = route.params;
             return taskId ? find(seed.tasks, taskId) : projectId ? find(seed.projects, projectId) : find(seed.entries, timeEntryId);

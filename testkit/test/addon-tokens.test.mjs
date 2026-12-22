@@ -566,6 +566,26 @@ test("a viewer whose seed record names no role is refused with the way to name o
     await assert.rejects(async () => page({ user: member.id }), /roles: \[\] for a member/);
 });
 
+// spec/evidence/recordings/live-addon-own-timer.json row 11.
+test("the installation token starts no timer for the add-on's own user", async () => {
+    for (const decisions of ["recorded", "model"]) {
+        const { local, call, page } = twin({ decisions });
+        const start = new Date(local.now()).toISOString().slice(0, 19) + "Z";
+        const send = (token, user, more) => call(token, `/workspaces/${local.workspaceId}/user/${user}/time-entries`, { method: "POST",
+            body: JSON.stringify({ start, projectId: local.fixtures.projects.public.id, description: "zz-live-timer", ...more }) });
+        const before = local.state.entries.length;
+        assert.deepEqual(await send(local.authToken, local.addonUserId), { status: 403, data: { message: "Access Denied", code: 501 } }, decisions);
+        assert.deepEqual(await send(local.authToken, absentId), { status: 400, data: { message: "User doesn't belong to Workspace", code: 501 } }, decisions);
+        // No recording has an entry with an end, a wrong value or another credential for this user.
+        for (const reply of [await send(local.authToken, local.addonUserId, { end: start }), await send(local.authToken, local.addonUserId, { projectId: absentId }),
+            await send(await page({ role: "owner" }), local.addonUserId)]) {
+            assert.deepEqual([reply.status, reply.data.code, reply.data.parameter], [501, "emulator_unknown", "path.userId"], decisions);
+            assert.match(reply.data.message, /timer for the add-on's own user/);
+        }
+        assert.equal(local.state.entries.length, before, decisions);
+    }
+});
+
 test("the stop of a timer of the add-on's own user gets a 501, and an unknown person the recorded refusal", async () => {
     for (const decisions of ["recorded", "model"]) {
         const { local, call } = twin({ decisions });
