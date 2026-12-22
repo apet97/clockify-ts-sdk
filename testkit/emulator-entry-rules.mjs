@@ -129,7 +129,7 @@ const untold = what => "unknown: Clockify's refusal text is not recorded. " + wh
 
 /** Clockify's recorded refusal of a time-entry request, or undefined. */
 export function entryRefusal({ action, params }, { body, query }, ctx) {
-    const { state, userId, role, settings } = ctx;
+    const { state, userId, role, settings, ownUser } = ctx;
     const [table, verb] = action.split(".");
     if (table !== "timeEntries") return;
     const elevated = administers(role);
@@ -216,7 +216,8 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
             return unusableWork(entry, ctx) ?? ([undefined, "DEFAULT"].includes(settings.timeTrackingMode) && settings.kioskEnabled !== true ?
                 missingField(entry, settings) : undefined);
         case "updateForUser": {
-            const unknown = badUser(target, ctx, elevated || teamManager);
+            // The roster lacks the add-on's own user, and Clockify knows it (addon-user-tokens.json, a row of `installation`).
+            const unknown = !ownUser?.(target) && badUser(target, ctx, elevated || teamManager);
             if (unknown) return unknown;
             if (foreign) return denied;
             if (!plain(body) || !given(body.end)) return;

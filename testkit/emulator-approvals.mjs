@@ -155,8 +155,11 @@ function updateStatus({ params, body }, ctx) {
     const { state, role, userId, now } = ctx;
     if (!text(body.state)) return outside("The refusal of a request without a state is recorded only for an empty body.", "body.state");
     const row = find(state.approvals, params.approvalRequestId);
-    if (!row) return objectId(params.approvalRequestId) ?
-        outside("No recording changes a request with an unknown ID that has the form of an ID.", "path.approvalRequestId") : refusal(404);
+    if (!row) {
+        // An approval of an ID that nobody has: addon-user-tokens.json for the owner and a member, effects-w-e1.json for the other roles.
+        return !objectId(params.approvalRequestId) || body.state === "APPROVED" ? refusal(404) :
+            outside("A request with an unknown ID is recorded only for an approval.", "path.approvalRequestId");
+    }
     const own = row.owner?.userId === userId, from = row.status?.state;
     let source;
     if (body.state === "WITHDRAWN_SUBMISSION") {
