@@ -92,12 +92,10 @@ test("the fixed and automatic lock seeds use compact receipts only until replace
         assert.equal((await refusal.json()).code, 1003);
         const supplied = createClockifyEmulator({ ...options, settings: e.settings });
         assert.equal(supplied.recordedSettings, undefined);
-        // A fixed cutoff supplied by the caller gives the recorded refusal too (receipt.status, code 1003); an automatic
-        // schedule supplied as raw settings has no measured cutoff rule, so the twin abstains.
+        // The caller's own settings with the same date give the recorded refusal too, for a fixed date and for the date of an automatic lock.
         const suppliedRefusal = await post(supplied, "/time-entries", entry);
-        const fixed = e.settings.automaticLock == null;
-        assert.equal(suppliedRefusal.status, fixed ? receipt.status : 501, String(lockSchedule));
-        if (fixed) assert.equal((await suppliedRefusal.json()).code, 1003);
+        assert.equal(suppliedRefusal.status, receipt.status, String(lockSchedule));
+        assert.equal((await suppliedRefusal.json()).code, 1003);
         const unlocked = createClockifyEmulator({ ...options, settings: emulatorSettings() });
         assert.equal(unlocked.settings.lockTimeEntries, null);
         assert.equal((await post(unlocked, "/time-entries", entry)).status, 201);
