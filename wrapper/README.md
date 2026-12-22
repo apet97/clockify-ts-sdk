@@ -599,8 +599,8 @@ so more adds only queue time.
 
 ## Timeouts and abort signals
 
-Each attempt has 180 s for `GET`, `HEAD` and `OPTIONS` and 30 s for other methods, headers and typed body included.
-Set `timeoutInSeconds` on the client or on one call. The generated options have no `timeoutMs`; divide by 1000.
+Each attempt has 180 s for a [read](#retries), a report included, and 30 s for a write, headers and typed body included.
+For a long report, set `timeoutInSeconds` on the client or on one call. The generated options have no `timeoutMs`; divide by 1000.
 
 ```typescript
 const client = createClockifyClient({ timeoutInSeconds: 10 });
@@ -615,6 +615,9 @@ await client.projects.list(
 ```
 
 A timeout throws `ClockifyApiTimeoutError`. Your abort rejects with the exact `reason` of the signal.
+
+`timeoutInSeconds` can also give a write more than 30 s. Only a write of a
+[plan](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/plan.md) still ends within 30 s.
 
 `timeoutInSeconds` starts when the request goes to `fetch`, so queue time of a
 [pacer](#staying-under-the-rate-limit) counts. Async suppliers of headers, credentials (`authProvider`) and the base URL
