@@ -17,8 +17,8 @@ EXTENDS Naturals, FiniteSets
 \* batch that stops after any failed row.
 \* A "line" row is a "current" row that deletes a line of one invoice by its
 \* number, and each such delete renumbers the lines after it. So it is "queued"
-\* until each earlier "line" row has a result, and it is "rejected" without a
-\* send when one of them was not applied.
+\* until each earlier "line" row has an outcome, and it is "rejected" without a
+\* send when one of them was not applied or is "unknown".
 CONSTANTS Rows, Workers, MaxWaits, MaxRefusals,
           ResendUnknown, ResendWrite429, ResendRefused, ResendCurrent, KeepGoingOnUnknown, KeepGoingOnLimit,
           LineOvertakes, LineAfterLost,

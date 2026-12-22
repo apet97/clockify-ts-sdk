@@ -4,7 +4,7 @@
 import { administers, holdsRole, managesProject } from "./emulator-controls.mjs";
 import { invoicing } from "./emulator-money.mjs";
 import { approvalOf, inApprovalState } from "./emulator-report-approvals.mjs";
-import { plain, refused, stamp, text } from "./emulator-values.mjs";
+import { plain, refused, text } from "./emulator-values.mjs";
 import { reportMeasures } from "./emulator-report-rules.mjs";
 import { reportRounder, wallClockInstant, zoneOffsetMs } from "./report-rows.mjs";
 
@@ -26,6 +26,9 @@ export function unrecordedField(body, written = {}) {
     if (field) return refused("No recording covers the report field " + field + ".", "body." + field);
     const mistyped = switches.find((key) => body[key] != null && typeof body[key] !== "boolean") ?? phrases.find((key) => body[key] != null && typeof body[key] !== "string");
     if (mistyped) return refused("Recorded reports send " + mistyped + (phrases.includes(mistyped) ? " as text." : " as true or false."), "body." + mistyped);
+    // A description of spaces alone filters nothing (live-empty-texts.json rows 185 and 186).
+    const edged = phrases.find((key) => body[key] != null && body[key] !== body[key].trim() && (key === "note" || body[key].trim()));
+    if (edged) return refused("No recording filters a report by a " + edged + " that starts or ends with a space.", "body." + edged);
     if (!["JSON", "JSON_V1", undefined, null].includes(body.exportType)) return refused("Recorded reports have exportType JSON.", "body.exportType");
     if (body.dateRangeType != null && body.dateRangeType !== "ABSOLUTE") return refused("Recorded reports give their own range.", "body.dateRangeType");
 }
@@ -91,8 +94,11 @@ function tagFilter(filter) {
     }
 }
 
+/** An empty list of custom fields filters nothing (live-null-fields.json rows 154, 155, 186, 187, 219, 220 and 249). */
+export const namesNoField = (filters) => filters == null || (Array.isArray(filters) && !filters.length);
+
 function fieldFilter(filters) {
-    if (filters == null) return () => true;
+    if (namesNoField(filters)) return () => true;
     const tests = !Array.isArray(filters) ? [undefined] : filters.map((filter) => {
         const read = (row) => row.entry.customFieldValues?.find((item) => item.customFieldId === filter.id)?.value ?? null;
         if (filter?.isEmpty === true && filter.value == null) return (row) => read(row) === null || read(row) === "";
@@ -111,7 +117,7 @@ function fieldFilter(filters) {
  * (live-user-field-values.json rows 27 to 30).
  */
 function personFilter(filters, { state }) {
-    if (filters == null) return () => true;
+    if (namesNoField(filters)) return () => true;
     const [filter] = Array.isArray(filters) && filters.length === 1 ? filters : [], keys = plain(filter) ? Object.keys(filter).toSorted().join() : "";
     const field = state.customFields.find(({ id }) => id === filter?.id), asked = { "id,type,value": text(filter?.value), "id,isEmpty,type": typeof filter?.isEmpty === "boolean" }[keys];
     if (!asked || filter.type !== "TXT" || field?.type !== "TXT" || field.entityType !== "USER" || field.status !== "VISIBLE" || !text(field.workspaceDefaultValue)) {
@@ -174,10 +180,10 @@ export function lockedAt(instant, sealed, name, table, { workspace }) {
 
 /** Reads what a time report asks for, with the formats that are recorded for it. A string is the reason that the twin has no answer. */
 export function readRequest(body, ctx, written) {
-    const unrecorded = unrecordedField(body, written);
+    const unrecorded = unrecordedField(namesNoField(body.userCustomFields) ? { ...body, userCustomFields: null } : body, written);
     if (unrecorded) return unrecorded;
     const { workspace, role } = ctx, settings = workspace.workspaceSettings, measures = reportMeasures(body);
-    if (body.amounts?.length && body.amountShown != null && body.amountShown !== body.amounts[0]) {
+    if (body.amounts && body.amountShown != null && body.amountShown !== measures[0]) {
         return refused("No recording gives amounts and a different amountShown.", "body.amounts");
     }
     if (measures.some((measure) => !["EARNED", "COST", "PROFIT", "HIDE_AMOUNT"].includes(measure)) ||
@@ -210,7 +216,7 @@ export function reportRows(body, request, ctx, rates = request.hidden ? [] : bot
     if (invalid) return invalid;
     const index = (table) => new Map(view.read(table).map((record) => [record.id, record]));
     const [projects, clients, tasks, tags] = ["projects", "clients", "tasks", "tags"].map(index);
-    const phrase = body.description?.toLowerCase();
+    const phrase = body.description?.trim().toLowerCase();
     const passes = (row) => people(row.entry.userId) && projectIds(row.entry.projectId ?? null) && clientIds(row.project?.clientId || null) &&
         taskIds(row.entry.taskId ?? null) && tagged(row) && fields(row) && personal(row) &&
         billable(row.entry) &&
@@ -229,13 +235,13 @@ export function reportRows(body, request, ctx, rates = request.hidden ? [] : bot
         // Only the start decides, and both bounds are inclusive: reports.json rows 26 to 28, and filter-one-day here, where an
         // entry from the evening before that ends in the range is not in the report.
         if (!passes(row) || start < from || start > to) continue;
-        const id = "Entry " + entry.id, elapsed = (end - start) / 1000;
+        // A report counts the full seconds of an entry (live-same-second.json rows 72 to 108).
+        const id = "Entry " + entry.id, elapsed = Math.floor((end - start) / 1000);
         // A running entry is in no report: report-surface-edges.json, detailed.edge-running and the rows after it.
         if (end === null) continue;
-        if (!Number.isSafeInteger(elapsed) || elapsed < 0 || start % 1000) return unrecorded(id + " needs whole-second start and end instants.");
+        if (!(elapsed >= 0)) return unrecorded(id + " needs a start, and an end that is not before it.");
         const locked = lockedAt(start, entry.isLocked === true, id, "entries", ctx);
         if (typeof locked === "string") return locked;
-        if (entry.invoiced && row.invoicing.invoiceId) return unrecorded(id + " was marked as invoiced while an invoice held it; no recording shows its row.");
         const approval = approvalOf(entry, ctx);
         if (typeof approval === "string") return approval;
         if (!inApprovalState(body.approvalState, approval)) continue;
@@ -257,10 +263,17 @@ export function reportRows(body, request, ctx, rates = request.hidden ? [] : bot
     return rows;
 }
 
-/** An instant with the offset of the request's time zone: Z in UTC, +02:00 in Belgrade in summer. */
+/** Whether one of these instants has a part of a second. Only the detailed report of one such entry is recorded, in UTC and unrounded (live-same-second.json). */
+export const withinSecond = (...instants) => instants.some((instant) => instant % 1000 > 0);
+
+/**
+ * An instant with the offset of the request's time zone: Z in UTC, +02:00 in Belgrade in summer. A part of a second has no zeros at its end, unlike in
+ * the entry itself: "08:00:00.75Z" (live-same-second.json rows 72 to 108).
+ */
 function offsetStamp(instant, timeZone) {
     const minutes = zoneOffsetMs(instant, timeZone) / 60_000, part = (value) => String(Math.trunc(Math.abs(value))).padStart(2, "0");
-    return minutes === 0 ? stamp(instant) : localTime(instant, timeZone) + (minutes < 0 ? "-" : "+") + part(minutes / 60) + ":" + part(minutes % 60);
+    const offset = minutes === 0 ? "Z" : (minutes < 0 ? "-" : "+") + part(minutes / 60) + ":" + part(minutes % 60);
+    return localTime(instant, timeZone) + new Date(instant).toISOString().slice(19, -1).replace(/\.?0+$/, "") + offset;
 }
 
 /** The time of a report row: its rounded span in the request's time zone, and the unrounded span on the clock of its own. */

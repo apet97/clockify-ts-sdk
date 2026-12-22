@@ -9,16 +9,14 @@
 // Usage: CLOCKIFY_DEV_API_KEY=… node scripts/live/clears-probe.mjs --workspace <id> --role <role> --out <file>
 // The key is read from the environment only and never written.
 import { existsSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { parseArgs } from "node:util";
 import { redactor } from "./invoice-units-probe.mjs";
 import { refusal } from "./unknowns-probe.mjs";
+import { LOCK } from "./whole-reply-helpers.mjs";
 
 const BASE = "https://developer.clockify.me/api/v1";
 const DEVELOPER_WORKSPACE = "69bda6b317a0c5babe34b4ff";
 const ROLES = ["owner", "admin"];
-// Another agent changes workspace settings one at a time and holds this lock while it does.
-const SETTINGS_LOCK = `${homedir()}/clockify-platform/mission/runs/R12/settings.lock`;
 
 // Clockify returns set-valued settings (working days, approval roles) in varying order: sort lists of text.
 const canonical = (value) => Array.isArray(value)
@@ -45,7 +43,7 @@ async function main() {
     const redact = redactor(ws);
     redact(ws);
     const headers = { "X-Api-Key": key, "Content-Type": "application/json" };
-    while (existsSync(SETTINGS_LOCK)) await new Promise((r) => setTimeout(r, 5000));
+    while (existsSync(LOCK)) await new Promise((r) => setTimeout(r, 5000));
     const info = await fetch(`${BASE}/workspaces/${ws}`, { headers }).then((r) => r.json());
     if (info?.id !== ws) throw new Error("The key does not open the named workspace");
     const startSettings = redact(settingsSnapshot(info));
@@ -55,7 +53,7 @@ async function main() {
     let pace = 0;
     async function send(method, path, body) {
         if (method !== "GET" && ws !== DEVELOPER_WORKSPACE) throw new Error("Refusing a write outside the developer workspace");
-        if (method !== "GET") while (existsSync(SETTINGS_LOCK)) await new Promise((r) => setTimeout(r, 5000));
+        if (method !== "GET") while (existsSync(LOCK)) await new Promise((r) => setTimeout(r, 5000));
         for (let wait = 1000; ; wait = Math.min(wait * 2, 10_000)) {
             const gap = 10 - (Date.now() - pace);
             if (gap > 0) await new Promise((r) => setTimeout(r, gap));

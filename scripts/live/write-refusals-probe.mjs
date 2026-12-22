@@ -14,12 +14,12 @@ import { homedir } from "node:os";
 import { parseArgs } from "node:util";
 import { redactor } from "./invoice-units-probe.mjs";
 import { MISSING, refusal } from "./unknowns-probe.mjs";
+import { LOCK } from "./whole-reply-helpers.mjs";
 
 const API = "https://developer.clockify.me/api/v1";
 const REPORT = "https://developer.clockify.me/report/v1";
 const DEVELOPER_WORKSPACE = "69bda6b317a0c5babe34b4ff";
 const MALFORMED = "not-an-id";
-const LOCK = homedir() + "/clockify-platform/mission/runs/R12/settings.lock";
 const ROLES = ["admin", "project_manager", "team_manager", "member"];
 const KEY_NAMES = { owner: ["CLOCKIFY_OWNER_API_KEY", "CLOCKIFY_API_KEY"], admin: ["CLOCKIFY_ADMIN_API_KEY"],
     project_manager: ["CLOCKIFY_PROJECT_MANAGER_API_KEY"], team_manager: ["CLOCKIFY_TEAM_MANAGER_API_KEY"],

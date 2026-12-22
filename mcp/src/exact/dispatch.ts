@@ -311,6 +311,7 @@ export function registerExactOperation(server: McpServer, ctx: Context, op: Exac
         title: summary ?? operationId,
         description: description ?? summary ?? `${method} ${path}`,
         operationSchema: op.schema,
+        listedSchema: op.listed,
         _meta: {
             operationId,
             method,

@@ -81,11 +81,12 @@ export function categoryRefusal(verb, { categoryId }, { query = {}, body = {} },
     if (current?.archived === true) return refusal("Archived category can not be updated.");
     const wanted = body.name.trim();
     if (nameTaken(state.expenseCategories, wanted, current)) return refusal("Category with name '" + wanted + "' already exists");
-    if (body.unit || !(body.hasUnitPrice || body.priceInCents)) return;
+    // With hasUnitPrice false a price is stored without a unit (live-category-forms.json rows 10 and 11). No recording leaves the flag out beside a price.
+    if (body.unit || body.hasUnitPrice === false || !(body.hasUnitPrice || body.priceInCents)) return;
     if (body.hasUnitPrice && body.priceInCents) {
         return refusal(verb === "create" ? "Cannot create category with price without unit" : "Cannot edit category with price without unit.");
     }
-    return outside("A category without a unit is recorded only without a unit price, or with hasUnitPrice true and a price.", "body.unit");
+    return outside("A category without a unit is recorded only without a unit price, with hasUnitPrice false, or with hasUnitPrice true and a price.", "body.unit");
 }
 
 const byName = new Intl.Collator("en", { sensitivity: "base" }).compare;
@@ -97,9 +98,11 @@ export function expenseCategory({ verb, params, query, body, page }, { state, wo
             return outside("The list is answered only when each category of the twin has a name and an archived flag.", table);
         }
         const column = query["sort-column"], order = query["sort-order"];
-        if (column === "NAME" ? !["ASCENDING", "DESCENDING"].includes(order) : column !== undefined || order !== undefined) {
-            return outside("The list is recorded only without a sort, and sorted by NAME with sort-order ASCENDING or DESCENDING.",
-                column === "NAME" ? "query.sort-order" : "query.sort-column");
+        // An order without a column sorts by name (live-category-forms.json rows 14 to 17).
+        const named = column === undefined || column === "NAME";
+        if (!named || (order === undefined ? column !== undefined : !["ASCENDING", "DESCENDING"].includes(order))) {
+            return outside("The list is recorded only without a sort, and in the order of the names with sort-order ASCENDING or DESCENDING.",
+                named ? "query.sort-order" : "query.sort-column");
         }
         // The filter matches inside a name, in any letter case. Without `archived` the list holds both kinds.
         const filter = (query.name ?? "").toLowerCase();

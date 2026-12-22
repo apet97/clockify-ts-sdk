@@ -8,7 +8,6 @@ import {
     deriveHeadlineCounts,
     validateLiveEvidenceManifest,
 } from "./check-live-evidence-manifest.mjs";
-import { captureInputSnapshot } from "./check-live-evidence-currentness.mjs";
 import {
     canonicalJsonBytes,
     hashArtifactTree,
@@ -21,6 +20,23 @@ import {
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const refused = (...messages) => ({ ok: false, errors: messages, changed: false });
+
+/** A reader of these files that reads each one once, so that a digest and the parsed content come from the same bytes. */
+export function captureInputSnapshot(inputPaths, readFileBytes) {
+    const bytesByPath = new Map();
+    for (const inputPath of new Set(inputPaths)) {
+        try {
+            const bytes = readFileBytes(inputPath);
+            if (Buffer.isBuffer(bytes)) bytesByPath.set(inputPath, Buffer.from(bytes));
+        } catch {
+        }
+    }
+    return (inputPath) => {
+        const bytes = bytesByPath.get(inputPath);
+        if (!bytes) throw new Error(`input absent from byte snapshot: ${inputPath}`);
+        return bytes;
+    };
+}
 
 export function importLiveEvidenceManifest({
     sourceBytes,

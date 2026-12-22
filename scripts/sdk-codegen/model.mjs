@@ -1,3 +1,4 @@
+import { replacingUpdates } from "../lib/operation-policy.mjs";
 import { BINARY_CONTENT_TYPES, COLLATOR, HTTP_METHOD_ORDER, HTTP_METHODS, JSON_CONTENT_TYPES } from "./constants.mjs";
 import { deref } from "./schema.mjs";
 import { refToName, tagToResource, toCamel, toPascal } from "./naming.mjs";
@@ -54,6 +55,9 @@ export function buildModel(doc, { repeatFacts } = {}) {
                 httpMethod: method.toUpperCase(),
                 path: rawPath,
                 operationId: operation.operationId ?? methodName,
+                summary: operation.summary,
+                description: operation.description,
+                replacedBy: replacingUpdates[operation.operationId],
                 tag,
                 resource,
                 methodName,

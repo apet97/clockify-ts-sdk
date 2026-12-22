@@ -24,7 +24,7 @@ export const DESCRIPTION_BYTE_LIMIT = 512;
 const AMOUNT_TOTAL_LIMIT = 20;
 const LABEL_BYTE_LIMIT = 256;
 const LISTED_CURRENCIES = 5;
-const UNPROVEN_BILLABLE = new Set<string | undefined>(["COST", "PROFIT", "HIDE_AMOUNT"]);
+const UNPROVEN_BILLABLE = new Set<string | null | undefined>(["COST", "PROFIT", "HIDE_AMOUNT"]);
 
 export function reportQuery(
     input: ReportsAppPagedInput,
@@ -47,7 +47,7 @@ export function reportQuery(
 export function reportTotals(
     totals: Array<ClockifyApi.TimeEntryReportTotals | null> | undefined,
     budget: ReportsAppBudget,
-    amountShown?: string,
+    amountShown?: string | null,
 ): ReportsAppTotals {
     const total = totals?.find((candidate) => candidate !== null);
     const billable = finiteNumber(total?.totalBillableTime);

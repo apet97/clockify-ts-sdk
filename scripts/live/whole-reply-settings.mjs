@@ -699,5 +699,141 @@ const hours = {
     },
 };
 
+/** The rights to plan and the time in a project, as the workspace has them at the moment. Each part of the file starts and ends with this row. */
+const settingsNow = ({ call }, label) => call("owner", "settings." + label, "GET", "", { all: true, keep: ({ id, workspaceSettings: { canSeeTimeSheet, forceProjects, schedulingSettings } }) => ({ id, workspaceSettings: { canSeeTimeSheet, forceProjects, schedulingSettings } }) });
+
+/**
+ * Who may plan. The member and the team manager each have two weeks of 2033 with drafts for themselves and for the admin. Each creates, changes, repeats, copies
+ * and deletes one of the own ones and one of the admin's, sends two wrong creates and one in a private project of other people, and publishes the two weeks. A refused request goes out once more as the owner:
+ * only then does the refusal say something about the role. The publication never notifies anybody.
+ */
+const planningBy = (value, words) => ({
+    change: "who can create and edit assignments: " + words, prefix: "zz-sdk-test-",
+    wants: { "schedulingSettings.whoCanCreateAssignments": value },
+    description: "Planned work of the member and of the team manager, for themselves and for another person, while " + words + " may plan: create, change, repeat, copy, delete and publish. Each refused request is sent again by the owner.",
+    async prepare(run) {
+        const { call, make, quiet, users, name, roster } = run, base = "/scheduling/assignments";
+        noNotices(roster);
+        const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true }), hidden = await make("project", "owner", "project.private", { name: name("private"), isPublic: false, billable: true });
+        const weeks = { member: "2033-03-07", team_manager: "2033-04-04" }, drafts = {};
+        for (const [role, monday] of Object.entries(weeks)) {
+            const window = { start: monday + "T00:00:00Z", end: dayAfter(monday, 14) + "T00:00:00Z" };
+            if ((await quiet("owner", "GET", base + "/all", { query: { ...PAGE, ...window } })).data.length) throw new Error("the period holds assignments already");
+            const plan = (whose, use, days) => make("assignment", "owner", role + "." + whose + "." + use, { userId: users[whose === "own" ? role : "admin"], projectId: project.id, start: dayAfter(monday, days) + "T00:00:00Z", end: dayAfter(monday, days) + "T00:00:00Z", hoursPerDay: 2, note: name(whose + "-" + use), published: false });
+            drafts[role] = { window, monday };
+            for (const whose of ["own", "foreign"]) drafts[role][whose] = { change: await plan(whose, "to-change", 0), delete: await plan(whose, "to-delete", 1) };
+            await call(role, role + ".list", "GET", base + "/all", { query: { ...PAGE, ...window } });
+            await call(role, role + ".create.own", "POST", base + "/recurring", { body: { userId: users[role], projectId: project.id, start: dayAfter(monday, 2) + "T00:00:00Z", end: dayAfter(monday, 2) + "T00:00:00Z", hoursPerDay: 2, note: name("refused"), published: false } });
+        }
+        await settingsNow(run, "baseline");
+        return { project, hidden, drafts };
+    },
+    async cases(run, { project, hidden, drafts }) {
+        const { call, claim, users, name } = run, base = "/scheduling/assignments", known = new Set(Object.values(drafts).flatMap(({ own, foreign }) => [own, foreign].flatMap((one) => [one.change.id, one.delete.id])));
+        const keep = (data) => { for (const item of [data ?? []].flat()) if (item?.id && !known.has(item.id)) { known.add(item.id); claim("assignment", item.id); } };
+        /** As the role, and once more as the owner if Clockify refuses it. The result is true when the role itself could do it. */
+        const attempt = async (role, label, method, tail, options) => {
+            for (const [who, more] of [[role, ""], ["owner", ".as-owner"]]) {
+                const { status, data } = await call(who, role + "." + label + more, method, base + tail, options);
+                if (status >= 300) continue;
+                if (method === "POST") keep(data);
+                return who === role;
+            }
+        };
+        await settingsNow(run, "during");
+        for (const role of ["member", "team_manager"]) {
+            const { window, monday, ...targets } = drafts[role], day = (days) => dayAfter(monday, days) + "T00:00:00Z", list = (who, label) => call(who, role + ".list." + label + (who === role ? "" : ".as-owner"), "GET", base + "/all", { query: { ...PAGE, ...window } });
+            await list(role, "before");
+            for (const [whose, person] of [["own", users[role]], ["foreign", users.admin]]) {
+                const { change, delete: gone } = targets[whose], body = (label, more) => ({ userId: person, projectId: project.id, start: day(2), end: day(2), hoursPerDay: 2, note: name(label), published: false, ...more });
+                await attempt(role, "create." + whose, "POST", "/recurring", { body: body("created") });
+                await attempt(role, "create." + whose + ".without-project", "POST", "/recurring", { body: body("wrong", { projectId: undefined }) });
+                await attempt(role, "create." + whose + ".never-project", "POST", "/recurring", { body: body("wrong", { projectId: UNKNOWN }) });
+                await attempt(role, "create." + whose + ".private-project", "POST", "/recurring", { body: body("private", { projectId: hidden.id }) });
+                await attempt(role, "change." + whose, "PATCH", "/recurring/" + change.id, { body: { start: day(0), end: day(0), hoursPerDay: 3, note: name("changed"), seriesUpdateOption: "THIS_ONE" } });
+                await attempt(role, "repeat." + whose, "PUT", "/series/" + change.id, { body: { repeat: true, weeks: 2 } });
+                await attempt(role, "copy." + whose, "POST", "/" + change.id + "/copy", { body: { userId: person === users.admin ? users[role] : users.admin, seriesUpdateOption: "THIS_ONE" } });
+                if (whose === "own") await attempt(role, "copy.own.to-oneself", "POST", "/" + change.id + "/copy", { body: { userId: person, seriesUpdateOption: "THIS_ONE" } });
+                await attempt(role, "delete." + whose, "DELETE", "/recurring/" + gone.id, { query: { seriesUpdateOption: "THIS_ONE" } });
+            }
+            // The two weeks hold nothing but assignments of this run: prepare() has read the period before it made the first one.
+            // Only a published assignment is in the person's own list, so that list shows what a publication did. If the role may publish, the owner does it once more.
+            for (const [label, body] of [["publish.own", { ...window, notifyUsers: false, userFilter: oneOf(users[role]) }], ["publish", { ...window, notifyUsers: false }]]) {
+                const accepted = await attempt(role, label, "PUT", "/publish", { body });
+                await list(role, "after-" + label);
+                if (accepted && label === "publish") await call("owner", role + ".publish.owner-too", "PUT", base + "/publish", { body });
+            }
+            await list(role, "after");
+            keep((await list("owner", "after")).data);
+        }
+        await settingsNow(run, "during.end");
+    },
+});
+// Clockify calls "everyone" ANYONE. The name of the third value was not known before the first run, so its state takes each value but these two.
+const whoPlans = planningBy((value) => !["ADMINS", "ANYONE"].includes(value), "admins and project managers"), everyonePlans = planningBy("ANYONE", "everyone");
+
+/** Time without a project: a submitted week with one entry that has a project and one that has none, and the same two entries in the lists and reports. */
+const noProject = {
+    // The page offers the second switch only while the first one is off: a timesheet needs a project for each entry.
+    change: "timesheet view off, then a time entry may be saved without a project (required fields: project off)", prefix: "zz-sdk-test-",
+    wants: { canSeeTimeSheet: false, forceProjects: false },
+    description: "A week of the member in 2033 with one finished entry in a project and one without, submitted for approval: the list of requests by type, the entries by ID and in the lists, and the reports. Then other forms of an entry without a project. No request is approved.",
+    async prepare(run) {
+        const { make, quiet, users, roster } = run, { project: projectOf } = kit(run);
+        noNotices(roster);
+        await noTimers(quiet, users);
+        await emptyRange(quiet, "2033-05-02", 14, [users.member, users.owner]);
+        const project = await projectOf("project"), task = await make("task", "owner", "task", { name: run.name("task") }, { tail: "/projects/" + project.id + "/tasks" });
+        await settingsNow(run, "baseline");
+        return { project, task };
+    },
+    async cases(run, { project, task }) {
+        const { call, claim, users, name } = run, { entriesOf, work, create, report } = kit(run), { post, update, list } = submissions(run), monday = "2033-05-02", ALL_TYPES = "TIMESHEET,EXPENSE,TIMESHEET_AND_EXPENSE";
+        const at = (days, hour) => dayAfter(monday, days) + "T" + String(hour).padStart(2, "0") + ":00:00Z", none = (start, label, more) => ({ ...work(start, project, label), projectId: undefined, ...more });
+        await settingsNow(run, "during");
+        const first = await create("entry", "member", "with-project", "/time-entries", { ...work(at(0, 8), project, "with-project"), taskId: task.id }), second = await create("entry", "member", "without-project", "/time-entries", none(at(1, 8), "without-project"));
+        const shown = async (label) => {
+            for (const [text, types] of [["no-types", undefined], ["TIMESHEET", "TIMESHEET"], ["EXPENSE", "EXPENSE"], ["TIMESHEET_AND_EXPENSE", "TIMESHEET_AND_EXPENSE"], ["all-types", ALL_TYPES]]) await list("owner", label + "." + text, { ...PAGE, status: "PENDING", ...(types && { types }) });
+        };
+        const id = await post("member", "submit", "", { periodStart: monday + "T00:00:00Z", period: "WEEKLY" });
+        await shown("submitted");
+        for (const role of ["admin", "member"]) await list(role, "submitted." + role, { ...PAGE, status: "PENDING", types: ALL_TYPES });
+        const reads = async (label, role = "owner") => {
+            for (const [text, entry] of [["with-project", first], ["without-project", second]]) if (entry) for (const hydrated of ["false", "true"]) await call(role, label + "." + text + (hydrated === "true" ? ".hydrated" : ""), "GET", "/time-entries/" + entry.id, { query: { hydrated } });
+            await call(role, label + ".list", "GET", entriesOf("member"), { query: { ...PAGE, start: at(0, 0), end: at(7, 0) } });
+            await call(role, label + ".list.hydrated", "GET", entriesOf("member"), { query: { ...PAGE, start: at(0, 0), end: at(7, 0), hydrated: "true" } });
+        };
+        await reads("submitted");
+        await reads("submitted.member", "member");
+        const range = reportOf(monday, 7, oneOf(users.member));
+        for (const kind of ["detailed", "summary", "weekly", "attendance"]) await report("owner", "submitted", kind, range);
+        for (const groups of [["PROJECT"], ["CLIENT", "PROJECT"], ["PROJECT", "TASK"], ["TASK"]]) await call("owner", "report.summary.by-" + groups.join("-"), "POST", "/reports/summary", { body: { ...range, summaryFilter: { groups } }, all: true });
+        for (const [label, contains, ids] of [["only", "CONTAINS", [project.id]], ["all-but", "DOES_NOT_CONTAIN", [project.id]]]) await call("owner", "report.detailed.project-" + label, "POST", "/reports/detailed", { body: { ...range, projects: { contains, ids, status: "ALL" }, detailedFilter: { page: 1, pageSize: 50 } }, all: true });
+        if (id) await update("member", "withdraw", id, { state: "WITHDRAWN_SUBMISSION" });
+        await shown("withdrawn");
+
+        // Other forms of an entry without a project, a week later, so that the submitted week holds two entries.
+        for (const [label, more] of [["null", { projectId: null }], ["empty", { projectId: "" }], ["task-only", { taskId: task.id }], ["not-billable", { billable: false }]]) await create("entry", "member", "create." + label, "/time-entries", none(at(8, 8), label, more));
+        await create("entry", "owner", "create.owner", "/time-entries", none(at(8, 8), "owner"));
+        await create("entry", "owner", "create.for-the-member", entriesOf("member"), none(at(8, 9), "for-the-member"));
+        const filled = await create("entry", "member", "filled", "/time-entries", { ...work(at(9, 8), project, "filled"), taskId: task.id });
+        if (filled) for (const [label, body] of [["left-out", none(at(9, 8), "filled")], ["back", work(at(9, 8), project, "filled")], ["null", none(at(9, 8), "filled", { projectId: null })], ["back-again", work(at(9, 8), project, "filled")], ["empty", none(at(9, 8), "filled", { projectId: "" })], ["task-only", none(at(9, 8), "filled", { taskId: task.id })]]) {
+            await call("member", "update." + label, "PUT", "/time-entries/" + filled.id, { body });
+        }
+        if (second) {
+            await call("member", "bulk-update", "PUT", entriesOf("member"), { body: [{ ...none(at(1, 8), "without-project"), id: second.id }] });
+            const { status, data } = await call("member", "duplicate", "POST", entriesOf("member") + "/" + second.id + "/duplicate");
+            if (status < 300 && data?.id) claim("entry", data.id, data.description);
+        }
+        const timer = await create("entry", "member", "timer.start", "/time-entries", { start: at(10, 8), description: name("timer") });
+        if (timer) {
+            await call("member", "timer.running", "GET", RUNNING);
+            await call("member", "timer.stop", "PATCH", entriesOf("member"), { body: { end: at(10, 9) } });
+        }
+        await call("owner", "second-week.list", "GET", entriesOf("member"), { query: { ...PAGE, start: at(7, 0), end: at(14, 0), hydrated: "true" } });
+        await settingsNow(run, "during.end");
+    },
+};
+
 /** In the order of their value for the open questions. */
-export const states = { rates, lock, "time-off": timeOff, entries, monthly, billable, "billable-expense": billableExpense, "billable-changes": billableChanges, costs, "semi-monthly": semiMonthly, "all-assignments": allAssignments, overtime, "overtime-groups": overtimeGroups, "task-rates": taskRates, hours, "entry-reports": entryReports };
+export const states = { "who-plans": whoPlans, "everyone-plans": everyonePlans, "no-project": noProject, rates, lock, "time-off": timeOff, entries, monthly, billable, "billable-expense": billableExpense, "billable-changes": billableChanges, costs, "semi-monthly": semiMonthly, "all-assignments": allAssignments, overtime, "overtime-groups": overtimeGroups, "task-rates": taskRates, hours, "entry-reports": entryReports };

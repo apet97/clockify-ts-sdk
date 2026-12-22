@@ -42,6 +42,15 @@ export function observe({ state, workspace }, row, action, mode, translate) {
         }
         return;
     }
+    if (action === "memberProfiles.get") {
+        // Only a walk reads a profile as context (scripts/sealed/live-walk.mjs). No other answer shows on which day the week of a person starts.
+        const { weekStart } = row.response;
+        if (row.case !== "context" || typeof weekStart !== "string") return;
+        const { id } = translate({ id: row.request.path.split("/").at(-1) }), own = state.memberProfiles.find(item => item.id === id);
+        if (own) own.weekStart = weekStart;
+        else state.memberProfiles.push({ id, weekStart });
+        return;
+    }
     const table = tables[action];
     const rows = table && state[table] && shown(action, row.response);
     if (!rows || rows.some(item => !item || typeof item !== "object" || typeof item.id !== "string")) return;
