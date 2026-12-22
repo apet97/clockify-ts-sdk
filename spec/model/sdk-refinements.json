@@ -18565,6 +18565,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1memberships/patch/description",
+   "value": "Replaces the member list: a member left out loses the project."
+  },
+  {
    "op": "order",
    "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1memberships/patch",
    "keys": [
@@ -18584,7 +18589,8 @@
     "x-clockify-security-aliases",
     "x-clockify-source-files",
     "x-fern-sdk-group-name",
-    "x-fern-sdk-method-name"
+    "x-fern-sdk-method-name",
+    "description"
    ]
   },
   {
@@ -29134,11 +29140,6 @@
    ]
   },
   {
-   "op": "add",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-entries~1{timeEntryId}/put/description",
-   "value": "Send the `end` of a finished entry: without it, Clockify starts its timer again."
-  },
-  {
    "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1time-entries~1{timeEntryId}/put/x-clockify-official-operation-id",
    "was": "47d1c24cdc5a5c84"
@@ -29148,6 +29149,11 @@
    "path": "/paths/~1workspaces~1{workspaceId}~1time-entries~1{timeEntryId}/put/summary",
    "was": "057ff2c34f5e4a33",
    "value": "Update time entry"
+  },
+  {
+   "op": "add",
+   "path": "/paths/~1workspaces~1{workspaceId}~1time-entries~1{timeEntryId}/put/description",
+   "value": "Send the `end` of a finished entry: without it, Clockify starts its timer again."
   },
   {
    "op": "remove",
@@ -42790,6 +42796,11 @@
    "value": "##default"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AddInvoicePaymentRequest/properties/note/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AddInvoicePaymentRequest/properties/note",
    "keys": [
@@ -42797,13 +42808,9 @@
     "description",
     "maxLength",
     "minLength",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/AddInvoicePaymentRequest/properties/note/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -43735,18 +43742,19 @@
    "value": "Setting this flag to true will remove the given users from the project."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AssignRemoveUsersRequest/properties/remove/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AssignRemoveUsersRequest/properties/remove",
    "keys": [
     "default",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/AssignRemoveUsersRequest/properties/remove/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -43785,18 +43793,19 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AssignRemoveUsersRequest/properties/userIds/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AssignRemoveUsersRequest/properties/userIds",
    "keys": [
     "description",
     "items",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/AssignRemoveUsersRequest/properties/userIds/nullable",
-   "value": true
   },
   {
    "op": "order",
@@ -44480,18 +44489,19 @@
    "value": "If provided, returns reports with the provided amount shown."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/amountShown/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AttendanceReportRequest/properties/amountShown",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/AttendanceReportRequest/properties/amountShown/nullable",
-   "value": true
   },
   {
    "op": "add",
@@ -44519,18 +44529,19 @@
    "value": "#/components/schemas/AmountType"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/amounts/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AttendanceReportRequest/properties/amounts",
    "keys": [
     "description",
     "items",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/AttendanceReportRequest/properties/amounts/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -44544,18 +44555,19 @@
    "value": "If provided, returns reports with the provided approval state."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/approvalState/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AttendanceReportRequest/properties/approvalState",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/AttendanceReportRequest/properties/approvalState/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -44569,17 +44581,18 @@
    "value": "Indicates whether the report is archived."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/archived/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AttendanceReportRequest/properties/archived",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/AttendanceReportRequest/properties/archived/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -44634,18 +44647,19 @@
    "value": "Time entry custom field filters."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/customFields/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AttendanceReportRequest/properties/customFields",
    "keys": [
     "description",
     "items",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/AttendanceReportRequest/properties/customFields/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -44654,18 +44668,19 @@
    "value": "Provide date in format YYYY-MM-DD."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/dateFormat/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AttendanceReportRequest/properties/dateFormat",
    "keys": [
     "description",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/AttendanceReportRequest/properties/dateFormat/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -44723,18 +44738,19 @@
    "value": "Date range preset."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/dateRangeType/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AttendanceReportRequest/properties/dateRangeType",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/AttendanceReportRequest/properties/dateRangeType/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -44767,18 +44783,19 @@
    "value": "Export format requested for the report."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/exportType/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AttendanceReportRequest/properties/exportType",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/AttendanceReportRequest/properties/exportType/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -44792,18 +44809,19 @@
    "value": "If provided, returns reports with the provided invoicing state."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/invoicingState/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AttendanceReportRequest/properties/invoicingState",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/AttendanceReportRequest/properties/invoicingState/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -44828,17 +44846,18 @@
    "value": "Indicates whether report filter rounding is enabled."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/rounding/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AttendanceReportRequest/properties/rounding",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/AttendanceReportRequest/properties/rounding/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -44852,18 +44871,19 @@
    "value": "Sort order."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/sortOrder/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AttendanceReportRequest/properties/sortOrder",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/AttendanceReportRequest/properties/sortOrder/nullable",
-   "value": true
   },
   {
    "op": "add",
@@ -44888,18 +44908,19 @@
    "value": "Provide time in format THH:MM:SS.ssssss."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/timeFormat/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AttendanceReportRequest/properties/timeFormat",
    "keys": [
     "description",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/AttendanceReportRequest/properties/timeFormat/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -44908,18 +44929,19 @@
    "value": "Timezone used to interpret dates and times."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/timeZone/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AttendanceReportRequest/properties/timeZone",
    "keys": [
     "description",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/AttendanceReportRequest/properties/timeZone/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -44939,18 +44961,19 @@
    "value": "Locale used for report formatting."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/userLocale/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AttendanceReportRequest/properties/userLocale",
    "keys": [
     "description",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/AttendanceReportRequest/properties/userLocale/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -44975,18 +44998,19 @@
    "value": "Configured week start day."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/weekStart/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AttendanceReportRequest/properties/weekStart",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/AttendanceReportRequest/properties/weekStart/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -45000,17 +45024,18 @@
    "value": "If true, report includes only entries with empty description."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/withoutDescription/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AttendanceReportRequest/properties/withoutDescription",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/AttendanceReportRequest/properties/withoutDescription/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -45024,18 +45049,19 @@
    "value": "Report zoom level."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/AttendanceReportRequest/properties/zoomLevel/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/AttendanceReportRequest/properties/zoomLevel",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/AttendanceReportRequest/properties/zoomLevel/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -46482,15 +46508,15 @@
    "was": "12ae32cb1ec02d01"
   },
   {
-   "op": "add",
-   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/description/nullable",
-   "value": true
-  },
-  {
    "op": "replace",
    "path": "/components/schemas/BulkEditTimeEntryRequest/properties/description/description",
    "was": "fdf4901aba5829e1",
    "value": "Clockify clears the description of an entry that is sent without one."
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/description/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -46623,15 +46649,15 @@
    "was": "12ae32cb1ec02d01"
   },
   {
-   "op": "add",
-   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/taskId/nullable",
-   "value": true
-  },
-  {
    "op": "replace",
    "path": "/components/schemas/BulkEditTimeEntryRequest/properties/taskId/description",
    "was": "9e896001e7759248",
    "value": "Clockify clears the task of an entry that is sent without this field."
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/BulkEditTimeEntryRequest/properties/taskId/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -47008,17 +47034,18 @@
    "was": "51ed37e8cb7a8315"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ClientCreate/properties/email/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ClientCreate/properties/email",
    "keys": [
     "format",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/ClientCreate/properties/email/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -47157,19 +47184,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ClientUpdate/properties/ccEmails/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ClientUpdate/properties/ccEmails",
    "keys": [
     "description",
     "items",
     "maxItems",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/ClientUpdate/properties/ccEmails/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -47217,17 +47245,18 @@
    "was": "51ed37e8cb7a8315"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ClientUpdate/properties/email/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ClientUpdate/properties/email",
    "keys": [
     "format",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/ClientUpdate/properties/email/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -48468,18 +48497,19 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateBalanceAssignmentV1Request/properties/note/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateBalanceAssignmentV1Request/properties/note",
    "keys": [
     "description",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateBalanceAssignmentV1Request/properties/note/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -48597,18 +48627,19 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateCustomFieldRequest/properties/allowedValues/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateCustomFieldRequest/properties/allowedValues",
    "keys": [
     "description",
     "items",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateCustomFieldRequest/properties/allowedValues/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -48621,17 +48652,18 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateCustomFieldRequest/properties/description/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateCustomFieldRequest/properties/description",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateCustomFieldRequest/properties/description/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -48687,18 +48719,19 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateCustomFieldRequest/properties/onlyAdminCanEdit/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateCustomFieldRequest/properties/onlyAdminCanEdit",
    "keys": [
     "default",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateCustomFieldRequest/properties/onlyAdminCanEdit/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -48711,17 +48744,18 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateCustomFieldRequest/properties/placeholder/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateCustomFieldRequest/properties/placeholder",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateCustomFieldRequest/properties/placeholder/nullable",
-   "value": true
   },
   {
    "op": "add",
@@ -48729,13 +48763,9 @@
    "value": {
     "default": false,
     "description": "Flag to set whether custom field is mandatory or not.",
-    "type": "boolean"
+    "type": "boolean",
+    "nullable": true
    }
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateCustomFieldRequest/properties/required/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -48870,18 +48900,19 @@
    "value": "Color value in standard RGB hexadecimal format."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateHolidayRequest/properties/color/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateHolidayRequest/properties/color",
    "keys": [
     "description",
     "pattern",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateHolidayRequest/properties/color/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -48889,18 +48920,19 @@
    "was": "b5bea41b6c623f7c"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateHolidayRequest/properties/everyoneIncludingNew/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateHolidayRequest/properties/everyoneIncludingNew",
    "keys": [
     "default",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateHolidayRequest/properties/everyoneIncludingNew/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -48928,18 +48960,19 @@
    "was": "b5bea41b6c623f7c"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateHolidayRequest/properties/occursAnnually/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateHolidayRequest/properties/occursAnnually",
    "keys": [
     "default",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateHolidayRequest/properties/occursAnnually/nullable",
-   "value": true
   },
   {
    "op": "add",
@@ -48971,17 +49004,18 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateProjectFromTemplateRequest/properties/clientId/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateProjectFromTemplateRequest/properties/clientId",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateProjectFromTemplateRequest/properties/clientId/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -49000,17 +49034,23 @@
    "value": "Color value in standard RGB hexadecimal format."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateProjectFromTemplateRequest/properties/color/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateProjectFromTemplateRequest/properties/color",
    "keys": [
     "description",
     "pattern",
-    "type"
+    "type",
+    "nullable"
    ]
   },
   {
    "op": "add",
-   "path": "/components/schemas/CreateProjectFromTemplateRequest/properties/color/nullable",
+   "path": "/components/schemas/CreateProjectFromTemplateRequest/properties/isPublic/nullable",
    "value": true
   },
   {
@@ -49019,13 +49059,9 @@
    "keys": [
     "default",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateProjectFromTemplateRequest/properties/isPublic/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -49082,18 +49118,19 @@
    "value": false
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateProjectRequest/properties/billable/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateProjectRequest/properties/billable",
    "keys": [
     "default",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateProjectRequest/properties/billable/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -49106,17 +49143,18 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateProjectRequest/properties/clientId/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateProjectRequest/properties/clientId",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateProjectRequest/properties/clientId/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -49135,18 +49173,19 @@
    "value": "Color value in standard RGB hexadecimal format."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateProjectRequest/properties/color/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateProjectRequest/properties/color",
    "keys": [
     "description",
     "pattern",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateProjectRequest/properties/color/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -49176,18 +49215,19 @@
    "value": true
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateProjectRequest/properties/isPublic/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateProjectRequest/properties/isPublic",
    "keys": [
     "default",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateProjectRequest/properties/isPublic/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -49195,18 +49235,19 @@
    "was": "74234e98afe7498f"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateProjectRequest/properties/memberships/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateProjectRequest/properties/memberships",
    "keys": [
     "description",
     "items",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateProjectRequest/properties/memberships/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -49239,18 +49280,19 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateProjectRequest/properties/note/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateProjectRequest/properties/note",
    "keys": [
     "description",
     "maxLength",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateProjectRequest/properties/note/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -49258,18 +49300,19 @@
    "was": "74234e98afe7498f"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateProjectRequest/properties/tasks/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateProjectRequest/properties/tasks",
    "keys": [
     "description",
     "items",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateProjectRequest/properties/tasks/nullable",
-   "value": true
   },
   {
    "op": "order",
@@ -49297,18 +49340,19 @@
    "value": "Request for creating a recurring assignment."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/billable/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/billable",
    "keys": [
     "default",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/billable/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -49349,18 +49393,19 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/includeNonWorkingDays/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/includeNonWorkingDays",
    "keys": [
     "default",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/includeNonWorkingDays/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -49378,18 +49423,19 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/note/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/note",
    "keys": [
     "description",
     "maxLength",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/note/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -49451,18 +49497,19 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/startTime/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/startTime",
    "keys": [
     "description",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/startTime/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -49475,17 +49522,18 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/taskId/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/taskId",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateRecurringAssignmentRequest/properties/taskId/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -49578,22 +49626,18 @@
    "was": "0fbd24eb0a68d7f7"
   },
   {
-   "op": "order",
-   "path": "/components/schemas/CreateTimeEntryRequest/properties/end",
-   "keys": [
-    "format",
-    "type"
-   ]
-  },
-  {
    "op": "add",
    "path": "/components/schemas/CreateTimeEntryRequest/properties/end/nullable",
    "value": true
   },
   {
-   "op": "add",
-   "path": "/components/schemas/CreateTimeEntryRequest/properties/projectId/nullable",
-   "value": true
+   "op": "order",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/end",
+   "keys": [
+    "format",
+    "type",
+    "nullable"
+   ]
   },
   {
    "op": "remove",
@@ -49609,6 +49653,11 @@
    "op": "remove",
    "path": "/components/schemas/CreateTimeEntryRequest/properties/projectId/default",
    "was": "12ae32cb1ec02d01"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/projectId/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -49667,17 +49716,18 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/tagIds/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateTimeEntryRequest/properties/tagIds",
    "keys": [
     "items",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateTimeEntryRequest/properties/tagIds/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -49710,17 +49760,18 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/type/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateTimeEntryRequest/properties/type",
    "keys": [
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateTimeEntryRequest/properties/type/nullable",
-   "value": true
   },
   {
    "op": "order",
@@ -49741,18 +49792,19 @@
    "was": "fcbcf165908dd18a"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/allowHalfDay/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/allowHalfDay",
    "keys": [
     "default",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/allowHalfDay/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -49760,18 +49812,19 @@
    "was": "b5bea41b6c623f7c"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/allowNegativeBalance/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/allowNegativeBalance",
    "keys": [
     "default",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/allowNegativeBalance/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -49779,18 +49832,19 @@
    "was": "b5bea41b6c623f7c"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/archived/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/archived",
    "keys": [
     "default",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/archived/nullable",
-   "value": true
   },
   {
    "op": "add",
@@ -49819,18 +49873,19 @@
    "value": "Policy color as a hex RGB value."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/color/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/color",
    "keys": [
     "description",
     "pattern",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/color/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -49844,18 +49899,19 @@
    "value": "Indicates whether policy is applied to future new users."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/everyoneIncludingNew/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/everyoneIncludingNew",
    "keys": [
     "default",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/everyoneIncludingNew/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -49869,18 +49925,19 @@
    "value": "Indicates whether the policy balance should have expiration."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/hasExpiration/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/hasExpiration",
    "keys": [
     "default",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/hasExpiration/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -49899,18 +49956,19 @@
    "value": "Policy icon."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/icon/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/icon",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/icon/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -51510,18 +51568,19 @@
    "value": "If provided, returns reports with the provided amount shown."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/amountShown/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/DetailedReportRequest/properties/amountShown",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/DetailedReportRequest/properties/amountShown/nullable",
-   "value": true
   },
   {
    "op": "add",
@@ -51549,18 +51608,19 @@
    "value": "#/components/schemas/AmountType"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/amounts/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/DetailedReportRequest/properties/amounts",
    "keys": [
     "description",
     "items",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/DetailedReportRequest/properties/amounts/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -51574,18 +51634,19 @@
    "value": "If provided, returns reports with the provided approval state."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/approvalState/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/DetailedReportRequest/properties/approvalState",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/DetailedReportRequest/properties/approvalState/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -51599,17 +51660,18 @@
    "value": "Indicates whether the report is archived."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/archived/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/DetailedReportRequest/properties/archived",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/DetailedReportRequest/properties/archived/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -51664,18 +51726,19 @@
    "value": "Time entry custom field filters."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/customFields/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/DetailedReportRequest/properties/customFields",
    "keys": [
     "description",
     "items",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/DetailedReportRequest/properties/customFields/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -51684,18 +51747,19 @@
    "value": "Provide date in format YYYY-MM-DD."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/dateFormat/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/DetailedReportRequest/properties/dateFormat",
    "keys": [
     "description",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/DetailedReportRequest/properties/dateFormat/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -51741,18 +51805,19 @@
    "value": "Date range preset."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/dateRangeType/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/DetailedReportRequest/properties/dateRangeType",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/DetailedReportRequest/properties/dateRangeType/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -51766,17 +51831,18 @@
    "value": "Search term for filtering report entries by description."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/description/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/DetailedReportRequest/properties/description",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/DetailedReportRequest/properties/description/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -51796,18 +51862,19 @@
    "value": "Export format requested for the report."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/exportType/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/DetailedReportRequest/properties/exportType",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/DetailedReportRequest/properties/exportType/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -51821,18 +51888,19 @@
    "value": "If provided, returns reports with the provided invoicing state."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/invoicingState/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/DetailedReportRequest/properties/invoicingState",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/DetailedReportRequest/properties/invoicingState/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -51857,17 +51925,18 @@
    "value": "Indicates whether report filter rounding is enabled."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/rounding/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/DetailedReportRequest/properties/rounding",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/DetailedReportRequest/properties/rounding/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -51881,18 +51950,19 @@
    "value": "Sort order."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/sortOrder/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/DetailedReportRequest/properties/sortOrder",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/DetailedReportRequest/properties/sortOrder/nullable",
-   "value": true
   },
   {
    "op": "add",
@@ -51917,18 +51987,19 @@
    "value": "Provide time in format THH:MM:SS.ssssss."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/timeFormat/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/DetailedReportRequest/properties/timeFormat",
    "keys": [
     "description",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/DetailedReportRequest/properties/timeFormat/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -51937,18 +52008,19 @@
    "value": "Timezone used to interpret dates and times."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/timeZone/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/DetailedReportRequest/properties/timeZone",
    "keys": [
     "description",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/DetailedReportRequest/properties/timeZone/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -51961,18 +52033,19 @@
    "value": "User custom field filters."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/userCustomFields/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/DetailedReportRequest/properties/userCustomFields",
    "keys": [
     "description",
     "items",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/DetailedReportRequest/properties/userCustomFields/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -51992,18 +52065,19 @@
    "value": "Locale used for report formatting."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/userLocale/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/DetailedReportRequest/properties/userLocale",
    "keys": [
     "description",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/DetailedReportRequest/properties/userLocale/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -52028,18 +52102,19 @@
    "value": "Configured week start day."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/weekStart/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/DetailedReportRequest/properties/weekStart",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/DetailedReportRequest/properties/weekStart/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -52053,17 +52128,18 @@
    "value": "If true, report includes only entries with empty description."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/withoutDescription/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/DetailedReportRequest/properties/withoutDescription",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/DetailedReportRequest/properties/withoutDescription/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -52077,18 +52153,19 @@
    "value": "Report zoom level."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/DetailedReportRequest/properties/zoomLevel/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/DetailedReportRequest/properties/zoomLevel",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/DetailedReportRequest/properties/zoomLevel/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -54615,19 +54692,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/approvalState/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ExpenseReportFilterV1/properties/approvalState",
    "keys": [
     "description",
     "enum",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/ExpenseReportFilterV1/properties/approvalState/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -54686,28 +54764,19 @@
    ]
   },
   {
-   "op": "order",
-   "path": "/components/schemas/ExpenseReportFilterV1/properties/dateRangeType",
-   "keys": [
-    "description",
-    "enum",
-    "example",
-    "type"
-   ]
-  },
-  {
    "op": "add",
    "path": "/components/schemas/ExpenseReportFilterV1/properties/dateRangeType/nullable",
    "value": true
   },
   {
    "op": "order",
-   "path": "/components/schemas/ExpenseReportFilterV1/properties/exportType",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/dateRangeType",
    "keys": [
     "description",
     "enum",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
   },
   {
@@ -54717,12 +54786,13 @@
   },
   {
    "op": "order",
-   "path": "/components/schemas/ExpenseReportFilterV1/properties/invoicingState",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/exportType",
    "keys": [
     "description",
     "enum",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
   },
   {
@@ -54732,16 +54802,33 @@
   },
   {
    "op": "order",
-   "path": "/components/schemas/ExpenseReportFilterV1/properties/note",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/invoicingState",
    "keys": [
     "description",
+    "enum",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
   },
   {
    "op": "add",
    "path": "/components/schemas/ExpenseReportFilterV1/properties/note/nullable",
+   "value": true
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/note",
+   "keys": [
+    "description",
+    "example",
+    "type",
+    "nullable"
+   ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/page/nullable",
    "value": true
   },
   {
@@ -54752,12 +54839,13 @@
     "example",
     "format",
     "minimum",
-    "type"
+    "type",
+    "nullable"
    ]
   },
   {
    "op": "add",
-   "path": "/components/schemas/ExpenseReportFilterV1/properties/page/nullable",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/pageSize/nullable",
    "value": true
   },
   {
@@ -54768,17 +54856,18 @@
     "example",
     "format",
     "minimum",
-    "type"
+    "type",
+    "nullable"
    ]
   },
   {
    "op": "add",
-   "path": "/components/schemas/ExpenseReportFilterV1/properties/pageSize/nullable",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/projects/nullable",
    "value": true
   },
   {
    "op": "add",
-   "path": "/components/schemas/ExpenseReportFilterV1/properties/projects/nullable",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/sortColumn/nullable",
    "value": true
   },
   {
@@ -54788,12 +54877,13 @@
     "description",
     "enum",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
   },
   {
    "op": "add",
-   "path": "/components/schemas/ExpenseReportFilterV1/properties/sortColumn/nullable",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/sortOrder/nullable",
    "value": true
   },
   {
@@ -54803,17 +54893,18 @@
     "description",
     "enum",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
   },
   {
    "op": "add",
-   "path": "/components/schemas/ExpenseReportFilterV1/properties/sortOrder/nullable",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/tasks/nullable",
    "value": true
   },
   {
    "op": "add",
-   "path": "/components/schemas/ExpenseReportFilterV1/properties/tasks/nullable",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/timeZone/nullable",
    "value": true
   },
   {
@@ -54822,17 +54913,18 @@
    "keys": [
     "description",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
   },
   {
    "op": "add",
-   "path": "/components/schemas/ExpenseReportFilterV1/properties/timeZone/nullable",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/userGroups/nullable",
    "value": true
   },
   {
    "op": "add",
-   "path": "/components/schemas/ExpenseReportFilterV1/properties/userGroups/nullable",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/userLocale/nullable",
    "value": true
   },
   {
@@ -54841,17 +54933,18 @@
    "keys": [
     "description",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
   },
   {
    "op": "add",
-   "path": "/components/schemas/ExpenseReportFilterV1/properties/userLocale/nullable",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/users/nullable",
    "value": true
   },
   {
    "op": "add",
-   "path": "/components/schemas/ExpenseReportFilterV1/properties/users/nullable",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/weekStart/nullable",
    "value": true
   },
   {
@@ -54861,21 +54954,8 @@
     "description",
     "enum",
     "example",
-    "type"
-   ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/ExpenseReportFilterV1/properties/weekStart/nullable",
-   "value": true
-  },
-  {
-   "op": "order",
-   "path": "/components/schemas/ExpenseReportFilterV1/properties/withoutNote",
-   "keys": [
-    "description",
-    "example",
-    "type"
+    "type",
+    "nullable"
    ]
   },
   {
@@ -54885,18 +54965,29 @@
   },
   {
    "op": "order",
-   "path": "/components/schemas/ExpenseReportFilterV1/properties/zoomLevel",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/withoutNote",
    "keys": [
     "description",
-    "enum",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
   },
   {
    "op": "add",
    "path": "/components/schemas/ExpenseReportFilterV1/properties/zoomLevel/nullable",
    "value": true
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/ExpenseReportFilterV1/properties/zoomLevel",
+   "keys": [
+    "description",
+    "enum",
+    "example",
+    "type",
+    "nullable"
+   ]
   },
   {
    "op": "order",
@@ -55304,19 +55395,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/GetTimeEntriesByIdsRequest/properties/hydrated/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/GetTimeEntriesByIdsRequest/properties/hydrated",
    "keys": [
     "default",
     "description",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/GetTimeEntriesByIdsRequest/properties/hydrated/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -56040,6 +56132,11 @@
    "value": "#/components/schemas/ExpenseFieldsForDetailedGroup"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ImportInvoiceItemsRequest/properties/expenseFieldsForDetailedGroup/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ImportInvoiceItemsRequest/properties/expenseFieldsForDetailedGroup",
    "keys": [
@@ -56047,13 +56144,9 @@
     "description",
     "items",
     "type",
-    "uniqueItems"
+    "uniqueItems",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/ImportInvoiceItemsRequest/properties/expenseFieldsForDetailedGroup/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -56080,18 +56173,19 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ImportInvoiceItemsRequest/properties/expensesGroupBy/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ImportInvoiceItemsRequest/properties/expensesGroupBy",
    "keys": [
     "allOf",
     "default",
-    "description"
+    "description",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/ImportInvoiceItemsRequest/properties/expensesGroupBy/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -56113,18 +56207,19 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ImportInvoiceItemsRequest/properties/expensesGroupType/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ImportInvoiceItemsRequest/properties/expensesGroupType",
    "keys": [
     "allOf",
     "default",
-    "description"
+    "description",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/ImportInvoiceItemsRequest/properties/expensesGroupType/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -56152,18 +56247,19 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ImportInvoiceItemsRequest/properties/roundTimeEntryDuration/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ImportInvoiceItemsRequest/properties/roundTimeEntryDuration",
    "keys": [
     "default",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/ImportInvoiceItemsRequest/properties/roundTimeEntryDuration/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -56212,19 +56308,20 @@
    "value": "#/components/schemas/TimeEntryFieldsForDetailedGroup"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ImportInvoiceItemsRequest/properties/timeEntryFieldsForDetailedGroup/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ImportInvoiceItemsRequest/properties/timeEntryFieldsForDetailedGroup",
    "keys": [
     "description",
     "items",
     "type",
-    "uniqueItems"
+    "uniqueItems",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/ImportInvoiceItemsRequest/properties/timeEntryFieldsForDetailedGroup/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -57272,18 +57369,19 @@
    "value": "If provided, filters invoices with the exact amount."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/exactAmount/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/InvoiceFilterRequest/properties/exactAmount",
    "keys": [
     "description",
     "format",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/InvoiceFilterRequest/properties/exactAmount/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -57297,18 +57395,19 @@
    "value": "If provided, filters invoices with the exact balance."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/exactBalance/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/InvoiceFilterRequest/properties/exactBalance",
    "keys": [
     "description",
     "format",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/InvoiceFilterRequest/properties/exactBalance/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -57322,18 +57421,19 @@
    "value": "If provided, filters invoices with amount greater than specified."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/greaterThanAmount/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/InvoiceFilterRequest/properties/greaterThanAmount",
    "keys": [
     "description",
     "format",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/InvoiceFilterRequest/properties/greaterThanAmount/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -57347,18 +57447,19 @@
    "value": "If provided, filters invoices with balance greater than specified."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/greaterThanBalance/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/InvoiceFilterRequest/properties/greaterThanBalance",
    "keys": [
     "description",
     "format",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/InvoiceFilterRequest/properties/greaterThanBalance/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -57378,18 +57479,19 @@
    "value": "If provided, filters invoices that contain the provided string in their invoice number."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/invoiceNumber/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/InvoiceFilterRequest/properties/invoiceNumber",
    "keys": [
     "default",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/InvoiceFilterRequest/properties/invoiceNumber/nullable",
-   "value": true
   },
   {
    "op": "add",
@@ -57408,18 +57510,19 @@
    "value": "If provided, filters invoices with amount less than specified."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/lessThanAmount/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/InvoiceFilterRequest/properties/lessThanAmount",
    "keys": [
     "description",
     "format",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/InvoiceFilterRequest/properties/lessThanAmount/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -57433,27 +57536,18 @@
    "value": "If provided, filters invoices with balance less than specified."
   },
   {
-   "op": "order",
-   "path": "/components/schemas/InvoiceFilterRequest/properties/lessThanBalance",
-   "keys": [
-    "description",
-    "format",
-    "type"
-   ]
-  },
-  {
    "op": "add",
    "path": "/components/schemas/InvoiceFilterRequest/properties/lessThanBalance/nullable",
    "value": true
   },
   {
    "op": "order",
-   "path": "/components/schemas/InvoiceFilterRequest/properties/page",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/lessThanBalance",
    "keys": [
-    "default",
     "description",
     "format",
-    "type"
+    "type",
+    "nullable"
    ]
   },
   {
@@ -57463,18 +57557,30 @@
   },
   {
    "op": "order",
-   "path": "/components/schemas/InvoiceFilterRequest/properties/pageSize",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/page",
    "keys": [
     "default",
     "description",
     "format",
-    "type"
+    "type",
+    "nullable"
    ]
   },
   {
    "op": "add",
    "path": "/components/schemas/InvoiceFilterRequest/properties/pageSize/nullable",
    "value": true
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/pageSize",
+   "keys": [
+    "default",
+    "description",
+    "format",
+    "type",
+    "nullable"
+   ]
   },
   {
    "op": "remove",
@@ -57593,18 +57699,19 @@
    "value": "#/components/schemas/InvoiceStatus"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/statuses/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/InvoiceFilterRequest/properties/statuses",
    "keys": [
     "description",
     "items",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/InvoiceFilterRequest/properties/statuses/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -57613,18 +57720,19 @@
    "value": "When true, search by invoice number only returns invoices whose number exactly matches the provided string."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/InvoiceFilterRequest/properties/strictSearch/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/InvoiceFilterRequest/properties/strictSearch",
    "keys": [
     "default",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/InvoiceFilterRequest/properties/strictSearch/nullable",
-   "value": true
   },
   {
    "op": "order",
@@ -57722,12 +57830,18 @@
    "value": "##default"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/InvoiceInfoV1/properties/billFrom/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/InvoiceInfoV1/properties/billFrom",
    "keys": [
     "default",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
   },
   {
@@ -61635,24 +61749,30 @@
    "was": "6b86b273ff34fce1"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ProjectTotalsRequest/properties/page/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ProjectTotalsRequest/properties/page",
    "keys": [
     "default",
     "description",
     "format",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/ProjectTotalsRequest/properties/page/nullable",
-   "value": true
   },
   {
    "op": "remove",
    "path": "/components/schemas/ProjectTotalsRequest/properties/pageSize/example",
    "was": "1a6562590ef19d10"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ProjectTotalsRequest/properties/pageSize/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -61662,13 +61782,9 @@
     "description",
     "format",
     "maximum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/ProjectTotalsRequest/properties/pageSize/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -64037,18 +64153,19 @@
    "value": "If provided, returns reports with the provided amount shown."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/amountShown/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SummaryReportRequest/properties/amountShown",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/SummaryReportRequest/properties/amountShown/nullable",
-   "value": true
   },
   {
    "op": "add",
@@ -64076,18 +64193,19 @@
    "value": "#/components/schemas/AmountType"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/amounts/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SummaryReportRequest/properties/amounts",
    "keys": [
     "description",
     "items",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/SummaryReportRequest/properties/amounts/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -64101,18 +64219,19 @@
    "value": "If provided, returns reports with the provided approval state."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/approvalState/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SummaryReportRequest/properties/approvalState",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/SummaryReportRequest/properties/approvalState/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -64126,17 +64245,18 @@
    "value": "Indicates whether the report is archived."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/archived/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SummaryReportRequest/properties/archived",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/SummaryReportRequest/properties/archived/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -64150,17 +64270,18 @@
    "value": "Indicates whether the report is billable."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/billable/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SummaryReportRequest/properties/billable",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/SummaryReportRequest/properties/billable/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -64190,18 +64311,19 @@
    "value": "Time entry custom field filters."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/customFields/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SummaryReportRequest/properties/customFields",
    "keys": [
     "description",
     "items",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/SummaryReportRequest/properties/customFields/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -64210,18 +64332,19 @@
    "value": "Provide date in format YYYY-MM-DD."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/dateFormat/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SummaryReportRequest/properties/dateFormat",
    "keys": [
     "description",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/SummaryReportRequest/properties/dateFormat/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -64267,18 +64390,19 @@
    "value": "Date range preset."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/dateRangeType/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SummaryReportRequest/properties/dateRangeType",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/SummaryReportRequest/properties/dateRangeType/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -64292,17 +64416,18 @@
    "value": "Search term for filtering report entries by description."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/description/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SummaryReportRequest/properties/description",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/SummaryReportRequest/properties/description/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -64316,18 +64441,19 @@
    "value": "Export format requested for the report."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/exportType/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SummaryReportRequest/properties/exportType",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/SummaryReportRequest/properties/exportType/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -64341,18 +64467,19 @@
    "value": "If provided, returns reports with the provided invoicing state."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/invoicingState/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SummaryReportRequest/properties/invoicingState",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/SummaryReportRequest/properties/invoicingState/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -64377,17 +64504,18 @@
    "value": "Indicates whether report filter rounding is enabled."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/rounding/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SummaryReportRequest/properties/rounding",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/SummaryReportRequest/properties/rounding/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -64401,18 +64529,19 @@
    "value": "Sort order."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/sortOrder/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SummaryReportRequest/properties/sortOrder",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/SummaryReportRequest/properties/sortOrder/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -64443,18 +64572,19 @@
    "value": "Provide time in format THH:MM:SS.ssssss."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/timeFormat/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SummaryReportRequest/properties/timeFormat",
    "keys": [
     "description",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/SummaryReportRequest/properties/timeFormat/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -64463,18 +64593,19 @@
    "value": "Timezone used to interpret dates and times."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/timeZone/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SummaryReportRequest/properties/timeZone",
    "keys": [
     "description",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/SummaryReportRequest/properties/timeZone/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -64487,18 +64618,19 @@
    "value": "User custom field filters."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/userCustomFields/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SummaryReportRequest/properties/userCustomFields",
    "keys": [
     "description",
     "items",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/SummaryReportRequest/properties/userCustomFields/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -64518,18 +64650,19 @@
    "value": "Locale used for report formatting."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/userLocale/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SummaryReportRequest/properties/userLocale",
    "keys": [
     "description",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/SummaryReportRequest/properties/userLocale/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -64554,18 +64687,19 @@
    "value": "Configured week start day."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/weekStart/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SummaryReportRequest/properties/weekStart",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/SummaryReportRequest/properties/weekStart/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -64579,17 +64713,18 @@
    "value": "If true, report includes only entries with empty description."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/withoutDescription/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SummaryReportRequest/properties/withoutDescription",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/SummaryReportRequest/properties/withoutDescription/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -64603,18 +64738,19 @@
    "value": "Report zoom level."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/SummaryReportRequest/properties/zoomLevel/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/SummaryReportRequest/properties/zoomLevel",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/SummaryReportRequest/properties/zoomLevel/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -65093,19 +65229,20 @@
    "value": "Deprecated task assignee identifier."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TaskCreateRequest/properties/assigneeId/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TaskCreateRequest/properties/assigneeId",
    "keys": [
     "default",
     "deprecated",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TaskCreateRequest/properties/assigneeId/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -65133,19 +65270,20 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TaskCreateRequest/properties/assigneeIds/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TaskCreateRequest/properties/assigneeIds",
    "keys": [
     "description",
     "items",
     "type",
-    "uniqueItems"
+    "uniqueItems",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TaskCreateRequest/properties/assigneeIds/nullable",
-   "value": true
   },
   {
    "op": "add",
@@ -65153,18 +65291,19 @@
    "value": {
     "default": false,
     "description": "Indicates whether a task is billable or not.",
-    "type": "boolean"
+    "type": "boolean",
+    "nullable": true
    }
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TaskCreateRequest/properties/billable/nullable",
-   "value": true
   },
   {
    "op": "remove",
    "path": "/components/schemas/TaskCreateRequest/properties/budgetEstimate/example",
    "was": "39e5b4830d4d9c14"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TaskCreateRequest/properties/budgetEstimate/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -65173,13 +65312,9 @@
     "description",
     "format",
     "minimum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TaskCreateRequest/properties/budgetEstimate/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -65192,17 +65327,18 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TaskCreateRequest/properties/estimate/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TaskCreateRequest/properties/estimate",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TaskCreateRequest/properties/estimate/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -65215,17 +65351,18 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TaskCreateRequest/properties/id/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TaskCreateRequest/properties/id",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TaskCreateRequest/properties/id/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -65308,19 +65445,20 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TaskCreateRequest/properties/userGroupIds/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TaskCreateRequest/properties/userGroupIds",
    "keys": [
     "description",
     "items",
     "type",
-    "uniqueItems"
+    "uniqueItems",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TaskCreateRequest/properties/userGroupIds/nullable",
-   "value": true
   },
   {
    "op": "order",
@@ -65729,19 +65867,20 @@
    "value": "Deprecated task assignee identifier."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TaskUpdateRequest/properties/assigneeId/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TaskUpdateRequest/properties/assigneeId",
    "keys": [
     "default",
     "deprecated",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TaskUpdateRequest/properties/assigneeId/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -66610,7 +66749,8 @@
    "value": {
     "properties": {
      "billable": {
-      "type": "boolean"
+      "type": "boolean",
+      "nullable": true
      },
      "customFields": {
       "items": {
@@ -66631,18 +66771,22 @@
        },
        "type": "object"
       },
-      "type": "array"
+      "type": "array",
+      "nullable": true
      },
      "description": {
-      "type": "string"
+      "type": "string",
+      "nullable": true
      },
      "end": {
       "description": "Omit to start a running timer",
       "format": "date-time",
-      "type": "string"
+      "type": "string",
+      "nullable": true
      },
      "projectId": {
-      "type": "string"
+      "type": "string",
+      "nullable": true
      },
      "start": {
       "description": "Start timestamp in yyyy-MM-ddThh:mm:ssZ format. Optional: omit it (or send {}) to start a running timer at the current server time (201 Created). An empty string is rejected with 400.",
@@ -66654,61 +66798,24 @@
       "items": {
        "type": "string"
       },
-      "type": "array"
+      "type": "array",
+      "nullable": true
      },
      "taskId": {
-      "type": "string"
+      "type": "string",
+      "nullable": true
      },
      "type": {
       "enum": [
        "REGULAR",
        "BREAK"
       ],
-      "type": "string"
+      "type": "string",
+      "nullable": true
      }
     },
     "type": "object"
    }
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TimeEntryCreate/properties/taskId/nullable",
-   "value": true
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TimeEntryCreate/properties/projectId/nullable",
-   "value": true
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TimeEntryCreate/properties/end/nullable",
-   "value": true
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TimeEntryCreate/properties/description/nullable",
-   "value": true
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TimeEntryCreate/properties/billable/nullable",
-   "value": true
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TimeEntryCreate/properties/customFields/nullable",
-   "value": true
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TimeEntryCreate/properties/tagIds/nullable",
-   "value": true
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TimeEntryCreate/properties/type/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -66985,6 +67092,18 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryDto/properties/type",
+   "value": {
+    "description": "Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.",
+    "allOf": [
+     {
+      "$ref": "#/components/schemas/TimeEntryType"
+     }
+    ]
+   }
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/TimeEntryDto/properties/userEmail/example",
    "was": "5a08fbe4f455c435"
@@ -67040,18 +67159,6 @@
     "description",
     "type"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TimeEntryDto/properties/type",
-   "value": {
-    "description": "Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.",
-    "allOf": [
-     {
-      "$ref": "#/components/schemas/TimeEntryType"
-     }
-    ]
-   }
   },
   {
    "op": "order",
@@ -67454,6 +67561,11 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryInfoDto/properties/project/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/TimeEntryInfoDto/properties/tags/description",
    "was": "be88d518ee616d1f"
@@ -67474,11 +67586,6 @@
   {
    "op": "add",
    "path": "/components/schemas/TimeEntryInfoDto/properties/task/nullable",
-   "value": true
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TimeEntryInfoDto/properties/project/nullable",
    "value": true
   },
   {
@@ -69175,6 +69282,11 @@
    "was": "6b86b273ff34fce1"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeOffRequestSearchRequest/properties/page/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TimeOffRequestSearchRequest/properties/page",
    "keys": [
@@ -69182,18 +69294,19 @@
     "description",
     "format",
     "maximum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TimeOffRequestSearchRequest/properties/page/nullable",
-   "value": true
   },
   {
    "op": "remove",
    "path": "/components/schemas/TimeOffRequestSearchRequest/properties/pageSize/example",
    "was": "1a6562590ef19d10"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TimeOffRequestSearchRequest/properties/pageSize/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -69204,13 +69317,9 @@
     "format",
     "maximum",
     "minimum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TimeOffRequestSearchRequest/properties/pageSize/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -69224,18 +69333,19 @@
    "value": "Return time off requests created after the specified time in requester's time zone. Provide start in format YYYY-MM-DDTHH:MM:SS.ssssssZ"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeOffRequestSearchRequest/properties/start/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TimeOffRequestSearchRequest/properties/start",
    "keys": [
     "description",
     "format",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TimeOffRequestSearchRequest/properties/start/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -69283,6 +69393,11 @@
    "value": "##default"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeOffRequestSearchRequest/properties/statuses/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TimeOffRequestSearchRequest/properties/statuses",
    "keys": [
@@ -69290,13 +69405,9 @@
     "items",
     "type",
     "uniqueItems",
-    "x-clockify-default"
+    "x-clockify-default",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TimeOffRequestSearchRequest/properties/statuses/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -69329,6 +69440,11 @@
    "value": "##default"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeOffRequestSearchRequest/properties/userGroups/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TimeOffRequestSearchRequest/properties/userGroups",
    "keys": [
@@ -69336,13 +69452,9 @@
     "items",
     "type",
     "uniqueItems",
-    "x-clockify-default"
+    "x-clockify-default",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TimeOffRequestSearchRequest/properties/userGroups/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -69375,6 +69487,11 @@
    "value": "##default"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeOffRequestSearchRequest/properties/users/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TimeOffRequestSearchRequest/properties/users",
    "keys": [
@@ -69382,13 +69499,9 @@
     "items",
     "type",
     "uniqueItems",
-    "x-clockify-default"
+    "x-clockify-default",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TimeOffRequestSearchRequest/properties/users/nullable",
-   "value": true
   },
   {
    "op": "order",
@@ -69969,13 +70082,9 @@
    "path": "/components/schemas/UpdateCustomFieldRequest/properties/description",
    "value": {
     "description": "Represents a custom field description.",
-    "type": "string"
+    "type": "string",
+    "nullable": true
    }
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/UpdateCustomFieldRequest/properties/description/nullable",
-   "value": true
   },
   {
    "op": "add",
@@ -70001,13 +70110,9 @@
    "path": "/components/schemas/UpdateCustomFieldRequest/properties/placeholder",
    "value": {
     "description": "Represents a custom field placeholder value.",
-    "type": "string"
+    "type": "string",
+    "nullable": true
    }
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/UpdateCustomFieldRequest/properties/placeholder/nullable",
-   "value": true
   },
   {
    "op": "add",
@@ -70189,13 +70294,9 @@
    "value": {
     "default": "##default",
     "description": "Represents to whom the invoice should be billed from.",
-    "type": "string"
+    "type": "string",
+    "nullable": true
    }
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/UpdateInvoiceRequest/properties/billFrom/nullable",
-   "value": true
   },
   {
    "op": "add",
@@ -70203,13 +70304,9 @@
    "value": {
     "default": "##default",
     "description": "Represents client address.",
-    "type": "string"
+    "type": "string",
+    "nullable": true
    }
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/UpdateInvoiceRequest/properties/clientAddress/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -70243,18 +70340,19 @@
    "value": "##default"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UpdateInvoiceRequest/properties/companyId/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/UpdateInvoiceRequest/properties/companyId",
    "keys": [
     "default",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/UpdateInvoiceRequest/properties/companyId/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -70338,18 +70436,19 @@
    "value": "##default"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UpdateInvoiceRequest/properties/note/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/UpdateInvoiceRequest/properties/note",
    "keys": [
     "default",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/UpdateInvoiceRequest/properties/note/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -70384,18 +70483,19 @@
    "value": "##default"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UpdateInvoiceRequest/properties/subject/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/UpdateInvoiceRequest/properties/subject",
    "keys": [
     "default",
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/UpdateInvoiceRequest/properties/subject/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -70608,6 +70708,11 @@
   },
   {
    "op": "remove",
+   "path": "/components/schemas/UpdateProjectMembershipsRequest/properties/memberships/description",
+   "was": "2484cb3e8cc1b0d5"
+  },
+  {
+   "op": "remove",
    "path": "/components/schemas/UpdateProjectMembershipsRequest/properties/memberships/default",
    "was": "74234e98afe7498f"
   },
@@ -70615,7 +70720,6 @@
    "op": "order",
    "path": "/components/schemas/UpdateProjectMembershipsRequest/properties/memberships",
    "keys": [
-    "description",
     "items",
     "type"
    ]
@@ -70945,18 +71049,19 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UpdateRecurringAssignmentRequest/properties/note/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/UpdateRecurringAssignmentRequest/properties/note",
    "keys": [
     "description",
     "maxLength",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/UpdateRecurringAssignmentRequest/properties/note/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -71018,18 +71123,19 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UpdateRecurringAssignmentRequest/properties/startTime/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/UpdateRecurringAssignmentRequest/properties/startTime",
    "keys": [
     "description",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/UpdateRecurringAssignmentRequest/properties/startTime/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -71042,17 +71148,18 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UpdateRecurringAssignmentRequest/properties/taskId/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/UpdateRecurringAssignmentRequest/properties/taskId",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/UpdateRecurringAssignmentRequest/properties/taskId/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -71151,18 +71258,19 @@
    "value": "Policy color as a hex RGB value."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UpdateTimeOffPolicyRequest/properties/color/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/UpdateTimeOffPolicyRequest/properties/color",
    "keys": [
     "description",
     "pattern",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/UpdateTimeOffPolicyRequest/properties/color/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -71209,18 +71317,19 @@
    "value": "Policy icon."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UpdateTimeOffPolicyRequest/properties/icon/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/UpdateTimeOffPolicyRequest/properties/icon",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/UpdateTimeOffPolicyRequest/properties/icon/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -71750,24 +71859,30 @@
    "was": "6b86b273ff34fce1"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UserCapacityTotalsRequest/properties/page/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/UserCapacityTotalsRequest/properties/page",
    "keys": [
     "default",
     "description",
     "format",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/UserCapacityTotalsRequest/properties/page/nullable",
-   "value": true
   },
   {
    "op": "remove",
    "path": "/components/schemas/UserCapacityTotalsRequest/properties/pageSize/example",
    "was": "1a6562590ef19d10"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/UserCapacityTotalsRequest/properties/pageSize/nullable",
+   "value": true
   },
   {
    "op": "order",
@@ -71777,13 +71892,9 @@
     "description",
     "format",
     "maximum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/UserCapacityTotalsRequest/properties/pageSize/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -71796,17 +71907,18 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UserCapacityTotalsRequest/properties/search/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/UserCapacityTotalsRequest/properties/search",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/UserCapacityTotalsRequest/properties/search/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -73118,6 +73230,11 @@
   },
   {
    "op": "remove",
+   "path": "/components/schemas/UserIdWithRatesRequest/description",
+   "was": "2484cb3e8cc1b0d5"
+  },
+  {
+   "op": "remove",
    "path": "/components/schemas/UserIdWithRatesRequest/default",
    "was": "74234e98afe7498f"
   },
@@ -73125,12 +73242,6 @@
    "op": "add",
    "path": "/components/schemas/UserIdWithRatesRequest/additionalProperties",
    "value": false
-  },
-  {
-   "op": "replace",
-   "path": "/components/schemas/UserIdWithRatesRequest/description",
-   "was": "2484cb3e8cc1b0d5",
-   "value": "Represents a user id with cost and hourly rates."
   },
   {
    "op": "replace",
@@ -73177,7 +73288,6 @@
    "path": "/components/schemas/UserIdWithRatesRequest",
    "keys": [
     "additionalProperties",
-    "description",
     "properties",
     "required",
     "type"
@@ -74568,18 +74678,19 @@
    "was": "6d9a290560ad7b04"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WebhookLogsRequest/properties/from/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WebhookLogsRequest/properties/from",
    "keys": [
     "description",
     "format",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WebhookLogsRequest/properties/from/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -74614,19 +74725,20 @@
    "value": "##default"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WebhookLogsRequest/properties/status/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WebhookLogsRequest/properties/status",
    "keys": [
     "description",
     "enum",
     "type",
-    "x-sourceDefault"
+    "x-sourceDefault",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WebhookLogsRequest/properties/status/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -74634,18 +74746,19 @@
    "was": "5d1196b35d2f2851"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WebhookLogsRequest/properties/to/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WebhookLogsRequest/properties/to",
    "keys": [
     "description",
     "format",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WebhookLogsRequest/properties/to/nullable",
-   "value": true
   },
   {
    "op": "order",
@@ -75068,18 +75181,19 @@
    "value": "If provided, returns reports with the provided amount shown."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/amountShown/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WeeklyReportRequest/properties/amountShown",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WeeklyReportRequest/properties/amountShown/nullable",
-   "value": true
   },
   {
    "op": "add",
@@ -75107,18 +75221,19 @@
    "value": "#/components/schemas/AmountType"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/amounts/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WeeklyReportRequest/properties/amounts",
    "keys": [
     "description",
     "items",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WeeklyReportRequest/properties/amounts/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -75132,18 +75247,19 @@
    "value": "If provided, returns reports with the provided approval state."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/approvalState/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WeeklyReportRequest/properties/approvalState",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WeeklyReportRequest/properties/approvalState/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -75157,17 +75273,18 @@
    "value": "Indicates whether the report is archived."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/archived/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WeeklyReportRequest/properties/archived",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WeeklyReportRequest/properties/archived/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -75181,17 +75298,18 @@
    "value": "Indicates whether the report is billable."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/billable/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WeeklyReportRequest/properties/billable",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WeeklyReportRequest/properties/billable/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -75221,18 +75339,19 @@
    "value": "Time entry custom field filters."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/customFields/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WeeklyReportRequest/properties/customFields",
    "keys": [
     "description",
     "items",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WeeklyReportRequest/properties/customFields/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -75241,18 +75360,19 @@
    "value": "Provide date in format YYYY-MM-DD."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/dateFormat/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WeeklyReportRequest/properties/dateFormat",
    "keys": [
     "description",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WeeklyReportRequest/properties/dateFormat/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -75298,18 +75418,19 @@
    "value": "Date range preset."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/dateRangeType/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WeeklyReportRequest/properties/dateRangeType",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WeeklyReportRequest/properties/dateRangeType/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -75323,17 +75444,18 @@
    "value": "Search term for filtering report entries by description."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/description/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WeeklyReportRequest/properties/description",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WeeklyReportRequest/properties/description/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -75347,18 +75469,19 @@
    "value": "Export format requested for the report."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/exportType/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WeeklyReportRequest/properties/exportType",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WeeklyReportRequest/properties/exportType/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -75372,18 +75495,19 @@
    "value": "If provided, returns reports with the provided invoicing state."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/invoicingState/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WeeklyReportRequest/properties/invoicingState",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WeeklyReportRequest/properties/invoicingState/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -75408,17 +75532,18 @@
    "value": "Indicates whether report filter rounding is enabled."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/rounding/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WeeklyReportRequest/properties/rounding",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WeeklyReportRequest/properties/rounding/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -75432,18 +75557,19 @@
    "value": "Sort order."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/sortOrder/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WeeklyReportRequest/properties/sortOrder",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WeeklyReportRequest/properties/sortOrder/nullable",
-   "value": true
   },
   {
    "op": "add",
@@ -75468,18 +75594,19 @@
    "value": "Provide time in format THH:MM:SS.ssssss."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/timeFormat/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WeeklyReportRequest/properties/timeFormat",
    "keys": [
     "description",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WeeklyReportRequest/properties/timeFormat/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -75488,18 +75615,19 @@
    "value": "Timezone used to interpret dates and times."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/timeZone/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WeeklyReportRequest/properties/timeZone",
    "keys": [
     "description",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WeeklyReportRequest/properties/timeZone/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -75512,18 +75640,19 @@
    "value": "User custom field filters."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/userCustomFields/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WeeklyReportRequest/properties/userCustomFields",
    "keys": [
     "description",
     "items",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WeeklyReportRequest/properties/userCustomFields/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -75543,18 +75672,19 @@
    "value": "Locale used for report formatting."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/userLocale/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WeeklyReportRequest/properties/userLocale",
    "keys": [
     "description",
     "example",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WeeklyReportRequest/properties/userLocale/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -75579,18 +75709,19 @@
    "value": "Configured week start day."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/weekStart/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WeeklyReportRequest/properties/weekStart",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WeeklyReportRequest/properties/weekStart/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -75610,17 +75741,18 @@
    "value": "If true, report includes only entries with empty description."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/withoutDescription/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WeeklyReportRequest/properties/withoutDescription",
    "keys": [
     "description",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WeeklyReportRequest/properties/withoutDescription/nullable",
-   "value": true
   },
   {
    "op": "remove",
@@ -75634,18 +75766,19 @@
    "value": "Report zoom level."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/WeeklyReportRequest/properties/zoomLevel/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/WeeklyReportRequest/properties/zoomLevel",
    "keys": [
     "description",
     "enum",
-    "type"
+    "type",
+    "nullable"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/WeeklyReportRequest/properties/zoomLevel/nullable",
-   "value": true
   },
   {
    "op": "replace",
@@ -77905,26 +78038,6 @@
     "x-clockify-generation",
     "x-clockify-source-quarantine"
    ]
-  },
-  {
-   "op": "add",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1memberships/patch/description",
-   "value": "Replaces the member list: a member left out loses the project."
-  },
-  {
-   "op": "remove",
-   "path": "/components/schemas/UpdateProjectMembershipsRequest/properties/memberships/description",
-   "was": "2484cb3e8cc1b0d5"
-  },
-  {
-   "op": "remove",
-   "path": "/components/schemas/UserIdWithRatesRequest/description",
-   "was": "5f02b37b28f8fb7a"
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/InvoiceInfoV1/properties/billFrom/nullable",
-   "value": true
   }
  ]
 }
