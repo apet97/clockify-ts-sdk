@@ -530,8 +530,9 @@ test("the list of people takes the same account statuses as the filter, so not t
         assert.deepEqual(await list(status), recorded, status);
         assert.equal((await send(e, root(e) + "/users/info", "POST", { accountStatuses: [status] })).status, recorded.status, status);
     }
-    // No recording sends the parameter without a value, or twice.
-    for (const query of ["account-statuses=", "account-statuses=ACTIVE&account-statuses=DELETED"]) assert.equal((await send(e, root(e) + "/users?" + query)).status, 501, query);
+    // Without a value the parameter counts as left out (live-empty-filters.json). No recording sends it twice.
+    assert.deepEqual(await list(""), await send(e, root(e) + "/users"));
+    assert.equal((await send(e, root(e) + "/users?account-statuses=ACTIVE&account-statuses=DELETED")).status, 501);
 });
 
 test("both lists of people show an inactive member with an active account, and its membership when the request asks for it", async () => {
@@ -962,9 +963,11 @@ test("the list of webhooks holds the type that the request names, as recorded", 
         assert.deepEqual(await list("?type=" + request.query.type), { status, data: response });
     }
     assert.equal((await list("?type=ADDON", e.asRole("member"))).status, 403);
+    // Without a value the type counts as left out (live-empty-filters.json).
+    assert.deepEqual(await list("?type="), { status: 200, data: all });
     // The recorded list of add-on webhooks (row 34) is cut, so no twin answers with the webhooks of users instead.
-    for (const twin of [e, createClockifyEmulator({ ...quiet, decisions: "model" })]) for (const type of ["ADDON", ""]) {
-        const { status, data } = await list("?type=" + type, twin);
+    for (const twin of [e, createClockifyEmulator({ ...quiet, decisions: "model" })]) {
+        const { status, data } = await list("?type=ADDON", twin);
         assert.deepEqual([status, data.parameter], [501, "query.type"]);
     }
 });

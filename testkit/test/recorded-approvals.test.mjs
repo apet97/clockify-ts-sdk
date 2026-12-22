@@ -308,7 +308,7 @@ test("without types the list leaves out the requests for expenses alone", async 
 test("the list answers 501 with the parameter for each query that no recording shows", async () => {
     const { twin, list } = seeded([11, 7, "2026-12-07", "05"], [12, 8, "2026-12-07", "05"]);
     for (const [query, parameter] of [["types=TIMESHEET,ZZ", "query.types"], ["types=TIMESHEET&types=", "query.types"], ["sort-column=ID,START", "query.sort-column"],
-        ["sort-column=ID&sort-order=", "query.sort-order"], ["sort-column=ZZ&sort-order=ZZ", "query.sort-column"],
+        ["sort-column=ZZ&sort-order=ZZ", "query.sort-column"],
         ["page=-2", "query.page"], ["page-size=-1", "query.page-size"], ["status=ZZ&types=ZZ", "query.status"], ["user=1", "query.user"]]) {
         assert.deepEqual(await list("?" + query), [501, parameter], query);
     }

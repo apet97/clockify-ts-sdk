@@ -6,6 +6,9 @@ const paged = ["page", "page-size"], sorted = [...paged, "sort-column", "sort-or
 /**
  * The parameters that count as left out when they have no value. The test emulator-query.test.mjs computes this table from the recording and compares it,
  * so add nothing by hand: an operation or a parameter that was not measured keeps its empty value, and its operation answers it.
+ *
+ * In some lists an empty flag could also mean false, because the recorded list shows no record that false leaves out: `in-progress`, `is-template`, and
+ * `archived` of projects, tags and expense categories. The list of clients does show an archived client with `archived=` (directory-clients.json row 124).
  */
 export const leftOut = {
     "approvals.list": [...sorted, "status", "types"],
@@ -59,14 +62,22 @@ export const others = {
 };
 const flags = ["project-required", "strict-name-search", "task-required"];
 
+/** The roles beside the owner that are recorded with `archived=`, in repeats-roles-<role>.json, repeats-<role>-projects.json and repeats-<role>-finance.json. */
+export const withArchived = {
+    "clients.list": ["admin", "member", "project_manager", "team_manager"],
+    "expenseCategories.list": ["admin", "project_manager", "team_manager"],
+    "projects.list": ["admin", "member", "project_manager", "team_manager"],
+};
+
 /**
- * The query as the operation reads it. `refusal` is the answer to a flag without a value. `ownerOnly` says that only the owner is recorded with one of
- * the empty values. Every role is recorded with `archived=` (repeats-core.json, repeats-projects.json and the same files of the other roles).
+ * The query as the operation reads it. `refusal` is the answer to a flag without a value. `inferredFor` says whether no recording sends one of the empty
+ * values with the key of a role. The owner is recorded with each of them. An add-on token, for which the role is undefined, is recorded with none.
  */
 export function readQuery(action, query) {
     const own = others[action] ?? {}, empty = Object.keys(query).filter(key => query[key] === "" && (own[key] || leftOut[action]?.includes(key)));
     const read = Object.fromEntries(Object.entries(query).filter(([key]) => own[key] || !empty.includes(key)));
+    const inferredFor = role => empty.some(key => role !== "owner" && !(key === "archived" && withArchived[action]?.includes(role)));
     const flag = empty.find(key => flags.includes(key));
-    return { query: read, ownerOnly: empty.some(key => key !== "archived"), ...(flag && { refusal: { code: 3000, source: recording + "#/rows/" + own[flag],
+    return { query: read, inferredFor, ...(flag && { refusal: { code: 3000, source: recording + "#/rows/" + own[flag],
         message: `Method parameter '${flag}': Failed to convert value of type 'java.lang.String' to required type 'boolean'; Invalid boolean value []` } }) };
 }

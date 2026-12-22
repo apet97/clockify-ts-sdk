@@ -267,7 +267,7 @@ test("the list of policies has Clockify's filters, pages and refusals", async ()
         state.policies.splice(0, Infinity, ...made(rows.slice(0, 2), "createTimeOffPolicy"));
         // The pages of rows 26 and 27 held policies that the workspace had before.
         await same(...between(2, 25), ...between(28, 32));
-        await unanswered(run, [["query.page", "?page=-1"], ["query.page", "?page=1&page=2"], ["query.name", "?name="], ["query.page-size", "?page-size=0"],
+        await unanswered(run, [["query.page", "?page=-1"], ["query.page", "?page=1&page=2"], ["query.page-size", "?page-size=0"],
             ["query.sort-column", "?sort-column=NAME"], ["query", "?status=ZZ&page=zz"]].map(([parameter, query]) => [parameter, "owner", "GET", path + query]));
     }
 });
