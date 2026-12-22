@@ -59,9 +59,9 @@ An example that calls Clockify exits with a message if a variable is missing.
 | Example | SDK surface | What it does |
 | --- | --- | --- |
 | [`log-time-entry.ts`](./log-time-entry.ts) | `client.timeEntries.*` | Creates a 1-minute time entry with a timestamp slug, then deletes it. |
-| [`create-project.ts`](./create-project.ts) | `client.projects.*` | Creates a project, archives it, then deletes it. |
+| [`create-project.ts`](./create-project.ts) | `client.projects.*`, `projectUpdate` | Creates a project, archives it, then deletes it. |
 | [`upload-image.ts`](./upload-image.ts) | `client.files.uploadImage` | Uploads a 1-byte image to exercise the multipart format. |
-| [`bulk-archive.ts`](./bulk-archive.ts) | `iterAll` + bounded parallelism + `promoteApiError` | Archives stale projects with concurrency 4 and isolates the error of each item. Dry run unless you pass `--apply`. |
+| [`bulk-archive.ts`](./bulk-archive.ts) | `iterAll` + bounded parallelism + `projectUpdate` | Archives stale projects with concurrency 4 and isolates the error of each item. Dry run unless you pass `--apply`. |
 | [`start-stop-timer.ts`](./start-stop-timer.ts) | `client.timeEntries.create/delete`, `stopRunningEntry` | Starts a timer, stops it with `stopRunningEntry` from `/timer`, then deletes it. |
 | [`safe-update.ts`](./safe-update.ts) | `projectUpdate`, `UnsafeUpdateError` | Changes one field of a project on a route that replaces the record. Runs against a mock. |
 | [`bulk-import.ts`](./bulk-import.ts) | `entryListBounds`, `iterAll`, `classifyWriteOutcome` | Imports NDJSON time entries. It reads the existing entries first and skips them, so you can run it again after a failure. Runs against a mock. Writes only with `--apply`. |
