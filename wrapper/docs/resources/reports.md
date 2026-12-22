@@ -50,7 +50,7 @@ A request type with body fields also accepts them nested: the path and query fie
 - `amounts` (`ClockifyApi.AmountType[]`, optional) — Amount columns to include.
 - `approvalState` (`"APPROVED" | "UNAPPROVED" | "ALL"`, optional) — If provided, returns reports with the provided approval state.
 - `archived` (`boolean`, optional) — Indicates whether the report is archived.
-- `billable` (`boolean`, optional) — Indicates whether the report is billable.
+- `billable` (`boolean | null`, optional) — Indicates whether the report is billable. null sets no filter.
 - `clients` (`ClockifyApi.ContainsArchivedFilter`, optional)
 - `currency` (`ClockifyApi.ContainsArchivedFilter`, optional)
 - `customFields` (`ClockifyApi.CustomFieldFilter[]`, optional) — Time entry custom field filters.

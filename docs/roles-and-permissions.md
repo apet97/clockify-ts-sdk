@@ -27,7 +27,9 @@ Coverage: 854 of 875 operation x role cells have a recorded row (852 measured fo
 | `unproven` | No recording shows the cause, or whose record it was. |
 
 A refusal is HTTP 401 or 403; `[code N]` gives a body code other than 501 or the status. A note such as
-`hourlyRate hidden` says that the accepted reply had no value in that field. Owner and admin behave the same, except that an admin cannot deactivate
+`hourlyRate hidden` is about the accepted reply: a rate is `visible` with a value and
+`hidden` with null. The owner too gets null for a cost rate that nobody has set, so `hidden` alone does not show that a role may not see
+it. Owner and admin behave the same, except that an admin cannot deactivate
 other admins or the owner (owner-stated). Where only one of the two was measured, its answer stands for the other, marked
 `(owner-stated)`. Nothing is filled for `workspaces.updateUserStatus` or `users.removeRole`. 7 measured cells contradict the rule: `expenses.list` (owner varies, admin allow), `holidays.list` (owner varies, admin allow), `sharedReports.delete` (owner allow, admin varies), `holidays.listInPeriod` (owner varies, admin allow), `timeOff.submitForUser` (owner varies, admin allow), `scheduling.changeRecurringPeriod` (owner varies, admin allow), `projects.createFromTemplate` (owner varies, admin allow).
 
@@ -46,6 +48,9 @@ switches were set in the web app:
 - `roleProfile=g`: View everyone's assignments on for Member and Team manager, Edit time and expenses for others on for Team manager
 - `roleProfile=h`: View hourly rates and amounts on for Project manager
 - `roleProfile=i`: Approve timesheets on for Project manager and off for Team manager
+
+Every recording that shows `schedulingSettings.whoCanCreateAssignments` has the value `ADMINS`. With another value, or when the setting is not known, the SDK sends
+the requests that create, change, delete, repeat, copy or publish assignments, also where this table has `deny` for a team manager or a member.
 
 ## Measured answers
 
@@ -126,7 +131,7 @@ and every proof (`rows[].proof`).
 | `expenseReport.generateDetailedReportV1` | start settings (and 5 more) | allow | allow | allow | allow | `recordings/reads-r13-member-paging#0` |
 | `expenses.create` | start settings (and 1 more) | allow | varies | varies | varies | `role-rows/write-errors-expenses#15` |
 |  | lockTimeEntries=set | = | = | varies: locked [code 1006] | varies: locked [code 1006] | `recordings/live-settings-lock#182` |
-|  | onlyAdminsCanChangeBillableStatus=true | = | = | allow | allow | `recordings/live-settings-billable-expense#13` |
+|  | onlyAdminsCanChangeBillableStatus=true | = | = | allow | allow | `recordings/live-settings-billable-changes#13` |
 |  | roleProfile=d | = | allow | allow | allow | `role-access-matrix#971` |
 |  | roleProfile=g | = | varies: target | allow | varies: target | `role-access-matrix#1168` |
 | `expenses.delete` | start settings | allow | varies | varies | varies | `role-rows/write-errors-expenses#39` |

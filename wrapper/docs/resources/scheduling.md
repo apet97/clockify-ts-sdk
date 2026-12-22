@@ -85,7 +85,7 @@ A request type with body fields also accepts them nested: the path and query fie
 - `assignmentId` (`string`, required)
 - `billable` (`boolean`, optional) — Indicates whether assignment is billable or not.
 - `end` (`string`, required) — Represents an end date in the yyyy-MM-ddThh:mm:ssZ format.
-- `hoursPerDay` (`number`, optional) — Represents assignment total hours per day.
+- `hoursPerDay` (`number | null`, optional) — Represents assignment total hours per day. Clockify takes null and stores an assignment without hours.
 - `includeNonWorkingDays` (`boolean`, optional) — Indicates whether to include non-working days or not.
 - `note` (`string`, optional) — Represents an assignment note.
 - `seriesUpdateOption` (`ClockifyApi.SeriesUpdateOption`, optional)
