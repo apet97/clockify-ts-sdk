@@ -143,21 +143,21 @@ function submittedAgain(action, type, open, period, ctx) {
         addRecords(row, state, added);
         return namedByCaller(Object.assign(row, change), ctx);
     });
-    if (open.every(item => sameWeek(item, period) && item.status?.state === "PENDING")) {
-        // Also after a new entry (live-running-in-request.json rows 14 to 16), and for a request that somebody else made (live-pending-changes.json row 79).
-        if (!second && withType && own === type) return refusal(400, 501, "Period already submitted.", live + 90);
-        const forOther = action === "approvals.submitForUser" && row.owner.userId !== ctx.userId;
-        if (type === everything && !second && (action === "approvals.submit" || forOther) && own !== "EXPENSE") {
-            if (own === "TIMESHEET") return forOther ? again(pending + 67) : again(pending + 25, { type });
-            return again(added.length ? "live-moved-records.json#/rows/43" : repeated[action]);
-        }
-        if (added.length) return outside("Only a submission for everything is recorded for a week that got a new time entry or expense since.", "seed.approvals");
-        if (!second && own === type) return again(repeated[action]);
-        // The time or the expenses of a week that was submitted for both: its request stays as it is.
-        if (!second && withType && own === everything) return again(details + (type === "TIMESHEET" ? 60 : 61));
-        // Everything, after one request for the time and one for the expenses: the first one changes its type, and the second one stays.
-        if (action === "approvals.submit" && type === everything && open.length === 2 && time && open.some(item => typeOf(item) === "EXPENSE")) return again(details + 36, { type });
+    if (open.some(({ status }) => status?.state !== "PENDING")) return outside("No recording submits a week that has an approved request.", "seed.approvals");
+    if (!open.every(item => sameWeek(item, period))) return outside("No recording submits a week that a request for another week overlaps.", "seed.approvals");
+    // Also after a new entry (live-running-in-request.json rows 14 to 16), and for a request that somebody else made (live-pending-changes.json row 79).
+    if (!second && withType && own === type) return refusal(400, 501, "Period already submitted.", live + 90);
+    const forOther = action === "approvals.submitForUser" && row.owner.userId !== ctx.userId;
+    if (type === everything && !second && (action === "approvals.submit" || forOther) && own !== "EXPENSE") {
+        if (own === "TIMESHEET") return forOther ? again(pending + 67) : again(pending + 25, { type });
+        return again(added.length ? "live-moved-records.json#/rows/43" : repeated[action]);
     }
+    if (added.length) return outside("Only a submission for everything is recorded for a week that got a new time entry or expense since.", "seed.approvals");
+    if (!second && own === type) return again(repeated[action]);
+    // The time or the expenses of a week that was submitted for both: its request stays as it is.
+    if (!second && withType && own === everything) return again(details + (type === "TIMESHEET" ? 60 : 61));
+    // Everything, after one request for the time and one for the expenses: the first one changes its type, and the second one stays.
+    if (action === "approvals.submit" && type === everything && open.length === 2 && time && open.some(item => typeOf(item) === "EXPENSE")) return again(details + 36, { type });
     return outside("A second submission is recorded for the same type, for one type after a request for everything, and for everything after a request for the time.", "seed.approvals");
 }
 

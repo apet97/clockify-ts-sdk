@@ -364,9 +364,13 @@ test("the twin answers 501 for a submission that no recording shows", async () =
     assert.deepEqual([await send(""), await send(own + "/TIMESHEET")], [["TIMESHEET_AND_EXPENSE", "PENDING"], unknown]);
     assert.equal((await twin.fetch(base + "/time-entries", { method: "POST", body: JSON.stringify({ start: "2026-12-09T09:00:00Z", end: "2026-12-09T10:00:00Z", projectId: state.projects[0].id }) })).status, 201);
     assert.deepEqual(await send("/TIMESHEET"), unknown);
-    state.approvals[0].status = { ...state.approvals[0].status, state: "APPROVED" };
-    assert.deepEqual(await send("/TIMESHEET"), unknown);
+    const [request] = state.approvals, reason = () => twin.requests.at(-1).refusal.reason;
+    request.status = { ...request.status, state: "APPROVED" };
+    for (const path of ["", "/TIMESHEET", own]) assert.deepEqual([await send(path), reason()], [unknown, "No recording submits a week that has an approved request."]);
     assert.equal(state.approvals.length, 1);
+    // A request from before the person got another first day of the week.
+    Object.assign(request, { status: { ...request.status, state: "PENDING" }, dateRange: { start: "2026-12-06T00:00:00Z", end: "2026-12-12T23:59:59Z" } });
+    assert.deepEqual([await send(""), reason()], [unknown, "No recording submits a week that a request for another week overlaps."]);
     // A caller who may not submit for the person, with a wrong value: which refusal comes first is not recorded.
     assert.deepEqual(await send("/users/" + twin.userId, { period: "ZZ" }, twin.asRole("member")), [501, "body.period"]);
     twin.settings.approvalSettings.approvalPeriod = "MONTHLY";
