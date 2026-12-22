@@ -260,11 +260,12 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
     }
     if (inactive(holder)) return noRole();
     if (!administers(role) && early.includes(true)) {
-        // live-settings-lock.json rows 182 to 194, 226 and 230.
         if (unmeasured()) return;
         if (verb === "update" && !early[1]) return outside("No recording moves an expense out of the locked time below administrator.", "body.date");
         if (verb === "update" && !early[0] && !named.includes("DATE")) return outside("No recording sends a locked date that the update does not change.", "body.date");
-        return refusal(verb === "update" ? "Can't set expense to locked date." : "Can't edit locked expense.", 403, 1006);
+        const rows = { create: [182, 190], update: [184, 192], delete: [226, 230] }[verb];
+        return { ...refusal(verb === "update" ? "Can't set expense to locked date." : "Can't edit locked expense.", 403, 1006),
+            source: "spec/evidence/recordings/live-settings-lock.json#/rows/" + rows[Number(holdsRole(role, "team_manager"))] };
     }
     if (!write) return;
     const problem = referenceRefusal(verb, body, state, inactive);

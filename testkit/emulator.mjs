@@ -896,8 +896,8 @@ export function createClockifyEmulator(options = {}, addon) {
             moneyDecision(route, request, { ...local, role: owner ? "owner" : role, settings, recorded: prediction.http });
         if (money && (prediction.http === null || prediction.http < 400 || money.refusal?.status === prediction.http)) {
             if (money.refusal) {
-                const { status, code, message } = money.refusal, reply = json(status, { code, message }, {}, "observed");
-                return status === prediction.http ? finish(budget.allow() ? reply : quota(), prediction) : rule(reply);
+                const { status, code, message, source } = money.refusal, reply = json(status, { code, message }, {}, "observed");
+                return status === prediction.http ? finish(budget.allow() ? reply : quota(), prediction) : rule(reply, source);
             }
             if (money.why) return finish(unknown(route.action, money.why), prediction);
             prediction = { ...prediction, status: "supported", http: money.status, source: prediction.http === null ? money.source : prediction.source };
