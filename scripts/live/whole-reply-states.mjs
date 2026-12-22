@@ -1,18 +1,9 @@
 // Topics of whole-reply-probe.mjs about a state that shows in several places: approved, invoiced, restricted to a person.
-import { ALL_ROLES, HOURS, PAGE, UNKNOWN, iso, noNotices, span } from "./whole-reply-helpers.mjs";
+import { ALL_ROLES, HOURS, PAGE, UNKNOWN, emptyRange, iso, noNotices, oneOf, reportOf, span } from "./whole-reply-helpers.mjs";
 
 const DAY = 24 * HOURS;
-const person = (id) => ({ ids: [id], contains: "CONTAINS", status: "ALL" });
-/** The range of a report over whole days. */
-const reportOf = (start, days, users) => ({ dateRangeStart: start + "T00:00:00.000Z", dateRangeEnd: iso(Date.parse(start) + days * DAY * 1000 - 1000), timeZone: "UTC", exportType: "JSON", amountShown: "EARNED", ...(users && { users }) });
+const person = (id) => oneOf(id);
 const detailed = { detailedFilter: { page: 1, pageSize: 50 } }, expenses = { page: 1, pageSize: 50 };
-
-/** Stops when the range holds an entry or an expense already: a report shows every record of its range. */
-async function emptyRange(quiet, start, days, ids) {
-    const { data } = await quiet("owner", "POST", "/reports/detailed", { body: { ...reportOf(start, days, { ids, contains: "CONTAINS", status: "ALL" }), ...detailed } });
-    const { data: spent } = await quiet("owner", "POST", "/reports/expenses/detailed", { body: { ...reportOf(start, days, { ids, contains: "CONTAINS", status: "ALL" }), ...expenses } });
-    if (data.timeentries?.length !== 0 || (spent.expenses ?? spent.expenseReport ?? []).length) throw new Error("the range of the report is not empty");
-}
 
 /** Every place that shows an entry and an expense, with one report for each value of a filter. */
 async function places({ call, users }, label, { start, days, entry, expense, filter, values, user = users.member }) {

@@ -16,6 +16,25 @@ export const span = (start, seconds) => ({ start, end: iso(Date.parse(start) + s
 export const nowPlus = (ms) => iso(Math.floor((Date.now() + ms) / 1000) * 1000);
 export const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
+/** A filter of people, projects or groups by their IDs. */
+export const oneOf = (...ids) => ({ ids, contains: "CONTAINS", status: "ALL" });
+/** The range of a report over whole days. */
+export const reportOf = (start, days, users) => ({ dateRangeStart: start + "T00:00:00.000Z", dateRangeEnd: iso(Date.parse(start) + days * 24 * HOURS * 1000 - 1000), timeZone: "UTC", exportType: "JSON", amountShown: "EARNED", ...(users && { users }) });
+
+/** Stops when the range holds an entry or an expense already: a report shows every record of its range. */
+export async function emptyRange(quiet, start, days, ids) {
+    const range = reportOf(start, days, oneOf(...ids));
+    const { data } = await quiet("owner", "POST", "/reports/detailed", { body: { ...range, detailedFilter: { page: 1, pageSize: 50 } } });
+    const { data: spent } = await quiet("owner", "POST", "/reports/expenses/detailed", { body: { ...range, page: 1, pageSize: 50 } });
+    if (data.timeentries?.length !== 0 || (spent.expenses ?? spent.expenseReport ?? []).length) throw new Error("the range of the report is not empty");
+}
+
+/** Stops when one of the four people has a running timer: a new timer stops the one that runs. */
+export async function noTimers(quiet, users) {
+    const { data } = await quiet("owner", "GET", "/time-entries/status/in-progress", { query: PAGE });
+    if (data.some(({ userId }) => Object.values(users).includes(userId))) throw new Error("one of the four people has a running timer");
+}
+
 /** Stops when an answer to a request could reach a person by email. */
 export function noNotices(roster) {
     for (const { settings } of roster) {
