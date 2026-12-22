@@ -36,17 +36,17 @@ A request type with body fields also accepts them nested: the path and query fie
 `CreateProjectRequest`:
 
 - `workspaceId` (`string`, required)
-- `billable` (`boolean`, optional) — Indicates whether project is billable or not.
-- `clientId` (`string`, optional)
-- `color` (`string`, optional) — Color value in standard RGB hexadecimal format.
-- `costRate` (`ClockifyApi.RateRequest`, optional)
-- `estimate` (`ClockifyApi.EstimateRequest`, optional)
-- `hourlyRate` (`ClockifyApi.RateRequest`, optional)
-- `isPublic` (`boolean`, optional) — Indicates whether project is public or not.
-- `memberships` (`ClockifyApi.MembershipRequest[]`, optional) — Represents a list of membership request objects.
+- `billable` (`boolean | null`, optional) — Indicates whether project is billable or not.
+- `clientId` (`string | null`, optional)
+- `color` (`string | null`, optional) — Color value in standard RGB hexadecimal format.
+- `costRate` (`ClockifyApi.RateRequest | null`, optional)
+- `estimate` (`ClockifyApi.EstimateRequest | null`, optional)
+- `hourlyRate` (`ClockifyApi.RateRequest | null`, optional)
+- `isPublic` (`boolean | null`, optional) — Indicates whether project is public or not.
+- `memberships` (`ClockifyApi.MembershipRequest[] | null`, optional) — Represents a list of membership request objects.
 - `name` (`string`, required) — Represents a project name.
-- `note` (`string`, optional) — Represents project note.
-- `tasks` (`ClockifyApi.TaskRequest[]`, optional) — Represents a list of task request objects.
+- `note` (`string | null`, optional) — Represents project note.
+- `tasks` (`ClockifyApi.TaskRequest[] | null`, optional) — Represents a list of task request objects.
 
 ## `get`
 
@@ -98,9 +98,9 @@ A request type with body fields also accepts them nested: the path and query fie
 
 - `workspaceId` (`string`, required)
 - `projectId` (`string`, required)
-- `remove` (`boolean`, optional) — Setting this flag to true will remove the given users from the project.
-- `userGroups` (`ClockifyApi.ProjectsUserGroupIdsSchema`, optional)
-- `userIds` (`string[]`, optional) — Represents array of user ids which should be added/removed.
+- `remove` (`boolean | null`, optional) — Setting this flag to true will remove the given users from the project.
+- `userGroups` (`ClockifyApi.ProjectsUserGroupIdsSchema | null`, optional)
+- `userIds` (`string[] | null`, optional) — Represents array of user ids which should be added/removed.
 
 ## `updateMemberships`
 
@@ -108,7 +108,7 @@ A request type with body fields also accepts them nested: the path and query fie
 
 - `workspaceId` (`string`, required)
 - `projectId` (`string`, required)
-- `memberships` (`ClockifyApi.UserIdWithRatesRequest[]`, required) — Represents a list of users with id and rates request objects.
+- `memberships` (`ClockifyApi.UserIdWithRatesRequest[]`, required)
 - `userGroups` (`ClockifyApi.ProjectsUserGroupIdsSchema`, optional)
 
 ## `updateTemplate`
@@ -144,8 +144,8 @@ A request type with body fields also accepts them nested: the path and query fie
 `CreateFromTemplateProjectsRequest`:
 
 - `workspaceId` (`string`, required)
-- `clientId` (`string`, optional)
-- `color` (`string`, optional) — Color value in standard RGB hexadecimal format.
-- `isPublic` (`boolean`, optional) — Indicates whether the project is public or not.
+- `clientId` (`string | null`, optional)
+- `color` (`string | null`, optional) — Color value in standard RGB hexadecimal format.
+- `isPublic` (`boolean | null`, optional) — Indicates whether the project is public or not.
 - `name` (`string`, required) — Represents a project name.
 - `templateProjectId` (`string`, required)

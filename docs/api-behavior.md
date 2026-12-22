@@ -12,8 +12,8 @@ Clockify can change its behaviour without notice.
 - [Add-on token access](#add-on-token-access) lists the required scopes and the operations that refused an
   installation token. `mapAddonTokenRestriction` tells an inaccessible operation from an invalid token. A separate
   report of an add-on that creates a webhook is unconfirmed.
-- Reports and the audit log have their own hosts. The SDK routes each operation. Only the global routing
-  profile was tested live, so acknowledge unconfirmed routing for a regional client. The
+- Reports and the audit log have their own hosts. The SDK routes each operation. The `global` and `developer`
+  routing profiles were tested live. The regional profiles and a workspace subdomain were not. The
   [permission lookup](./capabilities.md) uses the same role evidence for every region.
 - No endpoint answers with a redirect, and the SDK follows none.
 - The SDK refuses a base URL with `?` or `#`, because each appended path would end up behind that character.
@@ -201,9 +201,6 @@ The plan matrix is [`spec/model/plans.json`](../spec/model/plans.json) ([summary
 
 ### Input limits
 
-A name is taken while its project, client or tag exists, archived or not; a create with it answers 400. It is free
-again after the delete.
-
 Measured on 2026-12-20 with the owner's API key ([recording](../spec/evidence/recordings/input-limits.json),
 [more](../spec/evidence/recordings/input-limits-more.json)). Refusals are 400 with code 501, and the message is exact.
 `@apet97/clockify115-sdk/input-limits` checks these limits before sending.
@@ -235,8 +232,9 @@ Measured on 2026-12-20 with the owner's API key ([recording](../spec/evidence/re
   either of two messages, that it is missing or that it is too short (`live-empty-names.json`).
 - A name with `<`, other characters and then `>`, such as `a<b>`, is refused with 400 in each of these records and
   in a user group, on create and update. `a<b`, `a>b` and `a<>b` are stored (`live-renamed-tags.json`).
-- A duplicate (also padded or archived) of a tag, client, project, task, custom field, category or policy is refused.
-  Another case is accepted. Invoice numbers can repeat.
+- A second tag, client, project (of one client), task, custom field, category or policy with the same name is refused.
+  For a tag, client or project, also a padded copy and the name of an archived record are refused. A delete frees the name.
+  Another letter case is accepted (not measured for a policy). Invoice numbers can repeat.
 - With the admin, team manager, project manager and member keys (`input-limits-<role>.json`), the same limit answers
   come before any role check: a member gets `Tag name cannot be longer than 100.` also where it cannot create the
   record.
@@ -315,14 +313,16 @@ A call whose earlier attempt was ambiguous stays uncertain, whatever a later 429
   a repeat is harmless: a repeatSafe claim, measured by sending the write twice in the developer workspace
   (47 PUT and DELETE operations have one; `behavior(operation).repeatSafe` names them). A custom list of statuses
   cannot override this rule.
-- The SDK never retries POST or PATCH.
+- A POST that only reads, such as a report, is a read: it is retried like a GET and has the 180 s limit. The SDK
+  retries no other POST or PATCH.
 - Pass `{ write: true }` to `toOperationErrorReceipt` for a write. An uncertain write sets `receipt.replaySafe` and
   `receipt.retryable` to false.
 - CLI batch retries only reads after a 429, and resends a write only after Clockify's own refusal, as above. A write
   that is still refused after its last resend is `rejected` and stops the batch. A write that is sent once is
   `rejected` at the first refusal, and with `--on-error continue` the other rows go on. A write answered with another
   429 or another 4xx is `unknown`: the batch never resends it and stops. It deletes the lines of one invoice one by
-  one. After a delete that was not applied, it rejects the later ones for that invoice without a request.
+  one. After a delete that was not applied or is `unknown`, it rejects the later ones for that invoice without a
+  request.
 
 ### Resolve an uncertain write
 
@@ -452,13 +452,14 @@ the PUT accepts, and applies only your change. It refuses a record without a fie
 | Tag | Resets `archived` to false, so a rename restores an archived tag |
 | Client | Clears `ccEmails`. Two observations of the currency contradict each other, so it is carried. |
 | Project | Resets `isPublic` and `billable` to false and keeps the rates. Color, note, client and archived flag are unconfirmed, so they are carried. |
+| Task | Clears the assignees and keeps the estimate. While `taskBillableEnabled` is false in the workspace, no update changes `billable`, also not one that sends it ([recording](../spec/evidence/recordings/live-other-types.json), row 101). |
 | Custom field | Makes the field `INACTIVE` without a `status`, resets `required` and `onlyAdminCanEdit` to false, clears description, placeholder and default value, keeps the type. Refuses a missing name, and missing `allowedValues` of a dropdown. `null` does the same. That is not recorded for a `required` or `onlyAdminCanEdit` that is true, nor for the options of a dropdown. |
 | Invoice | Clears note, subject and addresses, sets tax and discount to zero |
 | Holiday | Refuses a missing name, period or recurrence ("must not be null") and a holiday that applies to nobody. Whether a missing color is cleared is not known. |
 | Time-off policy | Accepts it without `hasExpiration`, `archived` and people. What it sets them to is not known. |
-| Expense | Resets `billable` to false, clears notes and task; refuses an update without amount, date, project, user or category. `changeFields` names the sent fields. |
+| Expense | Resets `billable` to false, clears notes and task; refuses an update without amount, date, project, user or category. Only the fields that `changeFields` names change, and the values of the others are ignored: name only what you change (`money-expenses.json` rows 43 to 61). In a category with a unit price `amount` is the number of units, and a new category reads the sent `amount` in its own unit. |
 | Recurring assignment (PATCH) | Resets `hoursPerDay` to 0 and `billable` to true, clears note, task and start time |
-| Shared report | Resets `isPublic` and `fixedDate` to false, clears the users and groups that see it |
+| Shared report | Resets `isPublic` and `fixedDate` to false, clears the users and groups that see it. Keeps `type` and `filter`, whatever it sends. |
 | Project memberships (PATCH) | Removes every member that the list leaves out, clears a listed member's project rate sent without it |
 | Project estimate (PATCH) | Turns off an estimate left out, clears its reset option, resets `includeExpenses` to false |
 
@@ -594,7 +595,8 @@ A project total can disagree with its entries. Check the entries and the total b
   once.
 - `clockify_review_day`, `clockify_review_week` and `clockify_fix_entry` work this way: a day review reads up to 52
   hours of entries to keep 24, a week 196 to keep 168. The page tools, `clockify_entries_list` and
-  `clk115 entries list`, send the bounds as given.
+  `clk115 entries list`, do the same for instant bounds: they ask for the wider window and keep the entries that start
+  in the given one, so a page can hold fewer rows than its size. `clk115` sends a bare date as the caller's own day.
 - The reports host reads `dateRangeStart` and `dateRangeEnd` as wall clock in the request's `timeZone` and answers
   in it. With `timeZone: "UTC"`, `Z` means what it says.
 - The five reports and a new shared report refuse an offset in these two: to `2015-10-12T10:00:00+02:00`, which
@@ -632,7 +634,8 @@ A project total can disagree with its entries. Check the entries and the total b
   [entries](../spec/evidence/recordings/live-time-off-entries.json)).
 - A detailed report names its rows `timeEntries` or `timeentries`. `detailedEntries` reads both.
 - A summary report takes one to three groups.
-- Detailed reports and exports can run for minutes, so the SDK sets no timeout unless you do.
+- A detailed report or export can run for minutes. Set `timeoutInSeconds` for one that needs more than the 180 s of a
+  read.
 - The audit log takes at most 31 days and needs both `actions` and `authors`.
 - `isLocked` in a detailed or expense report says whether the record starts before the workspace's lock date, for
   every role ([lock date](../spec/evidence/recordings/live-settings-lock.json)).
@@ -646,6 +649,9 @@ A project total can disagree with its entries. Check the entries and the total b
   `visibleToUsers` and the present members of its `visibleToUserGroups`; the workspace owner gets 403 too.
 - When the only group of a report is deleted, `visibleToUsers` names all administrators, and they open it
   ([a report for a group](../spec/evidence/recordings/live-group-shared-report.json)).
+- A report keeps its `type` and `filter` for life. An update with others answers 200 and changes neither
+  ([the type and 26 parts of the filter](../spec/evidence/recordings/live-link-parts.json)). `sharedReportConflicts`
+  names the parts that an update would not change. For another filter, create a new report.
 - `dateRangeStart` and `dateRangeEnd` in the query show another range, unless the report has `fixedDate` (400,
   "Can't edit range when dates are locked."). `page`, `pageSize`, `sortColumn` and `sortOrder` work for a detailed
   report ([shared reports](../spec/evidence/recordings/live-shared-reports.json)).
@@ -657,7 +663,7 @@ A project total can disagree with its entries. Check the entries and the total b
 | Invoice and payment amounts, hourly and cost rates | minor units (cents) |
 | Invoice item `unitPrice` | minor units (cents) |
 | Invoice item `quantity` | hundredths of a unit or hour (100 is 1), so `amount = quantity × unitPrice / 100` |
-| Expense `amount`, written | major units (dollars) |
+| Expense `amount`, written | major units: 12.5 is 12.50, and the reply has `total: 1250` in minor units. In a category with a unit price, the number of units |
 | Expense `total`, read | minor units (cents) |
 
 `@apet97/clockify115-sdk/money` converts each of them and refuses an inexact amount. A rate is written as
@@ -739,6 +745,10 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 - The request search takes PENDING, APPROVED, REJECTED and ALL. WITHDRAWN answers 400. A member, or a team manager
   who does not manage the person, gets 401 when `users` names another person (`live-time-off-details.json` rows 97
   to 106); without `users` it gets its own requests.
+- `null` in the body of the request search counts as a missing field: `end: null` beside a `start` is refused with 400 and code
+  3002, as a missing `end` is (`live-null-fields.json` rows 380 to 387).
+- A request for another person needs a `note`: without one, or with an empty or a blank one, Clockify answers 400 "Note is
+  mandatory". The request of a person for itself takes all of these (`live-empty-texts.json` rows 251 to 258).
 - A withdrawal (DELETE) of a PENDING request answers 200 with the request and deletes it: no list has it any more
   (`live-time-off.json` rows 116 to 142). In an unrecorded live run on 2026-12-18 it then appeared in
   `GET /entities/deleted?type=TIME_OFF_REQUEST` as a record with its own `id`, a `deletedAt` and a `document` with
@@ -776,6 +786,16 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
   with the same `dateRange` adds to it, and one with other dates makes a new one. `balances.update` makes one from
   today to the same day of the next year. Both balance lists show the sum, also of periods that have not begun
   (`live-leave-answers.json` rows 44 to 60).
+- A request on such a policy takes its days from the assignment whose dates hold them. Where negative balances are not
+  allowed and this assignment has too few, it is refused with 400 "Insufficient time off balance", also when another period
+  has days left (`live-balances-that-expire.json` rows 38 to 53). Where they are allowed, days outside every period are
+  accepted and count as `negativeBalanceUsed`. `balance` in the two lists is then what the assignments have left, and in the
+  reply to the request it is all that is granted less all that is used: 2 in the lists and 0 in the reply (rows 16 to 23).
+- The balances of a policy and of a person are open to an owner and an admin. Everybody else reads the own balance, and gets 403
+  for a policy that does not hold the caller and for another person (`live-balances.json` rows 41 to 50). A team manager gets 200
+  for a [person that it manages](../spec/evidence/cassettes/elevation/capabilities-sweep-project-creation-domains-20261216050220303.json#L69).
+  In a policy that holds the manager, the list has the balances of these people too (`reads-role-team-manager-nulls.json`
+  row 38). No recording has a policy that holds only managed people.
 - The lists of balances, policies and holidays sort names without regard to capital letters: alpha, ALPHA, ALPHb, beta
   (`live-leave-answers.json` rows 22 to 31).
 - Measured on 2026-12-10: a grant of 1 updated with `balanceChange: 2` read 3 (204, then the user's balance was 3).
@@ -806,6 +826,8 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 - `GET /holidays/in-period` reads `start` and `end` as calendar days in the caller's time zone, not in that of the
   person in `assigned-to` (`live-holiday-days.json`). An owner in Belgrade gets the holiday of 6 October for a period
   until 2027-10-05T23:59:59Z, which is 6 October there; a member in UTC does not. Every role can name every person.
+  A bound with an offset counts as its moment: until `2015-10-19T20:00:00-05:00` includes 20 October
+  (`live-offset-days.json`).
 - A yearly holiday has one row there for each year of the period, with that year's date; 29 February becomes
   28 February in another year (`live-holidays.json` rows 64, 70 and 71). The holiday list keeps the stored date, and
   the reply to a create shows the date in the current year.
@@ -907,7 +929,9 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 - Publishing works on a window: it publishes every draft in it. Narrow it to users.
 - The totals of all projects need `start` and `end` and read `pageSize`; `page-size` and a project ID are ignored.
   The totals of one project have their own GET, which needs `start` and `end` too.
-- Recurring writes stay with owners, admins and the managing project manager, whatever the scheduling setting says.
+- `schedulingSettings.whoCanCreateAssignments` says who plans work below administrator. While it is `ADMINS`, a member
+  and a team manager get 403 for every write, and a project manager plans only in the projects that they manage.
+  [What each role can do](./roles-and-permissions.md) has the other values.
 
 ## People and roles
 
@@ -922,8 +946,8 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 - While `adminOnlyPages` contains `TEAM`, the user and group lists answer 403 to members, project managers and team
   managers. `PROJECT` leaves both lists open and closes a project's task list to members and team managers.
 - [What each role can do](./roles-and-permissions.md) has each role's answer, setting by setting, generated from
-  [`spec/model/roles.json`](../spec/model/roles.json). Owner and admin behave the same, except that an admin cannot
-  deactivate other admins or the owner (owner-stated).
+  [`spec/model/roles.json`](../spec/model/roles.json). Owner and admin mostly behave the same: that page names the
+  measured cells that differ, and an admin cannot deactivate other admins or the owner (owner-stated).
 - `checkRole(operation, role, settings)` returns the measured answer (`allow`, `deny`, `varies` or `unknown`)
   without a request. An `unknown` cell carries a `warning` and does not block. Run the plan check first: a plan
   refusal comes before a role answer.

@@ -11526,6 +11526,181 @@
       "feature": "outcomes",
       "pool": "measured",
       "calls": 51
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-attendance-by-billable.json",
+      "sha256": "32f2a63f32feccdd883e540156deadbdc9f1d204556945f24a8b781999eb15b5",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 19
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-balances-that-expire.json",
+      "sha256": "c5f0613b47ebdad3c5fab9ab359441c7d9eddafc549e6fe29077517175fa6b85",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 58
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-bulk-update-left-out.json",
+      "sha256": "3483d8db3cd8653a1819fcdd769d6a3131683f3f10cbafd32e01b4aa528ad4ea",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 32
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-category-forms.json",
+      "sha256": "9f069e1eb02df5b5ba96104c1384ac5019849f0ab3b9621b48c3e8dcc72095b6",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 18
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-empty-filters.json",
+      "sha256": "283fa6be12bd0fc2f58db101c04f0e73367fc251d4bc5fec0f9fa00c9df0eeb4",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 228
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-empty-texts.json",
+      "sha256": "65e2a2e1f7b510ea92d4ac6060b746de6c55f4c786f1b35c48e264c0c36f5787",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 270
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-estimate-left-out.json",
+      "sha256": "cb08063ee8b60f95d549cacc1398f1c4e198b79a658f83bd8bc5645916335c1e",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 29
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-estimate-types.json",
+      "sha256": "4f2cab401f62832f78985d9454c6c56669f6744afc36d6a51b98653a433bc197",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 40
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-group-without-client.json",
+      "sha256": "2db233013460da98afa18f33b22b5d99052759985afc1bdf42737bd8df3a743a",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 24
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-invoice-date-bounds.json",
+      "sha256": "e9de5eb0a357a37697b865d9237672e6dbd940448510428d2965fa5bb5b0db07",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 16
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-invoiced-cases.json",
+      "sha256": "f98db033f7df97e933fac0e87f7c079101b232e82b1515c147790db689224934",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 109
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-link-parts.json",
+      "sha256": "f2e2dd8cc40dd31d9a982217cde087a77f2438ed013e0e4d99529b65e46a5250",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 88
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-null-fields.json",
+      "sha256": "203257a16702f96f07738ca6165b76bc1794209983cc1e4d3ba8f6526f9716c9",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 436
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-offset-days.json",
+      "sha256": "a32a80daa64c9c90d582251740f17b85b8366003c6b9c65065c58e57715ca654",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 35
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-other-types.json",
+      "sha256": "eeee2c143343b45e804c68e9cf3c2276efd9134c5f033c5e16e40813e4201fae",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 524
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-own-group.json",
+      "sha256": "82890880d99d3e13a91b1f5f5436fb3cb2919631ed2aebeb535df8ffb65cec54",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 20
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-same-second.json",
+      "sha256": "ad320106ae4350b7fe36f56474fa4e75f72d5574aec8fcad89cf2f5d446af0bf",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 119
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-settings-everyone-plans.json",
+      "sha256": "7e408400d1eb290cdf9a74742b7e19def11f70fc9e6320e10c60328bc0ae6fac",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 104
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-settings-no-project.json",
+      "sha256": "208c9d4124173d20d14860d5844b0fe8210a20971398dcf7a5e58388a94c2aa9",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 72
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-settings-who-plans.json",
+      "sha256": "186f1810df1f08c3dabd509b9084baf6a305e4fbf4753d85384e40a67bc23407",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 111
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-tag-spaces-at-the-end.json",
+      "sha256": "e97977ceaff07dc822c4114875d77b0225946a0e88fa43a709fa5667b04d18c0",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 39
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-tag-spaces.json",
+      "sha256": "e1794ff21006e8b85f9222f501db0bab19488d18a69a45f7fe67fd7a1c8ce73c",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 20
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-task-delete-assigned.json",
+      "sha256": "14560e913bc1244e3307d9ba638739ca7b9ed674b836efde94aeec6bc362c983",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 19
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-task-empty-lists.json",
+      "sha256": "be153248e2040c09c10a38f29605f12e581e70e257fecb7eea27d6ba42e70c6e",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 47
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-update-part-of-a-second.json",
+      "sha256": "abaeb3b4f452db70f7bab79d7ca3088405ef8fdbc9c4bab74ae14ab10fb4c4fb",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 29
     }
   ]
 }

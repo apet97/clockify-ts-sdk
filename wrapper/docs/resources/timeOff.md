@@ -51,12 +51,12 @@ A request type with body fields also accepts them nested: the path and query fie
 
 - `workspaceId` (`string`, required)
 - `end` (`string`, optional) — Return time off requests created before the specified time in requester's time zone. Provide end in format YYYY-MM-DDTHH:MM:SS.ssssssZ
-- `page` (`number`, optional)
-- `pageSize` (`number`, optional)
-- `start` (`string`, optional) — Return time off requests created after the specified time in requester's time zone. Provide start in format YYYY-MM-DDTHH:MM:SS.ssssssZ
-- `statuses` (`ClockifyApi.RequestStatusType[]`, optional) — Filters time off requests by status.
-- `userGroups` (`string[]`, optional) — Provide the user group ids of time off requests.
-- `users` (`string[]`, optional) — Provide the user ids of time off requests. If empty, will return time off requests of all users (with a maximum of 5000 users).
+- `page` (`number | null`, optional)
+- `pageSize` (`number | null`, optional)
+- `start` (`string | null`, optional) — Return time off requests created after the specified time in requester's time zone. Provide start in format YYYY-MM-DDTHH:MM:SS.ssssssZ
+- `statuses` (`ClockifyApi.RequestStatusType[] | null`, optional) — Filters time off requests by status.
+- `userGroups` (`string[] | null`, optional) — Provide the user group ids of time off requests.
+- `users` (`string[] | null`, optional) — Provide the user ids of time off requests. If empty, will return time off requests of all users (with a maximum of 5000 users).
 
 ## Common fields
 

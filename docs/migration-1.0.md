@@ -26,7 +26,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | `!== undefined` or a default for a response field that Clockify sends as `null` <!-- Generated response types now say ` --> | Test for `null` too, for example `entry.tagIds ?? []` or `entry.timeInterval?.end == null`. |
 | An exhaustive `switch` over `WorkspacesFeature` <!-- Generated response types now say ` --> | Add its 11 new values. |
 | `HolidayDto.projectId`, `taskId` and project total `taskId` as `string` <!-- `HolidayDto` `projectId` and `taskId`, `ProjectA --> | `string \| null`, for example `holiday.projectId ?? undefined`. |
-| A destructuring default such as `{ taskName = "" }` for one of 90 response fields <!-- 90 more response fields declare the `null` that --> | `row.taskName ?? ""`: a default does not replace `null`. Do not send the `null` back in an update. |
+| A destructuring default such as `{ taskName = "" }` for one of 92 response fields <!-- 92 more response fields declare the `null` that --> | `row.taskName ?? ""`: a default does not replace `null`. Do not send the `null` back in an update. |
 | The literal types of `MAX_WALK_PAGES`, `LAST_PAGE` and the report page sizes <!-- `MAX_WALK_PAGES`, `LAST_PAGE`, `DEFAULT_REPORT_P --> | `number`: compare at run time. |
 | `clockifyErrorDetail` with the class name and status line <!-- `clockifyErrorDetail` returns Clockify's sentenc --> | `err.statusCode` and `err.name`. |
 | A PUT or DELETE that was repeated without an option | Opt in with `retryMutationMethods`. Only a verified Clockify 429 allows a repeat. |
@@ -34,6 +34,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | Responses without a size limit | At most 32 MiB for a typed response and 64 KiB for a 429 body. |
 | A page walk that went on over repeated or skipped pages | The walk fails. A walk without a finite limit fails after 5,000 requests (`IncompletePagesError`). |
 | An exhaustive `switch` over `canPerform` evidence | Add `"derived"`, which is only a refusal. |
+| `ws.work.log`, `ws.work.start`, `ws.work.stop` or `resolveIntentRef` with a field that they do not know, such as `projectId` or `startTime` (they ignored it) <!-- `ws.work.log`, `ws.work.start`, `ws.work.stop` and `resolveIntentRef` refuse --> | Pass only their fields: `project: { id }`, `task: { id }`, `tags: [{ id }]`; in `log`, `date` with `time`, or `start`; in a reference, `id` or `name`. An unknown field throws a `TypeError` before any request: `Unknown field "projectId". Use project: { id }.` |
 
 ## CLI
 
@@ -41,10 +42,10 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 |---|---|
 | A `batch` write that was `rejected` after one 429 <!-- `batch` sends a write again when Clockify refuse --> | The CLI now sends it again after Clockify's own rate limit. `rejected` means not applied. |
 | `batch --on-error continue` past a 4xx <!-- `batch --on-error continue` no longer continues --> | The batch stops with `unknown`. Read the record back before you send the row again. |
-| A script that resends each `rejected` row <!-- `rejected` changed meaning in `batch` output: it --> | Send only `rejected` rows again: a 4xx is now `unknown`. |
+| A script that resends each `rejected` row <!-- `rejected` changed meaning in `batch` output: it --> | Send only `rejected` rows again: a 4xx is now `unknown`. If the row starts or stops a timer or deletes an invoice line, read the timer or the invoice first: the row can now change another record. |
 | CLI 0.2.0 with SDK 0.3.0 <!-- This release requires SDK 0.14.x. Install the ne --> | Install the SDK that this CLI needs as its peer. |
 | A name that matched an archived or ambiguous record <!-- Names resolve through the SDK’s intent lookup. A --> | Give the ID or the exact active name. |
-| `shared-reports update` with another `--type` or `--filter` <!-- `shared-reports update` refuses a `--type` or a --> | Leave out both. For another filter, create a new shared report. |
+| `shared-reports update` with another `--type` or `--filter` <!-- `shared-reports update` refuses a `--type` or a --> | Leave out both. For another filter, create a new shared report with `clk115 shared-reports create`. |
 
 ## MCP server
 
@@ -57,7 +58,8 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | MCP 0.2.0 with SDK 0.3.0 <!-- This release requires SDK 0.14.x. Install the ne --> | Install the SDK that this server needs as its peer. |
 | All access examples from `clockify_status` <!-- `clockify_status` gives a shorter set of access --> | Call `clockify_doctor`. Unknown access is in neither `can` nor `cannot`. |
 | A name that selected an archived record or a namesake <!-- Name resolution uses SDK intents. Archived names --> | Give an active ID. An incomplete search selects no write target. |
-| `clockify_shared_reports_update` with another `type` or `filter` <!-- `clockify_shared_reports_update` refuses a `type` --> | Leave out both. For another filter, create a new shared report. |
+| `clockify_shared_reports_update` with another `type` or `filter` <!-- `clockify_shared_reports_update` refuses a `type` --> | Leave out both. For another filter, create a new shared report with `clockify_shared_reports_create`. |
+| `clockify_time_off_requests_create_for_user` with both `end` and `days` <!-- `clockify_time_off_requests_create_for_user` ref --> | Send `end` (HOURS policy) or `days` (DAYS policy), not both. |
 
 ## Testkit
 
@@ -145,3 +147,4 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | An inactive member as `status: "INACTIVE"` of the user <!-- A deactivated member is one with an inactive **m --> | `status: "ACTIVE"` with an `INACTIVE` `WORKSPACE` membership. |
 | Every custom field on a detailed report row <!-- A row of a detailed report has in `customFields` --> | Give a seeded entry its `customFieldValues`. |
 | 501 for user, workspace, webhook and scheduling operations <!-- The twin answers the user, workspace, webhook, s --> | Expect the measured answer. |
+| A test that expects 403 from `timeOffPolicies.get` or `balances.listForPolicy` for a team manager, on a policy that holds a person that the manager manages and not the manager <!-- A policy that holds a person whom a team manager --> | Expect 501: no recording shows the answer of Clockify. |

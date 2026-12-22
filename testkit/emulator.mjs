@@ -1158,7 +1158,6 @@ export function createClockifyEmulator(options = {}, addon) {
         if (http === null && !absent) return finish(unknown(route.action, unmeasured(prediction, role)), prediction);
         const headers = { ...sentMark, ...((answer?.inferred || stated.assumed || assumedRead(route, request, entryRules)) && inferred) };
         let prepared;
-        Object.assign(headers, inferredBody);
         if (route.action === "workspaces.list") {
             prepared = [listedWorkspace(workspace, state)];
         } else if (self) {

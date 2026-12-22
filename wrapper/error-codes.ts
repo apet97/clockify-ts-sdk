@@ -110,7 +110,7 @@ export const CLOCKIFY_ERROR_CODES = [
             "mcp"
         ],
         "meaning": "Clockify rate-limited the caller.",
-        "recovery": "Wait out Retry-After or X-RateLimit-Reset if sent, else back off, then repeat a read. A write that Clockify's own rate limit refused (Too many requests!) was not applied and can be sent again. Read any other write back first.",
+        "recovery": "Wait out Retry-After or X-RateLimit-Reset if sent, else back off, then repeat a read. A write that Clockify's own rate limit refused (Too many requests!) was not applied and can be sent again, but before you repeat a timer start, a timer stop or an invoice line delete, read the record first. After any other 429, read the write back first.",
         "reachable": true
     },
     {
@@ -127,8 +127,8 @@ export const CLOCKIFY_ERROR_CODES = [
             "cli",
             "mcp"
         ],
-        "meaning": "Clockify returned a server-side or temporary upstream failure.",
-        "recovery": "Retry idempotent reads/writes with backoff; preserve request IDs for support/debugging.",
+        "meaning": "Clockify returned a server-side or temporary upstream failure. A write can have applied.",
+        "recovery": "Repeat a read with backoff. Read a write back first. Keep the request ID for support.",
         "reachable": true
     },
     {
@@ -140,8 +140,8 @@ export const CLOCKIFY_ERROR_CODES = [
             "cli",
             "mcp"
         ],
-        "meaning": "The process could not reach Clockify before receiving an HTTP response.",
-        "recovery": "Check network, proxy, DNS, TLS, base URL, and retry with backoff.",
+        "meaning": "No usable HTTP answer came. A write can have applied.",
+        "recovery": "Check network, proxy, DNS, TLS and base URL, then repeat a read with backoff. Read a write back first.",
         "reachable": true
     },
     {
@@ -167,7 +167,7 @@ export const CLOCKIFY_ERROR_CODES = [
             "mcp"
         ],
         "meaning": "Clockify returned 429 with a Retry-After or X-RateLimit-Reset header naming when the caller may resume.",
-        "recovery": "Wait the Retry-After seconds or until the X-RateLimit-Reset epoch, then repeat a read once. A write that Clockify's own rate limit refused (Too many requests!) was not applied and can be sent again. Read any other write back first.",
+        "recovery": "Wait the Retry-After seconds or until the X-RateLimit-Reset epoch, then repeat a read once. A write that Clockify's own rate limit refused (Too many requests!) was not applied and can be sent again, but before you repeat a timer start, a timer stop or an invoice line delete, read the record first. After any other 429, read the write back first.",
         "reachable": true
     },
     {
@@ -282,7 +282,7 @@ export const CLOCKIFY_ERROR_CODES = [
             "mcp"
         ],
         "meaning": "Unknown local/runtime failure that does not fit a more specific code yet.",
-        "recovery": "Preserve the message and request ID if available, then classify the failure into a stable code before broadening behavior.",
+        "recovery": "Read the message. If it does not help, report it with the request ID.",
         "reachable": true
     },
     {
