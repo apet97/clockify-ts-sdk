@@ -285,6 +285,19 @@ const entry = (match, index, number = 1) => ({ match, count: number, evidence: "
 const state = (counts, ...groups) => ({ schemaVersion: 1, unexplained: 0, recordings: { "live-a.json": counts }, groups, reasons: [] });
 const result = (counts, ...rows) => ({ counts: { "live-a.json": counts }, rows });
 
+test("a 501 in place of a wrong answer is no loss, and a wrong answer in place of a 501 is one", () => {
+    const old = more => ({ schemaVersion: 1, unexplained: 1, recordings: { "write-errors-a.json": count(8, [3, 4], more) }, groups: [], reasons: [] });
+    const replay = more => ({ counts: { "write-errors-a.json": count(8, [3, 4], more) }, rows: [3, 4].map(index => wrong(index, { recording: "write-errors-a.json" })) });
+    const [both, one] = [{ different: 2, unanswered: 0 }, { different: 1, unanswered: 1 }];
+    assert.deepEqual(problems(old(both), replay(one)), []);
+    assert.deepEqual(improved(old(both), replay(one)).recordings["write-errors-a.json"], count(8, [3, 4], one), "--write takes the 501 over.");
+    assert.match(problems(old(one), replay(both)).join(), /write-errors-a\.json got worse: equal 8, unanswered 0 \(was 1\), different 2 \(was 1\)/);
+    assert.deepEqual(improved(old(one), replay(both)).recordings["write-errors-a.json"], count(8, [3, 4], one), "--write keeps the better counts.");
+    const lost = { counts: { "write-errors-a.json": count(7, [3, 4, 5], one) }, rows: [3, 4, 5].map(index => wrong(index, { recording: "write-errors-a.json", class: "unanswered", differences: [{ kind: "unanswered", field: "body.name" }] })) };
+    lost.counts["write-errors-a.json"].unanswered = 2;
+    assert.match(problems(old(one), lost).join(), /got worse: equal 7 \(was 8\), unanswered 2 \(was 1\), different 1, notScored 0\.\n  write-errors-a\.json row 5/, "A right answer that becomes a 501 is a loss.");
+});
+
 test("the check passes when each count holds and each group has a reason", () => {
     assert.deepEqual(problems(state(count(9, [3]), entry(statusMatch, 3)), result(count(9, [3]), wrong(3))), []);
     assert.deepEqual(problems(state(count(8, [3, 4]), entry(statusMatch, 3, 2)), result(count(9, [3]), wrong(3))), [], "A better answer is no problem.");

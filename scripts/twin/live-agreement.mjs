@@ -319,7 +319,12 @@ const covers = ({ match: { field: fields, ...match } }, { match: { field, ...gro
     isDeepStrictEqual(match, group) && (field === undefined ? fields === undefined : [fields].flat().includes(field));
 const evidenceOf = ({ recording, index }) => folder + recording + "#rows/" + index;
 const rowsOf = (entry, groups) => [...new Set(groups.filter(group => covers(entry, group)).flatMap(group => group.rows))];
-const isWorse = (key, now, was) => key === "equal" ? now.equal < was.equal : now[key] > was[key];
+/**
+ * The counts that are worse: fewer equal rows, more wrong answers, or more rows without Clockify's answer. A 501 in place of a
+ * wrong answer is no loss: the emulator then says that it does not know.
+ */
+const worseCounts = (now, was) => Object.entries({ equal: now.equal < was.equal, different: now.different > was.different,
+    unanswered: now.different + now.unanswered > was.different + was.unanswered }).filter(([, worse]) => worse).map(([key]) => key);
 
 /** The older recordings with a difference and without a reason. Nobody reads a held-out one, so nobody can explain it. */
 const unexplainedIn = ({ reasons = [] }, counts) => Object.keys(counts).filter(name => !isLive(name) && splitOf(name) !== "held-out" && counts[name].wrong.length && !reasons.some(entry => entry.recordings.includes(name)));
@@ -349,7 +354,7 @@ export function problems(state, { counts, rows }, whole = true) {
             continue;
         }
         const own = rows.filter(row => row.recording === name), fresh = own.filter(({ index, differences }) => differences && !was.wrong.includes(index));
-        const worse = ["equal", "unanswered", "different"].filter(key => isWorse(key, now, was));
+        const worse = worseCounts(now, was);
         if (!fresh.length && !worse.length) continue;
         const shown = fresh.length ? [...fresh.filter(({ follows }) => follows === undefined), ...fresh.filter(({ follows }) => follows !== undefined)] : own.filter(row => worse.includes(columns[row.class]) || row.class === "not scored" && worse.includes("equal"));
         found.push(name + " got worse: " + ["equal", "unanswered", "different", "notScored"].map(key => key + " " + now[key] + (now[key] === was[key] ? "" : " (was " + was[key] + ")")).join(", ") + ".\n" +
@@ -394,15 +399,16 @@ export function problems(state, { counts, rows }, whole = true) {
 const byName = (a, b) => JSON.stringify(a.match) < JSON.stringify(b.match) ? -1 : 1;
 
 /**
- * The state with each better count. A count never gets worse, and no entry is added. An entry without a row goes, and so
- * does a field or a recording without a row. An example that is no row of the group any more gives way to the first row that is.
+ * The state with each better count, by worseCounts. No entry is added. An entry without a row goes, and so does a field or a
+ * recording without a row. An example that is no row of the group any more gives way to the first row that is.
  */
 export function improved(state, { counts, rows }) {
     const groups = groupsOf(rows), recordings = {};
     for (const [name, now] of Object.entries(counts)) {
         const was = state.recordings[name];
-        if (was) recordings[name] = { equal: Math.max(was.equal, now.equal), unanswered: Math.min(was.unanswered, now.unanswered), different: Math.min(was.different, now.different),
-            notScored: now.notScored, wrong: was.wrong.filter(index => now.wrong.includes(index)) };
+        if (!was) continue;
+        const different = Math.min(was.different, now.different), unanswered = Math.min(was.different + was.unanswered, now.different + now.unanswered) - different;
+        recordings[name] = { equal: Math.max(was.equal, now.equal), unanswered, different, notScored: now.notScored, wrong: was.wrong.filter(index => now.wrong.includes(index)) };
     }
     const reasons = (state.reasons ?? []).map(entry => ({ ...entry, recordings: entry.recordings.filter(name => counts[name]?.wrong.length) })).filter(entry => entry.recordings.length);
     const { schemaVersion, unexplained = Infinity } = state;
@@ -438,7 +444,7 @@ function totals(title, { counts, rows }, pick) {
 
 function summary(state, { counts, rows }) {
     const wrong = rows.filter(({ recording, differences }) => isLive(recording) && differences), older = Object.keys(counts).filter(name => !isLive(name) && counts[name].wrong.length);
-    const better = Object.entries(counts).filter(([name, now]) => ["equal", "unanswered", "different"].some(key => state.recordings[name] && isWorse(key, state.recordings[name], now))).length;
+    const better = Object.entries(counts).filter(([name, now]) => state.recordings[name] && worseCounts(state.recordings[name], now).length).length;
     return totals("live", { counts, rows }, isLive) + "\n" +
         "Of the wrong rows, " + wrong.filter(({ follows }) => follows !== undefined).length + " follow a write that the twin did not take as Clockify did, and " + wrong.filter(({ heldOut }) => heldOut).length + " are in held-out recordings.\n" +
         totals("older", { counts, rows }, name => !isLive(name)) + "\n" +

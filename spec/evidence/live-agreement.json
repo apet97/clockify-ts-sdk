@@ -1228,11 +1228,11 @@
       "wrong": []
     },
     "live-user-field-defaults.json": {
-      "equal": 19,
+      "equal": 22,
       "unanswered": 0,
-      "different": 7,
+      "different": 4,
       "notScored": 2,
-      "wrong": [13, 14, 15, 20, 21, 25, 26]
+      "wrong": [13, 15, 21, 26]
     },
     "live-webhooks.json": {
       "equal": 89,
