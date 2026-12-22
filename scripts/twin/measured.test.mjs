@@ -161,6 +161,19 @@ test("the head of a recording names its callers with their time zones and rates"
     assert.deepEqual((await replay({}))[0], ["member", []]);
 });
 
+test("the team manager of a live recording manages none of the callers that the head names", async () => {
+    const owner = "000000000000000000000002", lead = "000000000000000000000004", ask = {};
+    const row = { case: "list", role: "team_manager", method: "POST", path: "/workspaces/{workspaceId}/time-off/requests", status: 401,
+        response: { message: "Unauthorized", code: 401 }, request: { path: "/workspaces/000000000000000000000001/time-off/requests",
+            body: { page: 1, pageSize: 200, statuses: ["ALL"], users: [owner], start: "2027-06-01T00:00:00Z", end: "2027-07-31T23:59:59Z" } } };
+    for (const environment of ["developer", "test"]) {
+        await replaySession("live-managed.json", { environment, context: { plan: "ENTERPRISE", callers: { owner, team_manager: lead } }, rows: [row] },
+            new Map(), (score, recorded, { status }) => { ask[environment] = status; });
+    }
+    // The team manager of the test workspace manages somebody, and no recording says whom.
+    assert.deepEqual(ask, { developer: 401, test: 501 });
+});
+
 test("an answer about records that the workspace had before the recording is not scored", async () => {
     const row = { case: "list", role: "owner", method: "GET", path: "/workspaces/{workspaceId}/tags", status: 200, response: [], request: { path: "/workspaces/000000000000000000000001/tags" } };
     const scores = [];
