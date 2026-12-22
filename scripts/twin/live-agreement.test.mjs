@@ -48,6 +48,7 @@ test("items without an ID are paired with the item that differs least", () => {
 test("a list that Clockify gives in two orders, and a page of people, have no order", () => {
     assert.deepEqual(compare({ workingDays: ["MONDAY", "TUESDAY"] }, { workingDays: ["TUESDAY", "MONDAY"] }), []);
     assert.deepEqual(compare({ workingDays: ["MONDAY"] }, { workingDays: ["TUESDAY"] }), ["missing .workingDays[]", "extra .workingDays[]"]);
+    assert.deepEqual(compare([{ features: ["ALERTS", "BREAKS"] }], [{ features: ["BREAKS", "ALERTS"] }], { action: "workspaces.list" }), []);
     // The people of a policy have an order. One request gave the members of a project two (live-project-amounts.json row 18, live-settings-rates.json row 30).
     assert.deepEqual(compare({ userIds: [id(2), id(3)] }, { userIds: [id(3), id(2)] }), ["order .userIds[]"]);
     const memberships = list => ({ memberships: list.map(n => ({ userId: id(n), membershipType: "PROJECT" })) });
