@@ -888,6 +888,10 @@ test("the twin gives a 501 with its reason for each request that no recording de
         ["body.userIds", "admin", "POST", grant, { policyId: policy, userIds: [admin], balance: 1 }],
         ["body.state", "admin", "PATCH", approval + "/" + submitted, { state: null }],
     ]) await unrecorded(parameter, role, ...request);
+    // The entries do not say their rates. That is no gap while no level has a rate (live-settings-no-project.json row 17).
+    assert.equal((await send("admin", "GET", approval)).status, 200);
+    local.workspace.hourlyRate = { amount: 75, currency: "USD" };
+    await unrecorded("seed.entries", "admin", "GET", approval);
 });
 
 test("a team manager reads a policy that team managers approve, without its people and its approval rule", async () => {
