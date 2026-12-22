@@ -81,6 +81,17 @@ describe("operations list", () => {
         expect(out.map((line) => (JSON.parse(line) as { name: string }).name)).toEqual(["clients.update"]);
     });
 
+    it.each([
+        ["start a timer", "timeEntries.create"],
+        ["update many entries", "timeEntries.startTimer"],
+        ["request time off", "timeOff.submit"],
+        ["delete a time off policy", "timeOffPolicies.delete"],
+        ["change a tag", "tags.update"],
+    ])("answers %j with %s first", async (words, name) => {
+        const { out: text } = await run("--json", "operations", "list", words, "--limit", "1");
+        expect((JSON.parse(text) as { name: string }[]).map((row) => row.name)).toEqual([name]);
+    });
+
     it("has the same fields in a table as in the other forms", async () => {
         const { code, out: text } = await run("--fields", "name,path,tool", "operations", "list", "create", "a", "tag", "--limit", "1");
         expect(code).toBe(0);

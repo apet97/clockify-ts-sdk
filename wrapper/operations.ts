@@ -178,13 +178,73 @@ function vocabulary(schema: OperationSchema): string[] {
     return [...Object.keys(properties), ...(schema.enum ?? []).map(String), ...children.flatMap(vocabulary)];
 }
 
+const SOMEBODY = "somebody|someone|another|other|else|colleague|member|user";
+const ENTRY = "time entry project task tag client workspace start billable type current progress new";
+
+/**
+ * What people ask for where Clockify's words name another call or none: `timeEntries.startTimer` replaces entries in bulk, and
+ * a timer starts with `timeEntries.create`. A request means the call when it has the words of a phrase in this order and no
+ * other word from the name of an operation: "cancel time off" means the request, "cancel a time off policy" does not.
+ * `|` stands between words that say the same, and after `+` stand the words that change nothing.
+ */
+const REQUESTS: Readonly<Partial<Record<OperationName, readonly string[]>>> = {
+    "approvals.submit": ["submit week|timesheet|hours + approval expense"],
+    "approvals.submitForUser": [`submit week|timesheet|hours ${SOMEBODY} + approval expense`],
+    "approvals.updateStatus": [`approve|reject|withdraw week|timesheet|hours + approval expense ${SOMEBODY}`],
+    "expenses.create": ["log|record expense + project task"],
+    "projects.update": ["archive|rename project + client"],
+    "tags.update": ["archive|rename|edit|change|modify tag"],
+    "tasks.update": ["rename task + project"],
+    "timeEntries.create": [
+        `start|begin timer|tracking + ${ENTRY}`, `timer start + ${ENTRY}`, `clock in + ${ENTRY}`, `log|track|record time|hours + ${ENTRY}`,
+    ],
+    "timeEntries.createForUser": [`log|track|record|add time|hours|entry ${SOMEBODY} + ${ENTRY}`],
+    "timeEntries.delete": ["delete|remove|discard timer|entry + time user running current progress"],
+    "timeEntries.deleteMany": ["delete|remove|discard many|several|multiple|all entry + time user"],
+    "timeEntries.listForUser": [`list|show|see entry ${SOMEBODY} + ${ENTRY}`],
+    "timeEntries.listInProgress": [`running|current timer + ${ENTRY} get list user`, `timer running + ${ENTRY} get list user`],
+    "timeEntries.markInvoiced": [`mark|change|set entry invoiced + ${ENTRY} many`],
+    "timeEntries.startTimer": [`edit|change|update|replace many|several|multiple|all entry + ${ENTRY}`, `bulk entry + ${ENTRY} update timer`],
+    "timeEntries.update": [`edit|change|fix|update entry + ${ENTRY}`, `custom field entry + ${ENTRY} set update change value`],
+    "timeEntries.updateForUser": [
+        `stop|end|finish timer|tracking + ${ENTRY} user`, `timer stop + ${ENTRY} user`, `clock out + ${ENTRY} user`,
+    ],
+    "timeOff.changeTimeOffRequestStatus": ["approve|reject time off + request user"],
+    "timeOff.list": ["list|show|see|find time off request + user workspace"],
+    "timeOff.submit": ["request|ask time off"],
+    "timeOff.submitForUser": [`request|ask time off ${SOMEBODY}`],
+    "timeOff.withdraw": ["withdraw|cancel|delete time off + request user"],
+    "workspaces.addUser": [`invite person|people|${SOMEBODY} + workspace`],
+};
+/** Words in the names of operations that name no record. */
+const JOINING = "and for from in on per with".split(" ");
+const DELETING = /^(delet|remov|cancel|withdraw|discard|undo|clear)/;
+
+interface Phrase {
+    /** For each word of the phrase, the stems that fit. */
+    readonly forms: readonly (readonly string[])[];
+    readonly beside: ReadonlySet<string>;
+}
+
+function phraseFrom(text: string): Phrase {
+    const [asked = "", beside = ""] = text.split(" + ");
+    const forms = asked.split(" ").map((form) => form.split("|").map(stem));
+    return { forms, beside: new Set([...forms.flat(), ...beside.split(/[ |]/).map(stem), ...JOINING]) };
+}
+
+function inOrder({ forms }: Phrase, asked: readonly string[]): boolean {
+    let from = 0;
+    return forms.every((form) => (from = asked.findIndex((word, at) => at >= from && form.includes(word)) + 1) > 0);
+}
+
 interface Indexed {
     readonly operation: Operation;
     readonly name: ReadonlySet<string>;
     readonly weights: ReadonlyMap<string, number>;
+    readonly phrases: readonly Phrase[];
 }
 
-let index: { readonly entries: readonly Indexed[]; readonly rarity: ReadonlyMap<string, number> } | undefined;
+let index: { readonly entries: readonly Indexed[]; readonly rarity: ReadonlyMap<string, number>; readonly named: ReadonlySet<string> } | undefined;
 
 function searchIndex(): NonNullable<typeof index> {
     if (index !== undefined) return index;
@@ -198,28 +258,36 @@ function searchIndex(): NonNullable<typeof index> {
             [8, name],
         ] as const;
         for (const [weight, text] of texts) for (const word of words(text)) weights.set(word, weight);
-        return { operation, name: new Set(words(name)), weights };
+        return { operation, name: new Set(words(name)), weights, phrases: (REQUESTS[name] ?? []).map(phraseFrom) };
     });
     const rarity = new Map<string, number>();
     for (const { weights } of entries) for (const word of weights.keys()) rarity.set(word, (rarity.get(word) ?? 0) + 1);
     for (const [word, count] of rarity) rarity.set(word, Math.log(1 + entries.length / count));
-    return (index = { entries, rarity });
+    return (index = { entries, rarity, named: new Set(entries.flatMap(({ name }) => [...name])) });
 }
 
 export function searchOperations(query: string): Operation[] {
     const exact = findOperation(query.trim());
     if (exact !== undefined) return [exact];
-    const wanted = new Set(words(query));
-    const { entries, rarity } = searchIndex();
+    const asked = words(query);
+    // Clockify says "delete" for most of what people remove.
+    const wanted = new Set(asked.flatMap((word) => (word === stem("remove") ? [word, stem("delete")] : [word])));
+    const { entries, rarity, named } = searchIndex();
+    const naming = asked.filter((word) => named.has(word));
+    const deletes = asked.some((word) => DELETING.test(word));
     return entries
-        .map(({ operation, name, weights }) => {
+        .map(({ operation, name, weights, phrases }) => {
+            // The longest phrase comes first, then what deletes only when somebody asks for that, then the count of common words.
+            const meant = phrases.filter((phrase) => naming.every((word) => phrase.beside.has(word)) && inOrder(phrase, asked));
+            const length = Math.max(0, ...meant.map(({ forms }) => forms.length));
+            const unwanted = operation.method === "DELETE" && !deletes ? 1 : 0;
             let score = 0;
             for (const word of wanted) score += (weights.get(word) ?? 0) * (rarity.get(word) ?? 0);
             const unasked = [...name].filter((word) => !wanted.has(word)).length;
-            return { operation, score: score === 0 ? 0 : score / (1 + unasked / 4) };
+            return { operation, length, unwanted, score: score / (1 + unasked / 4) };
         })
-        .filter(({ score }) => score > 0)
-        .sort((a, b) => b.score - a.score)
+        .filter(({ length, score }) => length > 0 || score > 0)
+        .sort((a, b) => b.length - a.length || a.unwanted - b.unwanted || b.score - a.score)
         .map(({ operation }) => operation);
 }
 

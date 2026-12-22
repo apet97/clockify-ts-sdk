@@ -29,6 +29,7 @@ const all = [...operations().values()];
 const parity = JSON.parse(readFileSync(new URL("../../spec/surface/operation-parity.json", import.meta.url), "utf8")) as {
     operations: { operationId: string; sdk: string; method: string; path: string }[];
 };
+const plainRequests = JSON.parse(readFileSync(new URL("./fixtures/plain-requests.json", import.meta.url), "utf8")) as [string, OperationName][];
 
 function recordingClient() {
     const sent: Request[] = [];
@@ -224,12 +225,23 @@ describe("findOperation and searchOperations", () => {
         ["list all the tags", "tags.list"],
         ["delete client", "clients.delete"],
         ["detailed report", "reports.detailed"],
-        ["approve a timesheet", "approvals.submit"],
         ["mark entries as invoiced", "timeEntries.markInvoiced"],
         ["who is logged in", "users.getCurrentUser"],
-        ["start timer", "timeEntries.startTimer"],
     ])("answers %j with %s among the first five", (query, name) => {
         expect(searchOperations(query).slice(0, 5).map((operation) => operation.name)).toContain(name);
+    });
+
+    // Clockify's words mislead here: timeEntries.startTimer replaces entries in bulk, and timeEntries.updateForUser stops a timer.
+    it.each(plainRequests)("answers %j with %s first", (query, name) => {
+        expect(searchOperations(query)[0]?.name).toBe(name);
+    });
+
+    it("puts a deletion first only when the request asks for one", () => {
+        const nouns = ["entry", "timer", "project", "task", "tag", "client", "expense", "invoice", "holiday", "webhook", "user group", "time off policy"];
+        const verbs = ["change", "edit", "rename", "archive", "show", "open", "copy", "stop", "approve", "record"];
+        const requests = nouns.flatMap((noun) => verbs.flatMap((verb) => [`${verb} a ${noun}`, `${verb} the ${noun} of a user`]));
+        expect(requests.filter((request) => searchOperations(request)[0]?.method === "DELETE")).toEqual([]);
+        expect(searchOperations("remove a tag")[0]?.name).toBe("tags.delete");
     });
 });
 
