@@ -85,9 +85,16 @@ clk115 batch @rows.ndjson --on-error continue > results.ndjson
 
 After an `unknown` outcome the entry can exist: look for it before you send the row again. The compiled example
 [`bulk-import.ts`](../wrapper/examples/bulk-import.ts) reads the existing entries and skips them, so you can run it again
-after a failure. Rows with the same start, end and description count as one entry.
+after a failure. Rows with the same start, end and description count as one entry. Clockify keeps whole seconds, so the
+example compares whole seconds.
 
 ```ts sdk-include=bulk-import.ts
+// Clockify reads the bounds of this list in the time zone of the key's owner. These bounds hold the rows in every time zone.
+const range = entryListBounds({
+    start: new Date(Math.min(...times)).toISOString(),
+    end: new Date(Math.max(...times)).toISOString(),
+});
+const { id: userId } = await client.users.getCurrentUser();
 const listEntries = client.timeEntries.listForUser.bind(client.timeEntries);
 const present = new Set<string>();
 for await (const { timeInterval, description } of iterAll(listEntries, { workspaceId, userId, ...range })) {

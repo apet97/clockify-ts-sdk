@@ -48,6 +48,11 @@ Most Clockify `PUT` routes replace the record, so they clear a field that you do
 const listEntries = client.timeEntries.listForUser.bind(client.timeEntries);
 ```
 
+Clockify reads `start` and `end` of this list in the time zone of the key's owner and ignores the `Z`. For the entries of
+a period, call `ws.entries.inPeriod({ users, period })` on `client.workspace(workspaceId)`. For your own loop, send
+`entryListBounds(window)` and keep the entries that pass `entryStartsIn(entry, window)`, both from
+`@apet97/clockify115-sdk/dates`.
+
 ## Write in bulk
 
 A write that fails without an answer can have applied. Call `classifyWriteOutcome` before you repeat it, and make the

@@ -49,6 +49,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 - `entries list` with an RFC3339 `--from` or `--to` lists the entries that start between those instants. Clockify reads the bounds as wall-clock time in the caller's time zone ([72 live lists](../spec/evidence/drift/time-entry-list-caller-zone-2026-12-21.json)), so outside UTC the window was shifted by the user's UTC offset. The command now asks for a window 14 hours wider on each side and keeps the entries that start in the one given, so a page can hold fewer rows than `--limit`. A calendar date (`YYYY-MM-DD`) is unchanged: it is a day in your Clockify time zone.
 - The README's `batch` section matches the code: it says when a write is sent again, and what `rejected` and `unknown` mean (AM-4).
 - `changes apply` closes the plan journal also when the plan stops while the journal is still opening. A journal read after close fails with "The journal is closed."
+- The `clockify-sdk` skill says how to list the entries of a period: `ws.entries.inPeriod`, or `entryListBounds` with `entryStartsIn`. It showed the entry list without this, and a plain `start` and `end` give the wrong hours to a user outside UTC.
 
 ## [0.3.0] — 2026-12-14
 
