@@ -1,5 +1,5 @@
 // What Clockify makes of a body value of another JSON type, such as "true" for a flag or 5 for a text. The twin settles it here, before the request reaches
-// its operation, so that no operation has to know such a value. Every row number is one of live-other-types.json, which has the owner's key only.
+// its operation, so that no operation has to know such a value. Every row number without a file is one of live-other-types.json, which has the owner's key only.
 import { plain, unseen } from "./emulator-values.mjs";
 
 const recording = "spec/evidence/recordings/live-other-types.json";
@@ -150,6 +150,9 @@ const expected = {
 const isNumber = java => /^number$|Integer$|Long$|[Dd]ouble$/.test(java), decimal = /[Dd]ouble$/;
 const jsonType = value => Array.isArray(value) ? "a list" : { boolean: "true or false", number: "a number", object: "an object", string: "a text" }[typeof value];
 
+/** The numbers that are recorded with `true` too, all refused, each with its row of live-plan-forms.json. */
+const trueNumbers = { "scheduling.createRecurring": { hoursPerDay: 142 }, "scheduling.updateRecurring": { hoursPerDay: 143 } };
+
 /** What the billable filter of a report takes besides (live-empty-report-filters.json rows 58, 59, 66 and 67): the reports know both. */
 const reportFlags = ["TRUE", 1];
 
@@ -188,6 +191,11 @@ function readValue(action, key, value) {
     if (filter) return Array.isArray(value) ? { answer: refusal(action, filter, value, listRow) } : plain(value) ? undefined : missing;
     const [java, row] = typeOf(types, action, key) ?? [];
     if (!java || typeof value === (flags[java] ? "boolean" : isNumber(java) ? "number" : "object")) return undefined;
+    if (typeof value === "boolean" && Object.hasOwn(trueNumbers[action] ?? {}, key)) {
+        return { answer: !value ? unseen(`No recording sends false for ${key}.`, "body." + key) : { status: 400, code: 3002,
+            message: `JSON parse error: Cannot deserialize value of type \`${java}\` from Boolean value (token \`JsonToken.VALUE_TRUE\`)`,
+            source: "spec/evidence/recordings/live-plan-forms.json#/rows/" + trueNumbers[action][key] } };
+    }
     if (typeof value !== "string") return missing;
     if (!flags[java] && !isNumber(java)) return value.trim() ? { answer: refusal(action, java, value, row) } : missing;
     const read = readText(java, value);

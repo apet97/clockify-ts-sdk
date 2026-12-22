@@ -1,7 +1,7 @@
 import { isDeepStrictEqual as equal } from "node:util";
 import { administers, mayManage, planners, sharesSchedule } from "./emulator-controls.mjs";
 import { onWeekdays } from "./emulator-member-profiles.mjs";
-import { inCalendar, membershipState } from "./emulator-people-rules.mjs";
+import { inCalendar, membershipState, rateAmounts } from "./emulator-people-rules.mjs";
 import { outside, plain, stamp, text, unaccepted } from "./emulator-values.mjs";
 
 const period = { start: "2099-06-15T00:00:00Z", end: "2099-06-17T00:00:00Z" };
@@ -197,7 +197,25 @@ function assignmentList({ start, end, name = "", "sort-column": column = "USER",
  * Prepare an assignment read or write from state. emulator-administration.mjs decides the status of each request: a request that
  * reaches this function names records of the seed, and its caller may see and change them.
  */
-export function assignment({ verb, params, query, body, page, headers }, { state, workspaceId, nextId, userId, role, workspace }) {
+export function assignment(input, ctx) {
+    const { state, journal, now } = ctx, write = prepared(input, ctx);
+    if (typeof write !== "function" || !journal) return write;
+    return () => {
+        const before = new Map(state.assignments.map(row => [row.id, structuredClone(row)])), answer = write();
+        const note = (row, last, kind) => journal.push({ table: "assignments", id: row.id, at: now(), kind, last, rates: rateAmounts(row, ctx),
+            // The lists of changes are recorded for these three writes of one draft (live-assignment-changes.json rows 13, 32 and 35).
+            single: /^(create|update|delete)Recurring$/.test(input.verb) && [row, last ?? row].every(item => item.recurring === null && item.published === false) });
+        for (const row of state.assignments) {
+            const last = before.get(row.id);
+            before.delete(row.id);
+            if (!last) note(row, undefined, "created");
+            else if (!equal(last, row) || (input.verb === "updateRecurring" && row.id === input.params.assignmentId)) note(row, last, "updated");
+        }
+        for (const last of before.values()) note(last, last, "deleted");
+        return answer;
+    };
+}
+function prepared({ verb, params, query, body, page, headers }, { state, workspaceId, nextId, userId, role, workspace }) {
     const rows = state.assignments;
     if (fields[verb] && !only(body, fields[verb])) return unaccepted("body", body, fields[verb]);
     if (verb === "list") {
@@ -270,9 +288,13 @@ export function assignment({ verb, params, query, body, page, headers }, { state
     if (verb === "updateRecurring") {
         const project = state.projects.find(row => row.id === target.projectId);
         if (body.billable == null && !project) return outside("The seed holds no project for this assignment, and the billable flag comes from it.", table);
-        // An administrator's update without the flag left it false on a billable project (omissions-scheduling-admin.json rows 22 and 23).
-        if (body.billable == null && role !== "owner" && chosen.some(row => row.billable !== project.billable)) {
-            return outside("An owner's update without billable takes the flag of the project. The one recorded update of an administrator kept another flag.", "body.billable");
+        // An administrator's update with only the period and the hours takes that flag too (live-assignment-changes.json rows 14 to 22). One with five more fields
+        // left it false on a billable project (omissions-scheduling-admin.json rows 22 and 23), and no recording shows which of them decides.
+        const recorded = role === "owner" || (role === "admin" && Object.keys(body).toSorted().join() === "end,hoursPerDay,start");
+        if (body.billable == null && !recorded && chosen.some(row => row.billable !== project.billable)) {
+            return role === "admin" ? outside("Without billable, an administrator's update takes the flag of the project when it sends exactly start, end and hoursPerDay. " +
+                "The one recorded update with more fields kept another flag.", "body.billable") :
+                outside("No recording shows which flag an update without billable leaves for this role where the assignment and its project have different ones.", "role");
         }
         if (!datable(target.userId, body.includeNonWorkingDays)) return undefined;
         return () => {

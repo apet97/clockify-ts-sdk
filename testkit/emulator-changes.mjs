@@ -2,16 +2,18 @@
 // documents of Clockify's database that these lists and the webhook deliveries show.
 // Each rule and each document without another source is from live-entity-changes.json, which made, changed and deleted one
 // record of each type and read the three lists after every write.
+import { isDeepStrictEqual as equal } from "node:util";
 import { isTime } from "./emulator-assignments.mjs";
 import { holidayDocument } from "./emulator-holidays.mjs";
 import { projectFields } from "./emulator-project-controls.mjs";
 import { seconds, wholeTask } from "./emulator-projects.mjs";
+import { levelsOf, PERSON_RATE, rateAmounts } from "./emulator-people-rules.mjs";
 import { find, outside } from "./emulator-values.mjs";
 import { projectDuration, zonedInterval } from "./entry-shapes.mjs";
 
 /** The types that the twin follows, with the table of each. */
 const tables = { CLIENTS: "clients", CUSTOM_FIELDS: "customFields", HOLIDAYS: "holidays", PROJECTS: "projects", TAGS: "tags", TASKS: "tasks",
-    TIME_ENTRY: "entries", USER_GROUPS: "groups" };
+    TIME_ENTRY: "entries", USER_GROUPS: "groups", SCHEDULED_ASSIGNMENT: "assignments" };
 /**
  * The order of the types in one list. The types of one place stand in the order of the request, and the others do not follow it
  * (live-change-types.json rows 8, 9 and 25, live-change-order.json rows 16 to 21 and 40 to 44).
@@ -52,6 +54,28 @@ export function taskDocument(stored, ctx) {
         hourlyRate: money(hourlyRate), costRate: money(costRate) };
 }
 
+/**
+ * An assignment, recorded as a draft without a series whose person has an own rate and an own cost rate, possibly 0, in the workspace
+ * (live-assignment-changes.json rows 13, 32 and 35). An hourly rate that does not count has no source. No recording changes a rate after the write.
+ */
+function assignmentDocument(row, ctx) {
+    const { journal, workspaceId } = ctx, { id, userId, projectId, taskId, period, hoursPerDay, startTime, note, billable, excludeDays, includeNonWorkingDays } = row;
+    const writes = journal.filter(entry => entry.table === "assignments" && entry.id === id);
+    if (row.recurring || row.published !== false || writes.some(entry => !entry.single)) {
+        return outside("The lists of changes are recorded only for an assignment that was created, updated or deleted by itself, as a draft without a series.", "seed.assignments");
+    }
+    const levels = levelsOf(row, ctx), [own] = levels.slice(PERSON_RATE);
+    if (![own?.hourlyRate, own?.costRate].every(rate => amountOf(rate) !== null) || levels.slice(0, PERSON_RATE).some(level => amountOf(level?.hourlyRate) || amountOf(level?.costRate))) {
+        return outside("The lists of changes show the rates of an assignment. They are recorded only for a person with both rates in the workspace and none for the project or the task.", "seed.users");
+    }
+    if (writes.some(({ rates }) => !equal(rates, rateAmounts(row, ctx)))) {
+        return outside("No recording shows which rate the lists of changes give when a rate changed after the assignment was written.", "seed.users");
+    }
+    const source = (rate, counts) => counts ? { amount: rate.amount, sourceType: "WORKSPACE_MEMBER", sourceId: userId } : { amount: 0, sourceType: null, sourceId: null };
+    return { id, workspaceId, userId, projectId, taskId, period, hoursPerDay, startTime, note, seriesId: null, publishedBy: null, billable, excludeDays,
+        includeNonWorkingDays, published: false, rate: { hourlyRate: source(own.hourlyRate, billable), costRate: source(own.costRate, true) } };
+}
+
 /** The document of a record in these lists. Undefined, with a reason, for a form that no recording shows. */
 const documents = {
     PROJECTS: projectDocument,
@@ -74,6 +98,7 @@ const documents = {
         workspaceDefaultValue: row.workspaceDefaultValue ?? null, status: row.status, required: row.required ?? false, projectDefaultValues: null,
         entityType: row.entityType ?? "TIMEENTRY" }),
     HOLIDAYS: holidayDocument,
+    SCHEDULED_ASSIGNMENT: assignmentDocument,
 };
 /** Clockify gives these the ID as _id. So it does with a deleted project, of which it keeps only the name. */
 const underscored = ["CLIENTS", "CUSTOM_FIELDS"];
@@ -100,6 +125,8 @@ export function changes(kind, query, ctx) {
         return outside("The twin follows the changes of the types " + Object.keys(tables).join(", ") + " only. For another documented type " +
             "it answers only a period that ends before the twin started.", "query.type");
     }
+    if (types.length > 1 && types.includes("SCHEDULED_ASSIGNMENT")) return outside("The type SCHEDULED_ASSIGNMENT is recorded only by itself.", "query.type");
+    const lone = rows => types[0] !== "SCHEDULED_ASSIGNMENT" || rows.length < 2 ? rows : outside("No recording shows the order of several assignments in this list.", "seed.assignments");
     const inside = time => time >= from && time <= to;
     const written = (table, id, how) => journal.findLast(row => row.table === table && row.id === id && row.kind === how)?.at;
     // The ID of a seeded record holds the time of its creation, as each ID of Clockify's database does.
@@ -113,7 +140,7 @@ export function changes(kind, query, ctx) {
         // A deleted time entry was not in the list 5 minutes later either (rows 88, 89 and 93).
         const logged = types.filter(type => type !== "TIME_ENTRY"), typeOf = table => logged.find(type => tables[type] === table);
         const rows = journal.filter(({ kind, table, id, at }) => kind === "deleted" && typeOf(table) && inside(at) && createdAt(table, id) < from);
-        return complete(paged(rows).map(({ table, id, at, last }) => {
+        return lone(rows) && complete(paged(rows).map(({ table, id, at, last }) => {
             const type = typeOf(table), whole = type === "PROJECTS" ? { id, workspaceId, name: last.name } : documents[type](last, ctx);
             return whole && { id: "ed" + (journal.findIndex(row => row.kind === "deleted" && row.id === id) + 1).toString(16).padStart(22, "0"),
                 deletedAt: new Date(at).toISOString(), documentCode: type,
@@ -133,7 +160,7 @@ export function changes(kind, query, ctx) {
     for (const { type, rows } of found) {
         if (type === "TIME_ENTRY") rows.sort((a, b) => (a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0) || Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
     }
-    return complete(paged(found.flatMap(({ type, rows }) => rows.map(row => ({ type, row })))).map(({ type, row }) => {
+    return lone(found.flatMap(({ rows }) => rows)) && complete(paged(found.flatMap(({ type, rows }) => rows.map(row => ({ type, row })))).map(({ type, row }) => {
         const whole = documents[type](row, ctx);
         return whole && { ...audited(tables[type], row.id), documentCode: type, ...(underscored.includes(type) ? renamed(whole) : whole) };
     }));

@@ -51,22 +51,34 @@ test("one unpublished assignment can be changed, copied and cleared without publ
     assert.deepEqual(await (await read()).json(), []);
 });
 
-test("an administrator's update without the billable flag has a reason where the flag is not that of the project", async () => {
+test("an administrator's update without the billable flag takes that of the project, and has a reason when it sends other fields than the period and the hours", async () => {
     const { input, local, project, request } = await fixture(), admin = local.asRole("admin");
     assert.equal(project.billable, true);
     const [draft] = await (await request("recurring", "POST", { ...input, billable: false })).json();
     const change = (caller, body) => request("recurring/" + draft.id, "PATCH", { ...period, ...option, hoursPerDay: 1, note: draft.note, ...body }, caller);
     const refused = await change(admin);
     assert.deepEqual([refused.status, (await refused.json()).parameter], [501, "body.billable"]);
+    assert.equal((await request("recurring/" + draft.id, "PATCH", period, admin)).status, 501);
     assert.deepEqual(local.state.assignments, [draft]);
     assert.deepEqual(await (await change(admin, { billable: false })).json(), [draft]);
+    // live-assignment-changes.json rows 14 to 22.
+    assert.equal((await (await request("recurring/" + draft.id, "PATCH", { ...period, hoursPerDay: 1 }, admin)).json())[0].billable, true);
+    assert.deepEqual(await (await change(local, { billable: false })).json(), [draft]);
     // omissions-scheduling-owner.json rows 22 and 23, and reads-effect-e3-admin.json row 112.
     for (const caller of [local, admin]) assert.deepEqual(await (await change(caller)).json(), [{ ...draft, billable: true }]);
+    // While everyone plans, a member and a team manager change their own assignment. No recording has such an update of theirs with two different flags.
+    local.configure({ settings: { schedulingSettings: { enabled: true, everyoneCanSeeAllAssignments: false, whoCanCreateAssignments: "ANYONE" } } });
+    for (const role of ["member", "team_manager"]) {
+        const caller = local.asRole(role), [{ id }] = await (await request("recurring", "POST", { ...input, userId: caller.userId, billable: false })).json();
+        const reply = await request("recurring/" + id, "PATCH", { ...period, hoursPerDay: 1 }, caller);
+        assert.deepEqual([reply.status, (await reply.json()).parameter], [501, "role"], role);
+        assert.equal((await request("recurring/" + id, "PATCH", { ...period, hoursPerDay: 1, billable: false }, caller)).status, 200, role);
+    }
 });
 
 test("unmeasured series and an exhausted quota leave the draft inventory alone", async () => {
     const { input, local, request, remove } = await fixture({ rateLimit: { limit: 2, windowMs: 5000 } });
-    for (const change of [{ hoursPerDay: true }, { recurringAssignment: { repeat: true, weeks: 2, interval: 2 } },
+    for (const change of [{ hoursPerDay: false }, { recurringAssignment: { repeat: true, weeks: 2, interval: 2 } },
         { recurringAssignment: { frequency: "MONTHLY", occurrences: 2 } }, { recurringAssignment: { recurringEndType: "ON_DATE", until: period.end } }]) {
         assert.equal((await request("recurring", "POST", { ...input, ...change })).status, 501);
     }
