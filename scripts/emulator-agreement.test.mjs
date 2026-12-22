@@ -32,6 +32,7 @@ const routes = [
     ["scheduling.list", "GET", "/scheduling/assignments/all"],
     ["scheduling.createRecurring", "POST", "/scheduling/assignments/recurring"],
     ["clients.create", "POST", "/clients"],
+    ["clients.update", "PUT", "/clients/{clientId}"],
     ["invoices.filter", "POST", "/invoices/info"],
     ["invoices.get", "GET", "/invoices/{invoiceId}"],
     ["invoicePayments.list", "GET", "/invoices/{invoiceId}/payments"],
@@ -638,6 +639,26 @@ test("invoice reads check paid, items and the payments page against prior eviden
         createClockifyEmulator: () => assert.fail("a default currency cannot fill an absent workspace receipt"),
     } });
     assert.equal(missing[2].results.transport, "unrecorded-state");
+});
+
+test("a write that names a currency reaches a twin with the currencies that the workspace read showed", async () => {
+    const [usd, eur] = [["4", "USD", true], ["5", "EUR", false]].map(([key, code, isDefault]) => ({ id: key.padStart(24, "0"), code, isDefault }));
+    const read = currencies => call("workspaces.get", { response: { ...snapshot.response, featureSubscriptionType: "TRIAL", currencies } });
+    const create = call("clients.create", { status: 201, response: { id: project, name: "Drafts", workspaceId, archived: false } });
+    create.request.body = { name: "Drafts" };
+    const update = call("clients.update", { response: { ...create.response, currencyId: eur.id } });
+    update.request = { path: update.request.path.replace("{clientId}", project), query: {}, body: { name: "Drafts", archived: false, currencyId: eur.id } };
+    for (const [recorded, held] of [[[usd, eur], [usd, eur]], [[usd, { ...eur, isDefault: undefined }], [{ id: "fixture" }]]]) {
+        let given;
+        await collect([read(recorded), roster, create, update], { model: { createClockifyEmulator() {
+            const workspace = { currencies: [{ id: "fixture" }] };
+            return { workspace, requests: [], fetch: async path => {
+                if (path.includes("/clients/")) given = [...workspace.currencies];
+                return noTransport().fetch();
+            } };
+        } } });
+        assert.deepEqual(given, held);
+    }
 });
 
 test("an empty invoice filter needs a client created earlier in the same recording", async () => {
