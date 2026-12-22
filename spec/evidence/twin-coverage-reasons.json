@@ -29,10 +29,6 @@
     "boundary": "a record outside the test workspace",
     "reason": "The path names no workspace, and the API has no operation that deletes an uploaded image. Four earlier uploads are recorded with the status 200, without the file and without the reply."
   },
-  "users.updateUserCustomFieldValue": {
-    "kind": "open",
-    "reason": "The cassettes hold a reply that the probe wrote. The twin refuses the raw recorded writes, because of the custom fields in its seed."
-  },
   "timeOff.submit": {
     "kind": "open",
     "reason": "No recorded submission can be sent again: each one lost its body or its policy. Record one with both."
