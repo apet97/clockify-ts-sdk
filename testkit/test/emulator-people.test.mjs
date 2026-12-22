@@ -458,10 +458,9 @@ test("a date that the calendar does not have has no recorded answer", async () =
         { note: "Trip", timeOffPeriod: { period: { start: none + "T09:00:00Z", end: none + "T13:00:00Z" } } });
 });
 
-test("automatic time entries without default entities fail an update, and a creation has no recording", async () => {
-    const { users, check, unrecorded } = await people(), { body } = recorded("omissions-holiday-admin#39").request;
+test("automatic time entries without default entities fail an update", async () => {
+    const { users, check } = await people(), { body } = recorded("omissions-holiday-admin#39").request;
     const holiday = { ...body, name: "Closed", occursAnnually: false, users: ids(users.member), userGroups: undefined };
-    await unrecorded("body.automaticTimeEntryCreation", "admin", "POST", "/holidays", holiday);
     const { id: made } = await check("reads-effect-e2-admin#66", "admin", "POST", "/holidays", { ...holiday, automaticTimeEntryCreation: undefined }, null);
     await check("omissions-holiday-admin#39", "admin", "PUT", "/holidays/" + made, holiday);
 });

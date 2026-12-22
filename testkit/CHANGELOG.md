@@ -65,7 +65,7 @@ Each item below is also listed, in context, with the change that made it. A test
 - A balance assignment changes only through the path of its own user and policy. Another path answers 501.
 - A team manager whose seeded role lists no `entities` gets 501 for the balance of another user, as for the other operations.
 - A date such as `2027-02-30` answers 501 in the time-off, holiday and approval writes.
-- `holidays.create` answers 501 for `automaticTimeEntryCreation` without `defaultEntities`. The recorded 500 is for `holidays.update`.
+- A holiday whose `automaticTimeEntryCreation` has no `defaultEntities` is refused, also with `enabled: false`: `holidays.create` answers 400 "Must provide defaultEntities" and `holidays.update` answers 500 (`spec/evidence/recordings/live-holiday-parts.json`). Before, the twin accepted `{"enabled": false}` and `{}`. A part that is neither an object nor null answers 501.
 - `timeOff.list` answers 501 for a filter or a status that no recording has, for example `WITHDRAWN`, and for a bound that is not a time. It takes `start` and `end` together.
 - For an unknown policy the owner gets 403 on `timeOff.submit` and 404 on `balances.update`, and 404 on `holidays.update` for an unknown holiday. A message that starts with `unknown:` marks a refusal text that no recording keeps.
 - The refusals to withdraw an approved request, of a malformed ID in `timeOff.withdraw` and `holidays.delete`, and of a page size below 1 in the balance lists, keep the recorded status and code. Their message says that the text is not recorded.

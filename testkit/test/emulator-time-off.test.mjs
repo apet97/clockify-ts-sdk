@@ -42,6 +42,11 @@ function session(file, { addon = false } = {}) {
     async function same(...indexes) {
         for (const index of indexes) {
             const row = rows[index], reply = await send(row), at = [file, index, row.role, row.case].join(" ");
+            // The twin makes the ID of a new record. The record gets the recorded ID here, which the later rows use.
+            if (row.method === "POST" && row.status < 300 && row.response?.id && reply.body?.id) {
+                const record = [local.state.holidays, local.state.policies].flat().find(item => item.id === reply.body.id);
+                if (record) reply.body.id = record.id = row.response.id;
+            }
             assert.deepEqual([reply.status, reply.lastPage], [row.status, row.headers?.["last-page"] ?? null], at + " " + JSON.stringify(reply.body));
             // The recorder kept no text of one refusal.
             if (row.response?.message === "text") reply.body.message = "text";
@@ -104,5 +109,20 @@ test("the list of policies has Clockify's filters, pages and refusals", async ()
         await unanswered(run, [["query.status", "GET", path]]);
         const names = async status => (await run.send({ role: "member", method: "GET", request: { path: "/workspaces/" + run.local.workspaceId + path, query: { status } } })).body.length;
         assert.deepEqual([await names("ALL"), await names("ARCHIVED"), await names("ACTIVE")], [2, 1, 1]);
+    }
+});
+
+test("a holiday needs default entities in its part for automatic time entries, also when the part is off", async () => {
+    for (const options of [{}, { addon: true }]) {
+        const run = session("live-holiday-parts", options), { rows, same } = run;
+        await same(...between(0, 10));
+        // A new holiday of a caller who may not make one: Clockify checks the role or the part first. The reply says true or false, and
+        // no recording sends that back.
+        const { path, body } = rows[1].request, unknown = async (role, part) => {
+            const { status, body: { parameter } } = await run.send({ role, method: "POST", request: { path, body: { ...body, automaticTimeEntryCreation: part } } });
+            return [status, parameter];
+        };
+        assert.deepEqual(await unknown("member", { enabled: false }), [501, "body.automaticTimeEntryCreation.defaultEntities"]);
+        assert.deepEqual(await unknown("owner", false), [501, "body.automaticTimeEntryCreation"]);
     }
 });
