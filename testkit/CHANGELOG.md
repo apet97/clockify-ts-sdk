@@ -100,6 +100,7 @@ Each item below is also listed, in context, with the change that made it. A test
   - An update to the name of another policy gets 400 "Policy with name … already exists.", and one with an empty name gets 400 "Name is required".
   - An update leaves out a user that the workspace does not have. A create and an update without a user or a group get 400 "At least one user or user group must be assigned" (`spec/evidence/recordings/live-null-fields.json`).
   - `projectId` is the project of `automaticTimeEntryCreation.defaultEntities`. Before, it was always null.
+  - An update without `automaticTimeEntryCreation` keeps it, so days off still give time entries (`spec/evidence/recordings/omissions-timeoff-owner.json`). Before, the update removed it. With `null` for a policy that has the field, the twin answers 501, because no recording shows that.
   - A policy for everyone lists the users and groups that the workspace has at the time of the read, not at the time of the write.
   - An unknown word for the status gets the recorded 400 with that word.
   - An update never changes `timeUnit`, whatever it sends. A create with another word than `DAYS` or `HOURS` gets 400 (`spec/evidence/recordings/live-policy-writes.json`). Before, the create had no answer.

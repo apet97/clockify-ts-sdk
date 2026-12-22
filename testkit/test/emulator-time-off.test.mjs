@@ -333,6 +333,31 @@ test("a policy is created, updated, archived and deleted with Clockify's replies
     }
 });
 
+test("an update clears each field of a policy that it leaves out, and keeps the automatic time entries", async () => {
+    const { rows, context: { plan, workspaceSettings: settings }, recordedAt: now } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/omissions-timeoff-owner.json", import.meta.url), "utf8"));
+    const workspaceId = "000000000000000000000001", id = last => String(last).padStart(24, "0"), local = createClockifyEmulator({ workspaceId, plan, settings, now, rateLimit: false }), { state } = local;
+    state.projects.push({ ...state.projects[0], id: id(2) });
+    state.tasks.push({ ...state.tasks[0], id: id(3), projectId: id(2) });
+    state.groups.push({ id: id(4), workspaceId, name: "Group", userIds: [] });
+    state.users.push(...[5, 6].map(last => ({ ...state.users[0], id: id(last), roles: [] })));
+    const send = async (method, path, body) => {
+        const reply = await local.fetch(path, { method, ...(body && { body: JSON.stringify(body) }) });
+        return { status: reply.status, body: await reply.json() };
+    };
+    // Row 3 makes the policy. Then each field has a read, an update without it, a read and an update with it.
+    for (const index of between(3, 80)) {
+        const { method, request: { path, body }, status, response, case: name } = rows[index], reply = await send(method, path, body);
+        if (index === 3) state.policies.at(-1).id = reply.body.id = response.id;
+        // The recording keeps some fields of each reply. The order of the people comes from their real IDs, and row 18 has all people of its workspace.
+        const kept = item => Object.fromEntries(Object.keys(response).filter(key => index !== 18 || !key.endsWith("Ids"))
+            .map(key => [key, key.endsWith("Ids") ? item[key]?.toSorted() : item[key]]));
+        assert.deepEqual([reply.status, kept(reply.body)], [status, kept(response)], index + " " + name);
+    }
+    // No recording sends null for a policy that has the field.
+    const { path, body } = rows[66].request, { status, body: { parameter } } = await send("PUT", path, { ...body, automaticTimeEntryCreation: null });
+    assert.deepEqual([status, parameter], [501, "body.automaticTimeEntryCreation"]);
+});
+
 test("the lists of policies, holidays and balances sort names without regard to capital letters, and equal names by their age", async () => {
     for (const options of [{}, { addon: true }]) {
         const { same, earlier } = withAnswers(options);

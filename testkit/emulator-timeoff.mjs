@@ -25,9 +25,12 @@ function members(policy, state) {
     return [...new Set([...(policy.userIds ?? []), ...fromGroups])];
 }
 
-/** The policy after a write, which replaces it: an omitted field goes back to its default. */
+/**
+ * The policy after a write, which replaces it: an omitted field goes back to its default. Only `automaticTimeEntryCreation` stays
+ * (omissions-timeoff-owner.json rows 63 to 65).
+ */
 function policyRecord(body, current, everyone, { userIds, userGroupIds }, { workspaceId, nextId }) {
-    const { approve, negativeBalance: negative, automaticTimeEntryCreation: entries } = body;
+    const { approve, negativeBalance: negative } = body, entries = body.automaticTimeEntryCreation ?? current?.automaticTimeEntryCreation ?? null;
     const timeUnit = current?.timeUnit ?? body.timeUnit;
     return {
         id: current?.id ?? nextId(), workspaceId, name: body.name, allowNegativeBalance: flag(body.allowNegativeBalance),
@@ -38,7 +41,7 @@ function policyRecord(body, current, everyone, { userIds, userGroupIds }, { work
         approve: { requiresApproval: flag(approve.requiresApproval), teamManagers: flag(approve.teamManagers),
             specificMembers: flag(approve.specificMembers), userIds: Array.isArray(approve.userIds) ? approve.userIds : [] },
         // live-time-off-entries.json rows 21 and 22.
-        automaticAccrual: body.automaticAccrual ?? null, projectId: entries?.defaultEntities?.projectId ?? null, automaticTimeEntryCreation: entries ?? null,
+        automaticAccrual: body.automaticAccrual ?? null, projectId: entries?.defaultEntities?.projectId ?? null, automaticTimeEntryCreation: entries,
         // No reply has this flag, so no recording shows what an update without it does to a policy whose balances expire.
         hasExpiration: body.hasExpiration === undefined && current?.hasExpiration ? undefined : flag(body.hasExpiration),
     };
@@ -69,6 +72,9 @@ function writePolicy(create, { params, body }, ctx) {
     if (!create && !current) return objectId(params.policyId) ? noPolicy(params.policyId) : unknownPolicy();
     if (create && body.archived === true) return outside("No recording creates an archived policy.", "body.archived");
     if (current?.archived) return outside("No recording updates an archived policy.", "seed.policies");
+    if (body.automaticTimeEntryCreation === null && current?.automaticTimeEntryCreation) {
+        return outside("No recording sends null for the automatic time entries of a policy that has them. An update without the field keeps them.", "body.automaticTimeEntryCreation");
+    }
     // Row 52: an update leaves an unknown user out, and the policy may then hold nobody. A new policy is refused (live-leave-answers.json rows 66 and 67).
     const userIds = assigned(body.users, state.users, "users", { drop: true }), userGroupIds = assigned(body.userGroups, state.groups, "userGroups");
     if (!userIds || !userGroupIds) return;
