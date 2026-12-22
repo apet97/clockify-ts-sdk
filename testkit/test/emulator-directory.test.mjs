@@ -221,6 +221,9 @@ test("a request that no recording decides answers 501 and names what decides", a
         [managed, "GET", groups, undefined, "seed.groups"], [managed, "GET", groups + "?includeTeamManagers=true", undefined, "seed.groups"],
         [managed, "PUT", groups + "/" + group.id, { name: "zz-new" }, "seed.groups"], [managed, "DELETE", groups + "/" + group.id, undefined, "seed.groups"],
         [{ role: "member", settings: noPages }, "GET", groups, undefined, "settings.adminOnlyPages"],
+        // A name of a wrong length is recorded for the owner only (directory-user-groups.json rows 5 to 7), and a missing one for every role.
+        ...["project_manager", "team_manager", "member"].flatMap(role => ["", " ", "z".repeat(101)].flatMap(name =>
+            [["POST", groups], ["PUT", groups + "/" + group.id]].map(([method, tail]) => [{ role }, method, tail, { name }, "body.name"]))),
         // A client update that names the client's projects.
         [{ seed: linked }, "PUT", at + "?archive-projects=true", named(), "body.archived"], [{ seed: linked }, "PUT", at + "?mark-tasks-as-done=true", named({ archived: true }), "query.mark-tasks-as-done"],
         // Custom fields.
@@ -250,6 +253,10 @@ test("the recorded neighbours of those requests keep their answers", async () =>
     // reports-verify-20261213035909229.json row 8: an update to a second currency of the workspace.
     const moved = await ask({ euro: true }, "PUT", "/clients/" + client.id, { name: "zz-one", archived: false, currencyId: "EUR" });
     for (const { status, answer, sent } of moved) assert.deepEqual([status, answer.currencyId], [200, sent.currencyId]);
+    // clears-roles-member.json row 5 and write-refusals-repeat-people.json: the missing name of a user group comes before the role.
+    for (const role of ["project_manager", "team_manager", "member"]) {
+        for (const { status, answer } of await ask({ role }, "PUT", "/user-groups/" + group.id, {})) assert.deepEqual([status, answer.message], [400, "User group name is required"], role);
+    }
     // directory-custom-fields.json row 121: a time-entry field takes the name of a USER field.
     assert.deepEqual(await statuses({}, "PUT", "/custom-fields/" + id("f1"), { name: "zz-user", type: "TXT" }), [200, 200]);
 });
