@@ -142,6 +142,16 @@ test("an admin reply names the owner's recording and never claims to be observed
     assert.deepEqual([admin.status, admin.http, admin.evidence, admin.httpSource], ["supported", owner.http, "inferred", owner.source]);
 });
 
+test("an answer that also counts under the settings of the second workspace keeps its source, and names a second one only beside a rule", () => {
+    const settings = { ...context.settings, currencyFormat: "VALUE_SPACE_CURRENCY" };
+    for (const role of ["owner", "admin"]) {
+        const [first, second] = [context.settings, settings].map(settings => predictClockifyResponse("tags.list", { ...context, settings, role, entity: {} }));
+        assert.equal(first.http, 200);
+        // The agreement gate stops at a second source beside a recorded row.
+        assert.deepEqual(second, { ...first, evidence: "inferred" });
+    }
+});
+
 test("an admin cannot borrow HTTP from an owner whose creation permission was inferred", () => {
     const file = "../../spec/evidence/cassettes/elevation/capabilities-creation-20261213063057786.json";
     const { rows, settings } = JSON.parse(readFileSync(new URL(file, import.meta.url)));

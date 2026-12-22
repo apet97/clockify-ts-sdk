@@ -139,7 +139,7 @@ export function predictClockifyResponse(action, context) {
     // Clockify gave the same answers in a second workspace, with these settings of its own.
     const settings = http === null && decision.match?.blockedSettings?.length > 0 ? withoutNeutral(context.settings) : undefined;
     const other = settings && predictClockifyResponse(action, { ...context, settings });
-    if (other && other.http !== null) return { ...other, evidence: "inferred", httpSource: other.httpSource ?? other.source };
+    if (other && other.http !== null) return { ...other, evidence: "inferred" };
     return { action, ...decision, http, code, ...(httpSource && { httpSource }) };
 }
 
