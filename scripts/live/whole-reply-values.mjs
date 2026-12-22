@@ -1178,7 +1178,75 @@ async function bulkUpdateLeftOut(run) {
     await between("with-its-archived-tag", whole);
 }
 
+/** Updates of one entry whose new start has a part of a second: without an end, with a whole end that is written with milliseconds, and with an end that has a part. */
+async function updateWithAPart(run) {
+    const { call, make, quiet, name, users } = run, first = "2016-01-11", entries = "/time-entries", next = dayAfter(first);
+    await emptyRange(quiet, first, 2, [users.owner]);
+    await noTimers(quiet, users);
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true }), text = { description: name("entry"), projectId: project.id, billable: true };
+    const change = async (label, id, times) => {
+        await call("owner", label, "PUT", entries + "/" + id, { body: { ...text, ...times } });
+        await call("owner", label + ".read", "GET", entries + "/" + id);
+    };
+    const whole = span(first + "T08:00:00Z", HOURS), start = first + "T08:00:00.500Z", { id } = await make("entry", "owner", "ended", { ...text, ...whole });
+    for (const [label, end] of [["whole-end", "T09:00:00.000Z"], ["end-with-a-part", "T09:00:00.300Z"], ["no-end", undefined]]) {
+        await change("ended." + label, id, { start, ...(end && { end: first + end }) });
+        await change("ended.back", id, whole);
+    }
+    const timer = await make("entry", "owner", "timer", { ...text, start: next + "T08:00:00Z" });
+    await change("timer.no-end", timer.id, { start: next + "T08:00:00.500Z" });
+    await call("owner", "timer.stop", "PATCH", "/user/" + users.owner + entries, { body: { end: next + "T09:00:00Z" } });
+    await call("owner", "timer.stop.read", "GET", entries + "/" + timer.id);
+}
+
+/** What Clockify keeps of the first estimate of a new project: with the type AUTO, without a type and without `active`. Each case has a project of its own. */
+async function estimateTypes(run) {
+    const { call, make, name } = run, time = (more) => ({ timeEstimate: { estimate: "PT40H", ...more } }), budget = (more) => ({ budgetEstimate: { estimate: 100_000, ...more } });
+    const cases = {
+        "time.auto": time({ active: true, type: "AUTO" }), "time.auto.with-a-task": time({ active: true, type: "AUTO" }), "time.no-type": time({ active: true }), "time.no-active": time(),
+        "time.auto-inactive": time({ active: false, type: "AUTO", includeNonBillable: true }),
+        "budget.no-type": budget({ active: true }), "budget.auto": budget({ active: true, type: "AUTO" }), "budget.manual": budget({ active: true, type: "MANUAL" }), "budget.no-active": budget(),
+    };
+    for (const [label, body] of Object.entries(cases)) {
+        const { id } = await make("project", "owner", label + ".project", { name: name(label.replaceAll(".", "-")), isPublic: true, billable: true }), at = "/projects/" + id;
+        const task = () => make("task", "owner", label + ".task", { name: name("task"), estimate: "PT5H" }, { tail: at + "/tasks" }), read = (when) => call("owner", label + when, "GET", at);
+        if (label === "time.auto.with-a-task") await task();
+        await call("owner", label, "PATCH", at + "/estimate", { body });
+        await read(".read");
+        if (label !== "time.auto") continue;
+        await task();
+        await read(".read-with-a-task");
+    }
+}
+
+/** Updates of a task with empty lists of people and groups, and without both. Only the test member is assigned. */
+async function taskEmptyLists(run) {
+    const { call, make, name, users, roster } = run;
+    noNotices(roster);
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true }), tasks = "/projects/" + project.id + "/tasks", empty = { assigneeIds: [], userGroupIds: [] }, zero = { estimate: "PT0S", budgetEstimate: 0 };
+    for (const role of ["owner", "admin"]) {
+        const change = async (label, assigneeIds, body) => {
+            const said = label + ".by-" + role, task = await make("task", "owner", said + ".task", { name: name(said.replaceAll(".", "-")), ...(assigneeIds && { assigneeIds }) }, { tail: tasks });
+            await call(role, said, "PUT", tasks + "/" + task.id, { body: { name: task.name, ...body } });
+            await call(role, said + ".read", "GET", tasks + "/" + task.id);
+        };
+        await change("assigned.both-empty", [users.member], empty);
+        await change("unassigned.both-empty", undefined, empty);
+        await change("assigned.both-left-out", [users.member], {});
+        await change("zero-amounts", undefined, { name: name("renamed-by-" + role), ...zero });
+        // The whole body of an update that finishes a task, with every value as it is stored.
+        await change("finished.everything-sent", undefined, { ...empty, ...zero, billable: true, status: "DONE" });
+        await change("assigned.everything-sent", [users.member], { assigneeIds: [users.member], userGroupIds: [], ...zero, billable: true, status: "ACTIVE" });
+    }
+}
+
 export const topics = {
+    "update-part-of-a-second": { description: "Updates of one entry whose new start has a part of a second: an entry that has ended, with a whole end that is written with milliseconds, with an end that has a part and without an end, and a running timer without an end, which is then stopped. A read of the entry follows each write.",
+        run: updateWithAPart },
+    "estimate-types": { description: "What does Clockify keep of the first estimate of a new project? A time estimate with the type AUTO, without a type and without active, and a budget in the same forms, each on a project of its own. One project has a task with an estimate before the write, and one gets it after the write. A read of the project follows each write.",
+        run: estimateTypes },
+    "task-empty-lists": { description: "Updates of a task with empty lists of people and groups, and without both, as owner and as admin: a task that is assigned to the test member and a task without an assignee. Then the estimate and the budget as they are stored, and the whole body of an update of an assigned task and of one that finishes a task. A read of the task follows each write.",
+        run: taskEmptyLists },
     "bulk-update-left-out": { description: "What does a bulk update of time entries do to a field that it leaves out? An entry with a task, two tags and a value of a custom field, without each of them in turn, and then with all of them after one tag was archived. A read of the entry stands before and after each update.",
         run: bulkUpdateLeftOut },
     "same-second": { description: "Two times of one second with parts of it. A timer of the owner and of the member that stops in the second in which it started, with a later part, with an earlier part and with none, and one second later with a smaller part. Then the same times in a new entry, in an update, in a bulk update and in an entry for another person, and updates that change only one of the two times. A read of the entry follows each write, and the detailed report of the owner follows each entry that has ended.",
