@@ -10,9 +10,10 @@ import { UsageError } from "../failure.js";
 import { printRecords } from "../output.js";
 
 import {
+    accountWindow,
     clampPageSize,
     parseIntArg,
-    promoteDateBoundary,
+    requireDateOrRfc3339,
     resolveContext,
     splitList,
 } from "./helpers.js";
@@ -33,11 +34,11 @@ export const registerAuditLogCommand: Registrar = (program, services) => {
         )
         .requiredOption(
             "--start <date>",
-            "Window start (YYYY-MM-DD or RFC3339, e.g. 2026-05-01T00:00:00Z).",
+            "Window start: a calendar date (YYYY-MM-DD) in your Clockify time zone, or an RFC3339 instant (2026-05-01T00:00:00Z).",
         )
         .requiredOption(
             "--end <date>",
-            "Window end (YYYY-MM-DD or RFC3339); the server caps the window at 31 days.",
+            "Window end: a calendar date in your Clockify time zone, inclusive, or an RFC3339 instant; the server caps the window at 31 days.",
         )
         .requiredOption(
             "--actions <list>",
@@ -80,13 +81,12 @@ export const registerAuditLogCommand: Registrar = (program, services) => {
                 authorIds,
                 contains: mode,
             };
-            const start = promoteDateBoundary(opts.start, "start", "start");
-            const end = promoteDateBoundary(opts.end, "end", "end");
+            const start = requireDateOrRfc3339(opts.start, "start");
+            const end = requireDateOrRfc3339(opts.end, "end");
             const { client, workspaceId, output } = await resolveContext(this, services);
             const req: ClockifyApi.SearchAuditLogReportRequest = {
                 workspaceId,
-                start,
-                end,
+                ...(await accountWindow({ start, end }, client, output)),
                 actions: actions as AuditLogAction[],
                 authors,
                 page: opts.page,

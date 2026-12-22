@@ -26,6 +26,7 @@ function makeClient(options?: {
     };
     const submitError = options?.submitError;
     const client = {
+        users: { getCurrentUser: async () => ({ settings: { timeZone: "UTC" } }) },
         timeOff: {
             list: async (req: Record<string, unknown>) => {
                 calls.lists.push(req);
