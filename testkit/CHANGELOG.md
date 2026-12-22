@@ -4,6 +4,7 @@
 
 ### Added
 
+- `createClockifyEmulator` accepts time-entry templates in `seed.templates`, not only an empty list. With `decisions: "model"`, a read, a rename and a delete of a template need one that exists.
 - `createClockifyEmulator` accepts `seed.timeOffRequests`. With `decisions: "model"`, a withdrawal and a status change need a request that exists, and a refusal already named this table as what decided it, but the seed refused the table.
 - `createMockClockifyServer` says why it has no reading for a time-entry list window (a bound that is not an instant, a time zone it cannot read, an entry that starts within 14 hours of a bound while the calling user has no time zone), then what to do: give the calling user a `settings.timeZone` and send RFC3339 bounds. It shares the window rule and its reasons with the twin.
 - The two files of measured entry lists that the twin's test replays (`spec/evidence/drift/time-entry-list-caller-zone-2026-12-21.json` and `time-entry-list-bound-edges-2026-12-21.json`) have a row form: `rows` in place of `lists`, each row with its `case`, caller and time zones. The behaviour model cites these rows for the time-window rule of the entry list. The test reads the new form; no answer of the twin changes.

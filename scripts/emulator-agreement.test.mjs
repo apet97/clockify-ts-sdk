@@ -44,6 +44,10 @@ const routes = [
     ["projects.update", "PUT", "/projects/{projectId}"],
     ["projects.updateTemplate", "PATCH", "/projects/{projectId}/template"],
     ["templateDeprecated.getTemplates", "GET", "/templates"],
+    ["templateDeprecated.createMany", "POST", "/templates"],
+    ["templateDeprecated.getTemplate", "GET", "/templates/{templateId}"],
+    ["templateDeprecated.update", "PATCH", "/templates/{templateId}"],
+    ["templateDeprecated.delete1", "DELETE", "/templates/{templateId}"],
     ["projects.delete", "DELETE", "/projects/{projectId}"],
     ["customFields.createForWorkspace", "POST", "/custom-fields"],
     ["customFields.listForWorkspace", "GET", "/custom-fields"],
@@ -97,7 +101,7 @@ async function collect(rows, options = {}) {
     const { createClockifyEmulator = () => assert.fail("unexpected transport call"), ...answers } = options.model ?? {};
     const model = { predictClockifyResponse: () => abstain, predictClockifyRequest: () => abstain, ...answers,
         createClockifyEmulator: (settings) => ({ configure() {}, ...createClockifyEmulator(settings) }) };
-    return Array.fromAsync(compareRecording({ run, model, historical: options.historical, actionFor, claims: options.claims, wanted: options.wanted }));
+    return Array.fromAsync(compareRecording({ run, source: options.recording, model, historical: options.historical, actionFor, claims: options.claims, wanted: options.wanted }));
 }
 
 test("historical requests use the exact named scenario and keep skipped prerequisites in the denominator", async () => {
@@ -167,6 +171,20 @@ test("a workspace read that masks its plan still sets up the rows after it, for 
     } });
     assert.equal(rows[1].results.http, true);
     assert.deepEqual(seen, [largeProfile.setting1, false]);
+});
+
+test("an owner read that masks its plan confirms the workspace, and one that shows another plan does not", async () => {
+    const usd = { id: "4".padStart(24, "0"), code: "USD", isDefault: true };
+    const reached = async (featureSubscriptionType) => {
+        const workspace = { ...snapshot, response: { ...snapshot.response, featureSubscriptionType, currencies: [usd] } };
+        const rows = await collect([workspace, roster, call("invoices.get")], { model: { createClockifyEmulator: () => ({
+            ...noTransport(), workspace: { currencies: [{ id: "fixture" }] } }) } });
+        return rows.at(-1).results.transport;
+    };
+    // An invoice is only sent on a confirmed workspace. The emulator here answers nothing.
+    assert.equal(await reached("TRIAL"), "transport-abstained");
+    assert.equal(await reached("redacted"), "transport-abstained");
+    assert.notEqual(await reached("FREE"), "transport-abstained");
 });
 
 test("a response, annotation or later settings snapshot cannot change the input to its own prediction", async () => {
@@ -1009,7 +1027,8 @@ test("dated weekly requests check wire eligibility separately from permission, e
         },
     } });
     assert.deepEqual(seen, [day.request.body.dateRangeEnd, weekly.request.body.dateRangeEnd]);
-    assert.equal(records[2].permission.status, "supported");
+    // The permission keeps its status, so that its citation is checked against it.
+    assert.deepEqual([records[2].permission.status, records[2].permission.http], ["supported", 200]);
     assert.equal(records[2].results.http, "transport-abstained");
     assert.equal(records[2].results.support, "ambiguous-observation");
     assert.equal(records[3].results.http, true);
@@ -1066,6 +1085,112 @@ test("report field checks catch leaked amounts and daily drift despite matching 
         fixtures: [], replayExamples: [],
     } });
     assert.match(rendered, /Training pool \| — \| — \| 1\/2 \(50\.00%\)/);
+});
+
+test("the emulator reads, renames and deletes the templates of a real recording as Clockify did", async () => {
+    const replay = recordingReplay(await import("../testkit/emulator.mjs"), ["templateDeprecated."]);
+    const rows = await replay(folder + "capabilities-sweep-baseline-20261213213822215.json");
+    for (const at of [1179, 1180, 1181, 1182, 1186, 1192, 1198]) {
+        assert.deepEqual([rows[at].http, rows[at].results.http, rows[at].results.transport], [200, true, true], "row " + at);
+    }
+});
+
+test("a template that the recording creates is read, renamed and deleted, and an unknown one is not compared", async () => {
+    // The shape of rows 1178 to 1182 of capabilities-sweep-baseline-20261213213822215.json.
+    const templateId = "4".padStart(24, "0"), root = "/workspaces/" + workspaceId + "/templates";
+    const saved = { id: templateId, name: "zz-sdk-test-1-owner", userId: actor, workspaceId,
+        projectsAndTasks: [{ projectId: project, taskId: null }], weekStart: null, entries: [] };
+    const step = (verb, response, body, path = root + "/" + templateId) => call("templateDeprecated." + verb,
+        { response, request: { path, query: {}, ...(body && { body }) } });
+    const list = step("getTemplates", [], undefined, root);
+    const create = step("createMany", [saved], [{ name: saved.name, projectsAndTasks: [{ projectId: project }] }], root);
+    const read = step("getTemplate", saved), renamed = { ...saved, name: "zz-sdk-test-1-owner-edit" };
+    const rename = step("update", renamed, { name: renamed.name }), remove = step("delete1", renamed);
+    const gone = { ...read, status: 400, code: 501, response: { code: 501 } };
+    const verbs = { POST: "createMany", PATCH: "update", DELETE: "delete1" };
+    const transports = async (...rows) => {
+        const seeds = [];
+        // A behaviour model that takes a missing list as an empty one, and refuses a template that its seed lacks.
+        const createClockifyEmulator = ({ seed: { templates } }) => {
+            const requests = [];
+            return { requests, fetch: async (path, { method }) => {
+                if (!path.startsWith(root)) return noTransport().fetch();
+                const list = path === root || path.startsWith(root + "?");
+                requests.push({ action: "templateDeprecated." + (verbs[method] ?? (list ? "getTemplates" : "getTemplate")) });
+                seeds.push(templates);
+                return new Response(null, { status: list || templates?.some(({ id }) => path.endsWith(id)) ? 200 : 400,
+                    headers: { "X-Clockify-Emulator": "synthetic", "X-Clockify-Emulator-Decision": "model" } });
+            } };
+        };
+        const scored = await collect([snapshot, roster, ...rows], { model: { createClockifyEmulator },
+            claims: outcomeClaims(() => [outcome("owner", 200, source)], () => true) });
+        return { results: scored.slice(2).map(({ results }) => results.transport), seeds };
+    };
+    // Without a list read, the replay knows the template from its creation to its deletion only.
+    const followed = await transports(create, read, rename, { ...read, response: renamed }, remove);
+    assert.deepEqual(followed.results, [true, true, true, true, true]);
+    assert.deepEqual(followed.seeds, [undefined, [saved], [saved], [renamed], [renamed]]);
+    for (const unknown of [read, rename, remove]) {
+        assert.deepEqual((await transports(unknown)).results, ["unrecorded-state"]);
+        assert.equal((await transports(create, remove, unknown)).results.at(-1), "unrecorded-state");
+    }
+    // After an empty list, the replay knows every template of the role, so a request for another one is compared and refused.
+    assert.deepEqual((await transports(list, gone)).seeds.at(-1), []);
+    assert.equal((await transports(list, gone)).results.at(-1), "uncited-answer");
+    assert.equal((await transports(list, read)).results.at(-1), false);
+    assert.equal((await transports(list, create, remove, read)).results.at(-1), false);
+    // A filtered list says nothing about the others, and a template that nobody created here shows that the list was not complete.
+    const filtered = { ...list, request: { ...list.request, query: { name: "zz", "page-size": "1" } } };
+    const otherId = "5".padStart(24, "0");
+    const other = { ...read, response: { ...saved, id: otherId }, request: { path: root + "/" + otherId, query: {} } };
+    assert.equal((await transports(filtered, read)).results.at(-1), "unrecorded-state");
+    assert.equal((await transports(list, other, read)).results.at(-1), "unrecorded-state");
+});
+
+const sweep = { pool: "derive", feature: "capabilities", cassette: folder + "capabilities-sweep-baseline-1.json" };
+
+test("a field that the recorder never keeps is no difference, and every kept field is compared exactly", async () => {
+    const workspace = structuredClone(snapshot);
+    workspace.response.currencies = [{ code: "USD", isDefault: true }];
+    const request = call("reports.weekly", { entity: { subject: "self" } });
+    request.request.body = { amountShown: "HIDE_AMOUNT", users: { ids: [actor], contains: "CONTAINS" } };
+    const group = { _id: actor, name: "Example", type: "USER", duration: 60, amounts: [], children: [{ _id: project, duration: 60 }] };
+    request.response = { totals: [{ totalTime: 60, entriesCount: 1, amounts: [] }], groupOne: [group], totalsByDay: [{ date: "2026-12-01", duration: 60 }] };
+    const whole = structuredClone(request.response);
+    Object.assign(whole.groupOne[0], { name: "Someone", color: "#000000", hasMembership: true });
+    whole.groupOne[0].children[0].sortingField = "x";
+    const changed = (change) => {
+        const body = structuredClone(whole);
+        change(body.groupOne[0]);
+        return body;
+    };
+    const differing = async (body, recording = sweep) => (await collect([workspace, roster, request], { recording, model: {
+        predictClockifyResponse: () => reply("supported", 200),
+        createClockifyEmulator: () => ({ requests: [{ action: "reports.weekly", source }],
+            fetch: async (path) => path.endsWith("/reports/weekly") ?
+                Response.json(body, { headers: { "X-Clockify-Emulator": "observed" } }) : noTransport().fetch() }),
+    } })).at(-1).differingFields;
+    assert.deepEqual(await differing(whole), []);
+    for (const change of [
+        // A wrong value of a kept field, also an ID at any depth.
+        item => { item.duration = 59; }, item => { item.type = "unknown to the recorder"; }, item => { item._id = project; }, item => { item.children[0]._id = actor; },
+        // A field that the recorder keeps and only the emulator sends, also when the recorder would mask its value.
+        item => { item.billable = true; }, item => { item.children[0].name = "Someone"; }, item => { item.children[0].type = "NEW"; },
+        // A kept field that the emulator does not send, and one more item.
+        item => { delete item.amounts; }, item => { item.children.push({ _id: actor, duration: 0 }); },
+    ]) assert.deepEqual(await differing(changed(change)), ["groupOne"]);
+});
+
+test("an item inside a write or a list is compared by the fields that the recorder keeps", async () => {
+    const period = { start: "2026-12-14T00:00:00Z", end: "2026-12-15T00:00:00Z" };
+    const row = call("scheduling.list", { response: [{ id: project, userId: actor, period }] });
+    const differing = async (sent) => (await collect([snapshot, roster, row], { recording: sweep, model: {
+        createClockifyEmulator: () => ({ requests: [{ action: "scheduling.list", source }],
+            fetch: async () => Response.json([{ id: project, userId: actor, period: sent }], { headers: { "X-Clockify-Emulator": "observed" } }) }),
+    } })).at(-1).differingFields;
+    assert.deepEqual(await differing({ ...period, zone: "x" }), []);
+    assert.deepEqual(await differing({ ...period, end: "2026-12-16T00:00:00Z" }), ["period"]);
+    assert.deepEqual(await differing({ ...period, type: "DAY" }), ["period"]);
 });
 
 test("a report without a users filter reaches the transport when the caller is an active roster user", async () => {
@@ -1237,6 +1362,9 @@ test("the scorecard retains every disagreement, with one example per response pa
     assert.deepEqual(report.byAction["projects.update"].transport, { compared: 8, matched: 8 });
     assert.equal(report.differences.fields.at(-1), training + "#rows/7");
     assert.deepEqual(report.disagreements.map(({ fields, count }) => [fields, count]), [[["archived"], 1], [["duration"], 7]]);
+    // A reason can cite each row of its group, not only the example.
+    assert.deepEqual(card.result.disagreements.map(group => card.rowsOf.get(group).size), [1, 7]);
+    assert.ok(card.rowsOf.get(card.result.disagreements[1]).has(training + "#rows/5"));
 });
 
 test("five held-out profiles include manager, audit, interrupted and disputed attempts only as scored rows", () => {
@@ -1606,12 +1734,12 @@ test("an inferred HTTP prediction needs a policy and an observed training reply"
 
 test("a measured recording row counts only for the operation and HTTP status it shows", () => {
     const file = "spec/evidence/recordings/example.json";
-    const shown = [{ action: "tags.create", status: 400 }, { action: "tags.delete", status: 403 }];
+    const shown = [shownRow("tags.create", 400), shownRow("tags.delete", 403)];
     const measured = name => name === file ? shown : undefined;
     const check = checkProvenance(new Map(), { sources: [] }, [], [], measured);
     const refusal = { status: "restricted", http: 400, code: 501, source: file + "#/rows/0" };
     check(refusal, "tags.create", "owner");
-    check({ ...refusal, http: null, code: null }, "tags.create", "owner");
+    check({ ...refusal, http: null, code: null, source: file + "#/rows/1" }, "tags.delete", "owner");
     for (const [change, action] of [[{ http: 403, code: 403 }, "tags.create"], [{}, "tags.delete"], [{}, undefined],
         [{ source: file + "#/rows/2" }, "tags.create"], [{ source: file }, "tags.create"], [{ source: file + "#/rows/0#x" }, "tags.create"],
         [{ source: "spec/evidence/other.json#/rows/0" }, "tags.create"]]) {
@@ -1625,22 +1753,29 @@ test("a measured recording row counts only for the operation and HTTP status it 
 
 test("a citation shows the prediction's own answer, also when the prediction names no HTTP status", () => {
     const measuredFile = "spec/evidence/recordings/example.json", matrix = "spec/evidence/role-access-matrix.json";
-    const rows = [200, 403, 400].map(status => ({ action: "tags.create", status })).concat({ action: "tags.delete", status: 403 });
-    const named = [{ action: "tags.create", status: 200, scenario: "base/member/tag" }, { action: "tags.create", status: 403, scenario: "off/member/tag" }];
-    const records = new Map([[training, { pool: "derive", cassette: training, sha256: "digest", calls: 4, feature: "capabilities" }],
+    const rows = [200, 403, 400].map(status => shownRow("tags.create", status)).concat(shownRow("tags.delete", 403),
+        [404, 429, 500].map(status => shownRow("tags.create", status)), shownRow("tags.create", 200, { observed: "unconfirmed" }));
+    const named = [{ ...shownRow("tags.create", 200), scenario: "base/member/tag" }, { ...shownRow("tags.create", 403), scenario: "off/member/tag" }];
+    const records = new Map([[training, { pool: "derive", cassette: training, sha256: "digest", calls: 8, feature: "capabilities" }],
         [matrix, { pool: "historical", cassette: matrix, sha256: "digest", calls: 2 }]]);
     const check = checkProvenance(records, { sources: [{ file: training, sha256: "digest" }, { file: matrix, sha256: "digest" }] }, [], [],
         file => file === matrix ? named : [measuredFile, training].includes(file) ? rows : undefined);
     const cites = (status, http, citation) => check({ status, http, code: null, source: citation }, "tags.create", "member");
     for (const at of [measuredFile + "#/rows/", training + "#rows/"]) {
         cites("restricted", null, at + 1);
-        cites("restricted", null, at + 2);
+        cites("restricted", 400, at + 2);
         cites("supported", null, at + 0);
         cites("restricted", 403, at + 1);
-        for (const [status, http, row] of [["restricted", null, 0], ["supported", null, 1], ["restricted", null, 3], ["restricted", 403, 2], ["supported", 200, 1]]) {
+        for (const [status, http, row] of [["restricted", null, 0], ["supported", null, 1], ["restricted", null, 3], ["restricted", 403, 2], ["supported", 200, 1],
+            // A refused request, a missing object, a rate limit and a server error say nothing about the role.
+            ["restricted", null, 2], ["restricted", null, 4], ["restricted", null, 5], ["restricted", null, 6], ["supported", null, 7]]) {
             assert.throws(() => cites(status, http, at + row), /missing, invalid or withheld|shows another answer/);
         }
     }
+    // A refused entry write with code 501 names the missing field, so it shows a restriction.
+    const required = shownRow("timeEntries.create", 400, { code: 501, observed: "required-field" });
+    checkProvenance(records, { sources: [{ file: training, sha256: "digest" }] }, [], [], () => [required])(
+        { status: "restricted", http: null, code: null, source: training + "#rows/0" }, "timeEntries.create", "member");
     cites("restricted", null, matrix + "#off/member/tag");
     cites("supported", null, matrix + "#base/member/tag");
     assert.throws(() => cites("restricted", null, matrix + "#base/member/tag"), /shows another answer/);
@@ -1671,15 +1806,18 @@ test("a write that Clockify accepted with a body the recorder withheld never rea
 const outcome = (role, status, row, context = {}) => ({ subject: "outcome", label: "observed", context: { role, plan: "TRIAL", ...context },
     value: { status }, evidence: [{ kind: "recording", rows: [row] }] });
 
+/** A recorded row as a citation sees it: its operation, its status and what the status shows about the role. */
+const shownRow = (action, status, row = {}) => ({ action, status, code: row.code, support: observedSupport(action, { status, ...row }) });
+
 /** An emulator that decides nothing from a recording, and gives `status` when it may use its behaviour model. */
-const modelOnly = (action, status, seen = []) => (context) => {
+const modelOnly = (action, status, seen = [], body = null) => (context) => {
     seen.push(context);
     let decisions = "recorded";
     const requests = [];
     return { requests, configure: (options) => { decisions = options.decisions; }, fetch: async () => {
         if (decisions !== "model" || status === undefined) return noTransport().fetch();
         requests.push({ action });
-        return new Response(null, { status, headers: { "X-Clockify-Emulator": "synthetic", "X-Clockify-Emulator-Decision": "model" } });
+        return new Response(body && JSON.stringify(body), { status, headers: { "X-Clockify-Emulator": "synthetic", "X-Clockify-Emulator-Decision": "model" } });
     } };
 };
 
@@ -1693,7 +1831,10 @@ test("the behaviour model completes a prediction that no recorded decision cover
         [true, true, true, "model", source]);
     const differs = await score(400, claims);
     assert.deepEqual([differs.results.http, differs.predicted.http, differs.predicted.source], [false, 400, training + "#rows/2"]);
-    assert.equal((await score(403, claims)).results.http, "uncited-answer");
+    // The recorded reply disproves a status that no row shows to the role. An equal status still needs a row that shows it.
+    const absurd = await score(403, claims);
+    assert.deepEqual([absurd.results.http, absurd.results.support, absurd.results.transport, absurd.predicted.http, absurd.predicted.source, absurd.decision],
+        [false, false, false, 403, undefined, "model"]);
     assert.equal((await score(200, outcomeClaims(() => [outcome("owner", 200, source)], () => false))).results.http, "uncited-answer");
     assert.equal((await score(undefined, claims)).results.http, "transport-abstained");
     // Another role's row is no citation, except the owner's for an admin, whose answers the emulator uses as well.
@@ -1701,23 +1842,39 @@ test("the behaviour model completes a prediction that no recorded decision cover
     const shown = call("timeEntries.create", { role: "admin", status: 201, response: { id: project, userId: "7".padStart(24, "0") } });
     const [asAdmin] = (await collect([snapshot, roster, shown, admin], { model: { createClockifyEmulator: modelOnly("projects.delete", 200) }, claims })).slice(-1);
     assert.deepEqual([asAdmin.results.http, asAdmin.predicted.source], [true, source]);
+    const memberOnly = outcomeClaims(() => [outcome("member", 200, source)], () => true);
+    assert.equal(memberOnly.cite("projects.delete", "member", 200), source);
+    assert.equal(memberOnly.cite("projects.delete", "owner", 200), undefined);
+    assert.equal((await score(200, memberOnly)).results.http, "uncited-answer");
 });
 
-test("a read without a replayable state has the one status that every recorded outcome for its role shows", async () => {
-    const get = call("projects.get"), same = [outcome("owner", 200, source), outcome("owner", 200, training + "#rows/2", { state: { archived: true } })];
-    const score = async (claims, row = get) => (await collect([row], { claims: outcomeClaims(() => claims, () => true) }))[0];
-    const certain = await score(same);
-    assert.deepEqual([certain.results.http, certain.results.support, certain.decision, certain.predicted.source], [true, true, "claims", source]);
-    assert.equal(certain.results.transport, "no-prior-workspace-snapshot");
-    assert.equal((await score(same, { ...get, status: 404 })).results.http, false);
+test("a model answer keeps its error code, and the permission that the admission gave stays scored", async () => {
+    const claims = outcomeClaims(() => [200, 400].map(status => outcome("owner", status, source)), () => true);
+    const score = async (status, body, row, admission = abstain) => (await collect([snapshot, roster, call("projects.delete", row)], { claims, model: {
+        predictClockifyRequest: () => admission, createClockifyEmulator: modelOnly("projects.delete", status, [], body) } })).at(-1);
+    const refused = { status: 400, code: 501 };
+    const same = await score(400, { code: 501 }, refused);
+    assert.deepEqual([same.results.http, same.results.code, same.predicted.code], [true, true, 501]);
+    assert.equal((await score(400, { code: 4005 }, refused)).results.code, false);
+    // The admission says "restricted" without a status. The model's 200 decides the HTTP score, not the support score.
+    const { results, permission } = await score(200, null, {}, reply("restricted", null));
+    assert.deepEqual([results.http, results.support, permission.status], [true, false, "restricted"]);
+});
+
+test("recorded outcomes that all agree never stand in for an answer that the emulator did not give", async () => {
+    const get = call("projects.get"), claims = outcomeClaims(() => [outcome("owner", 200, source), outcome("owner", 200, training + "#rows/2")], () => true);
+    const score = async (rows, options) => (await collect(rows, { claims, ...options })).at(-1);
+    const first = await score([get]);
+    const silent = await score([snapshot, roster, get], { model: { createClockifyEmulator: modelOnly("projects.get", undefined) } });
+    const unknown = await score([snapshot, get]);
+    for (const [row, reason] of [[first, "no-prior-workspace-snapshot"], [silent, "transport-abstained"], [unknown, "actor-not-established"]]) {
+        assert.deepEqual([row.results.http, row.results.support, row.predicted.http, row.decision], [reason, reason, null, undefined]);
+    }
+});
+
+test("a claim that holds two recorded answers still shows a row for each", () => {
     const conflict = { ...outcome("owner", 200, source), value: undefined, evidence: [],
         conflict: [200, 404].map(status => ({ value: { status }, evidence: outcome("owner", status, source).evidence })) };
-    for (const [claims, row] of [[[...same, outcome("owner", 404, source)]], [[...same, conflict]], [[outcome("member", 200, source)]],
-        [[outcome("owner", 200, source, { plan: "ENTERPRISE" })]], [[outcome("owner", 200, source, { tokenType: "addon" })]], [[]],
-        [same, call("projects.delete")], [same, { ...get, request: { ...get.request, query: { page: "x" } } }]]) {
-        assert.equal((await score(claims, row)).results.http, "no-prior-workspace-snapshot");
-    }
-    // A conflict still shows its rows, so an answer of the emulator can cite them.
     assert.equal(outcomeClaims(() => [conflict], () => true).cite("projects.get", "owner", 404), source);
 });
 
@@ -1780,22 +1937,25 @@ test("an answer of the behaviour model may cite any recording its claims come fr
     const pools = { [training]: "derive", [interrupted]: "interrupted", [heldOut]: "heldOut" };
     const records = new Map(Object.entries(pools).map(([cassette, pool]) => [cassette, { pool, cassette, sha256: "digest", calls: 1, feature: "capabilities" }]));
     const check = checkProvenance(records, { sources: [] }, [], [], () => [{ action: "tags.create", status: 403 }]);
-    const cites = (file, http = 403, claimed = true) => check({ status: "restricted", http, code: null, source: file && file + "#rows/0" }, "tags.create", "member", claimed);
+    const cites = (file, http = 403, claimed = true, recorded = 403) => check({ status: "restricted", http, code: null, source: file && file + "#rows/0" }, "tags.create", "member", claimed && { modeled: true, recorded });
     cites(training);
     cites(interrupted);
     for (const [file, http] of [[heldOut], [undefined], [training, 400]]) assert.throws(() => cites(file, http), /needs a recorded row/);
     assert.throws(() => cites(training, 403, false), /withheld/);
+    // Without a citation, only an answer that differs from the recorded reply passes, as a disagreement.
+    cites(undefined, 400);
+    assert.throws(() => cites(undefined, 400, true, null), /needs a recorded row/);
 });
 
 test("the report tells apart what decided the HTTP status", () => {
-    const card = scorecard(), counter = card.recording({ pool: "derive", cassette: training, feature: "capabilities", calls: 4 });
+    const card = scorecard(), counter = card.recording({ pool: "derive", cassette: training, feature: "capabilities", calls: 3 });
     const other = { support: "no-support-prediction", code: "no-observed-code", transport: "transport-abstained", fields: "transport-abstained" };
-    for (const [index, [decision, http]] of [["recorded", true], ["model", false], ["model", true], ["claims", true]].entries()) {
+    for (const [index, [decision, http]] of [["recorded", true], ["model", false], ["model", true]].entries()) {
         counter.append({ index, kind: "request", action: "tags.get", role: "owner", http: 200, predicted: { http: http ? 200 : 400 },
             decision, results: { http, ...other } });
     }
     counter.finish();
-    assert.deepEqual(card.result.decisions, { recorded: { compared: 1, matched: 1 }, model: { compared: 2, matched: 1 }, claims: { compared: 1, matched: 1 } });
+    assert.deepEqual(card.result.decisions, { recorded: { compared: 1, matched: 1 }, model: { compared: 2, matched: 1 } });
     const rendered = updateDocumentation("<!-- emulator-agreement:start -->\n<!-- emulator-agreement:end -->", { ...card.result, supplemental: {
         manifest: { records: {} }, campaign: { deferred: 0 }, differential: { checked: 0, skipped: 0 }, fixtures: [], replayExamples: [],
     } });
@@ -1806,12 +1966,19 @@ test("a derived refusal needs its rule and every anchor, and never supplies HTTP
     const file = folder + "capabilities-sweep-task-rates-off-20261214010011932.json";
     const ledger = JSON.parse(readFileSync(new URL("../spec/evidence/live-probe-ledger.json", import.meta.url)));
     const record = ledger.elevation.runs.find(item => item.cassette === file);
-    const refused = Array(record.calls).fill({ action: "tasks.updateCostRate", status: 403 });
+    let refused = Array(record.calls).fill(shownRow("tasks.updateCostRate", 403));
     const check = checkProvenance(new Map([[file, record]]), { sources: [{ file, sha256: record.sha256 }] }, [], [], () => refused);
     const anchor = file + "#rows/757", workspace = file + "#rows/0";
     const derived = { action: "tasks.updateCostRate", role: "member", status: "restricted", evidence: "derived",
         rule: "disabled-module", source: anchor, derivedFrom: [anchor], http: null, code: null };
     check(derived);
+    // The rule names the refusal, so an unlabelled 400 with code 501 is enough. An error of another kind is not.
+    const citing = (status, code) => {
+        refused = Array(record.calls).fill(shownRow("tasks.updateCostRate", status, { code }));
+        check(derived);
+    };
+    for (const [status, code] of [[400, null], [404, 501], [500, 501], [200, null]]) assert.throws(() => citing(status, code), /shows another answer/);
+    citing(400, 501);
     for (const changed of [{ rule: "other" }, { status: "supported" }, { http: 403 }, { derivedFrom: [] },
         { source: workspace, derivedFrom: [workspace] }, { action: "workspaces.get", source: workspace, derivedFrom: [workspace] },
         { action: "tasks.delete" }, { rule: "required-field" }, { derivedFrom: [anchor, workspace] },
@@ -1907,6 +2074,60 @@ test("the agreement budget fails on one more mismatch or one more omitted row, a
     assert.equal(renderBudget(JSON.parse(renderBudget(raised))), renderBudget(raised));
 });
 
+test("the rows that the emulator does not answer are open work by operation, outside the budget", async () => {
+    const { budgetCounts, checkAbstained, lowerAbstained, renderAbstained } = await import("./emulator-agreement.mjs");
+    const card = scorecard(), run = card.recording({ pool: "derive", cassette: training, feature: "capabilities", calls: 3 });
+    const silent = "transport-abstained", none = "no-observed-code";
+    for (const [index, [action, http]] of [["tags.get", silent], ["tags.get", true], ["tags.list", silent]].entries()) {
+        run.append({ index, kind: "request", role: "owner", action, http: 200, predicted: { http: 200 }, decision: "recorded",
+            results: { http, support: "ambiguous-observation", code: none, transport: silent, fields: silent } });
+    }
+    run.finish();
+    const report = JSON.parse(renderJson(card.result)), { abstained } = report;
+    assert.deepEqual(abstained, { "tags.get": { example: training + "#rows/0", http: 1, transport: 2, fields: 2 },
+        "tags.list": { example: training + "#rows/2", http: 1, transport: 1, fields: 1 } });
+    // No reason can make such a row a limit of the recordings, so the budget has no entry for it.
+    assert.deepEqual(Object.keys(budgetCounts(report)).filter(name => name.includes(silent)), []);
+
+    const open = { "tags.get": { http: 1, transport: 2, fields: 2 }, "tags.list": { http: 1, transport: 1, fields: 1 } };
+    checkAbstained(open, abstained);
+    checkAbstained({}, {});
+    assert.throws(() => checkAbstained({ ...open, "tags.get": { http: 1, transport: 1, fields: 2 } }, abstained),
+        error => /tags\.get transport is 2, listed 1 \(example .*#rows\/0\)/.test(error.message) && !/tags\.list/.test(error.message));
+    assert.throws(() => checkAbstained({ "tags.get": open["tags.get"] }, abstained), /tags\.list http is 1, listed 0/);
+    assert.throws(() => checkAbstained({ ...open, "tags.get": { http: "1" } }, abstained), /invalid count/);
+    // A write lowers a count, takes an answered operation out and puts none in.
+    assert.deepEqual(lowerAbstained({ ...open, "tags.get": { http: 9, transport: 1, fields: 2 }, "tags.delete": { http: 1 } }, abstained),
+        { "tags.get": { http: 1, transport: 1, fields: 2 }, "tags.list": open["tags.list"] });
+    assert.deepEqual(lowerAbstained({}, abstained), {});
+    assert.deepEqual(JSON.parse(renderAbstained(open)), open);
+    assert.equal(renderAbstained({}), "{}\n");
+});
+
+test("the committed list of open requests is the committed report's counts", async () => {
+    const { checkAbstained, lowerAbstained, renderAbstained } = await import("./emulator-agreement.mjs");
+    const evidence = (name) => readFileSync(new URL("../spec/evidence/" + name, import.meta.url), "utf8");
+    const { abstained } = JSON.parse(evidence("emulator-agreement.json")), text = evidence("agreement-abstained.json");
+    checkAbstained(JSON.parse(text), abstained);
+    assert.equal(renderAbstained(lowerAbstained(JSON.parse(text), abstained)), text);
+});
+
+test("the check of the whole report refuses a new disagreement and a request that is newly without an answer", async () => {
+    const { main } = await import("./emulator-agreement.mjs");
+    const committed = readFileSync(new URL("../spec/evidence/emulator-agreement.json", import.meta.url));
+    const check = (change = () => {}) => {
+        const report = JSON.parse(committed);
+        change(report);
+        // The committed rows of each group are its example only.
+        const rowsOf = new Map(report.disagreements.map(group => [group, new Set([group.example])]));
+        return main(["--check"], async () => ({ report, rowsOf }));
+    };
+    await check();
+    await assert.rejects(check(({ disagreements }) => { disagreements[0].observed = 418; }), /disagreement without a reason: .*418/);
+    await assert.rejects(check(({ abstained }) => { abstained["tags.none"] = { http: 1, example: training + "#rows/0" }; }), /tags\.none http is 1/);
+    await assert.rejects(check(({ totals }) => { totals.http.matched--; }), /mismatches\.http is/);
+});
+
 test("the committed agreement budget is the committed report's counts", async () => {
     const { budgetCounts, checkBudget, lowerBudget, renderBudget } = await import("./emulator-agreement.mjs");
     const evidence = (name) => readFileSync(new URL("../spec/evidence/" + name, import.meta.url), "utf8");
@@ -1922,11 +2143,10 @@ test("every disagreement group needs a reason that fits it, or a line in open.js
         { action: "tags.delete", metrics: ["http", "transport"], observed: 404, predicted: 200, transport: 200, count: 2, example: training + "#rows/7" },
         { action: "projects.get", metrics: ["fields"], observed: 200, fields: ["duration"], count: 5, example: training + "#rows/8" },
     ];
-    const rows = [{ action: "tags.delete", status: 404 }, { action: "tags.delete", status: 200 }, { action: "tags.get", status: 404 }];
-    const answer = (file, row) => file === training ? rows[row] : undefined;
+    const rowsOf = new Map([[groups[0], new Set([training + "#rows/0", training + "#rows/7"])], [groups[1], new Set([training + "#rows/8"])]]);
     const reason = { match: { action: "tags.delete", metrics: ["http", "transport"], observed: 404, predicted: 200, transport: 200 },
         reason: "The next identical request got 200.", evidence: training + "#rows/0" };
-    const explain = (...entries) => unexplainedGroups(groups, { "tags.json": entries }, answer);
+    const explain = (...entries) => unexplainedGroups(groups, { "tags.json": entries }, rowsOf);
     assert.deepEqual(explain(reason), [groups[1]]);
     assert.deepEqual(explain(), groups);
 
@@ -1935,9 +2155,9 @@ test("every disagreement group needs a reason that fits it, or a line in open.js
         [{ match: { ...reason.match, observed: 400 } }, /matches no disagreement group/], [{ match: partial }, /matches no disagreement group/],
         [{ match: { ...reason.match, count: 2 } }, /matches no disagreement group/], [{ match: undefined }, /matches no disagreement group/],
         [{ reason: "  " }, /has no reason/], [{ reason: undefined }, /has no reason/],
-        [{ evidence: training + "#rows/1" }, /cites no registered row of tags\.delete with status 404/],
-        [{ evidence: training + "#rows/2" }, /cites no registered row/], [{ evidence: training + "#rows/9" }, /cites no registered row/],
-        [{ evidence: folder + "unregistered.json#rows/0" }, /cites no registered row/], [{ evidence: undefined }, /cites no registered row/],
+        // A row where the emulator agrees, a row of another group, and no row at all.
+        ...[training + "#rows/1", training + "#rows/8", training + "#rows/7#x", folder + "unregistered.json#rows/0", undefined]
+            .map(evidence => [{ evidence }, /cites no row of its group of tags\.delete, for example .*#rows\/7/]),
     ]) assert.throws(() => explain({ ...reason, ...change }), problem);
     assert.throws(() => explain(reason, reason), /repeats the reason/);
 
