@@ -153,6 +153,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- The list of templates with `hydrated=true` returns the projects and tasks as records, the oldest template first. It has an answer for projects without a client, rates and an estimate, and for tasks without assignees, rates and an estimate. The twin answered 501 for every such list.
 - A time entry with `hydrated=true` shows its person as the lists of people do: with the picture, the active and the default workspace, and all 30 settings. The twin left out what the seed did not name.
 - A user group with an empty name, or with one of more than 100 characters, answers 501 below administrator. The twin gave the owner's 400, and no recording shows whether the length or the role comes first. Without a name each role still gets 400.
 - Of two time entries with the same start, a list with `hydrated=true` shows the older one first. The plain list still shows the newer one first.

@@ -169,6 +169,28 @@ test("a seeded personal template is known to the behaviour model, which reads, r
 test("an empty personal template list must be explicit and is independent of project template flags", async () => {
     const unseeded = createClockifyEmulator();
     await send(unseeded, 501, "GET", "/templates");
+test("the hydrated list of templates has no answer for a project or a task with a field that is recorded only empty", async () => {
+    const { workspaceId, userId } = createClockifyEmulator(), projectId = "a".repeat(24), taskId = "c".repeat(24), rate = { amount: 100, currency: "USD" };
+    const list = async (projectFields, taskFields) => {
+        const local = createClockifyEmulator({ decisions: "model", workspaceId, userId, seed: {
+            clients: [{ id: "d".repeat(24), workspaceId, name: "Client" }],
+            projects: [{ id: projectId, workspaceId, name: "Open", archived: false, public: true, memberships: [{ userId, membershipStatus: "ACTIVE" }], ...projectFields }],
+            tasks: [{ id: taskId, projectId, name: "Task", ...taskFields }],
+            templates: [{ id: "b".repeat(24), name: "Week", userId, workspaceId, projectsAndTasks: [{ projectId, taskId }], weekStart: null, entries: [] }],
+        } });
+        const response = await local.fetch("/workspaces/" + workspaceId + "/templates?hydrated=true");
+        return [response.status, (await response.json()).parameter];
+    };
+    assert.deepEqual(await list(), [200, undefined]);
+    for (const fields of [{ clientId: "d".repeat(24) }, { hourlyRate: rate }, { costRate: rate }, { memberships: [{ userId, membershipStatus: "ACTIVE", hourlyRate: rate }] },
+        { timeEstimate: { estimate: "PT5H", type: "MANUAL", active: true } }, { budgetEstimate: { estimate: 100, type: "MANUAL", active: true } }]) {
+        assert.deepEqual(await list(fields), [501, "seed.projects"], JSON.stringify(fields));
+    }
+    for (const fields of [{ assigneeIds: [userId] }, { estimate: "PT1H" }, { budgetEstimate: 100 }, { hourlyRate: rate }, { costRate: rate }]) {
+        assert.deepEqual(await list({}, fields), [501, "seed.tasks"], JSON.stringify(fields));
+    }
+});
+
     const local = fixture({ seed: { projects: [project], templates: [] } });
     await send(local, 200, "PATCH", path + "/template", { isTemplate: true });
     assert.deepEqual(await send(local, 200, "GET", "/templates"), []);
