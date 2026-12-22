@@ -1,5 +1,5 @@
 {
-  "description": "Custom fields in the developer workspace: the lists of each role, the defaults that an update keeps or drops, and a field that a time entry uses.",
+  "description": "Custom fields in the developer workspace: the lists of each role, the defaults that an update keeps or drops, and a field that a time entry uses. The rows with the caller second_member come from the key of a second person who holds no role in the workspace, as the member does.",
   "environment": "developer",
   "recordedAt": "2026-12-22T01:14:16.606Z",
   "producer": "scripts/live/directory-probe.mjs",
@@ -402,7 +402,8 @@
     },
     {
       "case": "list.role.entity-type=USER",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "listWorkspaceCustomFields",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/custom-fields",
@@ -434,7 +435,8 @@
     },
     {
       "case": "list.role.status=INVISIBLE",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "listWorkspaceCustomFields",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/custom-fields",
@@ -450,7 +452,8 @@
     },
     {
       "case": "list.role.status=VISIBLE",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "listWorkspaceCustomFields",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/custom-fields",
@@ -497,7 +500,8 @@
     },
     {
       "case": "list.role.status=zz-unknown",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "listWorkspaceCustomFields",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/custom-fields",

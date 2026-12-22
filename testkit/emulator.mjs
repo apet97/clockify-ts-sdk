@@ -651,6 +651,7 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         const entity = prediction.requiredPlan ? undefined : (fieldAnswer(route, request, { seed, settings, ...local }) ??
             entityAnswer(route, request, { seed, settings, ...local }, prediction.http));
+        if (entity?.unseen) return finish(refuse(...entity.unseen));
         if (entity?.message) return rule(json(entity.status, { code: entity.code, message: entity.message }, {}, "observed"), entity.source);
         if (entity && prediction.http !== entity.status) {
             prediction = { action: route.action, status: "supported", http: entity.status, code: null, source: entity.source };

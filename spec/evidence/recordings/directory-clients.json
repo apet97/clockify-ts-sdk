@@ -1,5 +1,5 @@
 {
-  "description": "Clients in the developer workspace, where only admins create projects and clients: the list parameters, what each role sees, a client that projects use, and the updates.",
+  "description": "Clients in the developer workspace, where only admins create projects and clients: the list parameters, what each role sees, a client that projects use, and the updates. The rows with the caller second_member come from the key of a second person who holds no role in the workspace, as the member does.",
   "environment": "developer",
   "recordedAt": "2026-12-22T00:46:34.323Z",
   "producer": "scripts/live/directory-probe.mjs",
@@ -2058,7 +2058,8 @@
     },
     {
       "case": "restricted.unlinked",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "getWorkspacesWorkspaceIdClients",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/clients",
@@ -2076,7 +2077,8 @@
     },
     {
       "case": "restricted.unlinked",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "getWorkspacesWorkspaceIdClientsClientId",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/clients/{clientId}",
@@ -2309,7 +2311,8 @@
     },
     {
       "case": "restricted.public-project",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "getWorkspacesWorkspaceIdClients",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/clients",
@@ -2340,7 +2343,8 @@
     },
     {
       "case": "restricted.public-project",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "getWorkspacesWorkspaceIdClientsClientId",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/clients/{clientId}",
@@ -2363,7 +2367,8 @@
     },
     {
       "case": "restricted.private-project",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "getWorkspacesWorkspaceIdClientsClientId",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/clients/{clientId}",
@@ -3758,7 +3763,8 @@
     },
     {
       "case": "read.unknown",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "getWorkspacesWorkspaceIdClientsClientId",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/clients/{clientId}",
@@ -7245,7 +7251,8 @@
     },
     {
       "case": "create.role",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "postWorkspacesWorkspaceIdClients",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/clients",
@@ -7263,7 +7270,8 @@
     },
     {
       "case": "create.role-taken",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "postWorkspacesWorkspaceIdClients",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/clients",
@@ -7281,7 +7289,8 @@
     },
     {
       "case": "update.role",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "putWorkspacesWorkspaceIdClientsClientId",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/clients/{clientId}",
@@ -7299,7 +7308,8 @@
     },
     {
       "case": "update.role-no-name",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "putWorkspacesWorkspaceIdClientsClientId",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/clients/{clientId}",
@@ -7315,7 +7325,8 @@
     },
     {
       "case": "delete.role-unknown",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/clients/{clientId}",

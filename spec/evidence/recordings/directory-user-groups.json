@@ -1,5 +1,5 @@
 {
-  "description": "User groups in the developer workspace: creates, renames, members, the list parameters, a group on a project, and the refusals of each role.",
+  "description": "User groups in the developer workspace: creates, renames, members, the list parameters, a group on a project, and the refusals of each role. The rows with the caller second_member come from the key of a second person who holds no role in the workspace, as the member does.",
   "environment": "developer",
   "recordedAt": "2026-12-22T02:15:48.073Z",
   "producer": "scripts/live/directory-probe.mjs",
@@ -199,7 +199,8 @@
     },
     {
       "case": "create.role",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "addNewGroup",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/user-groups",
@@ -522,7 +523,8 @@
     },
     {
       "case": "add.role",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "addUsersToGroup",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
@@ -540,7 +542,8 @@
     },
     {
       "case": "remove.role",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "removeUserFromGroup",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
@@ -1683,7 +1686,8 @@
     },
     {
       "case": "list.role",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "findAllGroupsOnWorkspace",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/user-groups",
@@ -2181,7 +2185,8 @@
     },
     {
       "case": "rename.role",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "updateGroup",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
@@ -2199,7 +2204,8 @@
     },
     {
       "case": "delete.role",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "deleteGroup",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/user-groups/{groupId}",

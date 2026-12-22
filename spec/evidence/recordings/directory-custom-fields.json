@@ -1,5 +1,5 @@
 {
-  "description": "Custom fields in the developer workspace: each type and status, the list parameters, the settings of a project, the updates, and the refusals of each role.",
+  "description": "Custom fields in the developer workspace: each type and status, the list parameters, the settings of a project, the updates, and the refusals of each role. The rows with the caller second_member come from the key of a second person who holds no role in the workspace, as the member does.",
   "environment": "developer",
   "recordedAt": "2026-12-22T00:49:21.153Z",
   "producer": "scripts/live/directory-probe.mjs",
@@ -875,7 +875,8 @@
     },
     {
       "case": "create.role",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "createWorkspaceCustomField",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/custom-fields",
@@ -5711,7 +5712,8 @@
     },
     {
       "case": "list.role",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "listWorkspaceCustomFields",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/custom-fields",
@@ -6460,7 +6462,8 @@
     },
     {
       "case": "project.list.role",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "listProjectCustomFields",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields",
@@ -7951,7 +7954,8 @@
     },
     {
       "case": "project.set.role",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "updateProjectCustomField",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
@@ -7969,7 +7973,8 @@
     },
     {
       "case": "project.remove.role",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "removeProjectCustomField",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
@@ -9681,7 +9686,8 @@
     },
     {
       "case": "update.role",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "updateWorkspaceCustomField",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
@@ -9700,7 +9706,8 @@
     },
     {
       "case": "delete.role",
-      "role": "project_manager",
+      "role": "member",
+      "caller": "second_member",
       "operationId": "deleteWorkspaceCustomField",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",

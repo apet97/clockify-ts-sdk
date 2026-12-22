@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
-import { administers } from "./emulator-controls.mjs";
-import { denied, refused, seesProject } from "./emulator-entities.mjs";
+import { administers, holdsRole } from "./emulator-controls.mjs";
+import { denied, refused, seesProject, unseen, unseenProject, unseenRepeat, unseenType } from "./emulator-entities.mjs";
 import { find, outside, plain, unaccepted } from "./emulator-values.mjs";
 
 const entryTypes = new Set(["TXT", "NUMBER", "DROPDOWN_SINGLE", "DROPDOWN_MULTIPLE", "CHECKBOX", "LINK"]);
@@ -269,19 +269,19 @@ function defaultRefusal(field, value) {
     return allowedOf(field, value) ? undefined : refused(`You entered invalid default value, value must be in [${field.allowedValues.join(", ")}]`);
 }
 
-/** The requests that no recording decides: a sentence and the parameter that decides. */
-function unseen(verb, body, field, { role, settings, userId, seed }, project) {
-    if (verb.startsWith("list")) {
-        const named = project && project.public !== true && !administers(role) && !seesProject(project, seed, userId) &&
-            seed.users?.find(user => user.id === userId)?.roles?.some(held => held.entities?.some(entity => entity.id === project.id));
-        return named ? ["No recording shows the fields of a private project to a manager who is not a member of it.", "seed.projects"] : undefined;
-    }
-    if (verb !== "updateForWorkspace" || body?.required !== true || upper(body.status) !== visible) return undefined;
-    if (settings.kioskEnabled !== false) return ["A field is recorded as required only with the kiosk off.", "settings.kioskEnabled"];
-    if (field?.entityType === "USER" && body.onlyAdminCanEdit !== false) {
-        return ["A USER field is recorded with required only when onlyAdminCanEdit is false.", "body.onlyAdminCanEdit"];
-    }
-    return undefined;
+// The JSON types that a recorded write has for each key of its body.
+const writeTypes = { name: ["string"], type: ["string"], allowedValues: ["strings"], description: ["string"], placeholder: ["string"],
+    onlyAdminCanEdit: ["boolean"], status: ["string"], entityType: ["string"], required: ["boolean"], workspaceDefaultValue: ["string", "strings", "number", "boolean"] };
+const projectTypes = { status: ["string"], defaultValue: ["string", "strings", "number", "boolean", "null"] };
+// The lists that are recorded with a repeated parameter (directory-custom-fields.json row 40, directory-custom-field-use.json row 22).
+const repeated = { listForWorkspace: ["entity-type", "status"] };
+
+/** An update to a required field that no recording decides. */
+function unseenRequired(body, field, settings) {
+    if (body.required !== true || upper(body.status) !== visible) return undefined;
+    if (settings.kioskEnabled !== false) return unseen("A field is recorded as required only with the kiosk off.", "settings.kioskEnabled");
+    return field.entityType === "USER" && body.onlyAdminCanEdit !== false ?
+        unseen("A USER field is recorded with required only when onlyAdminCanEdit is false.", "body.onlyAdminCanEdit") : undefined;
 }
 
 // The first recorded success of each operation. The request log cites it.
@@ -302,10 +302,15 @@ export function fieldAnswer({ action, params }, { query, body }, ctx) {
     const { seed, role } = ctx;
     const create = verb === "createForWorkspace", update = verb === "updateForWorkspace", set = verb === "updateForProject";
     const project = params.projectId && find(seed.projects, params.projectId), field = find(seed.customFields, params.customFieldId);
-    if ((create || update || set) && !plain(body) || unseen(verb, body, field, ctx, project)) return undefined;
+    if ((create || update || set) && !plain(body)) return undefined;
+    const unmeasured = unseenRepeat(query, repeated[verb]) ?? ((create || update || set) ? unseenType(body, set ? projectTypes : writeTypes) : undefined);
+    if (unmeasured) return unmeasured;
     const noProject = params.projectId && !project && refused("Project doesn't belong to Workspace");
     if (verb.startsWith("list")) {
         if (noProject) return noProject;
+        if (project && !administers(role) && unseenProject(project, seed, ctx.userId)) {
+            return unseen("No recording shows the fields of a private project to a manager who is not a member of it.", "seed.projects");
+        }
         if ([query.status].flat().length > 1 || queried(query.status).some(value => !statuses.includes(value))) return wrongChoice("status", ["", ""], statuses);
         if (queried(query["entity-type"]).some(value => !entities.includes(value))) return wrongChoice("entityType", ["", ""], entities);
         return !project || administers(role) || project.public === true || seesProject(project, seed, ctx.userId) ? successes[verb] :
@@ -317,20 +322,29 @@ export function fieldAnswer({ action, params }, { query, body }, ctx) {
         if (!entryTypes.has(type)) return wrongChoice("type", ["'t", "'t"], [...entryTypes], 3002);
     }
     if (create || update) {
-        if (typeof body.name !== "string" || !body.name) return refused("Name can't be empty");
+        if (!body.name) return refused("Name can't be empty");
         const limit = inputLimitRefusal(action, body);
         if (limit) return refused(limit.message, limit.code, limit.status);
     }
     if (!administers(role)) return denied;
     if (noProject) return noProject;
     if (!create && !field) return refused("Custom field doesn't belong to Workspace");
+    const unseenUpdate = update && unseenRequired(body, field, ctx.settings);
+    if (unseenUpdate) return unseenUpdate;
     if (body?.status != null && !statuses.includes(upper(body.status))) return wrongChoice("status", ["'t", ""], statuses);
     if (create && body.entityType != null && !entities.includes(upper(body.entityType))) return wrongChoice("entityType", ["'t", ""], entities);
     // Only time-entry fields count, and a visible field stays visible.
     const visibleFields = seed.customFields.filter(row => row.entityType === "TIMEENTRY" && row.status === visible);
     if ((create || update) && upper(body.status) === visible && field?.status !== visible && upper(field?.entityType ?? body.entityType) !== "USER" &&
         visibleFields.length >= maxVisible) return refused(`You reached the limit of ${maxVisible} visible custom fields.`, 4033);
-    if (create && seed.customFields.some(row => row.name === body.name)) return refused(`Custom field with name '${body.name}' already exists`);
+    // A name is taken inside one entity type (row 14). An update to a name of the other entity type passes (row 121).
+    const namesakes = create || (update && field.name !== body.name) ? seed.customFields.filter(row => row !== field && row.name === body.name) : [];
+    const sameType = namesakes.some(row => row.entityType === (field?.entityType ?? upper(body.entityType) ?? "TIMEENTRY"));
+    if (create && sameType) return refused(`Custom field with name '${body.name}' already exists`);
+    if (create ? namesakes.length : sameType) {
+        return unseen(create ? "No recording creates a field under a name that only a field of the other entity type holds." :
+            "No recording renames a field to the name of another field of the same entity type.", "body.name");
+    }
     if (set) return projectRefusal(field, body) ?? successes[verb];
     if (verb === "removeFromProject" && field.status === visible) return refused("Can't delete workspace visible custom field");
     if (create || update) return definitionRefusal({ ...body, type: update ? field.type : type }, field) ?? successes[verb];
@@ -372,19 +386,23 @@ function listedFields(rows, { query }, projectId, role) {
     if (rows.some(row => row.status === undefined) && (projectId || status || !administers(role))) {
         return outside("The twin filters on status only when each seeded field holds one.", table);
     }
-    const shown = rows.filter(row => (kinds.length ? kinds : ["TIMEENTRY"]).includes(row.entityType ?? "TIMEENTRY") &&
-        (!name || projectId || row.name.toLowerCase().includes(name)) && (status ? state(row) === status : !projectId || state(row) !== "INACTIVE") &&
-        (projectId || administers(role) || row.status === visible));
+    // A project manager was recorded only in a workspace without fields: whether it sees a hidden one is not measured.
+    const hides = row => {
+        if (projectId || administers(role) || row.status === visible) return false;
+        return holdsRole(role, "project_manager") ? undefined : true;
+    };
+    const asked = rows.filter(row => (kinds.length ? kinds : ["TIMEENTRY"]).includes(row.entityType ?? "TIMEENTRY") &&
+        (!name || projectId || row.name.toLowerCase().includes(name)) && (status ? state(row) === status : !projectId || state(row) !== "INACTIVE"));
+    if (asked.some(row => hides(row) === undefined)) return outside("No recording shows the list of a workspace with a hidden field to a project manager.", "role");
+    const shown = asked.filter(row => !hides(row));
     if (!projectId) return shown;
     return [...shown.filter(row => !link(row)), ...shown.filter(link).map(row => ({ ...row, projectDefaultValues: [link(row)] }))];
 }
 
 /** The list or the change behind a success of `fieldAnswer`. A quota refusal must leave the state and the next ID untouched. */
 export function fieldResult(verb, params, request, ctx) {
-    const { state, role, userId, workspace, workspaceId, nextId } = ctx, { body } = request, fields = state.customFields;
+    const { state, role, workspaceId, nextId } = ctx, { body } = request, fields = state.customFields;
     const field = find(fields, params.customFieldId), project = params.projectId && find(state.projects, params.projectId);
-    const reason = unseen(verb, body, field, { role, userId, seed: state, settings: workspace.workspaceSettings }, project);
-    if (reason) return outside(...reason);
     if (verb.startsWith("list")) return listedFields(fields, request, params.projectId, role);
     if (verb === "deleteForWorkspace") return () => {
         fields.splice(fields.indexOf(field), 1);

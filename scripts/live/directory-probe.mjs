@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Measures clients, tags, user groups and custom fields in the developer workspace, with one API key per role.
+// Measures clients, tags, user groups and custom fields in the developer workspace, with the API keys of its people.
 //
 // Each section makes its own zz-dir- records, sends its requests one at a time, keeps every answer as a row, and removes
 // the records before it ends, also when it fails. A row holds the whole request and the answer. A listed record that the
@@ -8,6 +8,8 @@
 //
 // Usage: node scripts/live/directory-probe.mjs <section> --out <recording.json>
 // The keys come from the maintainer's key file (roleKeys in scripts/sealed/live-walk.mjs). They are never written.
+// A row holds the role that the caller has in the workspace, not the name of its key. The run stops before the first recorded
+// request when a caller holds another role than `callers` (directory-callers.mjs) states.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { setTimeout as wait } from "node:timers/promises";
@@ -15,6 +17,7 @@ import { parseArgs } from "node:util";
 
 import { roleKeys } from "../sealed/live-walk.mjs";
 import { DEVELOPER_WORKSPACE as ws, checkTarget, evidenceText } from "./developer-recording.mjs";
+import { callers, checkCallers, labelOf } from "./directory-callers.mjs";
 import { sections } from "./directory-sections.mjs";
 import { redactor } from "./invoice-units-probe.mjs";
 
@@ -35,7 +38,9 @@ async function main() {
     const { values, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: "string" } } });
     const section = sections[positionals[0]];
     if (!section || !values.out) throw new Error("usage: <" + Object.keys(sections).join("|") + "> --out <file>");
-    const keys = roleKeys(), redact = redactor(ws), rows = [], made = [], sent = new Set(), stamp = Date.now().toString(36);
+    const named = roleKeys();
+    const keys = Object.fromEntries(Object.entries(callers).filter(([, { key }]) => named[key]).map(([caller, { key }]) => [caller, named[key]]));
+    const redact = redactor(ws), rows = [], made = [], sent = new Set(), stamp = Date.now().toString(36);
     redact(ws);
     let workspaceName;
 
@@ -81,7 +86,7 @@ async function main() {
         const parameters = {};
         for (const [key, value] of query ?? []) parameters[key] = Object.hasOwn(parameters, key) ? [parameters[key], value].flat() : value;
         const malformed = ("/workspaces/" + ws + tail).split("/").some((part, i) => route.parts[i].startsWith("{") && !/^[0-9a-f]{24}$/.test(part));
-        rows.push(redact({ case: name, role, operationId: route.operationId, method, path: route.path, status, ...(malformed && { entity: { malformedId: true } }),
+        rows.push(redact({ case: name, ...labelOf(role), operationId: route.operationId, method, path: route.path, status, ...(malformed && { entity: { malformedId: true } }),
             ...(lastPage !== null && { headers: { "last-page": lastPage } }),
             request: { path: "/workspaces/" + ws + tail, ...(query && { query: parameters }), ...(body !== undefined && { body }) },
             response: clean(kept), ...(dropped && { dropped }) }));
@@ -106,6 +111,15 @@ async function main() {
     workspaceName = workspace.name;
     const { workspaceSettings } = workspace;
     const roles = Object.keys(keys);
+    const check = { name: "zz-dir-" + stamp + "-callers", isPublic: true }, ids = {};
+    const { data: open } = await send("owner", "POST", "/projects", [], check);
+    try {
+        for (const caller of roles) ids[caller] = await actor(caller, open?.id);
+    } finally {
+        if (open?.id) await send("owner", "PUT", "/projects/" + open.id, [], { ...check, archived: true });
+        if (open?.id) await send("owner", "DELETE", "/projects/" + open.id);
+    }
+    checkCallers((await send("owner", "GET", "/users", [["include-roles", "true"], ["page-size", "200"]])).data, ids);
     const recordedAt = new Date().toISOString();
     let failure;
     try {
@@ -127,7 +141,7 @@ async function main() {
         context: { plan: String(workspace.featureSubscriptionType).split("_")[0], tokenType: "apiKey",
             workspaceSettings: { onlyAdminsCreateProject: workspaceSettings.onlyAdminsCreateProject, onlyAdminsCreateTag: workspaceSettings.onlyAdminsCreateTag,
                 onlyAdminsCreateTask: workspaceSettings.onlyAdminsCreateTask, entityCreationPermissions: workspaceSettings.entityCreationPermissions,
-                forceProjects: workspaceSettings.forceProjects, isProjectPublicByDefault: workspaceSettings.isProjectPublicByDefault } }, rows };
+                forceProjects: workspaceSettings.forceProjects, isProjectPublicByDefault: workspaceSettings.isProjectPublicByDefault, adminOnlyPages: workspaceSettings.adminOnlyPages } }, rows };
     writeFileSync(values.out, evidenceText(run, Object.values(keys)));
     if (failure) throw failure;
     if (left.length) process.exitCode = 1;
