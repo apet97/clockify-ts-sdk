@@ -250,8 +250,8 @@ function memberRateRefusal(projectId, userId, { projects, users, groups }, eleva
     return malformed(userId, "path.userId", null) ?? (find(groups, userId) ?
         unseen("No recording sets the rate of a user group that is no member of the project.", "path.userId") : refused("User doesn't belong to Project"));
 }
-function projectRefusal(verb, input, seed, { projectId: id, userId }, elevated, reserved) {
-    const { projects, users, groups } = seed;
+function projectRefusal(verb, input, seed, { projectId: id, userId }, role, reserved) {
+    const { projects, users, groups } = seed, elevated = role === "owner" || role === "admin";
     if (/^updateUser(Hourly|Cost)Rate$/.test(verb)) return memberRateRefusal(id, userId, seed, elevated);
     if (verb !== "createFromTemplate") {
         if (!projectWrites.includes(verb)) return undefined;
@@ -262,9 +262,12 @@ function projectRefusal(verb, input, seed, { projectId: id, userId }, elevated, 
         }
         // Where only administrators create projects, only they mark a template (clears-roles-member.json row 15, live-project-writes.json rows 147, 148).
         if (verb === "updateTemplate" && reserved) return denied();
-        if (elevated && verb === "updateMemberships" && input && input.memberships === undefined && input.userGroups === undefined) {
-            return refused("Memberships are required"); // live-project-writes.json row 85
+        // Refused before the role, for every role (write-errors-*.json row 44, live-project-writes.json row 85).
+        if (verb === "updateMemberships" && input && input.memberships === undefined && input.userGroups === undefined) {
+            return Object.assign(refused("Memberships are required"), { [measuredFirst]: true });
         }
+        // These two roles change the members of no project (write-errors-*.json rows 39 to 46, live-project-writes.json rows 67, 68, 88 and 89).
+        if (/^(setMembers|updateMemberships)$/.test(verb) && ["team_manager", "member"].includes(role)) return denied();
         // input-limits.json, project.time-fraction.
         if (elevated && verb === "updateEstimate" && /\.\d+[HM]/.test(input?.timeEstimate?.estimate)) return json(400, { code: 3002,
             message: "JSON parse error: Cannot construct instance of `TimeEstimateRequest`, problem: Text cannot be parsed to a Duration" }, {}, "observed");
@@ -290,6 +293,20 @@ function projectRefusal(verb, input, seed, { projectId: id, userId }, elevated, 
     const conflict = recordConflict("projects.createFromTemplate", {}, input, seed);
     return conflict && refused(conflict);
 }
+// Clockify's words for a task rate without an amount.
+const noAmount = { updateCostRate: "Amount is required", updateBillableRate: "must not be null" };
+/**
+ * The refusal of a task's rate. Clockify checks the amount for every role, then the role, then the task, and last whether the workspace has
+ * task rates (write-errors-*.json rows 70 to 75 and write-errors-repeat-*.json, all with task rates switched off, clears-*.json rows 102 and 105).
+ * No recording shows a project manager's write in a workspace with task rates.
+ */
+function taskRateRefusal(verb, input, { projects, tasks }, { projectId, taskId }, role, settings) {
+    const first = response => Object.assign(response, { [measuredFirst]: true });
+    if (input && input.amount == null) return first(refused(noAmount[verb]));
+    if (!find(projects, projectId) || tasks.some(task => task.id === taskId && task.projectId === projectId)) return undefined;
+    if (role === "owner" || role === "admin") return first(refused("Task doesn't belong to Project"));
+    return role === "project_manager" && settings.taskRateEnabled !== false ? undefined : denied();
+}
 function writeRefusal(route, body, seed, role, { settings, userId, scope }) {
     const elevated = role === "owner" || role === "admin";
     const first = response => Object.assign(response, { [measuredFirst]: true });
@@ -308,7 +325,8 @@ function writeRefusal(route, body, seed, role, { settings, userId, scope }) {
         return refusal && verb === "update" && find(seed.clients, input.clientId)?.archived === true ?
             Object.assign(refusal, { [storedRate]: input.hourlyRate }) : refusal;
     }
-    if (table === "projects") return projectRefusal(verb, input, seed, params, elevated, !elevated && creationRefused(role, settings, scope, "onlyAdminsCreateProject"));
+    if (table === "projects") return projectRefusal(verb, input, seed, params, role, !elevated && creationRefused(role, settings, scope, "onlyAdminsCreateProject"));
+    if (table === "tasks" && noAmount[verb]) return taskRateRefusal(verb, input, seed, params, role, settings);
     if (table === "tasks" && verb === "create" && input && named(input.status) && !taskStates.includes(input.status) && elevated) {
         return refused(notInSet("status", taskStates, "can't"));
     }
