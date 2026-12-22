@@ -338,7 +338,9 @@ async function sendOnce<T>(write: Write<T>, options: WriteOptions<T>): Promise<W
 }
 
 /**
- * Runs a typed write. A write Clockify refused for its own rate limit is sent again after a pause, at most
+ * Runs a typed write. `write` sends one write and nothing after it, because its last answer decides: a read that
+ * Clockify's rate limit refuses after an applied write would count as a refused write. Read the record back in
+ * `readBack` or after this call. A write Clockify refused for its own rate limit is sent again after a pause, at most
  * `rateLimitRetries` times, with `beforeResend` before each resend; no other answer is ever resent. Only an
  * uncertain answer starts a supplied marker search.
  */
