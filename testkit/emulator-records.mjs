@@ -773,7 +773,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (kind) return report({ kind, query, body, page }, ctx);
     if (table === "sharedReports") return sharedReport(input, ctx);
     // With model decisions, families the recorded controls leave open are answered from state.
-    const fromState = () => modeled || administrationReads.has(action) || action === "holidays.listInPeriod" ?
+    const fromState = () => modeled || administrationReads.has(action) ?
         directory(action, { ...request, params }, { ...ctx, page }) : undefined;
     if (table === "templateDeprecated") {
         const control = action === "templateDeprecated.getTemplates" ? projectControl(action, params, request, ctx) : undefined;
@@ -829,8 +829,6 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
             const known = ["page", "pageSize", "name", "email", "status", "memberships", "includeRoles", "roles", "accountStatuses"];
             return only(body, known) ? listedUsers(asListQuery(body), "body", page, ctx, modeled) : unaccepted("body", body, known);
         }
-        // Clockify does not page this list: page 2 of size 1 has the one holiday again (reads-holidays-paging.json row 2).
-        case "holidays.list": return state.holidays;
         case "timeOffPolicies.list": {
             let rows = matching(readablePolicies(ctx), "name", query.name, "policies");
             if (!rows) return;

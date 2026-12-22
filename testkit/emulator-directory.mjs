@@ -133,19 +133,6 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
                     (!Array.isArray(binding.entities) || binding.entities.some(item => item?.id === params.userId))));
             return page(rows)?.map(user => personView(user, workspaceId));
         }
-        case "holidays.listInPeriod": {
-            const target = query["assigned-to"] ?? userId;
-            if (!instant(query.start) || !instant(query.end)) return period(query, "query");
-            const groups = state.groups.filter(group => group.userIds?.includes(target)).map(group => group.id);
-            const years = [query.start, query.end].map(time => time.slice(0, 4));
-            if (state.holidays.some(row => row.occursAnnually && !years.every(year => row.datePeriod?.startDate.startsWith(year)))) {
-                return outside("No recording lists the holidays of a period when a yearly holiday began in another year.", "seed.holidays");
-            }
-            return state.holidays.filter(row => (row.everyoneIncludingNew || row.userIds?.includes(target) ||
-                row.userGroupIds?.some(id => groups.includes(id))) &&
-                (!row.datePeriod || (row.datePeriod.endDate >= query.start.slice(0, 10) &&
-                    row.datePeriod.startDate <= query.end.slice(0, 10))));
-        }
         case "scheduling.getUserCapacity": {
             const user = find(state.users, params.userId);
             if (!user) return absent("users");

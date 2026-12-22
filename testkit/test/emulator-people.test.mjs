@@ -330,7 +330,9 @@ test("the list of approval requests has the entries and the sums of each request
 test("the list of holidays has no pages, and an approved request is not withdrawn", async () => {
     const { local, users } = workspace();
     const pages = [0, 1, 2].map(row => recorded("reads-holidays-paging#" + row));
-    local.state.holidays.splice(0, Infinity, ...pages[0].response.map(row => ({ ...row, workspaceId: local.workspaceId })));
+    // The recorder left the dates out.
+    const datePeriod = { startDate: "2027-05-01", endDate: "2027-05-01" };
+    local.state.holidays.splice(0, Infinity, ...pages[0].response.map(row => ({ ...row, workspaceId: local.workspaceId, datePeriod })));
     for (const { request, response } of pages) {
         const reply = await local.fetch("/workspaces/" + local.workspaceId + "/holidays?" + new URLSearchParams(request.query));
         assert.equal((await reply.json()).length, response.length);

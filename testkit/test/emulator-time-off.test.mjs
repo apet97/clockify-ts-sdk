@@ -194,3 +194,41 @@ test("a holiday needs default entities in its part for automatic time entries, a
         assert.deepEqual(await unknown("owner", false), [501, "body.automaticTimeEntryCreation"]);
     }
 });
+
+test("the lists of holidays have Clockify's order, years, people and refusals for each role", async () => {
+    for (const options of [{}, { addon: true }]) {
+        const { state, rows, users, same } = session("live-holidays", options), [everything, ofMember, ofLead] = [31, 32, 33].map(row => rows[row].response);
+        state.groups.push({ ...rows[1].response, userIds: [users.team_manager] });
+        // Clockify made these holidays within a few seconds. The list of one person shows the order that its own IDs give them.
+        state.holidays = [...ofMember, ofLead.at(-1)];
+        assert.deepEqual(new Set(state.holidays), new Set(everything));
+        await same(...between(31, 71));
+    }
+    // One date: the names decide.
+    const parts = session("live-holiday-parts");
+    parts.state.holidays = parts.rows[11].response.toReversed();
+    await parts.same(11);
+});
+
+test("the holidays in a period are found by the days in the time zone of the caller", async () => {
+    const days = session("live-holiday-days");
+    days.state.holidays = [days.rows[4].response];
+    await days.same(...between(5, 84));
+    // One holiday from 30 December to 2 January, each year.
+    const details = session("live-time-off-details");
+    details.state.holidays = [details.rows[108].response];
+    await details.same(...between(109, 120));
+    details.state.holidays = [details.rows[20].response, details.rows[108].response, details.rows[122].response.at(-1)];
+    await details.same(...between(122, 128));
+});
+
+test("a list of holidays that no recording shows gets a 501 that names what decides", async () => {
+    const run = session("live-holidays"), person = "assigned-to=" + run.users.member, month = "start=2099-03-01T00:00:00Z&end=2099-03-31T23:59:59Z";
+    await unanswered(run, [
+        ["query.page", "?page=zz"], ["query.page-size", "?page-size=-1"], ["query.name", "?name=zz"], ["query.assigned-to", "?" + person + "&" + person],
+        ["query.start", "/in-period?" + person + "&start=2099-03-01T00:00:00%2B02:00&end=2099-03-31T23:59:59Z"],
+        ["query.end", "/in-period?" + person + "&start=2099-03-01T00:00:00Z&end=2099-03-31T23:59:59"], ["query.page", "/in-period?page=1&" + person + "&" + month],
+        // Two wrong values.
+        ["query", "/in-period?assigned-to=zz&start=2099-03-01&end=2099-03-31"], ["query", "/in-period"],
+    ].map(([parameter, query]) => [parameter, "owner", "GET", "/holidays" + query]));
+});

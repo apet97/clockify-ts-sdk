@@ -3,7 +3,7 @@
 // effects-r13-effect.json, repeats-timeoff.json, repeats-*-r13.json and reads-*.json. Clockify checks the body first, then the role,
 // then the record. A request that no recording decides gets no answer and a reason.
 import { administers, holdsRole } from "./emulator-controls.mjs";
-import { fallsOn, holidaysOf } from "./emulator-holidays.mjs";
+import { datesBetween, holidaysOf } from "./emulator-holidays.mjs";
 import { workingTime, workweek } from "./emulator-member-profiles.mjs";
 import { actsFor, assigned, day, denied, inCalendar, limitOrRole, manages, nameTaken, noSuchDay, objectId, onlyQuery, paged, pageRefusals,
     refusal, success, unless, withoutText } from "./emulator-people-rules.mjs";
@@ -172,7 +172,7 @@ const noDate = refusal(400, 501, "Please make sure that 'date' is in the followi
 const noTime = refusal(400, 400, "Please make sure that the datetime is in following format: yyyy-MM-ddThh:mm:ssZ%n Example: 2018-11-29T13:00:46Z.");
 
 /** Undefined, with the reason, when the days hold a holiday of the person: no recording shows whether Clockify counts it. */
-const withoutHoliday = (dates, user, state) => !holidaysOf(user.id, state).some(row => dates.some(date => fallsOn(row, date))) ||
+const withoutHoliday = (dates, user, state) => !holidaysOf(user.id, state).some(row => dates.some(date => datesBetween(date, date, row).length)) ||
     outside("No recording requests time off over a holiday of the person.", "seed.holidays");
 
 /**
