@@ -1,114 +1,78 @@
 # workspaces
 
-10 methods on `client.workspaces`.
+`client.workspaces`: 10 methods. [Full types](https://apet97.github.io/clockify-ts-sdk/).
 
-> Compact reference auto-generated from the synced SDK. For full type expansions, see the [TypeDoc reference](../../../docs/api/).
+A request type with body fields also accepts them nested: the path and query fields, then `body: { ... }`.
 
-## Methods
+## `list`
 
-### `list`
+## `create`
 
-### `create`
-
-**Request fields** (`CreateWorkspaceRequest`):
+`CreateWorkspaceRequest`:
 
 - `name` (`string`, required) — Represents a workspace name.
 - `organizationId` (`string`, required) — Represents the Cake organization identifier across the system.
-- `body` (`CreateWorkspaceRequestBody`, required)
-- `name` (`string`, required) — Represents a workspace name.
-- `organizationId` (`string`, required) — Represents the Cake organization identifier across the system.
 
-### `get`
+## `get`
 
-**Request fields** (`GetWorkspacesRequest`):
+`GetWorkspacesRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `workspaceId` (`string`, required)
 
-### `updateCostRate`
+## `updateCostRate`
 
-**Request fields** (`UpdateCostRateWorkspacesRequest`):
+`UpdateCostRateWorkspacesRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `amount` (`number`, required) — Represents an amount as integer.
-- `since` (`string`, optional) — Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `body` (`UpdateCostRateWorkspacesRequestBody`, required)
+- `workspaceId` (`string`, required)
 - `amount` (`number`, required) — Represents an amount as integer.
 - `since` (`string`, optional) — Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.
 
-### `updateBillableRate`
+## `updateBillableRate`
 
-**Request fields** (`UpdateBillableRateWorkspacesRequest`):
+`UpdateBillableRateWorkspacesRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `amount` (`number`, required) — Represents an amount as integer.
-- `currency` (`string`, optional) — Represents a currency.
-- `since` (`string`, optional) — Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `body` (`UpdateBillableRateWorkspacesRequestBody`, required)
+- `workspaceId` (`string`, required)
 - `amount` (`number`, required) — Represents an amount as integer.
 - `currency` (`string`, optional) — Represents a currency.
 - `since` (`string`, optional) — Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.
 
-### `addLimitedUsersWithInfo`
+## `addLimitedUsersWithInfo`
 
-**Request fields** (`AddLimitedUsersWithInfoWorkspacesRequest`):
+`AddLimitedUsersWithInfoWorkspacesRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `users` (`ClockifyApi.LimitedUserRequest[]`, required)
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `body` (`AddLimitedUsersWithInfoWorkspacesRequestBody`, required)
+- `workspaceId` (`string`, required)
 - `users` (`ClockifyApi.LimitedUserRequest[]`, required)
 
-### `addUser`
+## `addUser`
 
-**Request fields** (`AddUserWorkspacesRequest`):
+`AddUserWorkspacesRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `send-email` (`"true" \| "false"`, required) — Indicates whether to send an email when user is added to the workspace.
-- `email` (`string`, required) — Represents an email address of the user.
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `send-email` (`"true" \| "false"`, required) — Indicates whether to send an email when user is added to the workspace.
-- `body` (`AddUserWorkspacesRequestBody`, required)
+- `workspaceId` (`string`, required)
+- `send-email` (`"true" | "false"`, required) — Indicates whether to send an email when user is added to the workspace.
 - `email` (`string`, required) — Represents an email address of the user.
 
-### `updateUserStatus`
+## `updateUserStatus`
 
-**Request fields** (`UpdateUserStatusWorkspacesRequest`):
+`UpdateUserStatusWorkspacesRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `userId` (`string`, required) — Represents a user identifier across the system.
-- `status` (`"ACTIVE" \| "INACTIVE"`, required) — Represents membership status.
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `userId` (`string`, required) — Represents a user identifier across the system.
-- `body` (`UpdateUserStatusWorkspacesRequestBody`, required)
-- `status` (`"ACTIVE" \| "INACTIVE"`, required) — Represents membership status.
+- `workspaceId` (`string`, required)
+- `userId` (`string`, required)
+- `status` (`"ACTIVE" | "INACTIVE"`, required) — Represents membership status.
 
-### `updateUserCostRate`
+## `updateUserCostRate`
 
-**Request fields** (`UpdateUserCostRateWorkspacesRequest`):
+`UpdateUserCostRateWorkspacesRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `userId` (`string`, required) — Represents a user identifier across the system.
-- `amount` (`number`, required) — Represents an amount as integer.
-- `since` (`string`, optional) — Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `userId` (`string`, required) — Represents a user identifier across the system.
-- `body` (`UpdateUserCostRateWorkspacesRequestBody`, required)
+- `workspaceId` (`string`, required)
+- `userId` (`string`, required)
 - `amount` (`number`, required) — Represents an amount as integer.
 - `since` (`string`, optional) — Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.
 
-### `updateUserHourlyRate`
+## `updateUserHourlyRate`
 
-**Request fields** (`UpdateUserHourlyRateWorkspacesRequest`):
+`UpdateUserHourlyRateWorkspacesRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `userId` (`string`, required) — Represents a user identifier across the system.
+- `workspaceId` (`string`, required)
+- `userId` (`string`, required)
 - `amount` (`number`, required) — Represents an hourly rate amount as integer.
 - `since` (`string`, optional) — Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `userId` (`string`, required) — Represents a user identifier across the system.
-- `body` (`UpdateUserHourlyRateWorkspacesRequestBody`, required)
-- `amount` (`number`, required) — Represents an hourly rate amount as integer.
-- `since` (`string`, optional) — Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.
-

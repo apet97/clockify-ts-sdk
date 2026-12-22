@@ -1,8 +1,35 @@
 # expenseReport
 
-0 methods on `client.expenseReport`.
+`client.expenseReport`: 1 method. [Full types](https://apet97.github.io/clockify-ts-sdk/).
 
-> Compact reference auto-generated from the synced SDK. For full type expansions, see the [TypeDoc reference](../../../docs/api/).
+A request type with body fields also accepts them nested: the path and query fields, then `body: { ... }`.
 
-## Methods
+## `generateDetailedReportV1`
 
+`GenerateDetailedReportV1ExpenseReportRequest`:
+
+- `workspaceId` (`string`, required) — 24-character hex identifier of the Clockify workspace.
+- `approvalState` (`"APPROVED" | "UNAPPROVED" | "ALL"`, optional) — Represents an approval state
+- `billable` (`boolean`, optional) — Indicates whether report is billable
+- `categories` (`ClockifyApi.ContainsArchivedFilterV1`, optional)
+- `clients` (`ClockifyApi.ContainsArchivedFilterV1`, optional)
+- `currency` (`ClockifyApi.ContainsArchivedFilterV1`, optional)
+- `dateRangeEnd` (`string`, required) — Provide date in format YYYY-MM-DDTHH:MM:SS.ssssss. The system interprets this value based on the user's timezone (provided in the timeZone request parameter or the timezone configured in the user profile)
+- `dateRangeStart` (`string`, required) — Provide date in format YYYY-MM-DDTHH:MM:SS.ssssss. The system interprets this value based on the user's timezone (provided in the timeZone request parameter or the timezone configured in the user profile)
+- `dateRangeType` (`"ABSOLUTE" | "TODAY" | "YESTERDAY" | "THIS_WEEK" | "LAST_WEEK" | "PAST_TWO_WEEKS" | "THIS_MONTH" | "LAST_MONTH" | "THIS_YEAR" | "LAST_YEAR"`, optional) — Represents date range type of expense report
+- `exportType` (`"JSON" | "JSON_V1" | "PDF" | "CSV" | "XLSX" | "ZIP"`, optional) — Represents an export type
+- `invoicingState` (`"INVOICED" | "UNINVOICED" | "ALL"`, optional) — Represents an invoicing state
+- `note` (`string`, optional) — Represents a search term for filtering report entries by note
+- `page` (`number`, optional)
+- `pageSize` (`number`, optional)
+- `projects` (`ClockifyApi.ContainsArchivedFilterV1`, optional)
+- `sortColumn` (`"ID" | "PROJECT" | "USER" | "CATEGORY" | "DATE" | "AMOUNT"`, optional) — Represents expenses sort column
+- `sortOrder` (`"ASCENDING" | "DESCENDING"`, optional) — Represents a sort order
+- `tasks` (`ClockifyApi.ContainsTaskFilterV1`, optional)
+- `timeZone` (`string`, optional) — Represents a time zone
+- `userGroups` (`ClockifyApi.ContainsUsersFilterV1`, optional)
+- `userLocale` (`string`, optional) — Represents a user locale
+- `users` (`ClockifyApi.ContainsUsersFilterV1`, optional)
+- `weekStart` (`"MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY"`, optional) — Represents week start
+- `withoutNote` (`boolean`, optional) — If set to 'true', report will only include entries with empty note
+- `zoomLevel` (`"WEEK" | "MONTH" | "YEAR"`, optional) — Represents a zoom level

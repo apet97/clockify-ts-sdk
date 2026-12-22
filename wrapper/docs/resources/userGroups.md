@@ -1,70 +1,56 @@
 # userGroups
 
-6 methods on `client.userGroups`.
+`client.userGroups`: 6 methods. [Full types](https://apet97.github.io/clockify-ts-sdk/).
 
-> Compact reference auto-generated from the synced SDK. For full type expansions, see the [TypeDoc reference](../../../docs/api/).
+A request type with body fields also accepts them nested: the path and query fields, then `body: { ... }`.
 
-## Methods
+## `list`
 
-### `list`
+`ListUserGroupsRequest`:
 
-**Request fields** (`ListUserGroupsRequest`):
-
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `workspaceId` (`string`, required)
 - `project-id` (`string`, optional) — If provided, you'll get a filtered list of groups that matches the string provided in their project id.
 - `name` (`string`, optional) — If provided, you'll get a filtered list of groups that matches the string provided in their name.
 - `sort-column` (`ClockifyApi.UserGroupSortColumn`, optional) — Column to be used as the sorting criteria.
 - `sort-order` (`ClockifyApi.UserGroupsSortOrder`, optional) — Sorting mode.
-- `page` (`number`, optional) — Page number.
-- `page-size` (`number`, optional) — Page size.
+- `page` (`number`, optional)
+- `page-size` (`number`, optional)
 - `includeTeamManagers` (`boolean`, optional) — If provided, you'll get a list of team managers assigned to this user group.
 
-### `create`
+## `create`
 
-**Request fields** (`UserGroupRequest`):
+`UserGroupRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `name` (`string`, required) — Represents a user group name.
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `body` (`UserGroupRequestBody`, required)
+- `workspaceId` (`string`, required)
 - `name` (`string`, required) — Represents a user group name.
 
-### `update`
+## `update`
 
-**Request fields** (`UpdateUserGroupsRequest`):
+`UpdateUserGroupsRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `workspaceId` (`string`, required)
 - `groupId` (`string`, required)
 - `name` (`string`, required) — Represents a user group name.
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `groupId` (`string`, required)
-- `body` (`UpdateUserGroupsRequestBody`, required)
-- `name` (`string`, required) — Represents a user group name.
 
-### `delete`
+## `delete`
 
-**Request fields** (`DeleteUserGroupsRequest`):
+`DeleteUserGroupsRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `workspaceId` (`string`, required)
 - `groupId` (`string`, required)
 
-### `addMembers`
+## `addMembers`
 
-**Request fields** (`AddMembersUserGroupsRequest`):
+`AddMembersUserGroupsRequest`:
 
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `workspaceId` (`string`, required)
 - `groupId` (`string`, required)
-- `userId` (`string`, required) — Represents a user identifier across the system.
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `userId` (`string`, required)
+
+## `removeMember`
+
+`RemoveMemberUserGroupsRequest`:
+
+- `workspaceId` (`string`, required)
+- `userId` (`string`, required)
 - `groupId` (`string`, required)
-- `body` (`AddMembersUserGroupsRequestBody`, required)
-- `userId` (`string`, required) — Represents a user identifier across the system.
-
-### `removeMember`
-
-**Request fields** (`RemoveMemberUserGroupsRequest`):
-
-- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `userId` (`string`, required) — Represents a user identifier across the system.
-- `groupId` (`string`, required)
-
