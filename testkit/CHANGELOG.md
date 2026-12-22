@@ -115,6 +115,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- `expenseCategories.archive` with `archived: false` restores an archived category, and `expenseCategories.update` may give a category the name of another one in other letter case, both with 200 as Clockify does (`spec/evidence/recordings/live-expense-writes.json`, rows 25 to 33, and `live-small-refusals.json`, row 8). Both were 501.
 - `holidays.update` stores a holiday whose end lies before its start, as Clockify does ([`live-holidays.json`](../spec/evidence/recordings/live-holidays.json), rows 91 and 100). The twin refused it like a new holiday. A yearly holiday with such dates, and `<` or `>` in the new name of a tag, are 501: only a refused create is recorded.
 - An owner or an admin reads and changes a private project, its tasks and entries on it, also without being a member. Without `decisions: "model"` the twin answered these requests with 501.
 - A member profile (`memberProfiles.get`, and the answer of `memberProfiles.update`) shows each field of the person whole, as recorded: `value`, `sourceType`, `name`, `type` and the field itself in `customField`. The twin sent only two IDs, and the value when there was one. A field with a default of the workspace has that default as its value. An own value comes without `sourceType`, because no recording shows it. An unknown person and a malformed ID get the recorded 400, and a member or team manager gets 403 for every profile.
