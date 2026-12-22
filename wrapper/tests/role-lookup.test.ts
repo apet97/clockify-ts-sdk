@@ -31,9 +31,9 @@ function answer(answers: Recorded[], role: string, planners?: string, limitedBy?
 
 describe("the lookup of recorded role answers", () => {
     it("an operation is found by both of its names, and a name without a partner stays as it is", () => {
-        const data = recorded([]), { action, operationId } = createRoleLookup({ ...data, operations: ["createThing", "oldThing"], actions: ["things.create", null] }, { source: "decisive" });
-        expect(["things.create", "createThing", "other"].map(operationId)).toEqual(["createThing", "createThing", "other"]);
-        expect(["createThing", "things.create", "oldThing", "other"].map(action)).toEqual(["things.create", "things.create", "oldThing", "other"]);
+        const data = recorded([]), lookup = createRoleLookup({ ...data, operations: ["createThing", "oldThing"], actions: ["things.create", null] }, { source: "decisive" });
+        expect(["things.create", "createThing", "other"].map((name) => lookup.operationId(name))).toEqual(["createThing", "createThing", "other"]);
+        expect(["createThing", "things.create", "oldThing", "other"].map((name) => lookup.action(name))).toEqual(["things.create", "things.create", "oldThing", "other"]);
     });
 
     it("the limiting setting does not outweigh what the person's other role may do", () => {
