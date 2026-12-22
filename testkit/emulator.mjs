@@ -719,7 +719,7 @@ export function createClockifyEmulator(options = {}, addon) {
         journal.push({ table, id, at: clock.now(), ...(next === null ? { kind: "deleted", last } : { kind: last ? "updated" : "created" }) });
     };
     // A write that Clockify does not count as an update of the record: a mark as invoiced (live-invoiced-changes.json rows 3 to 6
-    // and 8 to 11), and what the change of one record does to another (live-change-order.json rows 50 to 91).
+    // and 8 to 11), and what the change of one record does to another (live-change-links.json rows 22 to 43).
     view.writeUnlisted = replicaWrite;
     const hooks = webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         onWebhook: options.onWebhook, webhookRetryMs: options.webhookRetryMs });

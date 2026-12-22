@@ -114,7 +114,7 @@ const asListQuery = ({ page, pageSize, name, email, status, memberships, include
 /**
  * The people in the order that the request asks for (live-people-filters.json rows 59 to 76). People with the same value stand by their ID in
  * both directions, and nobody without a rate has a higher place than a rate of 0. ACCESS leaves the order of the IDs. An order without a column
- * sorts by the email (live-change-types.json rows 30 to 33).
+ * sorts by the email (live-change-types.json rows 30 to 33, which is held out: no other recording shows it).
  */
 function sortedPeople(rows, { "sort-column": column = "EMAIL", "sort-order": order }, workspaceId) {
     const rate = key => ({ memberships }) => (Array.isArray(memberships) ? memberships : [])
@@ -299,7 +299,7 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
             return inUse(cascade ? "expense" : "assignment or expense", field);
         }
         // The entries of a deleted project or task stay and lose it (probe-project-writes.json rows 31 to 35). That is no update of
-        // the entry, which only a held-out recording shows (live-change-order.json rows 81 and 91).
+        // the entry (live-change-links.json rows 38 and 43).
         const release = field => {
             for (const entry of state.entries.filter(row => row[field] === id)) view.writeUnlisted("entries", entry.id, { ...entry, [field]: null, taskId: null });
         };
@@ -466,18 +466,21 @@ function rateWrite(action, params, body, ctx) {
     const key = /Cost/.test(action) ? "costRate" : "hourlyRate";
     const memberships = Array.isArray(project.memberships) ? project.memberships : [];
     const store = changes => {
+        const left = changes.memberships ? memberships.map(row => row.userId).filter(id => !changes.memberships.some(row => row.userId === id)) : [];
+        const names = ids => ids?.some(id => left.includes(id)), stay = ids => ids?.filter(id => !left.includes(id)) ?? [];
+        const tasks = state.tasks.filter(row => row.projectId === project.id && (names(row.assigneeIds) || names(row.userGroupIds)));
+        // An assignee who leaves a private project loses its tasks (probe-project-writes.json rows 19 and 20). In a public project the assignee
+        // keeps them (live-change-links.json rows 25 and 30). Both people left with updateMemberships, the first with userGroups in the body and the
+        // second without. That the kind of project decides is inferred, and so are the other bodies, setMembers and a group that leaves.
+        const recorded = action === "projects.updateMemberships" && (project.public === true) === (body.userGroups === undefined);
+        if (tasks.some(row => !recorded || names(row.userGroupIds))) ctx.headers["X-Clockify-Emulator-Evidence"] = "inferred";
         // The reply to a PUT counts the entries of the project. The replies to these writes do not: live-null-fields.json rows 66 to 75
         // against row 65. A write of the template flag is recorded only without entries.
         const updated = { ...project, ...changes }, reply = projectReply({ ...updated, duration: "PT0S" }, ctx);
         return reply && (() => {
             view.write("projects", project.id, updated);
-            // A member who leaves the project loses its tasks (probe-project-writes.json row 20, after updateMemberships), and that is no
-            // update of the task, which only a held-out recording shows (live-change-order.json row 69).
-            const left = changes.memberships ? memberships.map(row => row.userId).filter(id => !changes.memberships.some(row => row.userId === id)) : [];
-            const stay = ids => ids?.filter(id => !left.includes(id));
-            for (const task of left.length ? state.tasks.filter(row => row.projectId === project.id) : []) {
-                view.writeUnlisted("tasks", task.id, { ...task, assigneeIds: stay(task.assigneeIds) ?? [], userGroupIds: stay(task.userGroupIds) ?? [] });
-            }
+            // Only a held-out recording shows that the loss is no update of the task (live-change-order.json row 69).
+            if (project.public !== true) for (const task of tasks) view.writeUnlisted("tasks", task.id, { ...task, assigneeIds: stay(task.assigneeIds), userGroupIds: stay(task.userGroupIds) });
             return reply;
         });
     };
@@ -866,7 +869,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     }
     if (table === "projects" && ["updateTemplate", "setMembers", "updateMemberships"].includes(verb)) {
         const stateful = (modeled && administers(ctx.role)) || isManager(ctx.role, ctx.state, ctx.userId, params.projectId);
-        return stateful ? rateWrite(action, params, body, ctx) : projectControl(action, params, request, ctx);
+        return stateful ? rateWrite(action, params, body, { ...ctx, headers }) : projectControl(action, params, request, ctx);
     }
     if (action === "timeOff.list") {
         // The count is the count of all pages.
@@ -882,7 +885,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     const stated = fromState();
     if (stated !== undefined) return stated;
     if (/^(projects\.updateUser(Hourly|Cost)Rate|tasks\.update(Billable|Cost)Rate|projects\.updateEstimate)$/.test(action)) {
-        return rateWrite(action, params, body, ctx);
+        return rateWrite(action, params, body, { ...ctx, headers });
     }
     if (["clients", "tags", "userGroups"].includes(table)) return entityRequest(input, table, ctx);
     if (["projects", "tasks"].includes(table)) return namedRecord({ ...input, modeled }, ctx);
