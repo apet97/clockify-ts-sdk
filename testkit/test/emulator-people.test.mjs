@@ -103,8 +103,13 @@ test("a time-off request is submitted, listed, counted, approved and withdrawn w
     const days = await policyFor(check, [users.member], { name: "Days", allowNegativeBalance: true });
     const asked = await check("reads-effect-e2-admin#129", "admin", "POST", ...at("reads-effect-e2-admin#129", days, users.member));
     await check("reads-effect-e2-admin#130", "admin", "PATCH", "/time-off/policies/" + days + "/requests/" + asked.id, { status: "APPROVED", note: "Yes" });
-    // An approved request is not in a list that names no status.
-    await check("reads-effect-e2-admin#131", "admin", "POST", "/time-off/requests", recorded("reads-effect-e2-admin#131").request.body);
+    // An approved request is not in a list that names no status. The recorder left the request of row 10 out of the reply and kept its count.
+    const { start, end } = asked.timeOffPeriod.period, within = row => ({ ...recorded("live-time-off-days-with-time#" + row).request.body, start, end });
+    const approved = await check("live-time-off-days-with-time#10", "owner", "POST", "/time-off/requests", within(10), null);
+    assert.deepEqual([approved.count, approved.requests.map(row => row.id)], [recorded("live-time-off-days-with-time#10").response.count, [asked.id]]);
+    await check("live-time-off-days-with-time#11", "owner", "POST", "/time-off/requests", within(11));
+    // In a policy that counts days, a start with a time is no date.
+    await check("live-time-off-days-with-time#13", "member", "POST", "/time-off/policies/" + days + "/requests", recorded("live-time-off-days-with-time#13").request.body);
     await check("spec/evidence/cassettes/elevation/capabilities-sweep-time-off-20261215205531714.json#39", "owner", "DELETE",
         "/time-off/policies/" + days + "/requests/" + asked.id);
 });

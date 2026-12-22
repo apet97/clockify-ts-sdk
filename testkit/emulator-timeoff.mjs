@@ -290,7 +290,7 @@ export function daysOff(first, last, user, state) {
 /**
  * A request in days. Clockify counts `days` from the start and does not read the end. The period runs from midnight to midnight in the time
  * zone of the person, and only the working days count (live-time-off.json rows 7 to 30, live-time-off-details.json rows 21 to 27). It looks
- * at `days` before the start. A start with a time is no date (reads-effect-e2-admin.json rows 98 and 115).
+ * at `days` before the start. A start with a time is no date (live-time-off-days-with-time.json row 13).
  */
 function inDays({ start, end, days }, user, state) {
     if (days === undefined || days === null || days === 0) return { refused: noDays };
@@ -868,8 +868,8 @@ function list({ body: sent }, ctx) {
 export function timeOffRequests({ body = {} }, ctx) {
     const { state, role, userId } = ctx, { start, end, statuses, users = [], userGroups = [] } = withoutNull(body), rows = [];
     const named = [...users, ...userGroups.flatMap(id => find(state.groups, id)?.userIds ?? [])], everybody = !users.length && !userGroups.length;
-    // Without statuses the list holds the pending requests only (reads-effect-e2-admin.json row 131: an approved request of the period is
-    // not there; reads-r13-admin.json row 28).
+    // Without statuses the list holds the pending requests only (live-time-off-days-with-time.json rows 10 and 11: the approved request
+    // of the period is not there; reads-r13-admin.json row 28).
     const wanted = statuses?.length ? statuses : ["PENDING"], began = row => Date.parse(row.timeOffPeriod?.period?.start);
     for (const row of state.timeOffRequests.toReversed()) {
         if (!wanted.includes("ALL") && !wanted.includes(row.status?.statusType)) continue;
