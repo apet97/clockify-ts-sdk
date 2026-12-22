@@ -81,18 +81,10 @@ formal-anchors:
 	node --test formal/sync.test.mjs
 	node formal/verify.mjs --anchors
 
+# Every test of scripts/live, except the two groups that cassettes-run runs in a CI job of its own.
 live-harness-tests:
-	node --test scripts/live/orchestrator.test.mjs scripts/live/cleanup.test.mjs \
-		scripts/live/project-update-omission-probe.test.mjs scripts/lib/live-differential.test.mjs \
-		scripts/live/role-access-probe.test.mjs scripts/live/write-semantics-round.test.mjs \
-		scripts/live/invoice-units-probe.test.mjs scripts/live/directory-callers.test.mjs \
-		scripts/live/money-probe.test.mjs scripts/live/probe-queue.test.mjs scripts/live/report-measure-probe.test.mjs \
-		scripts/live/reads-import.test.mjs scripts/live/reads-probe.test.mjs scripts/live/reads-writes.test.mjs \
-		scripts/live/webhook-redelivery-probe.test.mjs \
-		scripts/live/webhook-events-probe.test.mjs \
-		scripts/live/developer-recording.test.mjs scripts/live/addon-user-token-probe.test.mjs \
-		scripts/sealed/sealed.test.mjs scripts/live/differential.test.mjs \
-		scripts/drift/drift.test.mjs scripts/drift/drift-plan.test.mjs
+	node --test $(filter-out scripts/live/elevation-% scripts/live/capability-% scripts/live/workspace-only.test.mjs,$(wildcard scripts/live/*.test.mjs)) \
+		scripts/lib/live-differential.test.mjs scripts/sealed/*.test.mjs scripts/drift/*.test.mjs
 perfect-live: live-harness-tests sdk-wrapper-build
 	node scripts/run-live-proof.mjs
 
@@ -106,7 +98,6 @@ live-evidence-campaign: live-harness-tests
 live-evidence-tests:
 	node --test scripts/check-live-evidence-currentness.test.mjs scripts/check-live-evidence-manifest.test.mjs \
 		scripts/import-live-evidence-manifest.test.mjs scripts/record-live-evidence-currentness.test.mjs \
-		scripts/live/live-evidence-attestation.test.mjs scripts/live/run-live-evidence-campaign.test.mjs \
 		scripts/openapi-source-lock.test.mjs scripts/openapi-source-lock-verify.test.mjs \
 		scripts/sync-locked-openapi.test.mjs
 
@@ -244,7 +235,7 @@ package-contract:
 	node scripts/check-package-contract.mjs
 sdk-public-api:
 	node scripts/check-sdk-public-api.mjs
-	node --test scripts/verify-dual-build.test.mjs scripts/plan-recovery.test.mjs
+	node --test scripts/verify-dual-build.test.mjs scripts/plan-recovery.test.mjs scripts/sync-postgres.test.mjs
 
 examples-contract:
 	node scripts/check-examples-contract.mjs
@@ -280,6 +271,7 @@ mcp-context-budget: mcp-build
 
 mcp-contract:
 	node scripts/check-mcp-contract.mjs
+	node --import tsx --test scripts/agent-eval/model-eval.test.mjs
 mcp-write-safety: mcp-tool-manifest-drift
 	$(MAKE) --no-print-directory mcp-write-safety-run
 mcp-write-safety-run:
@@ -369,7 +361,8 @@ changelog-drift:
 	node scripts/check-changelog-entry.mjs
 
 ci-contract:
-	node --test scripts/release-workflow-rules.test.mjs scripts/lib/verify-plan.test.mjs scripts/ship.test.mjs scripts/verify-quick.test.mjs
+	node --test scripts/release-workflow-rules.test.mjs scripts/lib/verify-plan.test.mjs scripts/ship.test.mjs \
+		scripts/verify-quick.test.mjs scripts/test-targets.test.mjs scripts/check-scripts-spaced-path.test.mjs
 
 release-scripts:
 	node --test scripts/release-state.test.mjs scripts/release-boundaries.test.mjs scripts/registry-smoke.test.mjs
