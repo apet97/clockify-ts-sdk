@@ -66677,6 +66677,26 @@
    "value": true
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryCreate/properties/billable/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryCreate/properties/customFields/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryCreate/properties/tagIds/nullable",
+   "value": true
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/TimeEntryCreate/properties/type/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/TimeEntryDto/description",
    "was": "a865c78393344f13"
@@ -67668,6 +67688,30 @@
     },
     {
      "properties": {
+      "billable": {
+       "type": "boolean"
+      },
+      "customFields": {
+       "items": {
+        "properties": {
+         "customFieldId": {
+          "type": "string"
+         },
+         "sourceType": {
+          "enum": [
+           "WORKSPACE",
+           "PROJECT"
+          ],
+          "type": "string"
+         },
+         "value": {
+          "description": "Polymorphic — string/number/array depending on custom-field type"
+         }
+        },
+        "type": "object"
+       },
+       "type": "array"
+      },
       "end": {
        "description": "An entry without an end is a running timer. null starts the timer of a finished entry again.",
        "format": "date-time",
@@ -67678,6 +67722,19 @@
        "description": "Start timestamp in yyyy-MM-ddThh:mm:ssZ format. Required: a PUT replaces the entry, and the live API answers 400 when start is omitted.",
        "format": "date-time",
        "minLength": 1,
+       "type": "string"
+      },
+      "tagIds": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "type": {
+       "enum": [
+        "REGULAR",
+        "BREAK"
+       ],
        "type": "string"
       }
      }

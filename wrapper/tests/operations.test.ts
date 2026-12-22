@@ -438,8 +438,7 @@ describe("operationInputProblems", () => {
     it("takes a recorded null of a create and a filter, and of a change that then shows no value", () => {
         type Row = { case: string; operationId: string; method: string; status: number; request: { body?: object }; response: Record<string, unknown> | null };
         // Two requests share the type of these bodies, and the other one refuses null or reads it as a value. The estimates: projectEstimateBody.
-        const refused = ["sharedReport.create.name", "link.create.isPublic", "time-off.own.note", "webhook.update.name", "project.estimate.budgetEstimate", "project.estimate.estimateReset",
-            ...["billable", "customFields", "tagIds", "type"].map((key) => "entry-for-member.create." + key)];
+        const refused = ["sharedReport.create.name", "link.create.isPublic", "time-off.own.note", "webhook.update.name", "project.estimate.budgetEstimate", "project.estimate.estimateReset"];
         const wrong: string[] = [];
         for (const file of ["live-null-fields", "live-empty-texts"]) {
             const { rows } = JSON.parse(readFileSync(new URL(`../../spec/evidence/recordings/${file}.json`, import.meta.url), "utf8")) as { rows: Row[] };
