@@ -205,7 +205,7 @@ const managerRows = {
 };
 /** What the walk of the role matrix shows of a project that the project manager made itself, while everyone creates projects. */
 const madeRows = { "projects.delete": { private: matrix + 462 }, "projects.updateMemberships": { public: matrix + 467, fields: ["memberships"] } };
-/** The update of row 87 archived the project and made it private, because it names no `isPublic`. So did the walk before its deletion. */
+/** The update of row 87 archived the project, and so did the walk before its deletion. Neither names `isPublic`, so the project was private then (`namedRecord`). */
 const inArchive = new Set([granted + 88, matrix + 462]);
 /** Whether the caller is a project manager who manages this project, by its role in the roster. */
 export const isManager = (role, seed, userId, projectId) => role === "project_manager" && managesProject({ role, users: seed.users, userId }, projectId) === true;

@@ -229,7 +229,7 @@ function projectFromTemplate(body, ctx, present) {
     return copiedProject(template, body, ctx, present);
 }
 
-function namedRecord({ table, verb, params, body, query, page, source, modeled }, ctx) {
+function namedRecord({ table, verb, params, body, query, page, headers, source, modeled }, ctx) {
     const { state, view, nextId, workspaceId, userId, role } = ctx;
     const tasks = table === "tasks";
     const projects = table === "projects";
@@ -377,6 +377,9 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
             return outside("Without isPublic, the twin needs a recording of the default visibility for this isProjectPublicByDefault value.",
                 "settings.isProjectPublicByDefault");
         }
+        // An update without it makes a public project private for the owner and an administrator (developer-walk-001-20261221210901542.json rows 1745 to 1748
+        // and 312 to 315). No recording shows the project afterwards for its manager, and the twin takes the result of every measured role.
+        if (current?.public && isManager(role, state, userId, id)) headers["X-Clockify-Emulator-Evidence"] = "inferred";
     }
     const record = { ...current, name: body.name };
     if (tasks) {

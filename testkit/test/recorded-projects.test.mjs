@@ -278,7 +278,8 @@ test("each answer to a project manager about the project that it manages cites i
         const reply = await twin.fetch("/workspaces/" + workspaceId + path, { method, ...(body && { body: JSON.stringify(body) }) });
         const answer = await reply.json(), { source } = twin.requests.at(-1), state = structuredClone(twin.state);
         await twin.close();
-        return { status: reply.status, answer, source: source?.replace("spec/evidence/", ""), project: state.projects.find((item) => item.id === id), tasks: state.tasks.filter((item) => item.id === task) };
+        return { status: reply.status, answer, source: source?.replace("spec/evidence/", ""), project: state.projects.find((item) => item.id === id), tasks: state.tasks.filter((item) => item.id === task),
+            evidence: reply.headers.get("X-Clockify-Emulator-Evidence") };
     }
     const done = { status: "DONE" }, archived = { archived: true }, hiddenProject = { isPublic: false }, closed = { settings: { onlyAdminsCreateProject: true, ...permissions("EVERYONE", "ADMINS") } };
     const forAdmins = { settings: { onlyAdminsCreateTask: true, ...permissions("ADMINS") } }, forManagers = { settings: { onlyAdminsCreateTask: true, ...permissions("ADMINS_AND_PROJECT_MANAGERS") } };
@@ -305,6 +306,11 @@ test("each answer to a project manager about the project that it manages cites i
         const reply = await send(decisions, state, request), what = [decisions, JSON.stringify(state), ...request.slice(0, 2), JSON.stringify(reply.answer)].join(" ");
         assert.deepEqual([reply.status, reply.source], [status, source], what);
         if (status >= 400) assert.deepEqual(reply.answer, { code: 501, message: text }, what);
+    }
+    // An update without isPublic makes a public project private. That is recorded for the owner and an administrator, and not for the project's manager.
+    for (const [state, request, isPublic, evidence] of [[{}, archive, false, "inferred"], [{}, ["PUT", project, { ...archived, isPublic: true }], true, null], [hiddenProject, archive, false, null]]) {
+        const reply = await send("model", state, request);
+        assert.deepEqual([reply.status, reply.project.public, reply.evidence], [200, isPublic, evidence], JSON.stringify([state, request]));
     }
     const unshown = { member: false, ...hiddenProject };
     for (const [state, request, parameter, reason] of [
