@@ -35,9 +35,9 @@ import { outside, refused, unaccepted } from "./emulator-values.mjs";
 const maxPageSize = 200;
 const defaultPageSize = 50;
 const timerSchemaDefault = 10;
-// The numbers that ask for the first page of a list, beside 1 (live-other-entries.json rows 48 to 50 for the entries, live-approval-requests.json
+// The numbers that ask for the first page of a list, beside 1 (live-project-details.json rows 80 to 86 for the entries, live-approval-requests.json
 // row 25 for the approval requests). The page -1 of a list of policies does not come this far.
-const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "timeOffPolicies.list": ["0"], "timeEntries.listForUser": ["0"], "approvals.list": ["0"] };
+const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "timeOffPolicies.list": ["0"], "timeEntries.listForUser": ["0", "-1"], "approvals.list": ["0"] };
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
 const find = (rows, id) => rows.find((row) => row.id === id);
@@ -563,10 +563,6 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return page(timers)?.map(shown);
     }
     if (verb === "listForUser") {
-        // The roster lacks the add-on's own user, whose list is empty (addon-user-tokens.json, a row of `installation`).
-        if (!find(state.users, params.userId) && !ctx.ownUser?.(params.userId)) {
-            return outside("The list of an unknown person's entries is recorded only for a member.", "path.userId");
-        }
         const hydrate = replies => {
             const full = query.hydrated === "true" ? replies?.map(reply => hydratedEntry(reply, ctx)) : replies;
             return full?.every(Boolean) ? full : undefined;

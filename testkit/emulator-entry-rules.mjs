@@ -4,8 +4,9 @@
 import { listInstant } from "./emulator-admission.mjs";
 import { administers, assignedTask, holdsRole, rosterAssignment } from "./emulator-controls.mjs";
 import { isApproved } from "./emulator-entry-controls.mjs";
+import { boundRefusal } from "./emulator-entry-list.mjs";
 import { moment } from "./emulator-money.mjs";
-import { find, malformedId, plain } from "./emulator-values.mjs";
+import { find, malformedId, plain, unseen } from "./emulator-values.mjs";
 
 const refusal = (message, status = 400, code = 501) => ({ status, body: { code, message } });
 const denied = refusal("Access Denied", 403);
@@ -150,8 +151,11 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
             // reads-role-<role>-paging.json, with each of the five role keys, at 5000 and 5001.
             return Number(query?.["page-size"]) > 1000 ? refusal("must be less than or equal to 1000") : undefined;
         case "listForUser":
-            return role === "member" && !find(state.users, target) ?
-                { ...refusal("User doesn't belong to Workspace"), source: "spec/evidence/recordings/live-other-entries.json#/rows/57" } : undefined;
+            if (find(state.users, target) || ownUser?.(target)) return undefined;
+            if (boundRefusal(query)) return unseen("No recording lists the entries of an unknown person with a page or a bound that is wrong too.", "path.userId");
+            // live-project-details.json rows 87 to 94, for each role. Only the owner sent an ID of another form (live-small-refusals.json rows 36 to 84).
+            return badId(target, "path.userId", role === "owner" ? undefined : null) ??
+                { ...refusal("User doesn't belong to Workspace"), source: "spec/evidence/recordings/live-project-details.json#/rows/87" };
         case "get": return entry ? undefined : missingEntry;
         case "getMultipleTimeEntries":
         case "markInvoiced": {

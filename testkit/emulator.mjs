@@ -63,8 +63,9 @@ const heldReads = new Set(["timeEntries.get", "expenses.get", "projects.get", "t
     "tasks.list", "scheduling.listOnProject", "invoices.get", "invoices.export",
     "invoicePayments.list"]);
 
-// The task list of an unknown project was answered this way four times in six, and 404 "PROJECT with ID '…' not found"
-// otherwise (malformed-ids.json, unknown-ids.json#rows/2); add-on tokens saw 400 (addon-scopes.json).
+// The task list of an unknown project was answered this way 7 times in 12, and 404 "PROJECT with ID '…' not found" otherwise
+// (malformed-ids.json, unknown-ids.json row 2, live-project-writes.json rows 213 to 246, developer walk rows 753 to 2588). Add-on
+// tokens saw both. An ID of another length got 404 both times (malformed-ids.json row 5, live-project-writes.json row 238).
 function absentAnswer(missing) {
     const message = missing[0] === "taskId" ? "Task doesn't belong to Project" :
         (absentNames[missing[0]] ?? "Record") + " doesn't belong to Workspace";
@@ -278,8 +279,9 @@ function missingReadRefusal({ action, params }, seed, role) {
             absentAnswer(["taskId"]);
     }
     if (project || !["projects.get", "tasks.list"].includes(action)) return undefined;
-    return role === "owner" || role === "admin" ? absentAnswer(["projectId"]) :
-        action === "projects.get" && !malformedId(params.projectId, "path.projectId") ? denied() : undefined;
+    if (role !== "owner" && role !== "admin") return malformedId(params.projectId, "path.projectId", null) ?? denied();
+    return action === "tasks.list" && params.projectId.length !== 24 ?
+        json(404, { code: 501, message: `PROJECT with ID '${params.projectId}' not found` }, {}, "observed") : absentAnswer(["projectId"]);
 }
 
 function emptyBodyRefusal(route, body, seed, role) {
@@ -884,7 +886,7 @@ export function createClockifyEmulator(options = {}, addon) {
         if (refusedEntry?.why) return measured(refusedEntry);
         if (refusedEntry) return rule(json(refusedEntry.status, refusedEntry.body, {}, "observed"), refusedEntry.source);
         const missingRead = missingReadRefusal(route, seed, owner ? "owner" : role);
-        if (missingRead) return rule(missingRead);
+        if (missingRead) return missingRead.why ? measured(missingRead) : rule(missingRead);
         // Under model decisions a seed without templates is a workspace without templates.
         const known = environment.decisions === "model" ? { ...seed, templates: seed.templates ?? [] } : seed;
         const measuredWrite = writeRefusal(route, request.body, known, owner ? "owner" : role, { settings, userId });

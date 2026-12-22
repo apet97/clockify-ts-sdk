@@ -76,9 +76,10 @@ test("a well-formed path ID that names no record gets the missing-id probe's ans
     }
 });
 
-test("a malformed ID gets the text that quotes it only as it was recorded, for 24 times z", async () => {
-    const z = "z".repeat(24), others = ["y".repeat(24), "not-an-id"], quotes = /invalid hexadecimal character|Invalid ObjectId/;
-    const no = "No recording of this request has an ID that is not 24 hexadecimal digits";
+test("a malformed ID gets the recorded text for its form, in each request that was recorded with one", async () => {
+    const z = "z".repeat(24), quotes = /invalid hexadecimal character|Invalid ObjectId/, no = "No recording of this request has an ID that is not 24 hexadecimal digits.";
+    // The two texts of a person's ID (live-small-refusals.json rows 29 and 37). "Invalid ObjectId" quotes the whole ID (live-timers.json row 22).
+    const others = { ["y".repeat(24)]: "invalid hexadecimal character: [y]", "not-an-id": "state should be: hexString has 24 characters" };
     for (const role of ["owner", "admin", "team_manager", "project_manager", "member"]) {
         const file = "write-errors" + (role === "owner" ? "" : "-" + role.replace("_", "-")) + ".json";
         const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + file, import.meta.url), "utf8"));
@@ -95,11 +96,9 @@ test("a malformed ID gets the text that quotes it only as it was recorded, for 2
         assert.equal(cases.length, { owner: 5, admin: 5, team_manager: 9, project_manager: 8, member: 8 }[role]);
         for (const recorded of cases) {
             assert.deepEqual(await ask(recorded, z), { status: recorded.status, body: recorded.response }, role + " " + recorded.case);
-            for (const id of others) {
-                const { status, body: { parameter, reason } } = await ask(recorded, id);
-                assert.equal(status, 501, role + " " + recorded.case + " " + id);
-                assert.match(parameter, /^(?:path\.(?:projectId|userId)|body\.(?:userIds|assigneeIds|timeEntryIds))$/);
-                assert.equal(reason, no + ", except 24 times z.");
+            for (const [id, text] of Object.entries(others)) {
+                const { status, body: { code, message } } = await ask(recorded, id);
+                assert.deepEqual([status, code, message], [400, 501, recorded.response.message.startsWith("Invalid") ? `Invalid ObjectId: '${id}'` : text], role + " " + recorded.case);
             }
         }
         if (role !== "owner") continue;
@@ -114,7 +113,7 @@ test("a malformed ID gets the text that quotes it only as it was recorded, for 2
             ["PATCH", "/time-entries/invoiced", { timeEntryIds: [z], invoiced: true }, "body.timeEntryIds"],
         ]) {
             const reply = await send(e, e.workspaceId, method, path, body), answered = await reply.json();
-            assert.deepEqual([reply.status, answered.parameter, answered.reason], [501, parameter, no + "."], method + " " + path);
+            assert.deepEqual([reply.status, answered.parameter, answered.reason], [501, parameter, no], method + " " + path);
         }
     }
 });
