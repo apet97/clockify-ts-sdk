@@ -2,6 +2,7 @@
 // scripts/live/addon-user-token-probe.mjs and from addon-installation-token.json, not from the twin.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import life from "../../spec/evidence/recordings/addon-installation-token.json" with { type: "json" };
 import closed from "../../spec/evidence/recordings/addon-user-tokens-closed.json" with { type: "json" };
@@ -389,7 +390,7 @@ function installing({ webhooks = [], ...options } = {}) {
     /** Sends INSTALLED and waits until the add-on has it. `done` answers it with the status. */
     async function install() {
         const at = sent.length, sending = local.sendLifecycle("INSTALLED");
-        while (sent.length === at) await new Promise(setImmediate);
+        while (sent.length === at) await setImmediate();
         return { token: local.authToken, async done(status) { sent[at].answer(status); await sending; } };
     }
     const page = async () => { await local.sendComponent("/page", { role: "owner" }); return pages.at(-1); };
