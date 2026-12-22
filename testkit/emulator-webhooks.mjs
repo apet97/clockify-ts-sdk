@@ -11,6 +11,9 @@ const maxEvents = 10_000;
 const maxActiveDeliveries = 100;
 const maxLogPage = 2_147_483_647;
 const maxPageSize = 5_000;
+// The twin's own limits for the reply of a receiver, which can go on without an end.
+const maxReplyMs = 1_000;
+const maxReplyLength = 1_000_000;
 // Measured on developer.clockify.me (spec/evidence/recordings/webhook-redelivery.json):
 // a refused delivery (500, 429, 404 or no answer within about 8 s) was sent again
 // 18 to 61 s, then 660 s, then 1,860 s later. Clockify's sweep runs about once a
@@ -35,6 +38,25 @@ const byAnswer = (a, b) => Date.parse(a.respondedAt) - Date.parse(b.respondedAt)
 
 export function releaseDelivery(response) {
     if (response instanceof Response && !response.body?.locked) void response.body?.cancel().catch(() => {});
+}
+
+/** The text of a receiver's reply. Undefined for a reply without a text, for one that was read before and for one that does not end in time. */
+async function replyText(response) {
+    if (!response.body || response.bodyUsed || response.body.locked) return undefined;
+    const reader = response.body.getReader(), decoder = new TextDecoder(), late = Promise.withResolvers(), timer = setTimeout(late.resolve, maxReplyMs);
+    try {
+        for (let text = ""; text.length <= maxReplyLength;) {
+            const part = await Promise.race([reader.read(), late.promise]);
+            if (!part) return undefined;
+            if (part.done) return text + decoder.decode() || undefined;
+            text += decoder.decode(part.value, { stream: true });
+        }
+    } catch {
+        return undefined;
+    } finally {
+        clearTimeout(timer);
+        void reader.cancel().catch(() => {});
+    }
 }
 
 function exactUtcInstant(value) {
@@ -181,18 +203,22 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
             return;
         }
         const id = nextId();
-        let statusCode;
+        // Without an answer the log has the status 0 and the text null (webhook-redelivery.json rows 2 and 3, live-webhooks.json rows 41 and 54).
+        let statusCode = 0, responseBody = null;
         active++;
         try {
             const response = await send(id);
-            statusCode = response instanceof Response ? response.status : 0;
-            releaseDelivery(response);
+            if (response instanceof Response && response.status) {
+                statusCode = response.status;
+                responseBody = await replyText(response);
+            }
         } catch {
             statusCode = 0;
+            responseBody = null;
         } finally {
             active--;
         }
-        event.attempts.push({ id, at: clock.now(), statusCode });
+        event.attempts.push({ id, at: clock.now(), statusCode, responseBody });
         if (event.status === "CANCELLED") return;
         if (isAccepted(statusCode)) event.status = "SUCCEEDED";
         else if (event.attempts.length <= retries.length) {
@@ -207,10 +233,10 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
     /** The deliveries of one webhook that have an attempt. */
     const attempted = id => events.filter(event => event.webhookId === id && event.status !== "CANCELLED" && event.attempts.length);
     /** What a log row and a status row say about an attempt. */
-    const answer = (event, { id, at, statusCode }) => ({
+    const answer = (event, { id, at, statusCode, responseBody }) => ({
         id, webhookId: event.webhookId, statusCode, requestBody: event.requestBody, respondedAt: new Date(at).toISOString(),
-        // The text of an answer is recorded only redacted, so the twin leaves the field out.
-        ...(statusCode === 0 && { responseBody: null }),
+        // Each recorded receiver answered with the text {} or not at all. For an answer without a text the twin leaves the field out.
+        ...(responseBody !== undefined && { responseBody }),
     });
 
     /** One row for each attempt (webhook-redelivery.json row 3), the newest first unless sortByNewest is false. */
