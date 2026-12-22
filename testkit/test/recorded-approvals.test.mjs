@@ -370,8 +370,8 @@ test("the twin answers 501 for a change of state that no recording shows", async
     const change = async (from, body, caller = twin) => {
         row.status = { ...row.status, state: from };
         const response = await caller.fetch("/workspaces/" + twin.workspaceId + "/approval-requests/" + id(11), { method: "PATCH", body: JSON.stringify(body) });
-        const reply = await response.json();
-        return response.status === 200 ? reply.status.note : [response.status, reply.parameter ?? reply.message];
+        const reply = await response.json(), guessed = response.headers.get("X-Clockify-Emulator-Evidence") === "inferred";
+        return response.status !== 200 ? [response.status, reply.parameter ?? reply.message] : guessed ? { guessed: reply.status.note } : reply.status.note;
     };
     for (const [from, to] of [["APPROVED", "APPROVED"], ["APPROVED", "REJECTED"], ["REJECTED", "APPROVED"], ["REJECTED", "WITHDRAWN_APPROVAL"],
         ["WITHDRAWN_SUBMISSION", "APPROVED"], ["WITHDRAWN_APPROVAL", "APPROVED"]]) {
@@ -382,6 +382,8 @@ test("the twin answers 501 for a change of state that no recording shows", async
     // addon-tokens-approvals.json row 16 and reads-effect-e1-admin.json rows 109 and 119: the notes that Clockify keeps. live-submissions.json row 61: a rejection without one.
     assert.deepEqual([await change("PENDING", { state: "REJECTED", note: "No" }), await change("PENDING", { state: "REJECTED" })], ["No", null]);
     assert.deepEqual([await change("PENDING", { state: "APPROVED", note: "Yes" }), await change("APPROVED", { state: "WITHDRAWN_APPROVAL" })], ["", null]);
+    // No recording has an empty note.
+    assert.deepEqual([await change("PENDING", { state: "REJECTED", note: "" }), await change("PENDING", { state: "APPROVED", note: "" })], [{ guessed: "" }, { guessed: "" }]);
     assert.deepEqual(await change("APPROVED", { state: "WITHDRAWN_APPROVAL", note: "Again" }), [501, "body.note"]);
     assert.deepEqual(await change("PENDING", { state: "REJECTED", note: 1 }), [501, "body.note"]);
     // role-access-matrix.json rows 581, 632, 1206 and 1209: a manager approves for the person, and withdraws the approval. No row rejects.
