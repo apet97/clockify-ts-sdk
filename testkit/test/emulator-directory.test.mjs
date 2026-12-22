@@ -117,6 +117,25 @@ test("custom fields answer as recorded", () => replay("directory-custom-fields.j
 test("each role's field lists, and the defaults of an update, answer as recorded", () => replay("directory-custom-field-use.json", {}));
 test("required fields and the statuses that a project gives answer as recorded", () => replay("directory-custom-field-required.json", {}));
 test("the sixth visible time-entry field is refused as recorded", () => replay("directory-custom-field-limit.json", { visibleFields: 2, userFields: 7 }));
+test("both reads of the workspace list each person once, whether the seed states the membership with the person or with the workspace", async () => {
+    // live-roles.json rows 4 to 7: the rows have this form, and the list of workspaces shows no role a rate.
+    const form = ["costRate", "hourlyRate", "membershipStatus", "membershipType", "targetId", "userId"], rate = { amount: 5000, currency: "USD" };
+    const e = createClockifyEmulator({ role: "owner", decisions: "model" }), other = e.fixtures.otherUserId, own = e.state.users.find(({ id }) => id === other).memberships[0];
+    Object.assign(own, { hourlyRate: rate });
+    const members = async (actor, path) => [await (await actor.fetch(path)).json()].flat()[0].memberships;
+    const check = async (what) => {
+        for (const [actor, shown] of [[e, rate], [e.asUser(other, { settings: e.settings }), null]]) {
+            const listed = await members(actor, "/workspaces"), read = await members(actor, "/workspaces/" + e.workspaceId);
+            assert.deepEqual([listed, read].map(rows => rows.map(({ userId }) => userId).sort()), [[e.userId, other].sort(), [e.userId, other].sort()], what);
+            assert.deepEqual(Object.keys(listed[0]).sort(), form, what);
+            assert.deepEqual([listed, read].map(rows => rows.find(({ userId }) => userId === other).hourlyRate), [null, shown], what);
+        }
+    };
+    await check("with the person");
+    e.workspace.memberships.push({ ...own });
+    await check("in both places");
+});
+
 test("a member lists no user groups when only admins open the team page", async () => {
     // capabilities-sweep-member-team-off-20261214043658590.json rows 1122, 1144 and 1166.
     const twin = createClockifyEmulator({ settings: { ...emulatorSettings(), adminOnlyPages: ["TEAM"] } });

@@ -18,7 +18,8 @@ function messages(claim,corpus) {
 
 // Keep the public claim separate from the support used in the audit.
 // An unknown child never inherits the observed support for its parent.
-export function derive(routes,corpus) {
+// recordAt names the documented record at a place of a reply (operations.mjs).
+export function derive(routes,corpus,recordAt=()=>undefined) {
     const files=new Map(),facts=new Map();
     for(const {operationId} of routes)files.set(operationId,{operationId,claims:[]});
     function add(fact) {
@@ -40,7 +41,18 @@ export function derive(routes,corpus) {
             else add({operation,claim,scan:i===0?scan:messages(claim,corpus),proof});
         }
     }
-    for(const item of fieldScans(corpus))for(const fact of fieldClaims(item,corpus))add(fact);
+    // Two replies with one documented record have the same fields. A null in
+    // the first refutes the inference that the second never holds one.
+    const scans=fieldScans(corpus),nulls=new Map();
+    const place=({operation,field,key})=>{
+        const name=recordAt(operation,field.slice(0,-key.length-1));
+        return name && name+"."+key;
+    };
+    for(const item of scans) {
+        const at=item.nulls && place(item);
+        if(at && !nulls.has(at))nulls.set(at,item);
+    }
+    for(const item of scans)for(const fact of fieldClaims(item,corpus,nulls.get(place(item))))add(fact);
     for(const {claims} of files.values())claims.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
     const error=sharedError(corpus);
     facts.set(error.claim.id,error);
