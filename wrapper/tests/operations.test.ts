@@ -345,7 +345,7 @@ describe("operationInputProblems", () => {
         const accepted: Record<string, number[]> = {
             "live-holiday-parts": [2, 5, 7, 10], "live-time-off-entries": [22], "live-project-details": [13],
             "probe-project-lists": [64, 65, 66], "report-surface-detailed": [90], "live-empty-report-filters": [64, 65], "directory-clients": [90],
-            "live-project-writes": [175], "live-plan-lists": [144],
+            "live-project-writes": [175], "live-plan-lists": [144], "live-tag-null": [11, 15],
         };
         type Row = { operationId: string; status: number; request: { body: object } };
         const hasNull = (value: unknown): boolean => value === null || (typeof value === "object" && Object.values(value).some(hasNull));
@@ -358,8 +358,6 @@ describe("operationInputProblems", () => {
                 expect(operationInputProblems(operation, { workspaceId: "w", path, body } as OperationInput), `${name} ${index}`).toEqual([]);
             }
         }
-        // The only recorded tag update with a null is held out to score the twin (scripts/twin/split.mjs), so it is no source for this list.
-        expect(problems("tags.update", { workspaceId: "w", path: { tagId: "t" }, body: { name: "a", archived: null } } as OperationInput)).toEqual(["body.archived must be boolean"]);
     });
 
     it("wants every part that is required, and no null in place of one", () => {

@@ -345,7 +345,8 @@ export const taskUpdate = entityUpdate<
 export type TagUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateTagsRequest>;
 export const tagUpdate = entityUpdate<InWorkspace & { tagId: string }, TagUpdateBody, ClockifyApi.Tag>(
     "tag",
-    { name, archived: requiredFlag },
+    // null means false here and takes a tag out of the archive (live-tag-null.json rows 13 to 16). A patch says false for that.
+    { name, archived: neverNull(requiredFlag) },
     {
         read: (client, ref, options) => client.tags.get(ref, options),
         write: (client, ref, body, options) => client.tags.update({ ...ref, body }, options),

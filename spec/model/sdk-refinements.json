@@ -27368,6 +27368,7 @@
    "path": "/paths/~1workspaces~1{workspaceId}~1tags~1{tagId}/put/requestBody/content/application~1json/schema/properties",
    "value": {
     "archived": {
+     "nullable": true,
      "type": "boolean"
     },
     "name": {
