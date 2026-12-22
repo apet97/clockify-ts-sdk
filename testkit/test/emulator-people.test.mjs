@@ -701,10 +701,13 @@ test("a write with an ID that names no policy or holiday gets the recorded refus
     for (const [role, row] of [["owner", 95], ["admin", 96], ["team_manager", 97], ["member", 98]]) await check("live-holidays#" + row, role, ...change);
 });
 
-test("a refusal whose text no recording keeps says so", async () => {
-    // A policy for nobody. The recorder of that day kept only the code.
-    const { send } = await people(), { role, request: { body }, status, response: { code } } = recorded("spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#989");
-    assert.deepEqual(await send(role, "POST", "/time-off/policies", body), { status, reply: { code, message: "unknown: Clockify's refusal text is not recorded." } });
+test("a new policy for nobody is refused with the text that is recorded for one of the two forms", async () => {
+    // live-null-fields.json row 362 has the text, for users: null. The recorder of the other row kept only the code, so its text is inferred.
+    const { local, callers } = await people(), { role, request: { body }, status, response: { code } } = recorded("spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#989");
+    for (const [users, mark] of [[body.users, "inferred"], [null, null]]) {
+        const reply = await callers[role].fetch("/workspaces/" + local.workspaceId + "/time-off/policies", { method: "POST", body: JSON.stringify({ ...body, users }) });
+        assert.deepEqual([reply.status, await reply.json(), reply.headers.get("X-Clockify-Emulator-Evidence")], [status, { code, message: "At least one user or user group must be assigned" }, mark]);
+    }
 });
 
 test("with the time-off module off, every recorded operation is refused for every role, before any other check", async () => {

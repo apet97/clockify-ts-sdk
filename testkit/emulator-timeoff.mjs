@@ -8,7 +8,7 @@ import { administers, coversPerson, holdsRole, namedOwner } from "./emulator-con
 import { dated, datesBetween, holidaysOf } from "./emulator-holidays.mjs";
 import { onWeekdays, workingTime } from "./emulator-member-profiles.mjs";
 import { activePeople, actsFor, assigned, byName, day, denied, inCalendar, inSetOrder, limitOrRole, listedInSetOrder, manages, membershipState, noSuchDay, objectId, onlyQuery,
-    pageRefusals, refusal, refusedId, success, unless, withoutText } from "./emulator-people-rules.mjs";
+    pageRefusals, refusal, refusedId, success, unless } from "./emulator-people-rules.mjs";
 import { localDate, localTime } from "./emulator-report-entries.mjs";
 import { explained, find, instant, malformedId, nameTaken, outside, plain, stamp, text, unaccepted } from "./emulator-values.mjs";
 import { wallClockInstant } from "./report-rows.mjs";
@@ -77,7 +77,8 @@ function writePolicy(create, { params, body }, ctx) {
         body.archived === true && refusal(400, 400, "Updating policy status is not allowed"),
         nameTaken(state.policies, body.name, current) && refusal(400, 501, `Policy with name ${body.name} already exists.`),
         unknown.length > 0 && refusal(400, 501, `Invalid User IDs: [AbstractId[id=${unknown[0]}]]`),
-        nobody && (create ? withoutText(400, 400) : refusal(400, 400, "At least one user or user group must be assigned")),
+        // A new policy is recorded with this text only for users: null (live-null-fields.json row 362).
+        nobody && { ...refusal(400, 400, "At least one user or user group must be assigned"), inferred: create && body.users !== null },
         smallLetters && refusal(400, 400, "Policy time unit invalid or not provided. Should be of type [DAYS, HOURS]."),
     ], "body", success(create ? 201 : 200, create ? "live-policies.json#/rows/0" : "live-policies.json#/rows/35", () => {
         const record = policyRecord(body, current, everyone, { userIds: inSetOrder(userIds), userGroupIds }, ctx);
@@ -513,8 +514,8 @@ function addBalance(policyId, userId, amount, dateRange, { state, workspaceId, n
     else state.balanceAssignments.push({ id: nextId(), workspaceId, policyId, userId, balance, accrued: balance, dateRange });
 }
 
-/** A number of a balance, or undefined with the reason. */
-const amount = (value, name) => value === undefined ? 0 : typeof value === "number" && Number.isFinite(value) ? value :
+/** A number of a balance, or undefined with the reason. A missing one and null add nothing (live-balances.json rows 18 and 140, live-null-fields.json rows 389 to 395). */
+const amount = (value, name) => (value ?? null) === null ? 0 : typeof value === "number" && Number.isFinite(value) ? value :
     outside("A balance is recorded only as a number.", "body." + name);
 
 /** The users of a balance write, or undefined with the reason. Clockify leaves out an ID that the workspace does not have (live-balances.json rows 22 and 119). */
@@ -794,11 +795,14 @@ function asksFor(users, ctx) {
     return managed.includes(true) ? outside("A team manager is recorded only with users that it does not manage.", "body.users") : refusal(401, 401, "Unauthorized");
 }
 
+/** The body of a list without its fields that are null: Clockify reads them as missing (live-null-fields.json rows 380 to 387). */
+const withoutNull = body => Object.fromEntries(Object.entries(body).filter(([, value]) => value !== null));
+
 /** The answer to the body of a list: a success, whose rows timeOffRequests gives, or Clockify's refusal (live-time-off.json rows 69 to 94). */
-function list({ body }, ctx) {
-    const { start, end, statuses = [], users = [], userGroups = [], page = 1, pageSize = 1 } = body, days = day(start) && day(end);
+function list({ body: sent }, ctx) {
+    const body = withoutNull(sent), { start, end, statuses = [], users = [], userGroups = [], page = 1, pageSize = 1 } = body, days = day(start) && day(end);
     if (ctx.bodiless) return refusal(400, 3002, "Required request body is missing.");
-    if (Object.keys(body).some(key => !listKeys.includes(key))) return unaccepted("body", body, listKeys);
+    if (Object.keys(sent).some(key => !listKeys.includes(key))) return unaccepted("body", sent, listKeys);
     if (!Array.isArray(statuses) || !statuses.every(text)) return outside("The list is recorded only with a list of statuses.", "body.statuses", listStatuses);
     if (!Array.isArray(users) || !users.every(objectId)) return outside("The list is recorded only with a list of user IDs in users.", "body.users");
     if (!Array.isArray(userGroups) || !userGroups.every(id => find(ctx.state.groups, id))) {
@@ -813,6 +817,10 @@ function list({ body }, ctx) {
     }
     const allowed = asksFor(users, ctx);
     if (allowed === undefined) return;
+    // No recorded list with null in its body has a request, and none shows the balance of a policy whose balances expire. The reply to a new
+    // request shows that balance (live-balances-that-expire.json row 16).
+    const inferred = Object.keys(sent).length > Object.keys(body).length ||
+        timeOffRequests({ body }, ctx)?.some(row => assignedTo(row.policyId, row.userId, ctx.state).some(({ dateRange }) => plain(dateRange))) === true;
     return unless([
         days && noInstance("Dates must be in ISO date format [1996-03-15T23:59:59.999Z] and 'end' must be after 'start'"),
         // Clockify's whole text is the word "text": Java names its parameter when it reads a date that is missing (live-time-off.json row 90). An end
@@ -824,8 +832,7 @@ function list({ body }, ctx) {
         pageSize < 1 && refusal(400, 501, "Page size must be a positive value."),
         pageSize > 200 && refusal(400, 501, "Page size cannot be larger than 200."),
         allowed !== true && allowed,
-        // live-balances-that-expire.json row 16 shows such a balance in the reply to a new request, and no list shows one.
-    ], "body", success(200, listedFor[ctx.role], undefined, timeOffRequests({ body }, ctx)?.some(row => assignedTo(row.policyId, row.userId, ctx.state).some(({ dateRange }) => plain(dateRange)))));
+    ], "body", success(200, listedFor[ctx.role], undefined, inferred));
 }
 
 /**
@@ -833,7 +840,7 @@ function list({ body }, ctx) {
  * balance that the user has now (live-time-off.json rows 69 and 100).
  */
 export function timeOffRequests({ body = {} }, ctx) {
-    const { state, role, userId } = ctx, { start, end, statuses, users = [], userGroups = [] } = body, rows = [];
+    const { state, role, userId } = ctx, { start, end, statuses, users = [], userGroups = [] } = withoutNull(body), rows = [];
     const named = [...users, ...userGroups.flatMap(id => find(state.groups, id)?.userIds ?? [])], everybody = !users.length && !userGroups.length;
     // Without statuses the list holds the pending requests only (reads-effect-e2-admin.json row 131: an approved request of the period is
     // not there; reads-r13-admin.json row 28).

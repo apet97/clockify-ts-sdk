@@ -721,6 +721,8 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 - The request search takes PENDING, APPROVED, REJECTED and ALL. WITHDRAWN answers 400. A member, or a team manager
   who does not manage the person, gets 401 when `users` names another person (`live-time-off-details.json` rows 97
   to 106); without `users` it gets its own requests.
+- `null` in the body of the request search counts as a missing field: `end: null` beside a `start` is refused with 400 and code
+  3002, as a missing `end` is (`live-null-fields.json` rows 380 to 387).
 - A request for another person needs a `note`: without one, or with an empty or a blank one, Clockify answers 400 "Note is
   mandatory". The request of a person for itself takes all of these (`live-empty-texts.json` rows 251 to 258).
 - A withdrawal (DELETE) of a PENDING request answers 200 with the request and deletes it: no list has it any more

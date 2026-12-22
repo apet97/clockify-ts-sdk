@@ -113,6 +113,27 @@ test("the list of time-off requests has Clockify's order, balances, filters, pag
     await withRequests(69, { addon: true }).same(69, 70, 78, 79, 82, 89);
 });
 
+test("null counts as a missing field in the list of requests, in a policy and in a change of a balance", async () => {
+    for (const options of [{}, { addon: true }]) {
+        const { state, same } = session("live-null-fields", options);
+        state.timeOffRequests.length = 0;
+        // The policy, the refusals and the updates of it, a request without a period, the list, and the balances. An add-on may not grant a balance (row 390).
+        await same(348, ...between(362, options.addon ? 389 : 397));
+    }
+    // The recorded lists with null have no request. One that has some is the list without the fields, and says that its body is inferred.
+    const run = withRequests(69), { local } = run, list = async body => {
+        const reply = await local.fetch("/workspaces/" + local.workspaceId + "/time-off/requests", { method: "POST", body: JSON.stringify(body) });
+        return [(await reply.json()).requests.map(({ id }) => id), reply.headers.get("X-Clockify-Emulator-Evidence")];
+    };
+    for (const body of [{}, { statuses: ["ALL"] }]) {
+        const [ids, mark] = await list(body);
+        assert.deepEqual([ids.length > 1, mark], [true, null]);
+        assert.deepEqual(await list({ statuses: null, start: null, end: null, users: null, userGroups: null, page: null, pageSize: null, ...body }), [ids, "inferred"]);
+    }
+    // A field that the list does not have.
+    await unanswered(run, [["body.name", "owner", "POST", "/time-off/requests", { name: null }]]);
+});
+
 test("a time-off request is sent, decided, listed and withdrawn with Clockify's replies for each role", async () => {
     for (const options of [{}, { addon: true }]) {
         const { state, rows, users, same } = session("live-time-off", options);

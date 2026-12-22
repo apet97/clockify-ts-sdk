@@ -15,8 +15,6 @@ export const refusal = (status, code, message, row) => ({ status, ...(row && { s
 export const outOfSet = (field, values, { empty = false, none = false }, row) => refusal(400, 501, `You entered invalid value for field: [${field}]. ` +
     `This field ${empty ? "can" : "can't"} be empty and ${none ? "can" : "can't"} be null. ` +
     `Make sure that every value representing: [${field}] must be from the following set: ${values.join(", ")}.`, row);
-/** A refusal whose recording keeps the status and the body code, and not the message. */
-export const withoutText = (status, code) => refusal(status, code, "unknown: Clockify's refusal text is not recorded.");
 export const denied = refusal(403, 501, "Access Denied");
 /**
  * A success, the recording row that shows it, and its body or the state change that returns the body. `inferred` marks a body of which no
