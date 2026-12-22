@@ -275,7 +275,20 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
         return verb === "create" ? refusal("User assigned to expense does not have permissions to view the expense's project", 403, 403) :
             outside("The refusal text is not recorded for a member or manager who changes an expense without a project that they see.", "body.projectId");
     }
+    // While only administrators change the billable flag, a team manager still does and a member does not (live-settings-billable.json rows 45 and 63).
+    if (settings.onlyAdminsCanChangeBillableStatus !== true) return;
+    if (named.includes("BILLABLE")) return unmeasured() || role !== "member" ? undefined : forbidden;
+    if (verb === "create" && role === "member" && (body.billable === true) !== (find(state.projects, body.projectId)?.billable === true)) {
+        return outside("While only administrators change the billable flag, no recording shows what Clockify stores for a member who sends another flag than the project has.", "body.billable");
+    }
 }
+
+/**
+ * An expense as its reader sees it. While only administrators change the billable flag, a member does not see it: recorded for a create and a read
+ * (live-settings-billable.json rows 44 and 46), and inferred for the list and an update. Every other role sees it.
+ */
+const seenBy = ({ role, workspace }) => row => role !== "member" || workspace.workspaceSettings?.onlyAdminsCanChangeBillableStatus !== true ? row :
+    Object.fromEntries(Object.entries(row).filter(([key]) => key !== "billable"));
 
 /** An amount is a count of units for a category with a unit price, and money otherwise. The total is in cents. */
 function priced({ categoryId, amount }, state) {
@@ -299,7 +312,8 @@ const dayText = time => new Date(time).toISOString().slice(0, 10);
  * The list of one user's expenses, the newest date first. The totals cover each week of the caller's calendar that the page touches.
  * Without a user, an API key lists the caller's expenses and an add-on token lists everybody's (addon-user-tokens-expenses.json).
  */
-function listed({ query, page }, { state, userId, addonToken }) {
+function listed({ query, page }, ctx) {
+    const { state, userId, addonToken } = ctx;
     const wanted = query["user-id"] ?? (addonToken ? undefined : userId);
     const rows = state.expenses.map((row, order) => ({ row, order, time: Date.parse(row.date) }))
         .filter(({ row }) => wanted === undefined || row.userId === wanted).sort((a, b) => b.time - a.time || b.order - a.order);
@@ -316,7 +330,7 @@ function listed({ query, page }, { state, userId, addonToken }) {
         return [...totals].sort(([a], [b]) => a - b);
     };
     return {
-        expenses: { expenses: shown.map(({ row }) => expenseRow(row, state)), count: rows.length },
+        expenses: { expenses: shown.map(({ row }) => seenBy(ctx)(expenseRow(row, state))), count: rows.length },
         weeklyTotals: sums(weekOf).map(([time, total]) => ({ date: dayText(time), total })),
         dailyTotals: sums(dayOf).map(([time, total]) => ({ date: dayText(time), total, dateAsInstant: stamp(time) })),
     };
@@ -349,11 +363,11 @@ export function expense({ verb, params, query, body, page }, ctx) {
         const item = { id: nextId(), workspaceId, userId: body.userId, ...taken.DATE(body), projectId: body.projectId || null, ...taken.TASK(body), categoryId: body.categoryId,
             ...taken.NOTES(body), ...priced(body, state), ...taken.BILLABLE(body), fileId: keep(body.file), locked: false };
         state.expenses.push(item);
-        return item;
+        return seenBy(ctx)(item);
     };
     const index = state.expenses.findIndex(item => item.id === params.expenseId), current = state.expenses[index];
     switch (verb) {
-        case "get": return current;
+        case "get": return seenBy(ctx)(current);
         case "downloadReceipt": {
             const receipt = state.receipts?.get(params.fileId);
             return receipt ? new Blob([receipt.bytes], { type: "application/octet-stream" }) :
@@ -363,7 +377,8 @@ export function expense({ verb, params, query, body, page }, ctx) {
             const named = listOf(body.changeFields);
             const next = Object.assign({ ...current }, ...named.map(field => taken[field](body, state)));
             if (named.includes("FILE")) next.fileId = keep(body.file);
-            return state.expenses[index] = next;
+            state.expenses[index] = next;
+            return seenBy(ctx)(next);
         };
         case "delete": return () => {
             const invoice = heldByInvoice(state, current.id);
