@@ -321,8 +321,15 @@ test("an owner's API-key read of a missing or malformed ID answers the measured 
     assert.equal((await json(get(member, "/time-entries/64b7f0c0000000000000dead"), 400)).message, "Time entry doesn't belong to Workspace");
     assert.deepEqual(await json(get(member, "/projects/64b7f0c0000000000000dead"), 403), { code: 501, message: "Access Denied" });
     assert.deepEqual(await json(get(member, "/projects/64b7f0c0000000000000dead/tasks"), 403), { code: 501, message: "Access Denied" });
-    assert.equal((await json(get(member, "/projects/not-an-id/tasks"), 501)).code, "emulator_unknown");
-    assert.deepEqual(await json(get(e, "/projects/not-an-id/tasks"), 404), { code: 501, message: "PROJECT with ID 'not-an-id' not found" });
+    // Below administrator the form of the ID decides: rows 35 to 37 and 62 to 64.
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-mixed-entries.json", import.meta.url), "utf8"));
+    const malformed = rows.filter(row => row.case.startsWith("no-id."));
+    assert.equal(malformed.length, 6);
+    for (const { role, request, status, response } of malformed) {
+        assert.deepEqual(await json(e.asRole(role).fetch(request.path.replace(/^\/workspaces\/\w+/, "/workspaces/" + e.workspaceId)), status), response, role + request.path);
+    }
+    // For the task list Clockify changes between this answer and a 404, from one request to the next (live-absent-projects.json rows 6 and 22).
+    assert.deepEqual(await json(get(e, "/projects/not-an-id/tasks"), 400), { code: 501, message: "Project doesn't belong to Workspace" });
 });
 
 test("an owner's replace update without its needed field answers the measured 400 and changes nothing", async () => {

@@ -293,7 +293,7 @@ it("accepts every whole record of the recorded lists", () => {
                 try {
                     validateChangeData(kind, data);
                 } catch {
-                    refused.push(file + " row " + index + ": " + JSON.stringify(data));
+                    refused.push(`${file} row ${index}: ${JSON.stringify(data)}`);
                 }
             }
         }
