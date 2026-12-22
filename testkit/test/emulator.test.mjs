@@ -30,7 +30,7 @@ test("a new task has a zero duration on create and detail, but null in the list"
     assert.equal(detail.duration, "PT0S");
 });
 
-test("assigned tasks cannot borrow an unassigned request or nested project control", async () => {
+test("assigned tasks cannot borrow an unassigned request, also not inside a new project", async () => {
     const e = createClockifyEmulator();
     const projectId = e.fixtures.projects.public.id;
     const taskId = e.fixtures.tasks.public.id;
@@ -43,9 +43,12 @@ test("assigned tasks cannot borrow an unassigned request or nested project contr
     const project = { name: "Project", isPublic: true };
     assert.equal(decision(tasks, create).http, 201);
     assert.equal(decision("/projects", project).http, 201);
-    const nested = { ...project, tasks: [create] };
-    assert.equal(decision("/projects", nested).http, null);
-    assert.equal((await submit(e, "/projects", nested)).status, 501);
+    // A task inside a new project is recorded with a name only: probe-project-writes.json row 23.
+    const nested = decision("/projects", { ...project, tasks: [create] });
+    assert.deepEqual([nested.http, nested.source], [201, "spec/evidence/recordings/probe-project-writes.json#/rows/23"]);
+    const assigned = { ...project, tasks: [{ ...create, assigneeIds: [e.userId] }] };
+    assert.equal(decision("/projects", assigned).http, null);
+    assert.equal((await submit(e, "/projects", assigned)).status, 501);
     const linked = { ...minute, description: "Linked", projectId, taskId };
     assert.equal(decision("/time-entries", linked).http, 201);
     // The answer to an unassigned request proves nothing about an assigned task: each of these cites a row of its own.

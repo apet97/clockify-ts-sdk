@@ -163,6 +163,34 @@ test("without model decisions too, a request about a task with assignees is answ
     }
 });
 
+test("without model decisions too, an owner creates a project with an estimate, members or tasks, and a caller who may create none is refused", async () => {
+    const recorded = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/probe-project-writes.json", import.meta.url), "utf8")).rows;
+    const send = async (role, body, settings) => {
+        const twin = createClockifyEmulator({ role, plan: "ENTERPRISE", rateLimit: false, ...(settings && { settings: { ...createClockifyEmulator().settings, ...settings } }) });
+        const [other] = twin.state.users.filter((user) => user.id !== twin.userId), sent = JSON.parse(JSON.stringify(body).replaceAll(/"0+6"/g, JSON.stringify(other.id)));
+        const reply = await twin.fetch("/workspaces/" + twin.workspaceId + "/projects", { method: "POST", body: JSON.stringify(sent) }), answer = await reply.json(), { source } = twin.requests.at(-1);
+        const people = answer.memberships?.map(({ userId, membershipStatus }) => [userId === twin.userId ? "caller" : userId === other.id ? "other" : userId, membershipStatus]);
+        const tasks = twin.state.tasks.filter((task) => task.projectId === answer.id).map(({ name, status, assigneeIds, estimate }) => ({ name, status, assigneeIds, estimate }));
+        await twin.close();
+        return { status: reply.status, answer, source, people, tasks };
+    };
+    const [estimated, manned, planned] = [21, 22, 23].map((index) => recorded[index].request.body);
+    const time = await send("owner", estimated), team = await send("owner", manned), plan = await send("owner", planned);
+    for (const [index, reply] of [time, team, plan].entries()) assert.deepEqual([reply.status, reply.source], [201, "spec/evidence/recordings/probe-project-writes.json#/rows/" + (21 + index)]);
+    for (const key of ["estimate", "timeEstimate", "budgetEstimate", "public"]) assert.deepEqual(time.answer[key], recorded[21].response[key], key);
+    assert.deepEqual(team.people, [["other", "ACTIVE"], ["caller", "ACTIVE"]]);
+    const [{ name, status, assigneeIds, estimate }] = recorded[24].response;
+    assert.deepEqual(plan.tasks, [{ name, status, assigneeIds, estimate }]);
+    for (const body of [estimated, manned, planned]) {
+        for (const role of ["admin", "project_manager", "team_manager", "member"]) {
+            const { status, answer } = await send(role, body);
+            assert.deepEqual([status, answer.parameter, answer.closest], [501, "role", ["owner"]], role + " " + JSON.stringify(answer));
+        }
+        const refused = await send("member", body, { onlyAdminsCreateProject: true });
+        assert.deepEqual([refused.status, refused.answer.message], [403, "Access Denied"], JSON.stringify(refused.answer));
+    }
+});
+
 test("a read of a task in a project that the caller does not see names the project, and every other request for it is denied without it", async () => {
     // The team manager and the member, with their own API keys: the project, its hydrated form, its tasks, one task, a new task and an update.
     const seen = [];

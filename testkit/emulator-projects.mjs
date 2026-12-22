@@ -91,10 +91,11 @@ export function recordConflict(action, params, body, seed) {
 const probe = "probe-project-writes.json#/rows/", writes = "live-project-writes.json#/rows/", omitted = "omit-defaults-roles.json#/rows/", effects = "effects-w-e1.json#/rows/";
 const nulls = "reads-nulls.json#/rows/", manager = "reads-role-project-manager-nulls.json#/rows/", assigned = "has assignees", grouped = "has user groups";
 /**
- * The first recording of an accepted request for each part of a task beyond its name, status and billable, by operation and role: a field of the body, or
- * that the task has assignees or user groups. For a time entry the task of the entry counts.
+ * The first recording of an accepted request for each part beyond the plain fields of a task or a new project, by operation and role: a field of the body,
+ * or that the task has assignees or user groups. For a time entry the task of the entry counts.
  */
-const fullTasks = {
+const fullRequests = {
+    "projects.create": { owner: { estimate: probe + 21, memberships: probe + 22, tasks: probe + 23 } },
     "tasks.create": { owner: { assigneeIds: probe + 6, assigneeId: probe + 18, userGroupIds: probe + 12, estimate: probe + 7, budgetEstimate: probe + 8 } },
     "tasks.update": {
         owner: { [assigned]: omitted + 36, [grouped]: probe + 14, assigneeIds: writes + 203, assigneeId: probe + 17, userGroupIds: probe + 16, estimate: omitted + 26, budgetEstimate: probe + 16 },
@@ -110,39 +111,45 @@ const fullTasks = {
     "timeEntries.create": { owner: { [assigned]: nulls + 22 } },
     "timeEntries.get": { owner: { [assigned]: nulls + 24 }, project_manager: { [assigned]: manager + 29 } },
 };
-export const taskParts = ["assigneeIds", "assigneeId", "userGroupIds", "estimate", "budgetEstimate"];
+const bodyParts = { tasks: ["assigneeIds", "assigneeId", "userGroupIds", "estimate", "budgetEstimate"], projects: ["estimate", "memberships", "tasks"] };
+/** The parts that the body of this write can have beyond the plain fields. */
+export const partsOf = action => ["tasks.create", "tasks.update", "projects.create", "projects.update"].includes(action) ? bodyParts[action.split(".")[0]] : [];
 
-/** The fields beyond name, status and billable in this role's write of a task. A model decision takes an admin for the owner. */
-export const taskPartsOf = (action, role, modeled) => taskParts.filter(key => fullTasks[action]?.[modeled && administers(role) ? "owner" : role]?.[key]);
+/** Those of them that a recording shows for the role. A model decision takes an admin for the owner. */
+export const shownParts = (action, role, modeled) => partsOf(action).filter(key => fullRequests[action]?.[modeled && administers(role) ? "owner" : role]?.[key]);
 
-/** Gives the reason why no recording shows this part of a task: to nobody, or only to the roles in `closest`. */
-export function unshownTask(action, part) {
-    const roles = Object.entries(fullTasks[action] ?? {}).filter(([, parts]) => parts[part]).map(([role]) => role), field = taskParts.includes(part);
+/** Gives the reason why no recording shows this part of a request: from nobody, or only from the roles in `closest`. */
+export function unshownPart(action, part) {
+    const roles = Object.entries(fullRequests[action] ?? {}).filter(([, parts]) => parts[part]).map(([role]) => role), field = partsOf(action).includes(part);
     const what = field ? "with " + part + " in the body" : (action.startsWith("tasks.") ? "for a task that " : "for an entry on a task that ") + part;
     return roles.length ? outside("No recording of this role has an accepted request of this operation " + what + ".", "role", roles) :
         outside("No recording has an accepted request of this operation " + what + ".", field ? "body." + part : "seed.tasks");
 }
 
 /**
- * The recording of a request about more of a task than its name, status and billable: its row, false for any other request, or undefined with the reason.
- * The answer to a request about a plain task says nothing about one with assignees.
+ * The recording of a request with one of these parts: its row, false for a request without them, or undefined with the reason. The answer to a plain
+ * request says nothing about one with, for example, assignees.
  */
-export function fullTaskRow(action, params, { body, query }, { role, userId, seed: { tasks = [], entries = [] } }) {
-    const inputs = [body].flat().filter(plain), ofTasks = action.startsWith("tasks.");
-    if (!ofTasks && !action.startsWith("timeEntries.")) return false;
-    const parts = ofTasks ? taskParts.filter(key => body?.[key] !== undefined) : [];
+export function fullRequestRow(action, params, { body, query }, { role, userId, seed: { tasks = [], entries = [] } }) {
+    const inputs = [body].flat().filter(plain), ofTasks = action.startsWith("tasks."), parts = partsOf(action).filter(key => body?.[key] !== undefined);
     const ids = new Set([params.timeEntryId, ...inputs.map(item => item.id), ...[body?.timeEntryIds, query?.["time-entry-ids"]].flat()].filter(Boolean));
-    const linked = ofTasks ? [] : [...inputs, ...entries.filter(entry => ids.has(entry.id) ||
+    const linked = !action.startsWith("timeEntries.") ? [] : [...inputs, ...entries.filter(entry => ids.has(entry.id) ||
         (action === "timeEntries.updateForUser" && entry.userId === params.userId && entry.timeInterval?.end === null))].map(item => item.taskId);
     const concerned = tasks.filter(task => !ofTasks ? linked.includes(task.id) : action === "tasks.list" ? task.projectId === params.projectId : task.id === params.taskId);
     if (concerned.some(task => assignedTask({ ...task, userGroupIds: null }))) parts.push(assigned);
     if (concerned.some(task => assignedTask({ userGroupIds: task.userGroupIds }))) parts.push(grouped);
     if (!parts.length) return false;
-    const rows = fullTasks[action]?.[role] ?? {}, missing = parts.find(part => !rows[part]), empty = parts.find(key => body?.[key] === null || body?.[key]?.length === 0);
-    if (missing) return unshownTask(action, missing);
+    const rows = fullRequests[action]?.[role] ?? {}, missing = parts.find(part => !rows[part]), empty = parts.find(key => body?.[key] === null || body?.[key]?.length === 0);
+    if (missing) return unshownPart(action, missing);
     if (empty) return outside("No recording sends " + empty + " empty or as null.", "body." + empty);
     if (action === "timeEntries.create" && !concerned.every(task => task.assigneeIds?.includes(userId))) {
         return outside("No recording creates an entry on a task that only other people are assigned to.", "body.taskId");
+    }
+    if (action === "projects.create") {
+        const more = [body.tasks ?? []].flat().some(task => Object.keys(task ?? {}).some(key => key !== "name"));
+        if (more) return outside("No recording creates a project with a task that has more than a name.", "body.tasks");
+        const unlike = [body.memberships ?? []].flat().some(member => member?.userId === userId || member?.membershipStatus !== "ACTIVE" || member?.membershipType !== "PROJECT");
+        if (unlike) return outside("No recording creates a project with a membership of the caller, or with one that is not ACTIVE and PROJECT.", "body.memberships");
     }
     return "spec/evidence/recordings/" + rows[parts[0]];
 }

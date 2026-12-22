@@ -8,7 +8,7 @@ import { compactSettingsKeys, completeManualControl, completeManualPost, entrySe
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
 import { storedInput } from "./emulator-input-limits.mjs";
 import { projectControlFacts } from "./emulator-project-controls.mjs";
-import { assigneeRefusal, fullTaskRow, keepsAssignees, recordConflict } from "./emulator-projects.mjs";
+import { assigneeRefusal, fullRequestRow, keepsAssignees, partsOf, recordConflict } from "./emulator-projects.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
@@ -803,8 +803,10 @@ function requestFacts({ action, params }, request, ctx) {
     if (!plain(query) || (!plain(body) && !(["timeEntries.startTimer", "templateDeprecated.createMany"].includes(action) && Array.isArray(body)))) {
         return outside("The twin reads the body of this operation as a JSON object.", "body");
     }
-    if (["projects.create", "projects.update"].includes(action) && body.tasks != null) return outside("No recording writes a project with tasks in the body.", "body.tasks");
-    if (fullTaskRow(action, params, request, ctx) === undefined) return;
+    // A caller who may create no such record is refused whatever else the body holds (write-errors-member.json rows 62 and 63).
+    const reserved = { "tasks.create": "onlyAdminsCreateTask", "projects.create": "onlyAdminsCreateProject" }[action];
+    const refused = reserved && creationRefused(ctx.role, settings, scope, reserved, managesProject({ role: ctx.role, users: seed.users, userId }, params.projectId));
+    if (!refused && fullRequestRow(action, params, request, ctx) === undefined) return;
     const filters = listQueries[action];
     if (filters) {
         for (const [key, value] of Object.entries(query)) {
@@ -854,10 +856,9 @@ function requestFacts({ action, params }, request, ctx) {
         if (!nonempty(body.name)) return outside("A create is recorded only with a nonempty name.", "body.name");
         const grant = creationGrant(action, settings, scope);
         const project = action === "projects.create";
-        // A caller who may create no project is refused whatever else the body holds.
-        if (project && creationRefused(ctx.role, settings, scope, "onlyAdminsCreateProject")) return grant;
+        if (refused) return grant;
         const unrecorded = ["hourlyRate", "costRate", "memberships", "userGroups", "currencyId", "tasks"].find(key => body[key] &&
-            !(project && administers(ctx.role) && ["hourlyRate", "costRate"].includes(key)));
+            !(project && (partsOf(action).includes(key) || (administers(ctx.role) && ["hourlyRate", "costRate"].includes(key)))));
         if (unrecorded) return outside("No recording creates this record with " + unrecorded + " in the body.", "body." + unrecorded);
         if (!project) return grant;
         if (body.billable !== undefined && (!administers(ctx.role) || typeof body.billable !== "boolean")) {
@@ -1119,7 +1120,7 @@ export function predictClockifyRequest(request, options) {
             }
         }
     }
-    // The decision says that the role may do this, and this row shows it for a task with assignees or the other parts of a task.
-    const source = decision.status === "supported" && fullTaskRow(action, params, request, { role, userId, seed });
+    // The decision says that the role may do this, and this row shows it for a request with assignees, an estimate or another part of its own.
+    const source = decision.status === "supported" && fullRequestRow(action, params, request, { role, userId, seed });
     return { ...decision, entity, ...(source && { source, evidence: "observed", httpSource: undefined }) };
 }
