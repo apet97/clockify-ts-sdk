@@ -5,15 +5,27 @@ description: Check bounded TLA+ properties for Clockify SDK request retries, wri
 
 # Verify Clockify invariants
 
-Use this skill when you change the generated request emitter, transport, error classification, write helpers, iterator, stream, composition, batch command, testkit lifecycle, fault controls or MCP request handlers. Check the [coverage record](references/coverage.md) and the [bounds and assumptions](references/bounds.md) before you change a model.
+Use this skill when you change one of these:
 
-The models follow AM-4: a write is sent once, whatever it is answered. Every answered write, a 429 with Clockify's own message and any other 4xx included, is `possibly-committed`; only a send that never left the client is definitely failed. An ambiguous write is read back (found, absent after a settled second search, or unreadable) or reported as possibly committed. Reads repeat within one budget per call that both retry loops spend. `formal/sdk/AmbiguousWrite.tla` states the rule end to end for the SDK, plan apply, `clk115 batch` and the add-on client, and the default suite also runs a planted resend-after-429 bug that TLC must catch.
+- the generated request emitter, the transport or the error classification;
+- a write helper, the iterator, the stream or the composition;
+- the batch command, the testkit lifecycle, the fault controls or an MCP request handler.
 
-Reviewed source: [`formal/reviewed-source.pins`](../../../formal/reviewed-source.pins) pins every top-level declaration of each covered file by the sha256 of its whitespace-normalised text. There is no sync commit: a declaration that only moves, and a merge of branches that changed different declarations, need no re-pin.
+Read the [coverage record](references/coverage.md) and the [bounds and assumptions](references/bounds.md) before you change a model.
+
+## The write rule (AM-4)
+
+- A write is sent once, whatever Clockify answers.
+- Every answered write is `possibly-committed`, a 429 with Clockify's own message and every other 4xx included.
+- Only a send that never left the client is definitely failed.
+- An ambiguous write is read back (found, absent after a settled second search, or unreadable) or reported as possibly committed.
+- Reads repeat within one budget per call. Both retry loops spend it.
+
+`formal/sdk/AmbiguousWrite.tla` states the rule for the SDK, plan apply, `clk115 batch` and the add-on client. The default suite also runs a planted resend-after-429 bug that TLC must catch.
 
 ## Run the checks
 
-Start at the SDK repository root. Use Java 11 or later, the pinned TLC v1.7.4 jar and the generated request runtime for this checkout. The runner checks the local jar at `~/.cache/tla2tools/v1.7.4/tla2tools.jar` or the path in `TLA2TOOLS_JAR`. The checks need no Clockify account or network access.
+Start at the SDK repository root. You need Java 11 or later, the TLC v1.7.4 jar and the generated request runtime of this checkout. The runner reads the jar from `~/.cache/tla2tools/v1.7.4/tla2tools.jar` or from `TLA2TOOLS_JAR`. No Clockify account or network is necessary.
 
 ```sh
 node formal/verify.mjs --coverage
@@ -24,15 +36,32 @@ CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node formal/verify.mjs --mutants
 CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node formal/verify.mjs --deep
 ```
 
-The coverage command lists each source, symbol, model and operator. Run `--list` for all run IDs. Use `--only ID --trace` to investigate one run.
+`--coverage` lists each source, symbol, model and operator. `--list` lists the run IDs. `--only ID --trace` runs one of them and prints its trace.
 
-## Interpret the results
+## Read the results
 
-- **PASS** means TLC completed the configured search. Read the [properties](references/properties.md) and [exclusions](references/exclusions.md) for its scope.
-- **CAUGHT** means the selected fault violated its designated invariant. Layer controls must pass. A different violation, a surviving fault or a TLC failure needs review. State counts for counterexamples can vary with worker scheduling.
-- **DRIFT** means a reviewed-source pin, a source file, an exact ordered code fragment, a coverage name or the generated runtime disagrees with the reviewed version. A pin drift names the changed, new or removed declaration and its model; review that declaration, including code between anchors.
-- **UNEXPECTED** requires investigation. Use the [triage steps](references/triage.md) to distinguish a product defect from a model error.
+| Result | Meaning |
+| --- | --- |
+| `PASS` | TLC completed the configured search. The [properties](references/properties.md) and [exclusions](references/exclusions.md) give its scope. |
+| `CAUGHT` | The planted fault violated its named invariant. Layer controls must pass. Examine a different violation, a fault that survives or a TLC failure. State counts of a counterexample can change with worker scheduling. |
+| `DRIFT` | A pin, a source file, an ordered code fragment, a coverage name or the generated runtime does not agree with the reviewed version. A pin drift names the declaration and its model. Review that declaration, also the code between anchors. |
+| `UNEXPECTED` | Use the [triage steps](references/triage.md) to tell a product defect from a model error. |
 
-For write changes, check that no write of the write class is sent twice, that only an opted-in harmless-write PUT or DELETE repeats, that both retry layers spend one budget, and that an ambiguous write ends confirmed, confirmed absent or flagged. Check both retry layers, plan apply, the batch worker and the bounded marker search. For page changes, check rejection before yield, all accepted fingerprints, caller truncation and the safety limit. For testkit changes, check replies to earlier installations, delivery timeouts and the number of matching reads that consume each fault.
+## What to check after a change
 
-Pin only after source review: `node formal/verify.mjs --pin` rewrites the pin file from the covered sources as they are. Never edit the pin file by hand. Git merges it with the union driver (`.gitattributes`), so after a merge a declaration may list both branches' reviewed digests; either one passes, and the next `--pin` drops the other. Rerun the checks and account for every result in the [findings record](references/findings.md).
+| Change | Check |
+| --- | --- |
+| Writes | No write of the write class is sent twice. Only an opted-in harmless-write PUT or DELETE repeats. Both retry layers spend one budget. An ambiguous write ends confirmed, confirmed absent or flagged. Check both retry layers, plan apply, the batch worker and the bounded marker search. |
+| Pages | Rejection comes before yield. Check all accepted fingerprints, caller truncation and the safety limit. |
+| Testkit | Check replies to earlier installations, delivery timeouts and the number of matching reads that consume each fault. |
+
+## Pins
+
+[`formal/reviewed-source.pins`](../../../formal/reviewed-source.pins) holds the sha256 of each top-level declaration of each covered file, with whitespace normalised. A declaration that only moves needs no new pin. A merge of branches that changed different declarations needs none.
+
+1. Review the source.
+2. Run `node formal/verify.mjs --pin`. It writes the pin file from the current sources. Never edit that file by hand.
+3. Run the checks again.
+4. Account for each result in the [findings record](references/findings.md).
+
+Git merges the pin file with the union driver (`.gitattributes`). After a merge, a declaration can list the reviewed digests of both branches. Each one passes, and the next `--pin` removes the other.

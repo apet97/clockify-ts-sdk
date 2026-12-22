@@ -159,4 +159,9 @@ These hold whatever a garbage collector takes, at any step, for typed calls, `cl
 
 ## MCP write recovery
 
-`DispatchedWriteRecovery` checks the read-back recovery override on an error envelope. Any dispatched write classified as unknown or possibly committed sets a sticky flag for that invocation. Lookups, previews without a write and definite failures leave it alone. An unrelated invocation can fail concurrently without inheriting the flag. A write Clockify acknowledged whose response could not be read or decoded reports the stage `applied_render_failed`, and no retry delay is offered for a write that may have applied. The override keeps an action the tool named only when that action is a read, and the 403 explanation added after `errorResult` keeps the read-back of a flagged invocation, so neither offers a write that may already have applied. A rate-limited read offers the same call again, with its arguments, unless its recovery names another tool; an invocation that is not a read never repeats itself, so a rate limit never offers again a write that may have applied.
+`DispatchedWriteRecovery` checks the read-back override of an error envelope:
+
+- A dispatched write that is unknown or possibly committed sets a sticky flag for that invocation. Lookups, previews without a write and definite failures do not. An unrelated invocation that fails at the same time does not get the flag.
+- A write that Clockify acknowledged, with a response that cannot be read or decoded, reports the stage `applied_render_failed`. A write that can have applied gets no retry delay.
+- The override keeps an action that the tool named only if the action is a read. The 403 explanation that comes after `errorResult` keeps the read-back of a flagged invocation. So neither offers a write that can already have applied.
+- A rate-limited read offers the same call again, with its arguments, unless its recovery names another tool. An invocation that is not a read never repeats itself.
