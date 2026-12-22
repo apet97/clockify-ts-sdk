@@ -115,6 +115,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- A project update that names an archived client changes the stored hourly rate only when the twin answers it with the measured refusal. Past the request budget the twin answered 429 and stored the rate all the same, so a test could see a rate change from a write that Clockify had refused for its rate limit.
 - An owner or an admin reads and changes a private project, its tasks and entries on it, also without being a member. Without `decisions: "model"` the twin answered these requests with 501.
 - A member profile (`memberProfiles.get`, and the answer of `memberProfiles.update`) shows each field of the person whole, as recorded: `value`, `sourceType`, `name`, `type` and the field itself in `customField`. The twin sent only two IDs, and the value when there was one. A field with a default of the workspace has that default as its value. An own value comes without `sourceType`, because no recording shows it. An unknown person and a malformed ID get the recorded 400, and a member or team manager gets 403 for every profile.
 - `timeEntries.get` answers `hydrated=true` with the row of the hydrated list, as Clockify does. Until now it was a 501, like a team manager's own entry in the hydrated list. The task of a hydrated entry has all 13 fields, with the time of its entries in `duration`.

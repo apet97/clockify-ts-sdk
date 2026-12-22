@@ -90,6 +90,17 @@ test("a project update that names an archived client is refused, and its hourly 
     assert.deepEqual([data.hourlyRate.amount, data.billable, data.clientId], [4512, true, ""]);
 });
 
+test("a project update past the request budget stores no hourly rate", async () => {
+    // Clockify gives its quota refusal before it applies a write, so a caller may send that write again.
+    const local = twin({ rateLimit: { limit: 1, windowMs: 1000 },
+        seed: { clients: [{ id: id(48), name: "client", archived: true }], projects: [project(99, "one")] } });
+    const path = "/projects/" + id(99), rate = async () => (await send(local, "GET", path)).data.hourlyRate.amount;
+    assert.equal(await rate(), 0);
+    assert.equal((await send(local, "PUT", path, { archived: false, billable: false, clientId: id(48), hourlyRate: { amount: 4512 } })).status, 429);
+    local.advance(1001);
+    assert.equal(await rate(), 0);
+});
+
 test("the strict prediction refuses a closed client and a taken name as the twin does", async () => {
     const seed = { clients: [{ id: id(48), name: "closed", archived: true }, { id: id(80), name: "Acme", archived: false }],
         projects: [project(24, "open"), project(25, "second"), project(26, "joined", { clientId: id(80) })],
