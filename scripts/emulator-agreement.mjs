@@ -9,6 +9,7 @@ import { checkLedger } from "./model/recordings.mjs";
 import { verifyPools } from "./model/pools.mjs";
 import { registeredCapabilities } from "./generate-capabilities.mjs";
 import { MEASURED_FOLDERS, measuredAnswers } from "./model/measured-refusals.mjs";
+import { outcomeClaims } from "./emulator-agreement-claims.mjs";
 import { compareRecording, metrics, operationIndex, partition } from "./emulator-agreement-recordings.mjs";
 import { recordTotalVisibility, recordVisibility, totalVisibilityTrial, visibilityTrial } from "./emulator-agreement-timing.mjs";
 
@@ -20,6 +21,8 @@ const ledger = base + "live-probe-ledger.json";
 const output = base + "emulator-agreement.json";
 const budgetFile = base + "agreement-budget.json";
 const docs = "docs/emulator-agreement.md";
+const reasonsFolder = base + "agreement-reasons/";
+const openFile = reasonsFolder + "open.json";
 // The policy files a prediction may cite: the plan matrix (the twin's plan refusals) and the recorded role rules.
 const sources = ["spec/model/plans.json", base + "capability-roles.json"];
 const read = (file) => readFileSync(new URL(file, root));
@@ -43,10 +46,13 @@ function requireThat(condition, message) {
 }
 
 /**
- * `measured(file)` gives the operation and HTTP status of each row of a measured developer-workspace recording
- * (scripts/model/measured-refusals.mjs), or undefined for any other file.
+ * `answers(file)` gives the operation and HTTP status of each row of a recording, or undefined for a file without rows.
+ * A row of the historical matrix also has its `scenario`, the name that a citation may use.
  */
-export function checkProvenance(records, evidence, policyFiles = [], settingSources = [], measured = () => undefined) {
+/** The behaviour model derives its claims from these pools and from measured recordings, never from a held-out one. */
+const claimable = (records, file) => !records.has(file) || ["training", "historical", "interrupted"].includes(partition(records.get(file)));
+
+export function checkProvenance(records, evidence, policyFiles = [], settingSources = [], answers = () => undefined) {
     for (const source of settingSources) {
         const recording = records.get(source);
         requireThat(recording && partition(recording) === "training", "invalid or withheld settings comparison");
@@ -79,14 +85,16 @@ export function checkProvenance(records, evidence, policyFiles = [], settingSour
             (/^\/(actions|rules|creation|sources)\/[\w.]+$/.test(reference) || /^\/admin(\/(exceptions|recordedExceptions)\/\d+)?$/.test(reference));
         return { file, row, observed, policy };
     };
-    // A measured recording is no benchmark recording, so it has no pool. Its row counts only for the answer it shows:
-    // the same operation and, when the prediction names an HTTP status, the same status.
-    const shown = (citation, action, http) => {
+    // The cited row must show the answer of the prediction: the same operation and the same HTTP status. Without a status,
+    // a restriction needs a refusal, and a permission needs an accepted request.
+    const shows = (citation, { status, http }, action) => {
         const [file, reference, extra] = (citation ?? "").split("#");
-        const row = /^\/rows\/(\d+)$/.exec(reference ?? "");
-        if (!row || extra !== undefined || !action || records.has(file)) return false;
-        const answer = measured(file)?.[Number(row[1])];
-        return Boolean(answer) && answer.action === action && (http === null || answer.status === http);
+        const row = /^\/?rows\/(\d+)$/.exec(reference ?? "");
+        const answer = extra === undefined && (row ? answers(file)?.[Number(row[1])] :
+            answers(file)?.find(({ scenario }) => scenario !== undefined && scenario === reference));
+        if (!answer || !action || answer.action !== action) return false;
+        if (http !== null) return answer.status === http;
+        return status === "restricted" ? answer.status >= 400 : status === "supported" && answer.status >= 200 && answer.status < 300;
     };
     let refusals;
     const proves = ({ rule, derivedFrom }, action, role) => {
@@ -98,12 +106,17 @@ export function checkProvenance(records, evidence, policyFiles = [], settingSour
             item.derivedFrom.every(anchor => derivedFrom.includes(anchor)));
         return derivedFrom.every(anchor => matching.some(item => item.derivedFrom.includes(anchor)));
     };
-    return (prediction, action = prediction?.action, role = prediction?.role) => {
+    return (prediction, action = prediction?.action, role = prediction?.role, claimed = false) => {
         if (!prediction) return;
         const { status, http, code, source, httpSource, entryReceiptSource } = prediction;
         const answered = Number.isInteger(http) && http >= 100 && http < 600;
         requireThat((answered || http === null) && ((answered && Number.isSafeInteger(code)) || code === null) &&
             (status !== "unknown" || (!answered && code === null)), "invalid emulator prediction");
+        if (claimed) {
+            requireThat(source && claimable(records, source.split("#")[0]) && shows(source, prediction, action),
+                "an answer of the behaviour model needs a recorded row that shows it");
+            return;
+        }
         if (prediction.evidence === "derived") {
             const { derivedFrom } = prediction;
             requireThat(status === "restricted" && !answered && Array.isArray(derivedFrom) &&
@@ -112,10 +125,13 @@ export function checkProvenance(records, evidence, policyFiles = [], settingSour
         }
         if (!source && status === "unknown" && entryReceiptSource === undefined && httpSource === undefined) return;
         const { file, row, policy, ...cited } = cite(source);
-        const observed = cited.observed || shown(source, action, http);
+        // A measured recording is no benchmark recording, so it has no pool. A benchmark recording counts by its pool.
+        const observed = cited.observed || (Boolean(source) && !records.has(source.split("#")[0]) && shows(source, prediction, action));
         requireThat(observed || policy, "prediction cites a missing, invalid or withheld source");
-        requireThat(httpSource === undefined ? observed || http === null : policy && answered && cite(httpSource).observed,
-            "HTTP prediction needs an observed training reply");
+        requireThat(!cited.observed || shows(source, prediction, action), "prediction cites a row that shows another answer");
+        requireThat(httpSource === undefined ? observed || http === null :
+            policy && answered && cite(httpSource).observed && shows(httpSource, prediction, action),
+        "HTTP prediction needs an observed training reply");
         if (entryReceiptSource !== undefined) {
             const prior = /^([^#]+)#rows\/(\d+)$/.exec(entryReceiptSource);
             requireThat(http === 204 && observed && row && prior?.[1] === file && Number(prior[2]) < Number(row[1]),
@@ -292,7 +308,9 @@ export function recordingInventory(readInput = read) {
     for (const file of policyFiles) index(file);
     const settings = base + "capability-settings.json";
     const settingSources = existsSync(new URL(settings, root)) ? index(settings).sources : [];
-    return { records, legacy, policyFiles, settingSources, actionFor: operationIndex(catalog.operations),
+    return { records, additional: new Map(registry.additional.map(entry => [entry.cassette, entry])),
+        legacy, policyFiles, settingSources, actionFor: operationIndex(catalog.operations),
+        operationIds: new Map(catalog.operations.map(({ sdk, operationId }) => [sdk.slice("client.".length), operationId])),
         deliveries: recordedDeliveries(index), supplemental: auxiliary(index, registry.rows), inputSha256: inputs.digest("hex") };
 }
 
@@ -334,7 +352,8 @@ export function scorecard() {
     const byAction = Object.create(null), byInput = {}, byRole = {}, holdoutProfiles = {}, recordings = [], disagreements = [];
     const transient = Object.fromEntries(Object.keys(transientKinds).map(kind => [kind, []]));
     const groups = new Map();
-    const result = { totals, cohorts, holdoutProfiles, byAction, byInput, byRole, omitted, differences, transient, disagreements, columns, recordings };
+    const decisions = Object.fromEntries(Object.keys(decisionKinds).map(name => [name, { compared: 0, matched: 0 }]));
+    const result = { totals, decisions, cohorts, holdoutProfiles, byAction, byInput, byRole, omitted, differences, transient, disagreements, columns, recordings };
     return {
         result,
         recording(record) {
@@ -365,6 +384,10 @@ export function scorecard() {
                         const fields = actions[row.action] ??= { compared: 0, matched: 0 };
                         fields.compared++;
                         if (row.results.fields) fields.matched++;
+                    }
+                    if (typeof row.results.http === "boolean") {
+                        decisions[row.decision].compared++;
+                        if (row.results.http) decisions[row.decision].matched++;
                     }
                     if (row.results.http === false) {
                         const { kind = "unexplained", retry } = row.transient ?? {};
@@ -405,6 +428,27 @@ export function scorecard() {
     };
 }
 
+/** The operation and HTTP status of each row of a recording: of a benchmark recording, or of a measured one. */
+function recordedAnswers({ records, additional, legacy, actionFor }) {
+    const files = new Map();
+    const load = (file) => {
+        if (records.has(file)) {
+            return loadRecording(records.get(file), legacy).rows.map(row => ({ action: actionFor(row), status: row.status,
+                ...(file === matrix && { scenario: [row.profile, row.role, row.case].join("/") }) }));
+        }
+        const record = ["measured", "historical"].includes(additional.get(file)?.pool) ? additional.get(file) : undefined;
+        if (!(record || MEASURED_FOLDERS.some(folder => file.startsWith(folder) && fileName.test(file.slice(folder.length)))) ||
+            !existsSync(new URL(file, root))) return;
+        const bytes = read(file);
+        requireThat(!record || sha256(bytes) === record.sha256, "changed measured recording");
+        return measuredAnswers(JSON.parse(bytes));
+    };
+    return (file) => {
+        if (!files.has(file)) files.set(file, load(file));
+        return files.get(file);
+    };
+}
+
 const startsWithOne = (prefixes) => (action) => prefixes.some(prefix => action?.startsWith(prefix));
 
 /**
@@ -412,26 +456,24 @@ const startsWithOne = (prefixes) => (action) => prefixes.some(prefix => action?.
  * With `prefixes`, only the operations that start with one of them are scored.
  */
 export function recordingReplay(model, prefixes) {
-    const { records, legacy, policyFiles, settingSources, actionFor } = recordingInventory();
-    const recorded = new Map();
-    const measured = (file) => {
-        if (!MEASURED_FOLDERS.some(folder => file.startsWith(folder) && fileName.test(file.slice(folder.length)))) return undefined;
-        if (!recorded.has(file)) recorded.set(file, existsSync(new URL(file, root)) ? measuredAnswers(JSON.parse(read(file))) : undefined);
-        return recorded.get(file);
-    };
-    const validate = checkProvenance(records, model.emulatorEvidence(), policyFiles, settingSources, measured);
+    const inventory = recordingInventory();
+    const { records, legacy, policyFiles, settingSources, actionFor, operationIds } = inventory;
+    const answers = recordedAnswers(inventory);
+    const validate = checkProvenance(records, model.emulatorEvidence(), policyFiles, settingSources, answers);
+    const claims = outcomeClaims((action) => JSON.parse(read("spec/model/derived/" + operationIds.get(action) + ".json")).claims,
+        (file) => claimable(records, file) && answers(file) !== undefined);
     return async (file) => {
         const run = loadRecording(records.get(file), legacy), rows = [];
         const wanted = prefixes && startsWithOne(prefixes);
-        for await (const row of compareRecording({ run, historical: file === matrix, actionFor, model, wanted })) {
+        for await (const row of compareRecording({ run, historical: file === matrix, actionFor, model, claims, wanted })) {
             if (wanted && !wanted(row.action)) {
                 rows.push(row);
                 continue;
             }
-            validate(row.predicted, row.action, row.role);
+            validate(row.predicted, row.action, row.role, ["model", "claims"].includes(row.decision));
             if (row.permission) validate({ ...row.permission, http: null, code: null }, row.action, row.role);
             if (row.transport != null) validate({ source: row.transportSource, http: row.transport, code: null,
-                httpSource: row.transportHttpSource, entryReceiptSource: row.transportEntryReceiptSource }, row.action, row.role);
+                httpSource: row.transportHttpSource, entryReceiptSource: row.transportEntryReceiptSource }, row.action, row.role, row.transportModeled);
             rows.push(row);
         }
         return rows;
@@ -556,15 +598,21 @@ const last = "<!-- emulator-agreement:end -->";
 const missingHttp = {
     "no-prior-workspace-snapshot": "No earlier workspace read",
     "no-historical-rule": "Historical case without a measured outcome",
-    "no-matching-context": "No matching role, settings and target",
-    "unmodeled-request-or-target": "Request or target outside the model",
     "missing-or-conflicting-request-facts": "Missing or contradictory request facts",
-    "unconfirmed-owner-delete": "Owner deletion without a current owner read or edit of the entry",
-    "weekly-actor-not-established": "Weekly report without a verified caller",
-    "weekly-request-not-modeled": "Unmeasured weekly report request",
-    "no-http-prediction": "No established HTTP status",
+    "actor-not-established": "Caller that no row identifies",
+    "transport-abstained": "The emulator gives no answer",
+    "unrecorded-state": "Currency, roster, client or expense that no earlier row shows",
+    "synthetic-transport": "The emulator's answer is inferred, not recorded",
+    "uncited-answer": "No recorded row shows the emulator's answer to this role",
+    "request-body-withheld": "Request body that the recorder withheld",
+    "expense-form-redacted": "Expense form that the recorder redacted",
     "prerequisite-missing": "Missing prerequisite",
     "no-response": "No HTTP reply",
+};
+const decisionKinds = {
+    recorded: "A recorded decision covers the request, its settings and its target",
+    model: "The behaviour model decides from the replayed state (`decisions: \"model\"`)",
+    claims: "A read whose every recorded outcome for the role has one status",
 };
 const transientKinds = {
     "transient-visibility": "400/501 or 404 on an object created earlier in the run",
@@ -573,7 +621,7 @@ const transientKinds = {
     unexplained: "No proven retry",
 };
 
-export function updateDocumentation(text, { totals, cohorts, supplemental, holdoutProfiles, byAction = {}, omitted, visibility = {},
+export function updateDocumentation(text, { totals, decisions, cohorts, supplemental, holdoutProfiles, byAction = {}, omitted, visibility = {},
     visibilitySources = [], totalVisibility = {}, totalSources = [], incompleteTotals = [], disagreements = [], transient, reportFields, tagDelivery, timeEntryDelivery }) {
     const start = text.indexOf(first), end = text.indexOf(last);
     requireThat(start >= 0 && end > start && start === text.lastIndexOf(first) && end === text.lastIndexOf(last),
@@ -594,6 +642,10 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
         "", "Of " + totals.responses.toLocaleString("en-US") + " recorded HTTP replies, " +
         unknown.toLocaleString("en-US") + " had no HTTP prediction. A further " +
         countLabel(totals.rows - totals.responses, "row") + " had no reply or a missing prerequisite.");
+    if (decisions) {
+        table.push("", "| What decided the HTTP status | Exact HTTP |", "|---|---:|",
+            ...Object.entries(decisionKinds).map(([name, label]) => "| " + label + " | " + agreement(decisions[name]) + " |"));
+    }
     if (Object.keys(omitted.http).length) {
         table.push("", "The table includes every unscored HTTP row. It identifies one gap per request. More evidence may still be needed after that gap is filled.", "",
             "| Missing evidence or response | Rows | Example |",
@@ -770,27 +822,81 @@ export function budgetCounts({ totals, disagreements, omitted }) {
     ]);
 }
 
-/** The budget that `--write` saves: an entry falls to a lower count and never rises. A count without an entry gets zero. */
+/**
+ * The budget that `--write` saves: an entry falls to a lower count and never rises. A count without an entry gets zero. The
+ * reason tells why rows like these exist, not how many, so it stays until the count is zero.
+ */
 export function lowerBudget(budget, counts) {
-    return Object.fromEntries(Object.entries(counts).map(([name, count]) =>
-        [name, count < (budget[name]?.allowed ?? 0) ? { allowed: count } : budget[name] ?? { allowed: 0 }]));
+    return Object.fromEntries(Object.entries(counts).map(([name, count]) => {
+        const { allowed = 0, reason } = budget[name] ?? {}, lowered = Math.min(count, allowed);
+        return [name, { allowed: lowered, ...(lowered > 0 && { reason }) }];
+    }));
 }
 
 export function checkBudget(budget, counts) {
     const over = [];
     for (const [name, count] of Object.entries(counts)) {
         const { allowed = 0, reason } = budget[name] ?? {};
-        requireThat(Number.isSafeInteger(allowed) && allowed >= 0 &&
-            (reason === undefined || (typeof reason === "string" && reason.trim() !== "")), "invalid budget entry " + name);
+        requireThat(Number.isSafeInteger(allowed) && allowed >= 0, "invalid budget entry " + name);
+        requireThat(allowed === 0 || (typeof reason === "string" && reason.trim() !== ""), "budget entry " + name +
+            " allows " + allowed + " without a reason. Write in " + budgetFile + " why the count cannot be zero.");
         if (count > allowed) over.push(name + " is " + count + ", the budget allows " + allowed);
     }
     requireThat(!over.length, "emulator agreement is worse than its budget: " + over.join("; ") +
         ". Correct the emulator. If the rise is intended, raise \"allowed\" by hand in " + budgetFile +
-        " and write a \"reason\" next to it.");
+        " and let its \"reason\" say why the rows cannot count.");
 }
 
 export const renderBudget = (budget) => "{\n" + Object.entries(budget)
     .map(([name, entry]) => "  " + JSON.stringify(name) + ": " + JSON.stringify(entry)).join(",\n") + "\n}\n";
+
+/** What identifies a disagreement group: its own keys, without its count and its example. */
+const groupKeys = ["action", "metrics", "observed", "predicted", "transport", "fields"];
+const groupOf = (item) => Object.fromEntries(groupKeys.filter(key => Object.hasOwn(item ?? {}, key)).map(key => [key, item[key]]));
+const sameGroup = (match) => {
+    const wanted = JSON.stringify(groupOf(match));
+    return (group) => JSON.stringify(groupOf(group)) === wanted;
+};
+
+/**
+ * The disagreement groups without a reason. `files` maps each file of agreement-reasons/ to its content: arrays of
+ * `{ match, reason, evidence }`. A reason must name a group that exists, and its evidence must be a recorded row with
+ * the group's operation and observed status: `answer(file, row)` gives a registered row's operation and status.
+ */
+export function unexplainedGroups(disagreements, files, answer) {
+    const problems = [], explained = new Set();
+    for (const [file, entries] of Object.entries(files)) {
+        requireThat(Array.isArray(entries), file + " must hold an array of reasons");
+        for (const [index, { match, reason, evidence, ...rest } = {}] of entries.entries()) {
+            const at = file + " entry " + index;
+            const group = disagreements.find(sameGroup(match));
+            const [, cited, row] = /^([^#]+)#rows\/(\d+)$/.exec(evidence) ?? [];
+            const shown = cited && answer(cited, Number(row));
+            if (!group || Object.keys(rest).length || Object.keys(match).some(key => !groupKeys.includes(key))) {
+                problems.push(at + " matches no disagreement group");
+            } else if (explained.has(group)) problems.push(at + " repeats the reason of another entry");
+            else if (typeof reason !== "string" || !reason.trim()) problems.push(at + " has no reason");
+            else if (shown?.action !== group.action || shown.status !== group.observed) {
+                problems.push(at + " cites no registered row of " + group.action + " with status " + group.observed);
+            }
+            explained.add(group);
+        }
+    }
+    requireThat(!problems.length, "invalid disagreement reasons: " + problems.join("; "));
+    return disagreements.filter(group => !explained.has(group));
+}
+
+/** open.json as `--write` saves it: a group leaves when it has a reason or is gone, and none enters. */
+export const lowerOpen = (open, unexplained) => open.filter(match => unexplained.some(sameGroup(match)));
+
+export function checkReasons(unexplained, open) {
+    const silent = unexplained.filter(group => !open.some(match => sameGroup(match)(group)));
+    requireThat(!silent.length, "disagreement without a reason: " + silent.map(group =>
+        JSON.stringify(groupOf(group)) + " (" + group.count + " rows, example " + group.example + ")").join("; ") +
+        ". Correct the emulator, or write why the recording cannot decide the answer in " + reasonsFolder + "<domain>.json.");
+}
+
+const renderOpen = (open) => open.length ? "[\n" + open.map(match => "  " + JSON.stringify(match)).join(",\n") + "\n]\n" : "[]\n";
 
 async function main(args) {
     const [mode = "--check", selected] = args;
@@ -802,15 +908,22 @@ async function main(args) {
     if (selected) return;
     requireThat(existsSync(new URL(budgetFile, root)), "missing " + budgetFile);
     const budget = JSON.parse(read(budgetFile)), counts = budgetCounts(result);
+    const { [openFile]: open, ...reasons } = Object.fromEntries(list(reasonsFolder)
+        .map(name => [reasonsFolder + name, JSON.parse(read(reasonsFolder + name))]));
+    const inventory = recordingInventory(), answers = recordedAnswers(inventory);
+    const registered = (file, row) => inventory.records.has(file) || inventory.additional.has(file) ? answers(file)?.[row] : undefined;
+    const unexplained = unexplainedGroups(result.disagreements, reasons, registered);
     const expected = [[output, renderJson(result)], [docs, updateDocumentation(read(docs).toString(), result)],
-        [budgetFile, renderBudget(lowerBudget(budget, counts))]];
+        [budgetFile, renderBudget(lowerBudget(budget, counts))], [openFile, renderOpen(lowerOpen(open, unexplained))]];
     if (mode === "--write") {
         for (const [file, text] of expected) writeFileSync(new URL(file, root), text);
     }
     checkBudget(budget, counts);
+    checkReasons(unexplained, open);
     if (mode === "--check") checkFiles(expected, file => existsSync(new URL(file, root)) && read(file).toString());
     console.log("Emulator agreement across " + result.totals.rows + " rows. Exact HTTP " +
         agreement(result.totals.http) + ". Support " + agreement(result.totals.support) + ".");
+    if (open.length) console.log("Open disagreement groups, without a reason yet (" + openFile + "): " + open.length + ".");
 }
 
 if (isMainThread && process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

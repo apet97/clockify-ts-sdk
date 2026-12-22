@@ -117,3 +117,18 @@ test("missing, changed and populated audiences never become observed writes", as
     assert.deepEqual(local.state.holidays, []);
     assert.deepEqual(local.state.policies, initial);
 });
+
+test("a seeded time-off request is known to the behaviour model, which can withdraw it once", async () => {
+    const { workspaceId, userId } = createClockifyEmulator();
+    const policy = "a".repeat(24), request = "b".repeat(24);
+    const local = createClockifyEmulator({ decisions: "model", workspaceId, userId, seed: {
+        policies: [{ id: policy, name: "Paid leave", archived: false, timeUnit: "DAYS" }],
+        timeOffRequests: [{ id: request, workspaceId, policyId: policy, userId, status: { statusType: "PENDING" } }],
+    } });
+    const withdraw = () => local.fetch("/workspaces/" + workspaceId + policies + "/" + policy + "/requests/" + request, { method: "DELETE" });
+    const first = await withdraw();
+    assert.equal(first.status, 200, await first.clone().text());
+    assert.equal((await first.json()).status.statusType, "WITHDRAWN");
+    assert.equal((await withdraw()).ok, false);
+    assert.throws(() => createClockifyEmulator({ seed: { timeOff: [] } }), /Unknown or invalid emulator seed timeOff/);
+});

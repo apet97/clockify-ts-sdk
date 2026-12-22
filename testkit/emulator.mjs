@@ -377,7 +377,7 @@ function dataTables(mock, seed, scenarios) {
             state.templates = [];
             continue;
         }
-        if (!["users", "approvals", "assignments", "expenses", "expenseCategories", "invoices", "webhooks", "groups", "sharedReports", "memberProfiles", "workSchedules", "holidays", "policies"].includes(key) ||
+        if (!["users", "approvals", "assignments", "expenses", "expenseCategories", "invoices", "webhooks", "groups", "sharedReports", "memberProfiles", "workSchedules", "holidays", "policies", "timeOffRequests"].includes(key) ||
             !Array.isArray(list)) {
             throw new TypeError("Unknown or invalid emulator seed " + key);
         }
