@@ -335,10 +335,11 @@ test("a closed terminal and a second interrupt do not stop the cleanup", () => {
 test("the records of a run that was killed are deleted from its note", () => {
     const home = mkdtempSync(join(tmpdir(), "sealed-")), seed = "killed-" + process.pid;
     const note = join(root, "output/walks", generateWalk({ seed, steps: 1 }).prefix + "walk.json");
-    for (const [file, args] of [[join(home, "set/walk.json"), ["scripts/sealed/record.mjs", "--out", join(home, "set"), "--steps", "60"]],
-        [note, ["scripts/live/differential.mjs", "--seed", seed]]]) {
-        const killed = script(home, args, { 20: ["SIGKILL"] });
-        assert.equal(killed.signal, "SIGKILL");
+    const record = ["scripts/sealed/record.mjs", "--out", join(home, "set"), "--steps", "60"], compare = ["scripts/live/differential.mjs", "--seed", seed];
+    // The last run dies with records of nearly every kind. Its newest one, an assignment, has no name of its own.
+    for (const [file, args, at] of [[join(home, "set/walk.json"), record, "20"], [note, compare, "20"], [note, compare, "after /scheduling/assignments/all"]]) {
+        const killed = script(home, args, { [at]: ["SIGKILL"] });
+        assert.equal(killed.signal, "SIGKILL", at);
         assert.ok(killed.left > 0);
         const cleaned = script(home, ["scripts/sealed/clean.mjs", file], {});
         assert.deepEqual([cleaned.status, cleaned.left], [0, 0], cleaned.stderr);
