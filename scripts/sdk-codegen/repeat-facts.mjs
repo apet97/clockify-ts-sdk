@@ -15,8 +15,8 @@ export function loadRepeatFacts(modelDir) {
     const recordings = new Map();
     const rowsOf = (file) => {
         if (!recordings.has(file)) {
-            let rows;
-            try { rows = JSON.parse(readFileSync(path.join(root, file), "utf8")).rows; } catch { rows = undefined; }
+            // A cited recording that is missing stops the generator: without its rows the SDK would resend fewer writes, and no output would say so.
+            const { rows } = JSON.parse(readFileSync(path.join(root, file), "utf8"));
             recordings.set(file, Array.isArray(rows) ? rows : undefined);
         }
         return recordings.get(file);

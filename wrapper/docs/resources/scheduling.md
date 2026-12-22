@@ -10,7 +10,7 @@ A request type with body fields also accepts them nested: the path and query fie
 
 - `workspaceId` (`string`, required)
 - `assignmentId` (`string`, required)
-- `seriesUpdateOption` (`ClockifyApi.SeriesUpdateOption`, required)
+- `seriesUpdateOption` (`ClockifyApi.SeriesUpdateOption | null`, required)
 - `userId` (`string`, required)
 
 ## `list`
@@ -32,11 +32,11 @@ A request type with body fields also accepts them nested: the path and query fie
 
 - `workspaceId` (`string`, required)
 - `end` (`string`, required) — Represents an end date in the yyyy-MM-ddThh:mm:ssZ format.
-- `page` (`number`, optional)
-- `pageSize` (`number`, optional)
+- `page` (`number | null`, optional)
+- `pageSize` (`number | null`, optional)
 - `search` (`string`, optional) — Represents a term for searching projects and clients by name.
 - `start` (`string`, required) — Represents a start date in the yyyy-MM-ddThh:mm:ssZ format.
-- `statusFilter` (`ClockifyApi.StatusFilter`, optional)
+- `statusFilter` (`ClockifyApi.StatusFilter | null`, optional)
 
 ## `listOnProject`
 
@@ -65,16 +65,16 @@ A request type with body fields also accepts them nested: the path and query fie
 `CreateRecurringSchedulingRequest`:
 
 - `workspaceId` (`string`, required)
-- `billable` (`boolean`, optional) — Indicates whether assignment is billable or not.
+- `billable` (`boolean | null`, optional) — Indicates whether assignment is billable or not.
 - `end` (`string`, required) — Represents an end date in the yyyy-MM-ddThh:mm:ssZ format.
 - `hoursPerDay` (`number`, required) — Represents assignment total hours per day.
-- `includeNonWorkingDays` (`boolean`, optional) — Indicates whether to include non-working days or not.
-- `note` (`string`, optional) — Represents an assignment note.
+- `includeNonWorkingDays` (`boolean | null`, optional) — Indicates whether to include non-working days or not.
+- `note` (`string | null`, optional) — Represents an assignment note.
 - `projectId` (`string`, required)
-- `recurringAssignment` (`ClockifyApi.RecurringAssignmentRequestV1`, optional)
+- `recurringAssignment` (`ClockifyApi.RecurringAssignmentRequestV1 | null`, optional)
 - `start` (`string`, required) — Represents a start date in the yyyy-MM-ddThh:mm:ssZ format.
-- `startTime` (`string`, optional) — Represents a start time in the hh:mm:ss format.
-- `taskId` (`string`, optional)
+- `startTime` (`string | null`, optional) — Represents a start time in the hh:mm:ss format.
+- `taskId` (`string | null`, optional)
 - `userId` (`string`, required)
 
 ## `updateRecurring`
@@ -87,11 +87,11 @@ A request type with body fields also accepts them nested: the path and query fie
 - `end` (`string`, required) — Represents an end date in the yyyy-MM-ddThh:mm:ssZ format.
 - `hoursPerDay` (`number | null`, optional) — Represents assignment total hours per day. Clockify takes null and stores an assignment without hours.
 - `includeNonWorkingDays` (`boolean`, optional) — Indicates whether to include non-working days or not.
-- `note` (`string`, optional) — Represents an assignment note.
+- `note` (`string | null`, optional) — Represents an assignment note.
 - `seriesUpdateOption` (`ClockifyApi.SeriesUpdateOption`, optional)
 - `start` (`string`, required) — Represents start date in yyyy-MM-ddThh:mm:ssZ format.
-- `startTime` (`string`, optional) — Represents a start time in the hh:mm:ss format.
-- `taskId` (`string`, optional)
+- `startTime` (`string | null`, optional) — Represents a start time in the hh:mm:ss format.
+- `taskId` (`string | null`, optional)
 
 ## `deleteRecurring`
 
@@ -116,13 +116,13 @@ A request type with body fields also accepts them nested: the path and query fie
 
 - `workspaceId` (`string`, required)
 - `end` (`string`, required) — Represents an end date in the yyyy-MM-ddThh:mm:ssZ format.
-- `page` (`number`, optional)
-- `pageSize` (`number`, optional)
-- `search` (`string`, optional) — Represents the keyword for searching users by name or email.
+- `page` (`number | null`, optional)
+- `pageSize` (`number | null`, optional)
+- `search` (`string | null`, optional) — Represents the keyword for searching users by name or email.
 - `start` (`string`, required) — Represents a start date in the yyyy-MM-ddThh:mm:ssZ format.
-- `statusFilter` (`ClockifyApi.StatusFilter`, optional)
+- `statusFilter` (`ClockifyApi.StatusFilter | null`, optional)
 - `userFilter` (`ClockifyApi.ContainsUsersFilterRequestV1`, optional)
-- `userGroupFilter` (`ClockifyApi.ContainsUserGroupFilterRequestV1`, optional)
+- `userGroupFilter` (`ClockifyApi.ContainsUserGroupFilterRequestV1 | null`, optional)
 
 ## `getUserCapacity`
 

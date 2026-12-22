@@ -34,7 +34,7 @@ import { approvalList } from "./emulator-approval-list.mjs";
 import { directory, markFields, personView, rolesView } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
-import { automatic, costRatesOff, outside, refused, unaccepted } from "./emulator-values.mjs";
+import { automatic, costRatesOff, outside, refused, storedName, unaccepted } from "./emulator-values.mjs";
 
 const maxPageSize = 200;
 const defaultPageSize = 50;
@@ -340,7 +340,7 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
             return wants("memberships", "a list of seeded users without rates");
         }
         const names = rows("tasks", ["name"]) ? (body.tasks ?? []).map(row => row.name) : [undefined];
-        if (names.some(name => typeof name !== "string" || !name || name !== name.trim() || inputLimitRefusal("tasks.create", { name })) ||
+        if (names.some(name => typeof name !== "string" || !name || name !== storedName(name) || inputLimitRefusal("tasks.create", { name })) ||
             new Set(names).size !== names.length) return wants("tasks", "a list of different task names within the length limit, without spaces around them");
     }
     // A project's rates are an amount in the default currency, from a date; only the amount shows. A fraction is cut off
@@ -481,7 +481,7 @@ function rateWrite(action, params, body, ctx) {
         });
     };
     if (action === "projects.updateEstimate") {
-        const estimates = estimatesAfter(project, body);
+        const estimates = estimatesAfter(project, body, state);
         return estimates && store(estimates);
     }
     if (action === "projects.updateTemplate") {
@@ -661,9 +661,9 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
             if (filters[key] === undefined && filters[key + "-required"] !== "true") continue;
             const field = key + "Id";
             if (rows.some(row => row[field] !== null && typeof row[field] !== "string")) return unfiltered(field, "entries", "text or null");
-            rows = rows.filter(row => filters[key] ? row[field] === filters[key] : Boolean(row[field]));
+            rows = rows.filter(row => filters[key] === undefined ? Boolean(row[field]) : row[field] === filters[key]);
         }
-        if (filters.tags) {
+        if (filters.tags !== undefined) {
             if (rows.some(row => row.tagIds !== null && !Array.isArray(row.tagIds))) return unfiltered("tagIds", "entries", "a list or null");
             // An entry is listed only with every tag of the request (probe-entry-list.json).
             rows = rows.filter(row => [filters.tags].flat().every(id => row.tagIds?.includes(id)));
@@ -877,7 +877,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         const rows = balanceRows(action, { params, query }, ctx), shown = rows && page(rows);
         return shown && { count: shown.length && rows.length, balances: shown };
     }
-    if (action === "approvals.list") return approvalList(request, page, ctx);
+    if (action === "approvals.list") return approvalList(request, page, { ...ctx, headers });
     const stated = fromState();
     if (stated !== undefined) return stated;
     if (/^(projects\.updateUser(Hourly|Cost)Rate|tasks\.update(Billable|Cost)Rate|projects\.updateEstimate)$/.test(action)) {

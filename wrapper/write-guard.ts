@@ -25,8 +25,12 @@ export class RoleDeniedError extends Error {
         /** The refusal Clockify returned for this role in the recording. */
         readonly denial: RoleCheck["denial"],
         readonly source: string | undefined,
+        /** The role may make this call about the caller, and the request names another person. */
+        readonly ownOnly = false,
+        /** The request names the caller, and Clockify refuses the role its own. It is sent for another person. */
+        readonly ownRefused = false,
     ) {
-        super("The " + role + " role cannot call " + operationId + " in this workspace's settings" +
+        super("The " + role + " role cannot call " + operationId + (ownOnly ? " for another person" : ownRefused ? " for the caller" : "") + " in this workspace's settings" +
             (denial ? " (Clockify answers " + String(denial.status) + (denial.code === undefined ? "" : " code " + String(denial.code)) + ")" : "") + ".");
         this.name = "RoleDeniedError";
     }
@@ -43,7 +47,11 @@ export interface WorkspaceWriteFacts {
     /** The plan, the feature flags and the settings of the workspace. */
     readonly plan: WorkspacePlanFacts | undefined;
     /** The caller's one measured role and the settings it is judged under. Undefined for a hidden, unmeasured or combined role. */
-    readonly caller: { readonly role: string; readonly settings: Settings } | undefined;
+    readonly caller: {
+        readonly role: string; readonly settings: Settings;
+        /** The caller's user ID. Without it, no write is refused for the person that it names. */
+        readonly userId?: string;
+    } | undefined;
 }
 
 /** Everything decideWrite reads besides the call itself. */
@@ -150,8 +158,11 @@ export function decideWrite(operation: string, input: OperationInput, facts: Wri
     const answer = checkRole(found.name, role, settings);
     // Under a lock date the role table says "varies", with the refusal of a locked entry for the roles that get one.
     const locked = lock !== undefined && answer.denial?.code === LOCKED_ENTRY;
-    const ok = locked ? lock !== "covers" && checkRole(found.name, role, { ...settings, lockTimeEntries: null }).ok : answer.ok;
-    if (!ok) return { kind: "refuse", error: new RoleDeniedError(answer.operationId, role, answer.denial, answer.denial?.source ?? answer.source) };
+    const person = record(input.path).userId ?? record(input.body).userId, caller = facts.caller.userId;
+    const named = caller !== undefined && typeof person === "string", foreign = named && answer.ownOnly === true && person !== caller;
+    const own = named && answer.ownRefused === true && person === caller;
+    const ok = locked ? lock !== "covers" && checkRole(found.name, role, { ...settings, lockTimeEntries: null }).ok : answer.ok && !foreign && !own;
+    if (!ok) return { kind: "refuse", error: new RoleDeniedError(answer.operationId, role, answer.denial, answer.denial?.source ?? answer.source, foreign, own) };
     if (locked && lock === "timer") timer.push({ reason: "lock-date", missing: [], text: LOCK_TEXTS.timer(role) });
     else if (locked) warnings.push(LOCK_TEXTS.undetermined(role));
     else if (answer.warning) warnings.push(answer.warning);
@@ -205,8 +216,9 @@ interface WorkspaceRead {
 async function readWorkspace(client: ClockifyApiClient, workspaceId: string): Promise<WorkspaceWriteFacts> {
     const plan = await planGuard(client, workspaceId).facts().catch(() => undefined);
     const caller = await loadWorkspaceCaller(client, workspaceId).catch(() => undefined);
-    const role = caller?.context.role;
-    return { plan, caller: role === undefined ? undefined : { role, settings: caller?.context.settings ?? {} } };
+    if (caller?.context.role === undefined) return { plan, caller: undefined };
+    const { role, settings = {}, userId } = caller.context;
+    return { plan, caller: { role, settings, userId } };
 }
 
 export interface WriteGuardOptions {

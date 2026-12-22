@@ -118,13 +118,13 @@ export function recordedSession(name, { scopes } = {}) {
             return { status, body: response };
         }
         if (method === "GET" && /\/time-entries$/.test(path) && Array.isArray(response)) response.forEach(learn);
-        // The new templates of one request come back as a list, in the order of the request.
-        if (method === "POST" && /\/templates$/.test(path) && reply.status < 300 && status < 300) JSON.parse(text).forEach((template, index) => pair(response[index].id, template.id));
+        // The new templates of one request come back as a list, in the order of the request, and so does a new assignment.
+        if (method === "POST" && /\/(templates|assignments\/recurring)$/.test(path) && reply.status < 300 && status < 300) JSON.parse(text).forEach((record, index) => response[index] && pair(response[index].id, record.id));
         const made = ["POST", "PUT"].includes(method) && reply.status < 300 && response?.id ? JSON.parse(text) : {};
         // An expense also makes the ID of its receipt.
         for (const key of ["id", "fileId"]) if (response?.[key] && made[key]) pair(response[key], made[key]);
-        // The reply to a payment is the invoice. Only the list of the payments shows their IDs.
-        if (method === "GET" && /\/payments$/.test(path) && reply.status < 300) JSON.parse(text).forEach((payment, index) => response[index] && pair(response[index].id, payment.id));
+        // The reply to a payment is the invoice, and a grant of time off has none. Only the lists show their IDs.
+        if (method === "GET" && /\/payments$|\/balance\/assignment\/user\//.test(path) && reply.status < 300) JSON.parse(text).forEach((record, index) => response[index] && pair(response[index].id, record.id));
         // The company and the item types of the invoice settings are the workspace's own.
         if (method === "GET" && /\/invoices\/settings$/.test(path) && reply.status < 300) for (const [key, ours] of Object.entries(JSON.parse(text).defaults)) if (/Id$/.test(key)) pair(response.defaults[key], ours);
         // The recorder keeps no file, so the content of a download is null as in the recording. `file` is what it does keep.

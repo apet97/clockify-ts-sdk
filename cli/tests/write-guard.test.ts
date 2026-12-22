@@ -100,7 +100,7 @@ it("starts a timer without a required custom field and prints the command that c
     expect(await main(["node", "clk115", "--json", "start", "Work"], services)).toBe(0);
     stderr.mockRestore();
     expect(writes).toEqual([`POST /api/v1/workspaces/${workspaceId}/time-entries`]);
-    expect(err.join("")).toMatch(/^warning: This workspace requires a value for custom field "Ticket" .* Set it with `clk115 .*operations call timeEntries\.update`\.\n$/);
+    expect(err.join("")).toMatch(/^warning: This workspace requires a value for custom field "Ticket" .* Set it with `clk115 .*operations call timeEntries\.update`\. Send the other fields of the timer too: .*\n$/);
 });
 
 describe("CLI write guard on batch", () => {

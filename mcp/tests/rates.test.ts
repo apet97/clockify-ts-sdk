@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { workspaceCalendar } from "../src/calendar.js";
 import type { Context } from "../src/client.js";
 
 import { callGuarded } from "./guarded-call.js";
@@ -10,6 +11,7 @@ const connect = connectEach();
 function ratesContext(captured: Record<string, unknown>): Context {
     return {
         workspaceId: "ws-1",
+        calendar: async () => ({ timeZone: "UTC", weekStart: "MONDAY" }),
         client: {
             projects: {
                 updateUserHourlyRate: async (r: unknown) => {
@@ -81,7 +83,7 @@ describe("rate-setting tools convert MAJOR → integer minor and route by kind",
             projectId: "proj-1",
             userId: "u1",
             amount: 7550,
-            since: "2026-06-01",
+            since: "2026-06-01T00:00:00Z",
         });
     });
 
@@ -100,6 +102,21 @@ describe("rate-setting tools convert MAJOR → integer minor and route by kind",
         });
     });
 
+    it.each([
+        ["no calendar", {}],
+        ["the fallback calendar", { calendar: async () => workspaceCalendar() }],
+    ])("asks for a timestamp and sends nothing when the account's time zone is not known: %s", async (_case, calendar) => {
+        const captured: Record<string, unknown> = {};
+        const client = await connect({ ...ratesContext(captured), calendar: undefined, ...calendar } as Context);
+        const res = await client.callTool({
+            name: "clockify_users_set_member_rate",
+            arguments: { userId: "u1", rateKind: "COST", amount: 60, since: "2026-06-01", dry_run: true },
+        });
+        expect(res.isError).toBe(true);
+        expect(JSON.stringify(res.structuredContent)).toContain("2026-06-01T00:00:00Z");
+        expect(captured).toEqual({});
+    });
+
     it("clockify_users_set_member_rate COST → workspaces.updateUserCostRate", async () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(ratesContext(captured));
@@ -111,7 +128,7 @@ describe("rate-setting tools convert MAJOR → integer minor and route by kind",
             workspaceId: "ws-1",
             userId: "u1",
             amount: 6000,
-            since: "2026-06-01",
+            since: "2026-06-01T00:00:00Z",
         });
     });
 

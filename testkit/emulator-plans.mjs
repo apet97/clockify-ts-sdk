@@ -45,6 +45,12 @@ export function refuseUnavailableSettings(plan, patch) {
 }
 
 let catalog;
+/** The entry of an operation in the SDK's catalogue, with the schema of its input. */
+export function catalogued(action) {
+    catalog ??= createRequire(import.meta.url)("tsx/cjs/api").require("../wrapper/operations.ts", import.meta.url);
+    return catalog.operations().get(action);
+}
+
 /**
  * The reply for a body that lacks a field the official schema requires, on a plan without the feature, or undefined. It is
  * inferred twice. The order: Clockify validates a body before it refuses a feature that an ENTERPRISE workspace switched
@@ -53,8 +59,7 @@ let catalog;
  */
 export function bodyRefusal(action, method, body) {
     if (!["POST", "PUT", "PATCH"].includes(method)) return;
-    catalog ??= createRequire(import.meta.url)("tsx/cjs/api").require("../wrapper/operations.ts", import.meta.url);
-    const operation = catalog.operations().get(action);
+    const operation = catalogued(action);
     if (!operation) return;
     const problem = catalog.operationInputProblems(operation, { body: body ?? undefined })
         .find(text => text.startsWith("body") && text.endsWith(" is missing"));

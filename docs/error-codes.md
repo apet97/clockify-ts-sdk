@@ -2,7 +2,7 @@
 
 # Error codes
 
-The SDK, the CLI JSON and the MCP envelopes use these codes. Each code links to its meaning and recovery in [Troubleshooting](./troubleshooting.md). A code that is not reachable has no runtime that returns it.
+The SDK, the CLI JSON and the MCP envelopes use these codes. Each code links to its meaning and recovery in [Troubleshooting](./troubleshooting.md). A code that is not reachable has no runtime that returns it. `Retry` is about the code: repeat a read, and read a write back before you send it again.
 
 | Code | HTTP status | Retry | Surfaces | Reachable |
 |---|---|---|---|---|

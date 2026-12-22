@@ -95,10 +95,12 @@ export function first(...checks) {
 export const required = (value, message) => () => absent(value) || value === "" ? refusal(message) : undefined;
 /** Clockify refuses a day and a text without digits, and a time without seconds, without a zone or without the colon in its offset (live-more-time-forms.json rows 189 to 271). */
 const refusedDay = /^(\d{4}-\d\d-\d\d|\D*)$/, refusedTime = /^\d{4}-\d\d-\d\dT\d\d:\d\d(Z|:\d\d([+-]\d{4})?)$/;
+/** It also refuses a number in place of a date of an invoice, a payment or an import (live-other-types.json rows 299, 300, 309, 310, 328, 338 and 342). */
+const refusedNumber = /^(issuedDate|dueDate|paymentDate|from|to) \d+$/;
 /** The check of a date. `optional` is for the bounds of a filter, which refuse the same forms (live-invoiced-cases.json rows 89 to 108). */
 export const dated = (value, field, { optional = false } = {}) => () => {
     if (moment(value) !== undefined || (optional && absent(value))) return;
-    return absent(value) || refusedDay.test(value) || refusedTime.test(value) ? invalidDate(field, optional) :
+    return absent(value) || refusedDay.test(value) || refusedTime.test(value) || refusedNumber.test(field + " " + value) ? invalidDate(field, optional) :
         outside("A date is recorded only as an instant with seconds and Z or an offset, with 3 or 9 digits for the parts of a second, and in five forms that Clockify refuses.", "body." + field);
 };
 

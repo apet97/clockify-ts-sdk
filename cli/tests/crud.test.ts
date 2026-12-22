@@ -1,3 +1,4 @@
+import { ClockifyApiError } from "@apet97/clockify115-sdk";
 import { describe, expect, it } from "vitest";
 
 import type { ClockifyClient } from "../src/client.js";
@@ -8,6 +9,7 @@ import { registerSharedReportsCommand } from "../src/commands/sharedReports.js";
 import { registerTagsCommand } from "../src/commands/tags.js";
 import { registerTasksCommand } from "../src/commands/tasks.js";
 import { registerUsersCommand } from "../src/commands/users.js";
+import { UsageError } from "../src/failure.js";
 
 import { lastJson, makeProgram } from "./read-commands.helpers.js";
 import { clientRecord, taskRecord } from "./records.js";
@@ -398,7 +400,7 @@ describe("shared-reports CRUD", () => {
                 list: async () => ({
                     sharedReports: [],
                     reports: [{
-                        id: "sr-1", name: "Weekly", isPublic: true, fixedDate: true,
+                        id: "sr-1", name: "Weekly", type: "SUMMARY", isPublic: true, fixedDate: true,
                         visibleToUsers: [{ id: "u-1", name: "U" }], visibleToUserGroups: [{ id: "g-1", name: "G" }],
                     }],
                 }),
@@ -461,47 +463,77 @@ describe("shared-reports CRUD", () => {
         );
     });
 
-    it("update sends isPublic:false for --no-public (a public link can be turned OFF)", async () => {
+    const stored = { name: "Weekly", isPublic: true, fixedDate: true, visibleToUsers: ["u-1"], visibleToUserGroups: ["g-1"] };
+    const filter = { dateRangeStart: "2026-06-01T00:00:00Z", dateRangeEnd: "2026-06-30T23:59:59Z", exportType: "JSON" };
+    // The filter as the opened report shows it: Clockify keeps JSON as JSON_V1.
+    const opened = async (): Promise<unknown> => ({ json: async () => ({ filters: { type: "SUMMARY", filter: { ...filter, exportType: "JSON_V1", users: null } } }) });
+    async function update(view: () => Promise<unknown>, ...options: string[]) {
         const { client, calls } = makeClient();
-        await makeProgram(registerSharedReportsCommand, client).parseAsync([
-            "node", "clk115", "--json", "shared-reports", "update", "sr-1", "--name", "Weekly", "--type", "summary",
-            "--filter", '{"dateRangeStart":"2026-06-01","dateRangeEnd":"2026-06-30","exportType":"JSON"}',
-            "--no-public",
-        ]);
-        expect((calls.updates[0] as { body: Record<string, unknown> }).body).toMatchObject({
-            isPublic: false,
-        });
+        Object.assign(client.sharedReports, { view: async (req: Record<string, unknown>) => { calls.views.push(req); return view(); } });
+        const done = makeProgram(registerSharedReportsCommand, client).parseAsync(["node", "clk115", "--json", "shared-reports", "update", "sr-1", ...options]);
+        return { calls, error: await done.then(() => undefined, (error: unknown) => error as Error) };
+    }
+
+    it.each([
+        ["--name", ["--name", "Renamed"], { name: "Renamed" }],
+        ["--public", ["--public"], { isPublic: true }],
+        ["--no-public (a public link can be turned OFF)", ["--no-public"], { isPublic: false }],
+        ["--fixed-date", ["--fixed-date"], { fixedDate: true }],
+        ["--no-fixed-date", ["--no-fixed-date"], { fixedDate: false }],
+        ["--visible-to-users", ["--visible-to-users", "u-2, u-3"], { visibleToUsers: ["u-2", "u-3"] }],
+        ["--visible-to-users for nobody", ["--visible-to-users", ""], { visibleToUsers: [] }],
+        ["--visible-to-user-groups", ["--visible-to-user-groups", "g-2"], { visibleToUserGroups: ["g-2"] }],
+    ])("update takes %s without a type or a filter, and sends the rest as stored", async (_label, options, changed) => {
+        const { calls, error } = await update(opened, ...options);
+        expect(error).toBeUndefined();
+        expect(calls.updates).toEqual([{ workspaceId: "ws-1", sharedReportId: "sr-1", body: { ...stored, ...changed } }]);
+        expect(calls.views).toEqual([]);
     });
 
-    it("update keeps isPublic, fixedDate and the shared users and groups it read when only renaming", async () => {
-        const { client, calls } = makeClient();
-        await makeProgram(registerSharedReportsCommand, client).parseAsync([
-            "node", "clk115", "--json", "shared-reports", "update", "sr-1", "--name", "Renamed", "--type", "summary",
-            "--filter", '{"dateRangeStart":"2026-06-01","dateRangeEnd":"2026-06-30","exportType":"JSON"}',
-        ]);
-        expect((calls.updates[0] as { body: Record<string, unknown> }).body).toMatchObject({
-            name: "Renamed", type: "SUMMARY", isPublic: true, fixedDate: true, visibleToUsers: ["u-1"], visibleToUserGroups: ["g-1"],
-        });
+    it("update takes the stored type and filter, and does not send them", async () => {
+        const { calls, error } = await update(opened, "--name", "Renamed", "--type", "summary", "--filter", JSON.stringify({ ...filter, dateRangeStart: "2026-06-01T00:00:00.000Z" }));
+        expect(error).toBeUndefined();
+        expect(calls.views).toEqual([{ sharedReportId: "sr-1", exportType: "JSON" }]);
+        expect(calls.updates).toEqual([{ workspaceId: "ws-1", sharedReportId: "sr-1", body: { ...stored, name: "Renamed" } }]);
+    });
+
+    it.each([
+        ["type", ["--type", "detailed", "--filter", JSON.stringify(filter)]],
+        ["filter.dateRangeStart", ["--filter", JSON.stringify({ ...filter, dateRangeStart: "2026-06-02" })]],
+        ["filter.dateRangeEnd", ["--filter", JSON.stringify({ ...filter, dateRangeEnd: "2026-07-01T00:00:00Z" })]],
+        ["filter.exportType", ["--filter", JSON.stringify({ ...filter, exportType: "csv" })]],
+        ["filter.summaryFilter", ["--type", "SUMMARY", "--filter", JSON.stringify({ ...filter, summaryFilter: { groups: ["USER"] } })]],
+    ])("update refuses another %s, which Clockify would ignore, before any write", async (part, options) => {
+        const { calls, error } = await update(opened, "--name", "Renamed", ...options);
+        expect(error).toBeInstanceOf(UsageError);
+        expect(error?.message).toContain(`not shown to you: ${part}. Nothing was sent.`);
+        expect(error?.message).toContain("clk115 shared-reports create");
+        expect(calls.updates).toEqual([]);
+    });
+
+    it("update refuses a filter that it cannot compare", async () => {
+        const { calls, error } = await update(async () => {
+            throw new ClockifyApiError({ message: "You don't have a permission for that action", statusCode: 403 });
+        }, "--name", "Renamed", "--filter", JSON.stringify(filter));
+        expect(error?.message).toContain("not shown to you: filter. Nothing was sent.");
+        expect(calls.updates).toEqual([]);
+    });
+
+    it("update refuses a call that changes nothing", async () => {
+        for (const options of [[], ["--type", "summary", "--filter", JSON.stringify(filter)]]) {
+            const { calls, error } = await update(opened, ...options);
+            expect(error).toBeInstanceOf(UsageError);
+            expect(error?.message).toContain("needs a change");
+            expect(calls.updates).toEqual([]);
+        }
     });
 
     it("update refuses before any write when the shared report is not found", async () => {
         const { client, calls } = makeClient();
         await expect(makeProgram(registerSharedReportsCommand, client).parseAsync([
-            "node", "clk115", "--json", "shared-reports", "update", "sr-missing", "--name", "Renamed", "--type", "summary",
-            "--filter", '{"dateRangeStart":"2026-06-01","dateRangeEnd":"2026-06-30","exportType":"JSON"}',
+            "node", "clk115", "--json", "shared-reports", "update", "sr-missing", "--name", "Renamed",
         ])).rejects.toThrow(/not found/);
         expect(calls.updates).toHaveLength(0);
-    });
-
-    it("update sends isPublic:true for --public", async () => {
-        const { client, calls } = makeClient();
-        await makeProgram(registerSharedReportsCommand, client).parseAsync([
-            "node", "clk115", "--json", "shared-reports", "update", "sr-1", "--name", "Weekly", "--type", "summary",
-            "--filter", '{"dateRangeStart":"2026-06-01","dateRangeEnd":"2026-06-30","exportType":"JSON"}', "--public",
-        ]);
-        expect((calls.updates[0] as { body: Record<string, unknown> }).body).toMatchObject({
-            isPublic: true,
-        });
     });
 
     it("delete is direct and emits deleted:true", async () => {

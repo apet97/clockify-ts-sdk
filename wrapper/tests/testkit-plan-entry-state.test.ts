@@ -43,8 +43,10 @@ function batch(role: "member" | "owner" = "member") {
             state.writes.push(request.method);
             if (path === prefix + "/projects/" + projectId + "/tasks/" + taskId && request.method === "PUT") {
                 const body = await request.json() as Record<string, unknown>;
-                if (!state.ignore) Object.assign(task, body);
-                return Response.json({ ...task, ...body });
+                // Clockify clears the people and groups that a task update leaves out (live-task-empty-lists.json).
+                const stored = { assigneeIds: [], userGroupIds: [], ...body };
+                if (!state.ignore) Object.assign(task, stored);
+                return Response.json({ ...task, ...stored });
             }
             if (path === prefix + "/projects/" + projectId && request.method === "PUT") {
                 if (!state.ignore) Object.assign(project, { archived: true });

@@ -93,7 +93,7 @@ test("private report control transcripts preserve the actor, recipient lists and
 test("an unmeasured report type or filter cannot create a report or modify somebody else's", async () => {
     const owner = createClockifyEmulator();
     for (const change of [
-        { type: "PROJECT" }, { name: "ab" }, { color: "red" }, { visibleToUsers: owner.userId },
+        { type: "PROJECT" }, { name: "a" }, { color: "red" }, { visibleToUsers: owner.userId },
         { filter: { ...summary.filter, projects: { ids: ["one"], contains: "CONTAINS" } } },
         { filter: { ...summary.filter, summaryFilter: { groups: ["USER"], sortColumn: "DURATION" } } },
     ]) {
@@ -116,13 +116,25 @@ test("what no recording says about a shared report is a 501, also when the model
         exportType: "JSON", summaryFilter: { groups: ["PROJECT"] } } };
     for (const decisions of ["recorded", "model"]) {
         const e = createClockifyEmulator({ decisions }), path = "/shared-reports", group = await json(e, "POST", "/user-groups", { name: "Readers" }, 201);
-        // Clockify refuses an empty name with "Name must contain more than 2 characters", and no recording sends a name of two.
-        for (const body of [{ ...saved, name: "ab" }, { ...saved, colour: "red" }]) assert.equal((await json(e, "POST", path, body, 501)).code, "emulator_unknown", decisions);
+        // Clockify refuses an empty name with "Name must contain more than 2 characters" and saves one of two, and no recording sends a name of one.
+        for (const body of [{ ...saved, name: "a" }, { ...saved, colour: "red" }]) assert.equal((await json(e, "POST", path, body, 501)).code, "emulator_unknown", decisions);
         const { id } = await json(e, "POST", path, { ...saved, visibleToUsers: [e.userId], visibleToUserGroups: [group.id] });
         await json(e, "DELETE", path + "/" + id + "?force=true", undefined, 501);
         await json(e, "GET", path + "?colour=red", undefined, 501);
         // Only a private report that names one group and nobody else is recorded with a deleted group (live-group-shared-report.json row 31).
         assert.equal((await json(e, "DELETE", "/user-groups/" + group.id, undefined, 501)).parameter, "seed.sharedReports", decisions);
+    }
+});
+
+test("an update keeps the type and the filter of a shared report, whatever it sends", async () => {
+    // live-link-parts.json rows 17 to 86: another type, and each of 26 parts of the filter. The refusals of the CLI and the MCP server rest on it.
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-link-parts.json", import.meta.url)));
+    const e = createClockifyEmulator({ rateLimit: false }), { id } = await json(e, "POST", "/shared-reports", rows.find((row) => row.case === "parts.create").request.body);
+    const updates = rows.filter((row) => row.method === "PUT");
+    assert.equal(updates.length, 35);
+    for (const { case: name, request: { body }, response } of updates) {
+        const { type, filter } = await json(e, "PUT", "/shared-reports/" + id, body);
+        assert.deepEqual({ type, filter }, { type: response.type, filter: response.filter }, name);
     }
 });
 

@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { fixtureFieldValue, utcInstant } from "./entry-shapes.mjs";
 import {
-    administers, assignedTask, conflictingCaller, creationRefused, creationRow, emulatorRoles, holdsRole, managesProject, managesWork, rosterAssignment, timerStartAt,
+    administers, assignedTask, conflictingCaller, coversPerson, creationRefused, creationRow, emulatorRoles, holdsRole, managesProject, managesWork, rosterAssignment, timerStartAt,
 } from "./emulator-controls.mjs";
 import { inApprovedWeek, isApproved } from "./emulator-approval-records.mjs";
 import { compactSettingsKeys, completeManualControl, completeManualPost, entrySettings, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
@@ -14,7 +14,7 @@ import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
 import { roleMatrix } from "./fixtures.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
-import { measuredRoleAnswer, roleOperationId } from "./emulator-roles.generated.mjs";
+import { measuredRoleAnswer, presumesRefusal, roleOperationId, teamUnrecorded } from "./emulator-roles.generated.mjs";
 import { assignmentFacts } from "./emulator-assignments.mjs";
 import { categoryFacts } from "./emulator-categories.mjs";
 import { invoiceFacts } from "./emulator-invoices.mjs";
@@ -23,8 +23,9 @@ import { measuredRefusal } from "./emulator-measured-refusals.generated.mjs";
 import { answeredReport, reportKind, reportRefusal } from "./emulator-report-rules.mjs";
 import { sharedReportRefusal } from "./emulator-shared-reports.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
+import { catalogued } from "./emulator-plans.mjs";
 import { enabledWebhook, modeledWebhookInput } from "./emulator-webhooks.mjs";
-import { explained, nameTaken, outside, plain, templateProjects, unaccepted } from "./emulator-values.mjs";
+import { basePaths, explained, nameTaken, operationPath, outside, plain, templateProjects, unaccepted, unseen } from "./emulator-values.mjs";
 
 let compiled;
 function model() {
@@ -185,13 +186,29 @@ function measuredForRole(action, role, { settings = {}, entity }) {
     // The table does not know whose record a request names. With canManagerEditUsersTime off, a manager is refused the records of other people only
     // (repeats-team-manager-entries.json rows 13 and 15).
     const own = entity?.subject === "self" && { canManagerEditUsersTime: undefined };
-    const answer = measuredRoleAnswer(operationId, role, { ...nested, ...settings, ...own });
+    // Settings that do not say who plans work have ADMINS, as in emulator-administration.mjs.
+    const schedulingSettings = { whoCanCreateAssignments: "ADMINS", ...settings.schedulingSettings };
+    const answer = measuredRoleAnswer(operationId, role, { ...nested, ...settings, ...own, schedulingSettings });
     if (!answer.denial) return undefined;
     const { status: http, code = null, message, source } = answer.denial;
     // The table knows only that the workspace has a lock. It holds the refusal of an entry before the date, also where it says "varies". The date decides.
     if (code === lockedCode ? entity?.locked !== true : answer.decision !== "deny") return undefined;
     const text = ownText(message);
     return { action, status: "restricted", evidence: "observed", source, http, code, reason: text ?? untoldRefusal, ...(text && { text }) };
+}
+
+/**
+ * Whether the twin concludes a refusal with this code: it refuses the role, the request is about the caller's own record or about a project that the
+ * caller manages, and the recordings have the refusal only for others. The same for a person whom the seed puts into the team of a team manager,
+ * where no recording has one. A lock has another code than a role (501 or 403).
+ */
+export function presumedRefusal({ action, params }, code, { role, userId, seed, body }) {
+    if (![501, 403].includes(code)) return false;
+    const operationId = roleOperationId(action), members = teamUnrecorded(operationId), person = params.userId ?? (members ? body?.userId : undefined);
+    const team = members && person !== undefined && person !== userId && byId(seed, "users", userId)?.roles?.some(({ role: name, entities }) =>
+        name === "TEAM_MANAGER" && entities && coversPerson(entities, person, seed.groups) !== false);
+    return team || (person !== undefined && person === userId && presumesRefusal(operationId, role, "own")) ||
+        (params.projectId !== undefined && presumesRefusal(operationId, role, "managed") && isManager(role, seed, userId, params.projectId));
 }
 
 /** Clockify's code for a write to an entry before the lock date. */
@@ -213,7 +230,7 @@ function inferredReceipt(role, { status, match }, outcomes) {
 function parsePath(path) {
     if (typeof path !== "string" || !path.startsWith("/") || /[?#\\]/.test(path)) return;
     try {
-        const parts = path.replace(/^\/api\/v1\//, "/").split("/").slice(1).map(decodeURIComponent);
+        const parts = operationPath(path).split("/").slice(1).map(decodeURIComponent);
         if (parts.every((p) => p && p !== "." && p !== ".." && !/[\/\\]/.test(p))) return parts;
     } catch {
         return;
@@ -235,6 +252,44 @@ export function matchRoute(request) {
             return true;
         })) return { action: route.action, path: route.path, params };
     }
+}
+
+/** Why no operation matches a request: its path has one, but behind a start that is no base URL of Clockify, or it has none. */
+export function unmatched({ method, path }) {
+    const starts = new Set(model().routes.map(({ parts }) => parts[0])), parts = path.split("/");
+    const rest = "/" + parts.slice(parts.findIndex(part => starts.has(part))).join("/"), route = matchRoute({ method, path: rest });
+    return route ? `No base URL of Clockify explains the start of ${method} ${path}. The base URL of ${route.action} ends in ${basePaths(rest).join(" or ")}.` :
+        `No operation of the Clockify API matches ${method} ${path}.`;
+}
+
+// Clockify refuses a request without its body in the same words each time: a list, a deletion and a role. For each, the row of every caller that is recorded.
+const bodiless = {
+    "balanceAssignment.deleteBalanceAssignment": { owner: "live-balances.json#/rows/157", installation: "addon-scopes-partial.json#/answers/118" },
+    "timeOff.list": {
+        owner: "live-time-off-details.json#/rows/89", admin: "live-time-off-details.json#/rows/95",
+        team_manager: "live-time-off-details.json#/rows/101", member: "live-time-off-details.json#/rows/107",
+    },
+    "users.removeRole": { installation: "addon-scopes-partial.json#/answers/155" },
+};
+/**
+ * The answer to a request whose body is missing or is no JSON object, before a rule reads a field of it: Clockify's recorded refusal, or the reason that
+ * there is none. Undefined when the operation can read the body: it takes a list and got one, or the SDK's catalogue does not require a body.
+ * `caller` is the role of an API key, "installation" for the token of an installation, or false. The refusal is `assumed` when no row shows that caller.
+ * `modeled` is true with decisions "model".
+ */
+export function bodyAnswer(action, body, caller, modeled) {
+    if (plain(body)) return;
+    const { properties, required = [] } = catalogued(action)?.input ?? {}, type = properties?.body?.type;
+    if (!type || (Array.isArray(body) ? type === "array" : body === undefined && !required.includes("body"))) return;
+    // The behaviour model reads a missing list of templates as an empty one, and its refusal is marked as synthetic.
+    if (modeled && body === undefined && action === "templateDeprecated.createMany") return;
+    if (body === undefined && Object.hasOwn(bodiless, action)) {
+        const rows = bodiless[action], own = rows[caller];
+        return { status: 400, code: 3002, message: "Required request body is missing.", assumed: !own,
+            source: "spec/evidence/recordings/" + (own ?? Object.values(rows)[0]) };
+    }
+    const kind = body === null ? "null" : Array.isArray(body) ? "a list" : "a " + typeof body;
+    return unseen(`No recording shows ${action} ${body === undefined ? "without a body" : `with ${kind} as its body`}.`, "body");
 }
 
 const nonempty = (text) => typeof text === "string" && text.trim().length > 0;

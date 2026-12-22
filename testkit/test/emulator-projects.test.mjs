@@ -895,12 +895,33 @@ test("an estimate write stores the active estimate and keeps the other one inact
     // No recording has these: an estimate from tasks that have one, two faults at once, and a fault in the request of a role below admin.
     const seed = { projects: [project(4, "deep-p")], tasks: [{ ...task(65, 4, "one"), estimate: "PT2H" }] }, path = "/projects/" + id(4) + "/estimate";
     const local = twin({ seed });
+    local.state.tasks.find(row => row.id === id(65)).status = "DONE";
     const on = { type: "MANUAL", active: true }, monthly = { ...on, estimate: "PT1H", resetOption: "MONTHLY" };
     assert.equal((await send(local, "PATCH", path, { timeEstimate: monthly })).status, 200);
     for (const [body, parameter, caller = local] of [[{ timeEstimate: { type: "AUTO", active: true } }, "seed.tasks"],
         [{ timeEstimate: { ...monthly, type: "ZZ", resetOption: "ZZ" } }, "body"], [{ timeEstimate: { ...monthly, resetOption: "ZZ" } }, "body", local.asRole("member")]]) {
         const { status, data } = await send(local, "PATCH", path, body, caller);
         assert.deepEqual([status, data.parameter], [501, parameter], JSON.stringify(body));
+    }
+});
+
+test("a project loses the name of its client when the client is deleted, also a name that the seed gave it", async () => {
+    const local = twin({ seed: { clients: [{ id: id(1), name: "closed", archived: true }], projects: [project(4, "one", { clientId: id(1), clientName: "closed" })] } });
+    const shown = async () => { const { data } = await send(local, "GET", "/projects/" + id(4)); return [data.clientId, data.clientName]; };
+    assert.deepEqual(await shown(), [id(1), "closed"]);
+    assert.equal((await send(local, "DELETE", "/clients/" + id(1))).status, 200);
+    assert.deepEqual(await shown(), ["", ""]);
+});
+
+test("an estimate from one open task has the time of that task, and no recording says what two tasks, a budget or an inactive estimate give", async () => {
+    const path = "/projects/" + id(4) + "/estimate", on = { timeEstimate: { active: true, estimate: "PT40H" } };
+    const local = (...tasks) => twin({ seed: { projects: [project(4, "deep-p")], tasks: tasks.map((extra, at) => task(65 + at, 4, "task-" + at, extra)) } });
+    const one = local({ estimate: "PT2H" }), { status, data } = await send(one, "PATCH", path, on);
+    assert.deepEqual([status, data.timeEstimate.estimate, data.timeEstimate.type, data.estimate], [200, "PT2H", "AUTO", { estimate: "PT2H", type: "AUTO" }]);
+    for (const [caller, body, parameter] of [[one, { timeEstimate: { active: false } }, "body.timeEstimate"], [local({ estimate: "PT2H" }, { estimate: "PT1H" }), on, "seed.tasks"],
+        [local({ budgetEstimate: 100 }), { budgetEstimate: { active: true } }, "seed.tasks"], [one, { timeEstimate: { ...on.timeEstimate, resetOption: "MONTHLY" } }, "body.timeEstimate"]]) {
+        const refused = await send(caller, "PATCH", path, body);
+        assert.deepEqual([refused.status, refused.data.parameter], [501, parameter], JSON.stringify(body));
     }
 });
 
@@ -1016,7 +1037,7 @@ test("a request in a form that no recording has answers 501 and stores nothing",
     local.state.assignments.push({ id: id(52), projectId: id(5), taskId: id(8), userId: local.userId });
     const stored = () => structuredClone([local.state.projects, local.state.tasks, local.state.templates ?? []]), before = stored(), name = "new one";
     const cases = [
-        ["POST", "/projects", { name, isPublic: true, billable: "yes" }], ["POST", "/projects", { name, isPublic: "yes" }],
+        ["POST", "/projects", { name, isPublic: true, billable: 1 }], ["POST", "/projects", { name, isPublic: 1 }],
         ["POST", "/projects", { name, isPublic: true, estimate: { type: "AUTO", estimate: "PT1H" } }],
         ["POST", "/projects", { name, isPublic: true, estimate: { type: "MANUAL", estimate: "1h" } }],
         ["POST", "/projects", { name, isPublic: true, memberships: [{ userId: id(999) }] }],
@@ -1025,8 +1046,8 @@ test("a request in a form that no recording has answers 501 and stores nothing",
         ["PUT", "/projects/" + id(5), { name, memberships: [] }], ["PUT", "/projects/" + id(5), { name, note: 5 }],
         ["POST", "/projects/" + id(5) + "/tasks", { name, assigneeIds: id(9) }], ["POST", "/projects/" + id(5) + "/tasks", { name, estimate: "1h" }],
         ["POST", "/projects/" + id(5) + "/tasks", { name, budgetEstimate: 1.5 }],
-        ["POST", "/projects/from-template", { name, templateProjectId: id(4), isPublic: "yes" }],
-        ["POST", "/projects/from-template", { name, templateProjectId: id(4), color: "red" }],
+        ["POST", "/projects/from-template", { name, templateProjectId: id(4), isPublic: 1 }],
+        ["POST", "/projects/from-template", { name, templateProjectId: id(4), color: true }],
         ["POST", "/projects/from-template", { name, templateProjectId: id(4), clientId: id(2) }],
         ["DELETE", "/projects/" + id(6)], ["DELETE", "/projects/" + id(5) + "/tasks/" + id(8)],
     ];

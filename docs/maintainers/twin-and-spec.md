@@ -19,7 +19,7 @@ The report lists shape differences as pairs of reason and JSON pointer for each 
 
 When you edit a probe in `scripts/live`, check `scripts/twin/probe-writes.mjs`: the baseline tests check its source locations for assignments to stored replies and request bodies. Register each new projection with its request selector, or record why the regular projection still applies.
 
-[Baseline history](../twin-baseline-history.json) records each measurement with its input and output hashes and the sealed pool counts. To reproduce one, run the command at its commit; the output hash covers the full JSON file with the final newline. `npm run twin:baseline:history` repeats the current measurement and compares its digest and counts with the latest entry, without a change to the history. Add an entry after two identical runs at the commit that changed the report.
+[Baseline history](../twin-baseline-history.json) has the measurements of 18 and 19 December 2026, each with its input and output hashes and the sealed pool counts. To reproduce one, run `npm run twin:baseline` at its commit; the output hash covers the full JSON file with the final newline. No command compares today's twin with the last entry, because many recordings have been added since. `node scripts/emulator-agreement.mjs --check` compares the twin with the [present recordings](../emulator-agreement.md) and fails when it disagrees with them more often than before.
 
 ## Held-out recordings
 
@@ -42,7 +42,7 @@ The check fails when a row that was right is wrong, when a group of differences 
 - **A row got worse.** Repair the twin. `--write` keeps the old count, so the check stays red.
 - **A group has no reason.** Repair the twin, or paste the entry that the message prints into `groups` and write the reason. A reason says why no rule can exist, and names the rows that show it: Clockify gives the same request two answers, no request shows the state that decides, or the recorder made the difference. "The twin does not do this" is no reason. One entry can cover several fields: make `field` a list.
 - **An answer got better.** `--write` takes the better counts and drops the reasons without a row.
-- **A recording is new or was recorded again.** `--accept <recording>` takes its counts as they are, worse ones too, so use it only for this. An entry that is there already covers the new rows of its group too: check that its reason is true for them.
+- **A recording is new or was recorded again.** `npm run evidence:register` enters it in the ledger, and `npm run regenerate` then stops here. `--accept <recording>` takes its counts as they are, worse ones too, so use it only for this. Then run `npm run regenerate` again. An entry that is there already covers the new rows of its group too: check that its reason is true for them.
 
 Some values say nothing about the twin, such as a masked name or a colour that Clockify chose. `skipped` in the script names each such rule. A row is not scored when it leaves nothing to compare, for example when the probe kept a hash of the reply. A row after a write that the twin did not take as Clockify did is an effect of it: it counts, but the reason belongs to the write. A held-out recording (`scripts/twin/split.mjs`) gives counts only. These counts do not say how the twin does on unseen cases: most live recordings have a name that was chosen so that they are not held out, and [rules can cite a held-out one](#held-out-recordings).
 

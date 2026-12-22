@@ -28,6 +28,29 @@ test("an estimate write stores the active estimate, and the other one keeps its 
     }
 });
 
+test("an estimate keeps its amount only when it is active and MANUAL, and without a type it comes from the tasks", async () => {
+    assert.deepEqual(await differences("live-estimate-types", (row) => /\/projects/.test(row.request.path), right), []);
+});
+
+test("a run of white space in the name of a tag, a client, a project or a task is stored as one space, a no-break space as one more, and none at an end", async () => {
+    const named = (row, reply) => same(row, reply) && (row.status >= 400 || JSON.stringify([reply.body].flat().map(({ name }) => name)) === JSON.stringify([row.response].flat().map(({ name }) => name)));
+    for (const session of ["live-tag-spaces", "live-tag-spaces-at-the-end"]) {
+        assert.deepEqual(await differences(session, (row) => /\/(?:tags|clients|projects|tasks)(?:\/|$)/.test(row.request.path), named), [], session);
+    }
+    // No recording renames a record so, or has a tab at the start or a figure space.
+    const twin = createClockifyEmulator({ decisions: "model" }), write = async (method, path, name) => {
+        const reply = await twin.fetch("/workspaces/" + twin.workspaceId + "/tags" + path, { method, body: JSON.stringify({ name }) });
+        return [reply.status, await reply.json(), reply.headers.get("X-Clockify-Emulator-Evidence")];
+    };
+    const [status, { id, name }, evidence] = await write("POST", "", "Field  work");
+    assert.deepEqual([status, name, evidence], [201, "Field work", null]);
+    for (const [method, path, sent, stored] of [["PUT", "/" + id, "Field \t trip", "Field trip"], ["POST", "", "\tOffice", "Office"], ["POST", "", "Home\u2007office", "Home\u2007office"]]) {
+        const [code, tag, mark] = await write(method, path, sent);
+        assert.deepEqual([code < 300, tag.name, mark], [true, stored, "inferred"], JSON.stringify(sent));
+    }
+    assert.deepEqual((await write("PUT", "/" + id, " Field trip ")).slice(1).map((item) => item?.name ?? item), ["Field trip", null]);
+});
+
 test("the rate of a member on a project is written and refused as recorded, for each role", async () => {
     assert.deepEqual(await differences("live-project-writes", (row) => /^(?:rates|hourly-rate|cost-rate|read\.after-rates)/.test(row.case), right), []);
 });

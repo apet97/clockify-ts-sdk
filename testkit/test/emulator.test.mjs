@@ -534,7 +534,7 @@ test("an owner's write that names no record, leaves out the name, reuses a name 
     }
 });
 
-test("an approved entry is readable, an unchanged replacement is refused and an unmeasured edit abstains", async () => {
+test("an approved entry is readable, and an update is refused, whether it changes something or not", async () => {
     for (const role of ["owner", "team_manager", "project_manager", "member"]) {
         const e = createClockifyEmulator({ role, scenarios: ["approved"] });
         const route = "/time-entries/" + e.fixtures.entries.other.id;
@@ -544,9 +544,9 @@ test("an approved entry is readable, an unchanged replacement is refused and an 
         const same = { description, billable, projectId, taskId, tagIds, type, start, end };
         const refusal = await json(submit(e, route, same, "PUT"), 403);
         assert.equal(refusal.code, role === "owner" ? 4005 : 501);
-        // A role below administrator writes no entry of another user, whatever it changes.
-        const changed = await json(submit(e, route, { ...same, description: "Different" }, "PUT"), role === "owner" ? 501 : 403);
-        assert.equal(changed.code, role === "owner" ? "emulator_unknown" : 501);
+        // A role below administrator writes no entry of another user, whatever it changes. The owner's refused update changed the description (role-access-matrix.json row 163).
+        const changed = await json(submit(e, route, { ...same, description: "Different" }, "PUT"), 403);
+        assert.equal(changed.code, role === "owner" ? 4005 : 501);
         assert.deepEqual(await json(get(e, route), 200), original);
     }
 });

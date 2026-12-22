@@ -7,10 +7,10 @@
 // Usage: node scripts/live/update-omission-probe.mjs --group <name> --role <role> --out <file>
 // Keys come from the environment only (CLOCKIFY_OWNER_API_KEY and the role key) and are never written.
 import { existsSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { parseArgs } from "node:util";
 import { redactor } from "./invoice-units-probe.mjs";
 import { refusal } from "./unknowns-probe.mjs";
+import { LOCK } from "./whole-reply-helpers.mjs";
 
 const API = "https://developer.clockify.me/api/v1";
 const REPORTS = "https://developer.clockify.me/report/v1";
@@ -18,7 +18,6 @@ const DEVELOPER_WORKSPACE = "69bda6b317a0c5babe34b4ff";
 const KEYS = { owner: "CLOCKIFY_OWNER_API_KEY", admin: "CLOCKIFY_ADMIN_API_KEY", member: "CLOCKIFY_REGULAR_MEMBER_API_KEY",
     team_manager: "CLOCKIFY_TEAM_MANAGER_API_KEY", project_manager: "CLOCKIFY_PROJECT_MANAGER_API_KEY" };
 let MARK = "zz-measure-m-clears2-";
-const LOCK = homedir() + "/clockify-platform/mission/runs/R12/settings.lock";
 const unstable = { locked: false };
 // Settings compared with every list sorted, so order alone is no change.
 const canonical = (value) => JSON.stringify(value, (_k, v) => Array.isArray(v) ? [...v].map((x) => JSON.stringify(x)).sort().map((x) => JSON.parse(x))

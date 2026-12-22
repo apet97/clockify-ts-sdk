@@ -20,7 +20,7 @@ A request type with body fields also accepts them nested: the path and query fie
 - `workspaceId` (`string`, required)
 - `invoiceId` (`string`, required)
 - `amount` (`number`, required) — Represents an invoice payment amount as long.
-- `note` (`string`, optional) — Represents an invoice payment note.
+- `note` (`string | null`, optional) — Represents an invoice payment note.
 - `paymentDate` (`string`, optional) — Represents an invoice payment date in yyyy-MM-ddThh:mm:ssZ format.
 
 ## `delete`

@@ -1,6 +1,6 @@
 import { administers, assignedTask, managesProject, rosterAssignment, tasksReserved } from "./emulator-controls.mjs";
 import { seesProject } from "./emulator-entities.mjs";
-import { noTimeEstimate } from "./emulator-project-controls.mjs";
+import { estimatedTasks, fromTasks, noTimeEstimate } from "./emulator-project-controls.mjs";
 import { formatDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
 import { find, malformedId, nameTaken, notInSet, outside, plain, text as filled, unseen } from "./emulator-values.mjs";
 
@@ -450,11 +450,12 @@ const assignees = ({ assigneeIds, assigneeId }) => assigneeIds ?? (assigneeId ? 
 /**
  * Why Clockify refuses the assignees of an administrator's task write, `{ message }`, `{ why }` when no recording shows it, or
  * undefined: write-errors-admin.json rows 62 and 63, probe-project-writes.json rows 3 to 6 and 15. A public project accepts
- * an assignee who is no member of it.
+ * an assignee who is no member of it. Only a create says of a wrong `assigneeId` that it is no ID (live-other-types.json rows 93 and 100).
  */
 export function assigneeRefusal(body, project, { users, groups }, creates) {
     const people = assignees(body), teams = body.userGroupIds ?? [];
     if (![people, teams].every(Array.isArray)) return undefined;
+    if (!creates && !body.assigneeIds && body.assigneeId && !/^[0-9a-f]{24}$/i.test(body.assigneeId)) return { message: "Assignee is not a member of workspace" };
     const strangers = people.filter(id => !find(users, id)), unknownTeams = teams.filter(id => !find(groups ?? [], id));
     const malformed = strangers.map(id => malformedId(id, "body.assigneeIds")).find(Boolean) ??
         unknownTeams.map(id => malformedId(id, "body.userGroupIds", null)).find(Boolean);
@@ -505,16 +506,20 @@ export function estimateRefusal({ timeEstimate, budgetEstimate }) {
  * leaves the estimate out (live-estimate-left-out.json rows 11 to 28). Without an active one both lose their reset. An inactive
  * budget in the request makes none on a project without a budget.
  */
-export function estimatesAfter(project, body) {
+export function estimatesAfter(project, body, state) {
     const held = { timeEstimate: { ...noTimeEstimate, ...project.estimate, ...project.timeEstimate }, budgetEstimate: project.budgetEstimate ?? null };
     const on = Object.keys(held).find(key => body[key]?.active), next = {};
+    const summed = Object.keys(held).find(key => key !== on && fromTasks(held[key]) && estimatedTasks(state, project.id, key).length);
+    if (summed) return outside("No recording shows the amount that an estimate from tasks has after it turns inactive.", "body." + summed);
     if (on) {
-        const { estimate, type, resetOption = null, includeNonBillable = held.timeEstimate.includeNonBillable, includeExpenses = false } = body[on];
-        if (type === "AUTO" ? Object.keys(body[on]).some(key => !["active", "type"].includes(key)) : type !== "MANUAL" || estimate == null) {
-            return outside("An active estimate is recorded only with the type MANUAL and an amount, or with the type AUTO alone.", "body." + on);
+        // Only the type MANUAL keeps an amount. With AUTO, and also without a type, the active estimate comes from the tasks, and Clockify drops the
+        // amount of the request with status 200 (live-estimate-types.json rows 11 to 36). Without `active` it changes nothing (rows 23 to 27, 38 and 39).
+        const { estimate, type = "AUTO", resetOption = null, includeNonBillable = held.timeEstimate.includeNonBillable, includeExpenses = false } = body[on], auto = type === "AUTO";
+        if (auto ? Object.keys(body[on]).some(key => !["active", "type", "estimate"].includes(key)) : type !== "MANUAL" || estimate == null) {
+            return outside("An active estimate is recorded only with the type MANUAL and an amount, or from the tasks and without another setting.", "body." + on);
         }
-        next[on] = on === "timeEstimate" ? { estimate: formatDuration(seconds(estimate)), type, resetOption, active: true, includeNonBillable } :
-            { estimate: Math.trunc(estimate ?? 0), type, resetOption, active: true, includeExpenses };
+        next[on] = on === "timeEstimate" ? { estimate: auto ? "PT0S" : formatDuration(seconds(estimate)), type, resetOption, active: true, includeNonBillable } :
+            { estimate: auto ? 0 : Math.trunc(estimate), type, resetOption, active: true, includeExpenses };
     }
     for (const [key, old] of Object.entries(held).filter(([name, row]) => name !== on && row)) {
         next[key] = { ...old, active: false, resetOption: on ? old.resetOption ?? null : null };

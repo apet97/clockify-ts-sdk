@@ -1,13 +1,13 @@
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
-import { plain } from "./emulator-values.mjs";
+import { plain, storedName } from "./emulator-values.mjs";
 
-// Clockify stored these names trimmed (input-limits.json: projects, tasks, expense categories).
-const trimmed = new Set(["projects.create", "projects.update",
-    "tasks.create", "tasks.update", "expenseCategories.create", "expenseCategories.update"]);
+// A category is recorded only with white space around its name (input-limits.json).
+const trimmed = name => name.trim(), names = { "projects.create": storedName, "projects.update": storedName, "tasks.create": storedName, "tasks.update": storedName,
+    "expenseCategories.create": trimmed, "expenseCategories.update": trimmed };
 
-// The body as Clockify stores it: a name of these kinds without surrounding white space.
+// The body with its name as Clockify stores it.
 export function storedInput(action, body) {
-    return trimmed.has(action) && body && typeof body === "object" && typeof body.name === "string" ? { ...body, name: body.name.trim() } : body;
+    return names[action] && body && typeof body === "object" && typeof body.name === "string" ? { ...body, name: names[action](body.name) } : body;
 }
 
 const entryFields = ["billable", "customFields", "description", "end", "projectId", "tagIds", "taskId", "type"];
@@ -34,13 +34,20 @@ const emptyFields = {
 // An update keeps these when they are left out. Where the owner sent null, the record had this value or no custom fields.
 const plainValues = { archived: false, budgetEstimate: 0, estimate: "PT0S", status: "ACTIVE", type: "REGULAR" };
 
+// No recording has white space other than a space at the start of a name, nor one of these characters in it.
+const unknownForm = /^[^\S ]|(?![ \t\r\n\u00a0\u2003\u202f\u3000])[\s\p{Cc}\p{Cs}]/u, spaced = new Set(["clients.create", "projects.create", "tags.create", "tasks.create"]);
+/** Whether no recording shows the stored form of this name. White space inside one is recorded only in these four requests, and in no rename, group or category. */
+const assumedName = (action, name) => /^(?:clients|expenseCategories|projects|tags|tasks|userGroups)\.(?:create|update)$/.test(action) && typeof name === "string" &&
+    (unknownForm.test(name) || (!spaced.has(action) && storedName(name) !== name.trim()));
+
 /**
  * The body of a write without the fields that count as left out, and whether an answer to it is `assumed`: another role than the owner sent
- * only the project of an entry so, and no recording has the null in an update of a record with another value than `plainValues`.
+ * only the project of an entry so, and no recording has the null in an update of a record with another value than `plainValues`. Nor does one
+ * show each form of a name.
  */
 export function statedBody(action, body, role, recordOf) {
-    if (!nullFields[action]) return { body };
-    let assumed = false;
+    let assumed = assumedName(action, body?.name);
+    if (!nullFields[action]) return { body, assumed };
     const stated = item => {
         if (!plain(item)) return item;
         // A new entry without a start starts now. With null as its start, only one with an end is recorded (live-null-fields.json rows 19 and 26).

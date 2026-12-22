@@ -13,6 +13,14 @@ function exampleArgs(example: string): string[] {
 
 const readsThisMachine = new Set(["auth status", "auth list", "batch"]);
 
+it.each(["api", "batch", "operations call"])("says in the help of %s what an update without a field does", (name) => {
+    const { command } = collectClassifiedLeaves(buildProgram()).find(({ path }) => path.join(" ") === name)!;
+    let help = "";
+    command.configureOutput({ writeOut: (line) => { help += line; } });
+    command.outputHelp();
+    expect(help).toContain("a finished time entry\nwithout `end` becomes a running timer, and a task without `assigneeIds` loses its assignees");
+});
+
 it("parses and validates every example printed in leaf help without HTTP", async () => {
     const fetch = vi.fn(async () => Response.json({ message: "Offline example" }, { status: 403 }));
     const config = { apiKey: crypto.randomUUID(), workspaceId: crypto.randomUUID() };
