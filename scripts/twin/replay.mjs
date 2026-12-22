@@ -48,11 +48,21 @@ function inputFor({ operationId, method, request, settings, role, tokenType, pla
     } };
 }
 
+/** Each role's time zone, as the first entry that the role made for itself shows it. Some list bounds and week starts follow it. */
+function recordedZones(rows) {
+    const zones = new Map();
+    for (const { role, method, request, status, response } of rows) {
+        const zone = response?.timeInterval?.timeZone;
+        if (zone && !zones.has(role) && method === "POST" && status === 201 && /^\/workspaces\/[^/]+\/time-entries$/.test(request.path)) zones.set(role, zone);
+    }
+    return zones;
+}
+
 // A sender receives requests and run context only. The scorer cannot reach mutable emulator state.
-function sender(first, settings, now) {
+function sender(first, settings, now, zones) {
     const options = { now, rateLimit: false, decisions: "model", role: "owner", plan: first.plan, region: first.region,
         tokenType: first.tokenType, workspaceId: first.request.path.split("/")[2],
-        ...profile(settings[first.settings]), seed: { users: [...roster.values()] } };
+        ...profile(settings[first.settings]), ...(zones.has("owner") && { timeZone: zones.get("owner") }), seed: { users: [...roster].map(([role, user]) => zones.has(role) ? { ...user, settings: { timeZone: zones.get(role) } } : user) } };
     const local = createClockifyEmulator(options);
     let calls = 0;
     let workspacePlan = first.plan, ownerSettings = options.settings;
@@ -120,7 +130,7 @@ export async function replay(record, run, accept, seedFrom) {
         if (row.role !== "owner" && !roster.has(row.role)) throw new Error("Unrecognised actor");
     }
     const known = new Map();
-    const engine = sender(inputFor(run.rows[0], known), run.settings, run.recordedAt);
+    const engine = sender(inputFor(run.rows[0], known), run.settings, run.recordedAt, recordedZones(run.rows));
     try {
         for (const row of run.rows) {
             // The recorder states that the caller targets itself. Bind its redacted user ID to the local actor.
