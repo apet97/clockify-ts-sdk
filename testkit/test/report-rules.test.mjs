@@ -409,7 +409,7 @@ test("a detailed report gives its first page for a page of 0 or -1, and all its 
     }
     // The recorded report has 8 entries, so it does not show how many a page size of 0 gives of a longer one.
     const many = Array.from({ length: 51 }, (_, index) => entry({ id: hex(100 + index) }));
-    for (const [detailedFilter, entries] of [[{ pageSize: 0 }, many], [{ pageSize: -1 }, seeded], [{ page: -2 }, seeded], [{ page: 0.5 }, seeded]]) {
+    for (const [detailedFilter, entries] of [[{ pageSize: 0 }, many], [{ page: 2, pageSize: 0 }, seeded], [{ pageSize: -1 }, seeded], [{ page: -2 }, seeded], [{ page: 0.5 }, seeded]]) {
         const { status, body } = await ask(twin({ entries }), "detailed", { detailedFilter });
         assert.deepEqual([status, body.code], [501, "emulator_unknown"], JSON.stringify(detailedFilter));
     }

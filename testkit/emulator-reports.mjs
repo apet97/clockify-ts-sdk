@@ -124,8 +124,9 @@ function detailedReport(body, page, headers, ctx) {
     const all = reportRows(body, request, ctx);
     if (typeof all === "string") return all;
     const rows = all.filter((row) => (duration == null || row.seconds < duration === durationShorter) && !(withoutTask && row.task) && !(withoutProject && row.project));
-    if (pageSize === 0 && rows.length > defaultReportPageSize) {
-        return refused("The recorded report with a pageSize of 0 has 8 entries. Nothing shows how many it gives of a longer one.", "body.detailedFilter.pageSize");
+    if (pageSize === 0 && (window.page > 1 || rows.length > defaultReportPageSize)) {
+        return refused("A pageSize of 0 is recorded for the first page of a report with 8 entries. Nothing shows a later page, or how many entries it gives of more than " +
+            defaultReportPageSize + ".", "body.detailedFilter.pageSize");
     }
     const key = detailOrders[sortColumn];
     rows.sort((a, b) => compareKeys(key(a), key(b)));
