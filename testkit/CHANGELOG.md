@@ -153,6 +153,9 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- A copy of a template project has the template's rates, note, time estimate and the rates of its members. The twin left them out. Its budget counts no expenses. A copy with a name that another project of the client has, or for an unknown client, gets 400, and where only administrators create projects a role without that right gets 403 for a copy and for the template mark.
+- A team manager or a member who updates a task that has assignees without sending `assigneeIds` gets 403 "You don't have permission to perform this action.". The twin answered 200 and emptied the list.
+- An empty body for the members of a project gets 400 "Memberships are required". One unknown user group alone adds nobody and gets 200, and `isTemplate: null` leaves a project that is no template as it is. All three got 501.
 - With `onlyAdminsCanChangeBillableStatus` on, a member's new entry has the billable flag of its project, whatever the request says, and a billable one on a project that is not billable gets 400. An update or a bulk edit that changes the flag gets 400 too. The twin stored the flag of the request. A team manager sets the flag freely.
 - A member who sees only its own time entries (`onlyAdminsSeeAllTimeEntries` on) gets 403 for the list of another person before the query is read, also for an unknown person and for an unknown entry. The twin told it what was wrong with the query, or that the person or the entry does not exist.
 - Every role sees an entry that starts before the lock date as locked, also one that is older than the lock.
