@@ -941,6 +941,8 @@ function isKeptAs(key: string, kept: unknown, asked: unknown): boolean {
     if (key === "dateRangeStart" || key === "dateRangeEnd") return instant(kept) === instant(asked);
     if (key === "exportType" && asked === "JSON") return kept === "JSON" || kept === "JSON_V1";
     if (key === "ids" && Array.isArray(kept) && Array.isArray(asked)) return canonical(inOrder(kept)) === canonical(inOrder(asked));
+    // An expense report keeps no page, also not the one that it was made with (report-surface-attendance-expenses-shared.json row 170).
+    if ((key === "page" || key === "pageSize") && (kept ?? null) === null) return true;
     return canonical(kept ?? null) === canonical(asked ?? null);
 }
 

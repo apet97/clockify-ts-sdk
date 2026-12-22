@@ -6,8 +6,10 @@ import { ClockifyApiError, type ClockifyApi } from "../src/index.js";
 import { sharedReportConflicts, UnsafeUpdateError } from "../updates.js";
 
 interface Content { name?: string; type: "SUMMARY"; filter: Record<string, unknown> }
-interface Row { case: string; status: number; method: string; request: { body: Content }; response: Content & { id: string; filters?: Content } }
-const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-link-parts.json", import.meta.url), "utf8")) as { rows: Row[] };
+interface Row { case: string; status: number; method: string; path: string; request: { body: Content }; response: Content & { id: string; filters?: Content } }
+const recorded = (name: string) =>
+    (JSON.parse(readFileSync(new URL(`../../spec/evidence/recordings/${name}.json`, import.meta.url), "utf8")) as { rows: Row[] }).rows;
+const rows = recorded("live-link-parts");
 const created = rows.find((row) => row.case === "parts.create")!;
 const opened = rows.find((row) => row.case === "parts.create.read")!.response.filters!;
 const report: ClockifyApi.SharedReport = { id: "r1", type: "SUMMARY" };
@@ -50,6 +52,15 @@ describe("sharedReportConflicts", () => {
         expect(await conflicts({ type, filter })).toEqual([]);
         expect(await conflicts({})).toEqual([]);
     });
+
+    it.each([["live-shared-reports", 5], ["live-inactive-field-link", 2], ["live-settings-overtime", 1], ["report-surface-attendance-expenses-shared", 10]] as const)(
+        "takes the filter that made each report of %s as the same", async (name, count) => {
+            const made = recorded(name).filter((row) => row.method === "POST" && row.path.endsWith("/shared-reports") && row.status === 200);
+            expect(made).toHaveLength(count);
+            for (const { case: title, request: { body }, response: { type, filter } } of made) {
+                expect(await sharedReportConflicts(client({ type, filter }).api, { id: "r1", type }, body), title).toEqual([]);
+            }
+        });
 
     it.each([
         ["another way to write the same instant", { dateRangeStart: "2024-04-01T02:00:00.000+02:00" }, []],
