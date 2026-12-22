@@ -181,7 +181,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
         {
             title: "Create an expense",
             description:
-                "Create an expense by category, project and date. Defaults to the caller.",
+                "Create an expense by category, project and date. Amount in MAJOR units, or in units of a priced category. Defaults to the caller.",
             inputSchema: {
                 ...expenseAmountAndCategory,
                 projectId: z.string().min(1),
@@ -223,7 +223,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
         {
             title: "Update an expense",
             description:
-                "Update an expense by ID (full replace of amount, category, date, plus any optional fields supplied).",
+                "Update an expense by ID (full replace of amount, category, date, plus any optional fields supplied). Amount in MAJOR units, or in units of a priced category.",
             inputSchema: {
                 expenseId: z.string().min(1),
                 ...expenseAmountAndCategory,

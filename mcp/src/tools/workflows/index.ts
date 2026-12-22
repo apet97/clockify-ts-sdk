@@ -316,7 +316,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Record expense",
             description:
-                "Record an expense with category and project names or IDs.",
+                "Record an expense with category and project names or IDs. Amount in MAJOR units, or in units of a priced category.",
             inputSchema: {
                 amount: expenseAmount,
                 date: z.string().optional(),
