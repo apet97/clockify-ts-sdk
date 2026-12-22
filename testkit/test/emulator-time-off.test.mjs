@@ -373,10 +373,12 @@ test("a holiday is made, changed and deleted with Clockify's replies and refusal
 });
 
 test("the lists of holidays have Clockify's order, years, people and refusals for each role", async () => {
-    for (const options of [{}, { addon: true }]) {
+    // Clockify made these holidays within a few seconds. The list of one person shows the order of their real IDs, and the recorder numbered them otherwise.
+    const { rows: numbered } = session("live-holidays"), inOrder = [...numbered[32].response, numbered[33].response.at(-1)];
+    const others = Object.fromEntries(inOrder.map(({ id }, place) => [id, "5" + String(place).padStart(23, "0")]));
+    for (const options of [{ others }, { others, addon: true }]) {
         const { state, rows, users, same } = session("live-holidays", options), [everything, ofMember, ofLead] = [31, 32, 33].map(row => rows[row].response);
         state.groups.push({ ...rows[1].response, userIds: [users.team_manager] });
-        // Clockify made these holidays within a few seconds. The list of one person shows the order that its own IDs give them.
         state.holidays = [...ofMember, ofLead.at(-1)];
         assert.deepEqual(new Set(state.holidays), new Set(everything));
         await same(...between(31, 71));
@@ -385,15 +387,30 @@ test("the lists of holidays have Clockify's order, years, people and refusals fo
     const parts = session("live-holiday-parts");
     parts.state.holidays = parts.rows[11].response.toReversed();
     await parts.same(11);
-    // Above 16 holidays those of one day stand in another order, which no recording has. On 17 different days nothing is open.
-    const [holiday] = parts.state.holidays, { path } = parts.rows[11].request, days = between(1, 17).map(day => "2098-01-" + String(day).padStart(2, "0"));
-    parts.state.holidays = days.map(day => ({ ...holiday, id: day.slice(-2).repeat(12), name: day, datePeriod: { startDate: day, endDate: day } }));
-    const { body } = await parts.send({ role: "owner", method: "GET", request: { path } });
-    assert.deepEqual(body.map(({ name }) => name), days.toReversed());
-    parts.state.holidays[0].datePeriod = parts.state.holidays[1].datePeriod;
-    await unanswered(parts, [["seed.holidays", "owner", "GET", path.slice(path.indexOf("/holidays"))]]);
-    parts.state.holidays.pop();
-    assert.equal((await parts.send({ role: "owner", method: "GET", request: { path } })).body.length, 16);
+});
+
+test("a long list of holidays has Clockify's order, and the holidays of a person stand by their IDs", async () => {
+    for (const options of [{}, { addon: true }]) {
+        const { state, rows, send, same } = session("live-many-holidays", options);
+        // The holiday that the workspace had before, with a stand-in for its name.
+        state.holidays = [...rows[10].response];
+        // The lists have 1, 14 to 19, 23, 29, 33 and 37 holidays, on three days.
+        await same(...between(10, 57));
+        // Clockify did not give the IDs in the order of creation. idRanks tells the place of each real ID, and it rises in both lists.
+        for (const row of [rows[58], rows[59]]) {
+            assert.deepEqual(row.idRanks, between(0, 35));
+            const byId = row.response.map((holiday, place) => ({ ...holiday, id: String(place).padStart(24, "0") }));
+            state.holidays = byId.toReversed();
+            assert.deepEqual((await send(row)).body, byId);
+        }
+    }
+    // Two holidays on each of 100 days, with names that go through the days forwards and then back. Clockify's sort changes its method there.
+    const run = session("live-many-holidays"), [holiday] = run.rows[10].response;
+    run.state.holidays = between(0, 199).map(place => {
+        const day = new Date(Date.UTC(2098, 0, 1 + Math.min(place, 199 - place))).toISOString().slice(0, 10);
+        return { ...holiday, id: String(place).padStart(24, "0"), name: String(place).padStart(3, "0"), datePeriod: { startDate: day, endDate: day } };
+    });
+    await unanswered(run, [["seed.holidays", "owner", "GET", "/holidays"]]);
 });
 
 test("the holidays in a period are found by the days in the time zone of the caller", async () => {

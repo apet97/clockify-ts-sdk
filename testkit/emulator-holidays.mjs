@@ -3,7 +3,7 @@
 // input-limits-more.json, live-holiday-parts.json and reads-effect-e*-admin.json. Clockify checks the body first, then the role, then the record.
 import { entriesOfHoliday } from "./emulator-automatic-entries.mjs";
 import { administers } from "./emulator-controls.mjs";
-import { activePeople, assigned, byName, day, denied, inCalendar, limitOrRole, listedInSetOrder, objectId, onlyQuery, refusal, success, unless } from "./emulator-people-rules.mjs";
+import { activePeople, assigned, byName, day, denied, inCalendar, librarySort, limitOrRole, listedInSetOrder, objectId, onlyQuery, refusal, success, unless } from "./emulator-people-rules.mjs";
 import { localDate } from "./emulator-report-entries.mjs";
 import { find, instant, nameTaken, outside, plain, text } from "./emulator-values.mjs";
 
@@ -12,6 +12,8 @@ export function holidaysOf(userId, state) {
     const groups = new Set(state.groups.filter(group => group.userIds?.includes(userId)).map(group => group.id));
     return state.holidays.filter(row => row.everyoneIncludingNew || row.userIds?.includes(userId) || row.userGroupIds?.some(id => groups.has(id)));
 }
+
+const byId = rows => rows.toSorted((a, b) => a.id < b.id ? -1 : 1);
 
 /** The dates of a yearly holiday that starts in this year. February 29 moves to February 28 (live-holidays.json rows 64, 70 and 71). */
 export function datesIn(year, { startDate, endDate }) {
@@ -49,7 +51,8 @@ const personRefusals = (id, { state, workspaceId }) => [
 
 /**
  * All holidays, whatever page the query asks for (live-holidays.json rows 31 to 46). The latest date comes first. A yearly holiday
- * counts with its next date from today on, and holidays of one date stand by name. The holidays of a person stand by their age.
+ * counts with its next date from today on, and holidays of one date stand by name, in a list of up to 16. In a longer one Clockify's
+ * sort moves them (live-many-holidays.json). The holidays of a person stand by their IDs (rows 58 and 59).
  */
 function list({ query }, ctx) {
     const { state, role, now } = ctx, { "assigned-to": person, ...pages } = query;
@@ -61,12 +64,9 @@ function list({ query }, ctx) {
         const { startDate } = row.datePeriod, year = yearOf(today);
         return [row, row.occursAnnually ? [year, year + 1].map(next => datesIn(next, row.datePeriod).startDate).find(date => date >= today) : startDate];
     }));
-    // A live list of 37 holidays, which is not recorded, had those of one day in another order than the shorter recorded lists.
-    if (person === undefined && dates.size > 16 && new Set(dates.values()).size < dates.size) {
-        return outside("No recording lists more than 16 holidays of which two are on the same day.", "seed.holidays");
-    }
     const latest = (a, b) => dates.get(a) === dates.get(b) ? 0 : dates.get(a) < dates.get(b) ? 1 : -1;
-    const shown = person === undefined ? byName(state.holidays, row => row.name ?? "", "seed.holidays", latest) : holidaysOf(person, state);
+    const byDate = named => librarySort(named, latest) ?? outside("No recording lists so many holidays in such an order of their days.", "seed.holidays");
+    const shown = person === undefined ? byName(state.holidays, row => row.name ?? "", "seed.holidays", byDate) : byId(holidaysOf(person, state));
     return shown && unless(person === undefined ? [] : personRefusals(person, ctx), "query", success(200, seenBy(role, 0), shown));
 }
 
@@ -89,7 +89,7 @@ function inPeriod({ query }, ctx) {
         from > to && refusal(400, 501, `Start datetime ${shown(from)} is greater than end datetime ${shown(to)}.`),
     ], "query", success(200, seenBy(role, 1), () => {
         const zone = find(state.users, userId)?.settings?.timeZone ?? "UTC", [first, last] = [from, to].map(time => localDate(time, zone));
-        return holidaysOf(person, state).flatMap(row => datesBetween(first, last, row).map(datePeriod => ({ ...row, datePeriod })));
+        return byId(holidaysOf(person, state)).flatMap(row => datesBetween(first, last, row).map(datePeriod => ({ ...row, datePeriod })));
     }));
 }
 

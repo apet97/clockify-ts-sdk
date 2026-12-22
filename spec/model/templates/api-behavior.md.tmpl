@@ -722,6 +722,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
   28 February in another year (`live-holidays.json` rows 64, 70 and 71). The list of holidays keeps the stored date, and
   the reply to a create shows the date in the current year.
 - The list of holidays comes whole, whatever the page, the latest date first. A yearly holiday counts with its next date.
+  Holidays of one date stand by name, but only in a list of up to 16. In a longer one they have no order that you can use
+  (`live-many-holidays.json`), so sort them yourself. The holidays of one person stand by their IDs.
 - A holiday with `automaticTimeEntryCreation` gives each of its people an entry of type `HOLIDAY` at once when it is today,
   and none when it is another day. Deleting the holiday keeps the entries (`live-time-off-entries.json` rows 3 to 43).
 
