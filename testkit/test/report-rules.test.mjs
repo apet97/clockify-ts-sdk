@@ -97,8 +97,9 @@ const unanswered = [
     [{}, "attendance", { attendanceFilter: { groups: "USER" } }, /as lists/],
     [{}, "attendance", { attendanceFilter: { workFilters: {} } }, /as lists/],
     [{}, "attendance", { attendanceFilter: { startFilters: [null] } }, /as lists/],
-    ...["projects", "clients", "tasks", "users", "userGroups", "tags"].map((name) => [{ entries: [entry()] }, "detailed", { [name]: only([], "DOES_NOT_CONTAIN") }, /empty list of ids/]),
-    ...["CONTAINS", "DOES_NOT_CONTAIN"].map((contains) => [{ expenses: [expense()] }, "expenses/detailed", { categories: only([], contains) }, /empty list of ids/]),
+    ...["projects", "clients", "tasks", "users", "userGroups", "tags"].flatMap((name) => [undefined, "CONTAINS_ONLY"].map((contains) =>
+        [{ entries: [entry()] }, "detailed", { [name]: { ids: [], contains } }, /empty list of ids/])),
+    [{ expenses: [expense()] }, "expenses/detailed", { categories: { ids: [] } }, /empty list of ids/],
     [{ entries: [entry()] }, "detailed", { tags: { ...only([]), containedInTimeentry: "DOES_NOT_CONTAIN" } }, /empty list of tags/],
     [{ entries: [entry({ hourlyRate: null })] }, "weekly", { amountShown: "HIDE_AMOUNT" }, /needs an integer hourlyRate/],
     [{ entries: [entry({ costRate: null })] }, "weekly", { amountShown: "COST" }, /needs an integer costRate/],

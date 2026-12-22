@@ -41,8 +41,9 @@ export function billableFilter(value) {
 
 const listed = ["ids", "contains", "status"];
 /**
- * An ID filter as a test of one value. The status had no effect. An empty list of projects, clients or tasks selects nothing. An empty
- * list of users, user groups or tags filters nothing: their own filters say so. Each was recorded with contains CONTAINS only.
+ * An ID filter as a test of one value. The status had no effect. An empty list with DOES_NOT_CONTAIN leaves nothing out. With CONTAINS an
+ * empty list of projects, clients, tasks or categories selects nothing, and one of users, user groups or tags filters nothing: their own
+ * filters say so (live-empty-report-filters.json rows 14 to 49).
  */
 export function idFilter(name, filter, keys = listed) {
     if (filter == null) return () => true;
@@ -51,8 +52,8 @@ export function idFilter(name, filter, keys = listed) {
     if (!plain(filter) || !Array.isArray(filter.ids) || !filter.ids.every((id) => typeof id === "string")) {
         return refused("The " + name + " filter needs a list of ids.", "body." + name);
     }
-    if (!filter.ids.length && (name === "categories" || filter.contains !== "CONTAINS")) {
-        return refused("An empty list of ids is recorded only with contains CONTAINS, and not for categories.", "body." + name + ".ids");
+    if (!filter.ids.length && !["CONTAINS", "DOES_NOT_CONTAIN"].includes(filter.contains)) {
+        return refused("An empty list of ids is recorded only with contains CONTAINS or DOES_NOT_CONTAIN.", "body." + name + ".contains");
     }
     const ids = new Set(filter.ids);
     return filter.contains === "DOES_NOT_CONTAIN" ? (id) => !ids.has(id) : (id) => ids.has(id);
