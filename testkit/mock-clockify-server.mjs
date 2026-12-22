@@ -747,7 +747,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         cakeOrganizationId: null,
     };
     const ownRoles = owner
-        ? [{ role: "OWNER" }, { role: "WORKSPACE_ADMIN" }]
+        ? [{ role: "WORKSPACE_OWN" }, { role: "WORKSPACE_ADMIN" }]
         : role === "project_manager"
           ? [{ role: "PROJECT_MANAGER", entities: [{ id: FX.projects.joined.id, name: FX.projects.joined.name }] }]
           : role === "team_manager"

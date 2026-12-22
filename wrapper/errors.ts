@@ -447,6 +447,7 @@ function isAbortCause(cause: unknown): cause is { readonly name: "AbortError" } 
     return name === "AbortError";
 }
 
+/** Whether Clockify answered with an error, or the client could not send or read a call. A client timeout is not one: ask isConnectionError. */
 export function isClockifyApiError(err: unknown): err is ClockifyApiError {
     return err instanceof ClockifyApiError;
 }
@@ -467,14 +468,20 @@ export function isServiceUnavailableError(err: unknown): err is ServiceUnavailab
     return err instanceof ClockifyApiError && err.statusCode === 503;
 }
 
-export function isConnectionError(err: unknown): err is ClockifyConnectionError {
-    return err instanceof ClockifyConnectionError;
+/**
+ * Whether a call got no usable answer: the connection failed, the body was lost, or the client's timeout fired.
+ * True for exactly the errors that classifyClockifyError calls connection_error, promoted or not.
+ */
+export function isConnectionError(err: unknown): err is ClockifyConnectionError | ClockifyApiTimeoutError {
+    const promoted = promoteApiError(err);
+    return promoted instanceof ClockifyConnectionError || promoted instanceof ClockifyApiTimeoutError;
 }
 
 export function isAbortError(
     err: unknown,
 ): err is ClockifyAbortError | { readonly name: "AbortError" } {
-    return err instanceof ClockifyAbortError || isAbortCause(err);
+    return err instanceof ClockifyAbortError || isAbortCause(err) ||
+        (err instanceof ClockifyApiError && err.statusCode == null && isAbortCause(err.cause));
 }
 
 interface HeaderReader {
@@ -530,9 +537,17 @@ export function getErrorCode(err: unknown): string | undefined {
     return normalizeBodyCode((body as { error?: { code?: unknown } }).error?.code);
 }
 
+/**
+ * Text for the person who made the call: Clockify's own sentence from the body of an error reply. It can repeat what was sent.
+ * A body without a sentence (none, empty, a code alone, an HTML page) gives the error's message instead, which is the class
+ * name and the status line for a reply. An error that is not from Clockify gives its message.
+ * A PartialOperationError keeps its message, which says what was applied, before the sentence.
+ */
 export function clockifyErrorDetail(err: unknown): string {
     if (!(err instanceof ClockifyApiError)) return err instanceof Error ? err.message : String(err);
-    return errorText(err.message, err.body);
+    const sentence = bodyText(err.body)?.trim();
+    if (!sentence || sentence.startsWith("<")) return err.message;
+    return err instanceof PartialOperationError ? `${err.message}\n${sentence}` : sentence;
 }
 
 function normalizeBodyCode(value: unknown): string | undefined {

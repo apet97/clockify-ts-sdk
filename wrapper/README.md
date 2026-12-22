@@ -629,7 +629,7 @@ status, so they also match the base `ClockifyApiError`. Only a promoted
 ```typescript
 try { await client.tags.list({ workspaceId }); }
 catch (err) {
-    if (!isClockifyApiError(err)) throw err; // not from the SDK
+    if (!isClockifyApiError(err)) throw err; // a timeout (isConnectionError) or not from the SDK
     if (isRateLimitError(err)) {
         const resetAt = getRateLimitFromError(err)?.resetAt;
         await sleep(resetAt != null ? Math.max(0, resetAt.getTime() - Date.now()) : 1000);
@@ -684,12 +684,17 @@ try {
 } catch (err) {
     const e = promoteApiError(err);
     if (isAbortError(e)) return; // default abort reason or promoted abort
-    if (isConnectionError(e)) {
+    if (isConnectionError(e)) { // a failed connection or the client's timeout
         // backoff and retry, or fail fast
     }
     throw e;
 }
 ```
+
+`isConnectionError` is true for each error that `classifyClockifyError` calls
+`connection_error`: a failed connection, a lost body and `ClockifyApiTimeoutError`.
+`isClockifyApiError` is false for a timeout, because the timeout has no reply. A
+handler that catches Clockify's failures asks both.
 
 The generated request keeps `signal.reason` unchanged. `isAbortError` knows the
 default `AbortError` shape and `ClockifyAbortError`. After

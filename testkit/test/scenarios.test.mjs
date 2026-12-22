@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
+import { parse } from "yaml";
+
+import { createClockifyEmulator } from "../emulator.mjs";
 import { createMockClockifyServer, MOCK_ROLE_FIXTURES as FX, MOCK_ROLES } from "../mock-clockify-server.mjs";
 import { lockProfile, roleMatrix } from "../fixtures.mjs";
 import { seedWorkspace } from "../scenarios.mjs";
@@ -36,12 +40,26 @@ test("measured scenarios return complete recorded settings without unrelated his
     }
 });
 
+test("each role code that the twin answers is one of the recorded codes of the SDK's type", async () => {
+    const spec = parse(readFileSync(new URL("../../spec/corrected/clockify.corrected.openapi.yaml", import.meta.url), "utf8"));
+    const codes = spec.components.schemas.UserRoleDtoV1.properties.role.enum;
+    for (const role of MOCK_ROLES) {
+        const twin = createClockifyEmulator({ role });
+        // A bound actor adds a roster member for its role.
+        for (const other of MOCK_ROLES) if (other !== "owner") twin.asRole(other);
+        const reply = await twin.fetch("/workspaces/" + twin.workspaceId + "/users?include-roles=true");
+        assert.equal(reply.status, 200);
+        const answered = (await reply.json()).flatMap(user => user.roles.map(binding => binding.role));
+        assert.deepEqual(answered.filter(code => !codes.includes(code)), [], role);
+    }
+});
+
 for (const role of MOCK_ROLES) {
     test(role + " selects the measured invoice outcome and its own role fixture", async (t) => {
         const mock = seedWorkspace({ scenarios: [role] });
         const { get, send } = await serve(t, mock);
         const me = (await get("/users?include-roles=true")).find((user) => user.id === mock.userId);
-        const expected = role === "owner" ? ["OWNER", "WORKSPACE_ADMIN"] : role === "member" ? [] : [role.toUpperCase()];
+        const expected = role === "owner" ? ["WORKSPACE_OWN", "WORKSPACE_ADMIN"] : role === "member" ? [] : [role.toUpperCase()];
         assert.deepEqual(me.roles.map((item) => item.role), expected);
         assert.equal((await send("/invoices")).status, role === "owner" ? 200 : 403);
     });

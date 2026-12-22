@@ -31399,40 +31399,6 @@
       }
     },
     {
-      "id": "time-entry-dto-impl-v1-type-enum-regularity",
-      "title": "TimeEntryDtoImplV1 type enum: held in every retained reply",
-      "disposition": "regularity",
-      "reason": "Every retained recorded value satisfied the narrower form. Recordings can loosen a schema but never tighten it, so this is not offered as a correction.",
-      "operations": [
-        "createForOthers",
-        "updateTimeEntry"
-      ],
-      "claims": [],
-      "pointer": "/components/schemas/TimeEntryDtoImplV1/properties/type/enum",
-      "before": {
-        "value": [
-          "BREAK",
-          "HOLIDAY",
-          "REGULAR",
-          "TIME_OFF"
-        ]
-      },
-      "after": {
-        "value": [
-          "BREAK",
-          "HOLIDAY",
-          "OVERTIME",
-          "REGULAR",
-          "TIMEOFF"
-        ]
-      },
-      "scan": {
-        "consistentRows": 3089,
-        "uses": 2,
-        "context": "API key, Trial plan, global region (the original recording context)"
-      }
-    },
-    {
       "id": "time-entry-with-rates-dto-v1-required-regularity",
       "title": "TimeEntryWithRatesDtoV1 required: held in every retained reply",
       "disposition": "regularity",
@@ -31456,40 +31422,6 @@
           "type",
           "userId",
           "workspaceId"
-        ]
-      },
-      "scan": {
-        "consistentRows": 6849,
-        "uses": 2,
-        "context": "API key, Trial plan, global region (the original recording context)"
-      }
-    },
-    {
-      "id": "time-entry-with-rates-dto-v1-type-enum-regularity",
-      "title": "TimeEntryWithRatesDtoV1 type enum: held in every retained reply",
-      "disposition": "regularity",
-      "reason": "Every retained recorded value satisfied the narrower form. Recordings can loosen a schema but never tighten it, so this is not offered as a correction.",
-      "operations": [
-        "getTimeEntries",
-        "getTimeEntry"
-      ],
-      "claims": [],
-      "pointer": "/components/schemas/TimeEntryWithRatesDtoV1/properties/type/enum",
-      "before": {
-        "value": [
-          "BREAK",
-          "HOLIDAY",
-          "REGULAR",
-          "TIME_OFF"
-        ]
-      },
-      "after": {
-        "value": [
-          "BREAK",
-          "HOLIDAY",
-          "OVERTIME",
-          "REGULAR",
-          "TIMEOFF"
         ]
       },
       "scan": {

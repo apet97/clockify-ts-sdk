@@ -294,6 +294,12 @@ export function evidenceFindings({input,captureDoc,proposalDoc,byEntry,corpus=re
         if (!entry.scan || !Number.isInteger(entry.scan.consistentRows) || !entry.scan.context) {
             fail(entry.id,"regularity-scan","A regularity needs its scan size and context","Record the denominator and the recording context.");
         }
+        // A narrower enum lists only values that the capture lists too.
+        if (entry.pointer?.endsWith("/enum") && Array.isArray(entry.before?.value)) {
+            const added=entry.after.value.filter(value=>!entry.before.value.includes(value));
+            if (added.length) fail(entry.id,"regularity-wider","A regularity lists "+added.join(", ")+", which the capture does not",
+                "Keep only recorded values that the capture lists, or remove the entry.",entry.pointer);
+        }
     }
     return out;
 }
