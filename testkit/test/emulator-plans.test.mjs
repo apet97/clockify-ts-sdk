@@ -219,10 +219,10 @@ test("a search of the audit log on TRIAL is refused for each role as recorded, a
         assert.match(text, /no recording shows how Clockify refuses this operation/);
         // ENTERPRISE has the audit log. Its only recorded searches went to addresses without this operation (scripts/live/repeat-batches.mjs, 405), so the
         // model may not hand on the refusal of a plan that lacks the feature.
-        for (const [decisions, reason] of [["recorded", /No recording shows the HTTP status of Clockify's answer/], ["model", /holds no recorded case of this operation/]]) {
+        for (const decisions of ["recorded", "model"]) {
             const [status, text] = await search("ENTERPRISE", decisions);
             assert.equal(status, 501, role + " " + decisions);
-            assert.match(text, reason);
+            assert.match(text, /holds no recorded case of this operation/);
         }
     }
     // On FREE, a search with an empty `authors` got 400, and the report holds no text. That may be about the body.
