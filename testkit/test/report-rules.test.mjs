@@ -563,8 +563,9 @@ test("a report refuses a text that is no date and time as Clockify refused each 
         const report = (kind, changes) => post("/reports/" + kind, { ...week, ...filters[kind], ...changes }), refusal = { status: 400, body: { code: 501, message } };
         for (const kind of kinds) for (const key of ["dateRangeStart", "dateRangeEnd"]) {
             const label = decisions + " " + kind + " " + key + " ";
-            // live-more-time-forms.json rows 101 to 155 have these forms, and no recording has the next ones.
-            for (const bound of ["2026-12-01", "2026-12-01T08:00Z", "2026-12-01T10:00:00+02:00"]) assert.deepEqual(await report(kind, { [key]: bound }), { ...refusal, mark: null }, label + bound);
+            // live-more-time-forms.json rows 101 to 155 have these forms, but none as the end of a weekly or an attendance report. No recording has the next ones.
+            const shown = key === "dateRangeStart" || !["weekly", "attendance"].includes(kind) ? null : "inferred";
+            for (const bound of ["2026-12-01", "2026-12-01T08:00Z", "2026-12-01T10:00:00+02:00"]) assert.deepEqual(await report(kind, { [key]: bound }), { ...refusal, mark: shown }, label + bound);
             for (const bound of ["2026-12-01 10:00", "2026/12/01", "Dec 1 2026", "garbage"]) assert.deepEqual(await report(kind, { [key]: bound }), { ...refusal, mark: "inferred" }, label + bound);
             for (const bound of ["", "2026-02-30T00:00:00Z", "2026-12-01t08:00:00z"]) {
                 const { status, body } = await report(kind, { [key]: bound });

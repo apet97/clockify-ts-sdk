@@ -145,9 +145,10 @@ export function reportRefusal(kind, body, { role, settings = {} }) {
     if (kind === "detailed" && body.detailedFilter?.pageSize > maxReportPageSize) return refuse(400, "Maximum page size is 1,000");
     const { dateRangeStart, dateRangeEnd, timeZone } = body;
     // live-more-time-forms.json rows 100 to 155: a time without a zone is accepted, and one without seconds is not.
-    if ([dateRangeStart, dateRangeEnd].some((bound) => zoneOffset.test(String(bound).slice(10)) || /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}Z)?$/.test(bound))) return refuse(501, invalidDate);
-    // Clockify refused every recorded text of this kind. No recording has another one, such as "2026-01-05 10:00", so its refusal is inferred.
-    if ([dateRangeStart, dateRangeEnd].some(noDateTime)) return { ...refuse(501, invalidDate), inferred: true };
+    const wrongForm = (bound) => zoneOffset.test(String(bound).slice(10)) || /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}Z)?$/.test(bound);
+    if (wrongForm(dateRangeStart) || (wrongForm(dateRangeEnd) && !["weekly", "attendance"].includes(kind))) return refuse(501, invalidDate);
+    // No recording has another text, such as "2026-01-05 10:00", or one of these as the end of a weekly or an attendance report. Their refusal is inferred.
+    if ([dateRangeStart, dateRangeEnd].some((bound) => wrongForm(bound) || noDateTime(bound))) return { ...refuse(501, invalidDate), inferred: true };
     const unreal = ["dateRangeStart", "dateRangeEnd"].find((key) => !realInstant(body[key]));
     if (unreal) return unread("No recording shows a report whose " + unreal + " is not an instant.", "body." + unreal);
     if (timeZone != null && !knownZone(timeZone)) return refuse(501, "The specified report time zone is invalid.");
