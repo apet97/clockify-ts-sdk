@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {table,citationFindings,checkRoleMatrix,normalPath,recordingState,stateApplies,stateOf,decide,gateOf,ROLES} from "./role-matrix.mjs";
-import {measuredRoleAnswer} from "../../testkit/emulator-roles.generated.mjs";
+import {measuredRoleAnswer,roleOperationId} from "../../testkit/emulator-roles.generated.mjs";
 
 const official=JSON.parse(readFileSync(new URL("../../spec/official/clockify.official.2026-12-18.openapi.json",import.meta.url),"utf8"));
 const officialIds=Object.values(official.paths).flatMap(item=>Object.values(item).map(op=>op?.operationId).filter(Boolean));
@@ -85,16 +85,15 @@ test("onlyAdminsCreateProject governs project and client creation even when the 
     for(const role of ["owner","admin"])assert.equal(measuredRoleAnswer("createNewProject",role,s).decision,"allow");
 });
 
-test("a locked period refuses member, team manager and project manager with 403 code 1003; admin and owner pass", () => {
+test("a lock date refuses the entries before it with 403 code 1003 and settles no role below administrator; admin and owner pass", () => {
     const s={...dev,lockTimeEntries:"2026-12-20T00:00:00Z"};
-    for(const role of staff) {
-        const a=measuredRoleAnswer("createTimeEntry",role,s);
-        assert.equal(a.decision,"deny",role);
-        assert.deepEqual([a.denial.status,a.denial.code],[403,1003]);
-    }
-    for(const role of ["owner","admin"])assert.equal(measuredRoleAnswer("createTimeEntry",role,s).decision,"allow");
-    for(const op of ["updateTimeEntry","deleteTimeEntry"])
-        assert.equal(measuredRoleAnswer(op,"member",s).denial.code,1003);
+    const answer=(action,role)=>{const {decision,denial}=measuredRoleAnswer(roleOperationId(action),role,s);return [decision,denial?.status,denial?.code];};
+    // live-settings-lock.json: rows 50 to 58 and 224 and 225 of a member, one entry before the date and one after it.
+    for(const role of staff)assert.deepEqual(answer("timeEntries.create",role),["varies",403,1003],role);
+    for(const role of ["owner","admin"])assert.equal(answer("timeEntries.create",role)[0],"allow");
+    // Only locked entries were stopped, duplicated or changed in bulk (rows 61, 64, 65 and 68). That refuses no later entry.
+    for(const action of ["update","delete","createForUser","updateForUser","startTimer","deleteMany","duplicate"])
+        for(const role of ["member","team_manager"])assert.deepEqual(answer("timeEntries."+action,role),["varies",403,1003],action+"/"+role);
 });
 
 test("force timer refuses manual entries with 403 code 4030 for every measured role, owner included", () => {

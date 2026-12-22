@@ -19,11 +19,11 @@ describe("checkRole", () => {
         expect(result.source).toMatch(/^spec\/evidence\/role-rows\/settings-one\.json#\/rows\/\d+$/);
     });
 
-    it("passes admin and owner in a locked period and refuses a member with code 1003", () => {
+    it("passes admin and owner under a lock date, and gives a member the refusal of a locked entry (code 1003) without refusing every entry", () => {
         const locked = { ...dev, lockTimeEntries: "2026-12-20T00:00:00Z" };
         expect(checkRole("createTimeEntry", "owner", locked).ok).toBe(true);
         expect(checkRole("createTimeEntry", "admin", locked).ok).toBe(true);
-        expect(checkRole("createTimeEntry", "member", locked).denial?.code).toBe(1003);
+        expect(checkRole("createTimeEntry", "member", locked)).toMatchObject({ ok: true, decision: "varies", denial: { code: 1003 } });
     });
 
     it("refuses the owner too under force timer", () => {

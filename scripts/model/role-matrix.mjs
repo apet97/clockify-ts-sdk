@@ -127,10 +127,13 @@ function answerOf(status,response) {
     return a;
 }
 
+// A locked time entry and a locked expense.
+const LOCK_CODES=[1003,1006];
+
 // A refusal whose code or text names a cause other than the role: an approved entry (4005), a missing plan and a project
-// that the caller cannot see. A lock (1003) and the timer-only mode (4030) are answers of the state where that setting is on.
+// that the caller cannot see. A lock and the timer-only mode (4030) are answers of the state where that setting is on.
 function otherCause({code,message}={},when={}) {
-    return code===4005||/^(?:wrong subscription plan$|you are not allowed to see the project with ID )/i.test(message??"")||(code===1003&&when.lockTimeEntries!=="set")||
+    return code===4005||/^(?:wrong subscription plan$|you are not allowed to see the project with ID )/i.test(message??"")||(LOCK_CODES.includes(code)&&when.lockTimeEntries!=="set")||
         (code===4030&&when.timeTrackingMode!=="STOPWATCH_ONLY");
 }
 
@@ -196,6 +199,9 @@ export function build() {
         if(!cell)cells.set(k,cell={operation:op.operationId,action:op.action,role:row.role,when:row.when,answers:[]});
         const answer={...answerOf(row.status,row.response),gate:gateOf(row.status,row.response,row.when)};
         if(answer.gate==="denied"&&refusesAmounts(op,row))answer.refused="amounts";
+        // A lock date refuses the records before it and no later ones (recordings/live-settings-lock.json). Such a refusal
+        // settles the record, not the role. The SDK's write guard compares the date.
+        if(answer.gate==="denied"&&LOCK_CODES.includes(answer.code))answer.refused="locked";
         if(row.plan)answer.plan=row.plan;
         if(row.case)answer.case=row.case;
         answer.source=row.source;
@@ -245,12 +251,12 @@ function ownerStated(cells) {
 }
 
 // Measured decision for a cell: allow when every request passed the gate, deny when every request that reached the
-// gate was refused, varies when the answers differ or only the amounts were refused, unknown when none reached it.
+// gate was refused, varies when the answers differ or only the amounts or a locked record were refused, unknown when none reached it.
 export function decide(answers) {
     const reached=answers.filter(a=>a.gate!=="not-reached");
     if(!reached.length)return "unknown";
     if(reached.every(a=>a.gate==="passed"))return "allow";
-    return reached.some(a=>a.gate==="passed")||reached.every(a=>a.refused==="amounts")?"varies":"deny";
+    return reached.some(a=>a.gate==="passed")||reached.every(a=>a.refused)?"varies":"deny";
 }
 
 export function table() {
@@ -336,7 +342,7 @@ export function renderDocs(t) {
         ` ${c.citedGateNotReached} where every request stopped before it); ${c.unknown} are unknown. ${c.operationsWithAnyCitation} of ${c.operations} operations have a measured row.`,
         "",
         "Decisions: `allow` some request passed the role gate; `deny` every request that reached the gate was refused;",
-        "`varies` the answer depends on the request (a report with or without amounts) or the entity (own or another user's, managed or not); `unknown` no request reached the gate",
+        "`varies` the answer depends on the request (a report with or without amounts) or the entity (own or another user's, managed or not, before or after a lock date); `unknown` no request reached the gate",
         "(a 400 validation or 404 answer comes before the role gate, and a 403 for a lock, an approval, the timer-only mode,",
         "the plan or a project that the caller cannot see has another cause than the role; these do not settle it).",
         "",
@@ -391,7 +397,8 @@ function compact(t) {
         if(!r.answers||!DECISIONS.includes(r.decision))continue;
         const op=at("operations",r.operation);
         if(tables.actions.length<=op)tables.actions[op]=r.action;
-        const denied=r.answers.find(a=>a.gate==="denied"),passed=r.answers.find(a=>a.gate==="passed");
+        // The refusal of a lock comes first: the SDK's write guard looks for it.
+        const denied=r.answers.find(a=>a.refused==="locked")??r.answers.find(a=>a.gate==="denied"),passed=r.answers.find(a=>a.gate==="passed");
         const cite=(r.decision==="deny"?denied:passed??denied).source.split("#/rows/");
         const fields=r.answers.find(a=>a.fields)?.fields;
         rows.push([op,ROLES.indexOf(r.role),at("states",r.when),DECISIONS.indexOf(r.decision),
