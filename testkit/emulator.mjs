@@ -1141,7 +1141,7 @@ export function createClockifyEmulator(options = {}, addon) {
             route.action !== "timeEntries.getMultipleTimeEntries" ? withoutRates(response) : response;
         const result = fault.kind === "disconnect-after-write" || fault.kind === "timeout-after-write" ? Response.error() :
             fault.kind === "after-write" ? failure() : json(http, reply, { ...headers, ...(modeled && !recorded && { [decisionMarker]: "model" }) },
-                (self && !ownSource) || rate || (modeled && !recorded) || headers["X-Clockify-Emulator-Evidence"] ? "synthetic" : "observed");
+                (self && !ownSource) || rate || (modeled && !recorded) ? "synthetic" : "observed");
         finish(result, prediction);
         if (write) {
             if (method !== "DELETE") faults.stored(route.action, response, rate?.previous);
