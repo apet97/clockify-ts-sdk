@@ -161,7 +161,7 @@ export async function sameAnswers(name, part, left) {
 const isTime = (id) => id?.date === id?.timestamp * 1000;
 /** The currencies of an expense report. The recorder masked their IDs, so only the form of an ID is compared. */
 export const currencyForms = (currencies) => currencies.map(({ _id, workspaceId, ...rest }) => ({ _id: isTime(_id), workspaceId: isTime(workspaceId), ...rest }));
-export function comparable(value, recorded, key = "") {
+export function comparable(value, recorded = value, key = "") {
     if (recorded === "redacted" && typeof value === "string" && value) return recorded;
     if (/color$/i.test(key) && value) return "(a colour)";
     if (key === "workspaceCurrencies") return currencyForms(value);
