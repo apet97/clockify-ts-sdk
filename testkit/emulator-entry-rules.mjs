@@ -238,7 +238,10 @@ function recordedRefusal({ action, params }, { body, query }, ctx) {
                 return page ? refusal(page.message, 400, page.code) : recordedId(target) ? denied :
                     unseen("No recording has a malformed ID in the path from a member who sees only its own time entries.", "path.userId");
             }
-            if (find(state.users, target) || ownUser?.(target)) return undefined;
+            if (find(state.users, target)) return undefined;
+            // live-addon-own-entries.json row 10. This user starts no timer, so its list stays empty.
+            if (ownUser?.(target)) return installed && !boundRefusal(query) ? undefined :
+                unseen("The list of time entries of the add-on's own user is recorded only with the installation token and a right page and bound.", "path.userId");
             if (boundRefusal(query)) return unseen("No recording lists the entries of an unknown person with a page or a bound that is wrong too.", "path.userId");
             // live-project-details.json rows 87 to 94, for each role. The owner, a team manager and a member sent an ID of another form
             // (live-small-refusals.json rows 36 to 84, live-mixed-entries.json rows 35 and 62).

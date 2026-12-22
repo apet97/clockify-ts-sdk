@@ -566,6 +566,18 @@ test("a viewer whose seed record names no role is refused with the way to name o
     await assert.rejects(async () => page({ user: member.id }), /roles: \[\] for a member/);
 });
 
+// spec/evidence/recordings/live-addon-own-entries.json row 10.
+test("the installation token lists no time entries of the add-on's own user, and another credential gets a 501", async () => {
+    for (const decisions of ["recorded", "model"]) {
+        const { local, call, page } = twin({ decisions });
+        const path = `/workspaces/${local.workspaceId}/user/${local.addonUserId}/time-entries?page-size=200`;
+        assert.deepEqual(await call(local.authToken, path), { status: 200, data: [] }, decisions);
+        const viewer = await call(await page({ role: "owner" }), path);
+        assert.deepEqual([viewer.status, viewer.data.code, viewer.data.parameter], [501, "emulator_unknown", "path.userId"], decisions);
+        assert.match(viewer.data.message, /entries of the add-on's own user/);
+    }
+});
+
 // spec/evidence/recordings/live-addon-own-timer.json row 11.
 test("the installation token starts no timer for the add-on's own user", async () => {
     for (const decisions of ["recorded", "model"]) {
