@@ -6,6 +6,7 @@ import test from "node:test";
 
 import { missingIdFiles, missingIdTable } from "../live/write-errors-claims.mjs";
 import { MISSING_ID_REFUSALS } from "../../testkit/emulator-write-refusals.mjs";
+import { colleagues } from "./callers.mjs";
 import { measuredFiles, measuredPattern, measureRecorded, replaySession, summarize } from "./measured.mjs";
 import { splitOf } from "./split.mjs";
 
@@ -397,6 +398,46 @@ test("a text for an empty body is right when Clockify gave it for the same repea
     assert.deepEqual([row.request.body, texts.includes(row.response.message)], [{}, true]);
     await replaySession(file, { ...run, rows: texts.map(message => ({ ...row, response: { ...row.response, message } })) }, new Map(), ({ same }) => right.push(same.message));
     assert.deepEqual(right, [true, true, false]);
+});
+
+test("the replay knows the names of the other people, who of them administers the workspace, and who has left it", async () => {
+    const replies = new Map();
+    for (const name of ["live-settings-entries", "live-group-shared-report"]) {
+        const file = "spec/evidence/recordings/" + name + ".json";
+        await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ index }, { response }, { body, recordedIds }) => {
+            replies.set(name + " " + index, [response, body, (id) => recordedIds.get(id)]);
+        });
+    }
+    // A report of all people has the eight who have not left the workspace, by name.
+    for (const row of [108, 137]) {
+        const [recorded, twin] = replies.get("live-settings-entries " + row).slice(0, 2).map(({ totals, entities }) => [totals.capacity, totals.entriesCount, entities.map(({ userName, date }) => userName + " " + date)]);
+        assert.deepEqual(twin, recorded, "row " + row);
+    }
+    // After the deletion of its group, a report belongs to the three administrators. The list has their names, and the link their IDs.
+    const [list, twinList] = replies.get("live-group-shared-report 33").slice(0, 2).map(({ reports: [{ visibleToUsers }] }) => visibleToUsers.map(({ name }) => name));
+    assert.deepEqual([twinList, list.length], [list, 3]);
+    const [link, twinLink, recordedId] = replies.get("live-group-shared-report 32");
+    assert.deepEqual(twinLink.filters.visibleToUsers.map(recordedId), link.filters.visibleToUsers);
+});
+
+test("the replay takes the custom fields that the workspace had before from the first link of a detailed report", async () => {
+    const file = "spec/evidence/recordings/live-shared-reports.json", replies = new Map();
+    await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ index }, { response }, { body, recordedIds, learned }) => {
+        replies.set(index, { response, body, learned, recorded: (id) => recordedIds.get(id) });
+    });
+    assert.equal(replies.get(33).learned, true);
+    for (const row of [43, 62, 63, 64]) {
+        const { response, body, learned, recorded } = replies.get(row);
+        assert.deepEqual([learned, body.filters.exportVisibleCustomFieldIds.map(recorded)], [false, response.filters.exportVisibleCustomFieldIds], "row " + row);
+        assert.deepEqual(body.customFields.map((field) => ({ ...field, id: recorded(field.id) })), response.customFields, "row " + row);
+    }
+});
+
+test("a session that names nobody else still shows who the six others are: it asks for their managers in the order of the workspace's list", () => {
+    const { rows } = JSON.parse(readFileSync(new URL("spec/evidence/recordings/live-settings-overtime.json", root), "utf8")), who = colleagues(rows);
+    const others = rows.filter(({ case: name }) => /^managers\.of-person-\d$/.test(name)).map(({ request }) => who(request.path.split("/").at(-2)));
+    assert.deepEqual(others.map(({ name, membershipStatus, roles }) => [name, membershipStatus, ...roles.map(({ role }) => role)]), [["Person 07", "INACTIVE"], ["Person 03", "ACTIVE"],
+        ["Person 08", "INACTIVE"], ["Person 02", "ACTIVE"], ["Person 10", "ACTIVE", "WORKSPACE_ADMIN"], ["Person 09", "ACTIVE"]]);
 });
 
 test("lists by a value that several people share have the recorded order, and the rows after the holidays of a person know the order of the IDs", async () => {

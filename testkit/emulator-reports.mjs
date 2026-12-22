@@ -128,6 +128,8 @@ function weekOf(date, weekStart) {
     const first = shift(date, -((new Date(date).getUTCDay() + 6 - weekdays.indexOf(weekStart) + 7) % 7));
     return [first, shift(first, 6)];
 }
+/** The name of a week from its first and its last day: "01/05/2017 - 07/05/2017". */
+const weekName = (week) => week.map((date) => date.split("-").reverse().join("/")).join(" - ");
 
 /** A user without a group sorts after every name: he comes first in the default, descending order. */
 const highest = "\uffff";
@@ -161,7 +163,7 @@ const groupKinds = {
         if (!weekdays.includes(weekStart) || dateFormat !== "DD/MM/YYYY") {
             return refused("A group by week needs the caller's weekStart, and the date format DD/MM/YYYY in the caller's settings.", "seed.users");
         }
-        const week = weekOf(localDate(row.start, timeZone), weekStart), name = week.map((date) => date.split("-").reverse().join("/")).join(" - ");
+        const week = weekOf(localDate(row.start, timeZone), weekStart), name = weekName(week);
         return { key: name, sort: week[0], fields: { name, sortId: week.join(" - ").replaceAll("-", "/").replace(" / ", " - "), color: colorOf(name) } };
     },
     MONTH: (row, { timeZone, from, to }) => {
@@ -341,8 +343,8 @@ function expenseReport(body, page, ctx) {
     reportName: null, exportFields, customFields: [] };
 }
 
-// Attendance report: one row for each person and day. A day belongs to the time zone of the request (live-break-reports.json row 10), else to
-// the one of the caller.
+// Attendance report: one row for each person and day, or for each week while overtime is counted by the week. A day belongs to the time zone of
+// the request (live-break-reports.json row 10), else to the one of the caller.
 
 /** What the person's member profile says about the working week, else the workspace's settings, else Clockify's default of eight hours from Monday to Friday. */
 function scheduleOf(user, { state, workspace }) {
@@ -397,6 +399,10 @@ function attendanceFilter(filter) {
  */
 const absences = ["TIME_OFF", "HOLIDAY"];
 
+/** What the work of a day, or of a week, has above its capacity and lacks to it. */
+const settled = ({ capacity, totalDuration }) => ({ overtime: Math.max(0, totalDuration - capacity), remainingCapacity: Math.max(0, capacity - totalDuration),
+    balance: totalDuration - capacity });
+
 /** The row of one day, or a reason. `off` is the time off of the day. More hours off than working time make the capacity negative (row 54). */
 function attendanceDay(user, date, { full, off, entries, zone }) {
     if (off?.seconds && !full) return refused("No recording shows the attendance of hours off on a day without work.", "seed.timeOffRequests");
@@ -406,24 +412,54 @@ function attendanceDay(user, date, { full, off, entries, zone }) {
     const seconds = (rows) => rows.reduce((sum, entry) => sum + (at(entry, "end") - at(entry, "start")) / 1000, 0);
     const rests = seconds(done.filter((entry) => entry.type === "BREAK")), work = seconds(done.filter((entry) => !["BREAK", ...absences].includes(entry.type)));
     const edge = (pick, key) => done.length ? localTime(pick(...done.map((entry) => at(entry, key))), zone) : null;
-    return { user, date, capacity, totalDuration: work, break: rests, timeOff, toil: 0, overtime: Math.max(0, work - capacity),
-        remainingCapacity: Math.max(0, capacity - work), balance: work - capacity, hasRunningEntry: done.length < entries.length,
-        zonedStart: edge(Math.min, "start"), zonedEnd: edge(Math.max, "end") };
+    return { user, date, capacity, totalDuration: work, break: rests, timeOff, toil: 0, ...settled({ capacity, totalDuration: work }),
+        hasRunningEntry: done.length < entries.length, zonedStart: edge(Math.min, "start"), zonedEnd: edge(Math.max, "end") };
 }
 
 const attendanceSums = ["capacity", "totalDuration", "break", "timeOff", "toil", "overtime", "remainingCapacity", "balance"];
 const summed = (rows) => Object.fromEntries(attendanceSums.map((key) => [key, total(rows, (row) => row[key])]));
 
-/** The groups of an attendance report: people by name, days from the last to the first. */
-function attendanceGroups(rows, [kind, inner], outer) {
-    const groups = [...Map.groupBy(rows, (row) => kind === "USER" ? row.user : row.date)];
-    groups.sort(kind === "USER" ? ([a], [b]) => order(lower(a.name), lower(b.name)) || order(a.id, b.id) : ([a], [b]) => order(b, a));
-    return groups.map(([key, items]) => ({
-        ...(kind === "USER" ? { _id: key.id, name: key.name, userName: key.name } : { _id: instantOf(key), date: instantOf(key), name: instantOf(key) }), ...summed(items),
-        ...((kind === "USER" || outer) && { hasRunningEntry: items.some((row) => row.hasRunningEntry) }), ...((kind === "DATE" || outer) && { match: true }),
-        ...(outer && { zonedStart: items[0].zonedStart, zonedEnd: items[0].zonedEnd }),
-        ...(inner && { children: attendanceGroups(items, [inner], kind) }),
-    }));
+const groupHeads = {
+    USER: ({ id, name }) => ({ _id: id, name, userName: name }),
+    DATE: (date) => ({ _id: instantOf(date), date: instantOf(date), name: instantOf(date) }),
+    WEEK: (date) => ({ _id: weekName([date, shift(date, 6)]), name: weekName([date, shift(date, 6)]) }),
+};
+
+/** The rows of each group with its key: people by name, weeks and days from the last to the first. */
+const grouped = (rows, kind) => [...Map.groupBy(rows, (row) => kind === "USER" ? row.user : row.date)].sort(kind === "USER" ?
+    ([a], [b]) => order(lower(a.name), lower(b.name)) || order(a.id, b.id) : ([a], [b]) => order(b, a));
+
+/** The groups of an attendance report with overtime by the day. */
+const attendanceGroups = (rows, [kind, inner], outer) => grouped(rows, kind).map(([key, items]) => ({
+    ...groupHeads[kind](key), ...summed(items),
+    ...((kind === "USER" || outer) && { hasRunningEntry: items.some((row) => row.hasRunningEntry) }), ...((kind === "DATE" || outer) && { match: true }),
+    ...(outer && { zonedStart: items[0].zonedStart, zonedEnd: items[0].zonedEnd }),
+    ...(inner && { children: attendanceGroups(items, [inner], kind) }),
+}));
+
+/**
+ * The weeks of each person while overtime is counted by the week: seven days each from the first day of the report, whatever weekday that is.
+ * Overtime, missing time and balance come from the whole week (live-settings-overtime.json rows 18 and 34).
+ */
+function personWeeks(rows, first) {
+    const startOf = ({ date }) => shift(first, 7 * Math.floor((Date.parse(date) - Date.parse(first)) / day / 7));
+    return [...Map.groupBy(rows, (row) => row.user.id + " " + startOf(row)).values()].map((days) => ({ user: days[0].user, date: startOf(days[0]), ...summed(days),
+        ...settled(summed(days)), hasRunningEntry: days.some((row) => row.hasRunningEntry), days }));
+}
+
+/**
+ * The groups of an attendance report with overtime by the week. A day has no overtime, missing time or balance of its own (rows 22 and 30), and only
+ * the day of one person has a start and an end (live-settings-overtime-groups.json row 20).
+ */
+function weekGroups(weeks, [kind, ...inner], person = kind === "USER") {
+    if (kind !== "DATE") {
+        return grouped(weeks, kind).map(([key, items]) => ({ ...groupHeads[kind](key), ...summed(items), hasRunningEntry: items.some((week) => week.hasRunningEntry),
+            ...(inner.length && { children: weekGroups(items, inner, person) }) }));
+    }
+    return grouped(weeks.flatMap((week) => week.days), kind).map(([date, days]) => {
+        const { capacity, totalDuration, break: rest, timeOff } = summed(days), [{ hasRunningEntry, zonedStart, zonedEnd }] = days;
+        return { ...groupHeads.DATE(date), capacity, totalDuration, break: rest, timeOff, toil: [], match: true, ...(person && { hasRunningEntry, zonedStart, zonedEnd }) };
+    });
 }
 
 /** The filters that no recording has in this report. Clockify does not read a filter by project here (live-attendance-more.json rows 40 to 45). */
@@ -433,24 +469,31 @@ function attendanceReport(body, page, ctx) {
     const { view, role, workspace } = ctx, settings = workspace.workspaceSettings, filter = body.attendanceFilter;
     const window = { page: filter.page ?? 1, pageSize: filter.pageSize ?? defaultReportPageSize };
     if (!wholePage(window)) return refused("attendanceFilter needs a page and pageSize of 1 or more.", "body.attendanceFilter");
-    const named = timeFilters.find((name) => body[name] != null), zone = body.timeZone ?? profile(ctx).timeZone;
-    if (named) return refused("No recording filters an attendance report by " + named + ".", "body." + named);
+    const other = timeFilters.find((name) => body[name] != null), zone = body.timeZone ?? profile(ctx).timeZone;
+    if (other) return refused("No recording filters an attendance report by " + other + ".", "body." + other);
     if (!text(zone)) return refused("Without timeZone an attendance report counts days in the time zone of the caller, and the seeded caller has none.", "body.timeZone");
-    if ((settings.overtimeCalculationPeriod ?? "DAILY") !== "DAILY") return refused("With overtime counted by the week, an attendance report has a row for each week, and no recording shows the name of such a row.", "settings.overtimeCalculationPeriod");
+    const period = settings.overtimeCalculationPeriod ?? "DAILY", weekly = period === "WEEKLY";
+    if (!weekly && period !== "DAILY") return refused("An attendance report is recorded with overtime by the day and by the week.", "settings.overtimeCalculationPeriod");
     const people = attendees(ctx), chosen = peopleFilter(body, ctx), kept = attendanceFilter(filter), unrecorded = unrecordedField(body);
     const invalid = [unrecorded, people, chosen, kept].find((item) => typeof item === "string");
     if (invalid) return invalid;
     // A project manager's own days are recorded for a request without groups or people: the row that answeredReport cites.
-    const extra = role === "project_manager" && (filter.groups?.length ? "attendanceFilter.groups" : ["users", "userGroups"].find((name) => body[name] != null));
-    if (extra) return refused("No recording shows a project manager's attendance report with " + extra + ".", "body." + extra);
+    const extra = role === "project_manager" && (weekly ? "settings.overtimeCalculationPeriod" : filter.groups?.length ? "body.attendanceFilter.groups" :
+        ["body.users", "body.userGroups"].find((name) => body[name.slice(5)] != null));
+    if (extra) return refused("No recording shows a project manager's attendance report with " + extra + ".", extra);
     // A member always gets his own days, whatever groups he asks for: report-surface-people.json.
-    const oversees = administers(role) || holdsRole(role, "team_manager"), asked = oversees && filter.groups?.length ? filter.groups : undefined;
-    const groups = asked ?? (oversees ? undefined : ["USER", "DATE"]), { sortColumn = "USER", hasTimeOff } = filter;
-    if (groups && (new Set(groups).size !== groups.length || !groups.every((name) => ["USER", "DATE"].includes(name)))) {
-        return refused("Attendance groups are recorded by USER, by DATE, or by both.", "body.attendanceFilter.groups");
+    const oversees = administers(role) || holdsRole(role, "team_manager"), wanted = oversees && filter.groups?.length ? filter.groups : undefined;
+    const recorded = weekly ? ["USER", "WEEK", "DATE"] : ["USER", "DATE"];
+    if (wanted && (wanted.length > 2 || new Set(wanted).size !== wanted.length || !wanted.every((name) => recorded.includes(name)))) {
+        return refused("Attendance groups are recorded with one or two different ones of " + recorded.join(", ") + ".", "body.attendanceFilter.groups");
     }
-    if (groups && (filter.sortColumn != null || body.sortOrder != null || Object.keys(attendanceFilters).some((name) => filter[name]?.length))) {
-        return refused("No recording sorts or compares grouped attendance.", "body.attendanceFilter");
+    const asked = wanted ?? (oversees && weekly ? ["WEEK"] : undefined), groups = asked ?? (oversees ? undefined : ["USER", ...(weekly ? ["WEEK"] : []), "DATE"]);
+    const { sortColumn = "USER", hasTimeOff } = filter;
+    if (groups && (filter.sortColumn != null || body.sortOrder != null || weekly && hasTimeOff != null || Object.keys(attendanceFilters).some((name) => filter[name]?.length))) {
+        return refused("No recording sorts or filters grouped attendance in this way.", "body.attendanceFilter");
+    }
+    if (weekly && (profile(ctx).dateFormat ?? "DD/MM/YYYY") !== "DD/MM/YYYY") {
+        return refused("The names of weeks are recorded for a caller with the date format DD/MM/YYYY.", "seed.users");
     }
     const sorted = attendanceOrders[sortColumn];
     if (!sorted) return refused("No recording sorts attendance by " + sortColumn + ".", "body.attendanceFilter.sortColumn");
@@ -474,8 +517,8 @@ function attendanceReport(body, page, ctx) {
     }
     if (!rows.length) return { totals: {}, ...(oversees && !asked ? { entities: page([], false, window, Infinity) } : { groupOne: page([], false, window, Infinity) }) };
     if (groups) {
-        const list = attendanceGroups(rows, groups);
-        return { totals: { ...summed(rows), entriesCount: asked ? list.length : rows.length }, groupOne: page(list, false, window, Infinity) };
+        const counted = weekly ? personWeeks(rows, first) : rows, list = (weekly ? weekGroups : attendanceGroups)(counted, groups);
+        return { totals: { ...summed(counted), entriesCount: asked ? list.length : counted.length }, groupOne: page(list, false, window, Infinity) };
     }
     const ascending = body.sortOrder === "ASCENDING", turn = ascending ? 1 : -1, byName = (a, b) => order(lower(a.user.name), lower(b.user.name)) || order(a.user.id, b.user.id);
     rows.sort((a, b) => (sortColumn === "USER" ? turn * byName(a, b) : turn * order(sorted(a), sorted(b)) || byName(a, b)) || order(b.date, a.date));

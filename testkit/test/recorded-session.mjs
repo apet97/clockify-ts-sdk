@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
+import { colleagues } from "../../scripts/twin/callers.mjs";
 import { grants } from "../../scripts/twin/replay.mjs";
 import { emulateAddon } from "../addon.mjs";
 import { roleBindings } from "../emulator-environment.mjs";
@@ -21,11 +22,15 @@ const tables = [[/\/time-off\/policies\/[0-9a-f]{24}\/requests$/, "timeOffReques
 function peopleOf(rows) {
     const people = new Map(), note = (userId, name, email, profilePicture) => userId && name &&
         people.set(userId, { ...people.get(userId), name, ...(email && { email }), ...(profilePicture && { profilePicture }) });
+    // A list of shared reports has only the name of an author, and the created report has only the ID.
+    const authors = new Map(rows.filter(({ response }) => response?.id && response.filter).map(({ response }) => [response.id, response.userId]));
     const walk = (value) => {
         if (value === null || typeof value !== "object") return;
         note(value.userId, value.userName, value.userEmail);
         note(value.updatedBy, value.updatedByUserName);
         if (value.activeWorkspace) note(value.id, value.name, value.email, value.profilePicture);
+        note(authors.get(value.id), value.reportAuthor);
+        if (/^Person \d+$/.test(value.name)) note(value.id ?? value._id, value.name);
         Object.values(value).forEach(walk);
     };
     rows.forEach((row) => walk(row.response));
@@ -38,21 +43,35 @@ function peopleOf(rows) {
  */
 export function recordedSession(name, { scopes } = {}) {
     const { context, environment, recordedAt, rows } = read(name), scope = grants[environment];
-    const workspaceId = rows.find(({ request }) => request.path.startsWith("/workspaces/")).request.path.split("/")[2], { callers, rates, timeZones, plan, workspaceSettings } = context, people = peopleOf(rows);
-    // The people whom the team manager manages, when the session asks for each person's managers and names them (live-manager-attendance.json rows 0 to 9).
-    const managed = rows.filter(({ path, response }) => /\/managers$/.test(path) && response.some(({ id: manager }) => manager === callers.team_manager))
-        .map(({ request }) => request.path.split("/").at(-2)).filter((userId) => people.has(userId));
-    const worker = (userId) => ({ userId, targetId: workspaceId, membershipType: "WORKSPACE", membershipStatus: "ACTIVE" });
+    const workspaceId = rows.find(({ request }) => request.path.startsWith("/workspaces/")).request.path.split("/")[2], { callers, rates, timeZones, workspaceSettings } = context, people = peopleOf(rows);
+    // A session asks for each person's managers, and so it shows whom the team manager manages (live-manager-attendance.json rows 0 to 9).
+    const asked = rows.filter(({ path }) => /\/managers$/.test(path)).map(({ request, response }) => ({ userId: request.path.split("/").at(-2), managers: response.map(({ id: manager }) => manager) }));
+    const managed = asked.filter(({ managers }) => managers.includes(callers.team_manager)).map(({ userId }) => userId);
+    const others = [...new Set([...asked.map(({ userId }) => userId), ...people.keys()])].filter((userId) => !Object.values(callers).includes(userId));
+    const worker = (userId, membershipStatus = "ACTIVE") => ({ userId, targetId: workspaceId, membershipType: "WORKSPACE", membershipStatus }), who = colleagues(rows);
+    const colleague = (userId) => {
+        const { name = "A person without a name", roles, membershipStatus } = who(userId);
+        return { id: userId, ...people.get(userId), name, status: "ACTIVE", settings: { timeZone: "Etc/UTC" }, roles, memberships: [worker(userId, membershipStatus)] };
+    };
     const create = scopes ? options => emulateAddon({ ...options, developer: true, manifest: { key: "example.recorded", scopes }, handler: () => new Response() }) : createClockifyEmulator;
+    // The recorder leaves the billing period out of the plan. Every reply of the developer workspace that shows its plan has ENTERPRISE_YEAR_2021.
+    const plan = environment === "developer" && context.plan === "ENTERPRISE" ? "ENTERPRISE_YEAR_2021" : context.plan;
     const twin = create({ role: "owner", userId: callers.owner, workspaceId, plan, decisions: "model", now: recordedAt, settings: workspaceSettings, rateLimit: false, seed: {
-        users: [...managed.map((userId) => ({ id: userId, ...people.get(userId), status: "ACTIVE", settings: { timeZone: "Etc/UTC" }, roles: [], memberships: [worker(userId)] })), ...Object.entries(callers).map(([role, userId]) => ({ id: userId, name: role, email: role + "@example.invalid", ...people.get(userId), status: "ACTIVE",
+        users: [...Object.entries(callers).map(([role, userId]) => ({ id: userId, name: role, email: role + "@example.invalid", ...people.get(userId), status: "ACTIVE",
             // The settings say MONDAY for everybody, also beside a profile with another day (live-addon-week-starts.json rows 0 to 4).
             settings: { ...choices[role], timeZone: timeZones[role], weekStart: "MONDAY" },
             // The team manager of the workspace manages two people, and neither of them is a caller (live-roles.json row 8).
-            roles: roleBindings(role).map((binding) => binding.role === "TEAM_MANAGER" ? { ...binding, entities: managed.map((item) => ({ id: item, name: people.get(item).name, membershipStatus: "ACTIVE" })) } : binding),
-            memberships: [{ ...worker(userId), ...rates[role] }] }))],
+            roles: roleBindings(role).map((binding) => binding.role === "TEAM_MANAGER" ? { ...binding, entities: managed.map((item) => ({ id: item, name: who(item).name, membershipStatus: "ACTIVE" })) } : binding),
+            memberships: [{ ...worker(userId), ...rates[role] }] })), ...others.map(colleague)],
         memberProfiles: Object.entries(callers).map(([role, userId]) => ({ id: userId, weekStart: profiles[role].weekStart, workCapacity: profiles[role].workCapacity, workingDays: profiles[role].workingDays })) } });
-    twin.state.entries.length = 0; // Without the two time entries that a twin starts with.
+    const { name: workspaceName, imageUrl } = rows.map(({ response }) => response?.filters?.workspace).find(Boolean) ?? twin.workspace;
+    Object.assign(twin.workspace, { name: workspaceName, imageUrl });
+    // Without the member and the two time entries that a twin starts with.
+    twin.state.users.splice(0, Infinity, ...twin.state.users.filter((user) => [...others, ...Object.values(callers)].includes(user.id)));
+    twin.state.entries.length = 0;
+    // The custom fields that the workspace had before the session. Only the link of a detailed report shows them (live-shared-reports.json row 33).
+    const fields = rows.find(({ response }) => response?.filters && response.customFields)?.response.customFields ?? [];
+    twin.state.customFields.push(...fields.map((field) => ({ ...field, workspaceId, entityType: "TIMEENTRY", required: false, onlyAdminCanEdit: false })));
     const local = new Map(), recorded = new Map(), swap = (text, ids) => text.replace(id, (found) => ids.get(found) ?? found), began = Date.parse(recordedAt);
     const ownIds = (record) => JSON.parse(swap(JSON.stringify(record), local)), pair = (theirs, ours) => { local.set(theirs, ours); recorded.set(ours, theirs); };
     /** Clockify and the twin write the entries of a holiday and of time off by themselves. A reply that shows one says which ID it has at Clockify. */
@@ -129,24 +148,25 @@ export async function sameAnswers(name, part, left) {
 
 /**
  * A reply without what a twin cannot repeat: the colours that Clockify picks, the masked IDs of the currencies, the order of the export
- * fields and of the visible columns, the custom fields that the recorder left out, the text that it masked in the recorded reply, and what the twin
- * leaves out of the filters of a shared report.
+ * fields, of the custom fields in the filters of a link, of the people who see a report and of the days and roles in the copy of the workspace, the
+ * values of custom fields that the recorder left out, and the text that it masked in the recorded reply.
  */
 const isTime = (id) => id?.date === id?.timestamp * 1000;
 /** The currencies of an expense report. The recorder masked their IDs, so only the form of an ID is compared. */
 export const currencyForms = (currencies) => currencies.map(({ _id, workspaceId, ...rest }) => ({ _id: isTime(_id), workspaceId: isTime(workspaceId), ...rest }));
-const leftOut = ["timezone", "subscriptionPlan", "workspace"];
 export function comparable(value, recorded, key = "") {
     if (recorded === "redacted" && typeof value === "string" && value) return recorded;
     if (/color$/i.test(key) && value) return "(a colour)";
     if (key === "workspaceCurrencies") return currencyForms(value);
-    // A shared report has a list here, and the settings of the invoices an object.
-    if (["exportFields", "exportVisibleElements"].includes(key) && Array.isArray(value)) return value.toSorted();
-    // A session does not hold the custom fields of the recorded workspace.
-    if (key === "exportVisibleCustomFieldIds" && recorded?.length) return "(custom fields)";
+    // A shared report has a list of fields here, and the settings of the invoices an object. The days and the roles have two orders in the links of one session.
+    if (["exportFields", "exportVisibleCustomFieldIds", "workingDays", "approvalRoles", "roles"].includes(key) && value?.every?.((item) => typeof item === "string")) return value.toSorted();
+    // The ID of the default currency. No other row of these sessions shows it.
+    if (key === "currencyId" && value) return "(an ID)";
+    // The order of these people follows from their real IDs, which the recorder replaced. emulator-sharing.test.mjs has IDs with the same places.
+    if (key === "visibleToUsers" && value) return value.toSorted((a, b) => (a.id ?? a) < (b.id ?? b) ? -1 : 1);
     if (Array.isArray(value)) return value.map((item, index) => comparable(item, recorded?.[index]));
     if (value === null || typeof value !== "object") return value;
-    return Object.fromEntries(Object.entries(value).filter(([name]) => name !== "customFields" && (key !== "filters" || !leftOut.includes(name))).map(([name, item]) => [name, comparable(item, recorded?.[name], name)]));
+    return Object.fromEntries(Object.entries(value).filter(([name]) => name !== "customFields" || value.filters).map(([name, item]) => [name, comparable(item, recorded?.[name], name)]));
 }
 
 // Clockify names the user or the workspace in this message at random (write-errors-repeat-owner.json rows 519 to 528).

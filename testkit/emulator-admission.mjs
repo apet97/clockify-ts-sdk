@@ -968,7 +968,7 @@ function reportDecision(action, body, { role, plan, settings }) {
         if (!source) return unknown("Clockify refuses this request in another report, and no recording shows it for this one: " + reason, action, "body");
         return { action, status: "restricted", evidence: "observed", source, http, code, reason, text: reason };
     }
-    const { decision } = measuredRoleAnswer(roleOperationId(action), role, settings), source = answeredReport(kind, role, body);
+    const { decision } = measuredRoleAnswer(roleOperationId(action), role, settings), source = answeredReport(kind, role, body, settings);
     if (["deny", "unknown"].includes(decision) || !source) return unknown("No recording shows this report for this role in these settings.", action, "role");
     return { action, status: "supported", evidence: "observed", source, http: 200, code: null };
 }

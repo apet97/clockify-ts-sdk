@@ -544,7 +544,10 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - The detailed, summary, expense and attendance reports have no longest range: 130 years answered 200 in the same recording.
 - An attendance report needs `attendanceFilter`; an empty object is enough. It needs whole weeks when the overtime period
   is weekly (400 with code 501 otherwise). It then counts overtime above the capacity of the week, not of the day
-  ([overtime by the week](../spec/evidence/recordings/live-settings-overtime.json)).
+  ([overtime by the week](../spec/evidence/recordings/live-settings-overtime.json)). A week starts with the range, on any weekday.
+  Without groups such a report has one row for each week, which adds up all people. The group `WEEK` answers 400 while overtime is
+  counted by the day ([by the week](../spec/evidence/recordings/live-settings-overtime-groups.json),
+  [by the day](../spec/evidence/recordings/live-attendance-groups.json)).
 - A detailed report names its rows `timeEntries` or `timeentries`. `detailedEntries` reads both.
 - A summary report takes one to three groups.
 - Detailed reports and exports can run for minutes, so the SDK sets no timeout unless you do.
@@ -553,7 +556,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
   `2026-02-02T00:00:00.000Z` to `2026-02-05T23:59:59.999Z`. Any other range answers 400.
 - Attendance takes approved time off and holidays from the `capacity` of the day and shows them as `timeOff`: a whole day off
   and a holiday take all of it, half a day takes half, hours take their length, and work on such a day is overtime. The time off
-  of a day adds up, so `capacity` can be negative. A whole day off stands on the date of the person who is off. Hours off stand
+  of a day adds up, so `capacity` can be negative; two holidays on one day count once
+  ([rare days](../spec/evidence/recordings/live-rare-days.json)). A whole day off stands on the date of the person who is off. Hours off stand
   on the day that their start has in the time zone of the person who asks, not in the `timeZone` of the report. A pending
   request changes nothing. The entry that Clockify writes for a day off (`TIME_OFF`, `HOLIDAY`) is no work in attendance, but
   the detailed, summary and weekly reports count it like any entry
@@ -564,8 +568,10 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - The expense report shows a member and a team manager the expenses of everybody, also while only administrators see all time entries
   ([entries of others](../spec/evidence/recordings/live-settings-entries.json)).
 - `GET /shared-reports/{id}` returns the rendered report with its author's rights. A public report opens for everybody in the
-  workspace. A private one opens for its author and the people in `visibleToUsers`, and for nobody else: the owner of the
-  workspace gets 403 too. `dateRangeStart` and `dateRangeEnd` in the query show another range, unless the report has
+  workspace. A private one opens for its author, for the people in `visibleToUsers` and for those who are in one of its
+  `visibleToUserGroups` at that moment, and for nobody else: the owner of the workspace gets 403 too. When the only group of a
+  report is deleted, `visibleToUsers` names all administrators, and they open it
+  ([a report for a group](../spec/evidence/recordings/live-group-shared-report.json)). `dateRangeStart` and `dateRangeEnd` in the query show another range, unless the report has
   `fixedDate` (400, "Can't edit range when dates are locked."); `page`, `pageSize`, `sortColumn` and `sortOrder` work for a
   detailed report ([shared reports](../spec/evidence/recordings/live-shared-reports.json)).
 
@@ -669,7 +675,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
   an approved request (`live-automatic-days.json` rows 13 to 54). It has the name of the policy as its description and starts
   at 09:00 in the person's time zone, for as long as the person works on a day. Half a day and a request in hours give an
   entry of these hours. It is there at once, also beside another entry at the same time. A day whose entry would start later
-  than now has none yet. A rejection of the approved request deletes the entries (`live-time-off-entries.json` rows 95 to 99).
+  than now has none yet. Hours that begin later today got it at the full hour: hours from 09:57 had none at 09:59:54 and one at
+  10:00:01, hours from 10:00 had one at 10:00:02 (`live-automatic-now.json` rows 16 to 22). A rejection of the approved request deletes the entries (`live-time-off-entries.json` rows 95 to 99).
 - A balance assignment adds. Create adds to what is there, update applies a difference, delete needs a note, and create
   answers 201 with an empty body. `balances.update` adds too: with a balance of 3, `value: 7` read back 10
   (`effects-m-gap2b.json` row 12), and the same request sent twice changed the balance twice (`repeats-timeoff.json`

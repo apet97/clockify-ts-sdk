@@ -127,7 +127,7 @@ test("a report outside the recordings names the fact that is missing", async () 
         [{}, [copy(paid, { isLocked: true })], /locked/],
         [{}, [copy(paid, { projectId: "f".repeat(24) })], /project that the seed does not hold/],
         [{ attendanceFilter: {}, billable: true }, [], /attendance report by billable/],
-        [{ attendanceFilter: { groups: ["DATE", "TASK"] } }, [], /by USER, by DATE, or by both/],
+        [{ attendanceFilter: { groups: ["DATE", "TASK"] } }, [], /one or two different ones of USER, DATE/],
         [{ attendanceFilter: { workFilters: [{ filtrationType: "LARGER_THAN", value: "1" }, { filtrationType: "SMALLER_THAN", value: "9" }] } }, [], /one comparison/],
     ];
     for (const [changes, extra, reason] of cases) {

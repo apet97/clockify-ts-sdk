@@ -120,7 +120,7 @@ const days = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"
 export const workweek = days.slice(0, 5);
 
 /** Seconds of an ISO duration such as PT8H or PT7H30M. */
-function isoSeconds(value) {
+export function isoSeconds(value) {
     const parts = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(value ?? "");
     return parts ? Number(parts[1] ?? 0) * 3600 + Number(parts[2] ?? 0) * 60 + Number(parts[3] ?? 0) : undefined;
 }
