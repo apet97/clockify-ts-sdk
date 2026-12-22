@@ -209,25 +209,23 @@ describe("webhook payload codecs", () => {
 
     const weekend = [{ date: "2026-05-23T00:00:00Z", type: "WEEKEND" }];
 
-    // No recorded delivery has these values. The API answers the same records with them.
-    it.each([
-        ["ASSIGNMENT_CREATED", { ...assignment, excludeDays: weekend }],
-        ["ASSIGNMENT_UPDATED", { ...assignment, hoursPerDay: null }],
-        ["TIME_OFF_REQUESTED", { ...timeOff, excludeDays: weekend }],
-        ["EXPENSE_CREATED", { ...expense, projectId: null, notes: null }],
-        ["EXPENSE_UPDATED", { ...expense, projectId: null, notes: null }],
-        ["NEW_INVOICE", { ...invoice, note: null, subject: null, clientName: null, clientAddress: null }],
-        ["INVOICE_UPDATED", { ...invoice, clientId: null, clientName: null }],
-        ["PROJECT_UPDATED", { ...project, hourlyRate: null }],
-    ] as const)("%s accepts what the API answers for the same record: %j", (event, payload) => {
-        expect(decodeWebhookPayload(event, payload).ok).toBe(true);
-    });
-
-    it("still refuses an excluded day without its date, and a missing project of an expense", () => {
-        for (const excludeDays of [[{ type: "WEEKEND" }], [1], [null], "2026-05-23"]) {
-            expect(decodeWebhookPayload("ASSIGNMENT_CREATED", { ...assignment, excludeDays }).ok).toBe(false);
-        }
-        expect(decodeWebhookPayload("EXPENSE_CREATED", { ...expense, projectId: undefined }).ok).toBe(false);
+    // No recorded delivery has these values. The API answers the same record with them, in the row named here of a file
+    // under spec/evidence/recordings. No answer about a time-off request has excludeDays: its form is that of an assignment.
+    it.each<[WebhookEventName, object, object, string]>([
+        ["ASSIGNMENT_CREATED", { excludeDays: weekend }, { excludeDays: [{ type: "WEEKEND" }] }, "admin-domain-scheduling.json create.weekend"],
+        ["TIME_OFF_REQUESTED", { excludeDays: weekend }, { excludeDays: [1] }, "taken over from assignments"],
+        ["ASSIGNMENT_UPDATED", { hoursPerDay: null }, { hoursPerDay: "8" }, "admin-domain-scheduling.json update.least"],
+        ["EXPENSE_CREATED", { projectId: null }, { projectId: undefined }, "live-empty-report-filters.json expense.without-project"],
+        ["EXPENSE_UPDATED", { notes: null }, { notes: 1 }, "probe-project-records.json project-expense"],
+        ["INVOICE_UPDATED", { note: null }, { note: undefined }, "live-empty-texts.json invoice.updated.note.null"],
+        ["INVOICE_UPDATED", { subject: null }, { subject: undefined }, "live-empty-texts.json invoice.updated.subject.null"],
+        ["INVOICE_UPDATED", { clientId: null }, { clientId: undefined }, "directory-clients.json delete.billed.invoice"],
+        ["INVOICE_UPDATED", { clientName: null }, { clientName: 1 }, "directory-clients.json delete.billed.invoice"],
+        ["NEW_INVOICE", { clientAddress: null }, { clientAddress: 1 }, "directory-clients.json delete.billed.invoice"],
+        ["PROJECT_UPDATED", { hourlyRate: null }, { hourlyRate: 100 }, "probe-project-lists.json project-hourly-rate-null"],
+    ])("%s accepts %j and refuses %j (%s)", (event, answered, wrong) => {
+        expect(decodeWebhookPayload(event, { ...examples[event], ...answered }).ok).toBe(true);
+        expect(decodeWebhookPayload(event, { ...examples[event], ...wrong }).ok).toBe(false);
     });
 
     it("requires payload fields to come from the delivery itself", () => {

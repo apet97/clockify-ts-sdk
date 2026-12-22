@@ -41,7 +41,10 @@ export interface ClockifyWebhookTimeOffStatus {
     note: string | null;
 }
 
-/** A day that an absence or an assignment leaves out. No recorded delivery has one: the form is inferred from the API. */
+/**
+ * A day that an assignment or a time-off request leaves out. No recorded delivery has one. The form is inferred from
+ * the API's answers about assignments. No answer about a time-off request has `excludeDays`: there it is taken over.
+ */
 export interface WebhookExcludedDay {
     date: string;
     /** `WEEKEND` in each recorded answer of the API. */

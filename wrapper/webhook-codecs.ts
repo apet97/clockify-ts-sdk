@@ -84,7 +84,8 @@ const task = {
     ...named, projectId: maybeText, status: maybeText, billable: maybeBool, estimate: maybeText, assigneeIds: optional(strings),
 };
 const dateRange = shape({ start: text, end: text });
-// Every recorded delivery has an empty list. The API answers an assignment over a weekend with { date, type } for each day.
+// Every recorded delivery has an empty list. The API answers an assignment over a weekend with { date, type } for each day
+// (admin-domain-scheduling.json, create.weekend). No answer about a time-off request has excludeDays: taken over there.
 const excludedDay = shape({ date: text, type: text });
 const excludedDays = list((value: unknown): value is string | WebhookExcludedDay => text(value) || excludedDay(value));
 const customFieldValues = list(shape({
