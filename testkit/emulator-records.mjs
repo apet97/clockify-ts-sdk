@@ -26,7 +26,7 @@ import { expenseCategory } from "./emulator-categories.mjs";
 import { invoice } from "./emulator-invoices.mjs";
 import { expense } from "./emulator-expenses.mjs";
 import { fieldResult } from "./emulator-fields.mjs";
-import { balanceRows, readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
+import { balanceRows, inPolicyOrder, readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
 import { approvalList } from "./emulator-approval-list.mjs";
 import { directory, personView, rolesView, workspaceMembers } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
@@ -824,7 +824,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
             return only(body, known) ? listedUsers(asListQuery(body), "body", page, ctx, modeled) : unaccepted("body", body, known);
         }
         case "timeOffPolicies.list": {
-            const rows = matching(readablePolicies(ctx, query.status), "name", query.name, "policies");
+            const found = matching(readablePolicies(ctx, query.status), "name", query.name, "policies"), rows = found && inPolicyOrder(found, state);
             return rows && page(rows);
         }
     }
