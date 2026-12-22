@@ -1,4 +1,4 @@
-import { inApprovedWeek, recordedChange, withdrawEmpty } from "./emulator-approval-records.mjs";
+import { inApprovedWeek, recordedChange } from "./emulator-approval-records.mjs";
 import { administers, holdsRole, rosterAssignment } from "./emulator-controls.mjs";
 import { categoryView } from "./emulator-categories.mjs";
 import { seesProject } from "./emulator-entities.mjs";
@@ -371,7 +371,6 @@ export function expense({ verb, params, query, body, page }, ctx) {
             const invoice = heldByInvoice(state, current.id);
             if (invoice) invoice.containsImportedExpenses = false;
             state.expenses.splice(index, 1);
-            withdrawEmpty(state);
             return null;
         };
     }

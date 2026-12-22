@@ -3,7 +3,7 @@
 // repeats-approvals.json, repeats-approvals3.json and reads-effect-e1-*.json. Clockify checks the body first, then the role.
 import { administers } from "./emulator-controls.mjs";
 import { approver, keepCovered, listAnswer } from "./emulator-approval-list.mjs";
-import { keepSubmissions, newRecords, resubmitRecords } from "./emulator-approval-records.mjs";
+import { addRecords, newRecords, resubmitRecords } from "./emulator-approval-records.mjs";
 import { actsFor, denied, inCalendar, manages, onlyQuery, outOfSet, refusal, success } from "./emulator-people-rules.mjs";
 import { find, outside, text } from "./emulator-values.mjs";
 
@@ -26,7 +26,8 @@ function range(periodStart, target, { state }) {
 
 /** The time entries and expenses of the user in the range. */
 function work(state, userId, start, end) {
-    return { entries: state.entries.some(row => row.userId === userId && row.timeInterval?.end && within(row.timeInterval.start, start, end)),
+    // A running timer counts, and the request does not hold it (live-running-in-request.json rows 12 and 13).
+    return { entries: state.entries.some(row => row.userId === userId && within(row.timeInterval?.start, start, end)),
         expenses: state.expenses.some(row => row.userId === userId && within(row.date, start, end)) };
 }
 
@@ -90,9 +91,18 @@ const closed = ["REJECTED", "WITHDRAWN_SUBMISSION", "WITHDRAWN_APPROVAL"];
 /** The submission of a week that has pending requests for the same records. */
 function submittedAgain(action, type, open, period, { state, userId }) {
     const [row, second] = open, withType = action === "approvals.submitWithType", time = open.find(item => typeOf(item) === "TIMESHEET");
-    if (newRecords(row, state, type).length) return outside("No recording submits a week again that got a new time entry or expense since.", "seed.approvals");
+    const added = newRecords(row, state, type);
     if (open.every(item => sameWeek(item, period) && item.status?.state === "PENDING" && item.status.updatedBy === userId)) {
-        if (!second && typeOf(row) === type) return withType ? refusal(400, 501, "Period already submitted.", live + 90) : success(201, repeated[action], row);
+        // Also after a new entry (live-running-in-request.json rows 14 to 16).
+        if (!second && typeOf(row) === type && withType) return refusal(400, 501, "Period already submitted.", live + 90);
+        if (!second && action === "approvals.submit" && type === everything && typeOf(row) === type && added.length) {
+            return success(201, "live-moved-records.json#/rows/43", () => {
+                addRecords(row, state, added);
+                return row;
+            });
+        }
+        if (added.length) return outside("Only a second submission for everything is recorded for a week that got a new time entry or expense since.", "seed.approvals");
+        if (!second && typeOf(row) === type) return success(201, repeated[action], row);
         // The time or the expenses of a week that was submitted for both: its request stays as it is.
         if (!second && withType && typeOf(row) === everything) return success(201, details + (type === "TIMESHEET" ? 60 : 61), row);
         // Everything, after one request for the time and one for the expenses: the first one changes its type, and the second one stays.
@@ -137,7 +147,6 @@ function submit(action, { params, body }, ctx) {
     return open.length ? submittedAgain(action, type, open, period, ctx) : success(201, submitted[action][type], () => {
         const made = record(target, type, period, ctx);
         state.approvals.push(made);
-        keepSubmissions(state);
         return made;
     });
 }
@@ -167,8 +176,8 @@ function resubmit(action, { params, body }, ctx) {
     const window = range(periodStart, target, ctx);
     if (!window) return;
     const open = requests(state, target, window).filter(item => ["PENDING", "APPROVED"].includes(item.status?.state));
-    // The type TIMESHEET also finds a request for everything (rows 146 and 147).
-    const found = open.find(item => typeOf(item) === type) ?? (type === "TIMESHEET" ? open.find(item => typeOf(item) === everything) : undefined);
+    // Each type also finds a request for everything (rows 146 and 147, live-moved-records.json row 47).
+    const found = open.find(item => typeOf(item) === type) ?? open.find(item => typeOf(item) === everything);
     if (found ? found.status.state !== "PENDING" || !sameWeek(found, window) : open.length) {
         return outside("A resubmission is recorded only for a week with a pending request of the type, or without a pending or an approved request.", "seed.approvals");
     }

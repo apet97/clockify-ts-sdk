@@ -929,7 +929,6 @@ export function emulateAddon(options) {
                     owner: { userId: owner.id, userName: owner.name ?? "", timeZone, startOfWeek: weekStart },
                     status: { state: "PENDING", updatedBy: userId, updatedByUserName: caller.name ?? "", updatedAt: at, note: "", currentApprovalLevel: 1 } };
                 state.approvals.push(row);
-                keepSubmissions(state);
                 break;
             }
             case "approvals.updateStatus":
@@ -1016,6 +1015,7 @@ export function emulateAddon(options) {
             }
             default: return assertNever(change);
         }
+        keepSubmissions(state);
         const record = structuredClone(row);
         if (change === "workspaces.changeUserEmail") delete row.oldEmail;
         await commit({ action: change, params: input }, record, input);

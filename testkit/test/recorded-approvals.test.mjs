@@ -330,9 +330,26 @@ test("the twin answers 501 for a resubmission that no recording shows", async ()
     assert.deepEqual(await send(), [501, "settings.approvalSettings"]);
 });
 
+test("a submission takes the entries that have ended, and a running timer counts only for the week", async () => {
+    const { state } = (await replay("live-running-in-request", between(10, 29), [12, 13, 15, 16, 17, ...between(19, 21), ...between(23, 25), ...between(27, 29)])).twin;
+    assert.deepEqual([state.approvals.length, state.approvals[0].status.state], [1, "WITHDRAWN_SUBMISSION"]);
+});
+
+test("a record that is deleted or moved away leaves its request, a later one joins with the next submission, and with its last one a request is withdrawn", async () => {
+    const checked = [13, 15, 16, 19, 20, 22, 24, 25, 28, 29, 31, 33, 34, 37, ...between(42, 51), 56, 58, 60, ...between(61, 65), 67, 68], fields = ["approvalStatus", "detailedApprovalStatus", "currentApprovalLevel"];
+    const { rows, send } = await replay("live-moved-records", between(10, 56), checked), pick = body => fields.map(key => body[key]);
+    // The two updates that move an entry, and what follows. Their replies show the state after the move.
+    for (const index of between(57, 68)) {
+        const row = rows[index], { status, body } = await send(row), what = row.case + " " + JSON.stringify(body);
+        assert.equal(status, row.status, what);
+        if ([57, 59].includes(index)) assert.deepEqual(pick(body), pick(row.response), what);
+        if (checked.includes(index)) assert.deepEqual(comparable(body, row.response), comparable(row.response), what);
+    }
+});
+
 test("the twin answers 501 for a write whose effect on an approval request no recording shows", async () => {
     const { twin, state, id, list } = seeded([11, 7, "2026-12-07", "05", "TIMESHEET_AND_EXPENSE"]), [request] = state.approvals, { workspaceId, userId } = twin, [project] = state.projects, [category] = state.expenseCategories;
-    request.owner.userId = userId;
+    request.owner.userId = request.status.updatedBy = userId;
     const day = last => ({ start: "2026-12-" + last + "T09:00:00Z", end: "2026-12-" + last + "T10:00:00Z", projectId: project.id });
     const entry = (last, date) => ({ id: id(last), userId, workspaceId, projectId: project.id, taskId: null, description: "zz", billable: true, type: "REGULAR", tagIds: [], customFieldValues: [], isLocked: false,
         hourlyRate: { amount: 100, currency: "USD" }, costRate: { amount: 0, currency: "USD" }, timeInterval: { start: day(date).start, end: day(date).end } });
@@ -341,23 +358,32 @@ test("the twin answers 501 for a write whose effect on an approval request no re
     state.entries.push(entry(21, "08"), entry(22, "09"), entry(23, "15"));
     const send = async (method, path, body) => {
         const response = await twin.fetch("/workspaces/" + workspaceId + path, { method, ...(body && { body: body instanceof globalThis.FormData ? body : JSON.stringify(body) }) });
-        const reply = response.status === 204 ? null : await response.json();
-        return response.status < 300 ? response.status : [response.status, reply.parameter ?? reply.message];
+        if (response.ok) return response.status;
+        const reply = await response.json();
+        return [response.status, reply.parameter ?? reply.message];
     };
     const unknown = [501, "seed.approvals"], expense = (date, more) => {
         const form = new globalThis.FormData();
         for (const [key, value] of Object.entries({ amount: 5, date: date + "T00:00:00Z", userId, categoryId: category.id, projectId: project.id, ...more })) form.set(key, String(value));
         return form;
     };
-    // Out of the week, and into it. The last entry of the request, alone and in a list.
-    assert.deepEqual([await send("PUT", "/time-entries/" + id(21), day("16")), await send("PUT", "/time-entries/" + id(23), day("10"))], [unknown, unknown]);
-    assert.deepEqual(await send("DELETE", "/user/" + userId + "/time-entries?time-entry-ids=" + id(21) + "&time-entry-ids=" + id(22)), unknown);
-    assert.deepEqual([await send("DELETE", "/time-entries/" + id(21)), await send("DELETE", "/time-entries/" + id(22)), state.entries.length], [204, unknown, 2]);
-    // The same submission after a new entry. Two entries that one resubmission adds have no recorded order.
-    assert.deepEqual([await send("POST", "/time-entries", { ...day("10"), billable: true }), await send("POST", "/approval-requests", { periodStart: "2026-12-07T00:00:00Z" })], [201, unknown]);
-    const resubmit = () => send("POST", "/approval-requests/resubmit-entries-for-approval", { periodStart: "2026-12-07T00:00:00Z", type: "TIMESHEET" });
-    assert.deepEqual([await resubmit(), await list()], [200, [11]]);
-    assert.deepEqual([await send("POST", "/time-entries", { ...day("11"), billable: true }), await resubmit(), await list()], [201, 200, unknown]);
+    // The last record of a request that moves out of its week, and an expense that moves out or in.
+    assert.deepEqual([await send("DELETE", "/time-entries/" + id(21)), await send("PUT", "/time-entries/" + id(22), day("16"))], [204, unknown]);
+    assert.deepEqual([await send("POST", "/expenses", expense("2026-12-15")), await send("POST", "/expenses", expense("2026-12-09"))], [201, 201]);
+    const submit = () => send("POST", "/approval-requests", { periodStart: "2026-12-07T00:00:00Z" }), [outside, inside] = state.expenses, moved = date => expense(date, { changeFields: "DATE" });
+    assert.deepEqual([await submit(), await list()], [201, [11]]);
+    assert.deepEqual([await send("PUT", "/expenses/" + inside.id, moved("2026-12-16")), await send("PUT", "/expenses/" + outside.id, moved("2026-12-10"))], [unknown, unknown]);
+    // Two later expenses, of which the first one that was made is the earlier one. Both are gone again, and the list is known again.
+    assert.deepEqual([await send("POST", "/expenses", expense("2026-12-08")), await send("POST", "/expenses", expense("2026-12-11")), await submit(), await list()], [201, 201, 201, unknown]);
+    for (const { id: gone } of state.expenses.slice(1)) assert.equal(await send("DELETE", "/expenses/" + gone), 200);
+    assert.deepEqual(await list(), [11]);
+    // An entry of the request that gets a later start than the one that stood before it.
+    assert.deepEqual([await send("POST", "/time-entries", { ...day("10"), billable: true }), await submit(), await list()], [201, 201, [11]]);
+    const early = { ...request, id: id(12) };
+    state.approvals.splice(0, Infinity, early);
+    assert.deepEqual([await list(), await send("PUT", "/time-entries/" + id(22), { ...day("11"), billable: true }), await list()], [[12], 200, unknown]);
+    assert.deepEqual([await send("PUT", "/time-entries/" + id(22), { ...day("09"), billable: true }), await list()], [200, [12]]);
+    state.approvals.splice(0, Infinity, request);
     // An approved week with an entry and an expense that were made after the submission.
     state.entries.push(entry(24, "07"));
     assert.deepEqual([await send("POST", "/expenses", expense("2026-12-10")), await send("PATCH", "/approval-requests/" + id(11), { state: "APPROVED" })], [201, 200]);
