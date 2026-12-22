@@ -217,6 +217,11 @@ test("without model decisions too, an owner creates a project with an estimate, 
     assert.deepEqual(team.people, [["other", "ACTIVE"], ["caller", "ACTIVE"]]);
     const [{ name, status, assigneeIds, estimate }] = recorded[24].response;
     assert.deepEqual(plan.tasks, [{ name, status, assigneeIds, estimate }]);
+    // An empty list says what a missing one does.
+    for (const [field, row] of [["memberships", 61], ["tasks", 62]]) {
+        const { status, source, people, tasks } = await send("owner", { name: "zz " + field, isPublic: true, [field]: [] });
+        assert.deepEqual([status, source, people, tasks], [201, "spec/evidence/recordings/live-null-fields.json#/rows/" + row, [["caller", "ACTIVE"]], []]);
+    }
     for (const body of [estimated, manned, planned]) {
         for (const role of ["admin", "project_manager", "team_manager", "member"]) {
             const { status, answer } = await send(role, body);

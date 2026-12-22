@@ -113,13 +113,14 @@ const fullRequests = {
     "timeEntries.create": { owner: { [assigned]: nulls + 22 } },
     "timeEntries.get": { owner: { [assigned]: nulls + 24 }, project_manager: { [assigned]: manager + 29 } },
 };
-/** What a task has without people, an estimate and a budget. */
-const zeroParts = { assigneeIds: [], userGroupIds: [], estimate: "PT0S", budgetEstimate: 0 };
+/** What a task has without people, an estimate and a budget, and the lists of a new project without other members and without tasks. */
+const zeroParts = { assigneeIds: [], userGroupIds: [], estimate: "PT0S", budgetEstimate: 0, memberships: [], tasks: [] };
 /**
  * The recordings of a request that sends one of these values, by operation and role. An empty list of an update takes the assignees away, as a missing one
  * does. The other values are recorded for a task that has them already, also all in one body with another status (rows 24 and 42).
  */
 const zeroRequests = {
+    "projects.create": { owner: { memberships: nulled + 61, tasks: nulled + 62 } },
     "tasks.create": { owner: { assigneeIds: emptied + 113, userGroupIds: nulled + 90 } },
     "tasks.update": { owner: { assigneeIds: lists + 12, userGroupIds: lists + 12, estimate: lists + 21, budgetEstimate: lists + 21 },
         admin: { assigneeIds: lists + 30, userGroupIds: lists + 30, estimate: lists + 39, budgetEstimate: lists + 39 } },
