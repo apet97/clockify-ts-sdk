@@ -96,6 +96,51 @@ test("the time unit of a policy: every accepted create sends it, and a create wi
     assert.ok(refused.some(row => accepted.some(other => fields(other) === fields(row))));
     const { description } = schemas.CreateTimeOffPolicyRequest.properties.timeUnit;
     assert.ok(description.includes("refuses a create without it") && description.includes(refusal));
-    // Recorded updates of a policy in HOURS do not show its unit afterwards, so the text says nothing about an update.
-    assert.doesNotMatch(description, /update/i);
+});
+
+test("an update keeps the time unit of a policy, whatever it sends", () => {
+    // live-policy-writes.json rows 10 to 31: no unit, null, the same unit, the other one, and a value that is no unit.
+    const sent = new Set();
+    for (const { run } of recordings().runs([...derivationPools, "measured"])) {
+        const units = new Map();
+        for (const { method, path, status, request, response } of run.rows) {
+            if (!/\/time-off\/policies(?:\/\{policyId\})?$/.test(path ?? "") || status >= 300 || !response?.timeUnit) continue;
+            if (method === "POST") units.set(response.id, response.timeUnit);
+            else if (units.has(response.id)) {
+                const unit = units.get(response.id);
+                assert.equal(response.timeUnit, unit);
+                if (method === "PUT") sent.add(unit + " " + request.body.timeUnit);
+            }
+        }
+    }
+    for (const unit of ["DAYS", "HOURS"]) for (const value of [undefined, null, "DAYS", "HOURS", "ZZ"]) assert.ok(sent.has(unit + " " + value), unit + " " + value);
+    assert.ok(schemas.CreateTimeOffPolicyRequest.properties.timeUnit.description.endsWith("An update does not change it."));
+});
+
+test("a project, a task and a custom field can be null wherever a recording shows null", () => {
+    // Other schemas have such fields too. One that is corrected joins this list.
+    const checked = ["Project", "Task", "EstimateDtoV1", "EstimateWithOptionsDto", "TimeEstimateDto", "CustomField", "CustomFieldDtoV1"];
+    const named = pointer => pointer.split("/").pop();
+    const nullable = schema => schema.nullable === true || (schema.$ref !== undefined && nullable(schemas[named(schema.$ref)])) ||
+        (schema.allOf?.length === 1 && nullable(schema.allOf[0]));
+    const seen = new Set(), wrong = new Set();
+    const compare = (value, schema, owner) => {
+        const own = deref(schema), name = schema.$ref ? named(schema.$ref) : owner;
+        if (Array.isArray(value)) for (const item of own.items ? value : []) compare(item, own.items, name);
+        else if (value && typeof value === "object") for (const [key, child] of Object.entries(own.properties ?? {})) {
+            if (value[key] === undefined) continue;
+            seen.add(name);
+            if (value[key] !== null) compare(value[key], child, name + "." + key);
+            else if (!nullable(child)) wrong.add(name + "." + key);
+        }
+    };
+    const replies = new Map(Object.values(doc.paths).flatMap(Object.values).filter(operation => operation?.operationId)
+        .map(({ operationId, responses }) => [operationId, responses]));
+    for (const { operationId, status, response } of rows()) {
+        const reply = status < 300 && response ? replies.get(operationId)?.[status] : undefined;
+        const schema = (reply?.$ref ? doc.components.responses[named(reply.$ref)] : reply)?.content?.["application/json"]?.schema;
+        if (schema) compare(response, schema, operationId);
+    }
+    assert.deepEqual(checked.filter(name => !seen.has(name)), [], "the recordings hold each of them");
+    assert.deepEqual([...wrong].filter(field => checked.includes(field.split(".")[0])).sort(), []);
 });

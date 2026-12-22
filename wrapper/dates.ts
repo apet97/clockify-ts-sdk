@@ -429,7 +429,10 @@ const APPROVAL_PERIODS: readonly string[] = ["WEEKLY", "SEMI_MONTHLY", "MONTHLY"
 /**
  * The approval period that holds `day` (YYYY-MM-DD, in the person's time zone): send its `periodStart`. WEEKLY is a week
  * from the person's `weekStart`, SEMI_MONTHLY the days 1 to 15 or 16 to the end of the month, MONTHLY the month.
- * Only WEEKLY is recorded (live-approval-weeks.json and live-approval-week-edges.json); the other two are inferred.
+ * Only WEEKLY is recorded (live-approval-weeks.json and live-approval-week-edges.json); the other two are inferred. The
+ * 15th is in doubt: Clockify's settings page says that the semi-monthly period repeats "on the 1st and 15th day of every
+ * month", which speaks for a second period from the 15th. Compare a semi-monthly request with your workspace before you
+ * rely on that day.
  * Throws a RangeError for a day, a time zone, a period or a week start that does not exist.
  */
 export function approvalPeriod(day: string, person: ApprovalPerson, period: ClockifyApi.ApprovalPeriod = "WEEKLY"): ApprovalWindow {

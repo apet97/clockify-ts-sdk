@@ -49206,7 +49206,7 @@
    "op": "replace",
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/timeUnit/description",
    "was": "d37b3beaff3f1ef3",
-   "value": "Time unit of the policy. Clockify refuses a create without it with 400 code 501: \"You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]\"."
+   "value": "Time unit of the policy. Clockify requires it and has no default: it refuses a create without it with 400 code 501, \"You entered invalid value for field : 'timeUnit'. Value must be from the following set: [DAYS, HOURS]\". An update does not change it."
   },
   {
    "op": "order",
@@ -49228,6 +49228,16 @@
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/users/$ref",
    "was": "53ecf3b79d0d8225",
    "value": "#/components/schemas/PoliciesUserIdsSchema"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/CreateTimeOffPolicyRequest/required",
+   "was": "9633891de1a21d81",
+   "value": [
+    "approve",
+    "name",
+    "timeUnit"
+   ]
   },
   {
    "op": "order",
@@ -49492,6 +49502,7 @@
      },
      "placeholder": {
       "description": "Represents custom field placeholder value.",
+      "nullable": true,
       "type": "string"
      },
      "projectDefaultValues": {
@@ -49768,10 +49779,16 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/CustomFieldDtoV1/properties/placeholder/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/CustomFieldDtoV1/properties/placeholder",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -51687,11 +51704,17 @@
    "was": "a3c25177bb8fb18a"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/EstimateWithOptionsDto/properties/estimate/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/EstimateWithOptionsDto/properties/estimate",
    "keys": [
     "description",
     "format",
+    "nullable",
     "type"
    ]
   },
@@ -51721,11 +51744,17 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/EstimateWithOptionsDto/properties/resetOption/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/EstimateWithOptionsDto/properties/resetOption",
    "keys": [
     "description",
     "enum",
+    "nullable",
     "type"
    ]
   },
@@ -59773,7 +59802,8 @@
       "type": "boolean"
      },
      "budgetEstimate": {
-      "$ref": "#/components/schemas/EstimateWithOptionsDto"
+      "$ref": "#/components/schemas/EstimateWithOptionsDto",
+      "nullable": true
      },
      "client": {
       "additionalProperties": true,
@@ -59819,7 +59849,8 @@
       "$ref": "#/components/schemas/EstimateDtoV1"
      },
      "estimateReset": {
-      "$ref": "#/components/schemas/EstimateResetDto"
+      "$ref": "#/components/schemas/EstimateResetDto",
+      "nullable": true
      },
      "expenses": {
       "description": "Hydrated project expenses, returned with hydrated=true.",
@@ -63286,6 +63317,7 @@
      "assigneeId": {
       "deprecated": true,
       "description": "Deprecated task assignee identifier.",
+      "nullable": true,
       "type": "string"
      },
      "assigneeIds": {
@@ -63304,6 +63336,7 @@
      "budgetEstimate": {
       "description": "Represents a task budget estimate as long.",
       "format": "int64",
+      "nullable": true,
       "type": "integer"
      },
      "costRate": {
@@ -66142,10 +66175,16 @@
    "was": "12ae32cb1ec02d01"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeEstimateDto/properties/resetOption/nullable",
+   "value": true
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TimeEstimateDto/properties/resetOption",
    "keys": [
     "enum",
+    "nullable",
     "type"
    ]
   },

@@ -160,7 +160,9 @@ Five operations are `unverified`. Their answers left the scope requirement open.
 - A `FREE` workspace refused with other answers (recorded 2026-12-22, `spec/evidence/plan-free-20261222.json`). Each group
   of operations has its own status, code and sentence: 400 with code 400 and
   `This feature (BILLABLE_HOURS) is not available on your current plan. …` for a new billable project, 400 with code 402
-  for shared reports, 400 with code 501 for a CSV export, 403 with code 501 and `Access Denied` for
+  for shared reports, 400 with code 501 for a CSV export and for a detailed or summary report over 40 days
+  (`Your workspace's subscription plan doesn't support the selected date range.`; that the limit is 31 days is documented,
+  not measured), 403 with code 501 and `Access Denied` for
   invoices, expenses, time off, holidays, scheduling and custom fields, 403 for project settings and rates. The 403
   answers speak of a permission, not of the plan, so read the workspace's `features` to tell the two apart.
   The [plan table](../spec/model/plans.md#recorded-on-the-free-plan) has every recorded refusal.
@@ -691,7 +693,10 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - Send the first day of the period at 00:00 UTC, such as `2026-03-04T00:00:00Z`. Midnight in the person's time zone can be
   the day before in UTC. `approvalPeriod(day, { timeZone, weekStart }, period)` from `@apet97/clockify115-sdk/dates` gives
   this `periodStart` and the two instants between which the request covers the entries. For SEMI_MONTHLY and MONTHLY it
-  takes the days 1 to 15, 16 to the last, and the whole month, which is inferred: no recording has these periods.
+  takes the days 1 to 15, 16 to the last, and the whole month. That is inferred: no recording has these periods, and
+  Clockify's settings page contradicts it for one day. It says that the semi-monthly period repeats "on the 1st and 15th
+  day of every month", which speaks for a second period from the 15th. So compare a semi-monthly request with your
+  workspace before you rely on the period of the 15th.
 - Read a person's week start from `GET /user` or `GET /workspaces/{workspaceId}/member-profile/{userId}`. The two lists of
   people, `GET /workspaces/{workspaceId}/users` and `POST /workspaces/{workspaceId}/users/info`, showed MONDAY for a person
   whose week starts on WEDNESDAY, to every role and with every credential (`live-addon-week-starts.json` rows 0 to 44).

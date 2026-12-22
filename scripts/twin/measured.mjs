@@ -216,6 +216,8 @@ export async function replaySession(file, run, messages, accept) {
         now: run.recordedAt ?? "2026-12-20T12:00:00Z",
         ...(settingsOf(context) && { settings: settingsOf(context) }) };
     const twin = createClockifyEmulator(options);
+    // The twin starts with a time-off request of its own. No recorded workspace has it, and each list of requests would show it.
+    twin.state.timeOffRequests.length = 0;
     const known = new Map([[workspaceId, workspaceId]]);
     const seen = new Map(), absent = new Set(), origin = new Map();
     let counter = 0;
@@ -236,8 +238,6 @@ export async function replaySession(file, run, messages, accept) {
         if (run.environment === "developer" && people[role] && !file.endsWith(profileFile)) {
             const { name, email, workCapacity, workingDays, weekStart } = people[role];
             Object.assign(person, { name, email });
-            // The week of an approval request starts on the person's own day. A profile without one goes with MONDAY in the settings.
-            person.settings.weekStart = weekStart ?? "MONDAY";
             twin.state.memberProfiles.push({ id: local, workCapacity, workingDays, weekStart });
         }
         known.set(id, local);
@@ -283,6 +283,13 @@ export async function replaySession(file, run, messages, accept) {
                 status = "throws";
                 body = { message: String(error.message) };
             }
+            // The rows after a list of managers know whom the team manager manages. The list itself is compared without it.
+            const person = known.get(/\/users\/([0-9a-f]{24})\/managers$/.exec(row.request?.path ?? "")?.[1]);
+            if (person && row.status === 200 && row.response.some(({ id }) => id === callers.get("team_manager"))) {
+                const { entities } = twin.state.users.find(({ id }) => id === known.get(callers.get("team_manager"))).roles.find((binding) => binding.role === "TEAM_MANAGER");
+                if (!entities.some(({ id }) => id === person)) entities.push({ id: person, name: "", source: null });
+                actors.delete("team_manager"); // A caller holds a copy of its roles.
+            }
             // Bind a record the recording created to the one the twin created. A write can answer with several records in one order, such as
             // a series of assignments. A search creates none, so the place in its list says nothing.
             const answer = Array.isArray(row.response) && row.response.length === 1 ? row.response[0] : row.response;
@@ -297,6 +304,16 @@ export async function replaySession(file, run, messages, accept) {
                         if (typeof made[i]?.[key] === "string" && typeof item?.[key] === "string" && !known.has(item[key])) known.set(item[key], made[i][key]);
                     }
                 }
+            }
+            // The company and the item types of the invoice settings are the workspace's own: only a read of the settings shows them.
+            if (row.method === "GET" && status === 200 && /\/invoices\/settings$/.test(row.path)) {
+                for (const [key, id] of Object.entries(row.response?.defaults ?? {})) if (objectId.test(id) && !known.has(id)) known.set(id, body.defaults[key]);
+            }
+            // A profile shows the custom fields that the workspace has for its people.
+            for (const { customField } of row.method === "GET" && row.status === 200 && row.response?.userCustomFieldValues || []) {
+                if (!customField || known.has(customField.id)) continue;
+                known.set(customField.id, fresh("5eed"));
+                twin.state.customFields.push({ ...customField, id: known.get(customField.id), workspaceId });
             }
             // Only now, after the row ran, does its answer become something later rows may be seeded from.
             if (row.status < 300) for (const record of shownRecords(row.response)) seen.set(record.id, record);

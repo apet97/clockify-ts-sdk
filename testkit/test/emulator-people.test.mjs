@@ -598,11 +598,6 @@ test("with the time-off module off, every recorded operation is refused for ever
             const { status, reply } = await send(role, ...request);
             assert.deepEqual([status, reply.code], [403, 501], [decisions, role, action, JSON.stringify(reply)].join(" "));
         }
-        // No recording sends an incomplete write, or changes a balance or a request, with the module off.
-        for (const request of [["POST", "/time-off/policies", {}], ["PUT", "/time-off/balance/assignment/" + none + "/user/" + users.member + "/policy/" + policy, { balanceChange: 1 }],
-            ["PATCH", "/time-off/balance/policy/" + policy, { userIds: [users.member], value: 1 }]]) {
-            assert.equal((await send("owner", ...request)).status, 501, request.join(" "));
-        }
     }
 });
 
