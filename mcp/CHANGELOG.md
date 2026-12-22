@@ -34,6 +34,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_scheduling_assignments_list` gives its pages in the order of the ID, so a walk through them has each assignment once; without a sort, Clockify can repeat one and leave out another. The read after an uncertain publication asks for the same order.
 - The exact tools (`clockify_api_*`) accept `null` in 16 request fields in which Clockify accepts it, such as `clientId` of a project update or `automaticTimeEntryCreation` of a holiday. Their input schema refused it. The SDK changelog lists the fields.
 - An error reply of a call that applied an earlier write and could not undo it says so: `error.stage` is `partially_applied`, as in the CLI, `changed` names the records, and `recovery.retryable` is `false`. Before, `clockify_create_work_package` answered `retryable: true` when the rate limit refused both the project and the cleanup, although the client that it had created stayed
 - A write ends at once when the reads of the same call have used up its time for Clockify's rate limit. Such a write is never sent, but the server tried it 11 times and held the call for another 75 seconds or more. The reply is still `rate_limited_retry_after`, and it no longer says that the write may have been applied when the 429 came from something in front of Clockify
