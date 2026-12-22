@@ -54,7 +54,6 @@ const task = {
     id: recordId, name: "Task", projectId, assigneeId: null, assigneeIds: [], billable: false, budgetEstimate: 0, estimate: "PT0S", status: "ACTIVE", userGroupIds: [],
 };
 const report = { id: recordId, name: "Q3", type: "SUMMARY", isPublic: true, fixedDate: false, visibleToUsers: [], visibleToUserGroups: [] };
-const filter = JSON.stringify({ dateRangeStart: "2026-07-01T00:00:00Z", dateRangeEnd: "2026-09-30T23:59:59Z", exportType: "JSON_V1" });
 
 interface Case { argv: string[]; path: string; list?: (row: Json) => unknown; record: Json; edit: Json }
 
@@ -67,7 +66,7 @@ const cases: Array<[string, Case]> = [
     ["tasks delete", { argv: ["tasks", "delete", projectId, recordId], path: `/projects/${projectId}/tasks/${recordId}`, record: task, edit: { estimate: "PT8H" } }],
     ["tags update", { argv: ["tags", "update", recordId, "--name", "Renamed"], path: `/tags/${recordId}`, record: { id: recordId, name: "Tag", archived: false }, edit: { archived: true } }],
     ["shared-reports update", {
-        argv: ["shared-reports", "update", recordId, "--name", "Renamed", "--type", "SUMMARY", "--filter", filter], path: "/shared-reports",
+        argv: ["shared-reports", "update", recordId, "--name", "Renamed"], path: "/shared-reports",
         list: (row) => ({ reports: [row] }), record: report, edit: { isPublic: false },
     }],
 ];

@@ -126,6 +126,18 @@ test("what no recording says about a shared report is a 501, also when the model
     }
 });
 
+test("an update keeps the type and the filter of a shared report, whatever it sends", async () => {
+    // live-link-parts.json rows 17 to 86: another type, and each of 26 parts of the filter. The refusals of the CLI and the MCP server rest on it.
+    const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/live-link-parts.json", import.meta.url)));
+    const e = createClockifyEmulator(), { id } = await json(e, "POST", "/shared-reports", rows.find((row) => row.case === "parts.create").request.body);
+    const updates = rows.filter((row) => row.method === "PUT");
+    assert.equal(updates.length, 35);
+    for (const { case: name, request: { body }, response } of updates) {
+        const { type, filter } = await json(e, "PUT", "/shared-reports/" + id, body);
+        assert.deepEqual({ type, filter }, { type: response.type, filter: response.filter }, name);
+    }
+});
+
 test("the people who see a report stand by ID in the list, and in the order of a set in every other reply", async () => {
     // The three administrators of live-group-shared-report.json rows 32 to 36. Their IDs have the recorded places 8, 6 and 4 (context.idBuckets) and
     // the recorded order (live-people-filters.json row 65). An update gave two people in another order than it got (reads-effect-e2-admin.json row 67).

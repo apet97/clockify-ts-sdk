@@ -240,7 +240,7 @@ describe("users, tags, and shared report read branches", () => {
         expect(rows[1]).toMatchObject({ id: "", name: "", archived: false });
     });
 
-    it("shared-reports view parses JSON bodies and update validates JSON filters", async () => {
+    it("shared-reports view parses JSON bodies and update sends --public as isPublic", async () => {
         const calls: Record<string, unknown>[] = [];
         const encoder = new TextEncoder();
         const client = {
@@ -270,14 +270,9 @@ describe("users, tags, and shared report read branches", () => {
             registerSharedReportsCommand,
             client as unknown as ClockifyClient,
         ).parseAsync([
-            "node", "clk115", "--json", "shared-reports", "update", "sr-1", "--name", "Public", "--type", "summary",
-            "--filter", VALID_SHARED_REPORT_FILTER, "--public",
+            "node", "clk115", "--json", "shared-reports", "update", "sr-1", "--name", "Public", "--public",
         ]);
-        expect(calls[1]!.body).toMatchObject({
-            name: "Public",
-            type: "SUMMARY",
-            isPublic: true,
-        });
+        expect(calls[1]!.body).toEqual({ name: "Public", isPublic: true, fixedDate: false });
         expect(calls[1]!.body).not.toHaveProperty("public");
         expect((lastJson() as Record<string, unknown>).action).toBe("shared-reports.update");
     });

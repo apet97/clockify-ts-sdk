@@ -707,6 +707,8 @@ claims of each update in `behavior()`, from `/behavior`, show what Clockify rese
   `color` to `holidayUpdate` if the holiday has one.
 - `invoiceUpdate` adds `TAX` to `visibleZeroFields` for an invoice with a tax. It refuses an invoice with an item that
   would lose or gain a tax, unless the patch sets `taxPercent`, because the update applies only the first tax to each item.
+- Clockify ignores another `type` or `filter` in the update of a shared report and answers 200, so `sharedReportUpdate`
+  takes neither. `sharedReportConflicts` names the parts that differ from the stored ones.
 - `recurringAssignmentUpdate` finds the assignment in the `start`-`end` window that its reference names.
   `projectCustomFieldUpdate` keeps the project default, which an update without `defaultValue` clears.
 - On the Free plan, a project update must send `isPublic: true`, or Clockify answers 403. Pass `{ plan }`, for example the

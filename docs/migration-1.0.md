@@ -28,6 +28,7 @@ The invoice money helpers (`invoiceItemToWire`, `invoiceItemFromWire`, `invoiceU
 | Change | What to do |
 |---|---|
 | `batch --on-error continue` stops at a write answered with an error, and that row's outcome is `unknown`. Only Clockify's own `Too many requests` 429 is different: it applies nothing, so the batch sends the write again. | Read the record back before sending the row again. Expect a batch to stop at the first other error. |
+| `shared-reports update` refuses a `--type` or a `--filter` that is not the stored one. Clockify answered 200 and ignored it. | Leave out both. For another filter, create a new shared report with `clk115 shared-reports create`. |
 | `rejected` in `batch` output means that the write was not applied. A 4xx answer, `rejected` before, is now `unknown`. | Send only `rejected` rows again. If the row starts or stops a timer or deletes an invoice line, read the timer or the invoice first: the row can now change another record. |
 
 ## Testkit
