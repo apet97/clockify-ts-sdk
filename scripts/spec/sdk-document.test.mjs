@@ -158,11 +158,10 @@ const notNoValue = fieldsOf({
     UpdateTimeOffPolicyRequest: "allowHalfDay allowNegativeBalance archived everyoneIncludingNew hasExpiration toilSyncMethod userGroups",
     patchWorkspacesWorkspaceIdTimeEntriesInvoiced: "invoiced",
 });
-// Another request with the same schema refuses null (live-empty-texts.json rows 166 and 256). A shared report takes null as its name and
-// for isPublic only when it is created (live-empty-texts.json rows 179 and 180, live-null-fields.json rows 275 and 278).
+// Another request with the same schema refuses null (live-empty-texts.json rows 166 and 256).
 // In an estimate, null turns a stored one off (row 68), and projectEstimateBody carries it.
 const otherwiseRefused = fieldsOf({
-    WebhookRequest: "name", SharedReportCreate: "isPublic name", CreateTimeOffRequest: "note",
+    WebhookRequest: "name", CreateTimeOffRequest: "note",
     UpdateProjectEstimateRequest: "budgetEstimate estimateReset timeEstimate",
 });
 const refusedNulls = new Set([...notNoValue, ...otherwiseRefused]);
@@ -173,7 +172,9 @@ const refusedNulls = new Set([...notNoValue, ...otherwiseRefused]);
  */
 function hiddenNulls(document, { sent = false } = {}) {
     const { schemas } = document.components, named = pointer => pointer.split("/").pop();
-    const own = schema => schema?.$ref ? own(schemas[named(schema.$ref)]) : schema;
+    // A reference can name a property of a schema too, as the type of SharedReportUpdate does.
+    const component = pointer => pointer.split("/").slice(2).reduce((node, key) => node[key], document.components);
+    const own = schema => schema?.$ref ? own(component(schema.$ref)) : schema;
     const parts = schema => [own(schema), ...["allOf", "oneOf", "anyOf"].flatMap(key => own(schema)?.[key] ?? []).map(own)];
     // A schema without a type takes every value.
     const nullable = schema => parts(schema).some(part => !part || part.nullable) || schema.nullable ||
@@ -192,7 +193,6 @@ function hiddenNulls(document, { sent = false } = {}) {
     };
     const operations = new Map(Object.values(document.paths).flatMap(Object.values).filter(operation => operation?.operationId)
         .map(operation => [operation.operationId, operation]));
-    const component = pointer => pointer.split("/").slice(2).reduce((node, key) => node[key], document.components);
     for (const { operationId, status, request, response } of rows(sent ? tuning : undefined)) {
         const { requestBody, responses = {} } = status < 300 && operations.get(operationId) || {};
         const [value, declared] = sent ? [request?.body, requestBody] : [response, responses[status] ?? responses[200] ?? responses[201]];

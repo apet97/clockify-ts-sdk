@@ -63303,9 +63303,11 @@
       "type": "boolean"
      },
      "isPublic": {
+      "nullable": true,
       "type": "boolean"
      },
      "name": {
+      "nullable": true,
       "type": "string"
      },
      "type": {
@@ -77236,7 +77238,8 @@
       "type": "string"
      },
      "type": {
-      "$ref": "#/components/schemas/SharedReportCreate/properties/type"
+      "$ref": "#/components/schemas/SharedReportCreate/properties/type",
+      "nullable": true
      },
      "visibleToUserGroups": {
       "description": "IDs of the user groups that see a private report. Left out, the list is cleared.",
