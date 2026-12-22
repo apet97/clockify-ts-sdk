@@ -33,6 +33,8 @@ Other documents:
 npm install @apet97/clockify115-sdk
 ```
 
+Until 1.0.0 is released, npm has SDK 0.14.0, CLI 0.2.0 and MCP 0.2.0, while this page describes `main`: to install `main`, run `npm ci && npm run build && npm pack -w wrapper -w cli -w mcp` in a checkout, then `npm install` the `.tgz` files (with `-g` for the CLI or MCP server, together with the SDK file).
+
 | Runtime | Minimum | Tested |
 | --- | --- | --- |
 | Node.js | **22.13.0** (global `fetch`, `AbortSignal.timeout`, `randomUUID`) | 22.13, 24, 26 (CI) |

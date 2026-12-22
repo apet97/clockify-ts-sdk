@@ -25,6 +25,8 @@ Use Node.js 22.13 or newer. The SDK supports ESM and CommonJS.
 npm install @apet97/clockify115-sdk
 ```
 
+Until 1.0.0 is released, npm has SDK 0.14.0, CLI 0.2.0 and MCP 0.2.0, while this page describes `main`: to install `main`, run `npm ci && npm run build && npm pack -w wrapper -w cli -w mcp` in a checkout, then `npm install` the `.tgz` files (with `-g` for the CLI or MCP server, together with the SDK file).
+
 ### Your API key and workspace
 
 1. Generate an API key in Clockify under **Profile settings → API**.
@@ -136,6 +138,8 @@ clk115 reports summary --period this_month
 clk115 operations show timeEntries.create
 ```
 
+Until 1.0.0 is released, npm has SDK 0.14.0, CLI 0.2.0 and MCP 0.2.0, while this page describes `main`: to install `main`, run `npm ci && npm run build && npm pack -w wrapper -w cli -w mcp` in a checkout, then `npm install` the `.tgz` files (with `-g` for the CLI or MCP server, together with the SDK file).
+
 For a [batch](./docs/plan.md), `clk115 plan @changes.json` gives a read-only preview. Save the full
 JSON privately. `clk115 apply` checks the plan, a mutation budget and a persistent journal before it
 writes. The [CLI guide](./cli/README.md) covers profiles, timers, batches and the output formats.
@@ -150,6 +154,8 @@ For Claude Code on your computer, give the server process `CLOCKIFY_API_KEY` and
 npm install --global @apet97/clockify115-mcp
 claude mcp add --transport stdio clockify -- clockify115-mcp
 ```
+
+Until 1.0.0 is released, npm has SDK 0.14.0, CLI 0.2.0 and MCP 0.2.0, while this page describes `main`: to install `main`, run `npm ci && npm run build && npm pack -w wrapper -w cli -w mcp` in a checkout, then `npm install` the `.tgz` files (with `-g` for the CLI or MCP server, together with the SDK file).
 
 - Ask the agent to call `clockify_status`, then to find a tool with `clockify_tools_search`. The server lists a small set of tools and makes the others searchable.
 - With writes on, a routine change runs in one call. A business, privileged or destructive write needs a preview (`dry_run: true`) and a second call with the returned `confirm_token`.
