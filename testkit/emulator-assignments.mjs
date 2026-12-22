@@ -1,5 +1,4 @@
 import { isDeepStrictEqual as equal } from "node:util";
-import { firstPage } from "./emulator-money.mjs";
 import { instant, outside, plain, text, unaccepted } from "./emulator-values.mjs";
 
 const period = { start: "2099-06-15T00:00:00Z", end: "2099-06-17T00:00:00Z" };
@@ -186,7 +185,7 @@ function assignmentList({ start, end, name = "", "sort-column": column = "USER",
 export function assignment({ verb, params, query, body, page }, { state, workspaceId, nextId }) {
     const rows = state.assignments;
     if (fields[verb] && !only(body, fields[verb])) return unaccepted("body", body, fields[verb]);
-    if (verb === "list") return page(assignmentList(query, state), false, firstPage(query));
+    if (verb === "list") return page(assignmentList(query, state));
     if (verb === "publish") {
         const drafts = publication(body, state, workspaceId);
         return drafts && (() => {
