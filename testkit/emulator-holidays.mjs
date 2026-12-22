@@ -3,9 +3,9 @@
 // input-limits-more.json, live-holiday-parts.json and reads-effect-e*-admin.json. Clockify checks the body first, then the role, then the record.
 import { entriesOfHoliday } from "./emulator-automatic-entries.mjs";
 import { administers } from "./emulator-controls.mjs";
-import { assigned, day, deactivated, denied, inCalendar, limitOrRole, nameTaken, objectId, onlyQuery, refusal, success, unless } from "./emulator-people-rules.mjs";
+import { assigned, day, deactivated, denied, inCalendar, limitOrRole, objectId, onlyQuery, refusal, success, unless } from "./emulator-people-rules.mjs";
 import { localDate } from "./emulator-report-entries.mjs";
-import { find, instant, outside, plain, text } from "./emulator-values.mjs";
+import { find, instant, nameTaken, outside, plain, text } from "./emulator-values.mjs";
 
 /** The holidays of a person: those for everyone, for the person, and for a group that holds the person (live-holidays.json rows 32 to 42). */
 export function holidaysOf(userId, state) {

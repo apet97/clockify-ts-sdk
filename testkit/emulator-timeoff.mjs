@@ -7,10 +7,10 @@ import { entriesOfApproval, entriesOfRejection } from "./emulator-automatic-entr
 import { administers, holdsRole, namedOwner } from "./emulator-controls.mjs";
 import { dated, datesBetween, holidaysOf } from "./emulator-holidays.mjs";
 import { workingTime, workweek } from "./emulator-member-profiles.mjs";
-import { actsFor, assigned, day, deactivated, denied, inCalendar, limitOrRole, manages, nameTaken, noSuchDay, objectId, onlyQuery, pageRefusals,
+import { actsFor, assigned, day, deactivated, denied, inCalendar, limitOrRole, manages, noSuchDay, objectId, onlyQuery, pageRefusals,
     refusal, success, unless, withoutText } from "./emulator-people-rules.mjs";
 import { localDate, localTime } from "./emulator-report-entries.mjs";
-import { find, instant, outside, plain, text, unaccepted } from "./emulator-values.mjs";
+import { find, instant, nameTaken, outside, plain, text, unaccepted } from "./emulator-values.mjs";
 import { wallClockInstant } from "./report-rows.mjs";
 
 const units = ["DAYS", "HOURS"];

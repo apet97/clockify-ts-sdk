@@ -179,5 +179,3 @@ export function assigned(filter, rows, where, { active = () => true, drop = fals
     }
     return found.filter(row => filter.status !== "ACTIVE" || active(row)).map(row => row.id);
 }
-
-export { nameTaken } from "./emulator-values.mjs";
