@@ -358,11 +358,11 @@ export async function replaySession(file, run, messages, accept) {
                 { recorded: callers.get(role), local: actor(role).userId, administers: role === "owner" || role === "admin", others });
             // idRanks has the place of each real ID in a list of holidays. The order of a long list depends on each of them, so the twin also gets those that
             // the workspace had before (live-many-holidays.json row 10).
-            const listed = row.idRanks ? row.response.toSorted((a, b) => row.idRanks[row.response.indexOf(a)] - row.idRanks[row.response.indexOf(b)]) : [];
+            const listed = row.idRanks && /\/holidays(?:\/in-period)?$/.test(row.path) ? row.response.toSorted((a, b) => row.idRanks[row.response.indexOf(a)] - row.idRanks[row.response.indexOf(b)]) : [];
             const earlier = listed.filter(({ id }) => !known.has(id));
             for (const { id } of earlier) known.set(id, fresh("5eed"));
             twin.state.holidays.unshift(...earlier.map(holiday => translate(holiday, known)));
-            if (row.idRanks) orderHolidays(listed, twin, known);
+            if (listed.length) orderHolidays(listed, twin, known);
             let learned = earlier.length > 0;
             const named = { ...row, request: { ...row.request, path: (row.request?.path ?? row.path).replaceAll("{workspaceId}", workspaceId) } };
             const { body: sent, withheld } = sentBody(named, {}, index);

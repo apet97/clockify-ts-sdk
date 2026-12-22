@@ -486,6 +486,15 @@ test("lists by a value that several people share have the recorded order, and th
         list => list.map(({ name, datePeriod }) => [name, datePeriod])), []);
 });
 
+test("the ranks of the IDs in another list than the holidays bring nothing into the twin", async () => {
+    for (const name of ["live-page-sizes", "live-assignments-order"]) {
+        const file = "spec/evidence/recordings/" + name + ".json", ranked = [];
+        await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), (score, { idRanks }, { learned }) => idRanks && ranked.push(learned));
+        assert.ok(ranked.length > 10, name);
+        assert.ok(!ranked.includes(true), name);
+    }
+});
+
 test("a payment is known to the rows after the list that shows it", async () => {
     const file = "spec/evidence/recordings/live-invoice-parts.json", shown = new Map();
     await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ unbound }, { case: name, role }, { status }) => shown.set(role + " " + name, [status, unbound]));
