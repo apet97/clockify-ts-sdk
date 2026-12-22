@@ -1407,6 +1407,8 @@ paths:
                   $ref: "#/components/schemas/Client"
                 type: array
           description: OK
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
         - aiii-openapi
         - doc-md
@@ -1453,6 +1455,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Client"
           description: Created
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
@@ -1496,6 +1500,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Client"
           description: OK
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
@@ -4895,6 +4901,8 @@ paths:
                   $ref: "#/components/schemas/Project"
                 type: array
           description: OK
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
         - aiii-openapi
         - doc-md
@@ -5041,6 +5049,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Project"
           description: Created
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
@@ -6300,8 +6310,12 @@ paths:
       responses:
         "200":
           $ref: "#/components/responses/TaskArrayResponse"
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
+        "404":
+          description: Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
         - aiii-openapi
         - doc-md
@@ -6425,6 +6439,8 @@ paths:
       responses:
         "200":
           $ref: "#/components/responses/TaskResponse"
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
@@ -6500,6 +6516,8 @@ paths:
           $ref: "#/components/responses/TaskResponse"
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
+        "404":
+          description: Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
         - aiii-openapi
         - live-success
@@ -8825,6 +8843,8 @@ paths:
                   $ref: "#/components/schemas/Tag"
                 type: array
           description: OK
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
         - aiii-openapi
         - doc-md
@@ -8872,6 +8892,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Tag"
           description: Created
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
@@ -8916,6 +8938,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Tag"
           description: OK
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "500":
           description: Recorded reply status 500. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
@@ -8973,6 +8997,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Tag"
           description: OK
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
@@ -9018,6 +9044,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Tag"
           description: OK — the deleted tag.
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
         "404":
@@ -9578,6 +9606,8 @@ paths:
           description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
+        "404":
+          description: Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:
         - aiii-openapi
         - doc-md
@@ -11708,6 +11738,8 @@ paths:
                   $ref: "#/components/schemas/TimeEntry"
                 type: array
           description: OK
+        "400":
+          description: Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule.
         "403":
           description: Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule.
       x-clockify-evidence:

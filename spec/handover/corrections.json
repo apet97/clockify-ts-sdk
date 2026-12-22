@@ -8,13 +8,13 @@
   },
   "proposal": {
     "file": "spec/handover/clockify.proposed.openapi.json",
-    "sha256": "36e77a710110cb66c1c8e5163bc20968bd6fc48617f3c3bb5707056239f94f91"
+    "sha256": "8c59c4066eaf164f73fd1ea1b8e70443b8aac5ff8d3812d0e147bcc2c5d44a28"
   },
   "counts": {
-    "corrections": 231,
-    "patchOperations": 556,
-    "operations": 167,
-    "observed": 206,
+    "corrections": 234,
+    "patchOperations": 575,
+    "operations": 169,
+    "observed": 209,
     "documented": 25,
     "deviations": 65,
     "upstream": 0,
@@ -23,18 +23,18 @@
   },
   "limits": [
     "Recordings can loosen the official schema. They cannot tighten it. The 84 regularities in list D are narrower forms that held in every retained reply; none is offered as a correction.",
-    "Of the 146258 citable rows, 115170 form the original Trial elevation corpus, recorded with one API key on a Trial workspace in the global region, and 155 come from developer-workspace sessions, recorded with one API key on an Enterprise workspace in the global region. The other 30933 are historical status-only, interrupted and timing rows from the Trial setup. Supplemental add-on scope recordings are not cited here.",
+    "Of the 148983 citable rows, 115170 form the original Trial elevation corpus, recorded with one API key on a Trial workspace in the global region, and 2880 come from developer-workspace sessions, recorded with one API key on an Enterprise workspace in the global region. The other 30933 are historical status-only, interrupted and timing rows from the Trial setup. Supplemental add-on scope recordings are not cited here.",
     "The recorder keeps a fixed list of field names written from the earlier SDK spec. A field Clockify returns that is not on the list cannot be found in these recordings.",
-    "Recorded requests were built by the SDK's own client. They show what Clockify accepted (117487 accepted requests), not what else it accepts or refuses. The recording check is strong for replies and weak for requests.",
+    "Recorded requests were built by the SDK's own client. They show what Clockify accepted (119460 accepted requests), not what else it accepts or refuses. The recording check is strong for replies and weak for requests.",
     "No REST recording of the original corpus keeps an error message, so no correction here rests on one. This does not apply to the supplemental add-on scope recordings, which do keep message templates.",
-    "21939 of 117487 successful replies in the citable rows store no body. They show a status and nothing else.",
+    "21988 of 119460 successful replies in the citable rows store no body. They show a status and nothing else.",
     "How far the SDK's own corrected file differed from the official document was unknown before Sprint 1.1 measured it. Measured: 174 of 175 routes differ (parameter sets 168, response sets 159, request bodies 96, security 8; groups overlap). Nothing is offered because the old file had it.",
     "The official document moves. The 2026-12-18 capture changed the resolved responses of 23 operations and 5 schemas against the 2026-11-29 capture. Every correction tests the exact 2026-12-18 bytes (SHA-256 e39ef34bf9f6a89946b4b111762f330447936de964d6574691c8e4b509c23d02) and fails by itself when that text changes."
   ],
   "reserved": {
     "contradicts": {
-      "heldOut": 72,
-      "other": 4
+      "heldOut": 64,
+      "other": 0
     },
     "note": "Facet checks in the reserved recording pools that still contradict the proposal, counted once per side. Aggregate only; no row or path is disclosed."
   },
@@ -77,8 +77,8 @@
           }
         }
       ],
-      "witnesses": 222,
-      "witnessFiles": 189,
+      "witnesses": 223,
+      "witnessFiles": 190,
       "documents": [
         {
           "pointer": "/components/schemas/AccountStatus/example",
@@ -422,8 +422,8 @@
           }
         }
       ],
-      "witnesses": 188,
-      "witnessFiles": 64,
+      "witnesses": 189,
+      "witnessFiles": 65,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -507,8 +507,8 @@
           }
         }
       ],
-      "witnesses": 187,
-      "witnessFiles": 64,
+      "witnesses": 188,
+      "witnessFiles": 65,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -592,8 +592,8 @@
           }
         }
       ],
-      "witnesses": 178,
-      "witnessFiles": 60,
+      "witnesses": 181,
+      "witnessFiles": 61,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -1035,8 +1035,8 @@
           }
         }
       ],
-      "witnesses": 1785,
-      "witnessFiles": 498,
+      "witnesses": 1789,
+      "witnessFiles": 499,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -1527,8 +1527,8 @@
           }
         }
       ],
-      "witnesses": 37,
-      "witnessFiles": 18,
+      "witnesses": 40,
+      "witnessFiles": 19,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -1883,8 +1883,8 @@
           }
         }
       ],
-      "witnesses": 35620,
-      "witnessFiles": 3322,
+      "witnesses": 36326,
+      "witnessFiles": 3340,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -2180,8 +2180,8 @@
           }
         }
       ],
-      "witnesses": 6,
-      "witnessFiles": 2,
+      "witnesses": 9,
+      "witnessFiles": 3,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -2247,6 +2247,17 @@
       ],
       "changes": [
         {
+          "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1clients/post/responses/400",
+          "before": {
+            "absent": true
+          },
+          "after": {
+            "value": {
+              "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+            }
+          }
+        },
+        {
           "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1clients/post/responses/403",
           "before": {
             "absent": true
@@ -2258,36 +2269,36 @@
           }
         }
       ],
-      "witnesses": 16,
-      "witnessFiles": 10,
+      "witnesses": 45,
+      "witnessFiles": 13,
       "documents": [],
       "context": [
-        "API key, TRIAL, global"
+        "API key, ENTERPRISE, global"
       ],
       "excerpts": [
         {
           "method": "POST",
           "path": "/v1/workspaces/{workspaceId}/clients",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-13",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         },
         {
           "method": "POST",
           "path": "/v1/workspaces/{workspaceId}/clients",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-13",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         },
         {
           "method": "POST",
           "path": "/v1/workspaces/{workspaceId}/clients",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-13",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         }
       ],
       "carried": [],
@@ -2306,6 +2317,13 @@
               },
               "description": "Created"
             }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1clients/post/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         {
@@ -2343,8 +2361,8 @@
           }
         }
       ],
-      "witnesses": 180,
-      "witnessFiles": 60,
+      "witnesses": 183,
+      "witnessFiles": 61,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -2524,8 +2542,8 @@
           }
         }
       ],
-      "witnesses": 444,
-      "witnessFiles": 113,
+      "witnesses": 447,
+      "witnessFiles": 114,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -2966,6 +2984,17 @@
       ],
       "changes": [
         {
+          "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects/post/responses/400",
+          "before": {
+            "absent": true
+          },
+          "after": {
+            "value": {
+              "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+            }
+          }
+        },
+        {
           "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects/post/responses/403",
           "before": {
             "absent": true
@@ -2977,36 +3006,36 @@
           }
         }
       ],
-      "witnesses": 16,
-      "witnessFiles": 10,
+      "witnesses": 50,
+      "witnessFiles": 13,
       "documents": [],
       "context": [
-        "API key, TRIAL, global"
+        "API key, ENTERPRISE, global"
       ],
       "excerpts": [
         {
           "method": "POST",
           "path": "/v1/workspaces/{workspaceId}/projects",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-13",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         },
         {
           "method": "POST",
           "path": "/v1/workspaces/{workspaceId}/projects",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-13",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         },
         {
           "method": "POST",
           "path": "/v1/workspaces/{workspaceId}/projects",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-13",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         }
       ],
       "carried": [],
@@ -3025,6 +3054,13 @@
               },
               "description": "Created"
             }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects/post/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         {
@@ -3051,6 +3087,17 @@
       ],
       "changes": [
         {
+          "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1tags/post/responses/400",
+          "before": {
+            "absent": true
+          },
+          "after": {
+            "value": {
+              "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+            }
+          }
+        },
+        {
           "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1tags/post/responses/403",
           "before": {
             "absent": true
@@ -3062,36 +3109,36 @@
           }
         }
       ],
-      "witnesses": 12,
-      "witnessFiles": 6,
+      "witnesses": 29,
+      "witnessFiles": 7,
       "documents": [],
       "context": [
-        "API key, TRIAL, global"
+        "API key, ENTERPRISE, global"
       ],
       "excerpts": [
         {
           "method": "POST",
           "path": "/v1/workspaces/{workspaceId}/tags",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-13",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         },
         {
           "method": "POST",
           "path": "/v1/workspaces/{workspaceId}/tags",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-13",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         },
         {
           "method": "POST",
           "path": "/v1/workspaces/{workspaceId}/tags",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-13",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         }
       ],
       "carried": [],
@@ -3110,6 +3157,13 @@
               },
               "description": "Created"
             }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags/post/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         {
@@ -3158,8 +3212,8 @@
           }
         }
       ],
-      "witnesses": 375,
-      "witnessFiles": 110,
+      "witnesses": 378,
+      "witnessFiles": 111,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -3261,8 +3315,8 @@
           }
         }
       ],
-      "witnesses": 7,
-      "witnessFiles": 6,
+      "witnesses": 9,
+      "witnessFiles": 7,
       "documents": [],
       "context": [
         "API key, ENTERPRISE, global",
@@ -3557,8 +3611,8 @@
           }
         }
       ],
-      "witnesses": 57,
-      "witnessFiles": 11,
+      "witnesses": 95,
+      "witnessFiles": 15,
       "documents": [],
       "context": [
         "API key, TRIAL, global",
@@ -3661,8 +3715,8 @@
           }
         }
       ],
-      "witnesses": 634,
-      "witnessFiles": 75,
+      "witnesses": 808,
+      "witnessFiles": 77,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -3960,8 +4014,8 @@
           }
         }
       ],
-      "witnesses": 163,
-      "witnessFiles": 55,
+      "witnesses": 166,
+      "witnessFiles": 56,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -4045,8 +4099,8 @@
           }
         }
       ],
-      "witnesses": 6,
-      "witnessFiles": 2,
+      "witnesses": 8,
+      "witnessFiles": 3,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -4338,8 +4392,8 @@
           }
         }
       ],
-      "witnesses": 5482,
-      "witnessFiles": 542,
+      "witnesses": 5483,
+      "witnessFiles": 543,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -5129,8 +5183,8 @@
           }
         }
       ],
-      "witnesses": 182,
-      "witnessFiles": 62,
+      "witnesses": 185,
+      "witnessFiles": 63,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -5225,8 +5279,8 @@
           }
         }
       ],
-      "witnesses": 218,
-      "witnessFiles": 75,
+      "witnesses": 243,
+      "witnessFiles": 78,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -5760,8 +5814,8 @@
           }
         }
       ],
-      "witnesses": 165,
-      "witnessFiles": 56,
+      "witnesses": 168,
+      "witnessFiles": 57,
       "documents": [],
       "context": [
         "API key, ENTERPRISE, global",
@@ -5857,8 +5911,8 @@
           }
         }
       ],
-      "witnesses": 203,
-      "witnessFiles": 68,
+      "witnesses": 214,
+      "witnessFiles": 71,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -6182,6 +6236,17 @@
       ],
       "changes": [
         {
+          "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1tags~1{id}/delete/responses/400",
+          "before": {
+            "absent": true
+          },
+          "after": {
+            "value": {
+              "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+            }
+          }
+        },
+        {
           "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1tags~1{id}/delete/responses/403",
           "before": {
             "absent": true
@@ -6204,20 +6269,21 @@
           }
         }
       ],
-      "witnesses": 214,
-      "witnessFiles": 72,
+      "witnesses": 241,
+      "witnessFiles": 75,
       "documents": [],
       "context": [
+        "API key, ENTERPRISE, global",
         "API key, TRIAL, global"
       ],
       "excerpts": [
         {
           "method": "DELETE",
           "path": "/v1/workspaces/{workspaceId}/tags/{id}",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-13",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         },
         {
           "method": "DELETE",
@@ -6252,6 +6318,13 @@
               },
               "description": "OK"
             }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags~1{id}/delete/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         {
@@ -6307,8 +6380,8 @@
           }
         }
       ],
-      "witnesses": 231,
-      "witnessFiles": 69,
+      "witnesses": 246,
+      "witnessFiles": 72,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -6421,8 +6494,8 @@
           }
         }
       ],
-      "witnesses": 35,
-      "witnessFiles": 19,
+      "witnesses": 57,
+      "witnessFiles": 22,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -6701,8 +6774,8 @@
           }
         }
       ],
-      "witnesses": 6,
-      "witnessFiles": 2,
+      "witnesses": 9,
+      "witnessFiles": 3,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -6797,8 +6870,8 @@
           }
         }
       ],
-      "witnesses": 7,
-      "witnessFiles": 3,
+      "witnesses": 9,
+      "witnessFiles": 4,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -7664,8 +7737,8 @@
           }
         }
       ],
-      "witnesses": 5391,
-      "witnessFiles": 1512,
+      "witnesses": 5403,
+      "witnessFiles": 1515,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -17030,8 +17103,8 @@
           }
         }
       ],
-      "witnesses": 1797,
-      "witnessFiles": 504,
+      "witnesses": 1801,
+      "witnessFiles": 505,
       "documents": [
         {
           "pointer": "/components/schemas/FeaturePlan/example",
@@ -17719,8 +17792,8 @@
           }
         }
       ],
-      "witnesses": 2317,
-      "witnessFiles": 77,
+      "witnesses": 2320,
+      "witnessFiles": 78,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -17999,8 +18072,8 @@
           }
         }
       ],
-      "witnesses": 133,
-      "witnessFiles": 63,
+      "witnesses": 135,
+      "witnessFiles": 64,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -18087,8 +18160,8 @@
           }
         }
       ],
-      "witnesses": 408,
-      "witnessFiles": 72,
+      "witnesses": 410,
+      "witnessFiles": 73,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -18260,8 +18333,8 @@
           }
         }
       ],
-      "witnesses": 114,
-      "witnessFiles": 54,
+      "witnesses": 117,
+      "witnessFiles": 55,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -18654,6 +18727,17 @@
       ],
       "changes": [
         {
+          "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1clients~1{id}/get/responses/400",
+          "before": {
+            "absent": true
+          },
+          "after": {
+            "value": {
+              "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+            }
+          }
+        },
+        {
           "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1clients~1{id}/get/responses/403",
           "before": {
             "absent": true
@@ -18665,36 +18749,36 @@
           }
         }
       ],
-      "witnesses": 5,
-      "witnessFiles": 5,
+      "witnesses": 25,
+      "witnessFiles": 7,
       "documents": [],
       "context": [
-        "API key, TRIAL, global"
+        "API key, ENTERPRISE, global"
       ],
       "excerpts": [
         {
           "method": "GET",
           "path": "/v1/workspaces/{workspaceId}/clients/{id}",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-14",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         },
         {
           "method": "GET",
           "path": "/v1/workspaces/{workspaceId}/clients/{id}",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-14",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         },
         {
           "method": "GET",
           "path": "/v1/workspaces/{workspaceId}/clients/{id}",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-14",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         }
       ],
       "carried": [],
@@ -18717,9 +18801,104 @@
         },
         {
           "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1clients~1{id}/get/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        },
+        {
+          "op": "add",
           "path": "/paths/~1v1~1workspaces~1{workspaceId}~1clients~1{id}/get/responses/403",
           "value": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        }
+      ],
+      "reproduce": "Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result."
+    },
+    {
+      "id": "get-clients-responses-status",
+      "title": "getClients responses: declares the recorded reply statuses",
+      "label": "observed",
+      "rationale": "Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.",
+      "operations": [
+        {
+          "operationId": "getClients",
+          "method": "GET",
+          "path": "/v1/workspaces/{workspaceId}/clients"
+        }
+      ],
+      "changes": [
+        {
+          "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1clients/get/responses/400",
+          "before": {
+            "absent": true
+          },
+          "after": {
+            "value": {
+              "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+            }
+          }
+        }
+      ],
+      "witnesses": 10,
+      "witnessFiles": 1,
+      "documents": [],
+      "context": [
+        "API key, ENTERPRISE, global"
+      ],
+      "excerpts": [
+        {
+          "method": "GET",
+          "path": "/v1/workspaces/{workspaceId}/clients",
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/workspaces/{workspaceId}/clients",
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/workspaces/{workspaceId}/clients",
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
+        }
+      ],
+      "carried": [],
+      "patch": [
+        {
+          "op": "test",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1clients/get/responses",
+          "value": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/ClientWithCurrencyDtoV1"
+                    }
+                  }
+                }
+              },
+              "description": "OK"
+            }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1clients/get/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         }
       ],
@@ -19327,8 +19506,8 @@
           }
         }
       ],
-      "witnesses": 130,
-      "witnessFiles": 63,
+      "witnesses": 132,
+      "witnessFiles": 64,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -19661,8 +19840,8 @@
           }
         }
       ],
-      "witnesses": 175,
-      "witnessFiles": 60,
+      "witnesses": 180,
+      "witnessFiles": 62,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -19838,8 +20017,8 @@
           }
         }
       ],
-      "witnesses": 189,
-      "witnessFiles": 63,
+      "witnesses": 192,
+      "witnessFiles": 64,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -19923,8 +20102,8 @@
           }
         }
       ],
-      "witnesses": 192,
-      "witnessFiles": 64,
+      "witnesses": 195,
+      "witnessFiles": 65,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -20227,8 +20406,8 @@
           }
         }
       ],
-      "witnesses": 435,
-      "witnessFiles": 81,
+      "witnesses": 438,
+      "witnessFiles": 82,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -20315,8 +20494,8 @@
           }
         }
       ],
-      "witnesses": 287,
-      "witnessFiles": 80,
+      "witnesses": 289,
+      "witnessFiles": 81,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -20701,8 +20880,8 @@
           }
         }
       ],
-      "witnesses": 30,
-      "witnessFiles": 8,
+      "witnesses": 51,
+      "witnessFiles": 11,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -20800,8 +20979,8 @@
           }
         }
       ],
-      "witnesses": 408,
-      "witnessFiles": 51,
+      "witnesses": 410,
+      "witnessFiles": 52,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -20885,8 +21064,8 @@
           }
         }
       ],
-      "witnesses": 130,
-      "witnessFiles": 63,
+      "witnesses": 132,
+      "witnessFiles": 64,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -20949,6 +21128,94 @@
       "reproduce": "Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result."
     },
     {
+      "id": "get-projects-responses-status",
+      "title": "getProjects responses: declares the recorded reply statuses",
+      "label": "observed",
+      "rationale": "Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.",
+      "operations": [
+        {
+          "operationId": "getProjects",
+          "method": "GET",
+          "path": "/v1/workspaces/{workspaceId}/projects"
+        }
+      ],
+      "changes": [
+        {
+          "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects/get/responses/400",
+          "before": {
+            "absent": true
+          },
+          "after": {
+            "value": {
+              "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+            }
+          }
+        }
+      ],
+      "witnesses": 5,
+      "witnessFiles": 1,
+      "documents": [],
+      "context": [
+        "API key, ENTERPRISE, global"
+      ],
+      "excerpts": [
+        {
+          "method": "GET",
+          "path": "/v1/workspaces/{workspaceId}/projects",
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/workspaces/{workspaceId}/projects",
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/workspaces/{workspaceId}/projects",
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
+        }
+      ],
+      "carried": [],
+      "patch": [
+        {
+          "op": "test",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects/get/responses",
+          "value": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/ProjectDtoV1"
+                    }
+                  }
+                }
+              },
+              "description": "OK"
+            }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects/get/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        }
+      ],
+      "reproduce": "Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result."
+    },
+    {
       "id": "get-tag-responses-status",
       "title": "getTag responses: declares the recorded reply statuses",
       "label": "observed",
@@ -20962,6 +21229,17 @@
       ],
       "changes": [
         {
+          "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1tags~1{id}/get/responses/400",
+          "before": {
+            "absent": true
+          },
+          "after": {
+            "value": {
+              "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+            }
+          }
+        },
+        {
           "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1tags~1{id}/get/responses/500",
           "before": {
             "absent": true
@@ -20973,20 +21251,36 @@
           }
         }
       ],
-      "witnesses": 1,
-      "witnessFiles": 1,
+      "witnesses": 23,
+      "witnessFiles": 2,
       "documents": [],
       "context": [
-        "API key, TRIAL, global"
+        "API key, ENTERPRISE, global"
       ],
       "excerpts": [
         {
           "method": "GET",
           "path": "/v1/workspaces/{workspaceId}/tags/{id}",
-          "status": 500,
-          "field": "status 500 (body not quoted)",
-          "recorded": "2026-12-14",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/workspaces/{workspaceId}/tags/{id}",
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/workspaces/{workspaceId}/tags/{id}",
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         }
       ],
       "carried": [],
@@ -21009,9 +21303,104 @@
         },
         {
           "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags~1{id}/get/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        },
+        {
+          "op": "add",
           "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags~1{id}/get/responses/500",
           "value": {
             "description": "Recorded reply status 500. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        }
+      ],
+      "reproduce": "Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result."
+    },
+    {
+      "id": "get-tags-responses-status",
+      "title": "getTags responses: declares the recorded reply statuses",
+      "label": "observed",
+      "rationale": "Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.",
+      "operations": [
+        {
+          "operationId": "getTags",
+          "method": "GET",
+          "path": "/v1/workspaces/{workspaceId}/tags"
+        }
+      ],
+      "changes": [
+        {
+          "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1tags/get/responses/400",
+          "before": {
+            "absent": true
+          },
+          "after": {
+            "value": {
+              "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+            }
+          }
+        }
+      ],
+      "witnesses": 3,
+      "witnessFiles": 1,
+      "documents": [],
+      "context": [
+        "API key, ENTERPRISE, global"
+      ],
+      "excerpts": [
+        {
+          "method": "GET",
+          "path": "/v1/workspaces/{workspaceId}/tags",
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/workspaces/{workspaceId}/tags",
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/workspaces/{workspaceId}/tags",
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
+        }
+      ],
+      "carried": [],
+      "patch": [
+        {
+          "op": "test",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags/get/responses",
+          "value": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/TagDtoV1"
+                    }
+                  }
+                }
+              },
+              "description": "OK"
+            }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags/get/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         }
       ],
@@ -21031,6 +21420,17 @@
       ],
       "changes": [
         {
+          "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{taskId}/get/responses/400",
+          "before": {
+            "absent": true
+          },
+          "after": {
+            "value": {
+              "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+            }
+          }
+        },
+        {
           "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{taskId}/get/responses/403",
           "before": {
             "absent": true
@@ -21042,36 +21442,36 @@
           }
         }
       ],
-      "witnesses": 24,
-      "witnessFiles": 3,
+      "witnesses": 46,
+      "witnessFiles": 5,
       "documents": [],
       "context": [
-        "API key, TRIAL, global"
+        "API key, ENTERPRISE, global"
       ],
       "excerpts": [
         {
           "method": "GET",
           "path": "/v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-13",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         },
         {
           "method": "GET",
           "path": "/v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-13",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         },
         {
           "method": "GET",
           "path": "/v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-13",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         }
       ],
       "carried": [],
@@ -21090,6 +21490,13 @@
               },
               "description": "OK"
             }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{taskId}/get/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         {
@@ -21116,6 +21523,17 @@
       ],
       "changes": [
         {
+          "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks/get/responses/400",
+          "before": {
+            "absent": true
+          },
+          "after": {
+            "value": {
+              "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+            }
+          }
+        },
+        {
           "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks/get/responses/403",
           "before": {
             "absent": true
@@ -21125,38 +21543,49 @@
               "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
             }
           }
+        },
+        {
+          "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks/get/responses/404",
+          "before": {
+            "absent": true
+          },
+          "after": {
+            "value": {
+              "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
+            }
+          }
         }
       ],
-      "witnesses": 29,
-      "witnessFiles": 4,
+      "witnesses": 103,
+      "witnessFiles": 8,
       "documents": [],
       "context": [
-        "API key, TRIAL, global"
+        "API key, ENTERPRISE, global"
       ],
       "excerpts": [
         {
           "method": "GET",
           "path": "/v1/workspaces/{workspaceId}/projects/{projectId}/tasks",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-13",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         },
         {
           "method": "GET",
           "path": "/v1/workspaces/{workspaceId}/projects/{projectId}/tasks",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-13",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         },
         {
           "method": "GET",
           "path": "/v1/workspaces/{workspaceId}/projects/{projectId}/tasks",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-13",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         }
       ],
       "carried": [],
@@ -21182,9 +21611,23 @@
         },
         {
           "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks/get/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        },
+        {
+          "op": "add",
           "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks/get/responses/403",
           "value": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks/get/responses/404",
+          "value": {
+            "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
           }
         }
       ],
@@ -21273,6 +21716,17 @@
       ],
       "changes": [
         {
+          "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/get/responses/400",
+          "before": {
+            "absent": true
+          },
+          "after": {
+            "value": {
+              "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+            }
+          }
+        },
+        {
           "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/get/responses/403",
           "before": {
             "absent": true
@@ -21284,36 +21738,36 @@
           }
         }
       ],
-      "witnesses": 32,
-      "witnessFiles": 18,
+      "witnesses": 49,
+      "witnessFiles": 19,
       "documents": [],
       "context": [
-        "API key, TRIAL, global"
+        "API key, ENTERPRISE, global"
       ],
       "excerpts": [
         {
           "method": "GET",
           "path": "/v1/workspaces/{workspaceId}/user/{userId}/time-entries",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-13",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         },
         {
           "method": "GET",
           "path": "/v1/workspaces/{workspaceId}/user/{userId}/time-entries",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-13",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         },
         {
           "method": "GET",
           "path": "/v1/workspaces/{workspaceId}/user/{userId}/time-entries",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-13",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         }
       ],
       "carried": [],
@@ -21335,6 +21789,13 @@
               },
               "description": "OK"
             }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/get/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         {
@@ -21383,8 +21844,8 @@
           }
         }
       ],
-      "witnesses": 33,
-      "witnessFiles": 19,
+      "witnesses": 91,
+      "witnessFiles": 20,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -21569,8 +22030,8 @@
           }
         }
       ],
-      "witnesses": 413,
-      "witnessFiles": 141,
+      "witnesses": 416,
+      "witnessFiles": 142,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -22111,8 +22572,8 @@
           }
         }
       ],
-      "witnesses": 148,
-      "witnessFiles": 51,
+      "witnesses": 153,
+      "witnessFiles": 53,
       "documents": [],
       "context": [
         "TRIAL",
@@ -22215,8 +22676,8 @@
           }
         }
       ],
-      "witnesses": 153,
-      "witnessFiles": 53,
+      "witnesses": 156,
+      "witnessFiles": 54,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -22957,8 +23418,8 @@
           }
         }
       ],
-      "witnesses": 21579,
-      "witnessFiles": 2243,
+      "witnesses": 22206,
+      "witnessFiles": 2258,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -24161,8 +24622,8 @@
           }
         }
       ],
-      "witnesses": 138,
-      "witnessFiles": 47,
+      "witnesses": 141,
+      "witnessFiles": 48,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -24864,8 +25325,8 @@
           }
         }
       ],
-      "witnesses": 151,
-      "witnessFiles": 51,
+      "witnesses": 154,
+      "witnessFiles": 52,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -25233,8 +25694,8 @@
           }
         }
       ],
-      "witnesses": 51,
-      "witnessFiles": 17,
+      "witnesses": 54,
+      "witnessFiles": 18,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -25329,8 +25790,8 @@
           }
         }
       ],
-      "witnesses": 55,
-      "witnessFiles": 18,
+      "witnesses": 63,
+      "witnessFiles": 20,
       "documents": [],
       "context": [
         "TRIAL",
@@ -25422,8 +25883,8 @@
           }
         }
       ],
-      "witnesses": 234,
-      "witnessFiles": 69,
+      "witnesses": 235,
+      "witnessFiles": 70,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -25507,8 +25968,8 @@
           }
         }
       ],
-      "witnesses": 233,
-      "witnessFiles": 69,
+      "witnesses": 234,
+      "witnessFiles": 70,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -25592,8 +26053,8 @@
           }
         }
       ],
-      "witnesses": 51,
-      "witnessFiles": 17,
+      "witnesses": 54,
+      "witnessFiles": 18,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -25677,8 +26138,8 @@
           }
         }
       ],
-      "witnesses": 51,
-      "witnessFiles": 17,
+      "witnesses": 54,
+      "witnessFiles": 18,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -25784,8 +26245,8 @@
           }
         }
       ],
-      "witnesses": 193,
-      "witnessFiles": 41,
+      "witnesses": 197,
+      "witnessFiles": 42,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -25911,8 +26372,8 @@
           }
         }
       ],
-      "witnesses": 21,
-      "witnessFiles": 8,
+      "witnesses": 59,
+      "witnessFiles": 9,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -26029,8 +26490,8 @@
           }
         }
       ],
-      "witnesses": 2091,
-      "witnessFiles": 568,
+      "witnesses": 2277,
+      "witnessFiles": 573,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -26492,8 +26953,8 @@
           }
         }
       ],
-      "witnesses": 2703,
-      "witnessFiles": 451,
+      "witnesses": 2707,
+      "witnessFiles": 452,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -26592,8 +27053,8 @@
           }
         }
       ],
-      "witnesses": 3313,
-      "witnessFiles": 546,
+      "witnesses": 3328,
+      "witnessFiles": 549,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -26701,8 +27162,8 @@
           }
         }
       ],
-      "witnesses": 4762,
-      "witnessFiles": 563,
+      "witnesses": 4801,
+      "witnessFiles": 566,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -27227,8 +27688,8 @@
           }
         }
       ],
-      "witnesses": 2979,
-      "witnessFiles": 315,
+      "witnesses": 3171,
+      "witnessFiles": 317,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -27317,8 +27778,8 @@
           }
         }
       ],
-      "witnesses": 2259,
-      "witnessFiles": 266,
+      "witnesses": 2346,
+      "witnessFiles": 268,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -27416,8 +27877,8 @@
           }
         }
       ],
-      "witnesses": 4008,
-      "witnessFiles": 390,
+      "witnesses": 4276,
+      "witnessFiles": 392,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -27541,8 +28002,8 @@
           }
         }
       ],
-      "witnesses": 3765,
-      "witnessFiles": 270,
+      "witnesses": 3976,
+      "witnessFiles": 273,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -27695,8 +28156,8 @@
           }
         }
       ],
-      "witnesses": 3765,
-      "witnessFiles": 270,
+      "witnesses": 3976,
+      "witnessFiles": 273,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -27801,8 +28262,8 @@
           }
         }
       ],
-      "witnesses": 9,
-      "witnessFiles": 1,
+      "witnesses": 12,
+      "witnessFiles": 2,
       "documents": [],
       "context": [
         "TRIAL"
@@ -28060,8 +28521,8 @@
           }
         }
       ],
-      "witnesses": 180,
-      "witnessFiles": 60,
+      "witnesses": 183,
+      "witnessFiles": 61,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -28145,8 +28606,8 @@
           }
         }
       ],
-      "witnesses": 215,
-      "witnessFiles": 72,
+      "witnesses": 232,
+      "witnessFiles": 74,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -28351,8 +28812,8 @@
           }
         }
       ],
-      "witnesses": 203,
-      "witnessFiles": 63,
+      "witnesses": 206,
+      "witnessFiles": 64,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -28436,8 +28897,8 @@
           }
         }
       ],
-      "witnesses": 180,
-      "witnessFiles": 60,
+      "witnesses": 183,
+      "witnessFiles": 61,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -28980,8 +29441,8 @@
           }
         }
       ],
-      "witnesses": 6,
-      "witnessFiles": 6,
+      "witnesses": 7,
+      "witnessFiles": 7,
       "documents": [],
       "context": [
         "API key, ENTERPRISE, global",
@@ -29073,8 +29534,8 @@
           }
         }
       ],
-      "witnesses": 296,
-      "witnessFiles": 50,
+      "witnesses": 299,
+      "witnessFiles": 51,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -29169,8 +29630,8 @@
           }
         }
       ],
-      "witnesses": 173,
-      "witnessFiles": 61,
+      "witnesses": 174,
+      "witnessFiles": 62,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -29354,8 +29815,8 @@
           }
         }
       ],
-      "witnesses": 165,
-      "witnessFiles": 56,
+      "witnesses": 168,
+      "witnessFiles": 57,
       "documents": [],
       "context": [
         "API key, ENTERPRISE, global",
@@ -29447,8 +29908,8 @@
           }
         }
       ],
-      "witnesses": 164,
-      "witnessFiles": 55,
+      "witnesses": 167,
+      "witnessFiles": 56,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -29543,8 +30004,8 @@
           }
         }
       ],
-      "witnesses": 217,
-      "witnessFiles": 66,
+      "witnesses": 236,
+      "witnessFiles": 69,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -29635,8 +30096,8 @@
           }
         }
       ],
-      "witnesses": 151,
-      "witnessFiles": 51,
+      "witnesses": 154,
+      "witnessFiles": 52,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -29709,6 +30170,17 @@
       ],
       "changes": [
         {
+          "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1tags~1{id}/put/responses/400",
+          "before": {
+            "absent": true
+          },
+          "after": {
+            "value": {
+              "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+            }
+          }
+        },
+        {
           "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1tags~1{id}/put/responses/403",
           "before": {
             "absent": true
@@ -29720,28 +30192,29 @@
           }
         }
       ],
-      "witnesses": 213,
-      "witnessFiles": 71,
+      "witnesses": 247,
+      "witnessFiles": 74,
       "documents": [],
       "context": [
+        "API key, ENTERPRISE, global",
         "API key, TRIAL, global"
       ],
       "excerpts": [
         {
           "method": "PUT",
           "path": "/v1/workspaces/{workspaceId}/tags/{id}",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-13",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         },
         {
           "method": "PUT",
           "path": "/v1/workspaces/{workspaceId}/tags/{id}",
-          "status": 403,
-          "field": "status 403 (body not quoted)",
-          "recorded": "2026-12-13",
-          "context": "API key, TRIAL, global"
+          "status": 400,
+          "field": "status 400 (body not quoted)",
+          "recorded": "2026-12-21",
+          "context": "API key, ENTERPRISE, global"
         },
         {
           "method": "PUT",
@@ -29768,6 +30241,13 @@
               },
               "description": "OK"
             }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags~1{id}/put/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         {
@@ -29803,10 +30283,21 @@
               "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
             }
           }
+        },
+        {
+          "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{taskId}/put/responses/404",
+          "before": {
+            "absent": true
+          },
+          "after": {
+            "value": {
+              "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
+            }
+          }
         }
       ],
-      "witnesses": 29,
-      "witnessFiles": 6,
+      "witnesses": 40,
+      "witnessFiles": 8,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -29861,6 +30352,13 @@
           "value": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
           }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{taskId}/put/responses/404",
+          "value": {
+            "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
+          }
         }
       ],
       "reproduce": "Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result."
@@ -29899,10 +30397,21 @@
               "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
             }
           }
+        },
+        {
+          "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1time-entries~1{id}/put/responses/404",
+          "before": {
+            "absent": true
+          },
+          "after": {
+            "value": {
+              "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
+            }
+          }
         }
       ],
-      "witnesses": 322,
-      "witnessFiles": 95,
+      "witnesses": 397,
+      "witnessFiles": 99,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -29963,6 +30472,13 @@
           "path": "/paths/~1v1~1workspaces~1{workspaceId}~1time-entries~1{id}/put/responses/403",
           "value": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1time-entries~1{id}/put/responses/404",
+          "value": {
+            "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
           }
         }
       ],
@@ -30108,8 +30624,8 @@
           }
         }
       ],
-      "witnesses": 9,
-      "witnessFiles": 4,
+      "witnesses": 14,
+      "witnessFiles": 6,
       "documents": [],
       "context": [
         "TRIAL",
@@ -34347,8 +34863,8 @@
           }
         }
       ],
-      "witnesses": 3594,
-      "witnessFiles": 1008,
+      "witnesses": 3602,
+      "witnessFiles": 1010,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -34855,8 +35371,8 @@
           }
         }
       ],
-      "witnesses": 1780,
-      "witnessFiles": 495,
+      "witnesses": 1784,
+      "witnessFiles": 496,
       "documents": [],
       "context": [
         "API key, TRIAL, global"
@@ -38624,6 +39140,13 @@
     },
     {
       "op": "add",
+      "path": "/paths/~1v1~1workspaces~1{workspaceId}~1clients/post/responses/400",
+      "value": {
+        "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+      }
+    },
+    {
+      "op": "add",
       "path": "/paths/~1v1~1workspaces~1{workspaceId}~1clients/post/responses/403",
       "value": {
         "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
@@ -38825,6 +39348,13 @@
     },
     {
       "op": "add",
+      "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects/post/responses/400",
+      "value": {
+        "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+      }
+    },
+    {
+      "op": "add",
       "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects/post/responses/403",
       "value": {
         "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
@@ -38844,6 +39374,13 @@
           },
           "description": "Created"
         }
+      }
+    },
+    {
+      "op": "add",
+      "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags/post/responses/400",
+      "value": {
+        "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
       }
     },
     {
@@ -39678,6 +40215,13 @@
           },
           "description": "OK"
         }
+      }
+    },
+    {
+      "op": "add",
+      "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags~1{id}/delete/responses/400",
+      "value": {
+        "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
       }
     },
     {
@@ -49437,9 +49981,42 @@
     },
     {
       "op": "add",
+      "path": "/paths/~1v1~1workspaces~1{workspaceId}~1clients~1{id}/get/responses/400",
+      "value": {
+        "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+      }
+    },
+    {
+      "op": "add",
       "path": "/paths/~1v1~1workspaces~1{workspaceId}~1clients~1{id}/get/responses/403",
       "value": {
         "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+      }
+    },
+    {
+      "op": "test",
+      "path": "/paths/~1v1~1workspaces~1{workspaceId}~1clients/get/responses",
+      "value": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ClientWithCurrencyDtoV1"
+                }
+              }
+            }
+          },
+          "description": "OK"
+        }
+      }
+    },
+    {
+      "op": "add",
+      "path": "/paths/~1v1~1workspaces~1{workspaceId}~1clients/get/responses/400",
+      "value": {
+        "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
       }
     },
     {
@@ -50139,6 +50716,32 @@
     },
     {
       "op": "test",
+      "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects/get/responses",
+      "value": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ProjectDtoV1"
+                }
+              }
+            }
+          },
+          "description": "OK"
+        }
+      }
+    },
+    {
+      "op": "add",
+      "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects/get/responses/400",
+      "value": {
+        "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+      }
+    },
+    {
+      "op": "test",
       "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags~1{id}/get/responses",
       "value": {
         "200": {
@@ -50155,9 +50758,42 @@
     },
     {
       "op": "add",
+      "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags~1{id}/get/responses/400",
+      "value": {
+        "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+      }
+    },
+    {
+      "op": "add",
       "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags~1{id}/get/responses/500",
       "value": {
         "description": "Recorded reply status 500. The recordings keep the status; they establish no body, cause or permission rule."
+      }
+    },
+    {
+      "op": "test",
+      "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags/get/responses",
+      "value": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TagDtoV1"
+                }
+              }
+            }
+          },
+          "description": "OK"
+        }
+      }
+    },
+    {
+      "op": "add",
+      "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags/get/responses/400",
+      "value": {
+        "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
       }
     },
     {
@@ -50174,6 +50810,13 @@
           },
           "description": "OK"
         }
+      }
+    },
+    {
+      "op": "add",
+      "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{taskId}/get/responses/400",
+      "value": {
+        "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
       }
     },
     {
@@ -50204,9 +50847,23 @@
     },
     {
       "op": "add",
+      "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks/get/responses/400",
+      "value": {
+        "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+      }
+    },
+    {
+      "op": "add",
       "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks/get/responses/403",
       "value": {
         "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+      }
+    },
+    {
+      "op": "add",
+      "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks/get/responses/404",
+      "value": {
+        "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
       }
     },
     {
@@ -50249,6 +50906,13 @@
           },
           "description": "OK"
         }
+      }
+    },
+    {
+      "op": "add",
+      "path": "/paths/~1v1~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/get/responses/400",
+      "value": {
+        "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
       }
     },
     {
@@ -52315,6 +52979,13 @@
     },
     {
       "op": "add",
+      "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags~1{id}/put/responses/400",
+      "value": {
+        "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+      }
+    },
+    {
+      "op": "add",
       "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags~1{id}/put/responses/403",
       "value": {
         "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
@@ -52341,6 +53012,13 @@
       "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{taskId}/put/responses/403",
       "value": {
         "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+      }
+    },
+    {
+      "op": "add",
+      "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{taskId}/put/responses/404",
+      "value": {
+        "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
       }
     },
     {
@@ -52371,6 +53049,13 @@
       "path": "/paths/~1v1~1workspaces~1{workspaceId}~1time-entries~1{id}/put/responses/403",
       "value": {
         "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+      }
+    },
+    {
+      "op": "add",
+      "path": "/paths/~1v1~1workspaces~1{workspaceId}~1time-entries~1{id}/put/responses/404",
+      "value": {
+        "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
       }
     },
     {

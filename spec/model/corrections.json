@@ -4,10 +4,10 @@
   "inputSha256": "e39ef34bf9f6a89946b4b111762f330447936de964d6574691c8e4b509c23d02",
   "reserved": {
     "acknowledged": {
-      "heldOut": 72,
-      "other": 4
+      "heldOut": 64,
+      "other": 0
     },
-    "reason": "The reserved recording pools are compared in aggregate only. Under this proposal they still contradict these facet checks (each fact counted once per side, official and local). No row, path or patch may be derived from them; the counts change only by a deliberate review. 2026-12-20: heldOut 54 -> 72 (other stays 4). The round-10 developer sessions added five held-out replays (developer-*-b); under the earlier proposal the pool contradicted 136. The corrections written from their derive-pool twins (developer-*-a) bring it to 72; the 18 above the earlier 54 (counted once per side) cannot be traced to an operation without reading reserved rows, so they are acknowledged, not corrected."
+    "reason": "The reserved recording pools are compared in aggregate only. Under this proposal they still contradict these facet checks (each fact counted once per side, official and local). No row, path or patch may be derived from them; the counts change only by a deliberate review. 2026-12-20: heldOut 54 -> 72 (other stays 4). The round-10 developer sessions added five held-out replays (developer-*-b); under the earlier proposal the pool contradicted 136. The corrections written from their derive-pool twins (developer-*-a) bring it to 72; the 18 above the earlier 54 (counted once per side) cannot be traced to an operation without reading reserved rows, so they are acknowledged, not corrected. 2026-12-22: heldOut 72 -> 64, other 4 -> 0. The first sealed set was retired into the derive pool. Its rows gave 16 recorded 400 and 404 replies that the proposal did not declare; the corrections for them also settle 12 facet checks of the reserved pools."
   },
   "corrections": [
     {
@@ -56,8 +56,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/4",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044148188.json#rows/1"
           ],
-          "count": 211,
-          "files": 180
+          "count": 212,
+          "files": 181
         },
         {
           "kind": "document",
@@ -295,8 +295,8 @@
             "spec/evidence/cassettes/elevation/capabilities-measure-20261213022107426.json#rows/42",
             "spec/evidence/cassettes/elevation/capabilities-measure-20261213022107426.json#rows/56"
           ],
-          "count": 188,
-          "files": 64
+          "count": 189,
+          "files": 65
         }
       ],
       "patch": [
@@ -344,8 +344,8 @@
             "spec/evidence/cassettes/elevation/capabilities-measure-20261213022107426.json#rows/43",
             "spec/evidence/cassettes/elevation/capabilities-measure-20261213022107426.json#rows/57"
           ],
-          "count": 187,
-          "files": 64
+          "count": 188,
+          "files": 65
         }
       ],
       "patch": [
@@ -393,8 +393,8 @@
             "spec/evidence/cassettes/elevation/capabilities-crud-memberships-20261213054428655.json#rows/59",
             "spec/evidence/cassettes/elevation/capabilities-crud-memberships-20261213054428655.json#rows/81"
           ],
-          "count": 178,
-          "files": 60
+          "count": 181,
+          "files": 61
         }
       ],
       "patch": [
@@ -696,8 +696,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/3",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044148188.json#rows/0"
           ],
-          "count": 1640,
-          "files": 429
+          "count": 1644,
+          "files": 430
         },
         {
           "kind": "recording",
@@ -1123,8 +1123,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-project-core8-hooks-20261216062159960.json#rows/192",
             "spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-reports-core8-hooks-20261216060837987.json#rows/177"
           ],
-          "count": 37,
-          "files": 18
+          "count": 40,
+          "files": 19
         }
       ],
       "patch": [
@@ -1299,8 +1299,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/4",
             "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/76"
           ],
-          "count": 813,
-          "files": 173
+          "count": 838,
+          "files": 174
         },
         {
           "kind": "recording",
@@ -1335,8 +1335,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083515960.json#rows/5",
             "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083742170.json#rows/5"
           ],
-          "count": 2336,
-          "files": 200
+          "count": 2348,
+          "files": 201
         },
         {
           "kind": "recording",
@@ -1347,56 +1347,56 @@
             "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083515960.json#rows/5",
             "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083742170.json#rows/5"
           ],
-          "count": 2329,
+          "count": 2349,
+          "files": 197
+        },
+        {
+          "kind": "recording",
+          "operation": "createProjectFromTemplate",
+          "wire": "/responses/200/content/application~1json/schema/properties/costRate/nullable",
+          "rows": [
+            "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/527",
+            "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/551",
+            "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/575"
+          ],
+          "count": 221,
+          "files": 59
+        },
+        {
+          "kind": "recording",
+          "operation": "createProjectFromTemplate",
+          "wire": "/responses/200/content/application~1json/schema/properties/memberships/items/properties/costRate/nullable",
+          "rows": [
+            "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/527",
+            "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/551",
+            "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/575"
+          ],
+          "count": 221,
+          "files": 59
+        },
+        {
+          "kind": "recording",
+          "operation": "deleteProject",
+          "wire": "/responses/200/content/application~1json/schema/properties/costRate/nullable",
+          "rows": [
+            "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083236370.json#rows/53",
+            "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083515960.json#rows/53",
+            "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083742170.json#rows/53"
+          ],
+          "count": 2551,
+          "files": 200
+        },
+        {
+          "kind": "recording",
+          "operation": "deleteProject",
+          "wire": "/responses/200/content/application~1json/schema/properties/memberships/items/properties/costRate/nullable",
+          "rows": [
+            "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083236370.json#rows/53",
+            "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083515960.json#rows/53",
+            "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083742170.json#rows/53"
+          ],
+          "count": 2493,
           "files": 196
-        },
-        {
-          "kind": "recording",
-          "operation": "createProjectFromTemplate",
-          "wire": "/responses/200/content/application~1json/schema/properties/costRate/nullable",
-          "rows": [
-            "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/527",
-            "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/551",
-            "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/575"
-          ],
-          "count": 221,
-          "files": 59
-        },
-        {
-          "kind": "recording",
-          "operation": "createProjectFromTemplate",
-          "wire": "/responses/200/content/application~1json/schema/properties/memberships/items/properties/costRate/nullable",
-          "rows": [
-            "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/527",
-            "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/551",
-            "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/575"
-          ],
-          "count": 221,
-          "files": 59
-        },
-        {
-          "kind": "recording",
-          "operation": "deleteProject",
-          "wire": "/responses/200/content/application~1json/schema/properties/costRate/nullable",
-          "rows": [
-            "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083236370.json#rows/53",
-            "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083515960.json#rows/53",
-            "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083742170.json#rows/53"
-          ],
-          "count": 2549,
-          "files": 199
-        },
-        {
-          "kind": "recording",
-          "operation": "deleteProject",
-          "wire": "/responses/200/content/application~1json/schema/properties/memberships/items/properties/costRate/nullable",
-          "rows": [
-            "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083236370.json#rows/53",
-            "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083515960.json#rows/53",
-            "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083742170.json#rows/53"
-          ],
-          "count": 2485,
-          "files": 195
         },
         {
           "kind": "recording",
@@ -1407,8 +1407,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-combined-managed-reference-20261216045328837.json#rows/36",
             "spec/evidence/cassettes/elevation/capabilities-sweep-cost-rates-off-20261214011217437.json#rows/760"
           ],
-          "count": 6,
-          "files": 6
+          "count": 15,
+          "files": 7
         },
         {
           "kind": "recording",
@@ -1419,8 +1419,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-reference-entities-20261214003135378.json#rows/144",
             "spec/evidence/cassettes/elevation/capabilities-sweep-reference-entities-20261214003135378.json#rows/176"
           ],
-          "count": 8,
-          "files": 3
+          "count": 70,
+          "files": 4
         },
         {
           "kind": "recording",
@@ -1443,8 +1443,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083236370.json#rows/11",
             "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083236370.json#rows/51"
           ],
-          "count": 6048,
-          "files": 185
+          "count": 6082,
+          "files": 186
         },
         {
           "kind": "recording",
@@ -1455,8 +1455,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083236370.json#rows/11",
             "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083236370.json#rows/51"
           ],
-          "count": 5991,
-          "files": 186
+          "count": 6053,
+          "files": 187
         },
         {
           "kind": "recording",
@@ -1467,8 +1467,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/444",
             "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/475"
           ],
-          "count": 287,
-          "files": 65
+          "count": 350,
+          "files": 66
         },
         {
           "kind": "recording",
@@ -1479,8 +1479,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213065314687.json#rows/59",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213082625980.json#rows/0"
           ],
-          "count": 1295,
-          "files": 215
+          "count": 1299,
+          "files": 216
         },
         {
           "kind": "recording",
@@ -1491,8 +1491,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/14",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/53"
           ],
-          "count": 268,
-          "files": 69
+          "count": 327,
+          "files": 70
         },
         {
           "kind": "recording",
@@ -1503,8 +1503,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/37",
             "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/51"
           ],
-          "count": 264,
-          "files": 67
+          "count": 330,
+          "files": 68
         },
         {
           "kind": "recording",
@@ -1515,8 +1515,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/60",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/99"
           ],
-          "count": 768,
-          "files": 81
+          "count": 841,
+          "files": 82
         },
         {
           "kind": "recording",
@@ -1527,8 +1527,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/59",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/98"
           ],
-          "count": 1894,
-          "files": 108
+          "count": 2039,
+          "files": 109
         },
         {
           "kind": "recording",
@@ -1539,8 +1539,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083515960.json#rows/52",
             "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083742170.json#rows/52"
           ],
-          "count": 2615,
-          "files": 199
+          "count": 2623,
+          "files": 200
         },
         {
           "kind": "recording",
@@ -1551,8 +1551,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083515960.json#rows/52",
             "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083742170.json#rows/52"
           ],
-          "count": 2494,
-          "files": 195
+          "count": 2521,
+          "files": 196
         },
         {
           "kind": "recording",
@@ -1683,8 +1683,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/448",
             "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/478"
           ],
-          "count": 363,
-          "files": 64
+          "count": 390,
+          "files": 65
         },
         {
           "kind": "recording",
@@ -1948,8 +1948,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-balances-20261216034932601.json#rows/58",
             "spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-balances-20261216034932601.json#rows/70"
           ],
-          "count": 6,
-          "files": 2
+          "count": 9,
+          "files": 3
         }
       ],
       "patch": [
@@ -1984,14 +1984,26 @@
         {
           "kind": "recording",
           "operation": "postWorkspacesWorkspaceIdClients",
+          "wire": "/responses/400",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/597",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/598",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/942"
+          ],
+          "count": 12,
+          "files": 1
+        },
+        {
+          "kind": "recording",
+          "operation": "postWorkspacesWorkspaceIdClients",
           "wire": "/responses/403",
           "rows": [
             "spec/evidence/cassettes/elevation/capabilities-creation-20261213062936918.json#rows/39",
             "spec/evidence/cassettes/elevation/capabilities-creation-20261213063057786.json#rows/27",
             "spec/evidence/cassettes/elevation/capabilities-creation-20261213063057786.json#rows/34"
           ],
-          "count": 16,
-          "files": 10
+          "count": 33,
+          "files": 12
         }
       ],
       "patch": [
@@ -2009,6 +2021,13 @@
               },
               "description": "Created"
             }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1clients/post/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         {
@@ -2039,8 +2058,8 @@
             "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#rows/21",
             "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#rows/28"
           ],
-          "count": 180,
-          "files": 60
+          "count": 183,
+          "files": 61
         }
       ],
       "patch": [
@@ -2149,8 +2168,8 @@
             "spec/evidence/cassettes/elevation/capabilities-measure-20261213022107426.json#rows/44",
             "spec/evidence/cassettes/elevation/capabilities-measure-20261213022107426.json#rows/58"
           ],
-          "count": 267,
-          "files": 79
+          "count": 270,
+          "files": 80
         }
       ],
       "patch": [
@@ -2417,14 +2436,26 @@
         {
           "kind": "recording",
           "operation": "createProject",
+          "wire": "/responses/400",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/442",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/665",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/682"
+          ],
+          "count": 12,
+          "files": 1
+        },
+        {
+          "kind": "recording",
+          "operation": "createProject",
           "wire": "/responses/403",
           "rows": [
             "spec/evidence/cassettes/elevation/capabilities-creation-20261213062936918.json#rows/53",
             "spec/evidence/cassettes/elevation/capabilities-creation-20261213063057786.json#rows/40",
             "spec/evidence/cassettes/elevation/capabilities-creation-20261213063057786.json#rows/45"
           ],
-          "count": 16,
-          "files": 10
+          "count": 38,
+          "files": 12
         }
       ],
       "patch": [
@@ -2446,6 +2477,13 @@
         },
         {
           "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects/post/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        },
+        {
+          "op": "add",
           "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects/post/responses/403",
           "value": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
@@ -2463,6 +2501,18 @@
       ],
       "claims": [],
       "evidence": [
+        {
+          "kind": "recording",
+          "operation": "postWorkspacesWorkspaceIdTags",
+          "wire": "/responses/400",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/247",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/252",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/253"
+          ],
+          "count": 17,
+          "files": 1
+        },
         {
           "kind": "recording",
           "operation": "postWorkspacesWorkspaceIdTags",
@@ -2491,6 +2541,13 @@
               },
               "description": "Created"
             }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags/post/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         {
@@ -2533,8 +2590,8 @@
             "spec/evidence/cassettes/elevation/capabilities-group-policy-20261213053929127.json#rows/27",
             "spec/evidence/cassettes/elevation/capabilities-group-policy-20261213053929127.json#rows/39"
           ],
-          "count": 321,
-          "files": 56
+          "count": 324,
+          "files": 57
         }
       ],
       "patch": [
@@ -2600,8 +2657,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-member-projects-off-20261214025524981.json#rows/921",
             "spec/evidence/cassettes/elevation/capabilities-sweep-member-projects-off-20261214030447839.json#rows/921"
           ],
-          "count": 5,
-          "files": 5
+          "count": 7,
+          "files": 6
         }
       ],
       "patch": [
@@ -2775,8 +2832,8 @@
             "spec/evidence/role-access-matrix.json#rows/18",
             "spec/evidence/role-access-matrix.json#rows/200"
           ],
-          "count": 11,
-          "files": 2
+          "count": 32,
+          "files": 4
         },
         {
           "kind": "recording",
@@ -2787,8 +2844,8 @@
             "spec/evidence/cassettes/elevation/capabilities-creation-20261213062936918.json#rows/19",
             "spec/evidence/cassettes/elevation/capabilities-creation-20261213063057786.json#rows/15"
           ],
-          "count": 46,
-          "files": 9
+          "count": 63,
+          "files": 11
         }
       ],
       "patch": [
@@ -2843,8 +2900,8 @@
             "spec/evidence/cassettes/elevation/capabilities-baseline-20261213022250935.json#rows/13",
             "spec/evidence/cassettes/elevation/capabilities-baseline-20261213022250935.json#rows/14"
           ],
-          "count": 573,
-          "files": 64
+          "count": 747,
+          "files": 66
         },
         {
           "kind": "recording",
@@ -3042,8 +3099,8 @@
             "spec/evidence/cassettes/elevation/capabilities-crud-named-20261213052700462.json#rows/91",
             "spec/evidence/cassettes/elevation/capabilities-crud-named-20261213052700462.json#rows/123"
           ],
-          "count": 163,
-          "files": 55
+          "count": 166,
+          "files": 56
         }
       ],
       "patch": [
@@ -3091,8 +3148,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-roles-20261216035004688.json#rows/36",
             "spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-roles-20261216035004688.json#rows/42"
           ],
-          "count": 6,
-          "files": 2
+          "count": 8,
+          "files": 3
         }
       ],
       "patch": [
@@ -3272,8 +3329,8 @@
             "spec/evidence/cassettes/elevation/capabilities-checkbox-default-20261213073015614.json#rows/1",
             "spec/evidence/cassettes/elevation/capabilities-crud-scoped-project-field-20261213061528933.json#rows/15"
           ],
-          "count": 2667,
-          "files": 160
+          "count": 2668,
+          "files": 161
         },
         {
           "kind": "recording",
@@ -3778,8 +3835,8 @@
             "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#rows/26",
             "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#rows/33"
           ],
-          "count": 180,
-          "files": 60
+          "count": 183,
+          "files": 61
         }
       ],
       "patch": [
@@ -3827,8 +3884,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-member-projects-off-20261214025524981.json#rows/1321",
             "spec/evidence/cassettes/elevation/capabilities-sweep-reference-entities-20261214003135378.json#rows/227"
           ],
-          "count": 3,
-          "files": 3
+          "count": 16,
+          "files": 4
         },
         {
           "kind": "recording",
@@ -3839,8 +3896,8 @@
             "spec/evidence/cassettes/elevation/capabilities-crud-named-20261213052700462.json#rows/46",
             "spec/evidence/cassettes/elevation/capabilities-crud-named-20261213052700462.json#rows/71"
           ],
-          "count": 215,
-          "files": 72
+          "count": 227,
+          "files": 74
         }
       ],
       "patch": [
@@ -4156,8 +4213,8 @@
             "spec/evidence/cassettes/elevation/capabilities-group-policy-20261213053929127.json#rows/36",
             "spec/evidence/cassettes/elevation/capabilities-group-policy-20261213053929127.json#rows/48"
           ],
-          "count": 164,
-          "files": 55
+          "count": 167,
+          "files": 56
         }
       ],
       "patch": [
@@ -4205,8 +4262,8 @@
             "spec/evidence/cassettes/elevation/capabilities-entities-public-active-20261213050304140.json#rows/25",
             "spec/evidence/cassettes/elevation/capabilities-sweep-private-default-20261213232424529.json#rows/1845"
           ],
-          "count": 6,
-          "files": 5
+          "count": 9,
+          "files": 6
         },
         {
           "kind": "recording",
@@ -4217,8 +4274,8 @@
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/89",
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/108"
           ],
-          "count": 197,
-          "files": 63
+          "count": 205,
+          "files": 65
         }
       ],
       "patch": [
@@ -4403,14 +4460,24 @@
         {
           "kind": "recording",
           "operation": "deleteWorkspacesWorkspaceIdTagsTagId",
+          "wire": "/responses/400",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/2028"
+          ],
+          "count": 1,
+          "files": 1
+        },
+        {
+          "kind": "recording",
+          "operation": "deleteWorkspacesWorkspaceIdTagsTagId",
           "wire": "/responses/403",
           "rows": [
             "spec/evidence/cassettes/elevation/capabilities-crud-named-20261213052700462.json#rows/51",
             "spec/evidence/cassettes/elevation/capabilities-crud-named-20261213052700462.json#rows/57",
             "spec/evidence/cassettes/elevation/capabilities-crud-named-20261213052700462.json#rows/83"
           ],
-          "count": 213,
-          "files": 71
+          "count": 239,
+          "files": 73
         },
         {
           "kind": "recording",
@@ -4438,6 +4505,13 @@
               },
               "description": "OK"
             }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags~1{id}/delete/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         {
@@ -4475,8 +4549,8 @@
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/43",
             "spec/evidence/cassettes/elevation/capabilities-entities-public-active-20261213050304140.json#rows/19"
           ],
-          "count": 10,
-          "files": 4
+          "count": 16,
+          "files": 5
         },
         {
           "kind": "recording",
@@ -4487,8 +4561,8 @@
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/83",
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/102"
           ],
-          "count": 221,
-          "files": 65
+          "count": 230,
+          "files": 67
         }
       ],
       "patch": [
@@ -4543,8 +4617,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005442032.json#rows/371",
             "spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-number-20261214003925224.json#rows/217"
           ],
-          "count": 7,
-          "files": 6
+          "count": 11,
+          "files": 7
         },
         {
           "kind": "recording",
@@ -4555,8 +4629,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-locks-automatic-20261215210538862.json#rows/101",
             "spec/evidence/cassettes/elevation/capabilities-sweep-locks-automatic-20261215210538862.json#rows/171"
           ],
-          "count": 26,
-          "files": 11
+          "count": 39,
+          "files": 12
         },
         {
           "kind": "recording",
@@ -4566,8 +4640,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-full-baseline-20261214001659088.json#rows/13",
             "spec/evidence/cassettes/elevation/capabilities-sweep-full-task-billability-20261214013304091.json#rows/516"
           ],
-          "count": 2,
-          "files": 2
+          "count": 7,
+          "files": 3
         }
       ],
       "patch": [
@@ -4738,8 +4812,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-groups-20261216034817349.json#rows/39",
             "spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-groups-20261216034817349.json#rows/45"
           ],
-          "count": 6,
-          "files": 2
+          "count": 9,
+          "files": 3
         }
       ],
       "patch": [
@@ -4797,8 +4871,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-roles-20261216035004688.json#rows/39",
             "spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-roles-20261216035004688.json#rows/45"
           ],
-          "count": 6,
-          "files": 2
+          "count": 8,
+          "files": 3
         }
       ],
       "patch": [
@@ -5301,8 +5375,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/3",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044148188.json#rows/0"
           ],
-          "count": 1652,
-          "files": 435
+          "count": 1656,
+          "files": 436
         },
         {
           "kind": "recording",
@@ -5313,8 +5387,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/3",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044148188.json#rows/0"
           ],
-          "count": 1652,
-          "files": 435
+          "count": 1656,
+          "files": 436
         },
         {
           "kind": "recording",
@@ -5325,8 +5399,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/3",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044148188.json#rows/0"
           ],
-          "count": 1652,
-          "files": 435
+          "count": 1656,
+          "files": 436
         },
         {
           "kind": "recording",
@@ -14642,8 +14716,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/3",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044148188.json#rows/0"
           ],
-          "count": 1652,
-          "files": 435
+          "count": 1656,
+          "files": 436
         },
         {
           "kind": "recording",
@@ -15177,8 +15251,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-20261214071439097.json#rows/135",
             "spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-20261214071439097.json#rows/136"
           ],
-          "count": 2309,
-          "files": 76
+          "count": 2312,
+          "files": 77
         }
       ],
       "patch": [
@@ -15350,8 +15424,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/110",
             "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/674"
           ],
-          "count": 133,
-          "files": 63
+          "count": 135,
+          "files": 64
         }
       ],
       "patch": [
@@ -15402,8 +15476,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/101",
             "spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json#rows/8"
           ],
-          "count": 408,
-          "files": 72
+          "count": 410,
+          "files": 73
         }
       ],
       "patch": [
@@ -15503,8 +15577,8 @@
             "spec/evidence/cassettes/elevation/capabilities-group-policy-20261213053929127.json#rows/44",
             "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/1026"
           ],
-          "count": 114,
-          "files": 54
+          "count": 117,
+          "files": 55
         }
       ],
       "patch": [
@@ -15741,14 +15815,26 @@
         {
           "kind": "recording",
           "operation": "getWorkspacesWorkspaceIdClientsClientId",
+          "wire": "/responses/400",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/372",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/1726",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/1836"
+          ],
+          "count": 7,
+          "files": 1
+        },
+        {
+          "kind": "recording",
+          "operation": "getWorkspacesWorkspaceIdClientsClientId",
           "wire": "/responses/403",
           "rows": [
             "spec/evidence/cassettes/elevation/capabilities-sweep-member-projects-off-20261214024724146.json#rows/257",
             "spec/evidence/cassettes/elevation/capabilities-sweep-member-projects-off-20261214025524981.json#rows/257",
             "spec/evidence/cassettes/elevation/capabilities-sweep-member-projects-off-20261214030447839.json#rows/257"
           ],
-          "count": 5,
-          "files": 5
+          "count": 18,
+          "files": 6
         }
       ],
       "patch": [
@@ -15770,9 +15856,68 @@
         },
         {
           "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1clients~1{id}/get/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        },
+        {
+          "op": "add",
           "path": "/paths/~1v1~1workspaces~1{workspaceId}~1clients~1{id}/get/responses/403",
           "value": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        }
+      ]
+    },
+    {
+      "id": "get-clients-responses-status",
+      "title": "getClients responses: declares the recorded reply statuses",
+      "disposition": "correction",
+      "reason": "Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.",
+      "operations": [
+        "getClients"
+      ],
+      "claims": [],
+      "evidence": [
+        {
+          "kind": "recording",
+          "operation": "getWorkspacesWorkspaceIdClients",
+          "wire": "/responses/400",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/185",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/941",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/1104"
+          ],
+          "count": 10,
+          "files": 1
+        }
+      ],
+      "patch": [
+        {
+          "op": "test",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1clients/get/responses",
+          "value": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/ClientWithCurrencyDtoV1"
+                    }
+                  }
+                }
+              },
+              "description": "OK"
+            }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1clients/get/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         }
       ]
@@ -16176,8 +16321,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/112",
             "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/676"
           ],
-          "count": 130,
-          "files": 63
+          "count": 132,
+          "files": 64
         }
       ],
       "patch": [
@@ -16387,8 +16532,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-member-team-off-20261214042306841.json#rows/1275",
             "spec/evidence/cassettes/elevation/capabilities-sweep-member-team-off-20261214042306841.json#rows/1276"
           ],
-          "count": 4,
-          "files": 3
+          "count": 6,
+          "files": 4
         },
         {
           "kind": "recording",
@@ -16399,8 +16544,8 @@
             "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#rows/116",
             "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#rows/134"
           ],
-          "count": 171,
-          "files": 57
+          "count": 174,
+          "files": 58
         }
       ],
       "patch": [
@@ -16504,8 +16649,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/65",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/104"
           ],
-          "count": 189,
-          "files": 63
+          "count": 192,
+          "files": 64
         }
       ],
       "patch": [
@@ -16553,8 +16698,8 @@
             "spec/evidence/cassettes/elevation/capabilities-measure-20261213022107426.json#rows/47",
             "spec/evidence/cassettes/elevation/capabilities-measure-20261213022107426.json#rows/61"
           ],
-          "count": 192,
-          "files": 64
+          "count": 195,
+          "files": 65
         }
       ],
       "patch": [
@@ -16717,8 +16862,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/52",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/91"
           ],
-          "count": 435,
-          "files": 81
+          "count": 438,
+          "files": 82
         }
       ],
       "patch": [
@@ -16769,8 +16914,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/90",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213065314687.json#rows/17"
           ],
-          "count": 287,
-          "files": 80
+          "count": 289,
+          "files": 81
         }
       ],
       "patch": [
@@ -16988,8 +17133,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-reference-entities-20261214002934832.json#rows/162",
             "spec/evidence/cassettes/elevation/capabilities-sweep-reference-entities-20261214002934832.json#rows/163"
           ],
-          "count": 4,
-          "files": 3
+          "count": 16,
+          "files": 4
         },
         {
           "kind": "recording",
@@ -17000,8 +17145,8 @@
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/74",
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/93"
           ],
-          "count": 24,
-          "files": 3
+          "count": 33,
+          "files": 5
         },
         {
           "kind": "recording",
@@ -17074,8 +17219,8 @@
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/77",
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/137"
           ],
-          "count": 408,
-          "files": 51
+          "count": 410,
+          "files": 52
         }
       ],
       "patch": [
@@ -17123,8 +17268,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/111",
             "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/675"
           ],
-          "count": 130,
-          "files": 63
+          "count": 132,
+          "files": 64
         }
       ],
       "patch": [
@@ -17157,6 +17302,58 @@
       ]
     },
     {
+      "id": "get-projects-responses-status",
+      "title": "getProjects responses: declares the recorded reply statuses",
+      "disposition": "correction",
+      "reason": "Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.",
+      "operations": [
+        "getProjects"
+      ],
+      "claims": [],
+      "evidence": [
+        {
+          "kind": "recording",
+          "operation": "getWorkspaceProjects",
+          "wire": "/responses/400",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/443",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/568",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/826"
+          ],
+          "count": 5,
+          "files": 1
+        }
+      ],
+      "patch": [
+        {
+          "op": "test",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects/get/responses",
+          "value": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/ProjectDtoV1"
+                    }
+                  }
+                }
+              },
+              "description": "OK"
+            }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects/get/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        }
+      ]
+    },
+    {
       "id": "get-tag-responses-status",
       "title": "getTag responses: declares the recorded reply statuses",
       "disposition": "correction",
@@ -17166,6 +17363,18 @@
       ],
       "claims": [],
       "evidence": [
+        {
+          "kind": "recording",
+          "operation": "getWorkspacesWorkspaceIdTagsTagId",
+          "wire": "/responses/400",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/280",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/305",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/338"
+          ],
+          "count": 22,
+          "files": 1
+        },
         {
           "kind": "recording",
           "operation": "getWorkspacesWorkspaceIdTagsTagId",
@@ -17196,9 +17405,68 @@
         },
         {
           "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags~1{id}/get/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        },
+        {
+          "op": "add",
           "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags~1{id}/get/responses/500",
           "value": {
             "description": "Recorded reply status 500. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        }
+      ]
+    },
+    {
+      "id": "get-tags-responses-status",
+      "title": "getTags responses: declares the recorded reply statuses",
+      "disposition": "correction",
+      "reason": "Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.",
+      "operations": [
+        "getTags"
+      ],
+      "claims": [],
+      "evidence": [
+        {
+          "kind": "recording",
+          "operation": "getWorkspacesWorkspaceIdTags",
+          "wire": "/responses/400",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/643",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/1325",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/1928"
+          ],
+          "count": 3,
+          "files": 1
+        }
+      ],
+      "patch": [
+        {
+          "op": "test",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags/get/responses",
+          "value": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/TagDtoV1"
+                    }
+                  }
+                }
+              },
+              "description": "OK"
+            }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags/get/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         }
       ]
@@ -17216,14 +17484,26 @@
         {
           "kind": "recording",
           "operation": "getTaskById",
+          "wire": "/responses/400",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/460",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/511",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/585"
+          ],
+          "count": 15,
+          "files": 1
+        },
+        {
+          "kind": "recording",
+          "operation": "getTaskById",
           "wire": "/responses/403",
           "rows": [
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/57",
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/79",
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/98"
           ],
-          "count": 24,
-          "files": 3
+          "count": 31,
+          "files": 4
         }
       ],
       "patch": [
@@ -17241,6 +17521,13 @@
               },
               "description": "OK"
             }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{taskId}/get/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         {
@@ -17265,14 +17552,37 @@
         {
           "kind": "recording",
           "operation": "findTasksOnProject",
+          "wire": "/responses/400",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/1122",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/1905",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/1989"
+          ],
+          "count": 5,
+          "files": 1
+        },
+        {
+          "kind": "recording",
+          "operation": "findTasksOnProject",
           "wire": "/responses/403",
           "rows": [
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/53",
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/75",
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/94"
           ],
-          "count": 29,
-          "files": 4
+          "count": 96,
+          "files": 6
+        },
+        {
+          "kind": "recording",
+          "operation": "findTasksOnProject",
+          "wire": "/responses/404",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/753",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/2588"
+          ],
+          "count": 2,
+          "files": 1
         }
       ],
       "patch": [
@@ -17297,9 +17607,23 @@
         },
         {
           "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks/get/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        },
+        {
+          "op": "add",
           "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks/get/responses/403",
           "value": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks/get/responses/404",
+          "value": {
+            "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
           }
         }
       ]
@@ -17364,6 +17688,18 @@
         {
           "kind": "recording",
           "operation": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+          "wire": "/responses/400",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/142",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/330",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/554"
+          ],
+          "count": 17,
+          "files": 1
+        },
+        {
+          "kind": "recording",
+          "operation": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
           "wire": "/responses/403",
           "rows": [
             "spec/evidence/cassettes/elevation/capabilities-access-20261213082625980.json#rows/39",
@@ -17396,6 +17732,13 @@
         },
         {
           "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/get/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        },
+        {
+          "op": "add",
           "path": "/paths/~1v1~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/get/responses/403",
           "value": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
@@ -17422,8 +17765,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-round-six-minutes-domains-20261214082109225.json#rows/11",
             "spec/evidence/cassettes/elevation/capabilities-sweep-round-six-minutes-domains-20261214082109225.json#rows/12"
           ],
-          "count": 6,
-          "files": 4
+          "count": 64,
+          "files": 5
         },
         {
           "kind": "recording",
@@ -17551,8 +17894,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/82",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/121"
           ],
-          "count": 310,
-          "files": 71
+          "count": 313,
+          "files": 72
         }
       ],
       "patch": [
@@ -17864,8 +18207,8 @@
           "rows": [
             "spec/evidence/role-access-matrix.json#rows/100"
           ],
-          "count": 1,
-          "files": 1
+          "count": 3,
+          "files": 2
         },
         {
           "kind": "recording",
@@ -17876,8 +18219,8 @@
             "spec/evidence/cassettes/elevation/capabilities-hook-access-20261213053552837.json#rows/26",
             "spec/evidence/cassettes/elevation/capabilities-hook-access-20261213053552837.json#rows/38"
           ],
-          "count": 147,
-          "files": 50
+          "count": 150,
+          "files": 51
         }
       ],
       "patch": [
@@ -17932,8 +18275,8 @@
             "spec/evidence/cassettes/elevation/capabilities-measure-20261213022107426.json#rows/49",
             "spec/evidence/cassettes/elevation/capabilities-measure-20261213022107426.json#rows/63"
           ],
-          "count": 151,
-          "files": 51
+          "count": 154,
+          "files": 52
         },
         {
           "kind": "recording",
@@ -18369,8 +18712,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/4",
             "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/76"
           ],
-          "count": 813,
-          "files": 173
+          "count": 838,
+          "files": 174
         },
         {
           "kind": "recording",
@@ -18405,8 +18748,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083515960.json#rows/5",
             "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083742170.json#rows/5"
           ],
-          "count": 2329,
-          "files": 196
+          "count": 2349,
+          "files": 197
         },
         {
           "kind": "recording",
@@ -18441,8 +18784,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083515960.json#rows/53",
             "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083742170.json#rows/53"
           ],
-          "count": 2484,
-          "files": 195
+          "count": 2492,
+          "files": 196
         },
         {
           "kind": "recording",
@@ -18453,8 +18796,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-combined-managed-reference-20261216045328837.json#rows/36",
             "spec/evidence/cassettes/elevation/capabilities-sweep-reference-entries-20261214003318425.json#rows/383"
           ],
-          "count": 5,
-          "files": 5
+          "count": 14,
+          "files": 6
         },
         {
           "kind": "recording",
@@ -18465,8 +18808,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-reference-entities-20261214003135378.json#rows/144",
             "spec/evidence/cassettes/elevation/capabilities-sweep-reference-entities-20261214003135378.json#rows/176"
           ],
-          "count": 8,
-          "files": 3
+          "count": 70,
+          "files": 4
         },
         {
           "kind": "recording",
@@ -18489,8 +18832,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/471",
             "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/502"
           ],
-          "count": 175,
-          "files": 61
+          "count": 183,
+          "files": 62
         },
         {
           "kind": "recording",
@@ -18501,8 +18844,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083236370.json#rows/11",
             "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083236370.json#rows/51"
           ],
-          "count": 5990,
-          "files": 186
+          "count": 6052,
+          "files": 187
         },
         {
           "kind": "recording",
@@ -18513,8 +18856,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/444",
             "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/475"
           ],
-          "count": 287,
-          "files": 65
+          "count": 350,
+          "files": 66
         },
         {
           "kind": "recording",
@@ -18525,8 +18868,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213065314687.json#rows/59",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213082625980.json#rows/0"
           ],
-          "count": 1295,
-          "files": 215
+          "count": 1299,
+          "files": 216
         },
         {
           "kind": "recording",
@@ -18537,8 +18880,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/53",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/92"
           ],
-          "count": 196,
-          "files": 66
+          "count": 224,
+          "files": 67
         },
         {
           "kind": "recording",
@@ -18549,8 +18892,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/37",
             "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/51"
           ],
-          "count": 264,
-          "files": 67
+          "count": 330,
+          "files": 68
         },
         {
           "kind": "recording",
@@ -18561,8 +18904,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/60",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/99"
           ],
-          "count": 768,
-          "files": 81
+          "count": 841,
+          "files": 82
         },
         {
           "kind": "recording",
@@ -18573,8 +18916,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/59",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/98"
           ],
-          "count": 1894,
-          "files": 108
+          "count": 2039,
+          "files": 109
         },
         {
           "kind": "recording",
@@ -18596,8 +18939,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083515960.json#rows/52",
             "spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083742170.json#rows/52"
           ],
-          "count": 2492,
-          "files": 195
+          "count": 2519,
+          "files": 196
         },
         {
           "kind": "recording",
@@ -18679,8 +19022,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/448",
             "spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json#rows/478"
           ],
-          "count": 361,
-          "files": 64
+          "count": 388,
+          "files": 65
         },
         {
           "kind": "recording",
@@ -19695,8 +20038,8 @@
             "spec/evidence/cassettes/elevation/capabilities-assignments-publish-20261213054832662.json#rows/18",
             "spec/evidence/cassettes/elevation/capabilities-assignments-publish-20261213054832662.json#rows/21"
           ],
-          "count": 138,
-          "files": 47
+          "count": 141,
+          "files": 48
         }
       ],
       "patch": [
@@ -20188,8 +20531,8 @@
             "spec/evidence/cassettes/elevation/capabilities-calendar-reports-20261213054612296.json#rows/30",
             "spec/evidence/cassettes/elevation/capabilities-calendar-reports-20261213054612296.json#rows/42"
           ],
-          "count": 151,
-          "files": 51
+          "count": 154,
+          "files": 52
         }
       ],
       "patch": [
@@ -20437,8 +20780,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-rates-20261215205455766.json#rows/73",
             "spec/evidence/cassettes/elevation/capabilities-sweep-rates-20261215205455766.json#rows/76"
           ],
-          "count": 51,
-          "files": 17
+          "count": 54,
+          "files": 18
         }
       ],
       "patch": [
@@ -20484,8 +20827,8 @@
           "rows": [
             "spec/evidence/role-access-matrix.json#rows/125"
           ],
-          "count": 1,
-          "files": 1
+          "count": 3,
+          "files": 2
         },
         {
           "kind": "recording",
@@ -20496,8 +20839,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-rates-20261215205455766.json#rows/60",
             "spec/evidence/cassettes/elevation/capabilities-sweep-rates-20261215205455766.json#rows/63"
           ],
-          "count": 54,
-          "files": 17
+          "count": 60,
+          "files": 18
         }
       ],
       "patch": [
@@ -20552,8 +20895,8 @@
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/80",
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/99"
           ],
-          "count": 234,
-          "files": 69
+          "count": 235,
+          "files": 70
         }
       ],
       "patch": [
@@ -20601,8 +20944,8 @@
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/81",
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/100"
           ],
-          "count": 233,
-          "files": 69
+          "count": 234,
+          "files": 70
         }
       ],
       "patch": [
@@ -20650,8 +20993,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-rates-20261215205455766.json#rows/47",
             "spec/evidence/cassettes/elevation/capabilities-sweep-rates-20261215205455766.json#rows/50"
           ],
-          "count": 51,
-          "files": 17
+          "count": 54,
+          "files": 18
         }
       ],
       "patch": [
@@ -20699,8 +21042,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-rates-20261215205455766.json#rows/34",
             "spec/evidence/cassettes/elevation/capabilities-sweep-rates-20261215205455766.json#rows/37"
           ],
-          "count": 51,
-          "files": 17
+          "count": 54,
+          "files": 18
         }
       ],
       "patch": [
@@ -20748,8 +21091,8 @@
             "spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-stop-20261213073532377.json#rows/30",
             "spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-stop-20261213073532377.json#rows/44"
           ],
-          "count": 177,
-          "files": 35
+          "count": 181,
+          "files": 36
         },
         {
           "kind": "recording",
@@ -20854,8 +21197,8 @@
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/35",
             "spec/evidence/cassettes/elevation/capabilities-entities-public-active-20261213050304140.json#rows/13"
           ],
-          "count": 18,
-          "files": 5
+          "count": 56,
+          "files": 6
         },
         {
           "kind": "recording",
@@ -20938,8 +21281,8 @@
             "spec/evidence/cassettes/elevation/capabilities-creation-20261213062936918.json#rows/15",
             "spec/evidence/cassettes/elevation/capabilities-creation-20261213063057786.json#rows/12"
           ],
-          "count": 953,
-          "files": 213
+          "count": 978,
+          "files": 214
         },
         {
           "kind": "recording",
@@ -20950,8 +21293,8 @@
             "spec/evidence/cassettes/elevation/capabilities-creation-20261213062936918.json#rows/17",
             "spec/evidence/cassettes/elevation/capabilities-creation-20261213063057786.json#rows/14"
           ],
-          "count": 79,
-          "files": 71
+          "count": 88,
+          "files": 72
         },
         {
           "kind": "recording",
@@ -20962,8 +21305,8 @@
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/35",
             "spec/evidence/cassettes/elevation/capabilities-entities-public-active-20261213050304140.json#rows/13"
           ],
-          "count": 18,
-          "files": 5
+          "count": 80,
+          "files": 6
         },
         {
           "kind": "recording",
@@ -20974,8 +21317,8 @@
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/33",
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/39"
           ],
-          "count": 368,
-          "files": 74
+          "count": 431,
+          "files": 75
         },
         {
           "kind": "recording",
@@ -21010,8 +21353,8 @@
             "spec/evidence/cassettes/elevation/capabilities-creation-20261213062936918.json#rows/16",
             "spec/evidence/cassettes/elevation/capabilities-creation-20261213063057786.json#rows/13"
           ],
-          "count": 520,
-          "files": 76
+          "count": 547,
+          "files": 77
         }
       ],
       "patch": [
@@ -21369,8 +21712,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044148188.json#rows/2",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/2"
           ],
-          "count": 1653,
-          "files": 201
+          "count": 1657,
+          "files": 202
         },
         {
           "kind": "recording",
@@ -21470,8 +21813,8 @@
             "spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-stop-20261213073818206.json#rows/26",
             "spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-stop-20261213073818206.json#rows/39"
           ],
-          "count": 377,
-          "files": 88
+          "count": 378,
+          "files": 89
         },
         {
           "kind": "recording",
@@ -21482,8 +21825,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044148188.json#rows/2",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/2"
           ],
-          "count": 2058,
-          "files": 255
+          "count": 2071,
+          "files": 256
         },
         {
           "kind": "recording",
@@ -21518,8 +21861,8 @@
             "spec/evidence/cassettes/elevation/capabilities-billable-admins-only-20261213081922076.json#rows/32",
             "spec/evidence/cassettes/elevation/capabilities-billable-admins-only-20261213081922076.json#rows/41"
           ],
-          "count": 245,
-          "files": 74
+          "count": 246,
+          "files": 75
         }
       ],
       "patch": [
@@ -21592,8 +21935,8 @@
             "spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-stop-20261213073818206.json#rows/26",
             "spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-stop-20261213073818206.json#rows/39"
           ],
-          "count": 607,
-          "files": 88
+          "count": 609,
+          "files": 89
         },
         {
           "kind": "recording",
@@ -21604,8 +21947,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044148188.json#rows/2",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/2"
           ],
-          "count": 2722,
-          "files": 266
+          "count": 2751,
+          "files": 267
         },
         {
           "kind": "recording",
@@ -21640,8 +21983,8 @@
             "spec/evidence/cassettes/elevation/capabilities-billable-admins-only-20261213081922076.json#rows/16",
             "spec/evidence/cassettes/elevation/capabilities-billable-admins-only-20261213081922076.json#rows/23"
           ],
-          "count": 569,
-          "files": 80
+          "count": 577,
+          "files": 81
         }
       ],
       "patch": [
@@ -21987,8 +22330,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/21",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/60"
           ],
-          "count": 1253,
-          "files": 121
+          "count": 1264,
+          "files": 122
         },
         {
           "kind": "recording",
@@ -21999,8 +22342,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/20",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/59"
           ],
-          "count": 1222,
-          "files": 121
+          "count": 1403,
+          "files": 122
         }
       ],
       "patch": [
@@ -22071,8 +22414,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/21",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/60"
           ],
-          "count": 1164,
-          "files": 96
+          "count": 1193,
+          "files": 97
         },
         {
           "kind": "recording",
@@ -22083,8 +22426,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/20",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/59"
           ],
-          "count": 1041,
-          "files": 149
+          "count": 1099,
+          "files": 150
         }
       ],
       "patch": [
@@ -22164,8 +22507,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/21",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/60"
           ],
-          "count": 1683,
-          "files": 154
+          "count": 1753,
+          "files": 155
         },
         {
           "kind": "recording",
@@ -22176,8 +22519,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/20",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/59"
           ],
-          "count": 1792,
-          "files": 155
+          "count": 1990,
+          "files": 156
         }
       ],
       "patch": [
@@ -22243,8 +22586,8 @@
             "spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-stop-20261213073818206.json#rows/24",
             "spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-stop-20261213073818206.json#rows/37"
           ],
-          "count": 346,
-          "files": 36
+          "count": 362,
+          "files": 37
         },
         {
           "kind": "recording",
@@ -22255,8 +22598,8 @@
             "spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-stop-20261213073818206.json#rows/25",
             "spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-stop-20261213073818206.json#rows/38"
           ],
-          "count": 1705,
-          "files": 110
+          "count": 1891,
+          "files": 111
         },
         {
           "kind": "recording",
@@ -22267,8 +22610,8 @@
             "spec/evidence/cassettes/elevation/capabilities-entry-field-measure-20261213070151779.json#rows/25",
             "spec/evidence/cassettes/elevation/capabilities-entry-field-measure-20261213070151779.json#rows/37"
           ],
-          "count": 1712,
-          "files": 122
+          "count": 1721,
+          "files": 123
         }
       ],
       "patch": [
@@ -22371,8 +22714,8 @@
             "spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-stop-20261213073818206.json#rows/24",
             "spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-stop-20261213073818206.json#rows/37"
           ],
-          "count": 346,
-          "files": 36
+          "count": 362,
+          "files": 37
         },
         {
           "kind": "recording",
@@ -22383,8 +22726,8 @@
             "spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-stop-20261213073818206.json#rows/25",
             "spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-stop-20261213073818206.json#rows/38"
           ],
-          "count": 1705,
-          "files": 110
+          "count": 1891,
+          "files": 111
         },
         {
           "kind": "recording",
@@ -22395,8 +22738,8 @@
             "spec/evidence/cassettes/elevation/capabilities-entry-field-measure-20261213070151779.json#rows/25",
             "spec/evidence/cassettes/elevation/capabilities-entry-field-measure-20261213070151779.json#rows/37"
           ],
-          "count": 1712,
-          "files": 122
+          "count": 1721,
+          "files": 123
         }
       ],
       "patch": [
@@ -22473,8 +22816,8 @@
             "spec/evidence/role-access-matrix.json#rows/310",
             "spec/evidence/role-access-matrix.json#rows/404"
           ],
-          "count": 9,
-          "files": 1
+          "count": 12,
+          "files": 2
         }
       ],
       "patch": [
@@ -22623,8 +22966,8 @@
             "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#rows/23",
             "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#rows/30"
           ],
-          "count": 180,
-          "files": 60
+          "count": 183,
+          "files": 61
         }
       ],
       "patch": [
@@ -22672,8 +23015,8 @@
             "spec/evidence/cassettes/elevation/capabilities-crud-named-20261213052700462.json#rows/45",
             "spec/evidence/cassettes/elevation/capabilities-crud-named-20261213052700462.json#rows/70"
           ],
-          "count": 215,
-          "files": 72
+          "count": 232,
+          "files": 74
         }
       ],
       "patch": [
@@ -22796,8 +23139,8 @@
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/84",
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/103"
           ],
-          "count": 203,
-          "files": 63
+          "count": 206,
+          "files": 64
         }
       ],
       "patch": [
@@ -22845,8 +23188,8 @@
             "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#rows/24",
             "spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json#rows/31"
           ],
-          "count": 180,
-          "files": 60
+          "count": 183,
+          "files": 61
         }
       ],
       "patch": [
@@ -23169,8 +23512,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-member-projects-off-20261214025524981.json#rows/918",
             "spec/evidence/cassettes/elevation/capabilities-sweep-member-projects-off-20261214030447839.json#rows/918"
           ],
-          "count": 5,
-          "files": 5
+          "count": 6,
+          "files": 6
         }
       ],
       "patch": [
@@ -23225,8 +23568,8 @@
             "spec/evidence/cassettes/elevation/capabilities-profile-field-20261213055752492.json#rows/42",
             "spec/evidence/cassettes/elevation/capabilities-profile-field-20261213055752492.json#rows/49"
           ],
-          "count": 296,
-          "files": 50
+          "count": 299,
+          "files": 51
         }
       ],
       "patch": [
@@ -23274,8 +23617,8 @@
             "spec/evidence/cassettes/elevation/capabilities-crud-memberships-20261213054428655.json#rows/67",
             "spec/evidence/cassettes/elevation/capabilities-crud-memberships-20261213054428655.json#rows/89"
           ],
-          "count": 172,
-          "files": 60
+          "count": 173,
+          "files": 61
         },
         {
           "kind": "recording",
@@ -23398,8 +23741,8 @@
             "spec/evidence/cassettes/elevation/capabilities-group-policy-20261213053929127.json#rows/33",
             "spec/evidence/cassettes/elevation/capabilities-group-policy-20261213053929127.json#rows/45"
           ],
-          "count": 164,
-          "files": 55
+          "count": 167,
+          "files": 56
         }
       ],
       "patch": [
@@ -23454,8 +23797,8 @@
             "spec/evidence/cassettes/elevation/capabilities-group-policy-20261213053929127.json#rows/34",
             "spec/evidence/cassettes/elevation/capabilities-group-policy-20261213053929127.json#rows/46"
           ],
-          "count": 164,
-          "files": 55
+          "count": 167,
+          "files": 56
         }
       ],
       "patch": [
@@ -23501,8 +23844,8 @@
           "rows": [
             "spec/evidence/cassettes/elevation/capabilities-sweep-reference-entries-20261214003500496.json#rows/5"
           ],
-          "count": 1,
-          "files": 1
+          "count": 5,
+          "files": 2
         },
         {
           "kind": "recording",
@@ -23513,8 +23856,8 @@
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/85",
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/104"
           ],
-          "count": 216,
-          "files": 65
+          "count": 231,
+          "files": 67
         }
       ],
       "patch": [
@@ -23569,8 +23912,8 @@
             "spec/evidence/cassettes/elevation/capabilities-calendar-reports-20261213054612296.json#rows/35",
             "spec/evidence/cassettes/elevation/capabilities-calendar-reports-20261213054612296.json#rows/47"
           ],
-          "count": 151,
-          "files": 51
+          "count": 154,
+          "files": 52
         }
       ],
       "patch": [
@@ -23612,14 +23955,25 @@
         {
           "kind": "recording",
           "operation": "putWorkspacesWorkspaceIdTagsTagId",
+          "wire": "/responses/400",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/1484",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/1588"
+          ],
+          "count": 2,
+          "files": 1
+        },
+        {
+          "kind": "recording",
+          "operation": "putWorkspacesWorkspaceIdTagsTagId",
           "wire": "/responses/403",
           "rows": [
             "spec/evidence/cassettes/elevation/capabilities-crud-named-20261213052700462.json#rows/50",
             "spec/evidence/cassettes/elevation/capabilities-crud-named-20261213052700462.json#rows/56",
             "spec/evidence/cassettes/elevation/capabilities-crud-named-20261213052700462.json#rows/82"
           ],
-          "count": 213,
-          "files": 71
+          "count": 245,
+          "files": 73
         }
       ],
       "patch": [
@@ -23637,6 +23991,13 @@
               },
               "description": "OK"
             }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1tags~1{id}/put/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         {
@@ -23667,8 +24028,20 @@
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/82",
             "spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json#rows/101"
           ],
-          "count": 29,
-          "files": 6
+          "count": 35,
+          "files": 7
+        },
+        {
+          "kind": "recording",
+          "operation": "updateTaskOnProject",
+          "wire": "/responses/404",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/106",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/1246",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/1396"
+          ],
+          "count": 5,
+          "files": 1
         }
       ],
       "patch": [
@@ -23694,6 +24067,13 @@
           "value": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
           }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{taskId}/put/responses/404",
+          "value": {
+            "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
+          }
         }
       ]
     },
@@ -23716,8 +24096,8 @@
             "spec/evidence/cassettes/elevation/capabilities-billable-admins-only-20261213081922076.json#rows/34",
             "spec/evidence/cassettes/elevation/capabilities-billable-admins-only-20261213081922076.json#rows/43"
           ],
-          "count": 59,
-          "files": 16
+          "count": 105,
+          "files": 17
         },
         {
           "kind": "recording",
@@ -23728,8 +24108,20 @@
             "spec/evidence/cassettes/elevation/capabilities-approved-entry-20261213052620101.json#rows/21",
             "spec/evidence/cassettes/elevation/capabilities-approved-entry-20261213052620101.json#rows/27"
           ],
-          "count": 263,
-          "files": 79
+          "count": 287,
+          "files": 81
+        },
+        {
+          "kind": "recording",
+          "operation": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+          "wire": "/responses/404",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/1510",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/1613",
+            "spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json#rows/1763"
+          ],
+          "count": 5,
+          "files": 1
         }
       ],
       "patch": [
@@ -23761,6 +24153,13 @@
           "path": "/paths/~1v1~1workspaces~1{workspaceId}~1time-entries~1{id}/put/responses/403",
           "value": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1time-entries~1{id}/put/responses/404",
+          "value": {
+            "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
           }
         }
       ]
@@ -23848,8 +24247,8 @@
           "rows": [
             "spec/evidence/role-access-matrix.json#rows/154"
           ],
-          "count": 1,
-          "files": 1
+          "count": 3,
+          "files": 2
         },
         {
           "kind": "recording",
@@ -23860,8 +24259,8 @@
             "spec/evidence/cassettes/elevation/capabilities-sweep-admin-exceptions-20261215230002632.json#rows/23",
             "spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-user-status-20261216035329273.json#rows/32"
           ],
-          "count": 8,
-          "files": 3
+          "count": 11,
+          "files": 4
         }
       ],
       "patch": [
@@ -27702,8 +28101,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/3",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044148188.json#rows/0"
           ],
-          "count": 1652,
-          "files": 435
+          "count": 1656,
+          "files": 436
         },
         {
           "kind": "recording",
@@ -27714,8 +28113,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/3",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044148188.json#rows/0"
           ],
-          "count": 1652,
-          "files": 435
+          "count": 1656,
+          "files": 436
         },
         {
           "kind": "recording",
@@ -28247,8 +28646,8 @@
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/3",
             "spec/evidence/cassettes/elevation/capabilities-access-20261213044148188.json#rows/0"
           ],
-          "count": 1635,
-          "files": 426
+          "count": 1639,
+          "files": 427
         },
         {
           "kind": "recording",
