@@ -13,7 +13,7 @@ import { assignment } from "./emulator-assignments.mjs";
 import { expenseCategory } from "./emulator-categories.mjs";
 import { draftInvoice } from "./emulator-invoices.mjs";
 import { expense } from "./emulator-expenses.mjs";
-import { prepareField } from "./emulator-fields.mjs";
+import { fieldResult } from "./emulator-fields.mjs";
 import { timeOff } from "./emulator-timeoff.mjs";
 import { directory } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
@@ -564,7 +564,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (table === "memberProfiles" || action === "users.updateUserCustomFieldValue") return memberProfile(action, params, request, ctx);
     if (table === "reports") return report(input, ctx, measuredReport(input.source));
     if (table === "sharedReports") return sharedReport(input, ctx);
-    if (table === "customFields") return prepareField(verb, params, request, ctx, input.entity);
+    if (table === "customFields") return fieldResult(verb, params, request, ctx);
     if (table === "scheduling") return assignment(input, ctx);
     if (table === "expenseCategories") return expenseCategory(input, ctx);
     if (table === "invoices" || table === "invoicePayments" || action === "invoiceItems.import") return draftInvoice(input, ctx);

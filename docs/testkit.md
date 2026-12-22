@@ -60,7 +60,7 @@ For a team manager writing another person's time or expense, bind the relationsh
 
 The predictors return `status`, `http`, `code` and a source when available. They preserve the bundled SDK's match details and recovery advice. A null HTTP status means the model lacks an observed HTTP answer. Even a documented plan restriction does not establish a particular server status. `emulatorEvidence().sources` lists recording paths and SHA-256 digests. The packaged model needs no repository checkout, live connection or external SDK installation.
 
-The HTTP transport models resource creation, reading, editing and deletion for measured clients, tags, projects and tasks. It also supports selected completed entry, timer, batch, workspace, user, approval-related entry, list and webhook requests. Generated IDs, fixture data and simulated response bodies are local. A supported permission alone cannot supply an unmeasured response body or transition.
+The HTTP transport models resource creation, reading, editing and deletion for measured clients, tags, projects and tasks. It also supports selected completed entry, timer, batch, workspace, user, approval-related entry, list and webhook requests. Clients, tags, user groups and custom fields answer each request as the [directory recordings](../spec/evidence/recordings/directory-clients.json) show, for every role: the refusals, the list parameters and the records that a delete changes. The emulator returns a local 501 where a hidden permission of a team manager decides (`scope.teamManagerCreation`). Generated IDs, fixture data and simulated response bodies are local. A supported permission alone cannot supply an unmeasured response body or transition.
 
 Project creation distinguishes explicit `isPublic: true`, explicit `false` and a name alone. A name-only create requires a receipt for the same `isProjectPublicByDefault` setting. The emulator uses the visibility returned in that receipt. The creator receives an active project membership. Only the owner's public project setups measured an explicit `billable` flag.
 
@@ -238,11 +238,9 @@ The [empty-draft checks](../spec/evidence/cassettes/elevation/capabilities-finan
 
 ### Custom field workflows
 
-Use a fresh emulator to exercise one field at a time. The [field tests](../testkit/test/emulator-fields.test.mjs) cover workspace creation, renaming, deletion, project reads, overrides and role refusals. A non-owner can read a public project's optional text field yet receive HTTP 403 when editing it. A project manager's roster must include the project assignments, even if the list is empty.
+Use a fresh emulator to exercise one field at a time. The [field tests](../testkit/test/emulator-fields.test.mjs) cover workspace creation, renaming, deletion, project reads, overrides and role refusals. A non-owner can read a public project's optional text field yet receive HTTP 403 when editing it.
 
-For workspace and project field lists, use the first page and omit `page-size`
-or specify 50 or 200. The emulator returns a local 501 for other sizes and later
-pages. This also applies when a workspace scan reads custom fields. Use the
+Clockify ignores `page` and `page-size` in workspace and project field lists, and the emulator does the same. Use the
 [seeded mock server](../testkit/README.md) for a pagination test with smaller pages.
 
 With the full settings sweep, creating a field with `required: true` saved it as **optional**. Enable it with a second request. This example uses the SDK and an entirely local transport.

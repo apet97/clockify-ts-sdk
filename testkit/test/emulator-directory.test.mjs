@@ -94,3 +94,7 @@ test("a client's currency and links answer as recorded", () => replay("directory
 test("tags answer as recorded", () => replay("directory-tags.json", { others: ["tagIds"] }));
 test("user groups answer as recorded", () => replay("directory-user-groups.json", { others: ["name"], applied: ["project.assign-group"],
     users: { "000000000000000000000010": "member", "000000000000000000000011": "team_manager" } }));
+test("custom fields answer as recorded", () => replay("directory-custom-fields.json", {}));
+test("each role's field lists, and the defaults of an update, answer as recorded", () => replay("directory-custom-field-use.json", {}));
+test("required fields and the statuses that a project gives answer as recorded", () => replay("directory-custom-field-required.json", {}));
+test("the sixth visible time-entry field is refused as recorded", () => replay("directory-custom-field-limit.json", { visibleFields: 2 }));

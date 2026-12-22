@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile, measuredDefaultVisibility } from "./emulator-admission.mjs";
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
+import { fieldAnswer } from "./emulator-fields.mjs";
 import { entityAnswer } from "./emulator-entities.mjs";
 import { inputRefusal, storedInput } from "./emulator-input-limits.mjs";
 import { activeMembership, assertNever } from "./entry-shapes.mjs";
@@ -51,7 +52,7 @@ const heldTables = { timeEntryId: "entries", expenseId: "expenses", clientId: "c
 // "<Record> doesn't belong to Workspace" (spec/evidence/recordings/unknown-ids.json, malformed-ids.json).
 const absentNames = { timeEntryId: "Time entry", projectId: "Project", invoiceId: "Invoice" };
 const heldReads = new Set(["timeEntries.get", "expenses.get", "projects.get", "tasks.get",
-    "tasks.list", "customFields.listForProject", "scheduling.listOnProject", "invoices.get", "invoices.export",
+    "tasks.list", "scheduling.listOnProject", "invoices.get", "invoices.export",
     "invoicePayments.list"]);
 
 // The task list of an unknown project was answered this way four times in six, and 404 "PROJECT with ID '…' not found"
@@ -648,7 +649,8 @@ export function createClockifyEmulator(options = {}, addon) {
             return finish(refuse("No recording shows a time-entry value for a custom field the workspace does not have.",
                 "body.customFields"), prediction);
         }
-        const entity = prediction.requiredPlan ? undefined : entityAnswer(route, request, { seed, settings, ...local }, prediction.http);
+        const entity = prediction.requiredPlan ? undefined : (fieldAnswer(route, request, { seed, settings, ...local }) ??
+            entityAnswer(route, request, { seed, settings, ...local }, prediction.http));
         if (entity?.message) return rule(json(entity.status, { code: entity.code, message: entity.message }, {}, "observed"));
         if (entity && prediction.http !== entity.status) {
             prediction = { action: route.action, status: "supported", http: entity.status, code: null, source: entity.source };

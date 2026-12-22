@@ -86,7 +86,7 @@ test("a project PUT of archived alone archives it, so the cleanup delete that fo
     }
 });
 
-test("a workspace custom-field list with several fields, or a field created without type facts, lists them by name", async () => {
+test("a workspace custom-field list with several fields, or a field created without type facts, lists them by name and type", async () => {
     const e = createClockifyEmulator({ plan: "ENTERPRISE", decisions: "model", rateLimit: false });
     try {
         for (const name of ["re-lag-a", "re-lag-b"]) {
@@ -96,8 +96,9 @@ test("a workspace custom-field list with several fields, or a field created with
         assert.deepEqual((await all.json()).map(field => field.name), ["re-lag-a", "re-lag-b"]);
         const named = await send(e, e.workspaceId, "GET", "/custom-fields?name=re-lag-b");
         assert.deepEqual((await named.json()).map(field => field.name), ["re-lag-b"]);
-        // A filter on entity type or status needs the facts no recording gave these fields: the twin abstains.
-        assert.equal((await send(e, e.workspaceId, "GET", "/custom-fields?entity-type=TIMEENTRY")).status, 501);
+        // A create without type and status makes an inactive time-entry field (directory-custom-fields.json#/rows/0).
+        const typed = await send(e, e.workspaceId, "GET", "/custom-fields?entity-type=TIMEENTRY&status=INACTIVE");
+        assert.deepEqual((await typed.json()).map(field => field.name), ["re-lag-a", "re-lag-b"]);
     } finally {
         await e.close();
     }

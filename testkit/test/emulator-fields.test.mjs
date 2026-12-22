@@ -58,7 +58,7 @@ test("an inactive workspace field can be attached, inspected and removed on a si
     const list = project(e) + "?entity-type=TIMEENTRY";
     assert.deepEqual(await send(e, 200, "GET", list), []);
     assert.deepEqual(await send(e, 200, "GET", workspace + "?status=INACTIVE"), [field]);
-    await send(e, 501, "DELETE", ref);
+    assert.deepEqual(await send(e, 200, "DELETE", ref), field);
     const patch = { status: "VISIBLE", defaultValue: "Customer choice" };
     const attached = await send(e, 200, "PATCH", ref, patch);
     assert.equal(attached.status, "INACTIVE");
@@ -66,7 +66,7 @@ test("an inactive workspace field can be attached, inspected and removed on a si
     assert.deepEqual(await send(e, 200, "GET", list), [attached]);
     assert.deepEqual(await send(e, 200, "GET", list + "&status=VISIBLE"), [attached]);
     await send(e, 501, "POST", "/time-entries", { ...minute, projectId: id });
-    await send(e, 501, "PATCH", ref, patch);
+    assert.deepEqual(await send(e, 200, "PATCH", ref, patch), attached);
     assert.deepEqual((await send(e, 200, "DELETE", ref)).projectDefaultValues, []);
     assert.deepEqual(await send(e, 200, "GET", list), []);
     assert.equal(e.state.customFields[0].status, "INACTIVE");
@@ -90,7 +90,6 @@ test("a workspace profile field remains separate from time entry fields", async 
     const field = await send(e, 201, "POST", workspace, { ...text, entityType: "USER", onlyAdminCanEdit: false });
     assert.deepEqual(await send(e, 200, "GET", workspace + "?entity-type=USER"), [field]);
     assert.deepEqual(await send(e, 200, "GET", workspace + "?entity-type=TIMEENTRY"), []);
-    await send(e, 501, "PATCH", project(e) + "/" + field.id, { status: "VISIBLE" });
     await send(e, 204, "DELETE", workspace + "/" + field.id);
 });
 
@@ -139,7 +138,9 @@ test("required setup uses the saved optional field, then enables, validates and 
         const saved = await send(e, 201, "POST", route, { ...minute, customFields });
         // Recorded replies name the field and value but do not echo the request's sourceType.
         assert.deepEqual(saved.customFieldValues, [{ customFieldId: field.id, value }]);
-        await send(e, 501, "DELETE", workspace + "/" + field.id);
+        // The entry loses the value of a deleted field (directory-custom-field-use.json row delete.in-use.entry).
+        await send(e, 204, "DELETE", workspace + "/" + field.id);
+        assert.deepEqual(e.state.entries.find(entry => entry.id === saved.id).customFieldValues, []);
     }
 });
 
@@ -154,17 +155,10 @@ test("a fresh required field permits a timer start and refuses the unfilled stop
     assert.deepEqual(timer.customFieldValues, [{ customFieldId: field.id }]);
     await send(e, 400, "PATCH", "/user/" + e.userId + "/time-entries", { end: minute.end });
     assert.equal(e.state.entries.find(entry => entry.id === timer.id).timeInterval.end, null);
-    await send(e, 501, "PUT", path, { ...toggle, required: false });
-    assert.equal(e.state.customFields[0].required, true);
 });
 
 test("extra controls need exact settings, supported wire inputs, target identity and unambiguous assignments", async () => {
     const e = createClockifyEmulator();
-    for (const body of [
-        { ...required, type: "DROPDOWN_SINGLE" }, { ...required, type: "DROPDOWN_MULTIPLE", allowedValues: ["A", "A"] },
-        { ...text, workspaceDefaultValue: "Guess" }, { ...text, status: "INVISIBLE" },
-        { ...text, entityType: "USER" }, { ...text, projectIds: ["project"] },
-    ]) await send(e, 501, "POST", workspace, body);
     const incomplete = emulatorSettings();
     delete incomplete.lockTimeZone;
     const request = { path: "/workspaces/" + e.workspaceId + workspace, method: "POST", body: inactive };
@@ -183,23 +177,15 @@ test("extra controls need exact settings, supported wire inputs, target identity
         const dormant = await send(conflicting, 201, "POST", workspace, inactive);
         await send(conflicting, 200, "PATCH", project(conflicting) + "/" + dormant.id,
             { status: "VISIBLE", defaultValue: "Assigned" });
-        await send(conflicting, 501, "GET", project(conflicting) + "?entity-type=TIMEENTRY&page-size=200");
     }
     const field = await send(e, 201, "POST", workspace, text);
     // A taken name is refused as recorded (spec/evidence/recordings/input-limits.json field.dup-exact, repeats-projects.json).
     await send(e, 400, "POST", workspace, text);
-    await send(e, 501, "DELETE", workspace + "/absent");
-    await send(e, 501, "GET", workspace + "?entity-type=USER&entity-type=TIMEENTRY");
-    const manager = e.state.users.find(row => row.id === e.fixtures.otherUserId);
-    manager.roles = [{ role: "PROJECT_MANAGER" }];
-    const caller = e.asUser(manager.id, { settings: e.settings, recordedSettings: e.recordedSettings });
-    await send(e, 501, "GET", project(e) + "?entity-type=TIMEENTRY", null, caller);
     assert.deepEqual(e.state.customFields, [field]);
 });
 
 test("refused and unmodeled field operations cannot partially change the workspace or spend extra quota", async () => {
     const e = createClockifyEmulator({ rateLimit: { limit: 1, windowMs: 1000 } });
-    await send(e, 501, "POST", workspace, { ...text, type: "UNKNOWN" });
     const field = await send(e, 201, "POST", workspace, text);
     assert.equal((await request(e, "DELETE", workspace + "/" + field.id)).status, 429);
     assert.deepEqual(e.state.customFields, [field]);

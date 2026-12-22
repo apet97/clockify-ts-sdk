@@ -10,7 +10,6 @@ const duplicates = {
         applies: (body, state) => !body.clientId || state.clients?.some(row => row.id === body.clientId) },
     "tasks.create": { table: "tasks", same: (row, _body, params) => row.projectId === params.projectId,
         message: name => `Task with name '${name}' already exists` },
-    "customFields.createForWorkspace": { table: "customFields", message: name => `Custom field with name '${name}' already exists` },
 };
 
 // Clockify stored these names trimmed (input-limits.json: projects, tasks, expense categories).
