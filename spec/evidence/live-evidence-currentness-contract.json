@@ -35,6 +35,7 @@
     "scripts/live/generate-live-evidence-manifest.mjs",
     "scripts/live/run-live-evidence-campaign.mjs",
     "scripts/live/live-evidence-attestation.mjs",
+    "scripts/lib/direct-invocation.mjs",
     "scripts/live/orchestrator.mjs",
     "scripts/live/elevation-receipt-bytes.mjs",
     "scripts/live/cleanup.mjs"
