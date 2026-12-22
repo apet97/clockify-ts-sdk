@@ -50,19 +50,22 @@ describe("a script working as a member where task lists are closed and a task is
         expect(retried.ok).toBe(true);
     });
 
-    it("is refused a timer that lacks the task before anything is sent, and starts it with the task", async () => {
-        const { call, served } = await session("member", "b");
+    it("starts a timer that lacks the task and is told what Clockify will refuse, and gets no warning for one with the task", async () => {
+        const without = await session("member", "b");
+        const incomplete = await without.call("clockify_start_work", { project: FX.projects.joined.name });
+        expect(incomplete.error).toBeUndefined();
+        expect(incomplete.ok).toBe(true);
+        expect(incomplete.warnings).toEqual([{
+            code: "required_field_missing",
+            message: expect.stringMatching(/requires taskId \(forceTasks\).*refuses to stop the timer.*Set task on the entry with clockify_fix_entry\./) as unknown,
+        }]);
+        expect(incomplete.next?.map((action) => action.tool)).toContain("clockify_fix_entry");
+        expect(without.served().filter((line) => line.startsWith("POST"))).toHaveLength(1);
 
-        const refused = await call("clockify_start_work", { project: FX.projects.joined.name });
-        expect(refused.ok).toBe(false);
-        expect(refused.error?.code).toBe("invalid_request");
-        expect(refused.error?.message).toContain("forceTasks");
-        expect(refused.recovery?.hint).toMatch(/taskId.*refuses to stop a timer without it/);
-        expect(served().filter((line) => line.startsWith("POST"))).toEqual([]);
-
-        const started = await call("clockify_start_work", { project: FX.projects.joined.name, task: FX.tasks.joined.name });
-        expect(started.error).toBeUndefined();
-        expect(started.ok).toBe(true);
+        const complete = await (await session("member", "b")).call("clockify_start_work", { project: FX.projects.joined.name, task: FX.tasks.joined.name });
+        expect(complete.error).toBeUndefined();
+        expect(complete.ok).toBe(true);
+        expect(complete.warnings ?? []).toEqual([]);
     });
 
     it("is told how to stop a timer that lacks the task, and stops it in one call", async () => {

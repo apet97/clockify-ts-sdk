@@ -266,6 +266,14 @@ function collectShown(shown, value) {
     for (const item of Object.values(value)) collectShown(shown, item);
 }
 
+/**
+ * Whether a listed report is private and names nobody. Such a report stands in the list of the person who made it and in no other, the list of the
+ * workspace owner included (live-shared-reports.json rows 26 to 57, report-surface-attendance-expenses-shared.json rows 187 to 214). A recorder that
+ * left out both lists of people notes that they were empty.
+ */
+const onlyForMaker = (item, note) => item.isPublic === false && (/\.emptyUsers-true\.emptyGroups-true(?:\.|$)/.test(note) ||
+    ["visibleToUsers", "visibleToUserGroups"].every(key => Object.hasOwn(item, key) && !item[key]?.length));
+
 function remember(state, action, row, run, index) {
     const { response, role, status, entity, request } = row;
     if (holdsRole(role, "team_manager") && typeof entity?.teamManagerCreation === "boolean" &&
@@ -455,9 +463,9 @@ function remember(state, action, row, run, index) {
         if (action === "sharedReports.list") {
             const prior = objects.get(item.id), workspaceId = request.path.split("/")[2];
             if (!prior) {
-                // The list shows that the report exists. Its creator stays unknown.
-                const { userId, ...shown } = item;
-                objects.set(item.id, { ...shown, workspaceId });
+                // The list shows that the report exists, and not who made it.
+                const { userId, ...shown } = item, maker = onlyForMaker(item, data.length === 1 && row.observed) ? { userId: state.actor.get(role) } : {};
+                objects.set(item.id, { ...shown, workspaceId, ...maker });
                 continue;
             }
             if (prior.workspaceId !== workspaceId ||
