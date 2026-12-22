@@ -246,22 +246,28 @@ export function unmatched({ method, path }) {
         `No operation of the Clockify API matches ${method} ${path}.`;
 }
 
-// Clockify refuses a request without its body in the same words each time: a list (for four roles), a deletion and a role.
+// Clockify refuses a request without its body in the same words each time: a list, a deletion and a role. For each, the row of every caller that is recorded.
 const bodiless = {
-    "balanceAssignment.deleteBalanceAssignment": "live-balances.json#/rows/157",
-    "timeOff.list": "live-time-off-details.json#/rows/89",
-    "users.removeRole": "addon-scopes-partial.json#/answers/155",
+    "balanceAssignment.deleteBalanceAssignment": { owner: "live-balances.json#/rows/157", installation: "addon-scopes-partial.json#/answers/118" },
+    "timeOff.list": {
+        owner: "live-time-off-details.json#/rows/89", admin: "live-time-off-details.json#/rows/95",
+        team_manager: "live-time-off-details.json#/rows/101", member: "live-time-off-details.json#/rows/107",
+    },
+    "users.removeRole": { installation: "addon-scopes-partial.json#/answers/155" },
 };
 /**
  * The answer to a request whose body is missing or is no JSON object, before a rule reads a field of it: Clockify's recorded refusal, or the reason that
  * there is none. Undefined when the operation can read the body: it takes a list and got one, or the SDK's catalogue does not require a body.
+ * `caller` is the role of an API key, "installation" for the token of an installation, or false. The refusal is `assumed` when no row shows that caller.
  */
-export function bodyAnswer(action, body) {
+export function bodyAnswer(action, body, caller) {
     if (plain(body)) return;
     const { properties, required = [] } = catalogued(action)?.input ?? {}, type = properties?.body?.type;
     if (!type || (Array.isArray(body) ? type === "array" : body === undefined && !required.includes("body"))) return;
     if (body === undefined && Object.hasOwn(bodiless, action)) {
-        return { status: 400, code: 3002, message: "Required request body is missing.", source: "spec/evidence/recordings/" + bodiless[action] };
+        const rows = bodiless[action], own = rows[caller];
+        return { status: 400, code: 3002, message: "Required request body is missing.", assumed: !own,
+            source: "spec/evidence/recordings/" + (own ?? Object.values(rows)[0]) };
     }
     const kind = body === null ? "null" : Array.isArray(body) ? "a list" : "a " + typeof body;
     return unseen(`No recording shows ${action} ${body === undefined ? "without a body" : `with ${kind} as its body`}.`, "body");

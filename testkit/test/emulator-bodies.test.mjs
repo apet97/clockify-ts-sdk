@@ -3,15 +3,17 @@ import { test } from "node:test";
 
 import { operations } from "@apet97/clockify115-sdk/operations";
 
+import { emulateAddon } from "../addon.mjs";
 import { createClockifyEmulator } from "../emulator.mjs";
 
 const missing = { status: 400, code: 3002, message: "Required request body is missing." };
-/** The operations whose answer to a missing body is recorded, each with its row. */
+/** The operations whose answer to a missing body is recorded, each with the row that the twin names to an owner. */
 const recorded = {
     "balanceAssignment.deleteBalanceAssignment": "live-balances.json#/rows/157",
     "timeOff.list": "live-time-off-details.json#/rows/89",
     "users.removeRole": "addon-scopes-partial.json#/answers/155",
 };
+const absent = "0000000000000000000000ff";
 const bodies = { "no body": undefined, "an empty text": "", "null": "null", "a list": "[]", "a number": "5" };
 
 test("a missing body or one of another type gets the recorded refusal or a 501 that says so, in every operation that takes a body", async () => {
@@ -19,7 +21,7 @@ test("a missing body or one of another type gets the recorded refusal or a 501 t
     const written = [...operations().values()].filter(({ input, media }) => input.required?.includes("body") && media === "application/json");
     assert.ok(written.length > 80);
     for (const { name, method, server, path, input } of written) {
-        const url = server + path.replace("{workspaceId}", local.workspaceId).replace(/\{\w+\}/g, "0000000000000000000000ff");
+        const url = server + path.replace("{workspaceId}", local.workspaceId).replace(/\{\w+\}/g, absent);
         for (const [kind, body] of Object.entries(bodies)) {
             const answer = await local.fetch(url, { method, body, headers: { "Content-Type": "application/json" } });
             const context = `${name} with ${kind}`, { code, message, parameter } = await answer.json().catch(() => ({}));
@@ -36,6 +38,28 @@ test("a missing body or one of another type gets the recorded refusal or a 501 t
             }
         }
     }
+});
+
+test("the refusal of a missing body says that it is inferred for each caller that no recording shows", async () => {
+    const removal = `/users/${absent}/roles`, shown = [
+        ["DELETE", `/time-off/balance/assignment/${absent}/user/${absent}/policy/${absent}`, ["owner"]],
+        ["POST", "/time-off/requests", ["owner", "admin", "team_manager", "member"]],
+        ["DELETE", removal, []],
+    ];
+    const evidence = async (local, method, path, headers) => {
+        const answer = await local.fetch("/workspaces/" + local.workspaceId + path, { method, headers });
+        return [answer.status, answer.headers.get("X-Clockify-Emulator-Evidence")];
+    };
+    for (const role of ["owner", "admin", "team_manager", "project_manager", "member"]) {
+        const local = createClockifyEmulator({ role });
+        for (const [method, path, roles] of shown) {
+            assert.deepEqual(await evidence(local, method, path), [400, roles.includes(role) ? null : "inferred"], `${role} ${method} ${path}`);
+        }
+    }
+    // The recorded deletion of a role had an installation token.
+    const addon = emulateAddon({ manifest: { key: "no-body", scopes: ["USER_WRITE"] } });
+    assert.deepEqual(await evidence(addon, "DELETE", removal, { "X-Addon-Token": addon.authToken }), [400, null]);
+    assert.deepEqual(await evidence(addon, "DELETE", removal), [400, "inferred"]);
 });
 
 test("an error inside the twin is a 501 with the operation and the error, and never a rejected fetch", async () => {

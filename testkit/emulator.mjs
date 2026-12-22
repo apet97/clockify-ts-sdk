@@ -39,6 +39,8 @@ export { parseTotalVisibility } from "./emulator-totals.mjs";
 
 const origin = "https://api.clockify.me";
 const marker = "X-Clockify-Emulator";
+/** Marks a reply that follows a rule recorded for another role or for a neighbouring request. */
+const inferred = Object.freeze({ "X-Clockify-Emulator-Evidence": "inferred" });
 const faultMarker = "X-Clockify-Emulator-Fault";
 const decisionMarker = "X-Clockify-Emulator-Decision";
 const operationMarker = "X-Clockify-Emulator-Operation";
@@ -947,10 +949,12 @@ export function createClockifyEmulator(options = {}, addon) {
         if (users.get(actor.key) !== actor || !valid(actor, assignment(userId))) {
             return finish(refuse("The roster no longer gives this caller the role that it was bound with. Bind the caller again with asUser or asRole.", "role"));
         }
-        const unread = method !== "GET" && bodyAnswer(route.action, request.body);
+        const installed = token === null ? tokenType === "addonToken" : addon?.installation(token);
+        const unread = method !== "GET" && bodyAnswer(route.action, request.body, installed ? "installation" : token === null && role);
+        if (unread?.why) return measured(unread);
         if (unread) {
-            const { why, status, code, message } = unread;
-            return (why ? undefined : planReply({ status, body: { code, message }, label: "inferred" })) ?? measured(unread);
+            const { status, code, message, assumed, source } = unread, body = { code, message };
+            return planReply({ status, body, label: "inferred" }) ?? rule(json(status, body, assumed ? inferred : {}, "observed"), source);
         }
         const seed = { ...state };
         if (!self && method === "GET") {
