@@ -122,7 +122,7 @@ export async function verifyRemoteImage(options) {
 export async function proveApiKeyImage({ run, imageId, containerName, label, root }) {
     const proof = "mcp/scripts/api-key-proof.mjs";
     const mounts = [proof, "mcp/scripts/api-key-proof-preload.mjs",
-        "mcp/scripts/container-service-proof-http.mjs", "scripts/mock-clockify-server.mjs"]
+        "mcp/scripts/container-service-proof-http.mjs", "scripts/mock-clockify-server.mjs", "testkit"]
         .flatMap(file => ["--mount", `type=bind,source=${resolve(root, file)},target=/srv/clockify-mcp/${file},readonly`]);
     const isolation = ["--name", containerName, "--label", label, "--network", "none",
         "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true",
