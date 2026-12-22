@@ -549,7 +549,10 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     if (!recorded && changedEntries("timeEntries." + verb, params, { body, query }).some(key => heldByInvoice(state, key))) {
         return outside("No recording shows this write for a time entry that an invoice line holds.", "seed.invoices");
     }
-    if (verb === "get") return shown(find(visible, id)) ?? notVisible;
+    if (verb === "get") {
+        const reply = shown(find(visible, id));
+        return reply && query.hydrated === "true" ? hydratedEntry(reply, ctx) : reply ?? notVisible;
+    }
     if (verb === "listInProgress") {
         if (visible.some(row => !listInstant(row.timeInterval?.start) ||
             (row.timeInterval.end !== null && !listInstant(row.timeInterval.end)))) return badInstants();
@@ -735,8 +738,10 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     const [table, verb] = action.split(".");
     const { body = {}, query = {} } = request;
     const { state, hooks, workspace } = ctx;
-    if (verb === "get" && ["tasks", "timeEntries", "clients", "tags"].includes(table) &&
-        Object.keys(query).length) return outside("The twin reads one record only without query parameters.", "query." + Object.keys(query)[0]);
+    const asked = Object.keys(query).find(key => action !== "timeEntries.get" || key !== "hydrated" || !["true", "false"].includes(query.hydrated));
+    if (verb === "get" && ["tasks", "timeEntries", "clients", "tags"].includes(table) && asked) {
+        return outside("The twin reads one record only without query parameters, and a time entry also with hydrated.", "query." + asked);
+    }
     // A measured list keeps its own default and largest page size.
     const measured = PAGING.operations[action];
     function page(rows, zeroBased = false, at = query, limit = measured?.maxPageSize ?? maxPageSize) {

@@ -4,7 +4,7 @@
 // record of each type and read the three lists after every write.
 import { holidayDocument } from "./emulator-holidays.mjs";
 import { projectFields } from "./emulator-project-controls.mjs";
-import { taskFields } from "./emulator-projects.mjs";
+import { wholeTask } from "./emulator-projects.mjs";
 import { find, outside } from "./emulator-values.mjs";
 import { projectDuration, zonedInterval } from "./entry-shapes.mjs";
 
@@ -38,7 +38,7 @@ export function clientDocument(row, { workspace, workspaceId }) {
 }
 
 export function taskDocument(stored, ctx) {
-    const { id, name, projectId, assigneeIds, userGroupIds, status, budgetEstimate, billable, hourlyRate, costRate } = taskFields(stored, ctx);
+    const { id, name, projectId, assigneeIds, userGroupIds, status, budgetEstimate, billable, hourlyRate, costRate } = wholeTask(stored, ctx);
     return { id, name, projectId, assigneeIds, userGroupIds, status, workspaceId: ctx.workspaceId, budgetEstimate, billable,
         hourlyRate: money(hourlyRate), costRate: money(costRate) };
 }

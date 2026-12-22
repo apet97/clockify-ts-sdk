@@ -30,21 +30,22 @@ function ordered(rows, column, order, compare = columns[column]) {
     return [...rows].sort((a, b) => sign * compare(a, b) || text(a.id, b.id));
 }
 
-/**
- * A task with every field of the recorded replies (live-task-rates.json rows 11 to 29), as an administrator reads it. What the stored
- * task leaves out reads as Clockify's value for a task without it.
- */
-export const taskFields = (row, { state }) => ({ assigneeIds: [], assigneeId: null, userGroupIds: [], estimate: "PT0S", status: "ACTIVE",
+/** A task with every field of the recorded replies (live-task-rates.json rows 11 to 29) but its total, as an administrator reads it. */
+export const wholeTask = (row, { state }) => ({ assigneeIds: [], assigneeId: null, userGroupIds: [], estimate: "PT0S", status: "ACTIVE",
     billable: find(state.projects, row.projectId)?.billable, hourlyRate: null, costRate: null, ...row, budgetEstimate: row.budgetEstimate ?? 0 });
 
+/** The same with the total of its completed entries. Without such an entry a list shows null and a single reply shows PT0S. */
+export function taskFields(row, ctx, inList = false) {
+    const total = projectDuration(row.projectId, ctx.view.totals("tasks"), row.id);
+    return { ...wholeTask(row, ctx), duration: inList && total === "PT0S" ? null : total };
+}
+
 /**
- * A task as a reply shows it to the caller, with the total of its completed entries. Without any, a list shows null and a single reply
- * shows PT0S. Below admin the budget is null, also without one, while onlyAdminsSeeBillableRates is on. Undefined where no recording
- * shows the amounts of the task to this role.
+ * A task as a reply shows it to the caller. Below admin the budget is null, also without one, while onlyAdminsSeeBillableRates is on.
+ * Undefined where no recording shows the amounts of the task to this role.
  */
 export function taskReply(row, ctx, inList = false) {
-    const total = projectDuration(row.projectId, ctx.view.totals("tasks"), row.id);
-    const full = { ...taskFields(row, ctx), duration: inList && total === "PT0S" ? null : total };
+    const full = taskFields(row, ctx, inList);
     if (administers(ctx.role)) return full;
     if (full.hourlyRate || full.costRate) return outside("No recording shows a task with a rate to a role below admin.", "seed.tasks");
     if (ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates !== false) return { ...full, budgetEstimate: null };

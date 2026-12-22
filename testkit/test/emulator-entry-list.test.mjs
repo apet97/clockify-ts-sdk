@@ -31,8 +31,12 @@ function twin(entries, role = "owner", options = {}) {
         const response = await caller.fetch("/workspaces/" + local.workspaceId + "/user/" + user + "/time-entries?" + new URLSearchParams(query));
         return { status: response.status, lastPage: response.headers.get("Last-Page"), body: await response.json() };
     };
+    const read = async (id, query) => {
+        const response = await caller.fetch("/workspaces/" + local.workspaceId + "/time-entries/" + id + "?" + new URLSearchParams(query));
+        return { status: response.status, body: await response.json() };
+    };
     const rebind = () => { caller = local.asUser(caller.userId, { settings: local.settings }); };
-    return { local, caller, list, rebind, ids: async query => (await list(query)).body.map(row => row.id) };
+    return { local, caller, list, read, rebind, ids: async query => (await list(query)).body.map(row => row.id) };
 }
 
 test("a page size up to 5000 is answered on the lists that accept it, and refused above their own maximum", async () => {
@@ -140,6 +144,27 @@ test("hydrated=true replaces the IDs by records, in the detail that Clockify giv
     assert.deepEqual([mine.kiosk, mine.user.memberships, mine.user.customFields], [null, [], []]);
 });
 
+test("hydrated=true on one entry gives the row of the hydrated list, with every field of its project and its task", async () => {
+    // Each read of one entry and the list after it, by the caller and whose entry it is.
+    const { rows } = recording("live-other-entries"), entries = [{ id: "one", at: "2016-06-07T08:00", taskId: "task", tagIds: ["x"], billable: true }];
+    for (const [one, all, role, owner] of [[9, 10, "owner", "own"], [13, 14, "admin", "own"], [17, 18, "team_manager", "own"], [21, 22, "member", "own"],
+        [24, 26, "team_manager", "owner"], [28, 30, "team_manager", "member"], [32, 34, "member", "owner"], [36, 38, "member", "team_manager"]]) {
+        const live = rows[one].response, { local, caller, list, read } = twin(entries, role), at = "live-other-entries.json row " + one;
+        assert.deepEqual(rows[all].response.find(row => row.id === live.id), live, at);
+        const { userId } = owner === "own" ? caller : owner === "owner" ? local : local.asRole(owner);
+        local.state.entries[0].userId = userId;
+        const { status, body: [listed] } = await list({ hydrated: "true" }, userId), single = await read("one", { hydrated: "true" });
+        assert.deepEqual([status, single.status], [200, 200], at + " " + JSON.stringify(single.body));
+        assert.deepEqual(single.body, listed, at);
+        for (const part of ["project", "task"]) {
+            const fields = record => Object.entries(record).map(([key, value]) => key + (value === null ? " null" : "")).sort();
+            assert.deepEqual(fields(listed[part]), fields(live[part]), at + " " + part);
+        }
+        // The task shows the time of all its entries, and the project none. The entry of the test takes 30 seconds.
+        assert.deepEqual([listed.task.duration, listed.project.duration, live.project.duration], owner === "own" ? ["PT30S", "PT0S", "PT0S"] : [null, null, null], at);
+    }
+});
+
 test("a hydrated entry that no recording covers is refused, and the refusal says why", async () => {
     const entries = [{ id: "one", at: "2024-03-04T08:00", taskId: "task", tagIds: ["x"] }];
     const refusal = async (role, change = () => {}, ofCaller = false, options = {}) => {
@@ -153,12 +178,14 @@ test("a hydrated entry that no recording covers is refused, and the refusal says
     };
     assert.deepEqual(await refusal("project_manager"), [501, "role"]);
     assert.deepEqual(await refusal("project_manager", undefined, true), [501, "role"]);
-    assert.deepEqual(await refusal("team_manager", undefined, true), [501, "role"]);
     assert.deepEqual(await refusal("team_manager", (local, caller) => {
         const role = local.state.users.find(row => row.id === caller.userId).roles.find(item => item.role === "TEAM_MANAGER");
         role.entities = [{ id: local.userId }];
     }, false, { decisions: "model" }), [501, "seed.users"]);
     assert.deepEqual(await refusal("owner", local => { local.state.tags.splice(0); }), [501, "seed.tags"]);
+    const { read } = twin(entries), asked = async query => { const { status, body } = await read("one", query); return [status, body.parameter]; };
+    assert.deepEqual([await asked({ hydrated: "yes" }), await asked({ hydrated: "false" }), await asked({ page: "1" })],
+        [[501, "query.hydrated"], [200, undefined], [501, "query.page"]]);
     assert.deepEqual(await refusal("member", (local, { userId }) => {
         local.state.projects.find(row => row.id === "p").memberships = [{ userId, costRate: { amount: 100, currency: "USD" } }];
     }, true), [501, "seed.projects"]);
