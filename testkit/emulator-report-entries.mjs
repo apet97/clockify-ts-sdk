@@ -4,7 +4,7 @@
 import { administers, holdsRole, managesProject } from "./emulator-controls.mjs";
 import { invoicing } from "./emulator-money.mjs";
 import { approvalOf, inApprovalState } from "./emulator-report-approvals.mjs";
-import { plain, refused, stamp, text } from "./emulator-values.mjs";
+import { plain, refused, text } from "./emulator-values.mjs";
 import { reportMeasures } from "./emulator-report-rules.mjs";
 import { reportRounder, wallClockInstant, zoneOffsetMs } from "./report-rows.mjs";
 
@@ -235,10 +235,11 @@ export function reportRows(body, request, ctx, rates = request.hidden ? [] : bot
         // Only the start decides, and both bounds are inclusive: reports.json rows 26 to 28, and filter-one-day here, where an
         // entry from the evening before that ends in the range is not in the report.
         if (!passes(row) || start < from || start > to) continue;
-        const id = "Entry " + entry.id, elapsed = (end - start) / 1000;
+        // A report counts the full seconds of an entry (live-same-second.json rows 72 to 108).
+        const id = "Entry " + entry.id, elapsed = Math.floor((end - start) / 1000);
         // A running entry is in no report: report-surface-edges.json, detailed.edge-running and the rows after it.
         if (end === null) continue;
-        if (!Number.isSafeInteger(elapsed) || elapsed < 0 || start % 1000) return unrecorded(id + " needs whole-second start and end instants.");
+        if (!(elapsed >= 0)) return unrecorded(id + " needs a start, and an end that is not before it.");
         const locked = lockedAt(start, entry.isLocked === true, id, "entries", ctx);
         if (typeof locked === "string") return locked;
         const approval = approvalOf(entry, ctx);
@@ -262,10 +263,17 @@ export function reportRows(body, request, ctx, rates = request.hidden ? [] : bot
     return rows;
 }
 
-/** An instant with the offset of the request's time zone: Z in UTC, +02:00 in Belgrade in summer. */
+/** Whether one of these instants has a part of a second. Only the detailed report of one such entry is recorded, in UTC and unrounded (live-same-second.json). */
+export const withinSecond = (...instants) => instants.some((instant) => instant % 1000 > 0);
+
+/**
+ * An instant with the offset of the request's time zone: Z in UTC, +02:00 in Belgrade in summer. A part of a second has no zeros at its end, unlike in
+ * the entry itself: "08:00:00.75Z" (live-same-second.json rows 72 to 108).
+ */
 function offsetStamp(instant, timeZone) {
     const minutes = zoneOffsetMs(instant, timeZone) / 60_000, part = (value) => String(Math.trunc(Math.abs(value))).padStart(2, "0");
-    return minutes === 0 ? stamp(instant) : localTime(instant, timeZone) + (minutes < 0 ? "-" : "+") + part(minutes / 60) + ":" + part(minutes % 60);
+    const offset = minutes === 0 ? "Z" : (minutes < 0 ? "-" : "+") + part(minutes / 60) + ":" + part(minutes % 60);
+    return localTime(instant, timeZone) + new Date(instant).toISOString().slice(19, -1).replace(/\.?0+$/, "") + offset;
 }
 
 /** The time of a report row: its rounded span in the request's time zone, and the unrounded span on the clock of its own. */

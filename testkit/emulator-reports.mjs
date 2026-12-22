@@ -9,7 +9,7 @@ import { membershipState } from "./emulator-people-rules.mjs";
 import { approvalColumns, approvalOf, inApprovalState, recordedFormats } from "./emulator-report-approvals.mjs";
 import { weekdays } from "./emulator-report-rules.mjs";
 import {
-    billableFilter, idFilter, localDate, localTime, lockedAt, namesNoField, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval,
+    billableFilter, idFilter, localDate, localTime, lockedAt, namesNoField, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval, withinSecond,
     ratesShown, unrecordedField,
 } from "./emulator-report-entries.mjs";
 import { plain, refused, text, weekStartOf } from "./emulator-values.mjs";
@@ -132,6 +132,7 @@ function detailedReport(body, page, headers, ctx) {
     if (typeof approvals === "string") return approvals;
     // The recorded rows without one of the two lists come from a workspace without any custom field.
     if (ctx.state.customFields.length && (!fieldsOfPeople(ctx).length || shown.some(({ entry }) => !entry.customFieldValues?.length))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
+    if (rows.some(({ start, end }) => withinSecond(start, end)) && (rows.length > 1 || request.timeZone !== "UTC" || request.round)) headers["X-Clockify-Emulator-Evidence"] = "inferred";
     return { totals: [options?.totals === "EXCLUDE" ? null : reportTotals(rows, request)],
         timeentries: shown.map((row, index) => detailRow(row, approvals[index], request, ctx, shown)) };
 }
@@ -244,6 +245,7 @@ function summaryReport(body, headers, ctx) {
     const rows = reportRows(body, request, ctx, request.hidden ? [] : ratesShown(request));
     if (typeof rows === "string") return rows;
     if (!rows.length) return { totals: [], donutChart: [], groupTotals: {}, groupOne: [] };
+    if (rows.some(({ start, end }) => withinSecond(start, end))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
     const counts = [], groupOne = groupLevel(rows, groups, { ...request, sortColumn, headers }, ctx, {}, counts);
     if (typeof groupOne === "string") return groupOne;
     const names = ["groupOneTotalCount", "groupTwoTotalCount", "groupThreeTotalCount"];
@@ -256,12 +258,13 @@ function summaryReport(body, headers, ctx) {
  * A row per user or project, its projects or users, and seven day cells. A child's cell counts every entry. The cell of
  * a parent and of the totals counts a day only when that day has an amount, or when the request hides amounts.
  */
-function weeklyReport(body, ctx) {
+function weeklyReport(body, headers, ctx) {
     const request = readRequest(body, ctx);
     if (typeof request === "string") return request;
     const { timeZone, from, measures, hidden, visible, codes } = request, measure = measures[0];
     const rows = reportRows(body, request, ctx, visible ? ratesShown(request) : []);
     if (typeof rows === "string") return rows;
+    if (rows.some(({ start, end }) => withinSecond(start, end))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
     const dayOf = new Map(rows.map((row) => [row, localDate(row.start, timeZone)]));
     const first = localDate(from, timeZone), dates = Array.from({ length: 7 }, (_, index) => shift(first, index));
     // The end belongs to the range. An entry that starts at midnight of the eighth day counts in the totals and in its group, and only totalsByDay gets
@@ -437,7 +440,7 @@ function attendanceDay(user, date, { full, off, entries, zone }) {
     const timeOff = off ? full * off.share + off.seconds : 0, written = entries.find((entry) => absences.includes(entry.type));
     if (written && !off) return refused("An entry of type " + written.type + " is recorded in attendance on a day with approved time off or a holiday.", "seed.entries");
     const capacity = full - timeOff, done = entries.filter((entry) => entry.timeInterval.end), at = (entry, key) => Date.parse(entry.timeInterval[key]);
-    const seconds = (rows) => rows.reduce((sum, entry) => sum + (at(entry, "end") - at(entry, "start")) / 1000, 0);
+    const seconds = (rows) => rows.reduce((sum, entry) => sum + Math.floor((at(entry, "end") - at(entry, "start")) / 1000), 0);
     const rests = seconds(done.filter((entry) => entry.type === "BREAK")), work = seconds(done.filter((entry) => !["BREAK", ...absences].includes(entry.type)));
     const edge = (pick, key) => done.length ? localTime(pick(...done.map((entry) => at(entry, key))), zone) : null;
     return { user, date, capacity, totalDuration: work, break: rests, timeOff, toil: 0, ...settled({ capacity, totalDuration: work }),
@@ -493,7 +496,7 @@ function weekGroups(weeks, [kind, ...inner], person = kind === "USER") {
 /** The filters that no recording has in this report. Clockify does not read a filter by project here (live-attendance-more.json rows 40 to 45). */
 const timeFilters = ["clients", "tasks", "tags", "billable", "description", "withoutDescription", "archived", "customFields", "approvalState", "invoicingState"];
 
-function attendanceReport(body, page, ctx) {
+function attendanceReport(body, page, headers, ctx) {
     const { view, role, workspace } = ctx, settings = workspace.workspaceSettings, filter = body.attendanceFilter;
     const window = { page: filter.page ?? 1, pageSize: filter.pageSize ?? defaultReportPageSize };
     if (!wholePage(window)) return refused("attendanceFilter needs a page and pageSize of 1 or more.", "body.attendanceFilter");
@@ -536,6 +539,7 @@ function attendanceReport(body, page, ctx) {
             if (entries.length > 1 && entries.some((entry) => !entry.timeInterval.end)) {
                 return refused("No recording shows a day with a running timer and other entries.", "seed.entries");
             }
+            if (entries.some(({ timeInterval: { start, end } }) => withinSecond(Date.parse(start), Date.parse(end)))) headers["X-Clockify-Emulator-Evidence"] = "inferred";
             const row = attendanceDay(user, date, { full: capacity(date), off: off.get(date), entries, zone });
             if (typeof row === "string") return row;
             // live-attendance-days.json rows 26 and 27: a Saturday inside an absence has no time off. A group adds the days that are left
@@ -562,8 +566,8 @@ export function report({ kind, query, body, page, headers }, ctx) {
     switch (kind) {
         case "detailed": return detailedReport(body, page, headers, ctx);
         case "summary": return summaryReport(body, headers, ctx);
-        case "weekly": return weeklyReport(body, ctx);
-        case "attendance": return attendanceReport(body, page, ctx);
+        case "weekly": return weeklyReport(body, headers, ctx);
+        case "attendance": return attendanceReport(body, page, headers, ctx);
         default: return expenseReport(body, page, ctx);
     }
 }

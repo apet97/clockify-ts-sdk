@@ -372,6 +372,32 @@ test("the group without a client has an empty name when all its entries have a p
     }
 });
 
+test("a report counts the full seconds of an entry with a part of a second, and its row writes the part without the zeros at its end", async () => {
+    const rows = recording("live-same-second");
+    const reportOf = async (kind, timeInterval, body) => {
+        const caller = twin({ entries: [entry({ timeInterval, hourlyRate: usd(1200) })] });
+        const response = await caller.fetch("/workspaces/" + caller.workspaceId + "/reports/" + kind, { method: "POST", body: JSON.stringify(body) });
+        assert.equal(response.status, 200, kind);
+        return { reply: await response.json(), evidence: response.headers.get("X-Clockify-Emulator-Evidence") };
+    };
+    const shown = ({ totals: [{ totalTime, totalAmount }], timeentries: [{ timeInterval, amount, earnedAmount }] }) => ({ totalTime, totalAmount, timeInterval, amount, earnedAmount });
+    // Each recorded report has one entry, which the row before it reads.
+    const reports = rows.flatMap(({ path, request, response }, index) => path.endsWith("/reports/detailed") ? [[index, rows[index - 1].response.timeInterval, { ...request.body, users: undefined }, response]] : []);
+    assert.equal(reports.filter(([, , , { timeentries: [row] }]) => /\.\d+Z$/.test(row.timeInterval.start)).length, 7);
+    for (const [index, stored, body, recorded] of reports) {
+        const { reply, evidence } = await reportOf("detailed", stored, body);
+        assert.deepEqual([shown(reply), evidence], [shown(recorded), null], "row " + index);
+    }
+    // No recording shows such an entry in another time zone or in another report.
+    const [, stored, body] = reports.find(([index]) => index === 92), monday = { dateRangeStart: "2015-12-21T00:00:00.000Z", dateRangeEnd: "2015-12-27T23:59:59.999Z", timeZone: "UTC" };
+    const { reply: { timeentries: [{ timeInterval: { start, end } }] }, evidence } = await reportOf("detailed", stored, { ...body, timeZone: "Europe/Belgrade" });
+    assert.deepEqual([start, end, evidence], ["2015-12-21T09:00:00.75+01:00", "2015-12-21T09:59:59.75+01:00", "inferred"]);
+    for (const kind of ["summary", "weekly", "attendance"]) {
+        const { reply: { totals }, evidence: mark } = await reportOf(kind, stored, { ...monday, ...filters[kind] });
+        assert.deepEqual([kind === "attendance" ? totals.totalDuration : totals[0].totalTime, mark], [3599, "inferred"], kind);
+    }
+});
+
 test("an empty list of amounts shows no amounts, as HIDE_AMOUNT does", async () => {
     // live-null-fields.json rows 153, 185 and 218.
     const caller = twin({ entries: [entry()] }), none = { totalBillableTime: 0, amounts: [], totalAmount: 0, totalAmountByCurrency: {} };
