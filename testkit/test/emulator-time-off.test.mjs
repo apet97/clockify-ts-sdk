@@ -210,6 +210,19 @@ test("a time-off request, a decision or a withdrawal that no recording shows get
         ["path.requestId", "member", "PATCH", days + "/zz", { status: "APPROVED" }]]);
 });
 
+test("a request for another person needs a note, and the own request takes none, an empty one or a blank one", async () => {
+    const run = session("live-empty-texts"), { state, rows, users } = run;
+    state.policies.length = state.timeOffRequests.length = 0;
+    // The later rows give balances with such notes, and show that no refused request took time.
+    await run.same(...between(250, 269));
+    const { id } = rows[250].response, { body } = rows[258].request, to = (policy, person) => "/time-off/policies/" + policy + "/users/" + person + "/requests";
+    await unanswered(run, [["body.note", "member", "POST", to(id, users.owner), body], ["body.note", "owner", "POST", to(id, users.owner), body],
+        // Two reasons to refuse, and no recording that shows which one Clockify names.
+        ["path", "owner", "POST", to("f".repeat(24), users.member), body]]);
+    state.policies[0].archived = true;
+    await unanswered(run, [["body", "owner", "POST", to(id, users.member), body]]);
+});
+
 test("a person whom the policy names decides about its requests, also a plain member", async () => {
     const run = session("live-other-roles"), { local, state, users, same } = run;
     state.policies.length = state.timeOffRequests.length = 0;

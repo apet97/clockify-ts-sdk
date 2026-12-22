@@ -311,25 +311,29 @@ function halfOf({ isHalfDay, halfDayPeriod }, dates, user, { state, workspace })
 }
 
 function submit({ params, body }, ctx) {
-    const { state, userId, role, workspaceId, nextId, now } = ctx, { timeOffPeriod } = body, asked = timeOffPeriod?.period;
+    const { state, userId, role, workspaceId, nextId, now } = ctx, { timeOffPeriod, note = null } = body, asked = timeOffPeriod?.period;
     const target = params.userId ?? userId, forUser = params.userId !== undefined, itself = target === userId;
+    // live-empty-texts.json rows 251 to 258: the request of a person for itself takes each of these notes.
+    const noNote = forUser && (note === null || (typeof note === "string" && !note.trim())) && refusal(400, 400, "Note is mandatory");
     // Rows 28, 37 and 63: Clockify looks for the period before the role.
     if ((timeOffPeriod ?? null) === null || (plain(timeOffPeriod) && (asked ?? null) === null)) return refusal(400, 501, "must not be null");
     if (!plain(asked)) return outside("The period of a request is recorded only as an object.", "body.timeOffPeriod");
     if (forUser && itself && !administers(role) && role !== "member") return outside("This role is recorded only with a request for another user.", "path.userId");
     if (forUser && !itself) {
         const allowed = actsFor(ctx, target);
+        if (allowed === false && noNote) return outside("No recording shows whether Clockify checks the role or the note first.", "body.note");
         if (allowed !== true) return allowed === false ? denied : undefined;
     }
+    if (noNote && itself) return outside("This request is recorded without a note only for another user.", "body.note");
     const policy = find(state.policies, params.policyId), user = find(state.users, target);
     if (!policy && !objectId(params.policyId)) return unknownPolicy();
     if (!policy || !user) {
         // Rows 38 to 44 and 58 to 68.
-        if (forUser && administers(role)) return unless([!policy && noPolicy(params.policyId), !user && refusal(404, 501, `USER with ID '${target}' not found`)], "path");
+        if (forUser && administers(role)) return unless([!policy && noPolicy(params.policyId), !user && refusal(404, 501, `USER with ID '${target}' not found`), noNote], "path");
         return role === "project_manager" || !itself ? outside("An unknown policy in this request is not recorded for this role.", "path.policyId") : denied;
     }
     if (!onWeekdays(target, ctx, "Time off is")) return;
-    if (body.note !== undefined && body.note !== null && typeof body.note !== "string") return outside("The note of a request is recorded only as text.", "body.note");
+    if (note !== null && typeof note !== "string") return outside("The note of a request is recorded only as text.", "body.note");
     if (!dated(state)) return;
     const active = activePeople([target], ctx, "path.userId"), ending = expires(policy);
     if (!active || ending === undefined) return;
@@ -353,10 +357,11 @@ function submit({ params, body }, ctx) {
         wrong,
         noHalves && refusal(400, 400, "Half day time off is only available for policies with Days as time unit"),
         balance < -limit && refusal(400, 400, "Insufficient time off balance"),
+        noNote,
     ], "body", writeEntries && success(200, "live-time-off.json#/rows/" + (forUser ? 45 : 7), () => {
         const { name: caller = "" } = find(state.users, userId) ?? {}, record = {
             id: nextId(), workspaceId, policyId: policy.id, policyName: policy.name, timeUnit: policy.timeUnit, userId: target, userName: user.name ?? "",
-            userEmail: user.email ?? "", userTimeZone: user.settings?.timeZone ?? "UTC", timeOffPeriod: { period: request.period, ...half }, note: body.note ?? null,
+            userEmail: user.email ?? "", userTimeZone: user.settings?.timeZone ?? "UTC", timeOffPeriod: { period: request.period, ...half }, note,
             status: { statusType: policy.approve?.requiresApproval ? "PENDING" : "APPROVED", changedByUserId: null, changedByUserName: caller,
                 changedForUserName: user.name ?? "", changedAt: null, changedAtTimeZone: null, note: null },
             balanceDiff, createdAt: new Date(now).toISOString(), balance, requesterUserId: userId, requesterUserName: caller,
