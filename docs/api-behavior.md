@@ -333,8 +333,9 @@ waits, readbacks and selective rate corrections. `lag.confirmProjectMemberRates`
   59): a walk that starts at 0 reads the first page twice. The page size has other names too: `limit` for the entity changes,
   `size` for the delivery log, `pageSize` for shared reports. `clk115 api --all` allows for all of it, and
   `undeliveredWebhookEvents` refuses a `pageSize` above 200.
-- The holidays and the custom fields come as one list, whatever `page-size` says, without `Last-Page`
-  (holidays: `reads-holidays-paging.json`).
+- The holidays and the custom fields, also those of a project, come as one list, whatever `page` and `page-size` say, without
+  `Last-Page` (holidays: `reads-holidays-paging.json`; a project: `live-list-pages.json` rows 15 to 19). Every page holds all
+  of them, so a loop that waits for an empty page never ends.
 - Without `archived`, a list returns archived and active rows. Only `archived=false` leaves the archived ones out.
 - Some lists come in an envelope: time-off requests `{count, requests}`, webhooks `{workspaceWebhookCount, webhooks}`,
   expenses `{expenses: {expenses, count}}`. The three entity-change lists are plain arrays.
@@ -586,6 +587,9 @@ PUT accepts, and applies only your change. A record without a field that the liv
   multiplies the unit price instead: the amount is right, but 3 × 50.00 prints as 0.03 × 5,000.00.
 - An item whose type does not exist answers 404 "Invoice item type with name X not found".
 - Recording a payment answers with the invoice, not the payment.
+- No write to a time entry changes the invoice that holds it. `timeEntries.markInvoiced` with `invoiced: false` does not
+  take the entry off its invoice either, but the next import bills it again: the same entry stood on two lines, and the
+  amount had doubled (`live-invoice-entry-writes.json` rows 15 to 47, the import in rows 30 to 34).
 - Clockify accepts the invoice settings `GET` body in a `PUT` (`spec/evidence/recordings/repeats-finance.json#/rows/74`).
   It holds `labels.totalAmount`, `defaults.tax`, `defaults.tax2`, `defaults.defaultImportExpenseItemTypeId` and
   `defaults.defaultImportTimeItemTypeId`, which the `PUT` schema does not have. The recordings show it only without a
@@ -596,6 +600,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 - Create and update are multipart. The receipt file is optional in both.
 - `expenseChangeFields` derives `changeFields` from the fields you pass.
+- `expenseCategories.archive` with `archived: false` or an empty body restores an archived category, and archiving it
+  twice answers 200 both times (`live-expense-writes.json` rows 25 to 33).
 
 ## Time off
 
@@ -641,6 +647,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 - The people are read flat and written as `{contains, ids, status: "ALL"}`.
 - An update takes a name of at most 50 characters. A create took 53.
+- A new holiday that ends before it starts is refused with 400. An update with the same two dates is stored, and the list
+  shows it so (`live-holidays.json` rows 27, 91 and 100). Check the order of the dates before you send an update.
 - `GET /holidays/in-period` reads `start` and `end` as calendar days in the time zone of the caller, not in that of the
   person in `assigned-to` (`live-holiday-days.json`). An owner in Belgrade gets the holiday of 6 October for a period
   until 2027-10-05T23:59:59Z, which is 6 October there; a member in UTC does not. Every role may name every person.
