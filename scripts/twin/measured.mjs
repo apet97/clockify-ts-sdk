@@ -199,6 +199,10 @@ function settingsOf(context) {
     return settings && Object.hasOwn(settings, "onlyAdminsCreateProject") ? settings : undefined;
 }
 
+/** The own first day of the week of each caller (live-member-profiles.json, rows "of-owner" to "of-member"). A profile without one goes with MONDAY. */
+const weekStarts = Object.fromEntries(read("spec/evidence/recordings/live-member-profiles.json").rows.filter(row => row.status === 200 && /^of-/.test(row.case))
+    .map(row => [row.case.slice("of-".length), row.response.weekStart ?? "MONDAY"]));
+
 /**
  * Replays one session. `accept` gets the score of each row, the recorded row, and the twin's reply. `unshown` tells that
  * the query or the body names a record that no earlier row showed.
@@ -224,7 +228,8 @@ export async function replaySession(file, run, messages, accept) {
     Object.assign(twin.workspace, structuredClone(context.rates?.workspace));
     for (const [role, id] of Object.entries(context.callers ?? {})) {
         const local = actor(role).userId, person = twin.state.users.find(user => user.id === local);
-        if (context.timeZones?.[role]) person.settings.timeZone = context.timeZones[role];
+        // A recording that names the time zones is one of the four people of the live recordings. Each has the same first day of the week in all of them.
+        if (context.timeZones?.[role]) Object.assign(person.settings, { timeZone: context.timeZones[role], weekStart: weekStarts[role] });
         Object.assign(person.memberships.find(({ membershipType }) => membershipType === "WORKSPACE"), structuredClone(context.rates?.[role]));
         known.set(id, local);
         origin.set(id, "caller");

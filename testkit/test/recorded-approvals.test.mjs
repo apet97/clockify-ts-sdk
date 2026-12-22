@@ -24,7 +24,7 @@ async function replay(name, rows, checked, options) {
 }
 
 test("the list of approval requests has Clockify's items, filters, order, pages and refusals", async () => {
-    // Rows 9 and 13 submit for a person whose week starts on Wednesday. Rows 23 and 24 are pages with requests that the recorder left out.
+    // Rows 23 and 24 are pages with requests that the recorder left out.
     // The order by person of rows 38 and 39 follows IDs that the recorder replaced; the test below has it.
     const lists = [14, 16, 18, ...between(20, 22), ...between(25, 37), ...between(40, 43)];
     const { twin } = await replay("live-approval-requests", [...between(0, 8), ...between(10, 12), ...lists], lists);
@@ -91,6 +91,39 @@ test("each role and credential gets Clockify's reply to a status change, and a w
     twin.state.entries.splice(0);
     const { body } = await send(recorded[23]);
     assert.deepEqual(comparable(body, recorded[23].response), comparable(recorded[23].response));
+});
+
+test("an approval week follows the person's own time zone and first day of the week, and not always holds the day that was sent", async () => {
+    // The member has UTC and MONDAY, and the owner Europe/Belgrade and WEDNESDAY. The other rows make a project and entries.
+    await replay("live-approval-weeks", between(4, 145), [...between(6, 11), ...between(34, 69), ...between(92, 133), ...between(136, 145)]);
+    await replay("live-approval-week-edges", between(0, 42), [...between(0, 21), ...between(27, 42)]);
+    // Two pending requests of the owner, and the week that the refusal of a resubmission names.
+    await replay("live-approval-requests", [0, 1, 2, 3, 9, 13, 127], [9, 13, 127]);
+    await replay("live-pending-changes", [109], [109]);
+});
+
+test("a person's week needs the same first day in the profile and in the settings, and a week from Sunday answers 501", async () => {
+    const { twin, state } = seeded(), { workspaceId, userId } = twin, person = state.users.find(user => user.id === userId), days = { start: "2016-08-10T08:00:00Z", end: "2016-08-10T09:00:00Z" };
+    const send = async (method, path, body) => {
+        const response = await twin.fetch("/workspaces/" + workspaceId + path, { method, body: JSON.stringify(body) }), reply = await response.json();
+        return response.ok ? reply.dateRange ?? response.status : [response.status, reply.parameter ?? reply.message];
+    };
+    const submit = date => send("POST", "/approval-requests", { periodStart: date + "T00:00:00Z", period: "WEEKLY" });
+    const week = (from, to) => ({ start: "2016-08-" + from + "T00:00:00Z", end: "2016-08-" + to + "T23:59:59Z" });
+    assert.equal(await send("POST", "/time-entries", { ...days, projectId: state.projects[0].id }), 201);
+    // The profile names another day than the settings, which no recording shows.
+    assert.equal(await send("PATCH", "/member-profile/" + userId, { weekStart: "WEDNESDAY" }), 200);
+    assert.deepEqual([await submit("2016-08-08"), await send("POST", "/approval-requests/resubmit-entries-for-approval", { periodStart: "2016-08-08T00:00:00Z", type: "TIMESHEET" })],
+        [[501, "seed.memberProfiles"], [501, "seed.memberProfiles"]]);
+    // Both name Wednesday: 8 August and Sunday, 7 August, ask for the week from 10 August (live-approval-week-edges.json row 33).
+    person.settings.weekStart = "WEDNESDAY";
+    for (const date of ["2016-08-08", "2016-08-07"]) {
+        assert.deepEqual(await submit(date), week(10, 16));
+        state.approvals.splice(0);
+    }
+    assert.equal(await send("PATCH", "/member-profile/" + userId, { weekStart: "SUNDAY" }), 200);
+    person.settings.weekStart = "SUNDAY";
+    assert.deepEqual(await submit("2016-08-08"), [501, "seed.users"]);
 });
 
 test("a submission gets Clockify's refusals, and the time and the expenses of a week are separate requests", async () => {

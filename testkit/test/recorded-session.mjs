@@ -6,7 +6,7 @@ import { roleBindings } from "../emulator-environment.mjs";
 import { createClockifyEmulator } from "../index.mjs";
 
 const id = /[0-9a-f]{24}/g, read = (name) => JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + name + ".json", import.meta.url), "utf8"));
-/** The own working time of the person with each role, who is the same one in every session: rows 1 to 4, "of-owner" to "of-member". */
+/** The own working time and week of the person with each role, who is the same one in every session: rows 1 to 4, "of-owner" to "of-member". */
 const profiles = Object.fromEntries(read("live-member-profiles").rows.slice(1, 5).map((row) => [row.case.slice(3), row.response]));
 
 /** Where the twin keeps the record that each of these writes makes. The recorded record takes the place of a write that the twin refuses. */
@@ -35,11 +35,12 @@ export function recordedSession(name, { scopes } = {}) {
     const create = scopes ? options => emulateAddon({ ...options, developer: true, manifest: { key: "example.recorded", scopes }, handler: () => new Response() }) : createClockifyEmulator;
     const twin = create({ role: "owner", userId: callers.owner, workspaceId, plan, decisions: "model", now: recordedAt, settings: workspaceSettings, rateLimit: false, seed: {
         users: Object.entries(callers).map(([role, userId]) => ({ id: userId, name: people.get(userId)?.name ?? role, email: people.get(userId)?.email ?? role + "@example.invalid", status: "ACTIVE",
-            settings: { timeZone: timeZones[role] },
+            // A profile without a day goes with MONDAY in the settings (live-approval-details.json row 1, live-roles.json row 1).
+            settings: { timeZone: timeZones[role], weekStart: profiles[role].weekStart ?? "MONDAY" },
             // The team manager of the workspace manages two people, and neither of them is a caller (live-roles.json row 8).
             roles: roleBindings(role).map((binding) => binding.role === "TEAM_MANAGER" ? { ...binding, entities: [] } : binding),
             memberships: [{ userId, targetId: workspaceId, membershipType: "WORKSPACE", membershipStatus: "ACTIVE", ...rates[role] }] })),
-        memberProfiles: Object.entries(callers).map(([role, userId]) => ({ id: userId, workCapacity: profiles[role].workCapacity, workingDays: profiles[role].workingDays })) } });
+        memberProfiles: Object.entries(callers).map(([role, userId]) => ({ id: userId, weekStart: profiles[role].weekStart, workCapacity: profiles[role].workCapacity, workingDays: profiles[role].workingDays })) } });
     const local = new Map(), recorded = new Map(), swap = (text, ids) => text.replace(id, (found) => ids.get(found) ?? found), began = Date.parse(recordedAt);
     const ownIds = (record) => JSON.parse(swap(JSON.stringify(record), local)), same = (a, b) => a.type === b.type && a.userId === b.userId && a.timeInterval.start === b.timeInterval.start;
     /** Clockify writes the entries of a holiday and of time off by itself. The first reply that shows one brings it to a twin that did not write it. */

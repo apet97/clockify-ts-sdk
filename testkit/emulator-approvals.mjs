@@ -1,27 +1,40 @@
 // Approval requests: what Clockify answers to a submission, a resubmission and a status change.
 // Measured per role in spec/evidence/recordings/effects-w-e1.json, effects-w-e2.json, effects-r13-effect.json,
 // repeats-approvals.json, repeats-approvals3.json and reads-effect-e1-*.json. Clockify checks the body first, then the role.
+import { coveredApprovalPeriod } from "@apet97/clockify115-sdk/dates";
 import { administers } from "./emulator-controls.mjs";
 import { approver, keepCovered, listAnswer } from "./emulator-approval-list.mjs";
 import { addRecords, newRecords, resubmitRecords } from "./emulator-approval-records.mjs";
 import { actsFor, denied, inCalendar, manages, onlyQuery, outOfSet, refusal, success } from "./emulator-people-rules.mjs";
+import { weekdays } from "./emulator-report-rules.mjs";
 import { find, outside, text } from "./emulator-values.mjs";
 
-const week = 7 * 86_400_000;
 const seconds = time => new Date(time).toISOString().replace(/\.\d+Z$/, "Z");
 const within = (time, start, end) => Date.parse(time) >= start && Date.parse(time) < end;
 const live = "live-approval-requests.json#/rows/", details = "live-approval-details.json#/rows/", tokens = "addon-tokens-approvals.json#/rows/", matrix = "spec/evidence/role-access-matrix.json#/rows/";
 
-/** The approval week of a `periodStart`, or a reason why no recording shows it. */
-function range(periodStart, target, { state }) {
-    // repeats-approvals3.json: a user's own time zone and first day of the week move the start of the week. How, is not recorded.
-    const { timeZone = "UTC", weekStart = "MONDAY" } = find(state.users, target)?.settings ?? {};
-    if (!["UTC", "Etc/UTC"].includes(timeZone) || weekStart !== "MONDAY") {
-        return outside("An approval week is recorded with its dates only for a user in UTC whose week starts on Monday.", "seed.users");
+const firstDays = weekdays.slice(0, -1);
+
+/**
+ * The time zone and the first day of the week of a person, or undefined with the reason. They decide the person's approval weeks, and the workspace's
+ * and the caller's do not (live-approval-weeks.json, live-approval-week-edges.json).
+ */
+export function approvalPerson(userId, state) {
+    const { timeZone = "UTC", weekStart = "MONDAY" } = find(state.users, userId)?.settings ?? {}, profile = find(state.memberProfiles ?? [], userId)?.weekStart ?? weekStart;
+    if (profile !== weekStart) {
+        return outside("The member profile of this person starts the week on " + profile + ", and the settings of the user on " + weekStart + ". Every recorded person has the same day in both, " +
+            "and no recording shows an approval week after a change of the profile.", "seed.memberProfiles");
     }
-    const start = Date.parse(periodStart);
-    if (new Date(start).getUTCDay() !== 1 || start % 86_400_000) return outside("An approval period is recorded only with a start at midnight UTC on a Monday.", "body.periodStart");
-    return { start, end: start + week };
+    if (!firstDays.includes(weekStart)) return outside("No approval request is recorded for a person whose week starts on " + weekStart + ".", "seed.users", firstDays);
+    return { timeZone, weekStart };
+}
+
+/** The approval week that Clockify takes for a `periodStart`, or undefined with the reason. Only its UTC date counts. */
+function range(periodStart, target, { state }) {
+    const person = approvalPerson(target, state);
+    if (!person) return;
+    const { start, end } = coveredApprovalPeriod(new Date(periodStart).toISOString().slice(0, 10), person);
+    return { person, start: Date.parse(start), end: Date.parse(end) };
 }
 
 /** The time entries and expenses of the user in the range. */
@@ -31,11 +44,11 @@ function work(state, userId, start, end) {
         expenses: state.expenses.some(row => row.userId === userId && within(row.date, start, end)) };
 }
 
-function record(target, type, { start, end }, { state, userId, workspaceId, nextId, now }) {
+function record(target, type, { person, start, end }, { state, userId, workspaceId, nextId, now }) {
     const owner = find(state.users, target), caller = find(state.users, userId);
     return {
         id: nextId(), workspaceId, dateRange: { start: seconds(start), end: seconds(end - 1000) },
-        owner: { userId: target, userName: owner?.name ?? "", timeZone: owner?.settings?.timeZone ?? "UTC", startOfWeek: "MONDAY" },
+        owner: { userId: target, userName: owner?.name ?? "", timeZone: person.timeZone, startOfWeek: person.weekStart },
         status: { state: "PENDING", updatedBy: userId, updatedByUserName: caller?.name ?? "", updatedAt: seconds(now), note: "", currentApprovalLevel: 1 },
         type, creator: { userId, userName: caller?.name ?? "", userEmail: caller?.email ?? "" },
     };
