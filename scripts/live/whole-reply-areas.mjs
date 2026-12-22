@@ -478,7 +478,7 @@ async function userFieldDefaults({ call, make, claim, name, users }) {
     const read = async (label) => {
         await call("owner", label + ".profile-of-member", "GET", "/member-profile/" + users.member, { all: true });
         await call("owner", label + ".people", "GET", "/users", { query: PAGE, all: true, keep: (list) => list.filter(({ id }) => four.includes(id)).map(({ id, customFields }) => ({ id, customFields })) });
-        await call("member", label + ".own", "GET", "/user", { all: true, keep: ({ id, customFields }) => ({ id, customFields }) });
+        await call("member", label + ".own", "GET", "/user", { outside: true, all: true, keep: ({ id, customFields }) => ({ id, customFields }) });
     };
     await read("with-defaults");
     const change = (label, kind, more) => call("owner", "field." + label, "PUT", "/custom-fields/" + made[kind].id, { body: { name: name(kind), ...shared, ...kinds[kind], ...more } });
@@ -573,7 +573,11 @@ async function listPages({ call, make, until, name, users }) {
     await pages("assignments", "GET", base + "/all", { ...window, "page-size": "1", name: name("") });
     await pages("project-totals", "GET", base + "/projects/totals", { ...window, "page-size": "1", search: name("") });
     await pages("project-totals.post", "POST", base + "/projects/totals", undefined, { ...window, pageSize: 1, search: name("") });
-    await pages("people-totals.post", "POST", base + "/user-filter/totals", undefined, { ...window, pageSize: 1, userFilter: oneOf(users.member, users.owner) });
+    // The page of people seems to be cut before those without a plan are left out: here two of four people have one.
+    for (const [label, ids] of [["two", [users.member, users.owner]], ["four", Object.values(users)]]) for (const pageSize of [undefined, 1, 2, 3, 4, 50]) {
+        for (const page of pageSize && pageSize < 4 ? [1, 2, 3, 4] : [1]) await call("owner", "people-totals.of-" + label + ".size-" + (pageSize ?? "missing") + ".page-" + page, "POST", base + "/user-filter/totals", { body: { ...window, page, pageSize, userFilter: oneOf(...ids) }, all: true });
+    }
+    for (const page of [undefined, 0]) await call("owner", "people-totals.of-two.page-" + (page ?? "missing"), "POST", base + "/user-filter/totals", { body: { ...window, page, pageSize: 50, userFilter: oneOf(users.member, users.owner) }, all: true });
 
     // A record is in the list of updated or deleted ones only when the period does not hold its creation.
     const tags = [];

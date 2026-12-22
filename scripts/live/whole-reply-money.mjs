@@ -134,10 +134,21 @@ async function expenseWrites({ call, make, claim, name, users }) {
     }
 }
 
+/** The smallest PDF with one empty page, as base64. */
+function smallPdf() {
+    const objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 72 72] >>"], places = [];
+    let text = "%PDF-1.4\n";
+    for (const [i, object] of objects.entries()) {
+        places.push(String(text.length).padStart(10, "0") + " 00000 n \n");
+        text += (i + 1) + " 0 obj\n" + object + "\nendobj\n";
+    }
+    return Buffer.from(text + "xref\n0 4\n0000000000 65535 f \n" + places.join("") + "trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n" + text.length + "\n%%EOF\n").toString("base64");
+}
+
 /** Receipts: an expense with a file for each role, who downloads whose file, another file in its place, and no file. */
-async function receipts({ call, make, name, users }) {
+async function receipts({ call, make, claim, name, users }) {
     const png = { name: "zz-receipt.png", type: "image/png", base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" };
-    const pdf = { name: "zz-receipt.pdf", type: "application/pdf", base64: Buffer.from("%PDF-1.4\n%%EOF\n").toString("base64") }, fileOf = (role) => (role === "member" ? pdf : png);
+    const pdf = { name: "zz-receipt.pdf", type: "application/pdf", base64: smallPdf() }, fileOf = (role) => (role === "member" ? pdf : png);
     const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true });
     const category = await make("category", "owner", "category", { name: name("category") }), own = {};
     const spent = (role, more) => ({ amount: 10, date: "2016-07-12T00:00:00Z", notes: name("receipt-" + role), userId: users[role], categoryId: category.id, projectId: project.id, billable: false, ...more });
@@ -146,7 +157,7 @@ async function receipts({ call, make, name, users }) {
     /** `download` of the row says what came instead of JSON, and whether it is the file that was sent. */
     const download = async (role, label, { id, fileId }, file) => {
         const { status, bytes, headers, row } = await call(role, "download." + label, "GET", "/expenses/" + id + "/files/" + fileId, { keep: () => null });
-        if (status === 200) row.download = { contentType: headers.get("content-type"), contentDisposition: headers.get("content-disposition"), bytes: bytes.length, sameAsSent: file !== undefined && bytes.equals(Buffer.from(file.base64, "base64")) };
+        if (status === 200) row.download = { contentType: headers.get("content-type"), contentDisposition: headers.get("content-disposition"), bytes: bytes.length, startsWith: bytes.subarray(0, 8).toString("hex"), sent: file && Buffer.from(file.base64, "base64").length, sameAsSent: file !== undefined && bytes.equals(Buffer.from(file.base64, "base64")) };
     };
     for (const role of ALL_ROLES) {
         for (const who of ALL_ROLES) await download(role, "of-" + who, own[who], fileOf(who));
@@ -155,6 +166,13 @@ async function receipts({ call, make, name, users }) {
         await download(role, "never-expense", { id: UNKNOWN, fileId: own[role].fileId });
     }
     await download("member", "expense-without-file", { id: bare.id, fileId: UNKNOWN });
+    // Files that are not what their type says, and a type that is no receipt.
+    for (const [label, file] of Object.entries({ "broken-pdf": { ...pdf, base64: Buffer.from("%PDF-1.4\n%%EOF\n").toString("base64") }, "broken-png": { ...png, base64: Buffer.from("zz-no-image").toString("base64") }, text: { name: "zz-receipt.txt", type: "text/plain", base64: Buffer.from("zz-text").toString("base64") }, empty: { ...png, base64: "" } })) {
+        const { data } = await call("owner", "create." + label, "POST", "/expenses", { body: spent("owner", { file }) });
+        if (!data?.id) continue;
+        claim("expense", data.id);
+        if (data.fileId) await download("owner", label, data, file);
+    }
     const change = async (label, id, more) => {
         const { data } = await call("member", label, "PUT", "/expenses/" + id, { body: { ...spent("member", more), changeFields: "FILE" } });
         await call("member", label + ".read", "GET", "/expenses/" + id);
@@ -241,6 +259,7 @@ async function invoicedEntry({ call, make, claim, name, users }) {
     }
     await step("same-values", "PUT", many, { body: [{ id: entry.id, ...body }] });
     for (const invoiced of [true, false]) await step("invoiced-" + invoiced, "PATCH", "/time-entries/invoiced", { body: { timeEntryIds: [entry.id], invoiced } });
+    await step("import-after-the-mark", "POST", at + "/items/import", { body: importOf(project, "2016-06-28", "2016-06-28") });
     await step("other-project", "PUT", one, { body: { ...body, projectId: other.id } });
     await step("not-billable", "PUT", one, { body: { ...body, billable: false } });
     await step("import-again", "POST", at + "/items/import", { body: importOf(project, "2016-06-28", "2016-06-28") });
