@@ -114,7 +114,8 @@ test("owner-stated: owner and admin stand for each other where only one was meas
     assert.deepEqual(t.ownerStated.conflicts.map(c=>[c.operation,c.owner,c.admin]),
         // deleteTimeOffRequest is not here: owner (reads-r13-owner) and admin (effects-r13-effect) each deleted their own
         // request and were each refused on one they do not own, so both answer "varies".
-        [["createApprovalForOtherWithType","allow","varies"],["createUserRole","varies","allow"]]);
+        // deleteSharedReportV1: an admin deletes his own report and gets 403 for the owner's (recordings/report-surface-attendance-expenses-shared.json rows 236 and 234).
+        [["deleteSharedReportV1","allow","varies"],["createApprovalForOtherWithType","allow","varies"],["createUserRole","varies","allow"]]);
 });
 
 test("m-repeat first-call refusals answer per role: webhook create 403/501 for team manager, project manager and member", () => {
@@ -126,4 +127,13 @@ test("m-repeat first-call refusals answer per role: webhook create 403/501 for t
         assert.match(a.denial.source,/recordings\/(?:repeats-[a-z-]+-misc|effects-w-[a-z0-9]+)\.json#\/rows\/\d+$/);
     }
     assert.equal(measuredRoleAnswer("createWebhook","admin").decision,"allow");
+});
+
+test("a refusal of a report that asked for amounts does not refuse the report itself", () => {
+    // recordings/reports.json rows 102, 113 and 124: the same roles get 200 with HIDE_AMOUNT in the same settings.
+    const report=(name,settings)=>staff.map((role)=>measuredRoleAnswer(name,role,settings));
+    for(const settings of [dev,{...dev,forceDescription:true}])
+        for(const name of ["generateDetailedReport","generateSummaryReport","generateWeeklyReport"])
+            assert.deepEqual(report(name,settings).map((a)=>[a.decision,a.denial?.status??null]),
+                staff.map(()=>["varies",403]),name+" "+(settings.forceDescription??""));
 });

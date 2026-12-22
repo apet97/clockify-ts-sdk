@@ -132,7 +132,7 @@ function* measuredRows() {
         for(const [i,r] of (doc.rows??[]).entries()) {
             const role=r.role??doc.context?.role;
             if(!ROLES.includes(role)||typeof r.status!=="number")continue;
-            yield {method:r.method,path:r.path,operationId:r.operationId,role,status:r.status,response:r.response,
+            yield {method:r.method,path:r.path,operationId:r.operationId,role,status:r.status,response:r.response,body:r.request?.body,
                 when:{...base,...stateOf(r.label??doc.label)},plan:r.plan??doc.context?.plan,case:r.case,source:`${file}#/rows/${i}`};
         }
     }
@@ -142,11 +142,17 @@ function* measuredRows() {
         for(const [i,r] of doc.rows.entries()) {
             const role=r.role??doc.context?.role;
             if(!ROLES.includes(role)||typeof r.status!=="number"||gateOf(r.status)==="not-reached")continue;
-            yield {method:r.method,path:r.path,operationId:r.operationId,role,status:r.status,response:r.response,
+            yield {method:r.method,path:r.path,operationId:r.operationId,role,status:r.status,response:r.response,body:r.request?.body,
                 when:snapshotState(doc.context?.workspaceSettings)??developer,plan:doc.context?.plan,case:r.case,source:`${file}#/rows/${i}`};
         }
     }
 }
+
+// A role that may not see rates gets 403 for a report with amounts, and 200 for the same report with HIDE_AMOUNT
+// (role-rows/reports.json row 76 and recordings/reports.json row 102, the team manager). Without amountShown a report has amounts. Such a refusal settles the
+// request, not the role.
+const AMOUNT_REPORTS=["generateDetailedReport","generateSummaryReport","generateWeeklyReport"];
+const refusesAmounts=(op,row)=>AMOUNT_REPORTS.includes(op.operationId)&&row.body?.amountShown!=="HIDE_AMOUNT";
 
 const key=(op,role,when)=>op+"\u0000"+role+"\u0000"+JSON.stringify(Object.entries(when).sort());
 
@@ -160,6 +166,7 @@ export function build() {
         let cell=cells.get(k);
         if(!cell)cells.set(k,cell={operation:op.operationId,action:op.action,role:row.role,when:row.when,answers:[]});
         const answer={...answerOf(row.status,row.response),gate:gateOf(row.status)};
+        if(answer.gate==="denied"&&refusesAmounts(op,row))answer.refused="amounts";
         if(row.plan)answer.plan=row.plan;
         if(row.case)answer.case=row.case;
         answer.source=row.source;
@@ -208,12 +215,13 @@ function ownerStated(cells) {
     return {conflicts,filled:[...new Set(filled)]};
 }
 
-// Measured decision for a cell: allow when some request passed the gate, deny when every
-// request that reached the gate was refused, unknown when no request reached it.
+// Measured decision for a cell: allow when every request passed the gate, deny when every request that reached the
+// gate was refused, varies when the answers differ or only the amounts were refused, unknown when none reached it.
 export function decide(answers) {
     const reached=answers.filter(a=>a.gate!=="not-reached");
     if(!reached.length)return "unknown";
-    return reached.some(a=>a.gate==="passed")?(reached.some(a=>a.gate==="denied")?"varies":"allow"):"deny";
+    if(reached.every(a=>a.gate==="passed"))return "allow";
+    return reached.some(a=>a.gate==="passed")||reached.every(a=>a.refused==="amounts")?"varies":"deny";
 }
 
 export function table() {
@@ -228,7 +236,7 @@ export function table() {
         roles:ROLES,
         roleProfiles:profiles,
         roleSettings:ROLE_SETTINGS,
-        decisions:{allow:"some measured request passed the role gate",deny:"every measured request that reached the gate was refused",varies:"answers depend on the entity (own vs others', managed vs not); see the answers",unknown:"no measured request reached the gate: the SDK warns and the twin answers unknown"},
+        decisions:{allow:"some measured request passed the role gate",deny:"every measured request that reached the gate was refused",varies:"answers depend on the request (a report with or without amounts) or the entity (own vs others', managed vs not); see the answers",unknown:"no measured request reached the gate: the SDK warns and the twin answers unknown"},
         ownerStated:{rule:"Owner and admin behave the same, except that an admin cannot deactivate other admins or the owner (owner-stated). Where only one of the two was measured for an operation, its answers stand for the other with evidence owner-stated.",
             exceptions:OWNER_ADMIN_EXCEPTIONS,conflicts},
         unmatched,
@@ -299,7 +307,7 @@ export function renderDocs(t) {
         ` ${c.citedGateNotReached} where every request stopped before it); ${c.unknown} are unknown. ${c.operationsWithAnyCitation} of ${c.operations} operations have a measured row.`,
         "",
         "Decisions: `allow` some request passed the role gate; `deny` every request that reached the gate was refused;",
-        "`varies` the answer depends on the entity (own or another user's, managed or not); `unknown` no request reached the gate",
+        "`varies` the answer depends on the request (a report with or without amounts) or the entity (own or another user's, managed or not); `unknown` no request reached the gate",
         "(a 400 validation or 404 answer comes before the role gate and does not settle it).",
         "",
         "Owner and admin behave the same, except that an admin cannot deactivate other admins or the owner (owner-stated).",

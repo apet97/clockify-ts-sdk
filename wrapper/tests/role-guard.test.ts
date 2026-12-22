@@ -29,6 +29,14 @@ describe("checkRole", () => {
             .toMatchObject({ status: 403, code: 4030 });
     });
 
+    it("does not deny a report to a role that is refused only its amounts", () => {
+        // spec/evidence/recordings/report-surface-detailed.json: 403 with amounts and 200 with HIDE_AMOUNT, for the same role and settings.
+        for (const operation of ["generateDetailedReport", "generateSummaryReport", "generateWeeklyReport"] as const) {
+            expect(checkRole(operation, "member", dev)).toMatchObject({ ok: true, decision: "varies" });
+            expect(checkRole(operation, "owner", dev).decision).toBe("allow");
+        }
+    });
+
     it("warns and does not block when no measured row decides", () => {
         const result = checkRole("createTimeEntry", "project_manager", { ...dev, timeTrackingMode: "STOPWATCH_ONLY", lockTimeEntries: "x" });
         expect(result.decision).not.toBe("deny");
