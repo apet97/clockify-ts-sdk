@@ -416,8 +416,16 @@ test("the balances of a policy and of a person have Clockify's order, pages and 
     await unanswered(run, [["query.sort-order", policy + "?sort=USED"], ["query.sort-order", person + "?sort-order=ASCENDING"], ["query.sort-order", policy + "?sort=USED&sort-order=ZZ"],
         ["query", policy + "?sort=ZZ&page-size=0"], ["query.name", policy + "?name=zz"], ["path.policyId", policy.slice(0, -24) + "zz"], ["path.userId", person.slice(0, -24) + "zz"],
     ].map(([parameter, path]) => [parameter, "owner", "GET", path]));
-    state.policies.at(-1).archived = true;
-    await unanswered(run, [["seed.policies", "member", "GET", person]]);
+});
+
+test("an archived policy keeps its balances, and a new value and a grant still count", async () => {
+    for (const options of [{}, { addon: true }]) {
+        const { same, earlier } = withAnswers(options);
+        await same(...between(10, 15));
+        earlier();
+        // Rows 33 to 37 archive the policy and read it, rows 38 to 43 add 2 and 2 to its 3. An add-on may not grant a balance (row 39).
+        await same(...between(25, options.addon ? 38 : 43));
+    }
 });
 
 test("a balance is granted, changed and removed with Clockify's replies and refusals for each role", async () => {

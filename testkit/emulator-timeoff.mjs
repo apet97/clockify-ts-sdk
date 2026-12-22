@@ -480,7 +480,8 @@ const balancesTo = (role, which) => role === "project_manager" ? "reads-role-pro
 
 /**
  * The balances of a policy or of a person that the caller may read: `{ rows }`, `{ refused }`, or undefined with the reason. Who does not
- * administer reads the own balance, and a team manager also those of the people that it manages.
+ * administer reads the own balance, and a team manager also those of the people that it manages. An archived policy keeps its balances and
+ * its place in the list (live-leave-answers.json rows 34 to 42).
  */
 function balancesOf(action, { policyId, userId: person }, ctx) {
     const { state, role, userId, now } = ctx, ofUser = action === "balances.getForUser", policy = find(state.policies, policyId);
@@ -497,7 +498,6 @@ function balancesOf(action, { policyId, userId: person }, ctx) {
         if (!administers(role) && !people.length) return { refused: denied };
         pairs = people.map(id => [policy, id]);
     }
-    if (pairs.some(([item]) => item.archived)) return outside("No recording reads the balances of an archived policy.", "seed.policies");
     if (pairs.some(([item, id]) => state.balanceAssignments.some(row => row.policyId === item.id && row.userId === id && Date.parse(row.dateRange?.end) < now))) {
         return outside("No recording reads a balance after its last day.", "seed.balanceAssignments");
     }
