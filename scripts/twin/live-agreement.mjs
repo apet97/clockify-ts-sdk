@@ -34,9 +34,13 @@ const withIds = (value, idOf) => value === undefined ? null : JSON.parse(JSON.st
 const standIn = /redacted|Person \d\d|person-\d\d@example\.invalid|https:\/\/example\.invalid\/|zz-workspace/i;
 const clock = /^(?:createdAt|updatedAt|changedAt|deletedAt|respondedAt|approvalTime|approvalSubmissionTime)$/;
 const seconds = value => Date.parse(/^\d\d:\d\d:\d\d/.test(value) ? "1 Jan 2026 " + value + " UTC" : value) / 1000;
-/** Clockify gives these lists in two orders for one state: live-schedule-days rows 32 and 33, live-settings-order 0 and 1, live-roles 8 and 10. */
-const withoutOrder = /(?:^|\.)(?:workingDays|totalHoursPerDay|exportFields|approvalRoles|roles|roles\[\]\.entities)$/;
-/** The order of people comes from their real IDs, and the recorder replaces the IDs, the names and the addresses. */
+/**
+ * Clockify gives these lists in two orders for one state: live-schedule-days rows 32 and 33, live-settings-order 0 and 1, live-roles 8 and 10.
+ * The members of a project: one request after one state, live-project-amounts row 18 and live-settings-rates row 30. The memberships of a
+ * person: one read, live-people-filters rows 14 and 31. The features of a workspace: 24 seconds apart, reads-role-owner-nulls row 0 and
+ * reads-role-admin-nulls row 0.
+ */
+const withoutOrder = /(?:^|\.)(?:workingDays|totalHoursPerDay|exportFields|features|approvalRoles|roles|roles\[\]\.entities|memberships)$/;
 const ofPeople = /(?:^|\.)(?:userIds|memberships)$/;
 /** The recorder keeps a person and the workspace whole, or a few chosen fields of them. Only the whole record has this field. */
 const wholeBy = { users: "email", workspaces: "name" };
@@ -116,11 +120,12 @@ export function compareReplies(recordedReply, twinReply, { action, row, sent = n
         };
         pairUp((one, two) => one !== undefined && isDeepStrictEqual(one, two));
         pairUp((one, two) => one === undefined || two === undefined); // Two different IDs are two records.
-        const person = users && page || ofPeople.test(field), cutPeople = cut || users && page && recorded.length > 0 && !recorded.some(item => Object.hasOwn(item, wholeKey));
+        // Clockify sorts a page of people by their names or addresses, and the recorder replaces both.
+        const peoplePage = users && page, person = peoplePage || ofPeople.test(field), cutPeople = cut || peoplePage && recorded.length > 0 && !recorded.some(item => Object.hasOwn(item, wholeKey));
         for (const entry of left.values()) if (!skips({ recorded: entry, item: true, page })) found.push({ kind: "missing", field: item, recorded: entry });
         for (const entry of right.values()) if (!skips({ twin: entry, item: true, page, person, cut: cutPeople })) found.push({ kind: "extra", field: item, twin: entry });
         const order = pairs.sort((a, b) => a[0] - b[0]).map(([, j]) => j);
-        if (order.some((j, at) => at > 0 && j < order[at - 1]) && !withoutOrder.test(field) && !person) {
+        if (order.some((j, at) => at > 0 && j < order[at - 1]) && !withoutOrder.test(field) && !peoplePage) {
             found.push({ kind: "order", field: item, recorded: pairs.map(([i]) => labelOf(recorded[i])), twin: [...order].sort((a, b) => a - b).map(j => labelOf(twin[j])) });
         }
         return found;
