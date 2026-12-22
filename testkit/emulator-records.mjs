@@ -1,3 +1,4 @@
+import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
 import { entryReply, isoDuration, projectDuration } from "./entry-shapes.mjs";
 import {
     accountStates, defaultAccounts, listInstant, measuredEntryBillable, measuredProjectBillable,
@@ -11,7 +12,7 @@ import { hydratedEntry } from "./emulator-entry-list.mjs";
 import { sharedReport } from "./emulator-shared-reports.mjs";
 import { entriesInListWindow } from "./report-rows.mjs";
 import { projectControl, projectRateView } from "./emulator-project-controls.mjs";
-import { copiedProject, durationForm, hydratedProject, isDuration, projectEstimate, projectRows, taskPlan, taskRows, taskTotal } from "./emulator-projects.mjs";
+import { copiedProject, durationForm, hydratedProject, hydrationUnseen, isDuration, projectEstimate, projectRows, taskPlan, taskRows, taskTotal, visibleProjects } from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
 import { assignment } from "./emulator-assignments.mjs";
 import { expenseCategory } from "./emulator-categories.mjs";
@@ -164,9 +165,8 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     if (verb === "list") {
         let rows = tasks ? taskRows(params.projectId, ctx, query) : view.read(table);
         if (projects) {
-            rows = projectRows(rows.map(withDuration), query, ctx)?.map(present);
-            if (!rows) return;
-            if (rows.some(row => !row)) return ratesUnseen();
+            rows = visibleProjects(rows, ctx).map(withDuration);
+            if (rows.some(row => !present(row))) return ratesUnseen();
         }
         if (missingStatus && rows.length) return statusUnset();
         if (hidden && tasks && rows.length) {
@@ -174,13 +174,25 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
                 "settings.onlyAdminsSeeProjectStatus");
         }
         rows = listed(rows, query, table);
-        return rows && page(rows);
+        if (projects && rows) rows = projectRows(rows, query, ctx);
+        if (!rows) return;
+        let shown = page(rows);
+        if (projects && shown && query.hydrated === "true") {
+            shown = shown.map(row => hydratedProject(row, ctx));
+            if (hydrationUnseen(shown, ctx)) return;
+        }
+        return projects ? shown?.map(present) : shown;
     }
     if (missingStatus) return statusUnset();
     if (verb === "get") {
         const row = find(view.read(table), id);
         const shown = row && withDuration(row);
-        const full = projects && row && query?.hydrated === "true" ? hydratedProject(shown, ctx, query["custom-field-entity-type"] ?? "TIMEENTRY") : shown;
+        const hydrated = projects && row && query?.hydrated === "true";
+        const full = hydrated ? hydratedProject(shown, ctx, query["custom-field-entity-type"] ?? "TIMEENTRY") : shown;
+        if (hydrated && hydrationUnseen([full], ctx)) return;
+        // The limits 0 and 5 were sent for a project with one expense and with none: both changed nothing.
+        if (hydrated && full.expenses.length > Math.max(1, Number(query["expense-limit"] ?? Infinity))) return outside(
+            "expense-limit is recorded only for a project with no more expenses than the limit. Record it for a project with more.", "query.expense-limit");
         return row ? present(full) ?? ratesUnseen() : ctx.notVisible;
     }
     const current = !tasks || params.taskId ? find(state[table], id) : undefined;
@@ -235,7 +247,9 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         if (!rows("memberships", ["userId", "membershipStatus", "membershipType"]) || body.memberships?.some(row => !find(state.users, row.userId))) {
             return wants("memberships", "a list of seeded users without rates");
         }
-        if (!rows("tasks", ["name"]) || body.tasks?.some(row => typeof row.name !== "string" || !row.name.trim())) return wants("tasks", "a list of task names");
+        const names = rows("tasks", ["name"]) ? (body.tasks ?? []).map(row => row.name) : [undefined];
+        if (names.some(name => typeof name !== "string" || !name || name !== name.trim() || inputLimitRefusal("tasks.create", { name })) ||
+            new Set(names).size !== names.length) return wants("tasks", "a list of different task names within the length limit, without spaces around them");
     }
     // A project's rates are an amount in the default currency, from a date; only the amount shows. A fraction is cut off
     // (input-limits.json row 41, input-limits-more.json row 8).
@@ -265,8 +279,9 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         "No recording writes a task with billable in the body while taskBillableEnabled is true.", "body.billable");
     // A create whose name an existing record holds in another case, or a project of another client holds, is accepted
     // (input-limits.json). So is a rename of a project or task (probe-project-lists.json row 69, probe-project-records.json row 21).
-    if (body.name !== current?.name && state[table].some((row) => row.id !== current?.id && (!tasks || row.projectId === params.projectId) &&
-        (!projects || (row.clientId || "") === ((body.clientId ?? current?.clientId) || "")) && row.name === body.name)) return nameHeld();
+    const clientOf = row => row?.clientId || "", moved = projects && body.clientId !== undefined && clientOf(body) !== clientOf(current);
+    if ((body.name !== current?.name || moved) && state[table].some((row) => row.id !== current?.id && (!tasks || row.projectId === params.projectId) &&
+        (!projects || clientOf(row) === clientOf(body.clientId === undefined ? current : body)) && row.name === body.name)) return nameHeld();
     let visibility = body.isPublic;
     if (projects && visibility === undefined) {
         const byDefault = ctx.workspace.workspaceSettings.isProjectPublicByDefault;
@@ -364,7 +379,10 @@ function rateWrite(action, params, body, ctx) {
     if (action === "projects.updateEstimate") {
         return store({ ...(body.timeEstimate && { timeEstimate: body.timeEstimate }), ...(body.budgetEstimate && { budgetEstimate: body.budgetEstimate }) });
     }
-    if (action === "projects.updateTemplate") return store({ template: /^true$/i.test(body.isTemplate) });
+    if (action === "projects.updateTemplate") {
+        if (!only(body, ["isTemplate"]) || !["undefined", "boolean", "string"].includes(typeof body.isTemplate)) return wants("isTemplate", "true or false, or absent");
+        return store({ template: /^true$/i.test(body.isTemplate) });
+    }
     if (["projects.setMembers", "projects.updateMemberships"].includes(action)) {
         // reads-effect-e1-admin.json rows 5 to 62: setMembers adds or removes, updateMemberships puts its list in place of the members.
         // An added group comes before an added user (probe-project-lists.json row 13). In a new list the users come first, and
@@ -372,7 +390,10 @@ function rateWrite(action, params, body, ctx) {
         const amount = value => value ? { amount: Math.trunc(value.amount ?? 0), currency } : null;
         const member = (id, rates = {}) => ({ userId: id, membershipStatus: "ACTIVE", hourlyRate: amount(rates.hourlyRate), costRate: amount(rates.costRate) });
         const groups = body.userGroups?.ids ?? [];
+        if (!Array.isArray(groups) || !groups.every(id => find(state.groups ?? [], id))) return wants("userGroups", "a filter whose ids name seeded groups");
         if (action === "projects.updateMemberships") {
+            const rates = body.memberships.flatMap(row => [row.hourlyRate, row.costRate]).filter(value => value != null);
+            if (!rates.every(value => Number.isFinite(value.amount))) return wants("memberships", "a list of users whose rates have a number as amount");
             return store({ memberships: [...body.memberships.map(row => member(row.userId, row)), ...groups.map(id => member(id))] });
         }
         const named = [...groups, ...body.userIds ?? []];

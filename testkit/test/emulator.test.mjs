@@ -669,7 +669,7 @@ test("unmodeled detail options never consume the caller's allowance for plain re
     const entry = "/time-entries/" + e.fixtures.entries.own.id;
     const project = "/projects/" + e.fixtures.projects.public.id;
     for (const query of [entry + "?hydrated=true", entry + "?consider-duration-format=true",
-        project + "?expense-limit=3"]) assert.equal((await get(e, query)).status, 501);
+        project + "?expense-limit=many"]) assert.equal((await get(e, query)).status, 501);
     assert.equal((await get(e, entry)).status, 200);
     assert.equal((await get(e, project)).status, 200);
     assert.equal((await get(e, entry)).status, 429);

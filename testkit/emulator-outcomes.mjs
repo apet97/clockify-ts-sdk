@@ -3,7 +3,7 @@
 import { OUTCOMES } from "./emulator-behavior.generated.mjs";
 import { administers, creationRefused, holdsRole } from "./emulator-controls.mjs";
 import { entryAdmission } from "./emulator-entry-rules.mjs";
-import { find } from "./emulator-values.mjs";
+import { find, templateProjects } from "./emulator-values.mjs";
 
 /** The roles whose recorded outcomes answer for a role, in order. */
 export const fallbackRoles = { admin: ["admin", "owner"], "team_manager+project_manager": ["team_manager+project_manager", "team_manager"] };
@@ -48,9 +48,10 @@ export function settledDecision(route, request, local, settings) {
 
 /** An administrator makes a template of a private project too: 200, as recorded (repeats-misc.json row 47). */
 function templateDecision({ action }, { body }, { state, role }) {
-    if (action !== "templateDeprecated.createMany" || !administers(role) || !body?.[0]?.name) return;
-    const project = find(state.projects, body[0].projectsAndTasks?.[0]?.projectId);
-    if (project?.public === false && project.archived === false) return { status: 200, code: null };
+    if (action !== "templateDeprecated.createMany" || !administers(role)) return;
+    const projects = templateProjects(body, state.projects);
+    if (projects?.length && body.every(item => item.name) && projects.every(project => project.archived === false) &&
+        projects.some(project => project.public === false)) return { status: 200, code: null };
 }
 
 /**

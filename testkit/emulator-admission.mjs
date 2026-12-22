@@ -20,7 +20,7 @@ import { reportKind, reportRefusal } from "./emulator-report-rules.mjs";
 import { sharedReportRefusal } from "./emulator-shared-reports.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
 import { enabledWebhook, modeledWebhookInput } from "./emulator-webhooks.mjs";
-import { explained, outside, plain, unaccepted } from "./emulator-values.mjs";
+import { explained, outside, plain, templateProjects, unaccepted } from "./emulator-values.mjs";
 
 let compiled;
 function model() {
@@ -150,9 +150,10 @@ function measuredForRole(action, role, { settings = {}, entity }) {
     const operationId = roleOperationId(action);
     if (operationId === action || !plain(settings)) return undefined;
     const nested = plain(settings.entityCreationPermissions) ? settings.entityCreationPermissions : {};
-    const rate = role === "admin" && taskRates[action];
+    const rate = administers(role) && taskRates[action];
+    // The matrix does not hold taskRateEnabled in its settings, and its refusals of an administrator were measured without task rates.
     if (rate && rate.needs.every(key => settings[key] === true)) {
-        return entity?.archived !== false ? undefined : { action, status: "supported", evidence: "inferred",
+        return role === "owner" || entity?.archived !== false ? undefined : { action, status: "supported", evidence: "inferred",
             source: "spec/evidence/capability-roles.json#/admin", httpSource: ownerTaskRates + rate.row, http: 200, code: null,
             reason: "An administrator has the owner's rights." };
     }
@@ -690,7 +691,7 @@ export const accountStates = [...defaultAccounts, "LIMITED", "DELETED", "LIMITED
 /** One ID, or a list of them when the request sends the parameter more than once. */
 const singleIds = value => [].concat(value).every(singleId);
 const listQueries = {
-    "projects.get": { hydrated: flag, "custom-field-entity-type": oneOf("TIMEENTRY", "USER") },
+    "projects.get": { hydrated: flag, "custom-field-entity-type": oneOf("TIMEENTRY", "USER"), "expense-limit": value => /^\d+$/.test(value) },
     // Measured (admin-domain-reads.json, reads-role-*-paging.json): page 0 and a negative page answer the first page, and a page holds up to 5,000 users.
     "users.list": { ...named, page: value => /^-?\d+$/.test(value) && Number.isSafeInteger(Number(value)),
         "page-size": value => positive(value) && Number(value) <= PAGING.operations["users.list"].maxPageSize, email: nonempty, "include-roles": flag,
@@ -699,9 +700,9 @@ const listQueries = {
         "account-statuses": value => accountStates.includes(value) },
     "tasks.list": { ...searchable, page: fromMinusOne, "page-size": positive, "is-active": flag, "sort-column": oneOf("ID", "NAME"), "sort-order": direction },
     "projects.list": { ...searchable, page: fromMinusOne, "page-size": positive, archived: value => value === "" || flag(value), "is-template": flag, billable: flag,
-        access: oneOf("PUBLIC", "PRIVATE"), hydrated: flag, "sort-column": oneOf("ID", "NAME", "CLIENT_NAME", "DURATION", "BUDGET"), "sort-order": direction,
+        access: oneOf("PUBLIC", "PRIVATE"), hydrated: flag, "sort-column": oneOf("ID", "NAME", "CLIENT_NAME", "DURATION", "BUDGET", "PROGRESS"), "sort-order": direction,
         clients: singleIds, "contains-client": flag, users: value => [].concat(value).every(id => /^[0-9a-f]{24}$/.test(id)), "contains-user": flag,
-        "client-status": oneOf("ACTIVE", "ARCHIVED", "ALL") },
+        "client-status": oneOf("ACTIVE", "ARCHIVED", "ALL"), "user-status": oneOf("ACTIVE", "INACTIVE"), "user-groups": singleIds, "contains-group": flag },
     "clients.list": { ...named, archived: flag },
     "tags.list": { ...searchable, archived: flag, "excluded-ids": singleId },
     "userGroups.list": { ...named, includeTeamManagers: flag },
@@ -768,11 +769,12 @@ function templateFacts(verb, params, { body, query = {} }, { seed }) {
     }
     if (verb === "createMany") {
         if (!Array.isArray(body) || !body.length) return { empty: true };
-        const project = byId(seed, "projects", body[0]?.projectsAndTasks?.[0]?.projectId);
-        if (!project || !nonempty(body[0].name)) {
-            return outside("A new template needs a name and, as its first project, a project of the seed.", project ? "body.name" : "body.projectsAndTasks");
+        const projects = templateProjects(body, seed.projects), unnamed = body.some(item => !nonempty(item?.name));
+        if (!projects || unnamed) {
+            return outside("Each new template needs a name and tuples that name projects of the seed.", projects ? "body.name" : "body.projectsAndTasks");
         }
-        return { empty: false, project: true, visibility: project.public ? "public" : "private", archived: project.archived === true };
+        return { empty: false, project: true, visibility: projects.every(project => project.public) ? "public" : "private",
+            archived: projects.some(project => project.archived === true) };
     }
     const row = byId(seed, "templates", params.templateId);
     const project = row && byId(seed, "projects", row.projectsAndTasks?.[0]?.projectId);

@@ -832,8 +832,8 @@ export function createClockifyEmulator(options = {}, addon) {
             measuredWrite?.status === prediction.http || measuredWrite?.[measuredFirst] ? measuredWrite : undefined;
         if (refusedReplace) {
             const amount = refusedReplace[storedRate]?.amount, project = state.projects.find(row => row.id === route.params.projectId);
-            if (amount !== undefined && project?.hourlyRate) {
-                view.write("projects", project.id, { ...project, hourlyRate: { ...project.hourlyRate, amount } });
+            if (Number.isFinite(amount) && amount >= 0 && project?.hourlyRate) {
+                view.write("projects", project.id, { ...project, hourlyRate: { ...project.hourlyRate, amount: Math.trunc(amount) } });
             }
             return rule(refusedReplace);
         }
