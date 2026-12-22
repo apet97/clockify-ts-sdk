@@ -1068,7 +1068,191 @@ async function estimatesLeftOut(run) {
     }
 }
 
+/** Time on a project without a client, beside time on a project that has one: what do the groups of a report say of it? */
+async function groupWithoutClient(run) {
+    const { call, make, quiet, name, users } = run;
+    const day = "2015-12-07", range = { ...reportOf("2015-12-06", 7), exportType: "JSON" };
+    await emptyRange(quiet, "2015-12-06", 7, [users.owner, users.member]);
+    const { data: before } = await quiet("owner", "POST", "/reports/detailed", { body: { ...range, detailedFilter: { page: 1, pageSize: 50 } } });
+    if (before.timeentries?.length) throw new Error("somebody has time in the week of this topic");
+    const client = await make("client", "owner", "client", { name: name("client") });
+    const without = await make("project", "owner", "project.without-client", { name: name("without-client"), isPublic: true, billable: true }), having = await make("project", "owner", "project.with-client", { name: name("with-client"), isPublic: true, billable: true, clientId: client.id });
+    const entry = (label, projectId, hour) => make("entry", "owner", "entry." + label, { ...span(day + "T" + hour + ":00:00Z", 3600), description: name(label), projectId, billable: true });
+    await entry("without-client", without.id, "10");
+    await entry("with-client", having.id, "08");
+    const ask = (label, report, filter, more) => call("owner", "report." + label, "POST", "/reports/" + report, { body: { ...range, ...filter, ...more }, all: true });
+    for (const groups of [["CLIENT"], ["CLIENT", "PROJECT"], ["PROJECT", "TASK"], ["PROJECT"]]) await ask("summary.by-" + groups.join("-"), "summary", { summaryFilter: { groups } });
+    for (const sortOrder of ["ASCENDING", "DESCENDING"]) await ask("summary.by-CLIENT.by-name." + sortOrder, "summary", { summaryFilter: { groups: ["CLIENT"], sortColumn: "GROUP" } }, { sortOrder });
+    await ask("summary.by-CLIENT.only-without", "summary", { summaryFilter: { groups: ["CLIENT", "PROJECT"] } }, { projects: oneOf(without.id) });
+    await ask("weekly.by-CLIENT", "weekly", { weeklyFilter: { group: "CLIENT", subgroup: "TIME" } });
+    await ask("detailed", "detailed", { detailedFilter: { page: 1, pageSize: 50 } });
+}
+
+/** The two times of an entry in one second, or in two seconds with less than a second between them. */
+const CLOSE_TIMES = { "end-has-more": ["0.200Z", "0.900Z"], "end-has-less": ["0.900Z", "0.200Z"], "next-second": ["0.900Z", "1.100Z"] };
+
+/** A timer that starts and stops within one second, and every other write that takes both times of an entry. Each case has a day of its own. */
+async function timesOfOneSecond(run) {
+    const { call, make, claim, quiet, name, users } = run, first = "2015-12-14", entries = "/time-entries";
+    await emptyRange(quiet, first, 14, [users.owner, users.member]);
+    await noTimers(quiet, users);
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true });
+    const text = (label) => ({ description: name(label), projectId: project.id, billable: true });
+    const at = (day, second) => day + "T10:00:0" + second;
+    const create = async (role, label, tail, body) => {
+        const { status, data } = await call(role, label, "POST", tail, { body });
+        if (status === 201) claim("entry", data.id);
+        return status === 201 ? data.id : undefined;
+    };
+    const read = (role, label, id) => call(role, label + ".read", "GET", entries + "/" + id);
+    // The owner reads the reports: a member may not see amounts.
+    const report = (label, day, person) => call("owner", label + ".report", "POST", "/reports/detailed", { body: { ...reportOf(day, 1, oneOf(person)), detailedFilter: { page: 1, pageSize: 50 } }, all: true });
+
+    for (const role of ["owner", "member"]) {
+        const own = "/user/" + users[role] + entries;
+        let days = 0;
+        for (const [pair, [start, end]] of Object.entries({ ...CLOSE_TIMES, "no-part": ["0.000Z", "0.000Z"] })) {
+            const day = dayAfter(first, days++), label = "timer.of-" + role + "." + pair, id = await create(role, label + ".start", entries, { ...text(pair), start: at(day, start) });
+            await read(role, label + ".start", id);
+            const { status } = await call(role, label + ".stop", "PATCH", own, { body: { end: at(day, end) } });
+            await read(role, label + ".stop", id);
+            if (status !== 200) await call(role, label + ".stop-later", "PATCH", own, { body: { end: day + "T11:00:00Z" } });
+            await report(label, day, users[role]);
+        }
+        for (const [pair, [start, end]] of Object.entries(CLOSE_TIMES)) {
+            const day = dayAfter(first, days++), label = "create.by-" + role + "." + pair, id = await create(role, label, entries, { ...text(pair), start: at(day, start), end: at(day, end) });
+            if (id) await read(role, label, id);
+            if (id) await report(label, day, users[role]);
+        }
+    }
+
+    // An update and a bulk update of the same entry. What an update keeps depends on the times that the entry has, so each case names both.
+    const day = dayAfter(first, 7), plain = { ...text("changed"), ...span(day + "T08:00:00Z", HOURS) }, { id } = await make("entry", "owner", "changed", plain);
+    const send = (label, times, bulk) => call("owner", label, "PUT", bulk ? "/user/" + users.owner + entries : entries + "/" + id, { body: bulk ? [{ ...plain, ...times, id }] : { ...plain, ...times } });
+    const back = () => send("update.back", {});
+    const change = async (label, times, bulk) => {
+        await send(label, times, bulk);
+        await read("owner", label, id);
+        await report(label, day, users.owner);
+    };
+    for (const [pair, [start, end]] of Object.entries(CLOSE_TIMES)) for (const [label, bulk] of [["update.", false], ["bulk-update.", true]]) {
+        await change(label + pair, { start: at(day, start), end: at(day, end) }, bulk);
+        await back();
+    }
+    const start = day + "T08:00:00.750Z", end = day + "T09:00:00.250Z", later = day + "T09:30:00Z";
+    await change("update.only-start-changes", { start });
+    await change("update.only-end-changes", { start, end: later });
+    await back();
+    await change("update.both-change", { start, end: later });
+    await change("bulk-update.both-have-a-part", { start, end }, true);
+    await change("update.nothing-changes", { start, end });
+    await change("bulk-update.both-have-a-part-again", { start, end }, true);
+    await change("update.only-start-changes.end-has-a-part", { start: day + "T08:10:00.500Z", end });
+
+    for (const [i, [pair, [start, end]]] of Object.entries(CLOSE_TIMES).entries()) {
+        const later = dayAfter(first, 8 + i), label = "for-member." + pair, made = await create("owner", label, "/user/" + users.member + entries, { ...text(pair), start: at(later, start), end: at(later, end) });
+        if (made) await read("owner", label, made);
+        if (made) await report(label, later, users.member);
+    }
+}
+
+/** What a bulk update of time entries does to a field that it leaves out, and with an archived tag that the entry has. A read stands before and after each update. */
+async function bulkUpdateLeftOut(run) {
+    const { call, make, quiet, name, users } = run, day = "2016-01-04";
+    await emptyRange(quiet, day, 1, [users.owner]);
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true }), task = await make("task", "owner", "task", { name: name("task") }, { tail: "/projects/" + project.id + "/tasks" });
+    const kept = await make("tag", "owner", "tag", { name: name("tag") }), old = await make("tag", "owner", "tag.old", { name: name("old") });
+    const field = await make("field", "owner", "field", { name: name("field"), type: "TXT", entityType: "TIMEENTRY", status: "VISIBLE", workspaceDefaultValue: name("default") });
+    const whole = { ...span(day + "T08:00:00Z", HOURS), description: name("entry"), projectId: project.id, taskId: task.id, tagIds: [kept.id, old.id], billable: true, customFields: [{ customFieldId: field.id, sourceType: "TIMEENTRY", value: name("value") }] };
+    const { id } = await make("entry", "owner", "entry", whole), send = (label, body) => call("owner", label, "PUT", "/user/" + users.owner + "/time-entries", { body: [{ ...body, id }] });
+    const between = async (label, body) => {
+        await call("owner", label + ".before", "GET", "/time-entries/" + id);
+        await send(label, body);
+        await call("owner", label + ".after", "GET", "/time-entries/" + id);
+    };
+    for (const left of ["tagIds", "taskId", "customFields"]) {
+        await between("without-" + left, Object.fromEntries(Object.entries(whole).filter(([key]) => key !== left)));
+        await send("whole-again", whole);
+    }
+    await call("owner", "tag.archive", "PUT", "/tags/" + old.id, { body: { name: name("old"), archived: true } });
+    await between("with-its-archived-tag", whole);
+}
+
+/** Updates of one entry whose new start has a part of a second: without an end, with a whole end that is written with milliseconds, and with an end that has a part. */
+async function updateWithAPart(run) {
+    const { call, make, quiet, name, users } = run, first = "2016-01-11", entries = "/time-entries", next = dayAfter(first);
+    await emptyRange(quiet, first, 2, [users.owner]);
+    await noTimers(quiet, users);
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true }), text = { description: name("entry"), projectId: project.id, billable: true };
+    const change = async (label, id, times) => {
+        await call("owner", label, "PUT", entries + "/" + id, { body: { ...text, ...times } });
+        await call("owner", label + ".read", "GET", entries + "/" + id);
+    };
+    const whole = span(first + "T08:00:00Z", HOURS), start = first + "T08:00:00.500Z", { id } = await make("entry", "owner", "ended", { ...text, ...whole });
+    for (const [label, end] of [["whole-end", "T09:00:00.000Z"], ["end-with-a-part", "T09:00:00.300Z"], ["no-end", undefined]]) {
+        await change("ended." + label, id, { start, ...(end && { end: first + end }) });
+        await change("ended.back", id, whole);
+    }
+    const timer = await make("entry", "owner", "timer", { ...text, start: next + "T08:00:00Z" });
+    await change("timer.no-end", timer.id, { start: next + "T08:00:00.500Z" });
+    await call("owner", "timer.stop", "PATCH", "/user/" + users.owner + entries, { body: { end: next + "T09:00:00Z" } });
+    await call("owner", "timer.stop.read", "GET", entries + "/" + timer.id);
+}
+
+/** What Clockify keeps of the first estimate of a new project: with the type AUTO, without a type and without `active`. Each case has a project of its own. */
+async function estimateTypes(run) {
+    const { call, make, name } = run, time = (more) => ({ timeEstimate: { estimate: "PT40H", ...more } }), budget = (more) => ({ budgetEstimate: { estimate: 100_000, ...more } });
+    const cases = {
+        "time.auto": time({ active: true, type: "AUTO" }), "time.auto.with-a-task": time({ active: true, type: "AUTO" }), "time.no-type": time({ active: true }), "time.no-active": time(),
+        "time.auto-inactive": time({ active: false, type: "AUTO", includeNonBillable: true }),
+        "budget.no-type": budget({ active: true }), "budget.auto": budget({ active: true, type: "AUTO" }), "budget.manual": budget({ active: true, type: "MANUAL" }), "budget.no-active": budget(),
+    };
+    for (const [label, body] of Object.entries(cases)) {
+        const { id } = await make("project", "owner", label + ".project", { name: name(label.replaceAll(".", "-")), isPublic: true, billable: true }), at = "/projects/" + id;
+        const task = () => make("task", "owner", label + ".task", { name: name("task"), estimate: "PT5H" }, { tail: at + "/tasks" }), read = (when) => call("owner", label + when, "GET", at);
+        if (label === "time.auto.with-a-task") await task();
+        await call("owner", label, "PATCH", at + "/estimate", { body });
+        await read(".read");
+        if (label !== "time.auto") continue;
+        await task();
+        await read(".read-with-a-task");
+    }
+}
+
+/** Updates of a task with empty lists of people and groups, and without both. Only the test member is assigned. */
+async function taskEmptyLists(run) {
+    const { call, make, name, users, roster } = run;
+    noNotices(roster);
+    const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true }), tasks = "/projects/" + project.id + "/tasks", empty = { assigneeIds: [], userGroupIds: [] }, zero = { estimate: "PT0S", budgetEstimate: 0 };
+    for (const role of ["owner", "admin"]) {
+        const change = async (label, assigneeIds, body) => {
+            const said = label + ".by-" + role, task = await make("task", "owner", said + ".task", { name: name(said.replaceAll(".", "-")), ...(assigneeIds && { assigneeIds }) }, { tail: tasks });
+            await call(role, said, "PUT", tasks + "/" + task.id, { body: { name: task.name, ...body } });
+            await call(role, said + ".read", "GET", tasks + "/" + task.id);
+        };
+        await change("assigned.both-empty", [users.member], empty);
+        await change("unassigned.both-empty", undefined, empty);
+        await change("assigned.both-left-out", [users.member], {});
+        await change("zero-amounts", undefined, { name: name("renamed-by-" + role), ...zero });
+        // The whole body of an update that finishes a task, with every value as it is stored.
+        await change("finished.everything-sent", undefined, { ...empty, ...zero, billable: true, status: "DONE" });
+        await change("assigned.everything-sent", [users.member], { assigneeIds: [users.member], userGroupIds: [], ...zero, billable: true, status: "ACTIVE" });
+    }
+}
+
 export const topics = {
+    "update-part-of-a-second": { description: "Updates of one entry whose new start has a part of a second: an entry that has ended, with a whole end that is written with milliseconds, with an end that has a part and without an end, and a running timer without an end, which is then stopped. A read of the entry follows each write.",
+        run: updateWithAPart },
+    "estimate-types": { description: "What does Clockify keep of the first estimate of a new project? A time estimate with the type AUTO, without a type and without active, and a budget in the same forms, each on a project of its own. One project has a task with an estimate before the write, and one gets it after the write. A read of the project follows each write.",
+        run: estimateTypes },
+    "task-empty-lists": { description: "Updates of a task with empty lists of people and groups, and without both, as owner and as admin: a task that is assigned to the test member and a task without an assignee. Then the estimate and the budget as they are stored, and the whole body of an update of an assigned task and of one that finishes a task. A read of the task follows each write.",
+        run: taskEmptyLists },
+    "bulk-update-left-out": { description: "What does a bulk update of time entries do to a field that it leaves out? An entry with a task, two tags and a value of a custom field, without each of them in turn, and then with all of them after one tag was archived. A read of the entry stands before and after each update.",
+        run: bulkUpdateLeftOut },
+    "same-second": { description: "Two times of one second with parts of it. A timer of the owner and of the member that stops in the second in which it started, with a later part, with an earlier part and with none, and one second later with a smaller part. Then the same times in a new entry, in an update, in a bulk update and in an entry for another person, and updates that change only one of the two times. A read of the entry follows each write, and the detailed report of the owner follows each entry that has ended.",
+        run: timesOfOneSecond },
+    "group-without-client": { description: "The reports of a week with one entry on a project without a client and one on a project with a client: the summary by client, by client and project, and by project, the weekly report by client, and the detailed report.",
+        run: groupWithoutClient },
     "estimate-left-out": { description: "What does the estimate of a project keep when an update leaves it out? A time estimate and a budget with their own resets, each sent without the other one, and beside one that the update makes inactive. A read of the project follows each update.",
         run: estimatesLeftOut },
     "link-parts": { description: "Which parts of a shared report does an update take? Each update of a summary changes one part of the stored report: its type, 26 parts of its filter, and the fields beside the filter. A read of the whole stored report follows each one.",
