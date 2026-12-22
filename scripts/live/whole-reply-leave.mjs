@@ -146,10 +146,11 @@ async function timeOffCases(run) {
     const set = (label, { id }, value) => call("owner", label, "PATCH", "/time-off/balance/policy/" + id, { body: { note: name("set"), userIds: [users.member], value } });
     const grant = (label, { id }, balance, more) => call("owner", label, "POST", grants, { body: { note: name(label), userIds: [users.member], policyId: id, balance, ...more } });
 
-    // Names that differ only by capital letters. No sort has the order in which they are made.
+    // Names that differ only by capital letters. No sort has the order in which they are made. Equal names stand in the order of their IDs, and an ID is
+    // larger than one from an earlier second only. So each record gets a second of its own.
     const words = ["beta", "alpha", "Beta", "ALPHA", "Alpha", "ALPHb"], day = { startDate: "2018-08-17", endDate: "2018-08-17" };
-    for (const word of words) await create("policy", "names.policy." + word, policies, policyBody(run, word));
-    for (const word of words) await create("holiday", "names.holiday." + word, "/holidays", { name: name(word), datePeriod: day, occursAnnually: false, ...scope(users.member) });
+    for (const word of words) await pause(1_000).then(() => create("policy", "names.policy." + word, policies, policyBody(run, word)));
+    for (const word of words) await pause(1_000).then(() => create("holiday", "names.holiday." + word, "/holidays", { name: name(word), datePeriod: day, occursAnnually: false, ...scope(users.member) }));
     await call("owner", "names.policies", "GET", policies, { query: PAGE });
     await call("owner", "names.holidays", "GET", "/holidays");
     await call("owner", "names.holidays-in-period", "GET", "/holidays/in-period", { query: { "assigned-to": users.member, start: "2018-08-01T00:00:00Z", end: "2018-08-31T23:59:59Z" } });
@@ -1743,7 +1744,7 @@ export const topics = {
     "person-submission-forms": { description: "The forms of periodStart and period in a submission by the owner for the member, for a week without records: with each type and without one.", run: (run) => submissionForms(run, { by: "owner", person: "/users/" + run.users.member }) },
     "policy-writes": { description: "The unit of a time-off policy in an update and in a creation: missing, null, the other one, an unknown one.", run: policyWrites },
     "automatic-now": { description: "When Clockify makes the automatic entry of time off for today: for hours that have passed, that have begun, that begin three minutes before a full hour and that begin at it. The run started about five minutes before that hour, and `waited` gives the time after the request.", run: automaticNow },
-    "time-off-cases": { description: "Smaller cases of time off: names of policies and holidays that differ by capital letters, balances of an archived policy, several balances that expire, hours off that start with seconds, and a policy for a user who does not exist.", run: timeOffCases },
+    "time-off-cases": { description: "Smaller cases of time off: names of policies and holidays that differ by capital letters, balances of an archived policy, several balances that expire, hours off that start with seconds, and a policy for a user who does not exist. live-time-off-cases.json is the first run of these cases and is held out; live-leave-answers.json is the second one, from which a rule may come.", run: timeOffCases },
     "two-wrong-values": { description: "Which of two wrong values a submission and a resubmission name, eight times for each pair.", run: twoWrongValues },
     "type-in-body": { description: "Which types the body of a submission may name, for the member and for another person, three times each.", run: typeInBody },
     "submission-edges": { description: "Which week a submission means when its start is a Saturday in one zone and a Sunday in the other, and the two messages for an unknown type.", run: submissionEdges },
