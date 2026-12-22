@@ -141,7 +141,8 @@ const unread = (reason, parameter) => outside(reason, parameter) ?? null;
 
 /**
  * The measured refusal of a report request, undefined when Clockify computes the report, and null with a reason (outside) when no
- * recording shows what Clockify answers. `source` names the recorded row of a refusal that emulator-measured-refusals does not hold.
+ * recording shows what Clockify answers. `source` names the recorded row of a refusal that emulator-measured-refusals does not hold, and
+ * `inferred` marks a recorded text for a request that no recording has.
  */
 export function reportRefusal(kind, body, { role, settings = {} }) {
     if (!plain(body)) return unread("A report needs a body.", "body");
@@ -154,7 +155,10 @@ export function reportRefusal(kind, body, { role, settings = {} }) {
     const { dateRangeStart, dateRangeEnd, timeZone } = body;
     // live-more-time-forms.json rows 100 to 155: a time without a zone is accepted, and one without seconds is not. live-other-types.json rows 143, 144,
     // 176, 177, 209, 210, 242, 243, 267 and 268: neither is a number.
-    if ([dateRangeStart, dateRangeEnd].some((bound) => zoneOffset.test(String(bound).slice(10)) || /^(\d+|\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}Z)?)$/.test(bound))) return refuse(501, invalidDate);
+    const wrongForm = (bound) => zoneOffset.test(String(bound).slice(10)) || /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}Z)?$/.test(bound), number = (bound) => /^\d+$/.test(bound);
+    if (wrongForm(dateRangeStart) || [dateRangeStart, dateRangeEnd].some(number) || (wrongForm(dateRangeEnd) && !["weekly", "attendance"].includes(kind))) return refuse(501, invalidDate);
+    // For a weekly or an attendance report only a wrong start of these forms is recorded, so the refusal of the same text as its end is inferred.
+    if (wrongForm(dateRangeEnd)) return { ...refuse(501, invalidDate), inferred: true };
     const unreal = ["dateRangeStart", "dateRangeEnd"].find((key) => !realInstant(body[key]));
     if (unreal) return unread("No recording shows a report whose " + unreal + " is not an instant.", "body." + unreal);
     if (timeZone != null && !knownZone(timeZone)) return refuse(501, "The specified report time zone is invalid.");

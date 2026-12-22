@@ -179,7 +179,7 @@ Both emulators accept `faults` at creation, or `local.inject({ kind: "after-writ
 | `lag` | Read lag in milliseconds per resource, for example `{ tags: 500 }`. Zero turns it off. Writes commit immediately. |
 | `token` | `expired` refuses every request with 401 until set back to `valid`. |
 | `rateLimit` | Only a creation option. `false` turns the request limit off. The clock stands still until you call `advance`, so the default of 20 requests per second is 20 for the whole test, and the next one gets a 429. `{ limit, windowMs }` sets your own limit. |
-| `decisions` | `recorded` (default) answers only recorded contexts, else a local 501. `model` also answers others from the behavior model: it takes the observed outcomes for the role and plan that agree with the local records, and answers when the most specific ones agree on a status. Such a reply is `synthetic` with `X-Clockify-Emulator-Decision: model`. Also a creation option. |
+| `decisions` | `recorded` (default) answers only recorded contexts, else a local 501. `model` also answers others from the behavior model: it takes the observed outcomes for the role and plan that agree with the local records, and answers when the most specific ones agree on a status. Such a reply is `synthetic` with `X-Clockify-Emulator-Decision: model`. The body of a report is not for the model: a report that no recording covers stays a 501. Also a creation option. |
 
 ### Plan gates
 
