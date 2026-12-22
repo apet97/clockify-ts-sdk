@@ -183,8 +183,8 @@ function savedExpense(state, verb, params, body, item) {
 }
 
 /**
- * The item lines of an invoice, from its creation on. The recorder keeps `items` only when the list is empty, but a new
- * invoice has no line, and each later line comes from a recorded request. Any other change makes the lines unknown.
+ * The item lines of an invoice, from its creation on. Many recorded replies leave `items` out, but a new invoice has no
+ * line, and each later line comes from a recorded request. Any other change makes the lines unknown.
  */
 function rememberLines({ invoiceLines }, action, { path, request, response }) {
     const { invoiceId = response?.id, order } = routeParams(path, request.path);
@@ -193,9 +193,9 @@ function rememberLines({ invoiceLines }, action, { path, request, response }) {
     if (action === "invoices.create") invoiceLines.set(invoiceId, []);
     else if (Array.isArray(response?.items) && response.id === invoiceId) invoiceLines.set(invoiceId, response.items);
     else if (action === "invoiceItems.create" && lines && Number.isFinite(quantity) && Number.isFinite(unitPrice)) {
-        invoiceLines.set(invoiceId, [...lines, { quantity, unitPrice }]);
+        invoiceLines.set(invoiceId, [...lines, { order: lines.length + 1, quantity, unitPrice }]);
     } else if (action === "invoiceItems.delete" && lines?.[order - 1]) {
-        invoiceLines.set(invoiceId, lines.toSpliced(order - 1, 1));
+        invoiceLines.set(invoiceId, lines.toSpliced(order - 1, 1).map((line, index) => ({ ...line, order: index + 1 })));
     } else if (action.startsWith("invoiceItems.")) invoiceLines.delete(invoiceId);
 }
 
@@ -1005,12 +1005,13 @@ async function answered({ model, claims }, state, action, row, run) {
 
 /**
  * The strict admission may have no HTTP status for a request. Then the emulator's own reply is the prediction. When the
- * emulator cannot be asked or gives no reply, a read has the status that every recorded outcome for the role shows.
+ * emulator cannot be asked or gives no reply, a read has the status that every recorded outcome for the role shows. A
+ * query can be invalid by itself, which no claim about the role decides, so such a read gets no prediction.
  */
 function completed({ prediction, permission, trial }, claims, action, row) {
     if (prediction.http !== null) return { prediction, permission, decision: "recorded" };
-    const { method, role, plan } = row;
-    const status = trial.http ?? (method === "GET" ? claims.always(action, role, plan) : undefined);
+    const { method, role, plan, request: { query } } = row;
+    const status = trial.http ?? (method === "GET" && !Object.keys(query).length ? claims.always(action, role, plan) : undefined);
     const source = trial.http ? trial.source : status && claims.cite(action, role, status);
     if (!source) return { prediction, permission };
     const answer = trial.http ? trial : { source, code: null };

@@ -77,7 +77,6 @@
   {"action":"timeOff.changeTimeOffRequestStatus","metrics":["transport"],"observed":200,"transport":403},
   {"action":"timeEntries.duplicate","metrics":["transport"],"observed":400,"transport":201},
   {"action":"invoices.filter","metrics":["fields"],"observed":200,"fields":["Last-Page"]},
-  {"action":"invoices.get","metrics":["fields"],"observed":200,"fields":["items"]},
   {"action":"invoices.filter","metrics":["fields"],"observed":200,"fields":["invoices","Last-Page"]},
   {"action":"scheduling.listOnProject","metrics":["transport"],"observed":403,"transport":200},
   {"action":"scheduling.createRecurring","metrics":["transport"],"observed":403,"transport":201},
@@ -101,9 +100,5 @@
   {"action":"timeEntries.duplicate","metrics":["http","support","transport","fields"],"observed":201,"predicted":403,"transport":403,"fields":["userId","description","type","billable","projectId","taskId","tagIds","isLocked","timeInterval.start","timeInterval.end","timeInterval.duration","customFieldValues"]},
   {"action":"timeEntries.delete","metrics":["http","support","transport"],"observed":204,"predicted":403,"transport":403},
   {"action":"timeEntries.updateForUser","metrics":["http","support","transport","fields"],"observed":200,"predicted":403,"transport":403,"fields":["userId","description","type","billable","projectId","taskId","tagIds","isLocked","timeInterval.start","timeInterval.end","timeInterval.duration","customFieldValues","id"]},
-  {"action":"timeEntries.update","metrics":["http","transport"],"observed":404,"predicted":200,"transport":200},
-  {"action":"scheduling.list","metrics":["http"],"observed":400,"predicted":200},
-  {"action":"scheduling.listOnProject","metrics":["http"],"observed":400,"predicted":200},
-  {"action":"scheduling.getUserCapacity","metrics":["http"],"observed":400,"predicted":200},
-  {"action":"timeEntries.listForUser","metrics":["http"],"observed":400,"predicted":200}
+  {"action":"timeEntries.update","metrics":["http","transport"],"observed":404,"predicted":200,"transport":200}
 ]

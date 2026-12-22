@@ -613,7 +613,7 @@ const missingHttp = {
 const decisionKinds = {
     recorded: "A recorded decision covers the request, its settings and its target",
     model: "The behaviour model decides from the replayed state (`decisions: \"model\"`)",
-    claims: "A read whose every recorded outcome for the role has one status",
+    claims: "A read without a query, whose every recorded outcome for the role has one status",
 };
 const transientKinds = {
     "transient-visibility": "400/501 or 404 on an object created earlier in the run",
