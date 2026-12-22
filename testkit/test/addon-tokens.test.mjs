@@ -290,7 +290,8 @@ test("the emulator's own user loses the exchange and every request with the role
 });
 
 test("the installation token gets a reason when the roster has an owner who cannot act", async () => {
-    for (const broken of [{ status: "INACTIVE" }, { name: "redacted" }]) {
+    const targetId = twin().local.workspaceId, left = [{ membershipType: "WORKSPACE", targetId, membershipStatus: "INACTIVE" }];
+    for (const broken of [{ memberships: left }, { name: "redacted" }]) {
         const users = [{ id: "0000000000000000000000aa", name: "Olive", status: "ACTIVE", roles: [{ role: "OWNER" }], ...broken }];
         const { local, call, exchange } = twin({ role: "member", seed: { users } });
         for (const reply of [await call(local.authToken, "/user"), await answered(await exchange(auth(local.authToken), local.userId))]) {
@@ -373,6 +374,94 @@ test("a token has no guessed answer after an INSTALLED that the add-on refused, 
     assert.equal((await call(user, root(local))).status, 200);
     await local.sendLifecycle("INSTALLED");
     assert.deepEqual([await refused(user), await refused(local.authToken)], [unknown, unknown]);
+});
+
+/** A twin whose add-on answers INSTALLED when the test says so: `sent[n].answer(status)` for the call with the number n. Everything else gets 204. */
+function installing() {
+    const sent = [], pages = [];
+    const { local, call, exchange } = twin({ manifest: { key: "example.tokens", scopes: ["WORKSPACE_READ", "TAG_WRITE"], components: [{ path: "/page" }] }, async handler(request) {
+        const url = new URL(request.url);
+        if (url.pathname.endsWith("/page")) pages.push(url.searchParams.get("auth_token"));
+        if (!url.pathname.endsWith("/lifecycle/installed")) return new Response(null, { status: 204 });
+        return new Response(null, { status: await new Promise(answer => { sent.push({ answer }); }) });
+    } });
+    /** Sends INSTALLED and waits until the add-on has it. `done` answers it with the status. */
+    async function install() {
+        const at = sent.length, sending = local.sendLifecycle("INSTALLED");
+        while (sent.length === at) await new Promise(setImmediate);
+        return { token: local.authToken, async done(status) { sent[at].answer(status); await sending; } };
+    }
+    const page = async () => { await local.sendComponent("/page", { role: "owner" }); return pages.at(-1); };
+    /** What a read with the token gets: the status, and the code of Clockify or the parameter that the twin names. */
+    const read = async token => { const { status, data } = await call(token, root(local)); return [status, status === 501 ? data.parameter : status === 200 ? undefined : data.code]; };
+    return { local, call, exchange, install, page, read };
+}
+const works = [200, undefined], notValid = [401, 4017], noRecording = [501, "header.X-Addon-Token"];
+
+test("a token belongs to the installation that it was issued for: after a failed INSTALLED it stays without an answer when the next one succeeds", async () => {
+    const { local, call, exchange, install, page, read } = installing();
+    await local.sendLifecycle("DELETED");
+    const first = await install();
+    await first.done(500);
+    const failed = [first.token, await page()], next = await install();
+    await next.done(204);
+    assert.notEqual(first.token, next.token);
+    assert.deepEqual(await read(next.token), works);
+    for (const token of failed) {
+        assert.deepEqual(await read(token), noRecording);
+        const tag = await call(token, root(local) + "/tags", { ...write("POST", { name: "Late" }), headers: auth(token) });
+        assert.deepEqual([tag.status, tag.data.parameter], noRecording);
+        assert.equal((await exchange(auth(token), local.userId)).status, 501);
+    }
+    assert.equal(local.state.tags.some(({ name }) => name === "Late"), false);
+    assert.ok(local.unrecorded().some(({ reason }) => /an INSTALLED that the add-on did not answer with success/.test(reason)));
+});
+
+test("a token waits for the answer to every INSTALLED of its installation, and the last answer decides", async () => {
+    const { local, install, read } = installing();
+    for (const [one, two, end] of [[204, 204, works], [500, 204, works], [204, 500, noRecording]]) {
+        const first = await install(), second = await install();
+        assert.equal(first.token, second.token);
+        assert.deepEqual(await read(local.authToken), notValid);
+        await first.done(one);
+        assert.deepEqual(await read(local.authToken), notValid, `${one}, and the second call is open`);
+        await second.done(two);
+        assert.deepEqual(await read(local.authToken), end, `${one}, then ${two}`);
+    }
+});
+
+test("the answer to INSTALLED does not undo an INACTIVE that went out after the call", async () => {
+    for (const removed of [false, true]) {
+        const { local, install, read } = installing(), change = status => local.sendLifecycle("STATUS_CHANGED", { status });
+        if (removed) await local.sendLifecycle("DELETED");
+        const call = await install();
+        await change("INACTIVE");
+        await call.done(204);
+        assert.deepEqual(await read(local.authToken), notValid, `removed before: ${removed}`);
+        await change("ACTIVE");
+        assert.deepEqual(await read(local.authToken), works);
+        // An ACTIVE that follows the INACTIVE counts, and so does an INSTALLED that was sent after it.
+        const again = await install();
+        await change("INACTIVE");
+        await change("ACTIVE");
+        await again.done(204);
+        assert.deepEqual(await read(local.authToken), works);
+        const older = await install();
+        await change("INACTIVE");
+        const newer = await install();
+        await newer.done(204);
+        await older.done(204);
+        assert.deepEqual(await read(local.authToken), works);
+    }
+});
+
+test("after a removal the installation token gets the recorded refusal, and a user token gets no guessed one", async () => {
+    const { local, install, page, read } = installing(), token = local.authToken, viewer = await page();
+    assert.deepEqual([await read(token), await read(viewer)], [works, works]);
+    await local.sendLifecycle("DELETED");
+    assert.deepEqual([await read(token), await read(viewer)], [notValid, noRecording]);
+    await (await install()).done(204);
+    assert.deepEqual([await read(token), await read(viewer), await read(local.authToken), await read(await page())], [notValid, noRecording, works, works]);
 });
 
 test("the exchange answers only a recorded kind of malformed ID", async () => {
