@@ -111,8 +111,11 @@ These requests also return the local unknown result:
 - A detailed report whose `projects` filter has a `status` key. The
   [report rules](../testkit/README.md#detailed-reports) take `status` only in the `users` filter. The message names
   the `status` key.
-- An expense list with an add-on token. The [scope recording](../spec/evidence/recordings/addon-scopes.json) keeps
-  only its status, 200. [Successful expense list bodies](#expenses) are unmodeled for every caller.
+- A successful expense list. [Its body](#expenses) is unmodeled for every caller. A user token of a team manager or a
+  member gets the recorded 403 when it names no `user-id`.
+- A request with a user token whose person has lost the role that the token was signed for, and every request but
+  `GET /user` with the user token of the add-on's own user.
+- `webhooks.list` and the other operations that Clockify closes to add-ons, for a person whose refusal was not recorded.
 
 ### Filter local lists
 
