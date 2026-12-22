@@ -2,8 +2,27 @@
 // Measured in spec/evidence/recordings/omissions-holiday-<role>.json, effects-w-e1.json, effects-w-e2.json, repeats-holidays.json,
 // input-limits-more.json, live-holiday-parts.json and reads-effect-e*-admin.json. Clockify checks the body first, then the role, then the record.
 import { administers } from "./emulator-controls.mjs";
-import { assigned, day, denied, limitOrRole, nameTaken, objectId, onlyQuery, refusal, success, withoutText } from "./emulator-people-rules.mjs";
+import { assigned, day, denied, inCalendar, limitOrRole, nameTaken, objectId, onlyQuery, refusal, success, withoutText } from "./emulator-people-rules.mjs";
 import { find, outside, plain, text } from "./emulator-values.mjs";
+
+/** The holidays of a person: those for everyone, for the person, and for a group that holds the person (live-holidays.json rows 32 to 42). */
+export function holidaysOf(userId, state) {
+    const groups = new Set(state.groups.filter(group => group.userIds?.includes(userId)).map(group => group.id));
+    return state.holidays.filter(row => row.everyoneIncludingNew || row.userIds?.includes(userId) || row.userGroupIds?.some(id => groups.has(id)));
+}
+
+/** The dates of a yearly holiday that starts in this year. February 29 moves to February 28 (live-holidays.json rows 64, 70 and 71). */
+export function datesIn(year, { startDate, endDate }) {
+    const at = (date, to) => inCalendar(to + date.slice(4)) ? to + date.slice(4) : to + "-02-28";
+    return { startDate: at(startDate, String(year)), endDate: at(endDate, String(year + Number(endDate.slice(0, 4)) - Number(startDate.slice(0, 4)))) };
+}
+
+/** Whether the date is a day of the holiday. */
+export function fallsOn({ datePeriod, occursAnnually }, date) {
+    const holds = ({ startDate, endDate }) => startDate <= date && date <= endDate, year = Number(date.slice(0, 4));
+    // A yearly holiday over the turn of the year starts in the year before.
+    return occursAnnually ? [year, year - 1].some(from => holds(datesIn(from, datePeriod))) : holds(datePeriod);
+}
 
 // The colour of a holiday shows only in the reply of its deletion.
 const colors = new WeakMap();
