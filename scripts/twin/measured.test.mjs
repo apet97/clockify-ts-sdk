@@ -250,6 +250,18 @@ test("the head of a recording names its callers with their time zones and rates"
     assert.deepEqual((await replay({}))[0], ["member", []]);
 });
 
+test("a recording of repeated requests is replayed with its settings, and its paths name its callers", async () => {
+    const ws = "000000000000000000000001", self = "000000000000000000000002", { context } = JSON.parse(readFileSync(new URL("spec/evidence/recordings/repeats-member-entries.json", root), "utf8"));
+    const row = (name, method, path, tail, body, status) => ({ case: name, method, path: "/workspaces/{workspaceId}" + path, status, response: {}, request: { path: `/workspaces/${ws}${tail}`, body } });
+    const rows = [row("entries", "GET", "/user/{userId}/time-entries", `/user/${self}/time-entries`, undefined, 200), row("project", "POST", "/projects", "/projects", { name: "zz-replay", isPublic: true }, 201)];
+    // Only administrators create projects with the recorded settings, and everyone with those of the twin.
+    for (const [settings, status] of [[context.settings, 403], [undefined, 201]]) {
+        const shown = [];
+        await replaySession("repeats-example.json", { context: { ...context, settings }, rows }, new Map(), ({ binding }, recorded, answer) => shown.push(binding.join(), answer.status));
+        assert.deepEqual(shown, ["caller", 200, "", status]);
+    }
+});
+
 test("the callers of a live recording have their own first day of the week", async () => {
     const ws = "000000000000000000000001", owner = "000000000000000000000002", weeks = [];
     const send = (name, tail, body, response) => ({ case: name, role: "owner", method: "POST", path: "/workspaces/{workspaceId}" + tail, status: 201, response, request: { path: `/workspaces/${ws}${tail}`, body } });

@@ -49,11 +49,13 @@ export function settledDecision(route, request, local, settings) {
 }
 
 /**
- * An administrator makes a template of a private project too: 200, as recorded (repeats-misc.json row 47). Every role reads its own template
- * (live-templates.json rows 38, 44, 50 and 56).
+ * An administrator makes a template of a private project too: 200, as recorded (repeats-misc.json row 47). Every role reads, renames and deletes its own
+ * template (live-templates.json rows 38 to 62, repeats-project-manager-misc.json and repeats-team-manager-misc.json rows 13 and 17), also one of a private
+ * project (repeats-misc.json rows 51 and 55).
  */
 function templateDecision({ action, params }, { body }, { state, role, userId }) {
-    if (action === "templateDeprecated.getTemplate" && find(state.templates, params.templateId)?.userId === userId) return { status: 200, code: null };
+    const owned = ["getTemplate", "update", "delete1"].some(verb => action === "templateDeprecated." + verb);
+    if (owned && find(state.templates, params.templateId)?.userId === userId) return { status: 200, code: null };
     if (action !== "templateDeprecated.createMany" || !administers(role)) return;
     const projects = templateProjects(body, state.projects);
     if (projects?.length && body.every(item => item.name) && projects.every(project => project.archived === false) &&
