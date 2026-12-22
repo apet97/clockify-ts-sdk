@@ -49,9 +49,12 @@
       "UpdateBalancesRequest value is the change in the balance, as in the official document: Clockify adds it (spec/evidence/recordings/effects-m-gap2b.json row 12)",
       "page of the three entity-change lists starts at 1 and defaults to 1, where the official document says 0: page 0 and page 1 answered the same first page (spec/evidence/recordings/live-entity-changes.json rows 19 to 30)",
       "page of the two lists of a webhook's deliveries starts at 1 and defaults to 1, where the official document says 0: page 0 and page 1 answered the same first page (spec/evidence/recordings/live-webhooks.json rows 47, 48, 58 and 59)",
-      "periodStart of an approval request is the first day of the period at 00:00 UTC (CreateApprovalRequestNoType, ResubmitApprovalRequestRequest, SubmitApprovalRequestRequest), and the two lists of people show settings.weekStart MONDAY for everybody (live-approval-weeks.json, live-approval-week-edges.json, live-addon-week-starts.json)"
+      "periodStart of an approval request is the first day of the period at 00:00 UTC (CreateApprovalRequestNoType, ResubmitApprovalRequestRequest, SubmitApprovalRequestRequest), and the two lists of people show settings.weekStart MONDAY for everybody (live-approval-weeks.json, live-approval-week-edges.json, live-addon-week-starts.json)",
+      "the six descriptions of a time entry's type say that Clockify writes HOLIDAY and TIME_OFF entries itself; they said that no recording shows the two types (spec/evidence/recordings/live-time-off-entries.json rows 7 to 105)",
+      "sortByNewest of WebhookLogsRequest defaults to true, where the official document says false: without it the newest attempt comes first (spec/evidence/recordings/live-webhooks.json rows 41, 42 and 45)",
+      "estimateReset, budgetEstimate, assigneeId and placeholder of projects, tasks and custom fields, and estimate and resetOption of the estimates, can be null, where the official document has no null: every recorded project has estimateReset null, and the change stream refused such a project (spec/evidence/recordings; scripts/spec/sdk-document.test.mjs reads them all)"
     ],
-    "sha256": "a485e1039830447269955f4e2ebe0fb217b72a319b525b8db29e521e4124b953",
-    "bytes": 853506
+    "sha256": "da38db496ea4dd9943540644ed3a31923fff639278f7b00497d9c3a8eeba1722",
+    "bytes": 853658
   }
 }

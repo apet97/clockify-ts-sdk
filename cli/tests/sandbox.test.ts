@@ -112,7 +112,7 @@ describeLive("@apet97/clockify115-cli live sandbox", () => {
                 body.assigneeId = assigneeId;
             }
             if (current.assigneeIds !== undefined) body.assigneeIds = current.assigneeIds;
-            if (current.budgetEstimate !== undefined) body.budgetEstimate = current.budgetEstimate;
+            if (current.budgetEstimate != null) body.budgetEstimate = current.budgetEstimate;
             if (current.estimate !== undefined) body.estimate = current.estimate;
             if (current.userGroupIds !== undefined) body.userGroupIds = current.userGroupIds;
             await sdkClient.tasks.update({

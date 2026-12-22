@@ -42,21 +42,21 @@ export function projectFields(row, { state, workspace }) {
  * A project as a reply shows it to the caller, or undefined where no recording shows its amounts to this role. The setting
  * onlyAdminsSeeBillableRates decides for every role below admin. On, the rates and the amount of the budget are null
  * (capabilities-sweep-baseline-20261213213822215.json rows 23, 37, 51 and 65, live-task-rates.json rows 20, 25 and 30,
- * reads-role-member-nulls.json row 2). Off, each role reads the hourly rates of the administrator
- * (capabilities-sweep-member-rates-on-20261214044552030.json rows 28, 42, 56 and 70).
+ * reads-role-member-nulls.json row 2, live-settings-task-rates.json rows 69 to 77). Off, each role reads every amount as the administrator does
+ * (capabilities-sweep-member-rates-on-20261214044552030.json rows 28, 42, 56 and 70, live-settings-rates.json rows 69 to 77 and 102 to 110).
  */
 export function projectReply(row, ctx) {
     const full = projectFields(row, ctx), { memberships, budgetEstimate } = full;
-    if (administers(ctx.role)) return full;
-    const hides = ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates, memberCosts = memberships.some(member => member.costRate);
-    if (hides === false) {
-        return row.public === true && row.archived === false && !full.costRate && !memberCosts && !budgetEstimate?.estimate ? full :
-            outside("With onlyAdminsSeeBillableRates off, a role below admin is recorded only with public, active projects without a cost rate and a budget.", setting);
+    // An active estimate of the type AUTO comes from the tasks. It is recorded with a task that has none (live-project-writes.json rows 19 to 24).
+    const summed = estimate => estimate?.active && estimate.type === "AUTO", tasks = ctx.state.tasks?.filter(task => task.projectId === row.id) ?? [];
+    if (tasks.some(task => (summed(full.timeEstimate) && (task.estimate ?? "PT0S") !== "PT0S") || (summed(budgetEstimate) && task.budgetEstimate))) {
+        return outside("A project whose estimate comes from its tasks is recorded only with tasks that have no estimate.", "seed.tasks");
     }
-    if (hides === undefined && (budgetEstimate || memberCosts || [row, ...memberships].some(item => item.hourlyRate || item.costRate))) {
+    const hides = ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates;
+    if (administers(ctx.role) || hides === false) return full;
+    if (hides === undefined && (budgetEstimate || [row, ...memberships].some(item => item.hourlyRate || item.costRate))) {
         return outside("The twin shows a project with rates or a budget to a role below admin only when onlyAdminsSeeBillableRates is true or false.", setting);
     }
-    if (memberCosts && ctx.environment?.decisions !== "model") return outside("No recording shows this role a project with the cost rate of a member.", table);
     return { ...full, ...noRates, budgetEstimate: budgetEstimate && { ...budgetEstimate, estimate: null },
         memberships: memberships.map(member => ({ ...member, ...noRates })) };
 }

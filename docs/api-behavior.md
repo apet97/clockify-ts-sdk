@@ -160,7 +160,9 @@ Five operations are `unverified`. Their answers left the scope requirement open.
 - A `FREE` workspace refused with other answers (recorded 2026-12-22, `spec/evidence/plan-free-20261222.json`). Each group
   of operations has its own status, code and sentence: 400 with code 400 and
   `This feature (BILLABLE_HOURS) is not available on your current plan. …` for a new billable project, 400 with code 402
-  for shared reports, 400 with code 501 for a CSV export, 403 with code 501 and `Access Denied` for
+  for shared reports, 400 with code 501 for a CSV export and for a detailed or summary report over 40 days
+  (`Your workspace's subscription plan doesn't support the selected date range.`; that the limit is 31 days is documented,
+  not measured), 403 with code 501 and `Access Denied` for
   invoices, expenses, time off, holidays, scheduling and custom fields, 403 for project settings and rates. The 403
   answers speak of a permission, not of the plan, so read the workspace's `features` to tell the two apart.
   The [plan table](../spec/model/plans.md#recorded-on-the-free-plan) has every recorded refusal.
@@ -196,7 +198,9 @@ Five operations are `unverified`. Their answers left the scope requirement open.
   [more](../spec/evidence/recordings/input-limits-more.json)); refusals are 400 with code 501 and the message is exact.
   Names: tag and client 100 (`Tag name cannot be longer than 100.`), project 2 to 250, task 1 to 1000, custom field 2
   to 250, expense category 250, time-off policy 2 to 100, holiday 2 to 100 on create but 2 to 50 on update (`length
-  must be between 2 and 50`). Names are trimmed; a blank one is `... is required`; `<` or `>` in a tag name is refused.
+  must be between 2 and 50`). Names are trimmed; a blank one is `... is required`. A name with `<`, other characters and then
+  `>`, such as `a<b>`, is refused with 400 in every one of these records and in a user group, on create and update. `a<b`,
+  `a>b` and `a<>b` are stored (`live-renamed-tags.json`).
   A duplicate (padded or archived too) of a tag, client, project, task, custom field, category or policy is refused,
   another case is accepted, and invoice numbers may repeat. Text: client note and address 3000, project note 16384,
   entry description 3000 (kept untrimmed), expense notes 3000, payment note 1000. Numbers: rates and budgets at least
@@ -331,8 +335,9 @@ waits, readbacks and selective rate corrections. `lag.confirmProjectMemberRates`
   59): a walk that starts at 0 reads the first page twice. The page size has other names too: `limit` for the entity changes,
   `size` for the delivery log, `pageSize` for shared reports. `clk115 api --all` allows for all of it, and
   `undeliveredWebhookEvents` refuses a `pageSize` above 200.
-- The holidays and the custom fields come as one list, whatever `page-size` says, without `Last-Page`
-  (holidays: `reads-holidays-paging.json`).
+- The holidays and the custom fields, also those of a project, come as one list, whatever `page` and `page-size` say, without
+  `Last-Page` (holidays: `reads-holidays-paging.json`; a project: `live-list-pages.json` rows 15 to 19). Every page holds all
+  of them, so a loop that waits for an empty page never ends.
 - Without `archived`, a list returns archived and active rows. Only `archived=false` leaves the archived ones out.
 - Some lists come in an envelope: time-off requests `{count, requests}`, webhooks `{workspaceWebhookCount, webhooks}`,
   expenses `{expenses: {expenses, count}}`. The three entity-change lists are plain arrays.
@@ -602,6 +607,9 @@ PUT accepts, and applies only your change. A record without a field that the liv
   multiplies the unit price instead: the amount is right, but 3 × 50.00 prints as 0.03 × 5,000.00.
 - An item whose type does not exist answers 404 "Invoice item type with name X not found".
 - Recording a payment answers with the invoice, not the payment.
+- No write to a time entry changes the invoice that holds it. `timeEntries.markInvoiced` with `invoiced: false` does not
+  take the entry off its invoice either, but the next import bills it again: the same entry stood on two lines, and the
+  amount had doubled (`live-invoice-entry-writes.json` rows 15 to 47, the import in rows 30 to 34).
 - Clockify accepts the invoice settings `GET` body in a `PUT` (`spec/evidence/recordings/repeats-finance.json#/rows/74`).
   It holds `labels.totalAmount`, `defaults.tax`, `defaults.tax2`, `defaults.defaultImportExpenseItemTypeId` and
   `defaults.defaultImportTimeItemTypeId`, which the `PUT` schema does not have. The recordings show it only without a
@@ -612,6 +620,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 - Create and update are multipart. The receipt file is optional in both.
 - `expenseChangeFields` derives `changeFields` from the fields you pass.
+- `expenseCategories.archive` with `archived: false` or an empty body restores an archived category, and archiving it
+  twice answers 200 both times (`live-expense-writes.json` rows 25 to 33).
 - With a lock date, a read and the list say `locked: true` for an expense before it, for every role. Only the answer to a create says
   false. A member or a team manager gets 403 with code 1006 there: "Can't edit locked expense." for a create and a deletion, "Can't set
   expense to locked date." for an update ([lock date](../spec/evidence/recordings/live-settings-lock.json)).
@@ -650,7 +660,11 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - A balance assignment adds. Create adds to what is there, update applies a difference, delete needs a note, and create
   answers 201 with an empty body. `balances.update` adds too: with a balance of 3, `value: 7` read back 10
   (`effects-m-gap2b.json` row 12), and the same request sent twice changed the balance twice (`repeats-timeoff.json`
-  rows 8 to 11).
+  rows 8 to 11). A negative `value` lowers the balance, but never below 0, also when the policy allows a negative balance:
+  5 and `value: -2` read back 3, and 3 and `value: -10` read back 0. At 0 the person's assignment is gone
+  (`live-balance-changes.json` rows 14 to 22). A negative `balanceChange` of an assignment lowers it too: 8.5 became 7.5
+  (`live-balances.json` rows 133 to 135). A new assignment takes only an amount above 0: 0 and -1 are refused with 400
+  "Balance has to be a positive value" (rows 112 and 113).
 - Measured on 2026-12-10: a grant of 1 updated with `balanceChange: 2` read 3 (204, then the user's balance was 3).
   Update and delete of a grant are for owners and admins: a member, a project manager and a team manager were each
   answered 403 "Access Denied" (code 501) on both.
@@ -661,6 +675,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 - The people are read flat and written as `{contains, ids, status: "ALL"}`.
 - An update takes a name of at most 50 characters. A create took 53.
+- A new holiday that ends before it starts is refused with 400. An update with the same two dates is stored, and the list
+  shows it so (`live-holidays.json` rows 27, 91 and 100). Check the order of the dates before you send an update.
 - `GET /holidays/in-period` reads `start` and `end` as calendar days in the time zone of the caller, not in that of the
   person in `assigned-to` (`live-holiday-days.json`). An owner in Belgrade gets the holiday of 6 October for a period
   until 2027-10-05T23:59:59Z, which is 6 October there; a member in UTC does not. Every role may name every person.
@@ -688,7 +704,10 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - Send the first day of the period at 00:00 UTC, such as `2026-03-04T00:00:00Z`. Midnight in the person's time zone can be
   the day before in UTC. `approvalPeriod(day, { timeZone, weekStart }, period)` from `@apet97/clockify115-sdk/dates` gives
   this `periodStart` and the two instants between which the request covers the entries. For SEMI_MONTHLY and MONTHLY it
-  takes the days 1 to 15, 16 to the last, and the whole month, which is inferred: no recording has these periods.
+  takes the days 1 to 15, 16 to the last, and the whole month. That is inferred: no recording has these periods, and
+  Clockify's settings page contradicts it for one day. It says that the semi-monthly period repeats "on the 1st and 15th
+  day of every month", which speaks for a second period from the 15th. So compare a semi-monthly request with your
+  workspace before you rely on the period of the 15th.
 - Read a person's week start from `GET /user` or `GET /workspaces/{workspaceId}/member-profile/{userId}`. The two lists of
   people, `GET /workspaces/{workspaceId}/users` and `POST /workspaces/{workspaceId}/users/info`, showed MONDAY for a person
   whose week starts on WEDNESDAY, to every role and with every credential (`live-addon-week-starts.json` rows 0 to 44).

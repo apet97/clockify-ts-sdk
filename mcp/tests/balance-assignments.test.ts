@@ -80,6 +80,15 @@ describe("clockify_time_off_balance_assignments_list", () => {
 });
 
 describe("clockify_time_off_balance_assignments_create", () => {
+    // Clockify refuses 0 and -1 with 400 (live-balances.json rows 112 and 113).
+    it("says that only an update lowers a balance", async () => {
+        const { tools } = await (await connect(context(captured()))).listTools();
+        const tool = tools.find(({ name }) => name === "clockify_time_off_balance_assignments_create");
+        const { balance } = tool?.inputSchema.properties as Record<string, { description?: string }>;
+        expect(balance?.description).toContain("more than 0");
+        expect(balance?.description).toContain("lower a balance with clockify_time_off_balances_update");
+    });
+
     it("sends the resolved policy and users after confirmation", async () => {
         const calls = captured();
         const client = await connect(context(calls));

@@ -63,3 +63,31 @@ test("the reply to a role grant has the recorded shape", () => {
     for (const grant of grants) for (const key of Object.keys(grant.role)) assert.ok(role.properties[key], "role." + key);
     assert.equal(role.properties.source.nullable, true);
 });
+
+test("a project, a task and a custom field can be null wherever a recording shows null", () => {
+    // Other schemas have such fields too. One that is corrected joins this list.
+    const checked = ["Project", "Task", "EstimateDtoV1", "EstimateWithOptionsDto", "TimeEstimateDto", "CustomField", "CustomFieldDtoV1"];
+    const named = pointer => pointer.split("/").pop();
+    const nullable = schema => schema.nullable === true || (schema.$ref !== undefined && nullable(schemas[named(schema.$ref)])) ||
+        (schema.allOf?.length === 1 && nullable(schema.allOf[0]));
+    const seen = new Set(), wrong = new Set();
+    const compare = (value, schema, owner) => {
+        const own = deref(schema), name = schema.$ref ? named(schema.$ref) : owner;
+        if (Array.isArray(value)) for (const item of own.items ? value : []) compare(item, own.items, name);
+        else if (value && typeof value === "object") for (const [key, child] of Object.entries(own.properties ?? {})) {
+            if (value[key] === undefined) continue;
+            seen.add(name);
+            if (value[key] !== null) compare(value[key], child, name + "." + key);
+            else if (!nullable(child)) wrong.add(name + "." + key);
+        }
+    };
+    const replies = new Map(Object.values(doc.paths).flatMap(Object.values).filter(operation => operation?.operationId)
+        .map(({ operationId, responses }) => [operationId, responses]));
+    for (const { operationId, status, response } of rows()) {
+        const reply = status < 300 && response ? replies.get(operationId)?.[status] : undefined;
+        const schema = (reply?.$ref ? doc.components.responses[named(reply.$ref)] : reply)?.content?.["application/json"]?.schema;
+        if (schema) compare(response, schema, operationId);
+    }
+    assert.deepEqual(checked.filter(name => !seen.has(name)), [], "the recordings hold each of them");
+    assert.deepEqual([...wrong].filter(field => checked.includes(field.split(".")[0])).sort(), []);
+});

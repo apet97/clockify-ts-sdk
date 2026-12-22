@@ -151,7 +151,7 @@ test("a lock schedule covers the original and supplied fixtures at their actual 
 test("webhook logs apply exclusive time bounds and status before sorting and paging", async () => {
     const e = createClockifyEmulator({ webhookRetryMs: [], rateLimit: false,
         async onWebhook(input) {
-            return new Response(null, { status: (await input.json()).name === "Rejected" ? 503 : 200 });
+            return new Response("{}", { status: (await input.json()).name === "Rejected" ? 503 : 200 });
         },
     });
     const hook = await sample(e, "/webhooks", "POST", hookInput);
@@ -259,8 +259,7 @@ test("the log has one row for each attempt and the statuses one for each event, 
     [statuses, log] = await read();
     oneRowForEachAttempt(statuses, log);
     assert.deepEqual(statuses.map(({ retryCount }) => retryCount), [2, 2]);
-    // The recorded text of an answer is redacted, so the twin leaves the field out.
-    assert.deepEqual(log.map(row => "responseBody" in row), log.map(({ statusCode }) => statusCode === 0));
+    assert.deepEqual(log.map(({ responseBody }) => responseBody), log.map(({ statusCode }) => statusCode === 0 ? null : "Refused"));
 });
 
 test("local delivery retries with a distinct attempt key, keeps the original payload and reports the last status", async () => {
@@ -271,7 +270,7 @@ test("local delivery retries with a distinct attempt key, keeps the original pay
             signature: request.headers.get("Clockify-Signature"),
             event: request.headers.get("Clockify-Webhook-Event-Type"), key: request.headers.get("Idempotency-Key"),
         });
-        return new Response(null, { status: calls.length === 1 ? 503 : 200 });
+        return new Response("{}", { status: calls.length === 1 ? 503 : 200 });
     } });
     const created = await sample(e, "/webhooks", "POST", hookInput);
     const path = "/webhooks/" + created.id;
@@ -309,6 +308,18 @@ test("local delivery retries with a distinct attempt key, keeps the original pay
     // No recording has an event with a refused and an accepted attempt.
     for (const status of ["FAILED", "SUCCEEDED"]) {
         assert.equal((await request(e, path + "/logs", "POST", { status })).status, 501);
+    }
+});
+
+test("the log shows the text that a receiver answered with, and leaves the field out for an answer without a text or without an end", async () => {
+    for (const [body, shown] of [["{}", ["{}"]], [null, []], ["", []], [new globalThis.ReadableStream({}), []]]) {
+        const e = createClockifyEmulator({ rateLimit: false, onWebhook: () => new Response(body) }), { id } = await sample(e, "/webhooks", "POST", hookInput);
+        await sample(e, "/tags", "POST", { name: "Silent" });
+        await e.advance(0);
+        assert.equal(e.events[0].status, "SUCCEEDED");
+        for (const [row] of [await sample(e, `/webhooks/${id}/logs`, "POST", {}), await sample(e, `/webhooks/${id}/statuses`)]) {
+            assert.deepEqual(Object.entries(row).filter(([key]) => key === "responseBody").map(([, text]) => text), shown);
+        }
     }
 });
 

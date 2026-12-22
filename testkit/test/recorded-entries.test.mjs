@@ -2,28 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { recordedSession } from "./recorded-session.mjs";
-
-// Clockify names the user or the workspace in this message at random (write-errors-repeat-owner.json rows 519 to 528).
-const either = (message) => message?.replace(/^(Time entry (?:with ID \S+ )?doesn't belong to) (User|Workspace)$/, "$1 either");
-const same = (row, { status, body }) => status === row.status &&
-    (status < 400 || (body?.code === row.response?.code && either(body?.message) === either(row.response?.message)));
-
-/** Sends a session again and lists the judged rows that `right` does not accept, by default those with another status or refusal. */
-async function differences(name, judged = () => true, right = same) {
-    const { rows, twin, send } = recordedSession(name), differ = [];
-    try {
-        for (const [index, row] of rows.entries()) {
-            const reply = await send(row);
-            if (judged(row) && !right(row, reply)) {
-                differ.push([index, row.role, row.case, row.status, "twin", reply.status, JSON.stringify(reply.body)?.slice(0, 120)].join(" "));
-            }
-        }
-    } finally {
-        await twin.close();
-    }
-    return differ;
-}
+import { differences, recordedSession, same } from "./recorded-session.mjs";
 
 test("a request about several entries, or about a deleted one, is refused as Clockify refuses it, for each role", async () => {
     // The two cases that are left out: who manages whom, and the refusal of the web server, for which 500 IDs make the address too long.
@@ -74,15 +53,75 @@ test("administrators change and delete an entry that Clockify made for a day off
                 assert.deepEqual([status, body], [rows[index].status, rows[index].response], `row ${index} ${rows[index].role} ${rows[index].case}`);
             }
         }
-        // No recording has these requests for such an entry.
-        const entry = { ...structuredClone(rows[46].response[0]), ...local }, base = `/workspaces/${twin.workspaceId}`, member = twin.asUser(entry.userId, { settings: twin.settings });
-        twin.state.entries.push(entry);
-        for (const [method, path, body] of [["POST", `/user/${entry.userId}/time-entries/${entry.id}/duplicate`], ["DELETE", `/user/${entry.userId}/time-entries?time-entry-ids=${entry.id}`],
-            ["POST", "/time-entries/batch", { timeEntryIds: [entry.id] }]]) {
-            const reply = await member.fetch(base + path, { method, ...(body && { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }) });
-            assert.deepEqual([reply.status, (await reply.json()).parameter], [501, "seed.entries"], method + " " + path);
+    } finally {
+        await twin.close();
+    }
+});
+
+test("an update keeps the custom field values that it does not send, in its reply and in the next read, for the owner and a member", async () => {
+    const values = (entry) => entry.customFieldValues?.map(({ customFieldId, value }) => [customFieldId, value]);
+    const right = (row, reply) => same(row, reply) && JSON.stringify(values(reply.body)) === JSON.stringify(values(row.response));
+    assert.deepEqual(await differences("live-entry-replacements", (row) => /^update\.without-(?:customFields|four)/.test(row.case), right), []);
+});
+
+test("the reply to a bulk delete has every field of the entries, in either order", async () => {
+    // Clockify gives both orders for the same request: rows 137 and 151 have the same two people and the same times.
+    const byStart = (rows) => rows.toSorted((a, b) => a.timeInterval.start < b.timeInterval.start ? -1 : 1);
+    const whole = (row, reply) => same(row, reply) && (row.status !== 200 || assert.deepEqual(byStart(reply.body), byStart(row.response), row.role + " " + row.case) === undefined);
+    assert.deepEqual(await differences("live-timers", (row) => /^several\..*\.delete$/.test(row.case), whole), []);
+});
+
+test("below administrator a list with the entries of two people is refused in either order, and an empty bulk edit is answered for everyone", async () => {
+    // Rows 35 to 37 and 62 to 64 have malformed IDs in the path.
+    const right = (row, reply) => same(row, reply) && (row.status !== 200 || reply.body?.description === row.response.description);
+    assert.deepEqual(await differences("live-mixed-entries", (row) => !/^no-id\./.test(row.case), right), []);
+});
+
+test("an entry for a day off or a holiday is copied, read, marked, deleted in a list and made by a request as recorded, for each role", async () => {
+    const { rows, twin, send } = recordedSession("live-day-off-writes");
+    try {
+        await send(rows[10]);
+        // The entries as the plain list shows them to the owner, and the requests about them. Clockify itself made them from rows 12, 27 and 55.
+        for (const [listed, first, last] of [[13, 14, 26], [28, 29, 54], [56, 57, 69]]) {
+            twin.state.entries.push(...structuredClone(rows[listed].response));
+            for (let index = first; index <= last; index++) {
+                const reply = await send(rows[index]), { status, response } = rows[index], name = `row ${index} ${rows[index].role} ${rows[index].case}`;
+                if (status >= 400) assert.ok(same(rows[index], reply), name + " " + JSON.stringify(reply));
+                else assert.deepEqual([reply.status, reply.body], [status, response], name);
+            }
+        }
+        // A copy by a team manager and an entry of these types from one are not recorded.
+        const [, own] = rows[28].response, manager = twin.asUser(own.userId, { settings: twin.settings }), base = `/workspaces/${twin.workspaceId}`;
+        const { id: _id, ...entry } = structuredClone(own);
+        twin.state.entries.push({ ...entry, id: "f".repeat(24) });
+        for (const [path, body, parameter] of [[`/user/${own.userId}/time-entries/${"f".repeat(24)}/duplicate`, undefined, "seed.entries"],
+            ["/time-entries", { start: "2018-12-19T00:00:00Z", end: "2018-12-19T00:30:00Z", projectId: twin.state.projects[0].id, type: "TIME_OFF" }, "body.type"]]) {
+            const reply = await manager.fetch(base + path, { method: "POST", ...(body && { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }) });
+            assert.deepEqual([reply.status, (await reply.json()).parameter], [501, parameter], path);
         }
     } finally {
         await twin.close();
     }
+});
+
+test("when only admins see all time entries, a member's request for the list of another person is refused before its query is read", async () => {
+    // Rows 149 to 181: only a page that is no number is refused before the role. One entry on a public project stays visible (rows 25 to 35).
+    const entries = (row) => !row.settings && /\/time-entries(?:\/|$)/.test(row.request.path);
+    assert.deepEqual(await differences("live-settings-entries", entries), []);
+});
+
+test("an entry that starts before the lock date is shown as locked, to every role", async () => {
+    // The reads and lists of live-settings-lock.json before the first write under the lock.
+    const reads = (row) => /^(?:read|list|batch)\b/.test(row.case) && !/after-moves/.test(row.case);
+    const locks = (reply) => [reply].flat().map(({ id, isLocked }) => [id, isLocked]).toSorted();
+    const right = (row, reply) => same(row, reply) && JSON.stringify(locks(reply.body)) === JSON.stringify(locks(row.response));
+    assert.deepEqual(await differences("live-settings-lock", reads, right), []);
+});
+
+test("where only administrators change the billable flag, a member's entry has the flag of its project, and a manager sets it", async () => {
+    // Creates, updates and reads of time entries in live-settings-billable.json. The expenses of the recording are not judged here.
+    const entries = (row) => !row.settings && /\/time-entries(?:\/|$)/.test(row.request.path);
+    const flags = (reply) => [reply].flat().map(({ billable }) => billable);
+    const right = (row, reply) => same(row, reply) && (row.status >= 400 || JSON.stringify(flags(reply.body)) === JSON.stringify(flags(row.response)));
+    assert.deepEqual(await differences("live-settings-billable", entries, right), []);
 });

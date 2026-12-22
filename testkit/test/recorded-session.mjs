@@ -1,4 +1,5 @@
 // Sends the requests of a session that scripts/live/whole-reply-probe.mjs recorded to a twin again.
+import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { emulateAddon } from "../addon.mjs";
@@ -53,11 +54,13 @@ export function recordedSession(name, { scopes } = {}) {
         const ours = type && type !== "REGULAR" && twin.state.entries.find((entry) => entry.type === type && entry.userId === userId && entry.timeInterval.start === timeInterval.start);
         if (ours && !recorded.has(ours.id)) pair(theirs, ours.id);
     };
-    // A recording of a changed setting names the values before the change, and marks the rows of that time.
-    const settle = (before) => Object.entries(context.baseline ?? {}).forEach(([path, value]) => {
-        const keys = path.split("."), last = keys.pop(), at = (settings) => keys.reduce((item, key) => item[key], settings);
-        at(twin.workspace.workspaceSettings)[last] = before ? value : at(workspaceSettings)[last];
-    });
+    // A session of a changed setting names the values before the change, and marks the rows of that time.
+    const settle = (early) => {
+        for (const [name, value] of Object.entries(context.baseline ?? {})) {
+            const keys = name.split("."), last = keys.pop(), at = (settings) => keys.reduce((item, key) => item[key], settings);
+            at(twin.settings)[last] = structuredClone(early ? value : at(workspaceSettings)[last]);
+        }
+    };
     return { rows, twin, async send({ role, method, observed, credential, settings, request: { path, query, body }, status, response }) {
         settle(settings === "baseline");
         const caller = role === "owner" ? twin : twin.asUser(callers[role], { settings: twin.settings });
@@ -69,7 +72,7 @@ export function recordedSession(name, { scopes } = {}) {
         if (/\/expenses(\/[0-9a-f]{24})?$/.test(path) && body) {
             init.body = new globalThis.FormData();
             for (const [key, value] of Object.entries(body)) {
-                if (value?.base64) init.body.append(key, new globalThis.File([Buffer.from(value.base64, "base64")], value.name, { type: value.type }));
+                if (value?.base64 !== undefined) init.body.append(key, new globalThis.File([Buffer.from(value.base64, "base64")], value.name, { type: value.type }));
                 else init.body.append(key, swap(String(value), local));
             }
         } else if (body) Object.assign(init, { body: swap(JSON.stringify(body), local), headers: { ...init.headers, "Content-Type": "application/json" } });
@@ -82,11 +85,35 @@ export function recordedSession(name, { scopes } = {}) {
             return { status, body: response };
         }
         if (method === "GET" && /\/time-entries$/.test(path) && Array.isArray(response)) response.forEach(learn);
-        const made = method === "POST" && reply.status < 300 && response?.id ? JSON.parse(text) : {};
+        const made = ["POST", "PUT"].includes(method) && reply.status < 300 && response?.id ? JSON.parse(text) : {};
         // An expense also makes the ID of its receipt.
         for (const key of ["id", "fileId"]) if (response?.[key] && made[key]) pair(response[key], made[key]);
-        return { status: reply.status, body: text ? JSON.parse(swap(text, recorded)) : null };
+        // The reply to a payment is the invoice. Only the list of the payments shows their IDs.
+        if (method === "GET" && /\/payments$/.test(path) && reply.status < 300) JSON.parse(text).forEach((payment, index) => response[index] && pair(response[index].id, payment.id));
+        // The company and the item types of the invoice settings are the workspace's own.
+        if (method === "GET" && /\/invoices\/settings$/.test(path) && reply.status < 300) for (const [key, ours] of Object.entries(JSON.parse(text).defaults)) if (/Id$/.test(key)) pair(response.defaults[key], ours);
+        // The recorder keeps no file, so the content of a download is null as in the recording.
+        return { status: reply.status, body: text && /json/.test(reply.headers.get("Content-Type")) ? JSON.parse(swap(text, recorded)) : null };
     } };
+}
+
+/**
+ * Sends a whole session again. Each answer has the recorded status and refusal, and what `part` takes from a recorded reply is in the reply
+ * of the twin too. The cases that `left` matches are sent and not compared.
+ */
+export async function sameAnswers(name, part, left) {
+    const { rows, send, twin } = recordedSession(name);
+    try {
+        for (const [index, row] of rows.entries()) {
+            const { status, body } = await send(row), at = index + " " + row.case;
+            if (left?.test(row.case)) continue;
+            assert.equal(status, row.status, at + " " + JSON.stringify(body)?.slice(0, 300));
+            if (status >= 400) assert.deepEqual([body.code, body.message], [row.response.code, row.response.message], at);
+            else assert.deepEqual(part(comparable(body, row.response), row), part(row.response, row), at);
+        }
+    } finally {
+        await twin.close();
+    }
 }
 
 /**
@@ -106,4 +133,27 @@ export function comparable(value, recorded, key = "") {
     if (Array.isArray(value)) return value.map((item, index) => comparable(item, recorded?.[index]));
     if (value === null || typeof value !== "object") return value;
     return Object.fromEntries(Object.entries(value).filter(([name]) => name !== "customFields" && (key !== "filters" || savedFilters.includes(name))).map(([name, item]) => [name, comparable(item, recorded?.[name], name)]));
+}
+
+// Clockify names the user or the workspace in this message at random (write-errors-repeat-owner.json rows 519 to 528).
+const either = (message) => message?.replace(/^(Time entry (?:with ID \S+ )?doesn't belong to) (User|Workspace)$/, "$1 either")
+    // The refusal of a project rate for an unknown person names the project or the workspace (rows 259 to 263).
+    .replace(/^User doesn't belong to (Project|Workspace)$/, "User doesn't belong to either");
+export const same = (row, { status, body }) => status === row.status &&
+    (status < 400 || (body?.code === row.response?.code && either(body?.message) === either(row.response?.message)));
+
+/** Sends a session again and lists the judged rows that `right` does not accept, by default those with another status or refusal. */
+export async function differences(name, judged = () => true, right = same) {
+    const { rows, twin, send } = recordedSession(name), differ = [];
+    try {
+        for (const [index, row] of rows.entries()) {
+            const reply = await send(row);
+            if (judged(row) && !right(row, reply)) {
+                differ.push([index, row.role, row.case, row.status, "twin", reply.status, JSON.stringify(reply.body)?.slice(0, 120)].join(" "));
+            }
+        }
+    } finally {
+        await twin.close();
+    }
+    return differ;
 }

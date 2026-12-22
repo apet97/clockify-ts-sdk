@@ -151,6 +151,7 @@ function receiptRefusal(file) {
     if (!file) return;
     const found = contentType(file.bytes);
     const declared = file.type.split(";")[0];
+    if (!file.bytes.length) return declared === "image/png" ? undefined : outside("An empty receipt is recorded only as a PNG.", "body.file");
     if (!found || ![...receipts, "text/plain"].includes(declared)) {
         return outside("Receipts are recorded only as PNG, PDF and plain text files.", "body.file");
     }
@@ -246,10 +247,6 @@ export function expenseRefusal(verb, params, { query = {}, body = {} }, { state,
     const early = [...(current ? [current] : []), ...(write ? [body] : [])].map(item => lockedOn(item.date, settings));
     if (current && (((current.locked || current.isLocked) && !early[0]) || current.invoiced || ![undefined, null, "UNSUBMITTED"].includes(current.approvalStatus))) {
         return outside("No recording writes to an expense that is locked, submitted or invoiced.", table);
-    }
-    // An update of such an expense is recorded for the owner and a member (live-invoiced.json rows 97 and 99), and the delete of the only one.
-    if (verb === "delete" && heldByInvoice(state, params.expenseId)?.items.some(line => line.expenseIds?.some(id => id !== params.expenseId))) {
-        return outside("No recording deletes one of several expenses that an invoice holds.", "seed.invoices");
     }
     if (inApprovedWeek(current ?? body, state)) return outside("No recording writes to an expense in an approved week.", "seed.approvals");
     const named = listOf(body.changeFields), changed = { ...current, ...(named.includes("USER") && { userId: body.userId }), ...(named.includes("DATE") && { date: body.date }) };
@@ -355,7 +352,9 @@ export function expenseRow({ projectId, taskId, categoryId, ...row }, { state, w
 
 export function expense({ verb, params, query, body, page }, ctx) {
     const { state, workspaceId, nextId } = ctx;
+    // Clockify stores no file for an empty one, and a change of FILE without a file removes the receipt (live-expense-receipts.json rows 50 and 58).
     const keep = file => {
+        if (!file?.bytes.length) return null;
         const fileId = nextId();
         (state.receipts ??= new Map()).set(fileId, file);
         return fileId;
@@ -363,7 +362,7 @@ export function expense({ verb, params, query, body, page }, ctx) {
     if (verb === "list") return listed({ query, page }, ctx);
     if (verb === "create") return () => {
         const item = { id: nextId(), workspaceId, userId: body.userId, ...taken.DATE(body), projectId: body.projectId || null, ...taken.TASK(body), categoryId: body.categoryId,
-            ...taken.NOTES(body), ...priced(body, state), ...taken.BILLABLE(body), fileId: body.file ? keep(body.file) : null, locked: false };
+            ...taken.NOTES(body), ...priced(body, state), ...taken.BILLABLE(body), fileId: keep(body.file), locked: false };
         state.expenses.push(item);
         return item;
     };
@@ -379,14 +378,15 @@ export function expense({ verb, params, query, body, page }, ctx) {
         case "update": return () => {
             const named = listOf(body.changeFields);
             const next = Object.assign({ ...current }, ...named.map(field => taken[field](body, state)));
-            if (named.includes("FILE") && body.file) next.fileId = keep(body.file);
+            if (named.includes("FILE")) next.fileId = keep(body.file);
             return shown(state.expenses[index] = next);
         };
         case "delete": return () => {
-            // The invoice keeps the line, with the ID of the expense, and its amount. Only the flag changes (live-invoiced-records.json row 19).
             const invoice = heldByInvoice(state, current.id);
-            if (invoice) invoice.containsImportedExpenses = false;
             state.expenses.splice(index, 1);
+            // The invoice keeps the line, with the ID of the expense, and its amount. The flag changes with the last of its expenses
+            // (live-imported-expenses.json rows 14 to 17).
+            if (invoice && !invoice.items.some(line => line.expenseIds?.some(id => find(state.expenses, id)))) invoice.containsImportedExpenses = false;
             return null;
         };
     }

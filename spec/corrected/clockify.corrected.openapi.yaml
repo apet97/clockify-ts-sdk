@@ -16673,6 +16673,7 @@ components:
           type: boolean
         placeholder:
           description: Represents custom field placeholder value.
+          nullable: true
           type: string
         projectDefaultValues:
           description: Represents custom field default values for projects.
@@ -16743,6 +16744,7 @@ components:
           type: boolean
         placeholder:
           description: Represents custom field placeholder value.
+          nullable: true
           type: string
         projectDefaultValues:
           items:
@@ -17408,6 +17410,7 @@ components:
         estimate:
           description: Represents an estimate as long.
           format: int64
+          nullable: true
           type: integer
         includeExpenses:
           default: false
@@ -17419,6 +17422,7 @@ components:
             - WEEKLY
             - MONTHLY
             - YEARLY
+          nullable: true
           type: string
         type:
           description: Represents an estimate type enum.
@@ -20161,6 +20165,7 @@ components:
           type: boolean
         budgetEstimate:
           $ref: "#/components/schemas/EstimateWithOptionsDto"
+          nullable: true
         client:
           additionalProperties: true
           description: Hydrated client object, returned by GET /projects/{projectId} with hydrated=true.
@@ -20196,6 +20201,7 @@ components:
           $ref: "#/components/schemas/EstimateDtoV1"
         estimateReset:
           $ref: "#/components/schemas/EstimateResetDto"
+          nullable: true
         expenses:
           description: Hydrated project expenses, returned with hydrated=true.
           items:
@@ -21338,6 +21344,7 @@ components:
         assigneeId:
           deprecated: true
           description: Deprecated task assignee identifier.
+          nullable: true
           type: string
         assigneeIds:
           description: Represents list of assignee ids for the task.
@@ -21352,6 +21359,7 @@ components:
         budgetEstimate:
           description: Represents a task budget estimate as long.
           format: int64
+          nullable: true
           type: integer
         costRate:
           $ref: "#/components/schemas/TasksRateDtoV1"
@@ -21776,7 +21784,7 @@ components:
         timeInterval:
           $ref: "#/components/schemas/TimeEntriesTimeIntervalDto"
         type:
-          description: Type of the time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+          description: Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.
           allOf:
             - $ref: "#/components/schemas/TimeEntryType"
         userId:
@@ -21898,7 +21906,7 @@ components:
         timeInterval:
           $ref: "#/components/schemas/DateTimeInterval"
         type:
-          description: Type of the time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+          description: Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.
           allOf:
             - $ref: "#/components/schemas/TimeEntryType"
         user:
@@ -22074,7 +22082,7 @@ components:
         timeInterval:
           $ref: "#/components/schemas/TimeIntervalDtoV1"
         type:
-          description: Type of the time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+          description: Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.
           allOf:
             - $ref: "#/components/schemas/TimeEntryType"
         userId:
@@ -22140,7 +22148,7 @@ components:
         timeInterval:
           $ref: "#/components/schemas/TimeIntervalDto"
         type:
-          description: Type of the time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+          description: Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.
           allOf:
             - $ref: "#/components/schemas/TimeEntryType"
       type: object
@@ -22183,7 +22191,7 @@ components:
         - NONE
       type: string
     TimeEntryType:
-      description: Type of a time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+      description: Type of a time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.
       enum:
         - REGULAR
         - BREAK
@@ -22277,7 +22285,7 @@ components:
         timeInterval:
           $ref: "#/components/schemas/TimeIntervalDtoV1"
         type:
-          description: Type of the time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+          description: Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.
           allOf:
             - $ref: "#/components/schemas/TimeEntryType"
         user:
@@ -22310,6 +22318,7 @@ components:
             - WEEKLY
             - MONTHLY
             - YEARLY
+          nullable: true
           type: string
         type:
           enum:
@@ -24060,8 +24069,8 @@ components:
           format: date-time
           type: string
         sortByNewest:
-          default: false
-          description: If set to true, logs will be sorted with most recent first.
+          default: true
+          description: true lists the newest attempt first, false the oldest. Without it the newest comes first.
           nullable: true
           type: boolean
         status:

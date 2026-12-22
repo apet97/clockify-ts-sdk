@@ -26,6 +26,9 @@ function evidence(root) {
         LEDGER,"wrapper/internal/capability-settings.ts",...citableRecordings(root)];
 }
 
+// The pinned official document, with the metadata that its loader checks.
+const DOCUMENT=["spec/model/sources.json","spec/corrected/local-spec-provenance.json","spec/official/clockify.official.openapi.yaml"];
+
 // The policy check compares each caller anchor with its source line and the
 // frozen pre-migration inventory. Those reads check; they supply no value.
 function anchors(root) {
@@ -48,10 +51,9 @@ export function stages(root) {
         {name:"sdk-spec",layer:1,module:"./stages/sdk-spec.mjs",needs:[],
             read:[...Object.values(INPUTS),REFINEMENTS,...capture(root)],outputs:[SDK_SPEC]},
         {name:"derived",layer:1,module:"./stages/derived.mjs",needs:[],code:["testkit/cassettes.mjs"],list:listings,
-            read:evidence(root),outputs:["spec/model/derived/"]},
+            read:[...evidence(root),...DOCUMENT],outputs:["spec/model/derived/"]},
         {name:"bundle",layer:2,module:"./stages/bundle.mjs",needs:["derived"],code:["testkit/cassettes.mjs"],list:listings,
-            read:[...new Set([...evidence(root),...MODEL_INPUTS,"spec/official/clockify.official.openapi.yaml",
-                "spec/corrected/local-spec-provenance.json","spec/evidence/wire-sources.json","spec/evidence/wire-counts.json",
+            read:[...new Set([...evidence(root),...MODEL_INPUTS,...DOCUMENT,"spec/evidence/wire-sources.json","spec/evidence/wire-counts.json",
                 ...anchors(root)])],
             outputs:["spec/model/behavior-model.json"]},
         {name:"runtime",layer:3,module:"./stages/runtime.mjs",needs:["bundle"],read:[],

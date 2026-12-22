@@ -109,22 +109,27 @@ function badList(ids, { state }, userId) {
 
 /**
  * Below administrator Clockify looks up whose entries a list names, deleted ones too, before it reads anything else about them. It
- * refuses the role when it finds none, or only those of another person (live-timers.json rows 70, 71, 75, 76, 163 and 165). An own
- * entry, or an own deleted one, leads to the refusal of the list (entry-rules-2026-12-22.json rows 260 and 348,
- * live-entry-replacements.json rows 118 and 119). `edits` tells whose entries the caller may write.
+ * refuses the role when it finds none, or one of a person whose entries the caller may not write, at any place of the list
+ * (live-timers.json rows 70, 71, 75, 76, 163 and 165, live-mixed-entries.json rows 13, 18, 23, 28, 40, 45, 50 and 55). Own entries, also
+ * deleted ones, lead to the refusal of the list (entry-rules-2026-12-22.json rows 260 and 348, live-entry-replacements.json rows 118
+ * and 119). `edits` tells whose entries the caller may write.
  */
 function foreignList(ids, { state, deletedEntries }, target, edits) {
     const owners = new Set(ids.map(id => find(state.entries, id)?.userId ?? deletedEntries?.get(id)).filter(Boolean));
-    if (owners.size === 1 && owners.has(target)) return undefined;
-    return [...owners].some(edits) ? unseen("No recording shows a list with entries of another person than the one in the path, below administrator.", "path.userId") : denied;
+    if (!owners.size || ![...owners].every(edits)) return denied;
+    return owners.size === 1 && owners.has(target) ? undefined :
+        unseen("No recording shows a manager's list with entries of another person than the one in the path.", "path.userId");
 }
 
 /**
- * Whether one of these entries is Clockify's own, for a day off or a holiday. Administrators change and delete such an entry. A member
- * changes its own only in a bulk edit (live-time-off-entries.json rows 23 to 40 and 53 to 82). No recording has another request.
+ * Whether a manager asks for an entry of another person that Clockify made for a day off or a holiday. Administrators change, copy and
+ * delete such an entry. Every other role changes and deletes its own only in a list (live-time-off-entries.json rows 23 to 40 and 53 to 82,
+ * live-day-off-writes.json rows 14 to 36 and 57 to 69). No recording has a manager's request for one of another person.
  */
-const holdsAutomatic = (ids, { state }) => ids.some(id => automatic(find(state.entries, id))) ?
-    unseen("No recording shows this request for an entry that Clockify made for a day off or a holiday.", "seed.entries") : undefined;
+const holdsAutomatic = (ids, { state, role, userId }) => !administers(role) && ids.some(id => {
+    const entry = find(state.entries, id);
+    return automatic(entry) && entry.userId !== userId;
+}) ? unseen("No recording shows a manager's request for another person's entry that Clockify made for a day off or a holiday.", "seed.entries") : undefined;
 
 /** The refusal of a malformed ID, or `{ why }` when no recording shows one. */
 const badId = (...id) => {
@@ -170,7 +175,14 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
     const edits = person => elevated || person === userId ||
         (teamManager && settings.canManagerEditUsersTime !== false && manages(person, ctx) !== false);
     const foreign = !edits(target);
-    const keeps = row => foreign || (role === "member" && automatic(row)) ? denied : elevated ? undefined : holdsAutomatic([row.id], ctx);
+    // A member who sees only its own entries is told neither what another list has nor that an entry does not exist (live-settings-entries.json).
+    const hidden = role === "member" && settings.onlyAdminsSeeAllTimeEntries === true, recordedId = id => /^[0-9a-f]{24}$/.test(id);
+    const keeps = row => foreign || (!elevated && automatic(row) && row.userId === userId) ? denied : holdsAutomatic([row.id], ctx);
+    // Where only administrators change the billable flag, a member's entry has the flag of its project, and an update cannot change it
+    // (live-settings-billable.json rows 29 to 43). A team manager sets it freely (rows 47 to 60).
+    const ownFlag = role === "member" && settings.onlyAdminsCanChangeBillableStatus === true;
+    const flagRefusal = (item, row) => ownFlag && typeof item.billable === "boolean" && typeof row?.billable === "boolean" && item.billable !== row.billable ?
+        refusal("You don't have permission to update time entry billability.") : undefined;
     // An administrator's list is looked up as it stands, below.
     const strangers = ids => elevated ? undefined : foreignList(ids, ctx, target, edits);
     switch (verb) {
@@ -179,17 +191,25 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
             const sent = ["page", "page-size"].filter(key => query?.[key] !== undefined), text = sent.find(key => !/^[+-]?\d+$/.test(query[key]));
             if (text) return refusal(`Method parameter '${text}': Failed to convert value of type 'java.lang.String' to required type 'int'; ` +
                 `For input string: "${query[text]}"`, 400, 3000);
+            if (hidden) return denied; // live-settings-entries.json row 33
             if (sent.some(key => Number(query[key]) < 1)) return refusal("must be greater than or equal to 1");
             return Number(query?.["page-size"]) > 1000 ? refusal("must be less than or equal to 1000") : undefined;
         }
         case "listForUser":
+            // Rows 149 to 181: only a page that is no number is refused before the role. With the setting off, the query is read first
+            // (live-other-entries.json rows 48 to 57).
+            if (hidden && target !== userId) {
+                const page = boundRefusal({ page: query?.page });
+                return page ? refusal(page.message, 400, page.code) : recordedId(target) ? denied :
+                    unseen("No recording has a malformed ID in the path from a member who sees only its own time entries.", "path.userId");
+            }
             if (find(state.users, target) || ownUser?.(target)) return undefined;
             if (boundRefusal(query)) return unseen("No recording lists the entries of an unknown person with a page or a bound that is wrong too.", "path.userId");
             // live-project-details.json rows 87 to 94, for each role. The owner, a team manager and a member sent an ID of another form
             // (live-small-refusals.json rows 36 to 84, live-mixed-entries.json rows 35 and 62).
             return badId(target, "path.userId", ["owner", "team_manager", "member"].includes(role) ? undefined : null) ??
                 { ...refusal("User doesn't belong to Workspace"), source: "spec/evidence/recordings/live-project-details.json#/rows/87" };
-        case "get": return entry ? undefined : missingEntry;
+        case "get": return entry ? undefined : hidden && recordedId(params.timeEntryId) ? denied : missingEntry;
         case "getMultipleTimeEntries":
         case "markInvoiced": {
             const ids = body?.timeEntryIds;
@@ -198,9 +218,9 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
                 (verb === "markInvoiced" ? "HashSet" : "ArrayList") + "` (although at least one Creator exists): no String-argument " +
                 `constructor/factory method to deserialize from String value ('${ids}')`, 400, 3002);
             if (!Array.isArray(ids)) return unseen("This request is recorded only with a list or a text in timeEntryIds.", "body.timeEntryIds");
-            if (verb === "markInvoiced") return elevated ? badList(ids, ctx) ?? holdsAutomatic(ids, ctx) : denied;
+            if (verb === "markInvoiced") return elevated ? badList(ids, ctx) : denied;
             return ids.filter(id => !find(state.entries, id)).map(id => badId(id, "body.timeEntryIds", `Invalid ObjectId: '${id}'`)).find(Boolean) ??
-                badList(ids, ctx) ?? holdsAutomatic(ids, ctx);
+                badList(ids, ctx);
         }
         case "create":
         case "createForUser": {
@@ -208,11 +228,17 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
             if (unknown) return unknown;
             if (foreign) return denied;
             if (!wellFormed(body)) return;
+            // live-day-off-writes.json rows 37, 42, 47 and 51.
+            if (automatic(body) && !elevated) return role === "member" && verb === "create" ?
+                refusal("You don't have permission to create time off and holiday time entry since time off feature is not enabled.") :
+                unseen("An entry of the type TIME_OFF or HOLIDAY is recorded only from an administrator and a member.", "body.type");
             if (given(body.end) && body.start === undefined) return refusal("Can't create time entry with end time only.");
             if (sealed({ ...body, userId: target }, ctx)) return verb === "create" ? badReference(body, ctx, true) : undefined;
             const timer = given(body.end) ? undefined : runningOf(state, target);
             // A new timer first stops the running one, and is refused as that stop is (effects-w-e1.json#rows/207).
-            return badEntry(body, ctx, true) ?? (timer && badStop(timer, settings));
+            return badEntry(body, ctx, true) ?? (timer && badStop(timer, settings)) ??
+                (ownFlag && body.billable === true && find(state.projects, body.projectId)?.billable === false && !given(body.taskId) ?
+                    refusal("You don't have permission to create billable time entry.") : undefined);
         }
         case "update": {
             const shut = entry && (sealed(entry, ctx) || (body?.start && sealed({ ...body, userId: entry.userId }, ctx)));
@@ -222,21 +248,21 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
             // A record that does not show its project does not show an approval either.
             if (shut || entry.projectId === undefined || !wellFormed(body)) return;
             const other = !given(body.end) && state.entries.some(row => row.id !== entry.id && row.userId === entry.userId && row.timeInterval?.end === null);
-            return badEntry(body, ctx) ?? (other ? refusal("Duplicate unique key error") : undefined);
+            return badEntry(body, ctx) ?? (other ? refusal("Duplicate unique key error") : flagRefusal(body, entry));
         }
         case "startTimer": {
             if (plain(body)) return refusal("JSON parse error: Cannot deserialize value of type `java.util.ArrayList<UpdateTimeEntryBulkRequest>` " +
                 "from Object value (token `JsonToken.START_OBJECT`)", 400, 3002);
             if (!Array.isArray(body) || !wellFormedBodies(body)) return;
-            if (foreign) return body.length ? denied : unseen("No recording sends an empty bulk edit for another person.", "body");
             if (!body.length) return;
+            if (foreign) return denied;
             const ids = body.map(item => item.id), nameless = ids.some(id => id == null), startless = body.some(item => item.start === undefined);
             const unknown = strangers(ids) ?? badUser(target, ctx);
             if (unknown) return unknown;
             if (nameless && startless) return unseen("No recording shows a bulk edit that lacks an ID and a start.", "body");
             const list = startless ? startNeeded : nameless ? refusal("Time entry id cannot have a null value.") : badList(ids, ctx, target);
             if (list) return list;
-            if (!elevated && role !== "member" && holdsAutomatic(ids, ctx)) return holdsAutomatic(ids, ctx);
+            if (holdsAutomatic(ids, ctx)) return holdsAutomatic(ids, ctx);
             if (body.some(item => sealed(find(state.entries, item.id), ctx) || sealed({ ...item, userId: target }, ctx))) return;
             for (const item of body) {
                 if (given(item.projectId) && !find(state.projects, item.projectId)) return refusal(`PROJECT with ID '${item.projectId}' not found`, 404);
@@ -244,7 +270,7 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
                 const wrong = tag === undefined ? incomplete(item, ctx) : refusal(`TAG with ID '${tag}' not found`, 404);
                 if (wrong) return wrong;
             }
-            return;
+            return body.map(item => flagRefusal(item, find(state.entries, item.id))).find(Boolean);
         }
         case "delete":
             if (!entry) return elevated ? missingEntry : nothing;
@@ -260,7 +286,7 @@ export function entryRefusal({ action, params }, { body, query }, ctx) {
             if (!find(state.users, target)) return badUser(target, ctx);
             if (!entry) return elevated ? missingEntry : nothing;
             if (entry.userId !== target) return elevated ? refusal(`Original time entry doesn't belong to user 'AbstractId[id=${target}]'.`) : denied;
-            if (automatic(entry)) return holdsAutomatic([entry.id], ctx);
+            if (automatic(entry) && !elevated) return role === "member" ? denied : unseen("No recording shows a manager's copy of an entry for a day off or a holiday.", "seed.entries");
             if (sealed(entry, ctx)) return;
             if (entry.timeInterval?.end === null) return refusal("Can't create time entry while another entry is running");
             // A copy needs the forced fields like a new entry (settings DEFAULT, kiosk off:
@@ -320,7 +346,16 @@ const accepted = { create: [201, 0], createForUser: [201, 76], update: [200, 25]
  */
 export function entryAdmission(route, request, ctx) {
     const [table, verb] = route.action.split(".");
-    if (table !== "timeEntries" || !accepted[verb] || !admits(verb, route.params, request, ctx)) return;
+    // An empty bulk edit changes nothing, and nobody is refused it, whoever is in the path.
+    if (route.action === "timeEntries.startTimer" && Array.isArray(request.body) && !request.body.length && find(ctx.state.users, route.params.userId)) {
+        return { status: 200, source: "spec/evidence/recordings/live-mixed-entries.json#/rows/32" };
+    }
+    // live-settings-billable.json rows 29 to 61: the setting for the billable flag keeps a member and a team manager from no entry without a
+    // task but the ones that `entryRefusal` refuses. The flag that a member gets comes from the project (emulator-records.mjs).
+    const settled = ["member", "team_manager"].includes(ctx.role) && [request.body ?? []].flat()
+        .every(item => !item?.taskId && (item?.billable !== true || find(ctx.state.projects, item?.projectId)));
+    const rules = settled ? { ...ctx, settings: { ...ctx.settings, onlyAdminsCanChangeBillableStatus: false } } : ctx;
+    if (table !== "timeEntries" || !accepted[verb] || !admits(verb, route.params, request, rules)) return;
     const [status, row] = accepted[verb];
     return { status, source: "spec/evidence/recordings/entry-rules-2026-12-22.json#/rows/" + row };
 }

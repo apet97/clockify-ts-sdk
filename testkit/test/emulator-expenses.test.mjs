@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import test from "node:test";
 
 import { createClockifyEmulator, predictClockifyRequest } from "../emulator.mjs";
+import { sameAnswers } from "./recorded-session.mjs";
 
 const full = existsSync(new URL("../../spec/evidence/cassettes/elevation/" +
     "capabilities-sweep-full-baseline-20261214001756817.json", import.meta.url));
@@ -241,4 +242,15 @@ test("a receipt uploaded with an expense gets its own file ID and downloads as t
     assert.equal(download.headers.get("Content-Type"), "application/octet-stream");
     assert.equal(await download.text(), "%PDF-1.4 receipt");
     assert.equal((await local.fetch(path + "/files/" + "b".repeat(24))).status, 403);
+});
+
+test("a receipt is replaced, added and removed by a change of FILE, and only its person and the administrators download it", () =>
+    sameAnswers("live-expense-receipts", (body, { request }) => /\/expenses(\/[0-9a-f]{24})?$/.test(request.path) ? body : undefined));
+
+test("an empty receipt is known only as a PNG", async () => {
+    const local = createClockifyEmulator({ role: "owner", decisions: "model" }), before = local.state.expenses.length;
+    const empty = type => send(local, route(local), { ...input(local), file: new globalThis.File([], "zz-empty", { type }) });
+    assert.equal((await (await empty("image/png")).json()).fileId, null);
+    assert.equal((await (await empty("application/pdf")).json()).parameter, "body.file");
+    assert.equal(local.state.expenses.length, before + 1);
 });

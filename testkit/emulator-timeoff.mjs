@@ -152,10 +152,13 @@ function policies(verb, { params, body }, ctx) {
     });
 }
 
+/** What an assignment gives its user. The `balance` of a reply is what the requests of the user leave of it. */
+const granted = row => Number(row?.accrued ?? row?.balance) || 0;
+
 /** The sum of the balance that the assignments give the user, and of the time that the requests use. */
 function balanceOf(policy, userId, state) {
     const mine = rows => rows.filter(row => row.policyId === policy.id && row.userId === userId);
-    return { total: mine(state.balanceAssignments).reduce((sum, row) => sum + (Number(row.balance) || 0), 0),
+    return { total: mine(state.balanceAssignments).reduce((sum, row) => sum + granted(row), 0),
         used: mine(state.timeOffRequests).filter(row => ["PENDING", "APPROVED"].includes(row.status?.statusType))
             .reduce((sum, row) => sum + (row.balanceDiff ?? 0), 0) };
 }
@@ -358,6 +361,15 @@ function withdraw({ params }, ctx) {
     });
 }
 
+/** Whether the policy names the caller as the one who decides (live-other-roles.json rows 46 to 61), or undefined with the reason. */
+function isNamed(record, { state, role, userId }) {
+    const { specificMembers, userIds } = find(state.policies, record.policyId)?.approve ?? {};
+    if (!userIds?.includes(userId)) return false;
+    if (record.userId === userId) return outside("No recording shows a named person who decides about its own request.", "seed.timeOffRequests");
+    return (specificMembers === true && role !== "project_manager") ||
+        outside("A named person is recorded only in a policy with specificMembers, and as a team manager or a member.", "seed.policies");
+}
+
 /** An approval or a rejection (live-time-off.json rows 95 to 114). An approved request can be rejected later. */
 function changeStatus({ params, body }, ctx) {
     const { state, role, userId, now } = ctx, approve = body.status === "APPROVED";
@@ -366,10 +378,12 @@ function changeStatus({ params, body }, ctx) {
     }
     if (!objectId(params.requestId)) return administers(role) ? noRequestId : outside("A malformed ID in this request is recorded only for the owner.", "path.requestId");
     if (body.note !== undefined && body.note !== null && typeof body.note !== "string") return outside("The note of a decision is recorded only as text.", "body.note");
-    if (role === "member" || role === "project_manager") return denied;
     const record = requestOf(params, state), status = record?.status?.statusType;
     if (!record) return denied;
-    if (!administers(role)) {
+    const decides = administers(role) || isNamed(record, ctx);
+    if (decides === undefined) return;
+    if (!decides && role !== "team_manager") return denied;
+    if (!decides) {
         const managed = manages(ctx, record.userId), approver = find(state.policies, record.policyId)?.approve?.teamManagers === true;
         if (managed === undefined) return;
         if (!managed && !approver) return denied;
@@ -401,7 +415,7 @@ const ownPath = (row, params) => (row.userId === params.userId && row.policyId =
  * no list shows it, and with a later value it is there again under the same ID (live-balance-changes.json rows 11 to 49).
  */
 function addBalance(policyId, userId, amount, dateRange, { state, workspaceId, nextId }) {
-    const row = state.balanceAssignments.find(item => item.policyId === policyId && item.userId === userId), balance = Math.max((Number(row?.balance) || 0) + amount, 0);
+    const row = state.balanceAssignments.find(item => item.policyId === policyId && item.userId === userId), balance = Math.max(granted(row) + amount, 0);
     if (row) row.balance = row.accrued = balance;
     else state.balanceAssignments.push({ id: nextId(), workspaceId, policyId, userId, balance, accrued: balance, dateRange });
 }
@@ -501,7 +515,7 @@ export function balanceRows(action, { params, query = {} }, ctx) {
 
 const notFound = id => refusal(404, 501, `BALANCE_ASSIGNMENT with ID '${id}' not found`);
 /** Whether the assignment has a balance, or undefined with the reason. A caller can know its ID from the time before the balance was 0. */
-const holds = row => Number(row.balance) !== 0 || outside("No recording changes or deletes an assignment with a balance of 0.", "path.balanceAssignmentId");
+const holds = row => granted(row) !== 0 || outside("No recording changes or deletes an assignment with a balance of 0.", "path.balanceAssignmentId");
 
 /**
  * The dates of a balance as Clockify stores them, from the first midnight to the last millisecond, or undefined with the reason. The
@@ -535,8 +549,12 @@ const assignments = {
         if (!objectId(userId) || !objectId(policyId)) return outside("No recording reads balance assignments with a malformed ID.", objectId(userId) ? "path.policyId" : "path.userId");
         const allowed = userId === ctx.userId || actsFor(ctx, userId);
         if (allowed !== true) return allowed === false ? denied : undefined;
-        return success(200, "live-balances.json#/rows/94",
-            ctx.state.balanceAssignments.filter(row => row.userId === userId && row.policyId === policyId && Number(row.balance) !== 0));
+        const rows = ctx.state.balanceAssignments.filter(row => row.userId === userId && row.policyId === policyId && granted(row) !== 0);
+        const { used } = balanceOf({ id: policyId }, userId, ctx.state);
+        if (used && (rows.length > 1 || rows[0]?.dateRange)) return outside("No recording shows what a request leaves of a balance that expires.", "seed.timeOffRequests");
+        // 12 of 14 with 2 used (reads-role-team-manager-nulls.json rows 27 and 37), and 0 of 2 with 5 used.
+        return success(200, used ? "live-settings-time-off.json#/rows/26" : "live-balances.json#/rows/94",
+            rows.map(row => ({ ...row, balance: Math.max(granted(row) - used, 0) })));
     },
     // live-balances.json rows 90 to 128.
     createBalanceAssignment({ body }, ctx) {
@@ -575,7 +593,7 @@ const assignments = {
         if (row && !holds(row)) return;
         const policy = row && find(state.policies, row.policyId), change = amount(body.balanceChange, "balanceChange"), range = rangeRefusals(body.dateRange, policy, false);
         if (change === undefined || !range) return;
-        const refusals = [!row && notFound(id), ...range], { used = 0 } = row ? balanceOf(policy, row.userId, state) : {}, left = Number(row?.balance) + change;
+        const refusals = [!row && notFound(id), ...range], { used = 0 } = row ? balanceOf(policy, row.userId, state) : {}, left = granted(row) + change;
         if (row && change < 0 && left - used <= 0) {
             const limit = !policy.allowNegativeBalance ? 0 : plain(policy.negativeBalance) ? policy.negativeBalance.amount : Infinity;
             if (left >= -limit) return outside("No recording takes the last of a balance, or time that a request uses.", "body.balanceChange");
