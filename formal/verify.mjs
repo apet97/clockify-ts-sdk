@@ -1059,10 +1059,10 @@ const ANCHORS = [
         "const id = value.id;",
         'return typeof id === "string" && id.trim() ? id : undefined;',
     ]),
-    a("wrapper/internal/plan-engine.ts", "DecideWrite and Absent: a reservation is sent once, and again only after Clockify's own refusal within the write deadline. Only a read-back that finds it not applied permits one more send (AmbiguousWrite)", [
+    a("wrapper/internal/plan-engine.ts", "DecideWrite and Absent: a reservation is sent once, and again only after Clockify's own refusal within the write deadline. Only a read-back that finds it not applied permits one more send (AmbiguousWrite). Each resend first confirms what the plan read", [
         "response = await resendRefusedWrite<unknown>(() => callOperation(client, change.action, { ...request, workspaceId }, {",
         'maxRetries: retry.plan, retryMutationMethods: false, jsonDecoding: "strict",',
-        "deadline,\n            beforeResend: async () => {",
+        "deadline,\n            beforeResend: async () => {\n                resend.unsent = true;\n                await confirm();",
         "if (Date.now() >= deadline) throw DEADLINE_PASSED;",
         'const reapply = classifyWriteOutcome(error) === "definitely-failed" || isClockifyRateLimitRefusal(error) ||\n            (retry.planReapply429 && promoteApiError(error) instanceof RateLimitError);',
         'const status = reapply ? "failed" : "reconcile";',
@@ -1075,7 +1075,7 @@ const ANCHORS = [
         "return { ...outcome, record: offered, reason: result.reason, candidate: result.candidate };",
         'if (resent) return { ...outcome, reason: "A second attempt was also uncertain." };',
         'await resolveMutation(journal, item.journalKey, record, { outcome: "not-applied" });',
-        "outcome = await dispatch(client, workspaceId, journal, item);",
+        "outcome = await dispatch(client, workspaceId, journal, item, () => env.confirm(item));",
         "resent = true;",
     ]),
     a("wrapper/internal/plan-readback.ts", "Search: a create is not applied only after resolveUncertainWrite's settled, twice-empty, complete search (AmbiguousWrite)", [

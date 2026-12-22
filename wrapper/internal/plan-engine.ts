@@ -162,20 +162,21 @@ const PENDING_RECOVERY_MS = deadlines.write + lagPolicy.uncertainCreate;
 const DEADLINE_PASSED = new Error("deadline passed");
 
 /**
- * Reserve and send one change. `beforeSend` runs once this worker holds the reservation; if it
- * throws, nothing was sent, so the reservation is released as failed. The write is sent only
- * within the write deadline of the reservation and must finish by then.
+ * Reserve and send one change. `confirm` checks that what the plan read still holds. It runs once this worker holds the
+ * reservation, unless the caller just ran it (`confirmed`), and again before each resend, because another client can change
+ * the record while a refused write waits. When it throws, nothing was applied, so the reservation is released as failed.
+ * The write is sent only within the write deadline of the reservation and must finish by then.
  */
 async function dispatch(
     client: ClockifyApiClient, workspaceId: string, journal: PlanJournal, item: PlannedChange,
-    beforeSend?: () => Promise<void>,
+    confirm: () => Promise<void>, confirmed = false,
 ): Promise<Outcome> {
     const { journalKey, fingerprint, request, change } = item;
     const reservation = await reserveMutation(journal, journalKey, fingerprint, Date.now(), item.existing);
     if (reservation.decision !== "write") return known(reservation.record);
-    if (beforeSend) {
+    if (!confirmed) {
         try {
-            await beforeSend();
+            await confirm();
         } catch (error) {
             await finishMutation(journal, journalKey, reservation.record, "failed");
             throw error;
@@ -191,7 +192,7 @@ async function dispatch(
     // True while a resend is prepared: ending there, Clockify had refused every earlier send, so nothing was applied.
     const resend = { unsent: false };
     try {
-        // Clockify's own rate-limit refusal is sent again within the write deadline, after beforeSend again.
+        // Clockify's own rate-limit refusal is sent again within the write deadline, after confirm again.
         response = await resendRefusedWrite<unknown>(() => callOperation(client, change.action, { ...request, workspaceId }, {
             maxRetries: retry.plan, retryMutationMethods: false, jsonDecoding: "strict",
             timeoutInSeconds: (deadline - Date.now()) / 1000,
@@ -199,7 +200,7 @@ async function dispatch(
             deadline,
             beforeResend: async () => {
                 resend.unsent = true;
-                await beforeSend?.();
+                await confirm();
                 if (Date.now() >= deadline) throw DEADLINE_PASSED;
                 resend.unsent = false;
             },
@@ -234,6 +235,7 @@ interface Settle {
     journal: PlanJournal;
     lag: ClockifyLag;
     recoverPending: boolean;
+    confirm: (item: PlannedChange) => Promise<void>;
 }
 
 function abandoned(record: JournalRecord): string | undefined {
@@ -302,7 +304,7 @@ async function settleOutcome(env: Settle, items: readonly PlannedChange[], item:
         }
         if (resent) return { ...outcome, reason: "A second attempt was also uncertain." };
         await resolveMutation(journal, item.journalKey, record, { outcome: "not-applied" });
-        outcome = await dispatch(client, workspaceId, journal, item);
+        outcome = await dispatch(client, workspaceId, journal, item, () => env.confirm(item));
         resent = true;
         if (outcome.status !== "reconcile") return outcome;
     }
@@ -318,8 +320,12 @@ export async function applyPlan(
     ws: Workspace, client: ClockifyApiClient, context: WorkspaceContext, plan: WorkspacePlan, options: ApplyOptions,
 ): Promise<ApplyResult> {
     const { budget, onProgress, journal = ws.planJournal, readBack = true, recoverPending = false, report = false } = options;
+    const confirm = async (item: PlannedChange) => {
+        if (item.kind === "create") await confirmMatches(client, ws.workspaceId, context.userId, journal, plan.items, item);
+        else await confirmFresh(client, ws.workspaceId, item, context.plan);
+    };
     const env: Settle = {
-        client, workspaceId: ws.workspaceId, userId: context.userId, journal, recoverPending,
+        client, workspaceId: ws.workspaceId, userId: context.userId, journal, recoverPending, confirm,
         lag: options.lag ?? createClockifyLag(),
     };
     await validatePlan(ws, context, plan, budget);
@@ -356,14 +362,14 @@ export async function applyPlan(
             if (item.kind === "unchanged") {
                 outcome = { status: "unchanged" };
             } else {
-                if (index > 0 && item.kind !== "create") await confirmFresh(client, ws.workspaceId, item, context.plan);
+                // The loop above has just read the record of the first change. A create is checked under its reservation.
+                const confirmed = item.kind !== "create";
+                if (index > 0 && confirmed) await confirm(item);
                 const confirmParent = verify.get(item);
                 if (confirmParent && !await confirmParent()) {
                     throw new MutationPlanError("stale", "An earlier project or task edit could not be confirmed.", item.change.key);
                 }
-                outcome = await dispatch(client, ws.workspaceId, journal, item, item.kind === "create"
-                    ? () => confirmMatches(client, ws.workspaceId, context.userId, journal, plan.items, item)
-                    : undefined);
+                outcome = await dispatch(client, ws.workspaceId, journal, item, () => confirm(item), confirmed);
             }
         }
         if (outcome.status === "reconcile" && readBack && outcome.record) outcome = await settleOutcome(env, plan.items, item, outcome);
