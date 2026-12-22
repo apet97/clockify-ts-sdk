@@ -39,16 +39,18 @@ Each item below is also listed, in context, with the change that made it. A test
 
 - Projects, tasks and templates of the twin follow 698 rows of the developer-workspace walk of 2026-12-21 and three live recordings of 2026-12-22 (`probe-project-lists.json`, `probe-project-records.json` and `probe-project-writes.json` in `spec/evidence/recordings`):
   - A task's `duration` is the total of its completed entries. A list shows `null` for a task without any. The task list shows the newest task first, the project list sorts by name, and both read `page=0` and `page=-1` as the first page and refuse a `page-size` below 1.
-  - `projects.list` answers `hydrated`, `clients`, `contains-client`, `client-status`, `users`, `contains-user`, `sort-column` (all but `PROGRESS`) and `sort-order`, and page sizes up to 5000. It accepts `access` and ignores it, as Clockify does. `projects.get` answers `hydrated` and `custom-field-entity-type`.
+  - `projects.list` answers `hydrated`, `clients`, `contains-client`, `client-status`, `users`, `contains-user`, `user-status` (with `users`), `user-groups` (a group without members), `sort-column` and `sort-order`, and page sizes up to 5000. `PROGRESS` orders time estimates and budgets without entries. It accepts `access` and ignores it, as Clockify does. `projects.get` answers `hydrated`, `custom-field-entity-type` and `expense-limit`. A hydrated task without a budget shows `budgetEstimate: null`. Another role than owner or admin gets 501 for a hydrated project with expenses, task rates or a hidden total.
   - An administrator's `projects.create` and `projects.update` store `billable`, `clientId`, `hourlyRate` and `costRate`. An update without `billable` or `isPublic` sets them to `false`, also in an update of a rate, and keeps the name, client and rates that it leaves out.
   - `tasks.update` by an administrator without `billable` clears it when the workspace has `taskBillableEnabled`. Without that setting, `billable` in a task's body changes nothing.
   - The rate writes of tasks and project members answer in the default `decisions: "recorded"` too. A task rate is refused with 403 when `taskRateEnabled` is off.
+  - An owner sets a task's rate when `taskRateEnabled` is on. The twin answered 403 when the other settings were those of the developer workspace.
+  - A list of new templates answers 501 when one of its tuples names an archived project or none. The twin stored the list before.
   - A copy of a template has the template's budget, tasks (all `ACTIVE`) and field values, and only the client and color that the request names.
   - Requests that name an unknown project, task or template, a taken name, an active task to delete or an incomplete template answer Clockify's recorded refusal instead of 501. Another role than owner or admin reads 403 for an unknown project.
   - Under model decisions an administrator:
     - changes the members, the groups and the template mark of any project, also a private project or one with a client, and makes a template of a private project. An unknown user is refused with 400;
     - writes a task with `assigneeIds`, `assigneeId`, `userGroupIds`, `estimate` and `budgetEstimate`. An update that leaves out the assignees removes them, and one that leaves out an estimate keeps it. In a private project an assignee who is no member is refused with 400;
-    - creates a project with `estimate`, `memberships`, `tasks`, `color` and `note`.
+    - creates a project with `estimate`, `memberships`, `tasks`, `color` and `note`. Repeated task names, and a member list that names an unknown group, answer 501 and store nothing.
   - A deleted task or archived project may have time entries: they stay and lose their `taskId`, or their `projectId` and `taskId`. The twin answered 501 before.
   - The `name` filter of the project list and the task list ignores the letter case. An amount with a fraction loses the fraction.
   - Every role reads the length and amount limits of projects and tasks, not only the owner. A project manager is refused with 403 where `whoCanCreateProjectsAndClients` is `ADMINS`.

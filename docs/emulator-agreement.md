@@ -7,26 +7,26 @@ The [offline benchmark](../scripts/emulator-agreement.mjs) scores the [testkit e
 | Recording pool | Rows | HTTP coverage | Exact HTTP | Support or restriction | Numeric error code |
 |---|---:|---:|---:|---:|---:|
 | Historical role matrix | 1,211 | 1,127/1,211 (93.06%) | 1,125/1,127 (99.82%) | 1,125/1,125 (100.00%) | 367/367 (100.00%) |
-| Training pool | 115,325 | 104,812/115,325 (90.88%) | 104,771/104,812 (99.96%) | 104,456/104,468 (99.99%) | 20,624/20,624 (100.00%) |
-| Interrupted training runs | 28,064 | 25,608/28,064 (91.25%) | 25,589/25,608 (99.93%) | 25,549/25,549 (100.00%) | 5,691/5,691 (100.00%) |
-| Held-out recordings | 61,984 | 52,500/61,984 (84.70%) | 52,472/52,500 (99.95%) | 51,724/51,728 (99.99%) | 6,687/6,687 (100.00%) |
+| Training pool | 115,325 | 104,860/115,325 (90.93%) | 104,819/104,860 (99.96%) | 104,504/104,516 (99.99%) | 20,624/20,624 (100.00%) |
+| Interrupted training runs | 28,064 | 25,615/28,064 (91.27%) | 25,596/25,615 (99.93%) | 25,556/25,556 (100.00%) | 5,691/5,691 (100.00%) |
+| Held-out recordings | 61,984 | 52,520/61,984 (84.73%) | 52,496/52,520 (99.95%) | 51,750/51,750 (100.00%) | 6,687/6,687 (100.00%) |
 | Timing experiments | 783 | 780/783 (99.62%) | 778/780 (99.74%) | 778/778 (100.00%) | — |
-| Other recordings | 2,068 | 1,004/2,068 (48.55%) | 1,004/1,004 (100.00%) | 1,209/1,209 (100.00%) | — |
-| **All rows** | 209,435 | 185,831/209,435 (88.73%) | 185,739/185,831 (99.95%) | 184,841/184,857 (99.99%) | 33,369/33,369 (100.00%) |
+| Other recordings | 2,068 | 1,010/2,068 (48.84%) | 1,010/1,010 (100.00%) | 1,215/1,215 (100.00%) | — |
+| **All rows** | 209,435 | 185,912/209,435 (88.77%) | 185,824/185,912 (99.95%) | 184,928/184,940 (99.99%) | 33,369/33,369 (100.00%) |
 
-Across all rows, the model matched HTTP on **185,739/209,435 (88.69%)**. Support was comparable on 184,857/209,435 (88.26%).
+Across all rows, the model matched HTTP on **185,824/209,435 (88.73%)**. Support was comparable on 184,940/209,435 (88.30%).
 
-Of 209,401 recorded HTTP replies, 23,570 had no HTTP prediction. A further 34 rows had no reply or a missing prerequisite.
+Of 209,401 recorded HTTP replies, 23,489 had no HTTP prediction. A further 34 rows had no reply or a missing prerequisite.
 
 The table includes every unscored HTTP row. It identifies one gap per request. More evidence may still be needed after that gap is filled.
 
 | Missing evidence or response | Rows | Example |
 |---|---:|---|
-| Request or target outside the model | 9,651 | [Row 3](../spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json) |
+| Request or target outside the model | 9,544 | [Row 3](../spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json) |
 | Owner deletion without a current owner read or edit of the entry | 6,993 | [Row 15](../spec/evidence/cassettes/elevation/capabilities-baseline-20261213022250935.json) |
-| No matching role, settings and target | 4,912 | [Row 44](../spec/evidence/cassettes/elevation/capabilities-access-20261213082625980.json) |
+| No matching role, settings and target | 4,936 | [Row 44](../spec/evidence/cassettes/elevation/capabilities-access-20261213082625980.json) |
 | No earlier workspace read | 1,218 | [Row 0](../spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json) |
-| No established HTTP status | 691 | [Row 179](../spec/evidence/role-access-matrix.json) |
+| No established HTTP status | 693 | [Row 179](../spec/evidence/role-access-matrix.json) |
 | Historical case without a measured outcome | 56 | [Row 18](../spec/evidence/role-access-matrix.json) |
 | Missing prerequisite | 27 | [Row 107](../spec/evidence/role-access-matrix.json) |
 | Unmeasured weekly report request | 20 | [Row 106](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216010821390.json) |
@@ -34,15 +34,15 @@ The table includes every unscored HTTP row. It identifies one gap per request. M
 | Weekly report without a verified caller | 12 | [Row 26](../spec/evidence/cassettes/elevation/reports-measures-20261213050121455.json) |
 | No HTTP reply | 7 | [Row 28](../spec/evidence/cassettes/elevation/capabilities-hook-rotate-20261213063519676.json) |
 
-Disagreements affected 92 HTTP predictions, 16 support outcomes, 0 numeric codes, 129 in-memory fetches and 660 response projections. A row can differ in more than one comparison.
+Disagreements affected 88 HTTP predictions, 12 support outcomes, 0 numeric codes, 129 in-memory fetches and 631 response projections. A row can differ in more than one comparison.
 
-Of the 92 HTTP differences, 16 had a proven retry: the same caller sent the identical request again in the same recording, received a 2xx reply, and no other write reached the object in between. These rows still count as differences above.
+Of the 88 HTTP differences, 16 had a proven retry: the same caller sent the identical request again in the same recording, received a 2xx reply, and no other write reached the object in between. These rows still count as differences above.
 
 | HTTP difference | Rows | Example |
 |---|---:|---|
 | 400/501 or 404 on an object created earlier in the run | 15 | [Row 4](../spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-hooks-20261214094156693.json) |
 | Server error, or 404 from a collection | 1 | [Row 90](../spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-hooks-20261214094156693.json) |
-| No proven retry | 76 | [Row 314](../spec/evidence/role-access-matrix.json) |
+| No proven retry | 72 | [Row 314](../spec/evidence/role-access-matrix.json) |
 
 Each line groups requests that differed in the same way. The example links to the recording and gives its zero-based row number.
 
@@ -80,11 +80,8 @@ Each line groups requests that differed in the same way. The example links to th
 | `timeOff.submitForUser` | 42 | 403 | — | 400 | transport | [Row 174](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-project-core8-hooks-20261216062159960.json) |
 | `reports.detailed` | 12 | 200 | 403 | 403 | http, support, transport | [Row 152](../spec/evidence/cassettes/elevation/capabilities-sweep-wide-members-dashboard-20261214065611929.json) |
 | `expenseCategories.archive` | 1 | 200 | — | — | `name` | [Row 1190](../spec/evidence/cassettes/elevation/capabilities-sweep-wide-members-dashboard-20261214065611929.json) |
-| `tasks.updateBillableRate` | 2 | 200 | 403 | — | http, support | [Row 419](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-admin-heldout-b-20261215233045451.json) |
-| `tasks.updateCostRate` | 2 | 200 | 403 | — | http, support | [Row 420](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-admin-heldout-b-20261215233045451.json) |
 | `projects.setMembers` | 1 | 200 | — | — | `memberships` | [Row 469](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-admin-heldout-e-20261216001645965.json) |
-| `tasks.update` | 28 | 200 | — | — | `billable` | [Row 132](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entities-20261214101933105.json) |
-| `tasks.get` | 2 | 200 | — | — | `duration` | [Row 494](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entries-20261214102219905.json) |
+| `tasks.get` | 1 | 200 | — | — | `duration` | [Row 494](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entries-20261214102219905.json) |
 | `timeEntries.get` | 3 | 404 | 200 | 200 | http, transport | [Row 17](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entries-20261214102927930.json) |
 | `tasks.get` | 2 | 400 | 200 | 200 | http, transport | [Row 297](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entries-20261214103200666.json) |
 | `tags.update` | 1 | 400 | 200 | 200 | http, transport | [Row 472](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entities-20261214114554526.json) |
@@ -98,12 +95,12 @@ Each line groups requests that differed in the same way. The example links to th
 | In-memory fetch | HTTP coverage | Exact HTTP | Response fields |
 |---|---:|---:|---:|
 | Historical role matrix | 0/1,211 (0.00%) | — | — |
-| Training pool | 89,496/115,325 (77.60%) | 89,422/89,496 (99.92%) | 37,384/37,403 (99.95%) |
-| Interrupted training runs | 22,649/28,064 (80.70%) | 22,630/22,649 (99.92%) | 9,887/9,900 (99.87%) |
-| Held-out recordings | 45,873/61,984 (74.01%) | 45,839/45,873 (99.93%) | 16,562/17,187 (96.36%) |
+| Training pool | 89,781/115,325 (77.85%) | 89,707/89,781 (99.92%) | 37,416/37,435 (99.95%) |
+| Interrupted training runs | 22,739/28,064 (81.03%) | 22,720/22,739 (99.92%) | 9,894/9,907 (99.87%) |
+| Held-out recordings | 46,039/61,984 (74.28%) | 46,005/46,039 (99.93%) | 16,611/17,207 (96.54%) |
 | Timing experiments | 732/783 (93.49%) | 730/732 (99.73%) | 274/274 (100.00%) |
-| Other recordings | 854/2,068 (41.30%) | 854/854 (100.00%) | 254/257 (98.83%) |
-| **All rows** | 159,604/209,435 (76.21%) | 159,475/159,604 (99.92%) | 64,361/65,021 (98.98%) |
+| Other recordings | 860/2,068 (41.59%) | 860/860 (100.00%) | 257/260 (98.85%) |
+| **All rows** | 160,151/209,435 (76.47%) | 160,022/160,151 (99.92%) | 64,452/65,083 (99.03%) |
 
 The response comparisons above include these report checks. Weekly reports come from the one-minute controls. Summary and detailed reports also include reports computed from local entries.
 
@@ -115,11 +112,11 @@ The response comparisons above include these report checks. Weekly reports come 
 
 | Validation profile | Files | Rows | HTTP coverage | Exact HTTP | Support or restriction |
 |---|---:|---:|---:|---:|---:|
-| holdout-a | 32 | 10057 | 8,879/10,057 (88.29%) | 8,872/8,879 (99.92%) | 8,681/8,681 (100.00%) |
-| holdout-b | 30 | 9443 | 8,203/9,443 (86.87%) | 8,200/8,203 (99.96%) | 7,981/7,981 (100.00%) |
-| holdout-c | 32 | 10001 | 8,613/10,001 (86.12%) | 8,607/8,613 (99.93%) | 8,547/8,547 (100.00%) |
-| holdout-d | 37 | 10889 | 9,523/10,889 (87.46%) | 9,518/9,523 (99.95%) | 9,369/9,369 (100.00%) |
-| holdout-e | 25 | 8842 | 7,788/8,842 (88.08%) | 7,788/7,788 (100.00%) | 7,633/7,633 (100.00%) |
+| holdout-a | 32 | 10057 | 8,881/10,057 (88.31%) | 8,874/8,881 (99.92%) | 8,683/8,683 (100.00%) |
+| holdout-b | 30 | 9443 | 8,205/9,443 (86.89%) | 8,202/8,205 (99.96%) | 7,983/7,983 (100.00%) |
+| holdout-c | 32 | 10001 | 8,613/10,001 (86.12%) | 8,607/8,613 (99.93%) | 8,549/8,549 (100.00%) |
+| holdout-d | 37 | 10889 | 9,528/10,889 (87.50%) | 9,523/9,528 (99.95%) | 9,374/9,374 (100.00%) |
+| holdout-e | 25 | 8842 | 7,791/8,842 (88.11%) | 7,791/7,791 (100.00%) | 7,636/7,636 (100.00%) |
 
 <details>
 <summary>Agreement by SDK operation (170 recorded)</summary>
@@ -195,18 +192,18 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `invoices.updateStatus` | 251 | 250/251 (99.60%) | 250/250 (100.00%) | 249/249 (100.00%) | 238/251 (94.82%) | 238/238 (100.00%) | — |
 | `memberProfiles.get` | 2,669 | 2,669/2,669 (100.00%) | 2,669/2,669 (100.00%) | 2,669/2,669 (100.00%) | 2,652/2,669 (99.36%) | 2,652/2,652 (100.00%) | 1,989/1,989 (100.00%) |
 | `memberProfiles.update` | 505 | 504/505 (99.80%) | 504/504 (100.00%) | 505/505 (100.00%) | 478/505 (94.65%) | 478/478 (100.00%) | 130/130 (100.00%) |
-| `projects.create` | 3,571 | 3,071/3,571 (86.00%) | 3,071/3,071 (100.00%) | 3,335/3,335 (100.00%) | 3,061/3,571 (85.72%) | 3,061/3,061 (100.00%) | 3,046/3,046 (100.00%) |
+| `projects.create` | 3,571 | 3,150/3,571 (88.21%) | 3,150/3,150 (100.00%) | 3,416/3,416 (100.00%) | 3,124/3,571 (87.48%) | 3,124/3,124 (100.00%) | 3,107/3,107 (100.00%) |
 | `projects.createFromTemplate` | 279 | 255/279 (91.40%) | 255/255 (100.00%) | 255/255 (100.00%) | 0/279 (0.00%) | — | — |
-| `projects.delete` | 4,117 | 3,943/4,117 (95.77%) | 3,939/3,943 (99.90%) | 3,922/3,922 (100.00%) | 3,813/4,117 (92.62%) | 3,809/3,813 (99.90%) | — |
+| `projects.delete` | 4,117 | 3,943/4,117 (95.77%) | 3,939/3,943 (99.90%) | 3,922/3,922 (100.00%) | 3,823/4,117 (92.86%) | 3,819/3,823 (99.90%) | — |
 | `projects.get` | 9,446 | 9,364/9,446 (99.13%) | 9,353/9,364 (99.88%) | 9,355/9,355 (100.00%) | 9,156/9,446 (96.93%) | 9,145/9,156 (99.88%) | 8,216/8,775 (93.63%) |
-| `projects.list` | 2,259 | 2,231/2,259 (98.76%) | 2,231/2,231 (100.00%) | 2,231/2,231 (100.00%) | 1,875/2,259 (83.00%) | 1,875/1,875 (100.00%) | — |
+| `projects.list` | 2,259 | 2,233/2,259 (98.85%) | 2,233/2,233 (100.00%) | 2,233/2,233 (100.00%) | 1,875/2,259 (83.00%) | 1,875/1,875 (100.00%) | — |
 | `projects.setMembers` | 283 | 276/283 (97.53%) | 276/276 (100.00%) | 275/275 (100.00%) | 207/283 (73.14%) | 207/207 (100.00%) | 81/82 (98.78%) |
-| `projects.update` | 4,236 | 4,124/4,236 (97.36%) | 4,123/4,124 (99.98%) | 4,125/4,125 (100.00%) | 3,975/4,236 (93.84%) | 3,974/3,975 (99.97%) | 3,751/3,787 (99.05%) |
-| `projects.updateEstimate` | 407 | 400/407 (98.28%) | 400/400 (100.00%) | 400/400 (100.00%) | 181/407 (44.47%) | 181/181 (100.00%) | — |
+| `projects.update` | 4,236 | 4,124/4,236 (97.36%) | 4,123/4,124 (99.98%) | 4,125/4,125 (100.00%) | 3,976/4,236 (93.86%) | 3,975/3,976 (99.97%) | 3,752/3,788 (99.05%) |
+| `projects.updateEstimate` | 407 | 400/407 (98.28%) | 400/400 (100.00%) | 400/400 (100.00%) | 291/407 (71.50%) | 291/291 (100.00%) | — |
 | `projects.updateMemberships` | 272 | 265/272 (97.43%) | 264/265 (99.62%) | 264/264 (100.00%) | 205/272 (75.37%) | 204/205 (99.51%) | 80/80 (100.00%) |
 | `projects.updateTemplate` | 618 | 575/618 (93.04%) | 575/575 (100.00%) | 575/575 (100.00%) | 503/618 (81.39%) | 503/503 (100.00%) | 496/496 (100.00%) |
-| `projects.updateUserCostRate` | 301 | 291/301 (96.68%) | 291/291 (100.00%) | 294/294 (100.00%) | 137/301 (45.51%) | 137/137 (100.00%) | — |
-| `projects.updateUserHourlyRate` | 299 | 291/299 (97.32%) | 291/291 (100.00%) | 292/292 (100.00%) | 136/299 (45.48%) | 136/136 (100.00%) | — |
+| `projects.updateUserCostRate` | 301 | 291/301 (96.68%) | 291/291 (100.00%) | 294/294 (100.00%) | 209/301 (69.44%) | 209/209 (100.00%) | — |
+| `projects.updateUserHourlyRate` | 299 | 291/299 (97.32%) | 291/291 (100.00%) | 292/292 (100.00%) | 209/299 (69.90%) | 209/209 (100.00%) | — |
 | `reports.attendance` | 324 | 318/324 (98.15%) | 318/318 (100.00%) | 318/318 (100.00%) | 3/324 (0.93%) | 3/3 (100.00%) | — |
 | `reports.detailed` | 5,456 | 5,429/5,456 (99.51%) | 5,394/5,429 (99.36%) | 5,337/5,349 (99.78%) | 5,121/5,456 (93.86%) | 5,086/5,121 (99.32%) | 2,371/2,371 (100.00%) |
 | `reports.summary` | 5,307 | 5,202/5,307 (98.02%) | 5,202/5,202 (100.00%) | 5,148/5,148 (100.00%) | 4,997/5,307 (94.16%) | 4,997/4,997 (100.00%) | 2,302/2,302 (100.00%) |
@@ -234,13 +231,13 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `tags.list` | 777 | 755/777 (97.17%) | 755/755 (100.00%) | 755/755 (100.00%) | 674/777 (86.74%) | 674/674 (100.00%) | — |
 | `tags.update` | 392 | 391/392 (99.74%) | 390/391 (99.74%) | 391/391 (100.00%) | 387/392 (98.72%) | 386/387 (99.74%) | 136/136 (100.00%) |
 | `tasks.create` | 1,721 | 1,485/1,721 (86.29%) | 1,484/1,485 (99.93%) | 1,590/1,590 (100.00%) | 1,352/1,721 (78.56%) | 1,351/1,352 (99.93%) | 1,313/1,313 (100.00%) |
-| `tasks.delete` | 582 | 573/582 (98.45%) | 573/573 (100.00%) | 533/533 (100.00%) | 429/582 (73.71%) | 429/429 (100.00%) | — |
-| `tasks.get` | 906 | 857/906 (94.59%) | 855/857 (99.77%) | 858/858 (100.00%) | 707/906 (78.04%) | 705/707 (99.72%) | 640/642 (99.69%) |
+| `tasks.delete` | 582 | 573/582 (98.45%) | 573/573 (100.00%) | 533/533 (100.00%) | 431/582 (74.05%) | 431/431 (100.00%) | — |
+| `tasks.get` | 906 | 857/906 (94.59%) | 855/857 (99.77%) | 858/858 (100.00%) | 707/906 (78.04%) | 705/707 (99.72%) | 641/642 (99.84%) |
 | `tasks.list` | 870 | 851/870 (97.82%) | 851/851 (100.00%) | 853/853 (100.00%) | 619/870 (71.15%) | 619/619 (100.00%) | — |
-| `tasks.update` | 857 | 810/857 (94.52%) | 810/810 (100.00%) | 813/813 (100.00%) | 685/857 (79.93%) | 685/685 (100.00%) | 597/626 (95.37%) |
-| `tasks.updateBillableRate` | 489 | 480/489 (98.16%) | 478/480 (99.58%) | 487/489 (99.59%) | 267/489 (54.60%) | 267/267 (100.00%) | — |
-| `tasks.updateCostRate` | 490 | 480/490 (97.96%) | 478/480 (99.58%) | 488/490 (99.59%) | 268/490 (54.69%) | 268/268 (100.00%) | — |
-| `templateDeprecated.createMany` | 241 | 237/241 (98.34%) | 237/237 (100.00%) | 230/230 (100.00%) | 0/241 (0.00%) | — | — |
+| `tasks.update` | 857 | 810/857 (94.52%) | 810/810 (100.00%) | 813/813 (100.00%) | 685/857 (79.93%) | 685/685 (100.00%) | 625/626 (99.84%) |
+| `tasks.updateBillableRate` | 489 | 480/489 (98.16%) | 480/480 (100.00%) | 489/489 (100.00%) | 374/489 (76.48%) | 374/374 (100.00%) | — |
+| `tasks.updateCostRate` | 490 | 480/490 (97.96%) | 480/480 (100.00%) | 490/490 (100.00%) | 376/490 (76.73%) | 376/376 (100.00%) | — |
+| `templateDeprecated.createMany` | 241 | 237/241 (98.34%) | 237/237 (100.00%) | 230/230 (100.00%) | 1/241 (0.41%) | 1/1 (100.00%) | — |
 | `templateDeprecated.delete1` | 237 | 236/237 (99.58%) | 236/236 (100.00%) | 230/230 (100.00%) | 0/237 (0.00%) | — | — |
 | `templateDeprecated.getTemplate` | 239 | 237/239 (99.16%) | 236/237 (99.58%) | 230/230 (100.00%) | 0/239 (0.00%) | — | — |
 | `templateDeprecated.getTemplates` | 816 | 766/816 (93.87%) | 766/766 (100.00%) | 766/766 (100.00%) | 0/816 (0.00%) | — | — |

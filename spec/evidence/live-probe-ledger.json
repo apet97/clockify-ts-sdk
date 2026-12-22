@@ -10257,6 +10257,27 @@
       "feature": "windows",
       "pool": "measured",
       "calls": 36
+    },
+    {
+      "cassette": "spec/evidence/recordings/probe-project-lists.json",
+      "sha256": "2e9f449d2c02e8b61e99759ffac1215e4313e7706ec46012a57c7d8699a10674",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 77
+    },
+    {
+      "cassette": "spec/evidence/recordings/probe-project-records.json",
+      "sha256": "045aafd4c44a372b6f6642824ad5671b2cb1f1f68f8cf0b0f2e8de4828523ae4",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 37
+    },
+    {
+      "cassette": "spec/evidence/recordings/probe-project-writes.json",
+      "sha256": "5c463eaed51727657ba3c510f77c5ca813b9eaaf0186062888dcf8770cc3c02b",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 37
     }
   ]
 }

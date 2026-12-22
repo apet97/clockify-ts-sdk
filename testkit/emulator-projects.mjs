@@ -1,4 +1,4 @@
-import { administers } from "./emulator-controls.mjs";
+import { administers, rosterAssignment } from "./emulator-controls.mjs";
 import { formatDuration, projectDuration } from "./entry-shapes.mjs";
 import { find, outside } from "./emulator-values.mjs";
 
@@ -8,7 +8,19 @@ const seconds = duration => {
     return Number(hours) * 3600 + Number(minutes) * 60 + Number(rest);
 };
 const columns = { NAME: (a, b) => text(a.name.toLowerCase(), b.name.toLowerCase()), ID: (a, b) => text(a.id, b.id),
-    DURATION: (a, b) => seconds(a.duration) - seconds(b.duration) };
+    DURATION: (a, b) => seconds(a.duration) - seconds(b.duration), PROGRESS: (a, b) => progress(a) - progress(b) };
+
+/**
+ * The part of its estimate that a project used, or undefined where no recording shows it: a budget is measured only without
+ * entries. A project without an active estimate comes before one that used nothing (probe-project-lists.json rows 22 and 23,
+ * probe-project-records.json rows 16 and 17).
+ */
+function progress({ timeEstimate: time, budgetEstimate: budget, duration }) {
+    if (!time?.active && !budget?.active) return -1;
+    if ((time?.active && budget?.active) || (time?.active ? time : budget).resetOption) return undefined;
+    if (budget?.active) return budget.includeExpenses !== true && seconds(duration) === 0 ? 0 : undefined;
+    return time.type === "MANUAL" && time.includeNonBillable !== false && seconds(time.estimate) > 0 ? seconds(duration) / seconds(time.estimate) : undefined;
+}
 
 /** Sort one list. Rows that compare equal stay in the order of their IDs in both directions. */
 function ordered(rows, column, order, compare = columns[column]) {
@@ -36,10 +48,19 @@ function projectField({ id, name, type, status, workspaceDefaultValue, projectDe
     return { customFieldId: id, name, type, value: own?.value ?? workspaceDefaultValue ?? null, status: own?.status ?? status };
 }
 
+/** Whether the twin has no answer for a hydrated project: no recording shows a caller who is no administrator a task's rate or an expense. */
+export function hydrationUnseen(rows, { role, workspace }) {
+    if (administers(role)) return false;
+    const hides = role === "member" && workspace.workspaceSettings.onlyAdminsSeeProjectStatus !== false;
+    if (!rows.some(row => row.expenses.length || row.tasks.some(task => task.hourlyRate || task.costRate || (hides && task.duration)))) return false;
+    outside("No recording shows this role a hydrated project with expenses, task rates or a hidden task total.", "query.hydrated");
+    return true;
+}
+
 /**
  * One project as a request with hydrated=true shows it (spec/evidence/recordings/probe-project-lists.json, rows 31, 48 and 50,
  * probe-project-records.json, rows 9 to 11 and 33). A read shows the time-entry fields unless it asks for the user fields; a
- * list shows both.
+ * list shows both. A task without a budget shows null here, and 0 in a read of the task.
  */
 export function hydratedProject({ clientName, estimateReset, ...row }, ctx, entityType) {
     const { state, workspace } = ctx;
@@ -49,31 +70,44 @@ export function hydratedProject({ clientName, estimateReset, ...row }, ctx, enti
         workspaceId: expense.workspaceId, userId: expense.userId, date: expense.date, projectId: row.id, taskId: expense.taskId ?? null,
         categoryId: expense.categoryId, notes: expense.notes ?? null, quantity: expense.quantity, billable: expense.billable,
         fileId: expense.fileId ?? null, fileUrl: expense.fileUrl ?? "", total: expense.total, locked: expense.locked ?? false }));
-    return { ...row, client, tasks: ordered(taskRows(row.id, ctx), "ID").map(task => ({ ...task, favorite: false })),
+    return { ...row, client, tasks: ordered(taskRows(row.id, ctx), "ID").map(task => ({ ...task, budgetEstimate: task.budgetEstimate || null, favorite: false })),
         customFields: state.customFields.filter(field => entityType === undefined || field.entityType === entityType).map(field => projectField(field, row.id)),
         ...(currency && { currency: { id: currency.id, code: currency.code } }), expenses, favorite: false };
 }
 
+/** The projects that the caller sees: an administrator every one, another role the public ones and its own. */
+export const visibleProjects = (rows, { role, userId }) => administers(role) ? rows : rows.filter(project => project.public ||
+    project.memberships?.some(row => row.userId === userId && row.membershipStatus === "ACTIVE"));
+
 /**
- * The projects that the caller sees, by the client and user filters of the request and in its order. Names order them by
+ * The projects of a list, by the client, user and group filters of the request and in its order. Names order them by
  * default. Clockify accepts `access` and lists every project whatever it says (probe-project-lists.json, rows 27, 28 and 47).
  */
 export function projectRows(rows, query, ctx) {
-    const { state, role, userId } = ctx;
-    if (!administers(role)) rows = rows.filter(project => project.public ||
-        project.memberships?.some(row => row.userId === userId && row.membershipStatus === "ACTIVE"));
+    const { state } = ctx;
     const clients = many(query.clients), users = many(query.users), status = query["client-status"] ?? "ALL";
     if (clients) rows = rows.filter(row => clients.includes(row.clientId) === (query["contains-client"] !== "false"));
     if (users) rows = rows.filter(row => Boolean(row.memberships?.some(item => users.includes(item.userId))) === (query["contains-user"] !== "false"));
     if (status !== "ALL") rows = rows.filter(row =>
         state.clients.find(client => client.id === row.clientId)?.archived === (status === "ARCHIVED"));
+    // Rows 41, 42, 45 and 46: an active user has no projects as INACTIVE, and the filter by a group without members filters nothing.
+    if (query["user-status"] && (!users || query["contains-user"] === "false" || !users.every(id => rosterAssignment(state.users, id, ctx.workspaceId)))) {
+        return outside("user-status is recorded only with users that are active members of the workspace, and without contains-user=false.", "query.user-status");
+    }
+    if (query["user-status"] === "INACTIVE") rows = [];
+    const groups = many(query["user-groups"]);
+    if ((groups || query["contains-group"]) && !groups?.every(id => find(state.groups, id)?.userIds?.length === 0)) {
+        return outside("user-groups is recorded only with a group that has no members. Record the list for a group with a member in one of the projects.",
+            "query.user-groups");
+    }
     const column = query["sort-column"] ?? "NAME", clientName = row => state.clients.find(client => client.id === row.clientId)?.name ?? "";
     if (["NAME", "BUDGET"].includes(column) && rows.some(row => typeof row.name !== "string")) return outside(
         "The twin orders projects by name only when each seeded project holds its name.", "seed.projects");
+    if (column === "PROGRESS" && rows.some(row => progress(row) === undefined)) return outside("The order by PROGRESS is recorded only for a time estimate " +
+        "and for a budget without entries, both without a reset. Record it for a budget with a billable entry.", "query.sort-column");
     if (column === "BUDGET") rows = ordered(rows, "NAME"); // Clockify accepts BUDGET and lists by name, in both directions.
     else rows = ordered(rows, column, query["sort-order"], column === "CLIENT_NAME" ? (a, b) => text(clientName(a), clientName(b)) : undefined);
-    if (query.hydrated !== "true") return rows;
-    return rows.map(row => hydratedProject(row, ctx));
+    return rows;
 }
 
 /**

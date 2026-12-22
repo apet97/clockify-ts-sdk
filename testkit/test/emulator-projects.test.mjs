@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { createClockifyEmulator } from "../emulator.mjs";
@@ -200,7 +201,7 @@ const lists = () => twin({ seed: {
     clients: [{ id: id(1), name: "open", archived: false }, { id: id(2), name: "closed", archived: true }],
     projects: [project(12, "walk-7", { clientId: id(1) }), project(11, "walk-76", { billable: false }), project(13, "walk-1", { clientId: id(2) }),
         project(14, "walk-76", { public: false, clientId: id(1), memberships: [{ userId: id(41), membershipStatus: "ACTIVE" }] })],
-    tasks: [task(31, 12, "walk-b"), task(32, 12, "walk-a", { status: "DONE" }), task(33, 12, "walk-c")],
+    tasks: [task(31, 12, "walk-b"), task(32, 12, "walk-a", { status: "DONE", budgetEstimate: 0 }), task(33, 12, "walk-c")],
     entries: [entry(1, 11, null, 5), entry(2, 12, 31, 2)],
 } });
 const order = ({ status, data }) => status === 200 ? data.map(row => Number(row.id)) : [status, data.code];
@@ -227,6 +228,9 @@ test("the project list sorts by name and filters by client as recorded", async (
         // The fixture projects of every twin have other names.
         assert.deepEqual(order(await send(local, "GET", "/projects" + (/[?&]name=/.test(query) ? query : (query || "?") + "&name=walk"))), expected, query);
     }
+    // probe-project-lists.json rows 47 and 49: a member of the private project sees it, and another role does not.
+    const joined = twin({ seed: { projects: [project(12, "walk-b"), project(14, "walk-a", { public: false, memberships: [{ userId: MOCK_ROLE_FIXTURES.otherUserId, membershipStatus: "ACTIVE" }] })] } });
+    assert.deepEqual(order(await send(joined, "GET", "/projects?name=walk", undefined, joined.asUser(MOCK_ROLE_FIXTURES.otherUserId, { settings }))), [14, 12]);
     // Row 959: another role sees the public projects.
     assert.deepEqual(order(await send(local, "GET", "/projects?name=walk", undefined, local.asRole("team_manager"))), [13, 12, 11]);
 });
@@ -246,6 +250,8 @@ test("a hydrated project shows its client, tasks, custom fields, currency and ex
     assert.deepEqual(whole.expenses, [{ id: id(51), workspaceId: local.workspaceId, userId: local.userId, date: "2024-03-04T00:00:00Z", projectId: id(12),
         taskId: null, categoryId: id(10), notes: null, quantity: 1, billable: false, fileId: null, fileUrl: "", total: 1200, locked: false }]);
     assert.deepEqual([whole.client.name, whole.favorite, whole.tasks[0].favorite, (await read(11)).client], ["open", false, false, null]);
+    // The whole task, as probe-project-lists.json row 31 shows it: an unset budget is null here and 0 in a plain read.
+    assert.deepEqual(whole.tasks[1], { ...task(32, 12, "walk-a", { status: "DONE" }), budgetEstimate: null, duration: null, favorite: false });
     const [, row] = (await send(local, "GET", "/projects?name=walk&hydrated=true")).data;
     assert.deepEqual(row.tasks.map(item => [Number(item.id), item.status, item.duration]), [[31, "ACTIVE", "PT2M"], [32, "DONE", null], [33, "ACTIVE", null]]);
     assert.deepEqual(row.customFields.map(item => item.customFieldId), local.state.customFields.map(field => field.id));
@@ -266,7 +272,7 @@ test("the task list shows the newest task first for every role that sees the pro
 });
 
 test("project and task requests are refused as recorded", async () => {
-    const local = twin({ seed: { projects: [project(24, "open"), project(58, "closed", { public: false })], tasks: [task(65, 24, "taken"), task(66, 24, "done", { status: "DONE" })] } });
+    const local = twin({ seed: { projects: [project(24, "open"), project(58, "closed", { public: false })], tasks: [task(65, 24, "taken"), task(66, 24, "done", { status: "DONE" }), task(67, 58, "kept")] } });
     const callers = { owner: local, admin: local.asRole("admin"), member: local.asRole("member"),
         team_manager: local.asRole("team_manager", { scope: { teamManagerCreation: false } }) };
     const gone = id(999), open = "/projects/" + id(24), closed = "/projects/" + id(58);
@@ -309,6 +315,17 @@ test("project and task requests are refused as recorded", async () => {
         ["project.template-flag", "member", "PATCH", open + "/template", { isTemplate: "yes" }, 400,
             'JSON parse error: Cannot deserialize value of type `boolean` from String "yes": only "true"/"True"/"TRUE" or "false"/"False"/"FALSE" recognized'],
         ["1088", "team_manager", "POST", "/projects", { costRate: { amount: 3277 }, hourlyRate: { amount: 3229 }, isPublic: true, name: "xx" }, 403, "Access Denied"],
+        // write-errors-member.json and write-errors-team-manager.json rows 58 and 68: the role is refused before the taken name.
+        ["task.create.duplicate", "team_manager", "POST", closed + "/tasks", { name: "kept" }, 403, "Access Denied"],
+        ["task.delete.missing", "member", "DELETE", open + "/tasks/" + gone, undefined, 403, "Access Denied"],
+        // The developer walk refuses the role before the page size, and probe-project-lists.json row 72 the status.
+        ["1585", "team_manager", "GET", closed + "/tasks?page-size=0", undefined, 403, "Access Denied"],
+        ["2085", "member", "GET", closed + "/tasks?page-size=0&page=2", undefined, 403, "Access Denied"],
+        ["568", "team_manager", "GET", "/projects?page-size=0", undefined, 400, "Page size must be a positive value"],
+        ["task-create-status-other", "owner", "POST", open + "/tasks", { name: "x", status: "CLOSED" }, 400, "You entered invalid value for field: [status]. " +
+            "This field can't be empty and can be null. Make sure that every value representing: [status] must be from the following set: ACTIVE, DONE, ALL."],
+        ["sort-unknown", "owner", "GET", "/projects?sort-column=COLOR", undefined, 400, "You entered invalid value for field: [sort-column]. This field can be " +
+            "empty and can be null. Make sure that every value representing: [sort-column] must be from the following set: ID, NAME, CLIENT_NAME, DURATION, BUDGET, PROGRESS."],
         ["2538", "team_manager", "POST", "/projects", { costRate: { amount: 285 } }, 400, "Project name is required"],
         ["2087", "member", "POST", closed + "/tasks", { billable: false, status: "ALL", name: "x" }, 403, "Access Denied"],
     ];
@@ -354,6 +371,7 @@ test("a copy has the template's budget, active tasks and field values, and the c
         const { status, data } = await copy(body);
         assert.equal(status, 200, JSON.stringify(data));
         assert.deepEqual(pick(data, [...Object.keys(expected), "budgetEstimate", "template", "billable"]), { ...expected, budgetEstimate, template: false, billable: true });
+        assert.deepEqual(data.memberships, [member(id(5)), member(local.userId)]);
         const full = (await send(local, "GET", "/projects/" + data.id + "?hydrated=true")).data;
         assert.deepEqual(full.tasks.map(row => [row.name, row.status, row.duration]), [["step", "ACTIVE", null]]);
         assert.deepEqual(full.customFields.filter(row => row.name === "field").map(row => [row.value, row.status]), [["deep", "VISIBLE"]]);
@@ -451,5 +469,214 @@ test("an administrator sets a task's rates when the workspace has them", async (
             assert.equal(reply.status, status, kind + " " + JSON.stringify(reply.data));
             if (status === 200) assert.deepEqual(reply.data[kind + "Rate"], { amount, currency: "USD" });
         }
+    }
+});
+
+test("a project with tasks that no recording covers is refused before anything is stored", async () => {
+    // probe-project-writes.json row 23 creates one task. No recording repeats a name, pads one or passes the length limit there.
+    for (const tasks of [[{ name: "a" }, { name: "a" }], [{ name: " a" }], [{ name: "x".repeat(1001) }]]) {
+        const local = twin(), counts = () => [local.state.projects.length, local.state.tasks.length], before = counts();
+        const reply = await send(local, "POST", "/projects", { name: "atomic", isPublic: true, tasks });
+        assert.deepEqual([reply.status, reply.data.parameter], [501, "body.tasks"]);
+        assert.deepEqual(counts(), before);
+        assert.equal((await send(local, "POST", "/projects", { name: "atomic", isPublic: true, tasks: [{ name: "a" }, { name: "A" }] })).status, 201);
+    }
+});
+
+test("a template batch is stored only when every tuple names an active project", async () => {
+    // repeats-misc.json row 47 makes a template of one private project.
+    const projects = [project(24, "closed", { public: false }), project(25, "open"), project(26, "gone", { archived: true })];
+    const local = twin({ seed: { projects, templates: [] } }), link = number => ({ projectId: id(number) });
+    for (const good of [24, 25]) for (const bad of [26, 999]) {
+        for (const body of [[{ name: "one", projectsAndTasks: [link(good)] }, { name: "two", projectsAndTasks: [link(bad)] }],
+            [{ name: "one", projectsAndTasks: [link(good), link(bad)] }]]) {
+            assert.equal((await send(local, "POST", "/templates", body)).status, 501, good + " " + bad);
+            assert.equal(local.state.templates.length, 0);
+        }
+    }
+    assert.equal((await send(local, "POST", "/templates", [{ name: "one", projectsAndTasks: [link(24)] }, { name: "two", projectsAndTasks: [link(25)] }])).status, 200);
+});
+
+test("a member write that names an unknown group answers 501", async () => {
+    const local = twin({ seed: { projects: [project(24, "open")], groups: [{ id: id(8), name: "group", userIds: [] }] } }), path = "/projects/" + id(24) + "/memberships";
+    const userGroups = { contains: "CONTAINS", status: "ACTIVE", ids: [id(8), id(999)] };
+    for (const [method, body] of [["POST", { remove: false, userGroups }], ["POST", { remove: true, userGroups }], ["PATCH", { memberships: [], userGroups }]]) {
+        const reply = await send(local, method, path, body);
+        assert.deepEqual([reply.status, reply.data.parameter], [501, "body.userGroups"], method);
+    }
+    const text = await send(local, "PATCH", path, { memberships: [{ userId: local.userId, hourlyRate: { amount: "x" } }] });
+    assert.deepEqual([text.status, text.data.parameter], [501, "body.memberships"]);
+    assert.deepEqual((await send(local, "GET", "/projects/" + id(24))).data.memberships, []);
+});
+
+test("a project does not move to a client that has a project of its name", async () => {
+    const local = twin({ seed: { clients: [{ id: id(1), name: "client", archived: false }],
+        projects: [project(24, "same", { clientId: id(1) }), project(25, "same"), project(26, "other", { clientId: id(1) }), project(27, "other")] } });
+    const put = (number, body) => send(local, "PUT", "/projects/" + id(number), body);
+    for (const body of [{ name: "same", clientId: id(1) }, { clientId: id(1) }]) assert.equal((await put(25, body)).status, 501);
+    for (const clientId of [null, ""]) assert.equal((await put(26, { name: "other", clientId })).status, 501);
+    assert.equal((await put(25, { name: "same", billable: true })).status, 200);
+});
+
+test("the rate that an archived client leaves behind is a whole amount", async () => {
+    // Developer walk rows 743 and 745 store a whole amount. input-limits.json row 41 cuts off a fraction.
+    const local = twin({ seed: { clients: [{ id: id(48), name: "client", archived: true }], projects: [project(99, "one")] } }), path = "/projects/" + id(99);
+    for (const [amount, stored] of [["x", 0], [-1, 0], [45.9, 45], [null, 45]]) {
+        assert.equal((await send(local, "PUT", path, { clientId: id(48), hourlyRate: { amount } })).status, 400);
+        assert.equal((await send(local, "GET", path)).data.hourlyRate.amount, stored, String(amount));
+    }
+});
+
+test("a template mark is a boolean, one of the recorded texts or absent", async () => {
+    const local = twin({ seed: { projects: [project(24, "open")] } }), path = "/projects/" + id(24) + "/template";
+    assert.equal((await send(local, "PATCH", path, { isTemplate: "TRUE" })).data.template, true);
+    for (const body of [{ isTemplate: 1 }, { isTemplate: null }, { foo: 1 }, { isTemplate: true, foo: 1 }]) {
+        assert.equal((await send(local, "PATCH", path, body)).status, 501, JSON.stringify(body));
+    }
+    assert.equal((await send(local, "GET", "/projects/" + id(24))).data.template, true);
+    assert.equal((await send(local, "PATCH", path, {})).data.template, false);
+});
+
+test("a hydrated project shows no rate, expense or total that the caller may not see", async () => {
+    // probe-project-lists.json row 48: a member reads tasks without rates and projects without expenses.
+    const seed = { projects: [project(24, "plain"), project(25, "rated"), project(26, "timed"), project(27, "spent")],
+        tasks: [task(64, 24, "a"), task(65, 25, "b", { hourlyRate: { amount: 77, currency: "USD" } }), task(66, 26, "c")], entries: [entry(1, 26, 66, 30)] };
+    const statuses = async onlyAdminsSeeProjectStatus => {
+        const local = twin({ seed, settings: { onlyAdminsSeeProjectStatus } }), member = local.asRole("member"), found = [];
+        local.state.expenses.push({ id: id(51), projectId: id(27), userId: local.userId, total: 1200 });
+        for (const number of [24, 25, 26, 27]) found.push((await send(local, "GET", "/projects/" + id(number) + "?hydrated=true", undefined, member)).status);
+        for (const name of ["plain", "rated"]) found.push((await send(local, "GET", "/projects?hydrated=true&name=" + name, undefined, member)).status);
+        assert.equal((await send(local, "GET", "/projects/" + id(25) + "?hydrated=true")).data.tasks[0].hourlyRate.amount, 77);
+        return found;
+    };
+    assert.deepEqual(await statuses(false), [200, 501, 200, 501, 200, 501]);
+    assert.deepEqual(await statuses(true), [200, 501, 501, 501, 200, 501]);
+});
+
+test("the project list sorts by progress and filters by user status and empty group as recorded", async () => {
+    // probe-project-lists.json rows 22, 23, 41, 42, 45 and 46, probe-project-records.json rows 16 and 17.
+    const other = MOCK_ROLE_FIXTURES.otherUserId, member = { userId: other, membershipStatus: "ACTIVE" };
+    const time = estimate => ({ timeEstimate: { estimate, type: "MANUAL", resetOption: null, active: true, includeNonBillable: true } });
+    const budget = estimate => ({ budgetEstimate: { estimate, type: "MANUAL", resetOption: null, active: true, includeExpenses: false } });
+    const seed = { projects: [project(4, "walk-b", time("PT10H")), project(6, "walk-A", { ...time("PT2H"), memberships: [member] }), project(7, "walk-c"),
+        project(14, "deep-p", budget(20000)), project(16, "deep-q", budget(10000)), project(18, "deep-r")],
+    entries: [entry(1, 4, null, 60), entry(2, 7, null, 30)], groups: [{ id: id(8), name: "empty", userIds: [] }, { id: id(9), name: "full", userIds: [other] }] };
+    const local = twin({ seed }), list = async (name, query) => order(await send(local, "GET", "/projects?name=" + name + "&" + query));
+    const users = "users=" + other;
+    const cases = [["walk", "sort-column=PROGRESS", [7, 6, 4]], ["walk", "sort-column=PROGRESS&sort-order=DESCENDING", [4, 6, 7]],
+        ["deep", "sort-column=PROGRESS&sort-order=ASCENDING", [18, 14, 16]], ["deep", "sort-column=PROGRESS&sort-order=DESCENDING", [14, 16, 18]],
+        ["walk", users + "&user-status=ACTIVE", [6]], ["walk", users + "&user-status=INACTIVE", []],
+        ["walk", "user-groups=" + id(8), [6, 4, 7]], ["walk", "user-groups=" + id(8) + "&contains-group=false", [6, 4, 7]]];
+    for (const [name, query, expected] of cases) assert.deepEqual(await list(name, query), expected, query);
+    // What no row decides answers 501: a budget with entries, a status without its user, a group with members.
+    local.state.entries.push({ ...entry(3, 14, null, 5), userId: local.userId });
+    for (const [name, query] of [["deep", "sort-column=PROGRESS"], ["walk", "user-status=ACTIVE"], ["walk", users + "&user-status=ACTIVE&contains-user=false"],
+        ["walk", "users=" + id(999) + "&user-status=ACTIVE"], ["walk", "user-groups=" + id(9)], ["walk", "contains-group=false"]]) {
+        assert.equal((await list(name, query))[0], 501, query);
+    }
+});
+
+test("an expense limit changes nothing while a project has no more expenses than it", async () => {
+    // probe-project-lists.json row 53 and probe-project-records.json row 35: the limit 0 shows the one expense.
+    const local = twin({ seed: { projects: [project(24, "spent")] } }), path = "/projects/" + id(24);
+    const add = number => local.state.expenses.push({ id: id(number), projectId: id(24), userId: local.userId, total: 1200 });
+    const count = async limit => { const { status, data } = await send(local, "GET", path + "?hydrated=true&expense-limit=" + limit); return status === 200 ? data.expenses.length : status; };
+    add(51);
+    assert.equal((await send(local, "GET", path + "?expense-limit=5")).status, 200);
+    assert.deepEqual([await count(0), await count(5)], [1, 1]);
+    add(52);
+    assert.deepEqual([await count(0), await count(1), await count(2)], [501, 501, 2]);
+});
+
+test("an administrator clears rates and renames to a taken name in another letter case", async () => {
+    // probe-project-lists.json rows 64 to 71.
+    const usd = amount => ({ amount, currency: "USD" }), local = twin({ seed: { clients: [{ id: id(2), name: "client", archived: false }],
+        projects: [project(4, "list-b", { clientId: id(2), hourlyRate: usd(5), costRate: usd(6) }), project(6, "list-A"), project(7, "list-c")],
+        tasks: [task(9, 4, "step-b"), task(10, 4, "step-A")] } });
+    const cases = [[4, "", { name: "list-b", hourlyRate: null }, { hourlyRate: null, costRate: usd(6) }], [4, "", { name: "list-b", costRate: null }, { costRate: null }],
+        [4, "", { name: "list-b", clientId: null }, { clientId: "" }], [4, "", { billable: true, isPublic: true }, { name: "list-b", billable: true, public: true }],
+        [6, "", { name: "LIST-B" }, { name: "LIST-B" }], [4, "/tasks/" + id(10), { name: "STEP-B" }, { name: "STEP-B" }]];
+    for (const [number, end, body, expected] of cases) {
+        const { status, data } = await send(local, "PUT", "/projects/" + id(number) + end, body);
+        assert.deepEqual([status, pick(data, Object.keys(expected))], [200, expected], JSON.stringify(body));
+    }
+    assert.deepEqual(await send(local, "PUT", "/projects/" + id(6), { name: "list-b" }), { status: 400, data: { code: 501, message: "list-b project for client  already exists." } });
+});
+
+test("an estimate write stores the budget and the time estimate", async () => {
+    // probe-project-lists.json row 11 and probe-project-records.json row 12.
+    const local = twin({ seed: { projects: [project(4, "deep-p")] } }), path = "/projects/" + id(4);
+    const budgetEstimate = { active: true, estimate: 20000, type: "MANUAL" }, timeEstimate = { active: true, estimate: "PT10H", type: "MANUAL" };
+    for (const body of [{ budgetEstimate }, { timeEstimate }]) assert.equal((await send(local, "PATCH", path + "/estimate", body)).status, 200);
+    const { data } = await send(local, "GET", path);
+    assert.deepEqual([data.budgetEstimate, data.timeEstimate], [budgetEstimate, timeEstimate]);
+});
+
+test("a workspace without cost rates refuses a task's cost rate and stores its hourly rate", async () => {
+    // capabilities-sweep-cost-rates-off-20261214011217437.json rows 756 and 757.
+    const local = twin({ settings: { taskRateEnabled: true, isCostRateActive: false }, seed: { projects: [project(24, "open")], tasks: [task(65, 24, "one")] } });
+    const path = "/projects/" + id(24) + "/tasks/" + id(65), put = (kind, amount) => send(local, "PUT", path + "/" + kind + "-rate", { amount });
+    assert.deepEqual((await put("hourly", 110)).data.hourlyRate, { amount: 110, currency: "USD" });
+    assert.deepEqual([(await put("cost", 100)).status, (await send(local, "GET", path)).data.costRate], [403, null]);
+});
+
+test("a caller who may not write tasks reads no taken name", async () => {
+    // write-errors-*.json row 58 with onlyAdminsCreateTask on; the developer walk, row 606, with it off.
+    const seed = { projects: [project(24, "open")], tasks: [task(65, 24, "taken")] };
+    for (const [onlyAdminsCreateTask, status] of [[true, 403], [false, 400]]) {
+        const local = twin({ settings: { onlyAdminsCreateTask }, seed });
+        assert.equal((await send(local, "POST", "/projects/" + id(24) + "/tasks", { name: "taken" }, local.asRole("member"))).status, status);
+    }
+});
+
+test("the recorded refusals of project and task writes are repeated for each role", async () => {
+    // spec/evidence/recordings/write-errors-<role>.json: a private project 7, an archived project 8 and an archived client 3 of another user.
+    // Left out: the rate writes, and an empty body of a member list or template mark.
+    const other = /-(cost|hourly)\.|\.(cost|hourly)\.|^project\.(memberships|template-flag)\.empty$/;
+    const missing = new RegExp(id(2), "g");
+    let compared = 0;
+    for (const role of ["admin", "member", "team_manager"]) {
+        const file = new URL("../../spec/evidence/recordings/write-errors-" + role.replace("_", "-") + ".json", import.meta.url);
+        const { context, rows } = JSON.parse(readFileSync(file, "utf8"));
+        const chosen = rows.filter(row => row.status >= 400 && row.path.includes("/projects") && !other.test(row.case)), named = name => chosen.find(row => row.case === name).request.body.name;
+        const local = twin({ settings: context.workspaceSettings, seed: { clients: [{ id: id(3), name: "gone", archived: true }],
+            projects: [project(7, named("project.create.duplicate"), { public: false }), project(8, "archived", { public: false, archived: true })],
+            tasks: [task(50, 7, named("task.create.duplicate")), task(role === "admin" ? 11 : 10, 7, "other"), task(role === "admin" ? 12 : 11, 8, "last")] } });
+        for (const { case: name, method, request, status, response } of chosen) {
+            const { path, body } = JSON.parse(JSON.stringify(request).replace(missing, id(999)));
+            const reply = await send(local, method, path.slice(("/workspaces/" + id(1)).length), body, local.asRole(role, { scope: { teamManagerCreation: false } }));
+            assert.deepEqual([reply.status, reply.data?.message], [status, response?.message], role + " " + name);
+            compared++;
+        }
+    }
+    assert.equal(compared, 128);
+});
+
+test("a request in a form that no recording has answers 501 and stores nothing", async () => {
+    const local = twin({ seed: { clients: [{ id: id(1), name: "client", archived: false }, { id: id(2), name: "gone", archived: true }],
+        projects: [project(4, "model", { workspaceId: "000000000000000000000001", template: true, isPublic: true }), project(5, "held", { clientId: id(1) }),
+            project(6, "spent", { archived: true })], tasks: [task(8, 5, "planned", { status: "DONE" })] } });
+    local.state.expenses.push({ id: id(51), projectId: id(6), userId: local.userId, total: 1200 });
+    local.state.assignments.push({ id: id(52), projectId: id(5), taskId: id(8), userId: local.userId });
+    const stored = () => structuredClone([local.state.projects, local.state.tasks, local.state.templates ?? []]), before = stored(), name = "new one";
+    const cases = [
+        ["POST", "/projects", { name, isPublic: true, billable: "yes" }], ["POST", "/projects", { name, isPublic: "yes" }],
+        ["POST", "/projects", { name, isPublic: true, estimate: { type: "AUTO", estimate: "PT1H" } }],
+        ["POST", "/projects", { name, isPublic: true, estimate: { type: "MANUAL", estimate: "1h" } }],
+        ["POST", "/projects", { name, isPublic: true, memberships: [{ userId: id(999) }] }],
+        ["POST", "/projects", { name, isPublic: true, memberships: [{ userId: local.userId, hourlyRate: { amount: 1 } }] }],
+        ["POST", "/projects", { name, isPublic: true, hourlyRate: { amount: 1, currency: "EUR" } }],
+        ["PUT", "/projects/" + id(5), { name, memberships: [] }], ["PUT", "/projects/" + id(5), { name, note: 5 }],
+        ["POST", "/projects/" + id(5) + "/tasks", { name, assigneeIds: id(9) }], ["POST", "/projects/" + id(5) + "/tasks", { name, estimate: "1h" }],
+        ["POST", "/projects/" + id(5) + "/tasks", { name, budgetEstimate: 1.5 }],
+        ["POST", "/projects/from-template", { name, templateProjectId: id(4), isPublic: "yes" }],
+        ["POST", "/projects/from-template", { name, templateProjectId: id(4), color: "red" }],
+        ["POST", "/projects/from-template", { name, templateProjectId: id(4), clientId: id(2) }],
+        ["POST", "/projects/from-template", { name: "held", templateProjectId: id(4), clientId: id(1) }],
+        ["DELETE", "/projects/" + id(6)], ["DELETE", "/projects/" + id(5) + "/tasks/" + id(8)],
+    ];
+    for (const [method, path, body] of cases) {
+        assert.equal((await send(local, method, path, body)).status, 501, method + " " + path + " " + JSON.stringify(body));
+        assert.deepEqual(stored(), before, method + " " + path + " " + JSON.stringify(body));
     }
 });
