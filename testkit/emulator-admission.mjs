@@ -615,7 +615,7 @@ function entryFacts(action, entry, body, ctx) {
     }
     if ((update || bulk) && ((entry.projectId ?? null) !== (body.projectId ?? null) ||
         body.taskId || body.tagIds?.length || body.customFields?.length)) {
-        return outside("An update is recorded only when it keeps the entry's project and sends no task, tag or custom field value.",
+        return outside("This prediction covers an update only when it keeps the entry's project and sends no task, tag or custom field value. The twin itself answers more updates.",
             "body." + (body.taskId ? "taskId" : body.tagIds?.length ? "tagIds" : body.customFields?.length ? "customFields" : "projectId"));
     }
     return managerFacts(facts, ctx, read ? undefined : entry.userId);

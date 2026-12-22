@@ -163,3 +163,16 @@ test("a member read cannot confirm an owner delete", async () => {
         await deletes({ e, remove }, owned);
     }
 });
+
+test("the prediction of an entry update with a tag speaks for itself alone, because the twin answers that update", async () => {
+    const e = createClockifyEmulator();
+    const interval = { start: "2026-12-14T08:00:00Z", end: "2026-12-14T08:01:00Z" };
+    const { id } = await (await post(e, { ...interval, description: "Call", billable: false })).json();
+    const request = { method: "PUT", path: path(e) + "/" + id,
+        body: { ...interval, description: "Call", billable: false, tagIds: [e.state.tags[0].id] } };
+
+    const { status, parameter, reason } = predictClockifyRequest(request, context(e));
+    assert.deepEqual([status, parameter], ["unknown", "body.tagIds"]);
+    assert.match(reason, /^This prediction covers an update only when .* The twin itself answers more updates\.$/);
+    assert.equal((await e.fetch(request.path, { method: "PUT", body: JSON.stringify(request.body) })).status, 200);
+});
