@@ -724,6 +724,8 @@ Three more calls replace a set:
   loses the project rate. `projectMembershipsBody(project, body)` keeps current members and their rates. `{ replace: true }`
   sends your list as the whole set.
 - `projects.updateEstimate` turns off an estimate that is left out. `projectEstimateBody(project, patch)` keeps it.
+  Clockify keeps a new amount only with `active: true` and `type: "MANUAL"` and drops it otherwise, with a 200. The
+  helper sends `MANUAL` for you and throws when the amount would be lost.
 
 ```typescript
 import { projectMembershipsBody } from "@apet97/clockify115-sdk/updates";

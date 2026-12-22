@@ -331,7 +331,7 @@ describe("project templates and estimates", () => {
         expect(calls.estimate?.[0]).toEqual({
             workspaceId: "ws-1",
             projectId: PROJECT,
-            body: { timeEstimate: { estimate: "PT40H", active: true } },
+            body: { timeEstimate: { estimate: "PT40H", type: "MANUAL", active: true } },
         });
     });
 

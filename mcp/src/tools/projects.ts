@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { DEFAULT_PAGE_SIZE, rateInput, ratePreview, zNumberLike, zPageSize } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { checkedWrite, dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, replacedFields, replacingWrite, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
+import { checkedWrite, dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, InvalidToolArguments, replacedFields, replacingWrite, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 import { workspacePlan } from "../workspace-diagnostics.js";
 
 import { pageWithMeta } from "./paging.js";
@@ -545,7 +545,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         {
             title: "Update project budget and time estimates",
             description:
-                "Set project budget (minor units) or time estimate (ISO-8601, e.g. PT40H) or both. Each supplied estimate REPLACES its settings.",
+                "Set and turn on a project's budget (minor units) or time estimate (ISO-8601, e.g. PT40H). The other one is turned off.",
             inputSchema: {
                 projectId: z.string().min(1).describe("Project id (24-hex) or exact project name."),
                 budgetEstimate: zNumberLike(z.number().int().min(0))
@@ -556,22 +556,25 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                     .min(1)
                     .optional()
                     .describe("Time estimate as an ISO-8601 duration, for example PT40H."),
-                active: z.boolean().optional().describe("Whether the estimates you send are enforced."),
+                active: z.boolean().optional().describe("Default true. To turn off, repeat the stored amount."),
             },
         },
         {
             preview: async (args) => {
-                if (args.budgetEstimate === undefined && args.timeEstimate === undefined) {
-                    throw new Error("provide budgetEstimate, timeEstimate, or both");
+                const { active = true, budgetEstimate, timeEstimate } = args;
+                const key = timeEstimate === undefined ? "budgetEstimate" : "timeEstimate";
+                const estimate = args[key];
+                if (estimate === undefined || (budgetEstimate !== undefined && timeEstimate !== undefined)) {
+                    throw new InvalidToolArguments("Give budgetEstimate or timeEstimate, one in a call: Clockify keeps one estimate on and drops a new amount of the other.");
                 }
                 const projectId = await resolveProjectId(ctx, args.projectId);
-                const { active, budgetEstimate, timeEstimate } = args;
                 const current = await ctx.client.projects.get({ workspaceId: ctx.workspaceId, projectId });
+                const stored = current[key]?.estimate;
+                if (!active && estimate !== stored) {
+                    throw new InvalidToolArguments(`Clockify drops a new amount with active: false. To turn ${key} off, repeat the stored amount (${stored ?? "the project has none"}); to set a new one, leave out active.`);
+                }
                 // A PATCH turns off an estimate it leaves out and clears settings it leaves out: carry the stored ones.
-                const body: ClockifyRequestBody<ClockifyApi.UpdateEstimateProjectsRequest> = projectEstimateBody(current, defined({
-                    budgetEstimate: budgetEstimate === undefined ? undefined : defined({ estimate: budgetEstimate, active }),
-                    timeEstimate: timeEstimate === undefined ? undefined : defined({ estimate: timeEstimate, active }),
-                }));
+                const body: ClockifyRequestBody<ClockifyApi.UpdateEstimateProjectsRequest> = projectEstimateBody(current, { [key]: { estimate, active } });
                 return {
                     action: "update",
                     entity: "project_estimate",

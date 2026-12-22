@@ -940,12 +940,31 @@ const ESTIMATE_FIELDS: Readonly<Record<EstimateKey, readonly string[]>> = {
     budgetEstimate: ["estimate", "type", "active", "resetOption", "includeExpenses"],
 };
 
+function withKeptAmount(key: EstimateKey, stored: Json, given: Json): Json {
+    const merged: Json = { ...stored, ...given };
+    if (given.estimate === undefined) return merged;
+    if (given.type === undefined && merged.active === true) merged.type = "MANUAL";
+    const kept = merged.active === true && merged.type === "MANUAL";
+    const repeated = given.estimate === stored.estimate && (merged.type === stored.type || merged.type === "MANUAL");
+    if (!kept && !repeated) {
+        throw new TypeError(
+            `${key}.estimate ${JSON.stringify(given.estimate)} would be lost: Clockify keeps a new amount only with active: true and type: "MANUAL". Nothing was sent.`,
+        );
+    }
+    return merged;
+}
+
 /**
  * The body for `projects.updateEstimate` that changes only what `patch` names. Measured
  * (spec/evidence/recordings/clears-owner.json): leaving an estimate out of the PATCH turns it off, leaving out
  * its resetOption clears it, and leaving out budgetEstimate.includeExpenses resets it to false. So each estimate
  * the project holds is carried whole, the patch is merged over it, and when the patch turns one estimate on the
  * other is sent off, because Clockify allows only one active estimate.
+ *
+ * Clockify keeps a new amount only in an active estimate of type MANUAL. It answers 200 to every other form and drops
+ * the amount (live-estimate-types.json, live-project-details.json rows 19 to 28). A new project has the type AUTO, which
+ * counts the tasks. So an amount makes an active estimate MANUAL unless the patch names the type, and a new amount that
+ * Clockify would drop is a TypeError. Only the patch turns an estimate on.
  */
 export function projectEstimateBody(current: unknown, patch: ProjectEstimateBody): ProjectEstimateBody {
     // No recording shows what a body without estimateReset does, so only a given one is sent.
@@ -962,7 +981,7 @@ export function projectEstimateBody(current: unknown, patch: ProjectEstimateBody
         const given: unknown = patch[key];
         if (isRecord(given)) {
             patched.add(key);
-            body[key] = { ...carried, ...Object.fromEntries(definedEntries(given)) };
+            body[key] = withKeptAmount(key, carried, Object.fromEntries(definedEntries(given)));
         } else if (Object.keys(carried).length > 0) body[key] = carried;
     }
     const active = (key: EstimateKey): boolean => isRecord(body[key]) && body[key].active === true;

@@ -1247,9 +1247,9 @@ describe("project estimate body", () => {
     });
 
     it("keeps the other estimate, which leaving it out would turn off", () => {
-        const body = projectEstimateBody(project, { budgetEstimate: { estimate: 5000 } });
+        const body = projectEstimateBody(project, { budgetEstimate: { includeExpenses: false } });
         expect(body.timeEstimate).toEqual(project.timeEstimate);
-        expect(body.budgetEstimate).toEqual({ estimate: 5000, type: "MANUAL", active: false, includeExpenses: true });
+        expect(body.budgetEstimate).toEqual({ estimate: 100000, type: "MANUAL", active: false, includeExpenses: false });
     });
 
     it("turns the other estimate off when the patch turns one on", () => {
@@ -1267,9 +1267,40 @@ describe("project estimate body", () => {
         });
     });
 
-    it("sends only the patch for a project without estimates", () => {
-        expect(projectEstimateBody({ timeEstimate: null, budgetEstimate: null }, { timeEstimate: { estimate: "PT1H", active: true } }))
-            .toEqual({ timeEstimate: { estimate: "PT1H", active: true } });
+    // live-estimate-types.json: Clockify keeps an amount only from a body with active: true and type: "MANUAL". It answers 200 to every
+    // other form and drops the amount.
+    describe("a new amount", () => {
+        const fresh = { timeEstimate: { estimate: "PT0S", type: "AUTO", active: false, resetOption: null, includeNonBillable: true }, budgetEstimate: null };
+
+        it("is sent as MANUAL, which no estimate of a new project is", () => {
+            expect(projectEstimateBody(fresh, { timeEstimate: { estimate: "PT40H", active: true } }))
+                .toEqual({ timeEstimate: { estimate: "PT40H", type: "MANUAL", active: true, includeNonBillable: true } });
+            expect(projectEstimateBody(fresh, { budgetEstimate: { estimate: 100000, active: true } }).budgetEstimate)
+                .toEqual({ estimate: 100000, type: "MANUAL", active: true });
+        });
+
+        it.each([
+            ["an estimate that is off", fresh, { timeEstimate: { estimate: "PT40H" } }, /timeEstimate\.estimate "PT40H".*active: true.*MANUAL/],
+            ["a budget that the project does not have", fresh, { budgetEstimate: { estimate: 100000 } }, /budgetEstimate\.estimate 100000/],
+            ["an estimate that the patch turns off", project, { timeEstimate: { estimate: "PT20H", active: false } }, /timeEstimate/],
+            ["an estimate that counts the tasks", project, { timeEstimate: { estimate: "PT20H", type: "AUTO" } }, /timeEstimate/],
+            ["an estimate that the patch makes count the tasks", project, { timeEstimate: { estimate: "PT10H", type: "AUTO" } }, /timeEstimate/],
+        ] as const)("is refused for %s, because Clockify would drop it", (_case, current, patch, message) => {
+            expect(() => projectEstimateBody(current, patch)).toThrow(message);
+        });
+
+        it("fixes an estimate that counts the tasks, also when both amounts are equal", () => {
+            const counted = { timeEstimate: { ...project.timeEstimate, type: "AUTO" } };
+            expect(projectEstimateBody(counted, { timeEstimate: { estimate: "PT10H" } })).toEqual({ timeEstimate: project.timeEstimate });
+        });
+
+        it("is not what a patch gives that repeats the stored amount", () => {
+            expect(projectEstimateBody(project, { timeEstimate: { estimate: "PT10H", active: false } }).timeEstimate)
+                .toMatchObject({ estimate: "PT10H", type: "MANUAL", active: false });
+            const counted = { timeEstimate: { ...project.timeEstimate, type: "AUTO" } };
+            expect(projectEstimateBody(counted, { timeEstimate: { ...counted.timeEstimate, type: "AUTO", resetOption: "WEEKLY" } }).timeEstimate)
+                .toEqual({ ...counted.timeEstimate, resetOption: "WEEKLY" });
+        });
     });
 });
 
