@@ -176,6 +176,14 @@ describe("remote HTTP binary lifecycle", () => {
         expect(whitespace).toEqual(unset);
     });
 
+    it.each([["  ", undefined], ["42", 42]])("passes CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS=%j on as %s", async (value, limit) => {
+        const env = { CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS: value };
+        expect(await main([], env)).toBe(0);
+        expect(mocks.createHandler.mock.lastCall?.[0].timeoutInSeconds).toBe(limit);
+        expect(await main([], { ...BASE_ENV, ...env })).toBe(0);
+        expect(mocks.createContextResolver.mock.lastCall?.[0].clockifyTimeoutSeconds).toBe(limit);
+    });
+
     it.each([
         ["full", "all"], ["lean,billing", new Set(["invoices", "expenses"])],
     ])("uses the stdio selector for %s on HTTP", async (surface, expected) => {

@@ -126,14 +126,14 @@ describe("update builders and fields Clockify resets on omit", () => {
 });
 
 describe("builders for expenses, recurring assignments and shared reports", () => {
-    it("an expense update sends the amount in major units and names every field it sends", () => {
+    it("an expense update carries what Clockify requires and names only the fields of the patch", () => {
         const body = expenseUpdate.body(
             { id: "x1", total: 1450, billable: false, categoryId: "c1", date: "2099-01-05T00:00:00Z", userId: "u1", projectId: null, taskId: null },
             { notes: "New" },
         ) as unknown as Json;
         expect(body).toEqual({
             amount: 14.5, billable: false, categoryId: "c1", date: "2099-01-05T00:00:00Z", notes: "New", userId: "u1",
-            changeFields: ["AMOUNT", "DATE", "CATEGORY", "NOTES", "BILLABLE", "USER"],
+            changeFields: ["NOTES"],
         });
     });
 

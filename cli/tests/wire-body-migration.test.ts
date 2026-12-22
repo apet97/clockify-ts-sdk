@@ -23,7 +23,7 @@ function run(register: Registrar, client: unknown, ...args: string[]) {
 }
 
 describe("typed task replacement requests", () => {
-    it("fetches current state and preserves false, zero, empty strings, and empty lists", async () => {
+    it("fetches current state, preserves false, zero and empty strings, and leaves empty lists out", async () => {
         const gets: Record<string, unknown>[] = [];
         const updates: Record<string, unknown>[] = [];
         const client = {
@@ -53,8 +53,8 @@ describe("typed task replacement requests", () => {
         await run(registerTasksCommand, client, "tasks", "update", "p-1", "t-1", "--status", "done");
 
         expect(gets).toEqual([{ workspaceId: "ws-1", projectId: "p-1", taskId: "t-1" }]);
-        expect(updates).toHaveLength(1);
-        expect(updates[0]).toMatchObject({
+        // Clockify clears a list that the body leaves out, and refuses nothing for it (live-task-empty-lists.json).
+        expect(updates).toEqual([{
             workspaceId: "ws-1",
             projectId: "p-1",
             taskId: "t-1",
@@ -65,10 +65,8 @@ describe("typed task replacement requests", () => {
                 budgetEstimate: 0,
                 estimate: "",
                 assigneeId: "",
-                assigneeIds: [],
-                userGroupIds: [],
             },
-        });
+        }]);
     });
 
     it("rejects a no-op before fetching or mutating", async () => {

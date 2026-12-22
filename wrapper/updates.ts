@@ -83,6 +83,8 @@ interface Field {
     readonly optional?: boolean;
     readonly kept?: boolean;
     readonly unlessEmpty?: boolean;
+    /** Whether the record is sure to hold the value of a patch, where the carried value cannot show it. */
+    readonly holds?: (given: unknown, record: Json) => boolean;
     /**
      * Whether a patch may send null here. It may where the recorded reply to a null shows the field without a value: a plan can
      * then see in the record that the change is done.
@@ -233,6 +235,7 @@ function changedFields(entity: string, fields: Fields, current: unknown, patch: 
                 return changedFields(entity, field.fields, part, value, `${prefix}${key}.`).length > 0;
             }
             const next = patched(entity, fields, key, current, value, prefix);
+            if (field.holds) return !(isRecord(current) && field.holds(next, current));
             const previous = previousValue(entity, current, key, field, prefix);
             if (next === null && holdsNothing(field, valueAt(current, field.from ?? key), previous)) return false;
             return canonical(previous) !== canonical(next);
@@ -339,6 +342,14 @@ export const taskUpdate = entityUpdate<
     {
         read: (client, ref, options) => client.tasks.get(ref, options),
         write: (client, ref, body, options) => client.tasks.update({ ...ref, body }, options),
+        // Clockify clears a list that an update leaves out (omit-defaults.json row 33, omit-defaults-roles.json rows 55 and 96), so an
+        // empty one is not sent. A carried assigneeId beside it would assign that person again (probe-project-writes.json row 17).
+        finish: ({ assigneeId, assigneeIds, userGroupIds, ...body }, _current, patch) => ({
+            ...body,
+            ...(assigneeId !== undefined && (patch.assigneeId !== undefined || !patch.assigneeIds) && { assigneeId }),
+            ...(assigneeIds?.length && { assigneeIds }),
+            ...(userGroupIds?.length && { userGroupIds }),
+        }),
     },
 );
 
@@ -838,19 +849,28 @@ export function expenseChangeFields(
         .map((key) => EXPENSE_CHANGE_FIELDS[key]);
 }
 
-/** Clockify reads an expense's amount back as `total` in minor units: 14.5 sent read back as 1450 (omissions-expense-owner.json). */
+/** Clockify answers with an expense's amount as `total` in minor units: 14.5 sent read back as 1450 (omissions-expense-owner.json). */
 const EXPENSE_TOTAL_PER_AMOUNT = 100;
 const optionalId: Field = { is: isName, optional: true };
 
 /**
- * An expense update. Measured (spec/evidence/recordings/omissions-expense-*.json): leaving out billable resets it to
- * false and leaving out notes or taskId clears them, so every field the expense holds is carried; Clockify refuses
- * an update without amount, date, projectId, userId or categoryId. `changeFields` names every field sent.
+ * An expense update. Clockify changes only the fields that `changeFields` names and ignores the values of the others
+ * (money-expenses.json rows 43 to 61), so it names what the patch changes. The body still carries every field: Clockify refuses
+ * one without amount, date, userId or categoryId.
+ *
+ * In a category with a unit price `amount` is the number of units, which the record holds as `quantity`. Without one the quantity
+ * is 1 (rows 7, 9 and 19). A record with the quantity 1 does not show which of the two it is, so the update counts an amount as
+ * unchanged only where both agree. A new category reads the amount of the request in its own unit (row 57): 7 became 7 units. So
+ * a patch with another categoryId needs the amount.
  */
 export const expenseUpdate = entityUpdate<InWorkspace & { expenseId: string }, ExpenseUpdateBody, ClockifyApi.ExpenseDtoV1>(
     "expense",
     {
-        amount: { from: "total", is: isNumber, to: (total) => (total as number) / EXPENSE_TOTAL_PER_AMOUNT, required: true },
+        amount: {
+            from: "total", is: isNumber, required: true,
+            to: (total, { quantity }) => isNumber(quantity) && quantity !== 1 ? quantity : (total as number) / EXPENSE_TOTAL_PER_AMOUNT,
+            holds: (amount, { quantity, total }) => amount === quantity && (amount !== 1 || total === EXPENSE_TOTAL_PER_AMOUNT),
+        },
         billable: requiredFlag,
         categoryId: { is: isName, required: true },
         date: { is: isName, required: true },
@@ -864,7 +884,15 @@ export const expenseUpdate = entityUpdate<InWorkspace & { expenseId: string }, E
     {
         read: (client, ref, options) => client.expenses.get(ref, options),
         write: (client, ref, body, options) => client.expenses.update({ ...ref, body }, options),
-        finish: (body) => ({ ...body, changeFields: expenseChangeFields(body) }),
+        finish: ({ changeFields: _, ...body }, current, patch) => {
+            const sameCategory = patch.categoryId === (current as ClockifyApi.ExpenseDtoV1).categoryId;
+            if (patch.categoryId !== undefined && !sameCategory && patch.amount === undefined) {
+                throw new TypeError("The expense update needs amount with a new categoryId. In a category with a unit price, amount is " +
+                    "the number of units and Clockify computes the total. Nothing was sent.");
+            }
+            const changeFields = expenseChangeFields({ ...patch, ...(sameCategory && { categoryId: undefined }) });
+            return { ...body, ...(changeFields.length && { changeFields }) };
+        },
     },
 );
 

@@ -44,7 +44,7 @@ Send `Authorization: Bearer <key>` or `X-Api-Key: <key>`. Send `X-Clockify-Works
 | `CLOCKIFY_MCP_ORIGIN_ALLOWLIST` | Comma-separated serialized origins. By default only a request without an `Origin` header passes. |
 | `CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS` | 64 admitted MCP requests per process, range 1–10,000. |
 | `CLOCKIFY_MCP_MAX_CONCURRENT_PER_CALLER` | 8 per API key across workspaces, range 1–10,000. |
-| `CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS` | 180 per upstream attempt, range 1–600. |
+| `CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS` | Unset: 180 for a read and 30 for a write, per upstream attempt. A value holds for both, range 1–600. |
 | `CLOCKIFY_MCP_VERIFICATION_TTL_SECONDS` | 60 seconds for a successful key verification, range 1–300. |
 | `CLOCKIFY_MCP_TOOLS` | `lean` (25 tools). `full` or `lean,<selector>` lists domain tools directly. See [tool surface selection](#tool-surface-selection). |
 | `CLOCKIFY_MCP_READ_ONLY` | `false`. `true` offers and runs no tool that changes data. An empty value stops the start. |
@@ -211,7 +211,7 @@ Both remote binaries do not start if `CLOCKIFY_API_KEY` or `CLOCKIFY_WORKSPACE_I
 | `CLOCKIFY_MCP_ORIGIN_ALLOWLIST` | Optional comma-separated origins. A missing `Origin` passes; a present one must match. |
 | `CLOCKIFY_MCP_BIND_HOST`, `CLOCKIFY_MCP_PORT` | Default `127.0.0.1`, `3000`. |
 | `CLOCKIFY_MCP_MIGRATION_MODE` | `apply` (default) or `verify`. See [database lifecycle](#database-lifecycle). |
-| `CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS` | Deadline per Clockify attempt, 1–600, default 180. A retry-safe read can make more than one attempt. |
+| `CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS` | Deadline per Clockify attempt for reads and writes, 1–600. Unset: 180 for a read, 30 for a write. A retry-safe read can make more than one attempt. |
 | `CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS` | Authenticated MCP requests per process, 1–10000, default 64. One more gets `503` with `Retry-After: 1`. |
 | `CLOCKIFY_MCP_TOOLS` | The stdio selector. Default `lean`. |
 | `CLOCKIFY_MCP_READ_ONLY` | `true` or `false` (default). An empty value stops the start. In read-only mode no write is listed, found or run, whatever the token scopes. |

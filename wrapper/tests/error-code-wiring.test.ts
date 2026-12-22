@@ -150,6 +150,18 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
         expect(getStableErrorCode(other)).toBe("invalid_request");
     });
 
+    it("tells a caller to read a write back, for every code that has retry", () => {
+        const retryable = CLOCKIFY_ERROR_CODES.filter((entry) => entry.retry);
+        expect(retryable.map((entry) => entry.code)).toEqual(["rate_limited", "clockify_upstream_error", "connection_error", "rate_limited_retry_after"]);
+        for (const { code, recovery } of retryable) {
+            expect(recovery, code).toMatch(/repeat a read.*read (?:a|the) write back first\./iu);
+        }
+        // After a pause, these three can act on another record than the one that the caller saw.
+        for (const { code, recovery } of retryable.filter((entry) => entry.code.startsWith("rate_limited"))) {
+            expect(recovery, code).toContain("before you repeat a timer start, a timer stop or an invoice line delete, read the record first.");
+        }
+    });
+
     it("active_resource_delete_blocked also matches body.message", () => {
         const err = new ClockifyApiError({
             statusCode: 400,

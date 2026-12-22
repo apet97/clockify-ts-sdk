@@ -139,7 +139,7 @@ const ENTITIES: readonly Entity[] = [
         update: taskUpdate,
         record: fc.record({
             name,
-            assigneeId: orNull(id),
+            assigneeId: fc.constant(null), // No recorded reply names a person here, also for a task with assignees.
             assigneeIds: ids,
             userGroupIds: ids,
             billable: flag,
