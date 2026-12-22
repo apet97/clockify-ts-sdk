@@ -515,10 +515,11 @@ PUT accepts, and applies only your change. A record without a field that the liv
   multiplies the unit price instead: the amount is right, but 3 × 50.00 prints as 0.03 × 5,000.00.
 - An item whose type does not exist answers 404 "Invoice item type with name X not found".
 - Recording a payment answers with the invoice, not the payment.
-- The invoice settings `GET` body cannot be sent back to `PUT` unchanged: it holds `labels.totalAmount`,
-  `defaults.tax`, `defaults.tax2`, `defaults.defaultImportExpenseItemTypeId` and
-  `defaults.defaultImportTimeItemTypeId`, which the `PUT` schema does not have. A read-modify-write must keep only the
-  `PUT` fields. No SDK, CLI or MCP path rewrites the settings today.
+- Clockify accepts the invoice settings `GET` body in a `PUT` (`spec/evidence/recordings/repeats-finance.json#/rows/74`).
+  It holds `labels.totalAmount`, `defaults.tax`, `defaults.tax2`, `defaults.defaultImportExpenseItemTypeId` and
+  `defaults.defaultImportTimeItemTypeId`, which the `PUT` schema does not have. The recordings show it only without a
+  changed value in these fields. To change the label of the total amount, send it as `labels.totalAmountDue`. No SDK, CLI
+  or MCP path rewrites the settings today.
 
 ## Expenses
 

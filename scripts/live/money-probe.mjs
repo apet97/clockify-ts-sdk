@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Records what Clockify does with money: invoices with their items, payments and statuses, invoice imports and
-// settings, expenses and expense categories. One topic per run, in the pinned developer workspace, with the role keys
-// that scripts/sealed/live-walk.mjs reads. Each row holds the request and the whole answer: text that is not an ID, a
+// settings, expenses and expense categories. One topic per run, in the pinned developer workspace, with the keys
+// that scripts/sealed/live-walk.mjs reads. A key's name does not say what its user is: the run stops when the workspace
+// gives a caller another role than `callers` says. Each row holds the request and the whole answer: text that is not an ID, a
 // date, an enum value or a name of this probe is masked as "redacted", and IDs are ordinals. A list keeps only the
 // records of the run, and `others` counts the rest. The probe sends no invoice to anybody. Every record it makes is
 // named zz-money-… and is removed before the run ends, also when the run fails.
@@ -16,6 +17,7 @@ import { matchRoute } from "../../testkit/emulator-admission.mjs";
 import { roleKeys } from "../sealed/live-walk.mjs";
 import { DEVELOPER_WORKSPACE as ws, checkTarget, evidenceText } from "./developer-recording.mjs";
 import { redactor } from "./invoice-units-probe.mjs";
+import { verifyActorRole } from "./elevation.mjs";
 import { topics } from "./money-topics.mjs";
 
 const BASE = "https://developer.clockify.me/api/v1";
@@ -23,6 +25,24 @@ const LOCK = homedir() + "/clockify-platform/mission/runs/R12/settings.lock";
 const own = /^zz-money-/;
 const personal = /billFrom|address|author|name|email|note|subject/i;
 const plain = [/^[0-9a-f]{24}$/i, /^\d{4}-\d\d-\d\d(T[\d:.]+Z| - \d{4}-\d\d-\d\d)?$/, /^[A-Z][A-Z0-9_]*$/, /^PT[0-9HMS.]+$/, /^#[0-9A-Fa-f]{6}$/];
+
+/** The key of each caller, and the role that the workspace must give its user. */
+const callers = { owner: ["owner", "owner"], admin: ["admin", "admin"], team_manager: ["team_manager", "team_manager"], second_member: ["project_manager", "member"], member: ["member", "member"] };
+
+/** The callers whose key is there, or an error for a user that has another role. `users` maps each caller to a user ID, `roster` is the user list with roles. */
+export function confirmedCallers(users, roster) {
+    for (const [name, userId] of Object.entries(users)) {
+        try {
+            verifyActorRole(roster, userId, callers[name][1]);
+        } catch {
+            throw new Error("the workspace does not give " + name + " the role " + callers[name][1]);
+        }
+    }
+    return users;
+}
+
+/** What a row says about its caller: the role, and the user when another caller has the same role. */
+export const callerOf = (name, users) => ({ role: callers[name][1], ...(callers[name][1] !== name && { user: users[name] }) });
 
 /** The answer with every text masked that could name a person or a company. Labels and probe text stay. `names` pairs a known
  *  text with the word that takes its place. */
@@ -75,47 +95,49 @@ function form(body) {
 async function main() {
     const { positionals: [topic], values: { out } } = parseArgs({ allowPositionals: true, options: { out: { type: "string" } } });
     if (!topics[topic] || !out || existsSync(out)) throw new Error("name one topic of " + Object.keys(topics).join(", ") + " and a new --out file");
-    const keys = roleKeys(), rows = [], made = new Set(), users = {}, calendars = {}, names = [];
+    const stored = roleKeys(), keys = Object.fromEntries(Object.entries(callers).map(([name, [key]]) => [name, stored[key]]).filter(([, key]) => key));
+    const rows = [], made = new Set(), users = {}, calendars = {}, names = [];
     const redact = redactor(ws);
     redact(ws);
     const root = "/workspaces/" + ws;
 
-    async function call(role, name, method, path, body, { query = {}, multipart = false } = {}) {
+    async function call(caller, name, method, path, body, { query = {}, multipart = false } = {}) {
         const search = new URLSearchParams(Object.entries(query).flatMap(([key, value]) => [value].flat().map((item) => [key, String(item)])));
         const url = BASE + root + path + (search.size ? "?" + search : "");
         checkTarget(url);
         await wait(500);
         const response = await fetch(url, { method, redirect: "error", body: body === undefined ? undefined : multipart ? form(body) : JSON.stringify(body),
-            headers: { "X-Api-Key": keys[role], ...(body !== undefined && !multipart && { "Content-Type": "application/json" }) } });
+            headers: { "X-Api-Key": keys[caller], ...(body !== undefined && !multipart && { "Content-Type": "application/json" }) } });
         const type = response.headers.get("Content-Type") ?? "", text = await response.text();
         if (response.status === 401 || response.status === 429) throw new Error("live_run_stopped " + response.status);
         const data = /json/.test(type) && text ? JSON.parse(text) : null;
         if (response.ok && method === "POST" && typeof data?.id === "string") made.add(data.id);
         const shown = (method === "GET" && !path.endsWith("/payments")) || path.endsWith("/info") ? ownRows(data, made) : { data, others: 0 };
         const last = response.headers.get("Last-Page");
-        rows.push({ case: name, role, method, path: template(method, root + path), request: { path: root + path, query, ...(body !== undefined && { body }) }, status: response.status,
+        rows.push({ case: name, ...callerOf(caller, users), method, path: template(method, root + path), request: { path: root + path, query, ...(body !== undefined && { body }) }, status: response.status,
             response: mask(shown.data, names), ...(shown.others && { others: shown.others }), ...(last !== null && { lastPage: last === "true" }),
             ...(text && !data && { contentType: type.split(";")[0], bytes: text.slice(0, 5) }) });
-        console.log(name, role, method, path.replaceAll(/[0-9a-f]{24}/g, "…"), response.status, data?.code ?? "", String(data?.message ?? "").slice(0, 90));
+        console.log(name, caller, method, path.replaceAll(/[0-9a-f]{24}/g, "…"), response.status, data?.code ?? "", String(data?.message ?? "").slice(0, 90));
         return { status: response.status, data };
     }
 
     const read = async (path) => (await fetch(BASE + root + path, { headers: { "X-Api-Key": keys.owner } })).json();
     const workspace = await read("");
     if (workspace.id !== ws) throw new Error("unexpected_workspace");
-    for (const role of Object.keys(keys)) {
-        const { id, name, email, settings } = await (await fetch(BASE + "/user", { headers: { "X-Api-Key": keys[role] } })).json();
-        users[role] = id;
+    for (const caller of Object.keys(keys)) {
+        const { id, name, email, settings } = await (await fetch(BASE + "/user", { headers: { "X-Api-Key": keys[caller] } })).json();
+        users[caller] = id;
         names.push([name, "redacted"], [email, "redacted"]);
         const { weekStart, timeZone, dateFormat } = settings;
-        calendars[role] = { weekStart, timeZone, dateFormat };
+        calendars[caller] = { weekStart, timeZone, dateFormat };
     }
+    confirmedCallers(users, await read("/users?include-roles=true&page-size=200"));
     names.unshift([workspace.name, "(the workspace name)"]);
     const { workspaceSettings, currencies, featureSubscriptionType } = workspace;
-    const as = (role) => ({
-        send: (name, method, path, body, options) => call(role, name, method, path, body, options),
-        form: (name, method, path, body) => call(role, name, method, path, body, { multipart: true }),
-        get: (name, path, query) => call(role, name, "GET", path, undefined, { query }),
+    const as = (caller) => ({
+        send: (name, method, path, body, options) => call(caller, name, method, path, body, options),
+        form: (name, method, path, body) => call(caller, name, method, path, body, { multipart: true }),
+        get: (name, path, query) => call(caller, name, "GET", path, undefined, { query }),
     });
     const undo = [];
     const tag = "zz-money-" + topic + "-" + Date.now().toString(36);

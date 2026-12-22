@@ -34,7 +34,7 @@ The table includes every unscored HTTP row. It identifies one gap per request. M
 | Weekly report without a verified caller | 12 | [Row 26](../spec/evidence/cassettes/elevation/reports-measures-20261213050121455.json) |
 | No HTTP reply | 7 | [Row 28](../spec/evidence/cassettes/elevation/capabilities-hook-rotate-20261213063519676.json) |
 
-Disagreements affected 92 HTTP predictions, 16 support outcomes, 0 numeric codes, 129 in-memory fetches and 660 response projections. A row can differ in more than one comparison.
+Disagreements affected 92 HTTP predictions, 16 support outcomes, 0 numeric codes, 1,557 in-memory fetches and 660 response projections. A row can differ in more than one comparison.
 
 Of the 92 HTTP differences, 16 had a proven retry: the same caller sent the identical request again in the same recording, received a 2xx reply, and no other write reached the object in between. These rows still count as differences above.
 
@@ -51,8 +51,15 @@ Each line groups requests that differed in the same way. The example links to th
 | `approvals.resubmitForUser` | 2 | 400 | 403 | — | http | [Row 314](../spec/evidence/role-access-matrix.json) |
 | `reports.detailed` | 23 | 200 | 403 | 403 | http, transport | [Row 45](../spec/evidence/cassettes/elevation/capabilities-access-20261213082625980.json) |
 | `timeEntries.get` | 1 | 200 | — | 400 | transport | [Row 3](../spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json) |
+| `invoiceItems.create` | 263 | 200 | — | 400 | transport | [Row 90](../spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json) |
+| `invoiceItems.create` | 184 | 403 | — | 400 | transport | [Row 104](../spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json) |
 | `sharedReports.delete` | 1 | 204 | — | 404 | transport | [Row 3](../spec/evidence/cassettes/elevation/capabilities-private-check-20261213054322222.json) |
+| `invoices.create` | 529 | 201 | — | 400 | transport | [Row 68](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216010821390.json) |
+| `invoicePayments.create` | 4 | 403 | — | 400 | transport | [Row 102](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216080727443.json) |
 | `projects.update` | 36 | 200 | — | — | `duration` | [Row 20](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216082405326.json) |
+| `invoices.update` | 74 | 200 | — | 400 | transport | [Row 804](../spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json) |
+| `invoices.create` | 182 | 403 | — | 400 | transport | [Row 811](../spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json) |
+| `invoices.update` | 181 | 403 | — | 400 | transport | [Row 818](../spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json) |
 | `projects.get` | 559 | 200 | — | — | `duration` | [Row 83](../spec/evidence/cassettes/elevation/capabilities-sweep-combined-managed-manager-edit-20261216045216439.json) |
 | `tags.delete` | 2 | 404 | 200 | 200 | http, transport | [Row 748](../spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-20261214072344371.json) |
 | `expenses.get` | 1 | 400 | 200 | 200 | http, transport | [Row 1236](../spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-20261214072858001.json) |
@@ -66,6 +73,9 @@ Each line groups requests that differed in the same way. The example links to th
 | `expenses.get` | 1 | 404 | 200 | 200 | http, transport | [Row 1246](../spec/evidence/cassettes/elevation/capabilities-sweep-member-rates-on-20261214044552030.json) |
 | `timeEntries.create` | 1 | 400 | 201 | 201 | http, transport | [Row 271](../spec/evidence/cassettes/elevation/capabilities-sweep-member-reports-off-20261214034751591.json) |
 | `expenseCategories.delete` | 2 | 400 | 204 | 204 | http, transport | [Row 1205](../spec/evidence/cassettes/elevation/capabilities-sweep-member-team-off-20261214043038309.json) |
+| `invoiceSettings.update` | 3 | 403 | — | 400 | transport | [Row 25](../spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-invoice-settings-refusals-20261216040200938.json) |
+| `invoicePayments.create` | 4 | 201 | — | 400 | transport | [Row 31](../spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-payments-20261216035024394.json) |
+| `invoicePayments.delete` | 4 | 200 | — | 400 | transport | [Row 33](../spec/evidence/cassettes/elevation/capabilities-sweep-new-actions-payments-20261216035024394.json) |
 | `projects.delete` | 4 | 400 | 200 | 200 | http, transport | [Row 1845](../spec/evidence/cassettes/elevation/capabilities-sweep-private-default-20261213232424529.json) |
 | `tasks.create` | 1 | 400 | 201 | 201 | http, transport | [Row 4](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-entries-20261214003500496.json) |
 | `projects.update` | 1 | 400 | 200 | 200 | http, transport | [Row 5](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-entries-20261214003500496.json) |
@@ -98,12 +108,12 @@ Each line groups requests that differed in the same way. The example links to th
 | In-memory fetch | HTTP coverage | Exact HTTP | Response fields |
 |---|---:|---:|---:|
 | Historical role matrix | 0/1,211 (0.00%) | — | — |
-| Training pool | 89,496/115,325 (77.60%) | 89,422/89,496 (99.92%) | 37,384/37,403 (99.95%) |
-| Interrupted training runs | 22,649/28,064 (80.70%) | 22,630/22,649 (99.92%) | 9,887/9,900 (99.87%) |
-| Held-out recordings | 45,873/61,984 (74.01%) | 45,839/45,873 (99.93%) | 16,562/17,187 (96.36%) |
+| Training pool | 92,981/115,325 (80.63%) | 91,904/92,981 (98.84%) | 38,061/38,080 (99.95%) |
+| Interrupted training runs | 23,503/28,064 (83.75%) | 23,242/23,503 (98.89%) | 10,050/10,063 (99.87%) |
+| Held-out recordings | 46,674/61,984 (75.30%) | 46,464/46,674 (99.55%) | 16,732/17,357 (96.40%) |
 | Timing experiments | 732/783 (93.49%) | 730/732 (99.73%) | 274/274 (100.00%) |
-| Other recordings | 854/2,068 (41.30%) | 854/854 (100.00%) | 254/257 (98.83%) |
-| **All rows** | 159,604/209,435 (76.21%) | 159,475/159,604 (99.92%) | 64,361/65,021 (98.98%) |
+| Other recordings | 897/2,068 (43.38%) | 890/897 (99.22%) | 264/267 (98.88%) |
+| **All rows** | 164,787/209,435 (78.68%) | 163,230/164,787 (99.06%) | 65,381/66,041 (99.00%) |
 
 The response comparisons above include these report checks. Weekly reports come from the one-minute controls. Summary and detailed reports also include reports computed from local entries.
 
@@ -159,40 +169,40 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `entityChangesExperimental.listCreated` | 895 | 891/895 (99.55%) | 891/891 (100.00%) | 895/895 (100.00%) | 548/895 (61.23%) | 548/548 (100.00%) | — |
 | `entityChangesExperimental.listDeleted` | 900 | 892/900 (99.11%) | 892/892 (100.00%) | 899/899 (100.00%) | 548/900 (60.89%) | 548/548 (100.00%) | — |
 | `entityChangesExperimental.listUpdated` | 900 | 895/900 (99.44%) | 895/895 (100.00%) | 900/900 (100.00%) | 548/900 (60.89%) | 548/548 (100.00%) | — |
-| `expenseCategories.archive` | 637 | 633/637 (99.37%) | 633/633 (100.00%) | 633/633 (100.00%) | 623/637 (97.80%) | 623/623 (100.00%) | 429/430 (99.77%) |
-| `expenseCategories.create` | 637 | 633/637 (99.37%) | 633/633 (100.00%) | 633/633 (100.00%) | 629/637 (98.74%) | 629/629 (100.00%) | 436/436 (100.00%) |
-| `expenseCategories.delete` | 643 | 635/643 (98.76%) | 633/635 (99.69%) | 637/637 (100.00%) | 620/643 (96.42%) | 618/620 (99.68%) | — |
+| `expenseCategories.archive` | 637 | 633/637 (99.37%) | 633/633 (100.00%) | 633/633 (100.00%) | 627/637 (98.43%) | 627/627 (100.00%) | 433/434 (99.77%) |
+| `expenseCategories.create` | 637 | 633/637 (99.37%) | 633/633 (100.00%) | 633/633 (100.00%) | 633/637 (99.37%) | 633/633 (100.00%) | 440/440 (100.00%) |
+| `expenseCategories.delete` | 643 | 635/643 (98.76%) | 633/635 (99.69%) | 637/637 (100.00%) | 628/643 (97.67%) | 626/628 (99.68%) | — |
 | `expenseCategories.list` | 408 | 408/408 (100.00%) | 408/408 (100.00%) | 408/408 (100.00%) | 361/408 (88.48%) | 361/361 (100.00%) | 20/20 (100.00%) |
 | `expenseCategories.update` | 273 | 273/273 (100.00%) | 273/273 (100.00%) | 273/273 (100.00%) | 269/273 (98.53%) | 269/269 (100.00%) | 76/76 (100.00%) |
 | `expenseReport.generateDetailedReportV1` | 294 | 290/294 (98.64%) | 290/290 (100.00%) | 290/290 (100.00%) | 0/294 (0.00%) | — | — |
 | `expenses.create` | 1,083 | 1,000/1,083 (92.34%) | 1,000/1,000 (100.00%) | 1,004/1,004 (100.00%) | 0/1,083 (0.00%) | — | — |
-| `expenses.delete` | 884 | 792/884 (89.59%) | 792/792 (100.00%) | 792/792 (100.00%) | 774/884 (87.56%) | 774/774 (100.00%) | — |
+| `expenses.delete` | 884 | 792/884 (89.59%) | 792/792 (100.00%) | 792/792 (100.00%) | 776/884 (87.78%) | 776/776 (100.00%) | — |
 | `expenses.downloadReceipt` | 258 | 251/258 (97.29%) | 251/251 (100.00%) | 247/247 (100.00%) | 126/258 (48.84%) | 126/126 (100.00%) | — |
-| `expenses.get` | 1,085 | 983/1,085 (90.60%) | 981/983 (99.80%) | 981/981 (100.00%) | 971/1,085 (89.49%) | 969/971 (99.79%) | 943/943 (100.00%) |
-| `expenses.list` | 694 | 655/694 (94.38%) | 655/655 (100.00%) | 655/655 (100.00%) | 12/694 (1.73%) | 12/12 (100.00%) | — |
+| `expenses.get` | 1,085 | 983/1,085 (90.60%) | 981/983 (99.80%) | 981/981 (100.00%) | 973/1,085 (89.68%) | 971/973 (99.79%) | 945/945 (100.00%) |
+| `expenses.list` | 694 | 655/694 (94.38%) | 655/655 (100.00%) | 655/655 (100.00%) | 479/694 (69.02%) | 479/479 (100.00%) | — |
 | `expenses.update` | 575 | 565/575 (98.26%) | 565/565 (100.00%) | 567/567 (100.00%) | 0/575 (0.00%) | — | — |
 | `holidays.create` | 689 | 604/689 (87.66%) | 604/604 (100.00%) | 605/605 (100.00%) | 604/689 (87.66%) | 604/604 (100.00%) | 247/247 (100.00%) |
 | `holidays.delete` | 426 | 419/426 (98.36%) | 419/419 (100.00%) | 418/418 (100.00%) | 419/426 (98.36%) | 419/419 (100.00%) | 246/246 (100.00%) |
 | `holidays.list` | 2,339 | 2,339/2,339 (100.00%) | 2,339/2,339 (100.00%) | 2,338/2,338 (100.00%) | 2,319/2,339 (99.14%) | 2,319/2,319 (100.00%) | — |
 | `holidays.listInPeriod` | 648 | 638/648 (98.46%) | 638/638 (100.00%) | 638/638 (100.00%) | 0/648 (0.00%) | — | — |
 | `holidays.update` | 252 | 246/252 (97.62%) | 246/246 (100.00%) | 245/245 (100.00%) | 246/252 (97.62%) | 246/246 (100.00%) | 73/73 (100.00%) |
-| `invoiceItems.create` | 451 | 263/451 (58.31%) | 263/263 (100.00%) | 263/263 (100.00%) | 0/451 (0.00%) | — | — |
-| `invoiceItems.delete` | 445 | 259/445 (58.20%) | 259/259 (100.00%) | 262/262 (100.00%) | 0/445 (0.00%) | — | — |
-| `invoiceItems.import` | 249 | 249/249 (100.00%) | 249/249 (100.00%) | 248/248 (100.00%) | 0/249 (0.00%) | — | — |
-| `invoicePayments.create` | 9 | 5/9 (55.56%) | 5/5 (100.00%) | 6/6 (100.00%) | 0/9 (0.00%) | — | — |
-| `invoicePayments.delete` | 8 | 5/8 (62.50%) | 5/5 (100.00%) | 5/5 (100.00%) | 0/8 (0.00%) | — | — |
-| `invoicePayments.list` | 1,095 | 710/1,095 (64.84%) | 710/710 (100.00%) | 714/714 (100.00%) | 451/1,095 (41.19%) | 451/451 (100.00%) | 443/443 (100.00%) |
-| `invoiceSettings.get` | 295 | 292/295 (98.98%) | 292/292 (100.00%) | 295/295 (100.00%) | 208/295 (70.51%) | 208/208 (100.00%) | — |
-| `invoiceSettings.update` | 3 | 3/3 (100.00%) | 3/3 (100.00%) | 3/3 (100.00%) | 0/3 (0.00%) | — | — |
-| `invoices.create` | 727 | 264/727 (36.31%) | 264/264 (100.00%) | 264/264 (100.00%) | 0/727 (0.00%) | — | — |
-| `invoices.delete` | 798 | 540/798 (67.67%) | 540/540 (100.00%) | 541/541 (100.00%) | 285/798 (35.71%) | 285/285 (100.00%) | — |
-| `invoices.duplicate` | 260 | 260/260 (100.00%) | 260/260 (100.00%) | 260/260 (100.00%) | 0/260 (0.00%) | — | — |
-| `invoices.export` | 259 | 259/259 (100.00%) | 259/259 (100.00%) | 259/259 (100.00%) | 0/259 (0.00%) | — | — |
-| `invoices.filter` | 611 | 597/611 (97.71%) | 597/597 (100.00%) | 597/597 (100.00%) | 506/611 (82.82%) | 506/506 (100.00%) | 300/300 (100.00%) |
-| `invoices.get` | 2,362 | 712/2,362 (30.14%) | 712/712 (100.00%) | 714/714 (100.00%) | 451/2,362 (19.09%) | 451/451 (100.00%) | 443/443 (100.00%) |
-| `invoices.list` | 316 | 294/316 (93.04%) | 294/294 (100.00%) | 294/294 (100.00%) | 208/316 (65.82%) | 208/208 (100.00%) | — |
-| `invoices.update` | 260 | 260/260 (100.00%) | 260/260 (100.00%) | 260/260 (100.00%) | 0/260 (0.00%) | — | — |
-| `invoices.updateStatus` | 251 | 250/251 (99.60%) | 250/250 (100.00%) | 249/249 (100.00%) | 238/251 (94.82%) | 238/238 (100.00%) | — |
+| `invoiceItems.create` | 451 | 263/451 (58.31%) | 263/263 (100.00%) | 263/263 (100.00%) | 447/451 (99.11%) | 0/447 (0.00%) | — |
+| `invoiceItems.delete` | 445 | 259/445 (58.20%) | 259/259 (100.00%) | 262/262 (100.00%) | 444/445 (99.78%) | 444/444 (100.00%) | — |
+| `invoiceItems.import` | 249 | 249/249 (100.00%) | 249/249 (100.00%) | 248/248 (100.00%) | 249/249 (100.00%) | 249/249 (100.00%) | — |
+| `invoicePayments.create` | 9 | 5/9 (55.56%) | 5/5 (100.00%) | 6/6 (100.00%) | 8/9 (88.89%) | 0/8 (0.00%) | — |
+| `invoicePayments.delete` | 8 | 5/8 (62.50%) | 5/5 (100.00%) | 5/5 (100.00%) | 7/8 (87.50%) | 3/7 (42.86%) | — |
+| `invoicePayments.list` | 1,095 | 710/1,095 (64.84%) | 710/710 (100.00%) | 714/714 (100.00%) | 1,075/1,095 (98.17%) | 1,075/1,075 (100.00%) | 881/881 (100.00%) |
+| `invoiceSettings.get` | 295 | 292/295 (98.98%) | 292/292 (100.00%) | 295/295 (100.00%) | 295/295 (100.00%) | 295/295 (100.00%) | — |
+| `invoiceSettings.update` | 3 | 3/3 (100.00%) | 3/3 (100.00%) | 3/3 (100.00%) | 3/3 (100.00%) | 0/3 (0.00%) | — |
+| `invoices.create` | 727 | 264/727 (36.31%) | 264/264 (100.00%) | 264/264 (100.00%) | 711/727 (97.80%) | 0/711 (0.00%) | — |
+| `invoices.delete` | 798 | 540/798 (67.67%) | 540/540 (100.00%) | 541/541 (100.00%) | 784/798 (98.25%) | 784/784 (100.00%) | — |
+| `invoices.duplicate` | 260 | 260/260 (100.00%) | 260/260 (100.00%) | 260/260 (100.00%) | 184/260 (70.77%) | 184/184 (100.00%) | — |
+| `invoices.export` | 259 | 259/259 (100.00%) | 259/259 (100.00%) | 259/259 (100.00%) | 259/259 (100.00%) | 259/259 (100.00%) | — |
+| `invoices.filter` | 611 | 597/611 (97.71%) | 597/597 (100.00%) | 597/597 (100.00%) | 589/611 (96.40%) | 589/589 (100.00%) | 302/302 (100.00%) |
+| `invoices.get` | 2,362 | 712/2,362 (30.14%) | 712/712 (100.00%) | 714/714 (100.00%) | 1,196/2,362 (50.64%) | 1,196/1,196 (100.00%) | 1,013/1,013 (100.00%) |
+| `invoices.list` | 316 | 294/316 (93.04%) | 294/294 (100.00%) | 294/294 (100.00%) | 292/316 (92.41%) | 292/292 (100.00%) | — |
+| `invoices.update` | 260 | 260/260 (100.00%) | 260/260 (100.00%) | 260/260 (100.00%) | 255/260 (98.08%) | 0/255 (0.00%) | — |
+| `invoices.updateStatus` | 251 | 250/251 (99.60%) | 250/250 (100.00%) | 249/249 (100.00%) | 245/251 (97.61%) | 245/245 (100.00%) | — |
 | `memberProfiles.get` | 2,669 | 2,669/2,669 (100.00%) | 2,669/2,669 (100.00%) | 2,669/2,669 (100.00%) | 2,652/2,669 (99.36%) | 2,652/2,652 (100.00%) | 1,989/1,989 (100.00%) |
 | `memberProfiles.update` | 505 | 504/505 (99.80%) | 504/504 (100.00%) | 505/505 (100.00%) | 478/505 (94.65%) | 478/478 (100.00%) | 130/130 (100.00%) |
 | `projects.create` | 3,571 | 3,071/3,571 (86.00%) | 3,071/3,071 (100.00%) | 3,335/3,335 (100.00%) | 3,061/3,571 (85.72%) | 3,061/3,061 (100.00%) | 3,046/3,046 (100.00%) |

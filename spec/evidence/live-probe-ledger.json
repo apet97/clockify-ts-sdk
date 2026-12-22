@@ -10257,6 +10257,118 @@
       "feature": "windows",
       "pool": "measured",
       "calls": 36
+    },
+    {
+      "cassette": "spec/evidence/recordings/money-expense-lists.json",
+      "sha256": "844e6af000cb6a200921a293d2b83379d430a4f9886877f9660ef8f9f828e25a",
+      "feature": "units",
+      "pool": "measured",
+      "calls": 92
+    },
+    {
+      "cassette": "spec/evidence/recordings/money-expenses.json",
+      "sha256": "966e2b7203014d651b315f4836f935d4c5a43f1d3d1c2f180b478ae8f55e3058",
+      "feature": "units",
+      "pool": "measured",
+      "calls": 120
+    },
+    {
+      "cassette": "spec/evidence/recordings/money-import-ranges.json",
+      "sha256": "9e0ad0e1f34f67aec2b704da230847ea4afd2f70c2b1183eff44b6ebfb60d56c",
+      "feature": "units",
+      "pool": "measured",
+      "calls": 174
+    },
+    {
+      "cassette": "spec/evidence/recordings/money-imports.json",
+      "sha256": "7ca320a87197ff2036ef6dfdab5d254344b1f5c89c74b370616e1198cda94d9e",
+      "feature": "units",
+      "pool": "measured",
+      "calls": 167
+    },
+    {
+      "cassette": "spec/evidence/recordings/money-invoices.json",
+      "sha256": "40ebb4af2303d59d21224939a4e67e4fbc50d54556babe4aa81b13cdec5b6162",
+      "feature": "units",
+      "pool": "measured",
+      "calls": 57
+    },
+    {
+      "cassette": "spec/evidence/recordings/money-items.json",
+      "sha256": "fdfde3516239a63921c4406eaf33337fd7cacf3024e6e66e4134f2b1c85b4459",
+      "feature": "units",
+      "pool": "measured",
+      "calls": 67
+    },
+    {
+      "cassette": "spec/evidence/recordings/money-list-orders.json",
+      "sha256": "9681ca1b2efd9f0f4aaeb3cb0b30638530c98742718577300abb79e9d89d434f",
+      "feature": "units",
+      "pool": "measured",
+      "calls": 23
+    },
+    {
+      "cassette": "spec/evidence/recordings/money-list-sorts.json",
+      "sha256": "8d50d22e2725b25957744e290a34a72ac63b70e133a77d2070e5fc2d418bf444",
+      "feature": "units",
+      "pool": "measured",
+      "calls": 65
+    },
+    {
+      "cassette": "spec/evidence/recordings/money-lists.json",
+      "sha256": "9af117d448c312c1e62c1cec6888564b390badd06af8b21b57c2da765bcb30c2",
+      "feature": "units",
+      "pool": "measured",
+      "calls": 88
+    },
+    {
+      "cassette": "spec/evidence/recordings/money-owners.json",
+      "sha256": "b28060be90aa5be781e2f09291515046e7323ea409f2c7b5656574e233424bbb",
+      "feature": "units",
+      "pool": "measured",
+      "calls": 61
+    },
+    {
+      "cassette": "spec/evidence/recordings/money-payments.json",
+      "sha256": "96d8a6b624b32b788aa4a25f90a794de604145a85b93fba5a45bec815f843399",
+      "feature": "units",
+      "pool": "measured",
+      "calls": 100
+    },
+    {
+      "cassette": "spec/evidence/recordings/money-roles.json",
+      "sha256": "aa6289cc79e4dea0c471cf54394c3961cafd9f81ff649fe60bc94e62fb6e1e20",
+      "feature": "units",
+      "pool": "measured",
+      "calls": 141
+    },
+    {
+      "cassette": "spec/evidence/recordings/money-settings.json",
+      "sha256": "e56c7ab930265cd3d07bc2a49d875a57fde02373fb7de043a8328881f86309b5",
+      "feature": "units",
+      "pool": "measured",
+      "calls": 30
+    },
+    {
+      "cassette": "spec/evidence/recordings/money-states.json",
+      "sha256": "077082188e7f2bad3f077b014048a1f838c1783cfa3444875a4797686fc2f16d",
+      "feature": "units",
+      "pool": "measured",
+      "calls": 195
+    },
+    {
+      "cassette": "spec/evidence/recordings/money-status-writes.json",
+      "sha256": "afaf20ea4f307a90a6b3e6bd02b58e8ac95df3783b51ff3f61fe722cd7feb1e8",
+      "feature": "units",
+      "pool": "measured",
+      "calls": 80
+    },
+    {
+      "cassette": "spec/evidence/recordings/money-statuses.json",
+      "sha256": "ad1803ffca86b322f246190542d8b3435224334541f72cb798aca42f84480f8d",
+      "feature": "units",
+      "pool": "measured",
+      "calls": 139
     }
   ]
 }

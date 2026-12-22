@@ -390,12 +390,14 @@ function eventPayload(local, event, { action, params }, row, body) {
     if (action.startsWith("invoices.")) {
         const invoice = local.state.invoices.find(item => item.id === row.id);
         const pick = ["id", "number", "status", "issuedDate", "dueDate", "currency", "clientId", "userId", "items"];
+        // The recorded deliveries hold 0 in each of these. Other values have the units of a read: a percentage is 100 times as large without "Percent".
+        const { amount = 0, subtotal = amount, discount = 0, tax = 0, tax2 = 0 } = invoice;
         return {
             ...Object.fromEntries(pick.map(key => [key, invoice[key]])), status: invoice.status ?? "UNSENT",
-            items: invoice.items ?? [], subtotal: 0, discount: 0, tax: 0, tax2: 0, discountPercent: 0, taxPercent: 0,
-            tax2Percent: 0, discountAmount: 0, taxAmount: 0, tax2Amount: 0, amount: invoice.amount ?? 0,
-            subject: invoice.subject ?? "", note: invoice.note ?? "", visibleZeroFields: [], companyId: null,
-            recurringSettingsId: null, recurringStatus: null, ccEmails: null, sourceType: null,
+            items: invoice.items ?? [], subtotal, discount, tax, tax2, discountPercent: discount / 100, taxPercent: tax / 100,
+            tax2Percent: tax2 / 100, discountAmount: subtotal - amount, taxAmount: 0, tax2Amount: 0, amount,
+            subject: invoice.subject ?? "", note: invoice.note ?? "", visibleZeroFields: invoice.visibleZeroFields ?? [], companyId: invoice.companyId ?? null,
+            recurringSettingsId: null, recurringStatus: null, ccEmails: null, sourceType: event === "INVOICE_UPDATED" ? "PRODUCTION" : null,
         };
     }
     if (event === "USER_UPDATED") return userPayload(findUser(local, params.userId));

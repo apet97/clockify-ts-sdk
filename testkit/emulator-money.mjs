@@ -1,6 +1,6 @@
 // What the invoice, expense and expense-category modules share: how Clockify reads a number, a flag and a date, the
 // refusals that name them, and the round to a whole cent. The recordings are spec/evidence/recordings/money-*.json.
-import { outside } from "./emulator-values.mjs";
+import { outside, plain, unaccepted } from "./emulator-values.mjs";
 
 /** A refusal of Clockify, as the twin answers it. */
 export const refusal = (message, status = 400, code = 501) => ({ status, code, message });
@@ -10,18 +10,47 @@ export const absent = value => value === undefined || value === null;
 /** A half cent rounds up, also below zero: 0.5 to 1 and -1.5 to -1 (money-items.json, money-expenses.json). */
 export const cents = value => Math.round(value) || 0;
 
-const number = /^\s*[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?\s*$/i;
+// The recordings have a plain number and a word as text. Java also reads some words as numbers.
+const number = /^-?\d{1,15}(\.\d+)?$/, word = /^(?!nan$|infinity$)[a-z]+$/i;
 const unreadable = (type, value) => refusal("JSON parse error: Cannot deserialize value of type `" + type + "` from String \"" + value + "\": not a valid `" +
     (type === "java.lang.Double" ? "Double" : type) + "` value", 400, 3002);
 /** The number that Clockify reads from a JSON value, a refusal, or undefined for a value that no recording shows. */
 export function decimal(value) {
     if (typeof value === "number") return value;
-    if (typeof value === "string") return number.test(value) ? Number(value) : unreadable("java.lang.Double", value);
+    if (typeof value === "string") return number.test(value) ? Number(value) : word.test(value) ? unreadable("java.lang.Double", value) : undefined;
 }
-/** As `decimal`, for a field that holds whole numbers: the fraction is dropped. A number in a string has no recorded fraction. */
+/** As `decimal`, for a field that holds whole numbers: the fraction is dropped. A number in a string is recorded only as digits. */
 export function whole(value) {
-    if (typeof value === "number") return Math.trunc(value);
-    if (typeof value === "string") return /^[+-]?\d+$/.test(value) ? Number(value) : unreadable("java.lang.Long", value);
+    if (typeof value === "number") return Number.isSafeInteger(Math.trunc(value)) ? Math.trunc(value) : undefined;
+    if (typeof value === "string") return /^\d{1,15}$/.test(value) ? Number(value) : word.test(value) ? unreadable("java.lang.Long", value) : undefined;
+}
+
+const read = parse => value => { const result = parse(value); return Boolean(result?.status) || Number.isFinite(result); };
+/** The JSON types that the recordings have for a field. `whole` and `percent` also take the text that Clockify refuses. */
+const kinds = {
+    text: ["text", value => typeof value === "string"], number: ["a number", Number.isFinite], flag: ["true or false", value => typeof value === "boolean"],
+    list: ["a list of texts", value => Array.isArray(value) && value.every(item => typeof item === "string")],
+    whole: ["a number", read(whole)], percent: ["a number", value => Number.isFinite(value) || Boolean(decimal(value)?.status)],
+};
+
+/**
+ * Whether a value of the body has a type that no recording shows, and says so. A field without a value counts as left out.
+ * `shape` names the kind of each field, or the shape of an object. With `closed` it names every field that the body can have.
+ */
+export function misshapen(body, shape, closed, path = "body") {
+    if (closed && Object.keys(body).some(key => !Object.hasOwn(shape, key))) {
+        unaccepted(path, body, Object.keys(shape));
+        return true;
+    }
+    return Object.entries(shape).some(([key, kind]) => {
+        const value = body[key], at = path + "." + key;
+        if (absent(value)) return false;
+        if (typeof kind === "object" && plain(value)) return misshapen(value, kind, true, at);
+        const [form, holds] = kinds[kind] ?? ["an object", () => false];
+        if (holds(value)) return false;
+        outside("No recording shows " + at + " as anything but " + form + ".", at);
+        return true;
+    });
 }
 
 const instant = /^(\d{4}-\d\d-\d\d)T\d\d:\d\d:\d\d(\.\d{3})?(Z|[+-]\d\d:\d\d)$/;
