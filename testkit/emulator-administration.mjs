@@ -6,6 +6,7 @@ import { administers, managesProject } from "./emulator-controls.mjs";
 import { EMPTY_BODY_REFUSALS } from "./emulator-write-refusals.mjs";
 import { workspaceMember } from "./emulator-people-rules.mjs";
 import { find, instant, nameTaken, outside, plain, text, unseen } from "./emulator-values.mjs";
+import { listedHookTypes } from "./emulator-webhooks.mjs";
 
 const recordings = "spec/evidence/recordings/";
 const refusal = (status, message, code = 501) => ({ status, code, message });
@@ -22,6 +23,7 @@ const namedSet = action => new Set(EMPTY_BODY_REFUSALS[action].message.match(/fo
 const events = namedSet("webhooks.update");
 const roles = namedSet("users.giveRole");
 const statuses = namedSet("workspaces.updateUserStatus");
+const hookTypes = ["USER_CREATED", "SYSTEM", "ADDON"];
 const triggers = ["PROJECT_ID", "USER_ID", "TAG_ID", "TASK_ID", "WORKSPACE_ID", "ASSIGNMENT_ID", "EXPENSE_ID"];
 const fromSet = (field, values) => `You entered invalid value for field: [${field}]. This field can't be empty and can't be null. ` +
     `Make sure that every value representing: [${field}] must be from the following set: ${[...values].join(", ")}.`;
@@ -243,7 +245,10 @@ const rules = {
     "workspaces.updateCostRate": { http: 200, source: "reads-r13-admin.json#/rows/35", fields: amount("Amount is required") },
     "workspaces.updateUserHourlyRate": { http: 200, source: "reads-r13-admin.json#/rows/37", fields: amount("must not be null"), state: ratedMember },
     "workspaces.updateUserCostRate": { http: 200, source: "repeats-misc.json#/rows/42", fields: amount("Amount is required"), state: ratedMember },
-    "webhooks.list": { http: 200, source: "reads-role-admin-nulls.json#/rows/11" },
+    // The recorded list of add-on webhooks (row 34) is cut, so the twin has no answer for that type.
+    "webhooks.list": { http: 200, source: "live-webhooks.json#/rows/32",
+        fields: ({ query }) => text(query.type) && !hookTypes.includes(query.type) ? invalid(fromSet("type", hookTypes)) : undefined,
+        state: ({ query }) => query.type === undefined || listedHookTypes.includes(query.type) ? undefined : unrecorded },
     "webhooks.listForAddon": { http: 200, source: "reads-uncalled-admin.json#/rows/8" },
     "webhooks.get": { http: 200, source: "reads-r13-admin.json#/rows/19", state: webhook },
     "webhooks.create": { http: 201, source: "reads-writes-admin.json#/rows/24", fields: webhookFields, state: input =>
