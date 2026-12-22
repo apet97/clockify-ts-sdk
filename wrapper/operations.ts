@@ -178,7 +178,7 @@ function vocabulary(schema: OperationSchema): string[] {
     return [...Object.keys(properties), ...(schema.enum ?? []).map(String), ...children.flatMap(vocabulary)];
 }
 
-const SOMEBODY = "somebody|someone|another|other|else|colleague|member|user";
+const SOMEBODY = "another|other|else|member|user";
 const ENTRY = "time entry project task tag client workspace start billable type current progress new";
 
 /**
@@ -218,10 +218,11 @@ const REQUESTS: Readonly<Partial<Record<OperationName, readonly string[]>>> = {
     "timeOff.submit": ["request|ask time off"],
     "timeOff.submitForUser": [`request|ask time off ${SOMEBODY}`],
     "timeOff.withdraw": ["withdraw|cancel|delete time off + request user"],
-    "workspaces.addUser": [`invite person|people|${SOMEBODY} + workspace`],
+    "workspaces.addUser": [`invite ${SOMEBODY} + workspace`],
 };
 /** Words in the names of operations that name no record. */
 const JOINING = "and for from in on per with".split(" ");
+const PEOPLE = new Set("person people colleague somebody someone employee".split(" ").map(stem));
 const ARTICLES = new Set("a an the my".split(" "));
 const DELETING = /^(delet|remov|cancel|withdraw|discard|undo|clear)/;
 
@@ -274,7 +275,8 @@ function searchIndex(): NonNullable<typeof index> {
 export function searchOperations(query: string): Operation[] {
     const exact = findOperation(query.trim());
     if (exact !== undefined) return [exact];
-    const asked = words(query);
+    // No operation has a word for a person other than "user" and "member".
+    const asked = words(query).map((word) => (PEOPLE.has(word) ? "user" : word));
     // Clockify says "delete" for most of what people remove.
     const wanted = new Set(asked.flatMap((word) => (word === stem("remove") ? [word, stem("delete")] : [word])));
     const { entries, rarity, named } = searchIndex();
