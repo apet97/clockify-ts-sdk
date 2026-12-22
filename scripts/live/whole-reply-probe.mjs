@@ -278,6 +278,8 @@ function session({ send, users, zones, stamp, journal, roster, existing = false,
         name: (text) => PREFIX + stamp + "-" + text,
         /** Adds these fields to every row from now on. */
         always: (fields) => { always = fields; },
+        /** Clockify's own text, such as the name of a week: it stays readable, like the text of a request. */
+        readable: note,
         /** A request that is not a row: a preparation, or a check. */
         quiet: (role, method, tail, options) => call(role, "", method, tail, { ...options, record: false }),
         /** A recorded create. The script removes the record at the end. It throws when Clockify refuses it. */

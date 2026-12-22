@@ -533,6 +533,9 @@ const allAssignments = {
     },
 };
 
+/** The IDs and names of the weeks in an attendance report. A person has a `userName` and holds the weeks, or without them the days. A day has a `date`. */
+export const weekNames = ({ groupOne = [] }) => groupOne.flatMap((row) => row.userName ? row.children : [row]).filter(({ date }) => !date).flatMap(({ _id, name }) => [_id, name]);
+
 const overtime = {
     change: "count overtime by the week",
     wants: { overtimeCalculationPeriod: "WEEKLY" },
@@ -545,10 +548,17 @@ const overtime = {
         await make("entry", "member", "entry", work("2017-05-08", project, "long-day", span("2017-05-08T08:00:00Z", 11 * HOURS)));
     },
     async cases(run) {
-        const { users } = run, { report } = kit(run);
+        const { call, users, readable } = run, { report } = kit(run);
         for (const role of ["owner", "member"]) for (const [label, start, days] of [["week", "2017-05-01", 7], ["two-weeks", "2017-05-01", 14], ["part-of-a-week", "2017-05-04", 3], ["next-week", "2017-05-08", 7]]) {
-            await report(role, label, "attendance", reportOf(start, days, oneOf(users.member)));
+            const { data } = await report(role, label, "attendance", reportOf(start, days, oneOf(users.member)));
+            readable(weekNames(data));
         }
+        // Is there one row of a week for all people, or one for each?
+        const twoPeople = reportOf("2017-05-01", 14, oneOf(users.member, users.team_manager));
+        await report("owner", "two-people", "attendance", twoPeople);
+        await report("admin", "everybody", "attendance", reportOf("2017-05-01", 14));
+        await call("owner", "report.attendance.two-people-by-user", "POST", "/reports/attendance", { body: { ...twoPeople, attendanceFilter: { page: 1, pageSize: 50, groups: ["USER"] } }, all: true });
+        await report("team_manager", "two-people", "attendance", twoPeople);
     },
 };
 
