@@ -11106,6 +11106,69 @@
       "feature": "outcomes",
       "pool": "measured",
       "calls": 78
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-absent-projects.json",
+      "sha256": "59b9ba63f530cec6248c3e2045ade0c927128973940c1b11f5b86cdad6f2decc",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 66
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-attendance-more.json",
+      "sha256": "9c6bf0e7dbba34c85af97d3aa8e3f18cb51ea912dbd2e218f0c7916ed9f59818",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 70
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-automatic-days.json",
+      "sha256": "19a6ef989cef8d16040e84bdb50146285b4a294cb48cb49fa6a649976c611eec",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 60
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-change-types.json",
+      "sha256": "ea3e9205b43204f3bb575c9bbfc629abda7b691678d0505dfb2508866a6e2130",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 34
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-mixed-entries.json",
+      "sha256": "734ed30b2b74ba3ab3fd2228b887ed0dbb52b6e0e2fc0a579509f615166a8568",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 65
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-moved-records.json",
+      "sha256": "e63cb34170239edf959e84a46249a35bf7f67601b9dab77e713edc5b257574f4",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 69
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-plan-order.json",
+      "sha256": "26e1afe03735e325a51f5b8a5266255c084a8fcd215a96500afb4020816cf12c",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 14
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-resubmitted-expenses.json",
+      "sha256": "b57d6c0120925089c259d59f80343b4fa6a8fa6694c9232e746c60a815614c13",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 31
+    },
+    {
+      "cassette": "spec/evidence/recordings/live-running-in-request.json",
+      "sha256": "c5adaaf43d668858356b7a76e6d485db00a17599b7d0996824fede7ccdd6faba",
+      "feature": "outcomes",
+      "pool": "measured",
+      "calls": 30
     }
   ]
 }
