@@ -7,6 +7,7 @@ import { activeMembership, assertNever } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
 import { bodyRefusal, ownerStatedRefusal, planAnswer, planFeatures, refuseUnavailableSettings } from "./emulator-plans.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
+import { boundRefusal } from "./emulator-entry-list.mjs";
 import { modelDecision, privateEntryFallback, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
 import { queueProbe } from "./emulator-probe-queue.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
@@ -758,6 +759,11 @@ export function createClockifyEmulator(options = {}, addon) {
         if (status !== "restricted" && paging?.aboveMax === "refused" && paging.refusal && Number.isFinite(size) && size > paging.maxPageSize) {
             const { status: refused, code: refusedCode, message } = paging.refusal;
             const reply = json(refused, { code: refusedCode, message }, {}, "observed");
+            return finish(reply, cited(reply));
+        }
+        const malformed = status !== "restricted" && route.action === "timeEntries.listForUser" && boundRefusal(request.query);
+        if (malformed) {
+            const reply = json(400, malformed, {}, "observed");
             return finish(reply, cited(reply));
         }
         if (http === null && !absent) return finish(unknown(route.action, unmeasured(prediction, role)), prediction);

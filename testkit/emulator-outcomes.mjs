@@ -60,8 +60,8 @@ export function privateEntryFallback({ action, params }, { body }, { state, user
 /** Outcomes the recorded writes settle where the model's claims overlap or lack a row. Undefined defers to the model. */
 export function settledDecision(route, request, local, settings) {
     return entryDecision(route, request, local, settings) ?? holidayDecision(route, request, local) ??
-        invoiceDecision(route, local, settings) ?? kioskStopDecision(route, request, local, settings) ??
-        memberCreationDecision(route, local, settings);
+        invoiceDecision(route, local, settings) ?? policyReadDecision(route, local) ?? kioskStopDecision(route, request, local, settings) ??
+        memberCreationDecision(route, local, settings) ?? memberRosterDecision(route, local);
 }
 
 const creationSettings = { "projects.create": "onlyAdminsCreateProject", "clients.create": "onlyAdminsCreateProject",
@@ -71,6 +71,11 @@ const creationSettings = { "projects.create": "onlyAdminsCreateProject", "client
 function memberCreationDecision({ action }, { role }, settings) {
     const setting = creationSettings[action];
     if (role === "member" && setting && settings[setting] === true) return { status: 403, code: 501 };
+}
+
+/** A plain member reads the roster with every workspace settings that a recording has (probe-reads-by-id.json). */
+function memberRosterDecision({ action }, { role }) {
+    if (action === "users.list" && role === "member") return { status: 200 };
 }
 
 /**
@@ -90,13 +95,27 @@ function kioskStopDecision({ action, params }, { body }, { state, userId }, sett
 
 /**
  * With invoicing off, every invoice, item, payment and invoice-settings request by an administrator is refused,
- * as recorded. With it on, an administrator exports an invoice or imports into it.
+ * as recorded. With it on, an administrator reads or exports an invoice or imports into it.
  */
 function invoiceDecision({ action, params }, { state, role }, settings) {
     if (!/^(invoices|invoiceItems|invoicePayments|invoiceSettings)\./.test(action) || !administers(role)) return;
     if (settings.invoicingEnabled === false) return { status: 403, code: 501 };
-    if (!["invoices.export", "invoiceItems.import"].includes(action)) return;
+    if (!["invoices.get", "invoices.export", "invoiceItems.import"].includes(action)) return;
     return find(state.invoices ?? [], params.invoiceId) ? { status: 200, code: null } : undefined;
+}
+
+/**
+ * A policy read by a caller who is no administrator (probe-reads-by-id.json): it succeeds when the policy holds the
+ * caller, directly or through a group, or when the caller approves its requests. No recording reads a policy for
+ * everyone; the twin counts each user as held by it.
+ */
+function policyReadDecision({ action, params }, { state, role, userId }) {
+    const policy = action === "timeOffPolicies.get" && !administers(role) ? find(state.policies, params.policyId) : undefined;
+    if (!policy) return;
+    const held = policy.everyoneIncludingNew === true || policy.userIds?.includes(userId) ||
+        state.groups.some(group => policy.userGroupIds?.includes(group.id) && group.userIds?.includes(userId));
+    const approves = policy.approve?.userIds?.includes(userId) || (policy.approve?.teamManagers === true && holdsRole(role, "team_manager"));
+    return held || approves ? { status: 200 } : { status: 403, code: 501 };
 }
 
 /** An administrator's holiday that names no user, no group and not everyone is refused, as recorded. */

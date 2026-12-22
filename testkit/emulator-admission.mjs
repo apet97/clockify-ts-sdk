@@ -16,6 +16,7 @@ import { invoiceFacts } from "./emulator-invoices.mjs";
 import { expenseFacts } from "./emulator-expenses.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
 import { enabledWebhook, modeledWebhookInput } from "./emulator-webhooks.mjs";
+import { PAGING } from "./emulator-behavior.generated.mjs";
 import { explained, outside, plain, unaccepted } from "./emulator-values.mjs";
 
 let compiled;
@@ -675,14 +676,17 @@ function summaryInput(body) {
 
 const flag = value => value === "true" || value === "false";
 const positive = value => typeof value === "string" && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
-const size = value => positive(value) && Number(value) <= 200;
+/** A page size up to the largest one that the list accepted. */
+const size = (value, action) => positive(value) && Number(value) <= (PAGING.operations[action]?.maxPageSize ?? 200);
 const page = { page: positive, "page-size": size };
 const named = { ...page, name: nonempty };
 const searchable = { ...named, "strict-name-search": flag };
 const singleId = value => nonempty(value) && !value.includes(",");
+/** One ID, or a list of them when the request sends the parameter more than once. */
+const idList = value => [value].flat().every(singleId);
 export const listInstant = utcInstant;
-/** A list bound: a UTC instant, or one written with a numeric offset (measured with +02:00 and -05:00). */
-const listBound = value => utcInstant(value) || (typeof value === "string" && /[+-]\d{2}:\d{2}$/.test(value) &&
+/** A list bound: nothing, a UTC instant, or one written with a numeric offset (measured with +02:00 and -05:00). */
+const listBound = value => value === "" || utcInstant(value) || (typeof value === "string" && /[+-]\d{2}:\d{2}$/.test(value) &&
     utcInstant(value.slice(0, -6) + "Z") && Number.isFinite(Date.parse(value)));
 export const membershipStates = ["PENDING", "ACTIVE", "DECLINED", "INACTIVE"];
 export const defaultAccounts = ["ACTIVE", "PENDING_EMAIL_VERIFICATION", "NOT_REGISTERED"];
@@ -701,8 +705,8 @@ const listQueries = {
     "sharedReports.list": { page: positive, pageSize: size, sharedReportsFilter: value => value === "ALL" },
     "timeEntries.listInProgress": page,
     "timeEntries.listForUser": { ...page, description: nonempty, start: listBound, end: listBound,
-        project: singleId, task: singleId, tags: singleId, "project-required": flag, "task-required": flag,
-        "in-progress": value => value === "true", hydrated: value => value === "false",
+        "get-week-before": listBound, project: singleId, task: singleId, tags: idList, "project-required": flag, "task-required": flag,
+        "in-progress": value => value === "true", hydrated: flag,
         timeViewMode: value => value === "TIME_SENSITIVE_VIEW" },
     "timeOffPolicies.list": { ...named, status: value => ["ACTIVE", "ARCHIVED", "ALL"].includes(value) },
     "holidays.list": page,
@@ -793,7 +797,7 @@ function requestFacts({ action, params }, request, ctx) {
                 return outside("The twin does not answer this list with the query parameter " + key + ".", "query." + key,
                     Object.keys(filters).map(name => "query." + name));
             }
-            if (!filters[key](value)) return outside("No recording shows this list with " + key + "=" + value + ".", "query." + key);
+            if (!filters[key](value, action)) return outside("No recording shows this list with " + key + "=" + value + ".", "query." + key);
         }
         if (query.start && query.end && Date.parse(query.start) > Date.parse(query.end)) {
             return outside("No recording shows a list whose start is after its end.", "query.start");

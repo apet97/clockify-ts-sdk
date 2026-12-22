@@ -1,0 +1,26 @@
+// users.list by membership status, unit 1.4, and reads by ID that a role may or may not make, unit 1.16.
+{"id":"users-active","operation":"users.list","query":{"status":"ACTIVE"},"answer":"page"}
+{"id":"users-pending","operation":"users.list","query":{"status":"PENDING"},"answer":"page"}
+{"id":"users-declined","operation":"users.list","query":{"status":"DECLINED"},"answer":"page"}
+{"id":"users-inactive","operation":"users.list","query":{"status":"INACTIVE"},"answer":"page"}
+{"id":"users-all","operation":"users.list","query":{"status":"ALL"},"answer":"page"}
+{"id":"users-active-member","operation":"users.list","role":"member","query":{"status":"ACTIVE"},"answer":"page"}
+{"id":"invoice-get-owner","operation":"invoices.get","role":"owner","needs":{"invoice":"invoice"},"params":{"invoiceId":{"ref":"invoice"}}}
+{"id":"invoice-get-admin","operation":"invoices.get","role":"admin","params":{"invoiceId":{"ref":"invoice"}}}
+{"id":"invoice-get-team-manager","operation":"invoices.get","role":"team_manager","params":{"invoiceId":{"ref":"invoice"}}}
+{"id":"invoice-get-project-manager","operation":"invoices.get","role":"project_manager","params":{"invoiceId":{"ref":"invoice"}}}
+{"id":"invoice-get-member","operation":"invoices.get","role":"member","params":{"invoiceId":{"ref":"invoice"}}}
+{"id":"policy-get-owner","operation":"timeOffPolicies.get","role":"owner","needs":{"policy":"policy"},"params":{"policyId":{"ref":"policy"}}}
+{"id":"policy-get-admin","operation":"timeOffPolicies.get","role":"admin","params":{"policyId":{"ref":"policy"}}}
+{"id":"policy-get-team-manager","operation":"timeOffPolicies.get","role":"team_manager","params":{"policyId":{"ref":"policy"}}}
+{"id":"policy-get-project-manager","operation":"timeOffPolicies.get","role":"project_manager","params":{"policyId":{"ref":"policy"}}}
+{"id":"policy-get-member","operation":"timeOffPolicies.get","role":"member","params":{"policyId":{"ref":"policy"}}}
+// The policy above names the owner only. These name the member, an approver, a group, or let team managers approve.
+{"id":"policy-of-member-member","operation":"timeOffPolicies.get","role":"member","needs":{"policy":{"kind":"policy","body":{"users":{"contains":"CONTAINS","ids":[{"user":"member"}],"status":"ALL"}}}},"params":{"policyId":{"ref":"policy"}}}
+{"id":"policy-of-member-team-manager","operation":"timeOffPolicies.get","role":"team_manager","params":{"policyId":{"ref":"policy"}}}
+{"id":"policy-approver-member-member","operation":"timeOffPolicies.get","role":"member","needs":{"policy":{"kind":"policy","body":{"users":{"contains":"CONTAINS","ids":[{"user":"owner"}],"status":"ALL"},"approve":{"requiresApproval":true,"teamManagers":false,"specificMembers":true,"userIds":[{"user":"member"}]}}}},"params":{"policyId":{"ref":"policy"}}}
+{"id":"policy-approver-member-team-manager","operation":"timeOffPolicies.get","role":"team_manager","params":{"policyId":{"ref":"policy"}}}
+{"id":"policy-team-managers-approve-team-manager","operation":"timeOffPolicies.get","role":"team_manager","needs":{"policy":{"kind":"policy","body":{"users":{"contains":"CONTAINS","ids":[{"user":"owner"}],"status":"ALL"},"approve":{"requiresApproval":true,"teamManagers":true,"specificMembers":false,"userIds":[]}}}},"params":{"policyId":{"ref":"policy"}}}
+{"id":"policy-team-managers-approve-member","operation":"timeOffPolicies.get","role":"member","params":{"policyId":{"ref":"policy"}}}
+{"id":"policy-group-of-member-member","operation":"timeOffPolicies.get","role":"member","needs":{"group":"group","policy":{"kind":"policy","body":{"users":{"contains":"CONTAINS","ids":[],"status":"ALL"},"userGroups":{"contains":"CONTAINS","ids":[{"ref":"group"}],"status":"ALL"}}}},"before":[{"method":"POST","path":"/user-groups/{groupId}/users","params":{"groupId":{"ref":"group"}},"body":{"userId":{"user":"member"}}}],"params":{"policyId":{"ref":"policy"}}}
+{"id":"policy-group-of-member-team-manager","operation":"timeOffPolicies.get","role":"team_manager","params":{"policyId":{"ref":"policy"}}}

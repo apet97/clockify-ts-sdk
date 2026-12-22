@@ -1486,7 +1486,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             if (projectId) rows = rows.filter((item) => item.projectId === projectId);
             const taskId = query.get("task");
             if (taskId) rows = rows.filter((item) => item.taskId === taskId);
-            rows = [...rows].sort((left, right) => Date.parse(right.timeInterval.start) - Date.parse(left.timeInterval.start));
+            rows = [...rows].reverse().sort((left, right) => Date.parse(right.timeInterval.start) - Date.parse(left.timeInterval.start));
             return list(query.get("hydrated") === "true" ? rows.map(hydrate) : rows);
         };
 

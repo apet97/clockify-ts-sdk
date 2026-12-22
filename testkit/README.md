@@ -43,7 +43,7 @@ The `message` names the operation and the parameter, then gives the reason and t
 
 ```js
 const refused = local.requests.filter((request) => request.kind === "unknown").map((request) => request.refusal);
-// [{ operation: "timeEntries.listForUser", parameter: "query.get-week-before", reason: "The twin does not answer ...", closest: ["query.page", ...] }]
+// [{ operation: "timeEntries.listForUser", parameter: "query.consider-duration-format", reason: "The twin does not answer ...", closest: ["query.page", ...] }]
 ```
 
 Set the environment variable `CLOCKIFY_TWIN_PROBE_QUEUE` to a file name to collect these questions over a whole test run. Each different refusal adds one JSON line with the operation, method, path template, query keys, body field types, role, parameter and reason. A line holds no value of the request.
