@@ -18,6 +18,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isDirectInvocation, writeFileAtomic } from "../live/live-evidence-attestation.mjs";
 import { matchRoute } from "../../testkit/emulator-admission.mjs";
+import { actorScope } from "./replay.mjs";
 import { splitOf } from "./split.mjs";
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
 
@@ -168,7 +169,7 @@ async function replayFile(file, messages, accept) {
     const actors = new Map();
     const actor = role => {
         if (role === "owner") return twin;
-        if (!actors.has(role)) actors.set(role, twin.asRole(role));
+        if (!actors.has(role)) actors.set(role, twin.asRole(role, actorScope(run.environment, role)));
         return actors.get(role);
     };
     try {
