@@ -64,7 +64,7 @@ export function addressOf(method, path, query) {
 
 const known = /^(?:|zz-.*|\d+-(?:name|zz-.*|Person \d\d)|[A-Z][A-Z0-9_]*|[0-9a-f]{24}|\d{4}-\d\d-\d\d(?:T[\d:.]+(?:Z|[+-]\d\d:\d\d)?)?|-?PT?[\d.]+[\dHMSD.]*|#[0-9A-Fa-f]{3,6}|true|false|\d\d\/\d\d\/\d{4} - \d\d\/\d\d\/\d{4}|Person \d\d|person-\d\d@example\.invalid|https:\/\/example\.invalid\/.*)$/s;
 // Text of Clockify itself, and settings that change how the twin answers.
-const keptKeys = new Set(["message", "formatterRoleName", "timeZone", "userTimeZone", "changedAtTimeZone", "lockTimeZone", "timeFormat", "dateFormat", "lang", "currency", "code", "round", "minutes", "group", "subgroup", "myStartOfDay", "approvalDate", "approvalTime", "approvalSubmissionDate", "approvalSubmissionTime"]);
+const keptKeys = new Set(["message", "formatterRoleName", "timeZone", "timezone", "userTimeZone", "changedAtTimeZone", "lockTimeZone", "timeFormat", "dateFormat", "lang", "currency", "code", "round", "minutes", "group", "subgroup", "myStartOfDay", "approvalDate", "approvalTime", "approvalSubmissionDate", "approvalSubmissionTime"]);
 
 const LOWER = "zz-lower-case-name";
 /** A report repeats a name in small letters. The copy follows the stand-in: `hold` marks it before the masks and `drop` fills it in. */
