@@ -421,8 +421,7 @@ function submit({ params, body }, ctx) {
         request.refused,
         policy.archived && refusal(400, 400, "Policy is archived."),
         !members(policy, state).includes(target) && denied,
-        // reads-effect-e2-admin.json rows 113 to 116: the days and the date are checked before the person.
-        !active.length && ![noDays, noDate].includes(request.refused) && refusal(400, 400, "Can't request time off for inactive user."),
+        !active.length && refusal(400, 400, "Can't request time off for inactive user."),
         wrong,
         noHalves && refusal(400, 400, "Half day time off is only available for policies with Days as time unit"),
         tooMuch && refusal(400, 400, "Insufficient time off balance"),
