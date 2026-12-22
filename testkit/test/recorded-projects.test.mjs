@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 import { replaySession } from "../../scripts/twin/measured.mjs";
 import { createClockifyEmulator } from "../emulator.mjs";
-import { comparable, differences, same } from "./recorded-session.mjs";
+import { comparable, differences, same, sameReply } from "./recorded-session.mjs";
 
 // The order of the members that one request adds is none of its own: live-people-filters row 3 and live-change-order row 57 differ.
 // Only the workspace itself knows the ID of its currency.
@@ -125,6 +125,17 @@ test("a team manager and a member rename a task, but do not take its assignees a
     for (const role of ["owner", "admin"]) assert.deepEqual((await send(role, "model", one)).assigneeIds, [], role);
 });
 
+test("an owner and an admin send a task back with empty lists and zeros, and finish it with its whole body, as recorded", async () => {
+    const seen = [];
+    assert.deepEqual(await differences("live-task-empty-lists", ({ request }) => /\/tasks\/[^/]+$/.test(request.path), (row, reply) => {
+        seen.push(row.role + " " + reply.status);
+        return sameReply(row, reply);
+    }), []);
+    assert.deepEqual([seen.length, ...new Set(seen)], [24, "owner 200", "admin 200"]);
+    // The finished task keeps its assignee, and the reply to its deletion is the whole task.
+    assert.deepEqual(await differences("live-task-delete-assigned", ({ request }) => /\/tasks(?:\/[^/]+)?$/.test(request.path), sameReply), []);
+});
+
 test("without model decisions too, a request about a task with assignees is answered where a recording of the role shows one, and cites it", async () => {
     const roles = ["owner", "admin", "project_manager", "team_manager", "member"], other = "e".repeat(24), group = "f".repeat(24);
     const project = { id: "c".repeat(24), name: "zz project", public: true, billable: true }, task = { id: "d".repeat(24), projectId: project.id, name: "zz task", status: "ACTIVE", billable: true };
@@ -144,20 +155,28 @@ test("without model decisions too, a request about a task with assignees is answ
     const mine = { assigneeIds: ["me"] }, none = {}, name = "zz new", create = { ...times, description: "zz", projectId: project.id, taskId: task.id };
     for (const [request, own, statuses, assignees] of [
         [["GET", tasks], mine, [200, 200, 200, 200, 200], 1],
-        [["GET", one], mine, [200, 501, 200, 501, 501], 1],
+        [["GET", one], mine, [200, 200, 200, 501, 501], 1],
         // A team manager and a member may not take the assignees away, and the project manager of the recording manages the project.
         [["PUT", one, { name }], mine, [200, 200, 501, 403, 403], 0],
         [["PUT", one, { name, ...mine }], mine, [200, 200, 501, 501, 501], 1],
         [["PUT", one, { name, ...mine }], none, [200, 200, 200, 200, 200], 1],
         [["PUT", one, { name, estimate: "PT3H" }], none, [200, 200, 200, 200, 200], 0],
-        [["PUT", one, { name, assigneeIds: [] }], none, [501, 501, 501, 501, 501]],
+        // An empty list and a zero are recorded for an owner and an admin, the zeros for a task that has them already.
+        [["PUT", one, { name, assigneeIds: [] }], none, [200, 200, 501, 501, 501], 0],
+        [["PUT", one, { name, assigneeIds: [], userGroupIds: [] }], mine, [200, 200, 501, 501, 501], 0],
+        [["PUT", one, { name, estimate: "PT0S", budgetEstimate: 0 }], none, [200, 200, 501, 501, 501], 0],
+        [["PUT", one, { name, budgetEstimate: 0 }], { budgetEstimate: 900 }, [200, 501, 501, 501, 501], 0],
+        [["PUT", one, { name, budgetEstimate: 900 }], { budgetEstimate: 900 }, [200, 501, 501, 501, 501], 0],
+        [["PUT", one, { name, userGroupIds: [] }], { userGroupIds: [group] }, [501, 501, 501, 501, 501]],
+        [["POST", tasks, { name, assigneeIds: [], userGroupIds: [] }], none, [201, 501, 501, 501, 501], 0],
         [["PUT", one, { name, assigneeIds: [other] }], none, [400, 400, 501, 501, 501]],
         [["POST", tasks, { name, ...mine }], none, [201, 501, 501, 501, 501], 1],
         [["POST", tasks, { name, estimate: "PT90M", budgetEstimate: 700 }], none, [201, 501, 501, 501, 501], 0],
         [["POST", tasks, { name, userGroupIds: [group] }], none, [201, 501, 501, 501, 501], 0],
         [["GET", one], { userGroupIds: [group] }, [200, 501, 501, 501, 501], 0],
         [["PUT", one, { name }], { userGroupIds: [group] }, [200, 501, 501, 501, 501], 0],
-        [["DELETE", one], { ...mine, status: "DONE" }, [501, 501, 501, 501, 501]],
+        [["DELETE", one], { ...mine, status: "DONE" }, [200, 200, 501, 501, 501], 1],
+        [["DELETE", one], { userGroupIds: [group], status: "DONE" }, [501, 501, 501, 501, 501]],
         [["POST", "/time-entries", create], mine, [201, 501, 501, 501, 501]],
         [["POST", "/time-entries", create], { assigneeIds: [other] }, [501, 501, 501, 501, 501]],
     ]) for (const [index, role] of roles.entries()) {

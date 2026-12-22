@@ -317,11 +317,11 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     if (projects && current && verb === "update" && body.name === undefined && typeof current.name === "string") {
         body = { ...body, name: current.name };
     }
-    const write = table + "." + verb, fields = [...(tasks ? ["name", "status", "billable"] : ["name", "isPublic", "archived"]), ...shownParts(write, role, modeled)];
+    const write = table + "." + verb, fields = [...(tasks ? ["name", "status", "billable"] : ["name", "isPublic", "archived"]), ...shownParts(write, role, modeled, body, tasks ? current : undefined)];
     if (projects && administers(role)) fields.push("billable", "clientId", "hourlyRate", "costRate");
     else if (projects && current && isManager(role, state, userId, id)) fields.push("billable");
     const unshown = Object.keys(body).find(key => partsOf(write).includes(key) && !fields.includes(key));
-    if (unshown) return unshownPart(write, unshown);
+    if (unshown) return unshownPart(write, unshown, role, body, tasks ? current : undefined);
     if (tasks) {
         for (const key of ["assigneeIds", "userGroupIds"]) if (body[key] !== undefined && !Array.isArray(body[key])) return wants(key, "a list of IDs");
         if (body.estimate !== undefined && !isDuration(body.estimate)) return wants("estimate", durationForm);
