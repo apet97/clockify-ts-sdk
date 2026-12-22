@@ -3,7 +3,7 @@ import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
-import { activeMembership, isoDuration, fieldInstant, fixtureFieldValue } from "./entry-shapes.mjs";
+import { activeMembership, isoDuration, fieldInstant, fixtureFieldValue, personSettings } from "./entry-shapes.mjs";
 import {
     defaultReportPageSize, maxReportPage, maxReportPageSize, reportAmounts, reportGroup, reportRounder, reportTotals,
     entriesInListWindow, roundingProfiles,
@@ -764,7 +764,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         profilePicture: "",
         memberships: [activeMembership(workspaceId, user.id, "WORKSPACE")],
         customFields: [],
-        settings: { weekStart: "MONDAY", timeZone: index === 0 ? userTimeZone : "UTC", timeFormat: "HOUR24", dateFormat: "YYYY-MM-DD", lang: "en" },
+        settings: personSettings(index === 0 ? userTimeZone : "UTC"),
         roles: index === 0 ? ownRoles : [],
     }));
     const membership = (projectId, id) => activeMembership(projectId, id, "PROJECT");

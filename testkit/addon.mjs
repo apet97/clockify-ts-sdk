@@ -5,7 +5,7 @@ import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
-import { assertNever, isoDuration, projectDuration, zonedWallClock } from "./entry-shapes.mjs";
+import { assertNever, isoDuration, personSettings, projectDuration, zonedWallClock } from "./entry-shapes.mjs";
 import { wallClockInstant } from "./report-rows.mjs";
 
 const permissions = new Map(scopeMap.operations.map(({ operation, addonScope }) => [operation, addonScope]));
@@ -262,10 +262,14 @@ export const ADDON_EMULATOR_CHANGES = Object.freeze([
 // testkit/test/addon-deliveries.test.mjs compares every recorded delivery with the twin's.
 // Recorded user and invoice deliveries carry no workspaceId: the signed token names the workspace.
 
-/** A user as recorded for USER_ACTIVATED_ON_WORKSPACE and USER_DEACTIVATED_ON_WORKSPACE. */
+/**
+ * A user as recorded for USER_ACTIVATED_ON_WORKSPACE and USER_DEACTIVATED_ON_WORKSPACE. The settings are those of a read,
+ * except that a delivery names the task filter differently and also has darkTheme. Both are recorded only as false.
+ */
 function userPayload(user) {
+    const { projectPickerTaskFilter: _named, ...settings } = { ...personSettings("UTC"), ...structuredClone(user.settings ?? {}) };
     return { id: user.id, email: user.email ?? "", name: user.name ?? "", profilePicture: user.profilePicture ?? "",
-        settings: structuredClone(user.settings ?? {}) };
+        settings: { ...settings, darkTheme: false, projectPickerSpecialFilter: false } };
 }
 const findUser = (local, id) => local.state.users.find(user => user.id === id) ?? { id };
 const zoneOf = user => user?.settings?.timeZone ?? "UTC";

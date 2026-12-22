@@ -96,6 +96,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- `users.getCurrentUser` and `workspaces.list` answer with the replies that Clockify gave to each role (`spec/evidence/recordings/live-roles.json`). Before, the first was marked as synthetic and the second answered 501. A person has the same recorded fields in every read: the caller, `users.list`, `users.filterWorkspaceUsers` and `users.findUserTeamManagers`. With roles, each role shows its entities. `users.filterWorkspaceUsers` takes `roles`, `accountStatuses` and `memberships`, and pages and sorts as `users.list` does. A person whose seed names no setting has the settings of a new Clockify user: `dateFormat` is `DD/MM/YYYY` (it was `YYYY-MM-DD`) and `lang` is `EN` (it was `en`). The user in a webhook payload of an add-on has the same settings.
 - A change of a member's rate (`workspaces.updateUserHourlyRate`, `workspaces.updateUserCostRate`) works for each person that the membership list of the workspace names. Before, the twin refused a person that only this list named with "User doesn't belong to Workspace". A member who is not active gets HTTP 501, because each recorded change is for an active member.
 - Types only: the comment of the emulator option `timeZone` says that a component token carries no time zone claim, as measured. It called the option the default of that claim.
 - Documents only: the README says what an add-on can see of the fault `partial-page` and that it must never report such a list as complete.

@@ -192,6 +192,77 @@ test("a rate is stored for a person that only the membership list of the workspa
     }
 });
 
+/** The fields of a value: each path with the kind of its values. A list stands for all its items. */
+function shape(value, at = "", out = new Set()) {
+    if (Array.isArray(value)) for (const item of value) shape(item, at + "[]", out);
+    else if (value !== null && typeof value === "object") for (const [key, item] of Object.entries(value)) shape(item, at + "." + key, out);
+    else out.add(at + " " + (value === null ? "null" : typeof value));
+    return [...out].sort();
+}
+
+test("a person has the recorded fields as the caller, in a list and in a filter, and the recorded settings when nobody changed them", async () => {
+    const rows = recording("live-roles"), e = createClockifyEmulator(quiet);
+    const [{ response: owner }, { response: unchanged }] = rows;
+    for (const role of ["owner", "admin", "team_manager", "member"]) {
+        const caller = role === "owner" ? e : e.asRole(role);
+        const { status, data } = await send(caller, "/user");
+        assert.equal(status, 200);
+        assert.deepEqual(shape(data), shape(owner), role);
+        assert.equal(data.id, caller.userId);
+        assert.equal(e.requests.at(-1).source, "spec/evidence/recordings/live-roles.json#/rows/0");
+    }
+    // A person that asRole adds changed no setting but the time zone.
+    assert.deepEqual((await send(e.asRole("admin"), "/user")).data.settings, { ...unchanged.settings, timeZone: "UTC" });
+    const [list, filter] = [await send(e, root(e) + "/users?include-roles=true"), await send(e, root(e) + "/users/info", "POST", { includeRoles: true })];
+    assert.deepEqual(filter, list);
+    const { roles, ...person } = list.data.find(user => user.id === e.userId);
+    assert.deepEqual(roles.map(({ role }) => role).sort(), ["WORKSPACE_ADMIN", "WORKSPACE_OWN"]);
+    assert.deepEqual(person, (await send(e, "/user")).data);
+});
+
+test("the filter of people takes their roles and the status of their accounts", async () => {
+    const rows = recording("live-roles"), e = createClockifyEmulator(quiet), path = root(e) + "/users/info";
+    const admin = e.asRole("admin"), manager = e.asRole("team_manager"), member = e.asRole("member");
+    const ids = async body => (await send(e, path, "POST", body)).data.map(({ id }) => id).sort();
+    assert.deepEqual(await ids({ roles: ["WORKSPACE_ADMIN"] }), [e.userId, admin.userId].sort());
+    assert.deepEqual(await ids({ roles: ["OWNER"] }), [e.userId]);
+    assert.deepEqual(await ids({ roles: ["TEAM_MANAGER"] }), [manager.userId]);
+    assert.deepEqual(await ids({ roles: ["PROJECT_MANAGER"] }), []);
+    assert.deepEqual(await ids({ accountStatuses: ["ACTIVE"] }), [e.userId, admin.userId, manager.userId, member.userId].sort());
+    for (const row of rows.slice(21, 26)) {
+        const { status, data } = await send(e, path, "POST", row.request.body);
+        assert.equal(status, row.status, row.case);
+        assert.deepEqual(data, row.response, row.case);
+    }
+});
+
+test("both lists of people show an inactive member with an active account, and its membership when the request asks for it", async () => {
+    const rows = recording("live-inactive-members"), e = createClockifyEmulator(quiet), member = e.asRole("member");
+    assert.equal((await send(e, `${root(e)}/users/${member.userId}`, "PUT", { status: "INACTIVE" })).status, 200);
+    for (const row of rows.slice(0, 8)) {
+        const { method, request: { query, body } } = row, tail = row.request.path.split("/").slice(3).join("/");
+        const { status, data } = await send(e, `${root(e)}/${tail}${query ? "?" + new URLSearchParams(query) : ""}`, method, body);
+        assert.equal(status, 200, row.case);
+        const states = ({ response = data } = {}) => [...new Set(response.map(user => user.status + " " + user.memberships.map(item => item.membershipStatus)))].sort();
+        assert.deepEqual(states(), states(row), row.case);
+    }
+});
+
+test("the list of workspaces holds the workspace, without the rates of its members, for every role", async () => {
+    const { response } = recording("live-roles")[4], e = createClockifyEmulator(quiet), member = e.asRole("member");
+    assert.equal((await send(e, `${root(e)}/users/${member.userId}/hourly-rate`, "PUT", { amount: 700 })).status, 200);
+    const { data: { memberships, ...workspace } } = await send(e, root(e));
+    for (const caller of [e, e.asRole("admin"), e.asRole("team_manager"), member]) {
+        const { status, data } = await send(caller, "/workspaces");
+        assert.equal(status, 200);
+        assert.deepEqual(data, [{ ...workspace, memberships: memberships.map(row => ({ ...row, hourlyRate: null, costRate: null })) }]);
+        assert.deepEqual(Object.keys(data[0]).sort(), Object.keys(response[0]).sort());
+        assert.equal(e.requests.at(-1).source, "spec/evidence/recordings/live-roles.json#/rows/4");
+    }
+    // No recording has a filter on this list.
+    assert.equal((await send(e, "/workspaces?roles=OWNER")).status, 501);
+});
+
 test("with the scheduling module off, every role is refused every scheduling request", async () => {
     const e = createClockifyEmulator(quiet);
     e.configure({ settings: { schedulingEnabled: false } });
@@ -394,10 +465,17 @@ test("a changed status is in the user lists and in the members of the workspace"
 
 test("the user lists filter, page and show the roles as asked", async () => {
     const e = createClockifyEmulator(quiet), { otherUserId: id } = e.fixtures;
-    const info = async body => (await send(e, root(e) + "/users/info", "POST", body)).data;
-    assert.deepEqual((await info({ name: "other" })).map(user => user.id), [id]);
-    assert.equal("roles" in (await info({ name: "other" }))[0], false);
-    assert.deepEqual((await info({ name: "other", includeRoles: true }))[0].roles, []);
+    const filter = body => send(e, root(e) + "/users/info", "POST", body), info = async body => (await filter(body)).data;
+    assert.deepEqual((await info({ name: "Other" })).map(user => user.id), [id]);
+    assert.equal("roles" in (await info({ name: "Other" }))[0], false);
+    assert.deepEqual((await info({ name: "Other", includeRoles: true }))[0].roles, []);
+    // No recording shows a name in another letter case, an empty list, or another key.
+    for (const [body, parameter] of [[{ name: "other" }, "body.name"], [{ roles: [] }, "body.roles"], [{ accountStatuses: [] }, "body.accountStatuses"],
+        [{ memberships: "PROJECT" }, "body.memberships"], [{ sortColumn: "NAME" }, "body.sortColumn"]]) {
+        const { status, data } = await filter(body);
+        assert.equal(status, 501, parameter);
+        assert.equal(data.parameter, parameter);
+    }
     // Page 0 and a page below it are the first page (admin-domain-reads.json rows 4, 5 and 9).
     const firstPage = (await send(e, root(e) + "/users?page-size=1&page=1")).data.map(user => user.id);
     assert.equal(firstPage.length, 1);
@@ -475,7 +553,7 @@ test("the pages of webhook logs and statuses hold more than 200 rows", async () 
 
 test("an operation whose reply was never recorded says so", async () => {
     const e = createClockifyEmulator(quiet);
-    for (const [path, method, words] of [["/workspaces", "GET", /role matrix/], ["/file/image", "POST", /without the reply/]]) {
+    for (const [path, method, words] of [["/file/image", "POST", /without the reply/]]) {
         const { status, data } = await send(e, path, method);
         assert.equal(status, 501);
         assert.match(data.reason, words);

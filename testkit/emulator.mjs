@@ -12,6 +12,7 @@ import { activeMembership, assertNever } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
 import { bodyRefusal, planFeatures, planRefusal, refuseUnavailableSettings } from "./emulator-plans.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
+import { listedWorkspace, personView } from "./emulator-directory.mjs";
 import { boundRefusal } from "./emulator-entry-list.mjs";
 import { modelDecision, settledDecision, stateFacts } from "./emulator-outcomes.mjs";
 import { answersPeople, peopleAnswer, timeOffIsOff } from "./emulator-people.mjs";
@@ -334,9 +335,22 @@ const wholeSeconds = body => ["start", "end"].every(key => body?.[key] === undef
 
 /** Operations whose recordings keep the status and not the reply. The reason says which recording is missing. */
 const unmeasuredReplies = {
-    "workspaces.list": "The list of workspaces is recorded only in the role matrix, with its status 200 and without a reply.",
     "files.uploadImage": "Four uploads are recorded with the status 200, without the file that was sent and without the reply.",
 };
+/** The reads that name no workspace in the path, each with the recording of its reply to an API key. */
+const ownReads = {
+    "users.getCurrentUser": "spec/evidence/recordings/live-roles.json#/rows/0",
+    "workspaces.list": "spec/evidence/recordings/live-roles.json#/rows/4",
+};
+/** The reason and the parameter for each other form of such a read. */
+function ownReadRefusal(action, { method, query }, hasBody, token) {
+    const list = action === "workspaces.list";
+    const other = Object.keys(query).find(key => list || key !== "include-memberships" || !["true", "false"].includes(query[key]));
+    return method === "GET" && !hasBody && !other && !(list && token !== null) ? undefined : [list ?
+        "The list of workspaces is recorded only with an API key, without a body and without a filter." :
+        "The current user is answered only for a GET without a body, with no query parameter or with include-memberships as true or false.",
+    other && "query." + other];
+}
 /** The body code of each JSON reply, which names the recording row that a measured rule's refusal cites. */
 const bodyCodes = new WeakMap();
 function json(status, data, headers, kind) {
@@ -740,17 +754,14 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         const refusal = addon?.refusal(token, route?.action, request);
         if (refusal) return finish(refusal.reason ? refuse(refusal.reason, refusal.parameter) : json(refusal.status, refusal.body, {}, "synthetic"));
-        const self = route?.action === "users.getCurrentUser" && method === "GET" &&
-            !bytes.length && Object.keys(request.query).every(key => key === "include-memberships" &&
-                ["true", "false"].includes(request.query[key]));
         if (!route) return finish(refuse("No operation of the Clockify API matches " + method + " " + path + "."));
+        const self = Object.hasOwn(ownReads, route.action);
+        const otherRead = self && ownReadRefusal(route.action, request, bytes.length > 0, token);
+        if (otherRead) return finish(refuse(...otherRead));
         const link = route.action === "sharedReports.view";
         if (!self && !link && route.params.workspaceId === undefined) {
-            return finish(route.action === "users.getCurrentUser" ?
-                refuse("The current user is answered only for a GET without a body, with no query parameter or with include-memberships as true or false.",
-                    "query." + (Object.keys(request.query).find(key => key !== "include-memberships") ?? "include-memberships")) :
-                refuse(unmeasuredReplies[route.action] ??
-                    "The twin answers only the operations that name its workspace in the path, and the link of a shared report."));
+            return finish(refuse(unmeasuredReplies[route.action] ??
+                "The twin answers only the operations that name its workspace in the path, the link of a shared report, the caller and the list of workspaces."));
         }
         if (!self && !link && route.params.workspaceId !== workspaceId) {
             return finish(refuse("The path names another workspace. This twin holds workspace " + workspaceId + ".", "path.workspaceId"));
@@ -814,7 +825,9 @@ export function createClockifyEmulator(options = {}, addon) {
         request.body = storedEntry(route, request.body, entryRules);
         const entryReceipt = entryReceipts.get(route.params.timeEntryId);
         const rate = (addon || faults.rateWrites) && prepareRate(route, request, local);
-        let prediction = self || rate ? { status: "supported", http: 200 } :
+        // The reply to an add-on token and the memberships of the caller are not recorded.
+        const ownSource = token === null && !request.query["include-memberships"] ? ownReads[route.action] : undefined;
+        let prediction = self || rate ? { status: "supported", http: 200, ...(ownSource && { source: ownSource }) } :
             predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString(),
                 decisions: environment.decisions });
         const owner = role === "owner" || addon?.installation(token);
@@ -953,9 +966,11 @@ export function createClockifyEmulator(options = {}, addon) {
         if (http === null && !absent) return finish(unknown(route.action, unmeasured(prediction, role)), prediction);
         const headers = {};
         let prepared;
-        if (self) {
-            const { id, name, email, settings, memberships } = state.users.find(row => row.id === userId);
-            prepared = { id, name, email, settings, ...(request.query["include-memberships"] === "true" && { memberships }) };
+        if (route.action === "workspaces.list") {
+            prepared = [listedWorkspace(workspace)];
+        } else if (self) {
+            const user = state.users.find(row => row.id === userId);
+            prepared = { ...personView(user, workspaceId), ...(request.query["include-memberships"] === "true" && { memberships: user.memberships }) };
         } else if (answer && answer.body !== undefined) {
             prepared = answer.body;
         } else if (status === "supported") {
@@ -1040,7 +1055,7 @@ export function createClockifyEmulator(options = {}, addon) {
             route.action !== "timeEntries.getMultipleTimeEntries" ? withoutRates(response) : response;
         const result = fault.kind === "disconnect-after-write" || fault.kind === "timeout-after-write" ? Response.error() :
             fault.kind === "after-write" ? failure() : json(http, reply, { ...headers, ...(modeled && !recorded && { [decisionMarker]: "model" }) },
-                self || rate || (modeled && !recorded) ? "synthetic" : "observed");
+                (self && !ownSource) || rate || (modeled && !recorded) ? "synthetic" : "observed");
         finish(result, prediction);
         if (write) {
             if (method !== "DELETE") faults.stored(route.action, response, rate?.previous);

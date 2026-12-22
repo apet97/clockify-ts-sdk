@@ -767,12 +767,12 @@ test("workspaceProfile reads the seeded user preferences without requesting memb
     const profile = await workspaceProfile(client, local.workspaceId);
     assert.equal(profile.timeZone, "UTC");
     assert.equal(profile.timeFormat, "HOUR24");
-    assert.equal(profile.dateFormat, "YYYY-MM-DD");
+    assert.equal(profile.dateFormat, "DD/MM/YYYY");
     assert.deepEqual(profile.weekStart, { value: "MONDAY", source: "user" });
-    assert.deepEqual(profile.locale, { value: "en", source: "user" });
+    assert.deepEqual(profile.locale, { value: "EN", source: "user" });
     const get = suffix => local.fetch(local.backendUrl + "/user?include-memberships=" + suffix, { headers: auth(local.authToken) });
     assert.deepEqual((await (await get("true")).json()).memberships, local.state.users[0].memberships);
-    assert.equal((await (await get("false")).json()).memberships, undefined);
+    assert.deepEqual((await (await get("false")).json()).memberships, []);
     for (const invalid of ["", "yes", "true&include-memberships=false", "true&other=1"]) {
         assert.equal((await get(invalid)).status, 501);
     }

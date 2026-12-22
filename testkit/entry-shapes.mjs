@@ -12,6 +12,16 @@ export function activeMembership(targetId, userId, membershipType) {
     return { userId, hourlyRate: null, costRate: null, targetId, membershipType, membershipStatus: "ACTIVE" };
 }
 
+/** The settings of a person who changed none of them (live-roles.json, row 1), with the time zone of the workspace. */
+export const personSettings = timeZone => ({
+    weekStart: "MONDAY", timeZone, timeFormat: "HOUR24", dateFormat: "DD/MM/YYYY", sendNewsletter: false, weeklyUpdates: false,
+    longRunning: false, scheduledReports: false, approval: false, pto: false, alerts: false, reminders: false, timeTrackingManual: false,
+    summaryReportSettings: { group: "Project", subgroup: "Time Entry" }, isCompactViewOn: false, dashboardSelection: "ME",
+    dashboardViewType: "PROJECT", dashboardPinToTop: false, projectListCollapse: 50, collapseAllProjectLists: false,
+    groupSimilarEntriesDisabled: false, myStartOfDay: "09:00", projectPickerTaskFilter: false, lang: "EN", multiFactorEnabled: false,
+    theme: "DEFAULT", scheduling: false, onboarding: false, invoiceReminders: false, showOnlyWorkingDays: false,
+});
+
 export function isoDuration(startIso, endIso) {
     const seconds = Math.max(0, Math.round((Date.parse(endIso) - Date.parse(startIso)) / 1000));
     return formatDuration(seconds);

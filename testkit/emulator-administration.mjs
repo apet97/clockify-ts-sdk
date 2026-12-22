@@ -31,6 +31,29 @@ const memberStates = ["PENDING", "ACTIVE", "DECLINED", "INACTIVE", "ALL"];
 const memberState = value => text(value) && !memberStates.includes(value) ?
     invalid(fromSet("status", memberStates).replace("can't be empty and can't be null", "can be empty and can be null")) : undefined;
 
+const accountStates = ["ACTIVE", "PENDING_EMAIL_VERIFICATION", "NOT_REGISTERED", "LIMITED"];
+const accountState = values => Array.isArray(values) && values.some(value => !accountStates.includes(value)) ?
+    invalid(fromSet("accountStatuses", accountStates).replace("can't be empty", "can be empty")) : undefined;
+
+/**
+ * A check of the optional fields of a body against the forms that the recordings show: { field: [test, words for it] }.
+ * Another form gets no answer.
+ */
+const recordedForms = forms => ({ body }) => {
+    const wrong = Object.keys(forms).find(field => body[field] !== undefined && !forms[field][0](body[field]));
+    return wrong && unseen("The " + wrong + " of this request is recorded only as absent or as " + forms[wrong][1] + ".", "body." + wrong);
+};
+const flag = value => typeof value === "boolean";
+const listOf = values => value => Array.isArray(value) && value.length > 0 && value.every(item => values.includes(item));
+
+const peopleRoles = ["WORKSPACE_ADMIN", "OWNER", "TEAM_MANAGER", "PROJECT_MANAGER"];
+const peopleForms = recordedForms({
+    name: [text, "text"], email: [text, "text"], includeRoles: [flag, "true or false"],
+    memberships: [value => value === "WORKSPACE", "WORKSPACE"],
+    roles: [listOf(peopleRoles), "a list of " + peopleRoles.join(", ")],
+    accountStatuses: [listOf(accountStates), "a list of " + accountStates.join(", ")],
+});
+
 /** The person's binding of one role, as the roster holds it. */
 const roleBinding = (user, role) => user.roles?.find(row => row?.role === role);
 
@@ -172,9 +195,8 @@ const seriesOptions = ["THIS_ONE", "THIS_AND_FOLLOWING", "ALL"];
 /** Which rows of a series a request changes. Without the option, Clockify changes the one row. */
 const seriesOption = (value, at) => value === undefined || seriesOptions.includes(value) ? undefined :
     unseen("The seriesUpdateOption is recorded only as absent or as one of " + seriesOptions.join(", ") + ".", at + ".seriesUpdateOption");
-const flag = value => typeof value === "boolean";
-/** The forms in which the recordings show the optional fields of an assignment write and of a publish. */
-const forms = {
+/** The optional fields of an assignment write and of a publish. */
+const assignmentForms = recordedForms({
     note: [value => typeof value === "string", "text"],
     startTime: [value => typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value), "a time HH:mm"],
     billable: [flag, "true or false"],
@@ -182,11 +204,7 @@ const forms = {
     notifyUsers: [flag, "true or false"],
     // ALL: webhook-log/records.json, step 11.
     viewType: [value => ["PROJECTS", "ALL"].includes(value), "PROJECTS or ALL"],
-};
-function recordedForms({ body }) {
-    const wrong = Object.keys(forms).find(field => body[field] !== undefined && !forms[field][0](body[field]));
-    return wrong && unseen("The " + wrong + " of this request is recorded only as absent or as " + forms[wrong][1] + ".", "body." + wrong);
-}
+});
 const leastHours = ({ body }) => body.hoursPerDay > 0 && body.hoursPerDay < 0.01 ?
     unseen("No recording shows hoursPerDay between 0 and 0.01.", "body.hoursPerDay") : undefined;
 const forward = ({ body }) => Date.parse(body.start) > Date.parse(body.end) ?
@@ -217,7 +235,8 @@ const rules = {
             `type 'java.lang.String' to required type 'java.lang.Integer'; For input string: "${query["page-size"]}"`, 3000) : undefined,
         pageSize(query["page-size"], "query.page-size"), memberState(query.status), entity ? undefined : unrecorded) },
     "users.filterWorkspaceUsers": { http: 200, source: "reads-role-admin-nulls.json#/rows/44", role: teamPage,
-        fields: ({ body = {} }) => first(pageSize(body.pageSize, "body.pageSize"), memberState(body.status)) },
+        fields: ({ body = {} }) => first(pageSize(body.pageSize, "body.pageSize"), memberState(body.status), accountState(body.accountStatuses),
+            peopleForms({ body })) },
     "users.findUserTeamManagers": { http: 200, source: "reads-role-admin-nulls.json#/rows/35", state: ({ query }) => pageSize(query["page-size"], "query.page-size") },
     "users.giveRole": { http: 201, source: "repeats-fixes3.json#/rows/2", fields: roleFields, state: input => roleRequest(input, "give") },
     "users.removeRole": { http: 204, source: "reads-r13-admin.json#/rows/32", fields: roleFields, state: input => roleRequest(input, "remove") },
@@ -265,13 +284,13 @@ const rules = {
     "scheduling.createRecurring": schedule("reads-effect-e2-admin.json#/rows/4", { http: 201, fields: input => first(
         required(input, "projectId", "Project id is required"), required(input, "userId", "User id is required"),
         required(input, "hoursPerDay", "Assignment hours per day is required."),
-        period(input.body, "body", name => invalid(dateRefusal(name === "start" ? emptyStart : name))), hoursPerDay(input), leastHours(input), recordedForms(input)),
+        period(input.body, "body", name => invalid(dateRefusal(name === "start" ? emptyStart : name))), hoursPerDay(input), leastHours(input), assignmentForms(input)),
         state: ({ body, seed }) => first(find(seed.projects, body.projectId) ? undefined : noProject, member({ params: body, seed }),
             body.taskId == null || find(seed.tasks, body.taskId)?.projectId === body.projectId ? undefined : invalid("Task doesn't belong to Project"),
             reversed(body)) }),
     "scheduling.updateRecurring": schedule("reads-effect-e3-admin.json#/rows/111", { fields: input => first(bodyPeriod(input.body),
         input.body.hoursPerDay == null || (input.body.hoursPerDay > 0 && input.body.hoursPerDay <= 24) ? undefined : unrecorded,
-        leastHours(input), recordedForms(input), seriesOption(input.body.seriesUpdateOption, "body"), forward(input)),
+        leastHours(input), assignmentForms(input), seriesOption(input.body.seriesUpdateOption, "body"), forward(input)),
         state: input => first(assignment(input), assignmentTask(input)) }),
     "scheduling.deleteRecurring": schedule("reads-effect-e3-admin.json#/rows/132", {
         fields: ({ query }) => seriesOption(query.seriesUpdateOption, "query"), state: assignment }),
@@ -283,7 +302,7 @@ const rules = {
             if (!row) return refusal(404, `SCHEDULE_ASSIGNMENT with ID '${params.assignmentId}' not found`);
             return find(seed.users, body.userId) ? row.hoursPerDay > 0 ? undefined : wrongHours : unrecorded;
         } }),
-    "scheduling.publish": schedule("clears-r13-effect.json#/rows/25", { fields: input => first(bodyPeriod(input.body), recordedForms(input), forward(input)) }),
+    "scheduling.publish": schedule("clears-r13-effect.json#/rows/25", { fields: input => first(bodyPeriod(input.body), assignmentForms(input), forward(input)) }),
 };
 
 /** The operations that a rule above decides. */
@@ -313,7 +332,7 @@ const workspaceMembership = (user, workspaceId) => ({ userId: user.id, hourlyRat
     membershipType: "WORKSPACE", membershipStatus: membershipOf(user, workspaceId)?.membershipStatus ?? user.status });
 
 /** The reads above that are answered from state, whatever decides them. */
-export const administrationReads = new Set(["users.filterWorkspaceUsers", "users.findUserTeamManagers", "scheduling.getUserCapacity",
+export const administrationReads = new Set(["users.findUserTeamManagers", "scheduling.getUserCapacity",
     "scheduling.getUsersCapacityFiltered", "scheduling.listPerProject", "scheduling.listOnProject", "schedulingDeprecated.getProjectTotals",
     "entityChangesExperimental.listCreated", "entityChangesExperimental.listUpdated", "entityChangesExperimental.listDeleted"]);
 

@@ -3,6 +3,7 @@
 // Admission and the behaviour model decide the status; these handlers compute the body.
 import { managesProjects } from "./emulator-administration.mjs";
 import { administers, holdsRole } from "./emulator-controls.mjs";
+import { personSettings } from "./entry-shapes.mjs";
 import { find, instant, outside, text, unaccepted } from "./emulator-values.mjs";
 
 const day = 86_400_000;
@@ -31,10 +32,29 @@ function createdRecords(type, { journal, view }) {
     });
 }
 
-/** A workspace member as user lists show one. */
-export function memberView(user) {
-    const shown = Object.fromEntries(Object.entries(user).filter(([key]) => key !== "memberships" && key !== "roles"));
-    return { customFields: [], ...shown, memberships: [] };
+/** A person as each read shows one: the caller, a row of a list, a team manager (live-roles.json, rows 0 to 28). */
+export function personView({ id, email, name, profilePicture = "", activeWorkspace, defaultWorkspace, settings, status, customFields = [] }, workspaceId) {
+    return { id, email, name, memberships: [], profilePicture, activeWorkspace: activeWorkspace ?? workspaceId,
+        defaultWorkspace: defaultWorkspace ?? workspaceId, settings: { ...personSettings("UTC"), ...settings }, status, customFields };
+}
+
+/** The workspace in the list of the caller's workspaces: every role reads it without the rates of its members (live-roles.json, rows 4 to 7). */
+export const listedWorkspace = workspace => ({ ...workspace,
+    memberships: (workspace.memberships ?? []).map(row => ({ ...row, hourlyRate: null, costRate: null })) });
+
+/**
+ * The roles of a person as a list shows them (live-roles.json, rows 8 to 15). An administrator's role names the workspace.
+ * No recording lists a project manager with its projects: that form follows the one of a team manager.
+ */
+export function rolesView({ roles }, { state, workspaceId }) {
+    return roles.map(({ role, entities = [] }) => role === "TEAM_MANAGER" || role === "PROJECT_MANAGER" ?
+        { formatterRoleName: role === "TEAM_MANAGER" ? "Team manager" : "Project manager", role,
+            entities: entities.map(({ id, name = "", source = null }) => {
+                const person = role === "TEAM_MANAGER" ? find(state.users, id) : undefined;
+                return { id, name, membershipStatus: person ? membershipStatus(person, workspaceId) : "", source };
+            }) } :
+        { formatterRoleName: "Admin", role: role === "OWNER" ? "WORKSPACE_OWN" : role,
+            entities: [{ id: workspaceId, name: "", membershipStatus: "", source: null }] });
 }
 
 /** One page of rows, or undefined when the page or its size is not valid. `at` is query or body, where the request holds them. */
@@ -131,22 +151,11 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
             if (rows.length && number < 1) return wants("query.page", whole);
             return rows.slice((number - 1) * size, number * size).map(({ row }) => row);
         }
-        case "users.filterWorkspaceUsers": {
-            const known = ["page", "pageSize", "name", "email", "status", "includeRoles"];
-            if (!only(body, known)) return unaccepted("body", body, known);
-            const status = body.status ?? "ALL";
-            let rows = state.users.filter(user => status === "ALL" || membershipStatus(user, workspaceId) === status);
-            if (text(body.email)) rows = rows.filter(user => user.email?.includes(body.email));
-            if (text(body.name)) rows = rows.filter(user => user.name?.toLowerCase().includes(body.name.toLowerCase()));
-            // Page 0 and a page below it answer the first page, as recorded.
-            return page(rows, false, { ...body, page: Math.max(1, Number(body.page ?? 1)) })?.map(user =>
-                body.includeRoles === true ? { ...memberView(user), roles: user.roles ?? [] } : memberView(user));
-        }
         case "users.findUserTeamManagers": {
             const rows = state.users.filter(user => user.id !== params.userId && user.status === "ACTIVE" &&
                 user.roles?.some(binding => binding?.role === "TEAM_MANAGER" &&
                     (!Array.isArray(binding.entities) || binding.entities.some(item => item?.id === params.userId))));
-            return page(rows)?.map(memberView);
+            return page(rows)?.map(user => personView(user, workspaceId));
         }
         case "holidays.listInPeriod": {
             const target = query["assigned-to"] ?? userId;

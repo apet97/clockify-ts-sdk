@@ -24,7 +24,7 @@ import { expense } from "./emulator-expenses.mjs";
 import { fieldResult } from "./emulator-fields.mjs";
 import { timeOffRequests } from "./emulator-timeoff.mjs";
 import { approvalItem, approvalRows } from "./emulator-approvals.mjs";
-import { directory } from "./emulator-directory.mjs";
+import { directory, personView, rolesView } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
 import { outside, refused, unaccepted } from "./emulator-values.mjs";
@@ -58,7 +58,7 @@ const badInstants = () => outside("The twin lists time entries only when each se
 // and 60).
 const foldsNames = new Set(["projects", "tasks"]);
 
-function matching(rows, field, needle, table, exact = false) {
+function matching(rows, field, needle, table, exact = false, at = "query") {
     if (needle === undefined) return rows;
     const compare = (text, term) => exact ? text === term : text.includes(term);
     const matches = [];
@@ -72,7 +72,7 @@ function matching(rows, field, needle, table, exact = false) {
                 if (!exact) matches.push(row);
                 continue;
             }
-            return outside("A seeded " + field + " matches this filter only in another letter case. The twin has no answer for that match.", "query." + field);
+            return outside("A seeded " + field + " matches this filter only in another letter case. The twin has no answer for that match.", at + "." + field);
         }
     }
     return matches;
@@ -92,17 +92,36 @@ function listed(rows, query, table) {
     return matching(rows, "name", query.name, table, query["strict-name-search"] === "true");
 }
 
-function listedUsers(rows, query, page, workspaceId, modeled) {
-    const accounts = query["account-statuses"] ? [query["account-statuses"]] : defaultAccounts;
+// The filter names the role of the owner OWNER, and the person holds it as WORKSPACE_OWN (live-roles.json row 17).
+const holds = (user, role) => user.roles.some(binding => binding.role === role || (role === "OWNER" && binding.role === "WORKSPACE_OWN"));
+
+/** The questions of the filter of people, under the names that the list gives them. */
+const asListQuery = ({ page, pageSize, name, email, status, memberships, includeRoles, roles, accountStatuses }) => ({ page, "page-size": pageSize,
+    name, email, status, memberships, "include-roles": String(includeRoles === true), roles, "account-statuses": accountStatuses });
+
+/**
+ * The people that a list (`at` is query) or a filter (body) asks for. Both answered the same question with the same rows
+ * (live-roles.json rows 8 to 15, live-inactive-members.json rows 0 to 31).
+ */
+function listedUsers(query, at, paged, ctx, modeled) {
+    const { state, workspaceId } = ctx, accounts = query["account-statuses"] ? [query["account-statuses"]].flat() : defaultAccounts;
+    // Page 0 and a page below it answer the first page, as recorded.
+    const page = rows => paged(rows, false, { ...query, page: Math.max(1, Number(query.page ?? 1)) });
+    let rows = state.users;
     if (rows.some(row => !accountStates.includes(row.status))) return unfiltered("status", "users", "one of " + accountStates.join(", "));
     rows = rows.filter(row => accounts.includes(row.status));
-    rows = matching(rows, "name", query.name, "users");
+    if (query.roles) {
+        if (rows.some(row => !Array.isArray(row.roles))) return unfiltered("roles", "users", "a list");
+        rows = rows.filter(row => query.roles.some(role => holds(row, role)));
+    }
+    rows = matching(rows, "name", query.name, "users", false, at);
     if (!rows) return;
-    rows = matching(rows, "email", query.email, "users");
+    rows = matching(rows, "email", query.email, "users", false, at);
     if (!rows) return;
     const selected = [];
     const filterMembership = query.status && query.status !== "ALL";
-    for (const { memberships, roles, ...user } of rows) {
+    for (const row of rows) {
+        const { memberships, roles } = row, user = personView(row, workspaceId);
         if (filterMembership || query.memberships === "WORKSPACE") {
             const bindings = Array.isArray(memberships)
                 ? memberships.filter(item => item?.membershipType === "WORKSPACE" && item.targetId === workspaceId) : [];
@@ -111,17 +130,16 @@ function listedUsers(rows, query, page, workspaceId, modeled) {
                 const filter = filterMembership ? "status" : "memberships";
                 return refused("The twin cannot answer `" + filter + "` for the seeded users. " +
                     "Each user in the seed needs memberships with exactly one entry of membershipType WORKSPACE for this workspace " +
-                    "(targetId) and a membershipStatus of " + membershipStates.join(", ") + ".", "query." + filter);
+                    "(targetId) and a membershipStatus of " + membershipStates.join(", ") + ".", at + "." + filter);
             }
             if (filterMembership && bindings[0].membershipStatus !== query.status) continue;
             if (query.memberships === "WORKSPACE") user.memberships = bindings;
         }
         if (query["include-roles"] === "true") {
             if (!Array.isArray(roles)) return outside("The twin answers include-roles only when each seeded user holds roles as a list.", "seed.users");
-            user.roles = roles;
+            user.roles = rolesView(row, ctx);
         }
-        // Recorded lists carry custom field values and an empty membership list unless memberships are asked for.
-        selected.push(modeled ? { customFields: [], memberships: [], ...user } : user);
+        selected.push(user);
     }
     if (selected.every(user => typeof user.email === "string" && user.email !== "redacted")) {
         selected.sort((a, b) => a.email < b.email ? -1 : a.email > b.email ? 1 : 0);
@@ -750,9 +768,11 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
             return { ...workspace, memberships: workspace.memberships.map(row => ({ ...row, costRate: null,
                 ...(billable && { hourlyRate: null }) })) };
         }
-        // Page 0 and a page below it answer the first page, as recorded.
-        case "users.list": return listedUsers(state.users, query, rows => page(rows, false, { ...query, page: Math.max(1, Number(query.page ?? 1)) }),
-            ctx.workspaceId, modeled);
+        case "users.list": return listedUsers(query, "query", page, ctx, modeled);
+        case "users.filterWorkspaceUsers": {
+            const known = ["page", "pageSize", "name", "email", "status", "memberships", "includeRoles", "roles", "accountStatuses"];
+            return only(body, known) ? listedUsers(asListQuery(body), "body", page, ctx, modeled) : unaccepted("body", body, known);
+        }
         // Clockify does not page this list: page 2 of size 1 has the one holiday again (reads-holidays-paging.json row 2).
         case "holidays.list": return state.holidays;
         case "timeOffPolicies.list": {
