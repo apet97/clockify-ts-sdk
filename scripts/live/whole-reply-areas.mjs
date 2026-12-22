@@ -324,7 +324,8 @@ async function groupSharedReport({ call, make, claim, name, users, roster }) {
 }
 
 /** Shared reports of one week with two entries: made, listed, read, changed and deleted by each role. */
-async function sharedReports({ call, make, claim, name, users }) {
+async function sharedReports({ call, make, claim, name, users, roster }) {
+    noNotices(roster);
     const project = await make("project", "owner", "project", { name: name("project"), isPublic: true, billable: true, hourlyRate: { amount: 6000 } });
     for (const [role, day] of [["member", "2024-04-02"], ["owner", "2024-04-03"]]) await make("entry", role, "entry." + role, { ...span(day + "T08:00:00Z", 2 * HOURS), projectId: project.id, billable: true, description: name("work-" + role) });
     const week = { dateRangeStart: "2024-04-01T00:00:00.000Z", dateRangeEnd: "2024-04-07T23:59:59.999Z", exportType: "JSON", amountShown: "EARNED", timeZone: "UTC", projects: { ids: [project.id], contains: "CONTAINS", status: "ALL" } };

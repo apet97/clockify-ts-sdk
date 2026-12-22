@@ -46,6 +46,8 @@ test("words of Clockify itself stay readable", () => {
     const reply = { sortingField: "1-name", approvalSubmissionDate: "22/12/2026", approvalSubmissionTime: "05:32:26", items: [{ itemType: "Service" }, { itemType: "Our own type" }] };
     assert.deepEqual(clean(reply, new Set()), { ...reply, items: [{ itemType: "Service" }, { itemType: "redacted" }] });
     assert.equal(clean({ sortingField: "1-Real Person" }, new Set()).sortingField, "redacted");
+    // An opened shared report spells the zone in small letters. The context of each recording names the zones of the four people.
+    assert.deepEqual(clean({ filters: { timezone: "Etc/UTC" } }, new Set()), { filters: { timezone: "Etc/UTC" } });
 });
 
 test("a recording holds one row on a line and refuses a secret", () => {
