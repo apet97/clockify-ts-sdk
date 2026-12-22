@@ -48,8 +48,6 @@ const aBalance = async ({ cli, twin }) => {
 const aSharedReport = ({ cli }) => cli("shared-reports", "create", "--name", "Sweep report", "--type", "SUMMARY", "--filter", summary, "--public");
 const archive = (path, body) => ({ api }) => api("PUT", path, { ...body, archived: true });
 
-const NO_STATUS = { fault: "F6: the answer has an empty status, and the invoice is UNSENT", shows: / status is "", and the twin holds "UNSENT"$/ };
-
 const rows = {
     api: {
         table: "tags", as: { ...unkept("method", "path"), body: ["name", (body) => JSON.parse(body).name] },
@@ -111,10 +109,7 @@ const rows = {
         table: "invoices", as: { client: "clientId", issued: ["issuedDate", midnight], due: ["dueDate", midnight] },
         all: { client: client.id, number: "S-9", currency: "USD", issued: day(-2), due: day(20) },
         more: { "a time view": { client: client.id, number: "S-9", currency: "USD", issued: day(-2), due: day(20), timeViewMode: "AGGREGATED_TIME_VIEW" } },
-        but: {
-            required: { open: NO_STATUS }, all: { open: NO_STATUS },
-            "a time view": { refused: /No recording creates an invoice with timeViewMode/ },
-        },
+        but: { "a time view": { refused: /No recording creates an invoice with timeViewMode/ } },
     },
     log: {
         table: "entries", as: entryInputs, says: entryAnswer, otherwise: { "timeInterval.end": now }, stored: () => ({ "timeInterval.duration": "PT1H30M" }),

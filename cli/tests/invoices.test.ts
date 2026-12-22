@@ -278,7 +278,16 @@ describe("invoices create", () => {
         expect(next[0]?.command).toBe("clk115 --workspace ws-1 --region global invoices list --json");
     });
 
-    it("applies empty/zero data defaults when the API returns a sparse object", async () => {
+    it("leaves out the status and the amount when Clockify's answer has none", async () => {
+        const { client } = makeClient({ id: "inv-7", number: "2026-007", currency: "USD" });
+        await makeProgram(client).parseAsync(["node", "clk115", "--json", "invoices", "create", ...requiredArgs]);
+        const payload = lastPayload();
+        expect(payload).toMatchObject({ id: "inv-7", number: "2026-007", currency: "USD" });
+        expect(payload).not.toHaveProperty("status");
+        expect(payload).not.toHaveProperty("amount");
+    });
+
+    it("applies empty data defaults when the API returns a sparse object", async () => {
         const { client } = makeClient({});
         await makeProgram(client).parseAsync([
             "node",
@@ -289,7 +298,7 @@ describe("invoices create", () => {
             ...requiredArgs,
         ]);
         const payload = lastPayload();
-        expect(payload).toMatchObject({ id: "", number: "", status: "", currency: "", amount: 0 });
+        expect(payload).toMatchObject({ id: "", number: "", currency: "" });
         expect(payload.ids).toMatchObject({ invoiceId: "" });
         const changed = payload.changed as { created: { id: string; name: string }[] };
         expect(changed.created[0]).toMatchObject({ id: "", name: "" });
