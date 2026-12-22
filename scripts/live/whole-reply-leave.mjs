@@ -1297,6 +1297,26 @@ async function submissionEdges(run) {
     }
 }
 
+/** Which of two wrong values a submission names: eight rounds for each pair, in a week without records, because one request alone can show a message by chance. */
+async function twoWrongValues(run) {
+    const { post, weeks: [empty], body } = await pendingWeeks(run, "2017-12-25", 1), type = { type: "ZZ" }, period = { period: "ZZ" }, start = { periodStart: "zz" };
+    for (let round = 0; round < 8; round++) {
+        for (const [label, values] of [["type-and-period", { ...type, ...period }], ["type-and-start", { ...type, ...start }], ["type-and-monthly", { ...type, period: "MONTHLY" }], ["period-and-start", { ...period, ...start }]]) {
+            for (const [form, tail] of [["submit", ""], ["resubmit", again]]) await post("member", label + "." + form, tail, { ...body(empty, tail && "TIMESHEET"), ...values }, "member");
+        }
+    }
+}
+
+/** Which types the body of a submission may name, in a week without records: a type that Clockify takes gets the refusal of the empty week. */
+async function typeInBody(run) {
+    const { post, weeks: [empty], body } = await pendingWeeks(run, "2018-01-08", 1), types = { timesheet: "TIMESHEET", expense: "EXPENSE", everything: "TIMESHEET_AND_EXPENSE", "small-letters": "timesheet", empty: "", null: null, unknown: "ZZ" };
+    for (let round = 0; round < 3; round++) {
+        for (const [role, form, tail] of [["member", "own", ""], ["owner", "for-member", "/users/" + run.users.member]]) {
+            for (const [label, type] of Object.entries(types)) await post(role, form + "." + label, tail, { ...body(empty), type }, "member");
+        }
+    }
+}
+
 /** Pending requests of the member whose last record goes, that are submitted again with more records, and whose records move to another week. */
 async function movedRecords(run) {
     const { call, users } = run, { post, weeks, day, body, entryOf, work, spent, pending, withdraw, report } = await pendingWeeks(run, "2017-07-03", 6);
@@ -1724,6 +1744,8 @@ export const topics = {
     "policy-writes": { description: "The unit of a time-off policy in an update and in a creation: missing, null, the other one, an unknown one.", run: policyWrites },
     "automatic-now": { description: "When Clockify makes the automatic entry of time off for today: for hours that have passed, that have begun, that begin three minutes before a full hour and that begin at it. The run started about five minutes before that hour, and `waited` gives the time after the request.", run: automaticNow },
     "time-off-cases": { description: "Smaller cases of time off: names of policies and holidays that differ by capital letters, balances of an archived policy, several balances that expire, hours off that start with seconds, and a policy for a user who does not exist.", run: timeOffCases },
+    "two-wrong-values": { description: "Which of two wrong values a submission and a resubmission name, eight times for each pair.", run: twoWrongValues },
+    "type-in-body": { description: "Which types the body of a submission may name, for the member and for another person, three times each.", run: typeInBody },
     "submission-edges": { description: "Which week a submission means when its start is a Saturday in one zone and a Sunday in the other, and the two messages for an unknown type.", run: submissionEdges },
     "pending-records": { description: "Pending requests of the member: records that come after the submission, get another day or leave the week, submissions of another type, a start whose day depends on its zone, and values that Clockify refuses.", run: pendingRecords },
     "moved-records": { description: "Pending requests of the member: the last record is deleted, more records come after the submission and it is submitted again, and entries move from one week to another.", run: movedRecords },
