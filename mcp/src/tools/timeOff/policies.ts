@@ -70,7 +70,9 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                 "Create a new time-off policy with optional approval and balance settings.",
             inputSchema: {
                 name: z.string().min(1),
-                timeUnit: z.enum(["DAYS", "HOURS"]).optional(),
+                timeUnit: z
+                    .enum(["DAYS", "HOURS"])
+                    .describe("The unit in which the policy counts. Clockify requires it and has no default."),
                 negativeBalanceAllowed: z.boolean().optional(),
                 requiresApproval: z
                     .boolean()
@@ -96,9 +98,9 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                 const request: ClockifyApi.CreateTimeOffPolicyRequest = {
                     name: args.name,
                     workspaceId: ctx.workspaceId,
+                    timeUnit: args.timeUnit,
                     approve: { requiresApproval: args.requiresApproval },
                 };
-                if (args.timeUnit !== undefined) request.timeUnit = args.timeUnit;
                 if (args.negativeBalanceAllowed !== undefined)
                     request.allowNegativeBalance = args.negativeBalanceAllowed;
                 if (assignees.userIds !== undefined) request.users = policyScope(assignees.userIds);

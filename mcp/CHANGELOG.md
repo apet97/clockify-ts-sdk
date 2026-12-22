@@ -7,6 +7,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Breaking changes
 
+- `clockify_time_off_policies_create` needs `timeUnit`. Without it Clockify refused every create with 400, and it has no default. Migration: pass `DAYS` or `HOURS`.
 - Write tools send a write again when Clockify refuses it for its own rate limit (a 429 whose `message` is "Too many requests!" or "Too many requests"), which Clockify answers before applying it, through the SDK's `resendRefusedWrite`; the request's cancellation ends the pause. A write refused every time needs no read-back. A write answered with any other 429 still asks for one.
 - A write answered with any Clockify error reply (4xx or 429) may have been applied (AM-4). Its recovery is `retryable: false`, starts with the read-back advice and keeps the reply's own advice after it; a write tool is no longer named as the recovery `tool`. Before, a 4xx counted as a refusal and kept its specific hint and tool. Report tools repeat a failed report POST within the read budget, as a read. Migration: read back before repeating the write.
 - An exact operation tool refuses an empty, blank or partly blank required ID list (`time-entry-ids`, entity-change `type`) before the preview, so no confirm token is issued and nothing is sent.

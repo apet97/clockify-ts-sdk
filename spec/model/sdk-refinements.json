@@ -49206,7 +49206,7 @@
    "op": "replace",
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/timeUnit/description",
    "was": "d37b3beaff3f1ef3",
-   "value": "Indicates time unit of the policy."
+   "value": "Time unit of the policy. Clockify requires it: a create without it gets 400, and there is no default."
   },
   {
    "op": "order",
@@ -49228,6 +49228,16 @@
    "path": "/components/schemas/CreateTimeOffPolicyRequest/properties/users/$ref",
    "was": "53ecf3b79d0d8225",
    "value": "#/components/schemas/PoliciesUserIdsSchema"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/CreateTimeOffPolicyRequest/required",
+   "was": "9633891de1a21d81",
+   "value": [
+    "approve",
+    "name",
+    "timeUnit"
+   ]
   },
   {
    "op": "order",

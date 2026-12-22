@@ -141,6 +141,15 @@ test("a case that is named never sends an ID that the workspace never had", asyn
     assert.deepEqual(bindings, ["", "member", "member"]);
 });
 
+test("a list of time-off requests does not show the request that the twin starts with", async () => {
+    const file = "spec/evidence/recordings/live-time-off-details.json", found = [];
+    const run = JSON.parse(readFileSync(new URL(file, root), "utf8"));
+    await replaySession(file, { ...run, rows: run.rows.slice(0, 85) }, new Map(), (score, row, { body }) => {
+        if (row.case === "list.everybody") found.push([body.count, row.response.count]);
+    });
+    assert.deepEqual(found, [[2, 2]]);
+});
+
 test("the ID of a balance assignment is the one that the twin made for the person and the policy", async () => {
     const file = "spec/evidence/recordings/live-balances.json", found = [];
     const run = JSON.parse(readFileSync(new URL(file, root), "utf8"));
