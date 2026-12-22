@@ -69,7 +69,8 @@ test("no unredacted identifiers, headers, email addresses or credential fields a
         { nested: [{ "X-Api-Key": "unsafe" }] }, { "X-Addon-Token": "unsafe" }, { authorization: "unsafe" },
         { headers: {} }, { cookie: "unsafe" }, { workspaceId: "000000000000000000000002" },
         { note: "Someone at user@example.org" }, { note: "https://example.org" }, { id: "f".repeat(24) },
-        { note: "thing_" + "a".repeat(24) + "_suffix" },
+        { note: "thing_" + "a".repeat(24) + "_suffix" }, { note: "Bearer unsafe" }, { note: ["eyJ0", "a", "b"].join(".") },
+        { note: "-----BEGIN " + "PRIVATE KEY-----" }, { note: "token: unsafe" },
     ]) {
         assert.throws(() => validateElevationCassette({ ...run, rows: [{ ...row, response }] }),
             /sensitive|unredacted|unexpected workspace/);

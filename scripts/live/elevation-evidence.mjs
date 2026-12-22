@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
-import { scanForSecretLikeData, sha256Hex, validateApprovalReceipt, writeFileAtomic } from "./live-evidence-attestation.mjs";
+import { sha256Hex, writeFileAtomic } from "../lib/script-files.mjs";
 import { assignmentHash, registrationPool, verifyPools } from "../model/pools.mjs";
 import { matchesPath, placeholder, workspace } from "../model/recorded-path.mjs";
 import { ROLES } from "./role-access-probe.mjs";
@@ -29,6 +29,16 @@ const catalog = parse(readFileSync(path.join(root, "spec/surface/openapi-operati
 const operations = new Map(catalog.operations.map((op) => [op.operationId, op]));
 const policy = parse(readFileSync(path.join(root, "scripts/contracts/secret-hygiene.json")));
 const secretPatterns = policy.patterns.map(({ regex }) => new RegExp(regex));
+/** An ID that was not replaced, an address, a link, and what looks like a credential. */
+const privatePatterns = [
+    /\b[0-9a-f]{24}\b/i,
+    /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/,
+    /https?:\/\//i,
+    /\b(?:basic|bearer)\s+[A-Za-z0-9._~+/-]+=*/i,
+    /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/,
+    /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+    /\b(?:api[_-]?key|authorization|cookie|password|secret|token)\s*[:=]\s*\S+/i,
+];
 
 function checkFields(value) {
     if (value === null || typeof value !== "object") return;
@@ -47,7 +57,7 @@ function checkHygiene(value) {
     checkFields(value);
     const text = JSON.stringify(value);
     const normalized = text.replace(/(?<![a-f0-9])0{20}\d{4}(?![a-f0-9])/gi, "placeholder");
-    if (secretPatterns.some((pattern) => pattern.test(text)) || scanForSecretLikeData(normalized).length
+    if (secretPatterns.some((pattern) => pattern.test(text)) || privatePatterns.some((pattern) => pattern.test(normalized))
         || /(?<![a-f0-9])[a-f0-9]{24}(?![a-f0-9])/i.test(normalized)) {
         throw new Error("unredacted data in cassette");
     }
@@ -145,16 +155,14 @@ export function validateElevationCassette(run) {
     checkHygiene(run);
 }
 
+/** The hash of the approval of 2 December 2026, which names the manifest and the receipt that it approved by their hashes. */
 function historicalApproval(read) {
-    const receipt = read("live-evidence-campaign-receipt.json");
-    const approval = read("live-evidence-approval.json");
-    const errors = validateApprovalReceipt(parse(approval), {
-        manifestSha256: sha256Hex(read("live-evidence-manifest.json")),
-        campaignReceiptSha256: sha256Hex(receipt),
-        campaignCompletedAt: parse(receipt).completedAt,
-    });
-    if (errors.length) throw new Error("historical approval does not match the original campaign");
-    return sha256Hex(approval);
+    const bytes = read("live-evidence-approval.json"), approval = parse(bytes);
+    if (approval.manifestSha256 !== sha256Hex(read("live-evidence-manifest.json"))
+        || approval.campaignReceiptSha256 !== sha256Hex(read("live-evidence-campaign-receipt.json"))) {
+        throw new Error("historical approval does not match the original campaign");
+    }
+    return sha256Hex(bytes);
 }
 
 export function checkElevationEvidence({ dir = evidenceDir, register = false, pool } = {}) {

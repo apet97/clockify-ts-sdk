@@ -8,6 +8,7 @@ import { operations } from "@apet97/clockify115-sdk/operations";
 
 import { emulateAddon } from "../addon.mjs";
 import { createClockifyEmulator } from "../emulator.mjs";
+import { only } from "../emulator-values.mjs";
 
 const missing = { status: 400, code: 3002, message: "Required request body is missing." };
 /** The operations whose answer to a missing body is recorded, each with the row that the twin names to an owner. */
@@ -101,4 +102,11 @@ test("with model decisions, new templates without a body keep the refusal that t
         const answer = await local.fetch(`/workspaces/${local.workspaceId}/templates`, { method: "POST" });
         assert.deepEqual([answer.status, answer.headers.get("X-Clockify-Emulator")], [400, "synthetic"], role);
     }
+});
+
+test("only an object without other keys passes the check that all modules of the twin share", () => {
+    assert.equal(only({}, ["name"]), true);
+    assert.equal(only({ name: undefined }, ["name"]), true);
+    assert.equal(only({ name: "A", color: "B" }, ["name"]), false);
+    for (const value of [undefined, null, [], ["name"], "", "name", 0, 5, true]) assert.equal(only(value, ["name", "0"]), false, JSON.stringify(value));
 });

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ROOT, SPEC_PATHS, parseSpec } from "../official-openapi-report.mjs";
-import { sha256Hex } from "../live/live-evidence-attestation.mjs";
+import { sha256Hex } from "../lib/script-files.mjs";
 import { canonical, object, segment } from "./schema.mjs";
 import { wireForm, paired } from "./wire-form.mjs";
 

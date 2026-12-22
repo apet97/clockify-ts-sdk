@@ -1,6 +1,6 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
 import { absent, cents, dated, decimal, denied, first, heldByInvoice, invalidChoice, moment, pageRefusal, refusal, required, takeEntry, whole } from "./emulator-money.mjs";
-import { find, malformedId, outside, stamp, unaccepted } from "./emulator-values.mjs";
+import { find, malformedId, only, outside, stamp, unaccepted } from "./emulator-values.mjs";
 import { zonedWallClock } from "./entry-shapes.mjs";
 import { entriesInListWindow, reportRounder } from "./report-rows.mjs";
 
@@ -11,7 +11,6 @@ const header = ["clientId", "currency", "number", "issuedDate", "dueDate"];
 const fields = [...header, "id", "userId", "workspaceId", "status", "amount", "paid", "items", "note",
     "containsImportedTimes", "containsImportedExpenses"];
 const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
-const only = (object, keys) => record(object) && Object.keys(object).every(key => keys.includes(key));
 const id = value => typeof value === "string" && /^[0-9a-f]{24}$/i.test(value);
 const text = value => typeof value === "string" && value.trim() !== "";
 const one = (rows, key) => {

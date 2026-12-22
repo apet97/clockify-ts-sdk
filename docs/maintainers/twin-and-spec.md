@@ -33,6 +33,12 @@ A pattern such as `write-errors-*.json` names each file that it fits. A citation
 
 Generated tables and the behaviour model read every recording, so none of these lines is a check on unseen requests. That check is the sealed walk: see "Nobody reads a sealed set" in [AGENTS.md](../../AGENTS.md).
 
+## Sealed walk
+
+A generated walk reads some rows as context, and the twin starts from these rows alone (`scripts/twin/seed.mjs`): the workspace as each role reads it, the custom fields of time entries and of people, and the list of people. After the first entry of a role, the walk also reads the profile of that role's user, because only a profile shows on which day the week of a person starts. When the twin is wrong because it was never told a fact about the workspace, add a context row to the walk (`scripts/sealed/live-walk.mjs`).
+
+When you change how a walk is replayed (`scripts/twin/seed.mjs`, `scripts/sealed/replay-walk.mjs`), the same twin must give the same results for a recorded walk. Otherwise the first-contact scores in `spec/evidence/sealed-scores.json` cannot be compared with those of later sets. On 22 December 2026 the replay learned to read the profiles. A hash of all results was the same before and after for `set-001` (2,719 rows) and for `set-002` (5,229 rows), so both scores stand.
+
 ## Live agreement
 
 `node scripts/twin/live-agreement.mjs --check` replays the recordings in `spec/evidence/recordings/` through the twin and compares the status, the refusal and every value of each reply with Clockify's. `make testkit-check` runs it. `spec/evidence/live-agreement.json` has the counts of each recording, the indexes of its wrong rows, and the reasons for the differences that may stay.

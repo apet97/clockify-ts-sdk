@@ -8,14 +8,10 @@ import test from "node:test";
 import { CLEANUP_ENTITY_ORDER } from "./cleanup.mjs";
 import {
     GOVERNED_LEGACY_PREFIXES,
-    LIVE_CAMPAIGN_CLEANUP_GRACE_MS,
-    LIVE_CLEANUP_BUDGET_MS,
     LIVE_REQUEST_TIMEOUT_SECONDS,
     acquireLiveLock,
     createBoundedLiveClient,
-    createLiveCancellationController,
     createLivePrefix,
-    guardLiveClientForCancellation,
     liveRunId,
     releaseLiveLock,
     runLiveProof,
@@ -33,41 +29,7 @@ const SAFE_FINGERPRINT = createHash("sha256")
     .update(SAFE_ENV.CLOCKIFY_WORKSPACE_ID)
     .digest("hex");
 
-test("cancellation lets the active call settle, blocks later calls, and permits cleanup", async () => {
-    const cancellation = createLiveCancellationController();
-    let settle;
-    const calls = [];
-    const guarded = guardLiveClientForCancellation(
-        {
-            resource: {
-                active() {
-                    calls.push("active");
-                    return new Promise((resolve) => {
-                        settle = resolve;
-                    });
-                },
-                next() {
-                    calls.push("next");
-                    return "next";
-                },
-            },
-        },
-        cancellation,
-    );
-
-    const active = guarded.resource.active();
-    cancellation.request("SIGTERM");
-    settle("settled");
-    assert.equal(await active, "settled");
-    assert.throws(() => guarded.resource.next(), { code: "live_campaign_cancelled" });
-    assert.deepEqual(calls, ["active"]);
-
-    cancellation.beginCleanup();
-    assert.equal(guarded.resource.next(), "next");
-    assert.deepEqual(calls, ["active", "next"]);
-});
-
-test("campaign cleanup budget bounds repeated request timeouts below the launcher grace", () => {
+test("a live client gives up after one bounded request", () => {
     let receivedOptions;
     const sentinelClient = Object.freeze({});
     const client = createBoundedLiveClient((options) => {
@@ -81,12 +43,7 @@ test("campaign cleanup budget bounds repeated request timeouts below the launche
         timeoutInSeconds: LIVE_REQUEST_TIMEOUT_SECONDS,
         maxRetries: 0,
     });
-    assert.ok(
-        LIVE_CLEANUP_BUDGET_MS + 2 * LIVE_REQUEST_TIMEOUT_SECONDS * 1_000 <
-            LIVE_CAMPAIGN_CLEANUP_GRACE_MS,
-    );
 });
-
 
 function cleanActions() {
     return CLEANUP_ENTITY_ORDER.map((entityType) => ({

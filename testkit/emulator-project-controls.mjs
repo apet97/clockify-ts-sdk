@@ -1,5 +1,5 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
-import { explained, find, outside, unaccepted } from "./emulator-values.mjs";
+import { explained, find, only, outside, unaccepted } from "./emulator-values.mjs";
 import { projectColor } from "./entry-shapes.mjs";
 
 const set = "projects.setMembers";
@@ -9,8 +9,6 @@ const list = "templateDeprecated.getTemplates";
 const methods = { [set]: "POST", [replace]: "PATCH", [toggle]: "PATCH", [list]: "GET" };
 const empty = rows => Array.isArray(rows) && rows.length === 0;
 const text = value => typeof value === "string" && Boolean(value.trim()) && value !== "redacted";
-const only = (record, keys) => record !== null && typeof record === "object" && !Array.isArray(record) &&
-    Object.keys(record).every(key => keys.includes(key));
 const zeroRate = rate => only(rate, ["amount", "currency"]) && rate.amount === 0 && rate.currency === "USD";
 const table = "seed.projects", setting = "settings.onlyAdminsSeeBillableRates";
 const emptyList = field => outside("With decisions: \"recorded\" the twin answers this request only with " + field + ": [].", "body." + field);

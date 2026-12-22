@@ -20,7 +20,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 
-import { isDirectInvocation } from "../live/live-evidence-attestation.mjs";
+import { isDirectInvocation } from "../lib/script-files.mjs";
 import namedOnce from "./held-out-named.json" with { type: "json" };
 
 const nameOf = file => file.split("/").pop();

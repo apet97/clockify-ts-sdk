@@ -3,7 +3,7 @@
 import {existsSync,readFileSync,readdirSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
-import {isDirectInvocation} from "./live/live-evidence-attestation.mjs";
+import {isDirectInvocation} from "./lib/script-files.mjs";
 
 const ROOT=fileURLToPath(new URL("../",import.meta.url)).replace(/\/$/,"");
 const OUTPUT="llms.txt";

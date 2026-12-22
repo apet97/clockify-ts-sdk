@@ -99,8 +99,9 @@ function replaceRefusal(route, body, seed) {
     return json(400, { code: 501, message: need.message }, {}, "observed");
 }
 
-// Measured in the developer workspace with one workspace setting changed (spec/evidence/recordings/settings-variation.json).
-// A module that is off refuses its list read for every role; approvals off refuses the approval list.
+// A module that is off refuses its list for every role: capabilities-sweep-expenses-off-20261213220216570.json rows 1089, 1111, 1133 and 1155,
+// ...invoices-off-20261213234744239.json rows 1101, 1123, 1145 and 1167, ...targets-scheduling-20261214053235720.json rows 1160, 1182, 1204 and 1226,
+// and for the approval list role-rows/settings-approvals-off.json rows 17, 23, 33, 42 and 62.
 const moduleOff = {
     "expenses.list": s => s.expensesEnabled === false,
     "invoices.list": s => s.invoicingEnabled === false,
@@ -637,13 +638,21 @@ function defaultCurrency(workspace, state, code) {
     relabel(state);
 }
 
+const scenarioNames = ["locked", "approved", "archived", "required-custom-fields"];
+
+function checkScenarios(scenarios) {
+    if (!Array.isArray(scenarios)) throw new TypeError("Supply scenarios as an array of names.");
+    const at = scenarios.findIndex(name => !scenarioNames.includes(name));
+    if (at < 0) return;
+    throw new TypeError(`The emulator has no scenario ${JSON.stringify(scenarios[at])}. ` + (["dst", "multiple-currencies"].includes(scenarios[at]) ?
+        "Only seedWorkspace has it." : `Use ${scenarioNames.slice(0, -1).join(", ")} or ${scenarioNames.at(-1)}.`));
+}
+
 /** Offline transport and optional loopback server backed by one isolated workspace. */
 export function createClockifyEmulator(options = {}, addon) {
     const { role = "owner", plan: planName = "TRIAL", region = "global", tokenType = "apiKey",
         now = "2026-12-16T12:00:00Z", seed = {}, scenarios = [], lockSchedule, customFieldType, timeZone, currency } = options, plan = planOf(planName);
-    if (!Array.isArray(scenarios) || scenarios.some((item) => !["locked", "approved", "archived", "required-custom-fields"].includes(item))) {
-        throw new TypeError("Choose an emulator scenario or use seedWorkspace for historical fixtures.");
-    }
+    checkScenarios(scenarios);
     const { clients, tags, projects, tasks, entries, customFields, ...extra } = seed;
     const base = Object.fromEntries(Object.entries({ clients, tags, projects, tasks, entries, customFields })
         .filter(([, list]) => list !== undefined));

@@ -844,7 +844,8 @@ await client.invoices.create({ workspaceId, body });
 - A `client.fetch` write is judged as the operation with its method and path. It is sent unchecked when none matches or
   its body is not JSON text or a form.
 - `writePolicy` takes any `(write: WriteRequest) => void | Promise<void>`; a throw refuses the write. `decideWrite(operation,
-  input, facts)` is the decision of the guard alone.
+  input, facts)` is the decision of the guard alone. `operation` is any name that `findOperation` takes, or the official
+  operationId that `checkRole` gives, such as `deleteUser`.
 
 ## Webhooks
 

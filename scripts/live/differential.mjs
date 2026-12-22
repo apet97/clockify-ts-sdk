@@ -17,7 +17,7 @@ import { operationIndex } from "../emulator-agreement-recordings.mjs";
 import { cleanupLine, noteWalk, roleKeys, runWalk, stopSignal } from "../sealed/live-walk.mjs";
 import { replayWalk } from "../sealed/replay-walk.mjs";
 import { generateWalk } from "../sealed/walk.mjs";
-import { isDirectInvocation } from "./live-evidence-attestation.mjs";
+import { isDirectInvocation } from "../lib/script-files.mjs";
 
 const root = new URL("../../", import.meta.url);
 const STEPS = 380; // Half of them cover clients, projects, tasks, tags and time entries (scripts/sealed/walk.mjs).

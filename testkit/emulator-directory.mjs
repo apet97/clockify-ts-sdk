@@ -10,11 +10,10 @@ import { projectFields } from "./emulator-project-controls.mjs";
 import { wholeTask } from "./emulator-projects.mjs";
 import { localDate } from "./emulator-report-entries.mjs";
 import { shift, weekOf } from "./emulator-reports.mjs";
-import { find, outside, refused, stamp, text, unaccepted, weekStartOf } from "./emulator-values.mjs";
+import { find, only, outside, refused, stamp, text, unaccepted, weekStartOf } from "./emulator-values.mjs";
 import { personSettings } from "./entry-shapes.mjs";
 
 const day = 86_400_000;
-const only = (record, keys) => Object.keys(record).every(key => keys.includes(key));
 
 // Reasons for a request that state cannot answer. Each returns undefined, as `outside` does.
 const absent = (table) => outside("The seed holds no record in " + table + " with this ID.", "seed." + table);

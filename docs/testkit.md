@@ -100,8 +100,9 @@ These requests also return the unknown result:
 - The task list of a private project for a team manager, project manager or member who joined it. A member who did not join the `hidden` fixture project gets the recorded 403.
 - Each request with a user token whose person lost the role of the token (the exchange included), and each after the roster gives the emulator's own user another role. Also each request but `GET /user` with the user token of the add-on's own user.
 - The exchange with an add-on token and an API key together, or for a 24-character ID that is not lower-case hexadecimal.
-- A user token when the manifest lacks the scope of the operation; the message names the scope. The installation token gets the recorded 401.
-- With a user token, an operation that Clockify closes to add-ons. Only `webhooks.list` was recorded, for an owner, admin and member.
+- A user token when the manifest lacks the scope of the operation, except for the owner and a member on nine list reads; the message names the scope. The installation token gets the recorded 401.
+- With a user token, an operation that Clockify closes to add-ons, except `webhooks.list` for an owner, an admin, a team manager and a member.
+- Each request with a user token of an add-on that is inactive or has not answered `INSTALLED` yet. The installation token gets 401 with code 4017.
 
 ### Filter local lists
 

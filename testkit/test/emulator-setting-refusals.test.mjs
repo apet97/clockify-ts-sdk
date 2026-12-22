@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { createClockifyEmulator, emulatorSettings } from "../emulator.mjs";
 
-// Answers recorded with one workspace setting changed (spec/evidence/recordings/settings-variation.json).
+// Answers recorded with one workspace setting changed (spec/evidence/recordings/settings-variation.json, role-rows/settings-approvals-off.json).
 const now = "2026-12-18T14:03:21.589Z";
 const twin = (role, change) => createClockifyEmulator({ role, now, settings: { ...emulatorSettings(), ...change } });
 const call = (e, path, method = "GET", body) =>
@@ -13,9 +13,10 @@ const manual = (e, start) => ({ start, end: new Date(Date.parse(start) + 120_000
 
 test("a module that is off refuses its list read for every role", async () => {
     const reads = [["/expenses?page-size=1", { expensesEnabled: false }], ["/invoices?page-size=1", { invoicingEnabled: false }],
+        ["/scheduling/assignments/all?start=2026-12-01T00:00:00Z&end=2026-12-31T00:00:00Z", { schedulingEnabled: false }],
         ["/time-off/policies?page-size=1", { timeOff: { ...emulatorSettings().timeOff, active: false } }],
         ["/approval-requests?status=PENDING", { timeApprovalEnabled: false }]];
-    for (const role of ["owner", "team_manager", "project_manager", "member"]) {
+    for (const role of ["owner", "admin", "team_manager", "project_manager", "member"]) {
         for (const [path, change] of reads) {
             const reply = await call(twin(role, change), path);
             assert.equal(reply.status, 403, role + " " + path);

@@ -2,6 +2,8 @@
 
 A request that no rule or recording covers stays unknown, and the emulator abstains (HTTP 501).
 
+To find where the code uses a recorded row, search `testkit/` for the file name of the recording, and then for the constant that holds it. Many citations add the row to a constant: in `emulator-approvals.mjs`, `waiting` is `live-submitted-unchanged.json#/rows/`, so `waiting + 104` is row 104.
+
 ## Response rules
 
 ### Lists

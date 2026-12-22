@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { parse } from "yaml";
 
-import { isDirectInvocation } from "./lib/direct-invocation.mjs";
+import { isDirectInvocation } from "./lib/script-files.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const COMPOSE_PATH = "deploy/mcp-remote/compose.yaml";

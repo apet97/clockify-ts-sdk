@@ -17456,6 +17456,13 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "client.create",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/36"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "all.client",
      "source": "spec/evidence/recordings/live-tag-spaces-at-the-end.json#/rows/35"
     },
@@ -21556,6 +21563,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "rename.client.read",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "client.before.owner",
      "record": "own",
      "source": "spec/evidence/recordings/omit-defaults-roles.json#/rows/11"
@@ -22669,6 +22683,13 @@
      "plan": "ENTERPRISE",
      "case": "client.rename.greater",
      "source": "spec/evidence/recordings/live-renamed-tags.json#/rows/48"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rename.client",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/37"
     },
     {
      "status": 200,
@@ -40086,6 +40107,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "category.read",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/28"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "categories.all",
      "source": "spec/evidence/recordings/live-small-refusals.json#/rows/9"
     },
@@ -42484,6 +42512,13 @@
      "plan": "ENTERPRISE",
      "case": "category",
      "source": "spec/evidence/recordings/live-settings-lock.json#/rows/11"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "category.create",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/27"
     },
     {
      "status": 201,
@@ -94866,6 +94901,29 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/65"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "other-project",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/148"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "project.second",
      "source": "spec/evidence/recordings/live-plan-lists.json#/rows/11"
     },
@@ -94901,6 +94959,17 @@
      "plan": "ENTERPRISE",
      "case": "project.first",
      "source": "spec/evidence/recordings/live-plan-order.json#/rows/1"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/10"
     },
     {
      "status": 201,
@@ -97640,6 +97709,17 @@
      "plan": "ENTERPRISE",
      "case": "project.of-admin",
      "source": "spec/evidence/recordings/live-outside-projects.json#/rows/15"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "project",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/10"
     },
     {
      "status": 201,
@@ -104868,6 +104948,17 @@
      "status": 200,
      "fields": {
       "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rename.project.read",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/32"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
       "costRate": "visible"
      },
      "gate": "passed",
@@ -109561,6 +109652,39 @@
      "status": 200,
      "fields": {
       "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "to-public",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/20"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "to-private",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/26"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "to-public-again",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/38"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
       "costRate": "visible"
      },
      "gate": "passed",
@@ -110018,6 +110142,17 @@
      "plan": "ENTERPRISE",
      "case": "archived.archive",
      "source": "spec/evidence/recordings/live-settings-task-rates.json#/rows/32"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rename.project",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/31"
     },
     {
      "status": 200,
@@ -119321,6 +119456,30 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "join",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/11"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "leave",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/32"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "visible",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "member-cost.member",
      "record": "other",
      "source": "spec/evidence/recordings/live-project-amounts.json#/rows/14"
@@ -122609,6 +122768,17 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "project.tasks",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/11"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "tasks",
      "source": "spec/evidence/recordings/live-task-rates.json#/rows/19"
     },
@@ -125437,6 +125607,18 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "other-project.task",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/149"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "task.with-budget",
      "source": "spec/evidence/recordings/live-project-amounts.json#/rows/21"
     },
@@ -127166,6 +127348,28 @@
      "plan": "ENTERPRISE",
      "case": "task.create",
      "source": "spec/evidence/recordings/live-read-lag-of-roles.json#/rows/97"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "finish.with-budget.create",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "finish.without-budget.create",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/15"
     },
     {
      "status": 201,
@@ -133738,6 +133942,17 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "rename.task.read",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/30"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "assigned.both-empty.by-owner.read",
      "source": "spec/evidence/recordings/live-task-empty-lists.json#/rows/13"
     },
@@ -134512,6 +134727,28 @@
      "plan": "ENTERPRISE",
      "case": "task",
      "source": "spec/evidence/recordings/live-project-amounts.json#/rows/62"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "finish.with-budget.read",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/14"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "finish.without-budget.read",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/17"
     },
     {
      "status": 200,
@@ -136578,6 +136815,17 @@
      },
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "rename.task",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/29"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "by-owner.finish",
      "record": "other",
      "source": "spec/evidence/recordings/live-task-delete-assigned.json#/rows/12"
@@ -137299,6 +137547,28 @@
      "plan": "ENTERPRISE",
      "case": "task.close",
      "source": "spec/evidence/recordings/live-read-lag-of-roles.json#/rows/99"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "finish.with-budget",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/13"
+    },
+    {
+     "status": 200,
+     "fields": {
+      "hourlyRate": "hidden",
+      "costRate": "hidden"
+     },
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "finish.without-budget",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/16"
     },
     {
      "status": 200,
@@ -143822,6 +144092,27 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "written.read",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/151"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "weekends.read",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/158"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "series.read",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/165"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "list.default",
      "source": "spec/evidence/recordings/live-plan-lists.json#/rows/22"
     },
@@ -143978,6 +144269,34 @@
      "plan": "ENTERPRISE",
      "case": "assignments",
      "source": "spec/evidence/recordings/live-plan-order.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "private.assignments",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/19"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "public.assignments",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "private-again.assignments",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/31"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "left.assignments",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/37"
     },
     {
      "status": 200,
@@ -148735,6 +149054,20 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "totals.projects.search.null",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/121"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "totals.projects.pageSize.0",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/122"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "projects.post.search.person",
      "source": "spec/evidence/recordings/live-plan-lists.json#/rows/51"
     },
@@ -148744,6 +149077,34 @@
      "plan": "ENTERPRISE",
      "case": "projects.post",
      "source": "spec/evidence/recordings/live-plan-order.json#/rows/12"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "private.projects",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/18"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "public.projects",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "private-again.projects",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/30"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "left.projects",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/36"
     },
     {
      "status": 200,
@@ -150731,6 +151092,69 @@
      "plan": "ENTERPRISE",
      "case": "grid.publish",
      "source": "spec/evidence/recordings/live-edges-of-a-period.json#/rows/97"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "publish.viewType.null",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/61"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "publish.notifyUsers.null",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/62"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "publish.search.null",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/71"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "publish.userFilter.null",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/77"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "publish.userGroupFilter.null",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/83"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "publish.unknown-person-and-group",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/89"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "publish.nobody-and-group",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/95"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "publish.person-and-unknown-group",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/101"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "publish.two-unknown",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/107"
     },
     {
      "status": 200,
@@ -152957,6 +153381,214 @@
      "status": 201,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "search.null.draft.member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/68"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "search.null.draft.admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/69"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "userFilter.null.draft.member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/74"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "userFilter.null.draft.admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/75"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "userGroupFilter.null.draft.member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/80"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "userGroupFilter.null.draft.admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/81"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "unknown-person-and-group.draft.member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/86"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "unknown-person-and-group.draft.admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/87"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "nobody-and-group.draft.member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/92"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "nobody-and-group.draft.admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/93"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "person-and-unknown-group.draft.member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/98"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "person-and-unknown-group.draft.admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/99"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "two-unknown.draft.member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/104"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "two-unknown.draft.admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/105"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "plan",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/120"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.startTime.part-of-second",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/136"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.hoursPerDay.number-as-text",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/138"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "create.published.true",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/147"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "weekend.1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/152"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "two-weekends.1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/153"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "weekend.2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/154"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "two-weekends.2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/155"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "weekend.3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/156"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "two-weekends.3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/157"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "series",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/159"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "series-of-one",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/160"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "plan.owner.second.week-2",
      "record": "own",
      "source": "spec/evidence/recordings/live-plan-lists.json#/rows/16"
@@ -153304,6 +153936,46 @@
      "case": "plan.member.first.week-1",
      "record": "other",
      "source": "spec/evidence/recordings/live-plan-order.json#/rows/8"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "plan.owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "plan.admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/13"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "plan.member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/14"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "plan.includeNonWorkingDays.null",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/40"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "plan.recurringAssignment.null",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/42"
     },
     {
      "status": 201,
@@ -156003,6 +156675,104 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "search.null.delete",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/72"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "search.null.delete",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/73"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "userFilter.null.delete",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/78"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "userFilter.null.delete",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/79"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "userGroupFilter.null.delete",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/84"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "userGroupFilter.null.delete",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/85"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "unknown-person-and-group.delete",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/90"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "unknown-person-and-group.delete",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/91"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "nobody-and-group.delete",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/96"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "nobody-and-group.delete",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/97"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "person-and-unknown-group.delete",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/102"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "person-and-unknown-group.delete",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/103"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "two-unknown.delete",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/108"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "two-unknown.delete",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/109"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "empty-group.delete",
      "source": "spec/evidence/recordings/live-plan-lists.json#/rows/73"
     },
@@ -157466,6 +158236,28 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "update.startTime.part-of-second",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/137"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.hoursPerDay.number-as-text",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/139"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "update.taskId.of-other-project",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/150"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "refused.update.hours-zero",
      "source": "spec/evidence/recordings/live-plan-lists.json#/rows/140"
     },
@@ -157496,6 +158288,27 @@
      "plan": "ENTERPRISE",
      "case": "refused.update.hours-null",
      "source": "spec/evidence/recordings/live-plan-lists.json#/rows/144"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "change.hoursPerDay.null",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/44"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "change.hoursPerDay.back",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/46"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "change.seriesUpdateOption.null",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/48"
     },
     {
      "status": 200,
@@ -159067,6 +159880,20 @@
      "plan": "ENTERPRISE",
      "case": "assignment.repeat.weeks.as-text",
      "source": "spec/evidence/recordings/live-other-types.json#/rows/522"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "series.change.start.plain-date",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/163"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "series.change.end.plain-date",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/164"
     },
     {
      "status": 200,
@@ -160747,6 +161574,55 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "totals.people.search.null",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/70"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "totals.people.userFilter.null",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/76"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "totals.people.userGroupFilter.null",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/82"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "totals.people.unknown-person-and-group",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/88"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "totals.people.nobody-and-group",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/94"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "totals.people.person-and-unknown-group",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/100"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "totals.people.two-unknown",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/106"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "people.search.person",
      "source": "spec/evidence/recordings/live-plan-lists.json#/rows/45"
     },
@@ -160911,6 +161787,104 @@
      "plan": "ENTERPRISE",
      "case": "people.filter",
      "source": "spec/evidence/recordings/live-plan-order.json#/rows/11"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "private.people.one",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/15"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "private.people",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/16"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "public.people.one",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/21"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "public.people",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/22"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "private-again.people.one",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/27"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "private-again.people",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/28"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "left.people.one",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/33"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "left.people",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/34"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "public-again.people.one",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/39"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "after.includeNonWorkingDays.null.people.one",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/41"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "after.recurringAssignment.null.people.one",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/43"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "after.hoursPerDay.null.people.one",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/45"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "after.hoursPerDay.back.people.one",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/47"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "after.seriesUpdateOption.null.people.one",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/49"
     },
     {
      "status": 200,
@@ -161926,6 +162900,54 @@
      "case": "person-totals.page-size",
      "record": "other",
      "source": "spec/evidence/recordings/live-empty-filters.json#/rows/204"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "totals.person.page-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/124"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "totals.person.page-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/125"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "private.person",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/17"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "public.person",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/23"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "private-again.person",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/29"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "left.person",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/35"
     },
     {
      "status": 200,
@@ -163444,6 +164466,22 @@
      "case": "assignment.copy.seriesUpdateOption.null",
      "record": "own",
      "source": "spec/evidence/recordings/live-null-fields.json#/rows/409"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "series.copy-last-and-following",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/161"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "series.copy-all-of-one",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/162"
     },
     {
      "status": 200,
@@ -167051,6 +168089,13 @@
      "plan": "ENTERPRISE",
      "case": "tag",
      "source": "spec/evidence/recordings/live-settings-entries.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "tag.create",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/33"
     },
     {
      "status": 201,
@@ -170941,6 +171986,13 @@
      "status": 200,
      "gate": "passed",
      "plan": "ENTERPRISE",
+     "case": "rename.tag.read",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/35"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
      "case": "in-use.null.get",
      "source": "spec/evidence/recordings/live-tag-null.json#/rows/12"
     },
@@ -172110,6 +173162,13 @@
      "plan": "ENTERPRISE",
      "case": "tag.rename.comment",
      "source": "spec/evidence/recordings/live-renamed-tags.json#/rows/34"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "rename.tag",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/34"
     },
     {
      "status": 200,
@@ -177686,6 +178745,27 @@
      "case": "entry.owner",
      "record": "own",
      "source": "spec/evidence/recordings/live-shared-reports.json#/rows/12"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry.a",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/20"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry.b",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/21"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "entry.c",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/22"
     },
     {
      "status": 201,
@@ -237954,6 +239034,13 @@
      "gate": "passed",
      "plan": "ENTERPRISE",
      "case": "group",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/66"
+    },
+    {
+     "status": 201,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "group",
      "source": "spec/evidence/recordings/live-plan-lists.json#/rows/13"
     },
     {
@@ -241420,6 +242507,14 @@
      "case": "group-two.add",
      "record": "other",
      "source": "spec/evidence/recordings/live-people-filters.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "group.add",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/67"
     },
     {
      "status": 200,
@@ -273836,6 +274931,86 @@
      "plan": "ENTERPRISE",
      "case": "managers.of-owner",
      "record": "own",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-plan-forms.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
      "source": "spec/evidence/recordings/live-plan-lists.json#/rows/0"
     },
     {
@@ -273989,6 +275164,86 @@
      "case": "managers.of-person-6",
      "record": "other",
      "source": "spec/evidence/recordings/live-policy-writes.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-private-plan.json#/rows/9"
     },
     {
      "status": 200,
@@ -275157,6 +276412,86 @@
      "case": "managers.of-person-6",
      "record": "other",
      "source": "spec/evidence/recordings/live-shared-reports.json#/rows/9"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-owner",
+     "record": "own",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/0"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-admin",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/1"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-team_manager",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/2"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-member",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/3"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-1",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/4"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-2",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/5"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-3",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/6"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-4",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/7"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-5",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/8"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "managers.of-person-6",
+     "record": "other",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/9"
     },
     {
      "status": 200,
@@ -286207,6 +287542,27 @@
      "plan": "ENTERPRISE",
      "case": "view.after-type-missing",
      "source": "spec/evidence/recordings/live-shared-reports.json#/rows/79"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "exportType.plain",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/24"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "exportType.empty",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "exportType.JSON_V1",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/26"
     },
     {
      "status": 200,
@@ -305928,6 +307284,13 @@
      "plan": "ENTERPRISE",
      "case": "create.never-user",
      "source": "spec/evidence/recordings/live-shared-reports.json#/rows/25"
+    },
+    {
+     "status": 200,
+     "gate": "passed",
+     "plan": "ENTERPRISE",
+     "case": "link",
+     "source": "spec/evidence/recordings/live-small-gaps.json#/rows/23"
     },
     {
      "status": 200,

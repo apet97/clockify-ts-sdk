@@ -12,7 +12,7 @@ import { basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { operationIndex } from "../emulator-agreement-recordings.mjs";
-import { isDirectInvocation, writeFileAtomic } from "../live/live-evidence-attestation.mjs";
+import { isDirectInvocation, writeFileAtomic } from "../lib/script-files.mjs";
 import { METRICS, replayWalk } from "./replay-walk.mjs";
 
 const root = new URL("../../", import.meta.url);

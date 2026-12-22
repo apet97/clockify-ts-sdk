@@ -306,17 +306,15 @@ test("the installation token gets a reason when the roster has an owner who cann
 });
 
 test("a user token gets no guessed answer for a missing scope or for an operation that is closed to add-ons", async () => {
-    // Recorded with a user token: webhooks.list only, for an owner, an admin and a member, with every scope.
+    // Recorded with a user token, for the four roles that the workspace of the recording has.
     const all = twin(), none = twin({ manifest: { key: "example.tokens", scopes: [], components: [{ path: "/page" }] } });
     const list = root(all.local) + "/webhooks";
-    for (const role of ["owner", "admin", "member"]) {
-        const { status, code, message } = recording.comparisons.find(row => row.role === role && row.operation === "webhooks.list").userToken;
+    for (const role of ["owner", "admin", "team_manager", "member"]) {
+        const { status, code, message } = closed.comparisons.find(row => row.role === role && row.operation === "webhooks.list").userToken;
         assert.deepEqual(await all.call(await all.page({ role }), list), { status, data: { code, message } }, role);
     }
-    for (const role of ["team_manager", "project_manager"]) {
-        const reply = await all.call(await all.page({ role }), list);
-        assert.deepEqual([reply.status, reply.data.parameter], [501, "role"], role);
-    }
+    const manager = await all.call(await all.page({ role: "project_manager" }), list);
+    assert.deepEqual([manager.status, manager.data.parameter], [501, "role"]);
     for (const role of ["owner", "member"]) {
         assert.equal((await all.call(await all.page({ role }), list + "/" + absentId)).status, 501, role);
         const reply = await none.call(await none.page({ role }), root(none.local) + "/user-groups");
@@ -430,6 +428,29 @@ test("a token waits for the answer to every INSTALLED of its installation, and t
         await second.done(two);
         assert.deepEqual(await read(local.authToken), end, `${one}, then ${two}`);
     }
+});
+
+// Add-ons depend on this answer, so it stays although its only recording is held out: a job that starts on INSTALLED, or while the add-on is
+// switched off, asks again as long as it gets code 4017, and any other refusal ends it.
+test("a job that waits while its installation token gets code 4017 finishes once the add-on is active", async () => {
+    const { local, call, install } = installing();
+    async function job(token) {
+        for (let waits = 0; ; waits++) {
+            const { status, data } = await call(token, root(local));
+            if (status === 200) return waits;
+            assert.deepEqual([status, data.code], notValid);
+            await setImmediate();
+        }
+    }
+    const started = await install(), first = job(started.token);
+    await setImmediate();
+    await started.done(204);
+    assert.ok(await first > 0, "The job started before the answer to INSTALLED.");
+    await local.sendLifecycle("STATUS_CHANGED", { status: "INACTIVE" });
+    const second = job(local.authToken);
+    await setImmediate();
+    await local.sendLifecycle("STATUS_CHANGED", { status: "ACTIVE" });
+    assert.ok(await second > 0, "The job started while the add-on was inactive.");
 });
 
 test("the answer to INSTALLED does not undo an INACTIVE that went out after the call", async () => {

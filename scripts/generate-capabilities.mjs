@@ -14,7 +14,7 @@ import { completeRequiredFacts, duplicateControl, linkedCreation, refusedBillabl
 import { canonical, creationColumns, creationSwitches, deriveSettings, primaryCreation, renderSettings, requestFacts, settingValues } from "./lib/capability-settings.mjs";
 import { requiredControl } from "./lib/required-control.mjs";
 import { checkElevationEvidence } from "./live/elevation-evidence.mjs";
-import { sha256Hex } from "./live/live-evidence-attestation.mjs";
+import { sha256Hex } from "./lib/script-files.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = (file) => readFileSync(new URL(file, root));

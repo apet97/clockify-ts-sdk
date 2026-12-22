@@ -10,7 +10,7 @@ import { availableParallelism } from "node:os";
 import { Worker } from "node:worker_threads";
 
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
-import { isDirectInvocation } from "../live/live-evidence-attestation.mjs";
+import { isDirectInvocation } from "../lib/script-files.mjs";
 import { recordingInventory } from "../emulator-agreement.mjs";
 import { measuredFolders } from "./coverage-replay.mjs";
 

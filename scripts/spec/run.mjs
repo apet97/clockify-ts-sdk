@@ -5,7 +5,7 @@ import { sealedDecomposition } from "../model/recordings.mjs";
 import { resolve } from "node:path";
 import { comparison } from "./decompose.mjs";
 import { ROOT } from "../official-openapi-report.mjs";
-import { writeFileAtomic } from "../live/live-evidence-attestation.mjs";
+import { writeFileAtomic } from "../lib/script-files.mjs";
 import { measure } from "./measure.mjs";
 import { bindings } from "./bindings.mjs";
 import { splitByResource } from "./by-resource.mjs";

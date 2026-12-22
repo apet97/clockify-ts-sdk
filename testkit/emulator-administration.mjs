@@ -376,7 +376,7 @@ const rules = {
         state: input => first(member(input), pageSize(input.query["page-size"], "query.page-size"), reversed(input.query)) }),
     "scheduling.getUsersCapacityFiltered": schedule("reads-role-admin-nulls.json#/rows/47", { role: everyone, shared: "live-settings-all-assignments.json#/rows/19",
         fields: input => first(totalsPeriod(input), published(input), pageSize(input.body.pageSize, "body.pageSize")), state: ({ body }) => reversed(body) }),
-    "scheduling.createRecurring": schedule("reads-effect-e2-admin.json#/rows/4", { http: 201, fields: input => first(
+    "scheduling.createRecurring": schedule("admin-domain-scheduling.json#/rows/3", { http: 201, fields: input => first(
         required(input, "projectId", "Project id is required"), required(input, "userId", "User id is required"),
         required(input, "hoursPerDay", "Assignment hours per day is required."),
         // A missing or wrong start gets another text than such an end (live-edges-of-a-period.json rows 57 to 69, live-plan-forms.json rows 110 to 119).
