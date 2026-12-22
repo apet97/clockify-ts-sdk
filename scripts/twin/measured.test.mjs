@@ -339,6 +339,15 @@ test("the record that a case name calls unknown is missing in the rows before it
     assert.equal(unbound, true);
 });
 
+test("an expense has a note only when the recording shows one", async () => {
+    // money-expenses.json row 9 creates an expense without a note, and row 25 of the other recording reads one after an update that leaves the note out.
+    const notes = [], rows = { "money-expenses.json": 9, "omissions-expense-member.json": 25 };
+    await measureRecorded(Object.keys(rows).map(name => "spec/evidence/recordings/" + name), ({ file, index }, row, { body }) => {
+        if (rows[file.split("/").at(-1)] === index) notes.push([body.notes, row.response.notes]);
+    });
+    assert.deepEqual(notes, [[null, null], [null, null]]);
+});
+
 test("the list with an entry that the caller made is the list of the caller", async () => {
     // No row of lag-entries.json names the person behind the key. Row 9 lists the entries of one person, and the entry of row 0 is among them.
     let listed;
@@ -346,6 +355,15 @@ test("the list with an entry that the caller made is the list of the caller", as
         if (index === 9) listed = body.map(({ id }) => recordedIds.get(id));
     });
     assert.ok(listed.includes("000000000000000000000003"), String(listed));
+});
+
+test("the one member of a new project is the caller who made it", async () => {
+    // probe-project-records.json names the caller in no other way. Row 1 makes the project, and row 12 changes its budget.
+    const members = [];
+    await measureRecorded(["spec/evidence/recordings/probe-project-records.json"], ({ index }, row, { body, recordedIds }) => {
+        if ([1, 12].includes(index)) members.push([body.memberships.map(({ userId }) => recordedIds.get(userId)), row.response.memberships.map(({ userId }) => userId)]);
+    });
+    assert.deepEqual(members, [[["000000000000000000000005"], ["000000000000000000000005"]], [["000000000000000000000005"], ["000000000000000000000005"]]]);
 });
 
 test("the second member of a report recording is another person than the first", async () => {

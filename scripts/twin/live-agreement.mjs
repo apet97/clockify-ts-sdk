@@ -49,9 +49,10 @@ const seconds = value => Date.parse(/^\d\d:\d\d:\d\d/.test(value) ? "1 Jan 2026 
  * Clockify gives these lists in two orders for one state: live-schedule-days rows 32 and 33, live-settings-order 0 and 1, live-roles 8 and 10.
  * The members of a project: one request after one state, live-project-amounts row 18 and live-settings-rates row 30. The memberships of a
  * person: one read, live-people-filters rows 14 and 31. The features of a workspace: 24 seconds apart, reads-role-owner-nulls row 0 and
- * reads-role-admin-nulls row 0.
+ * reads-role-admin-nulls row 0. The custom fields in a detailed report: the entries of one reply have different orders, report-surface-detailed row 34.
+ * The hidden zero fields of an invoice: an update and the next read, money-invoices rows 17 and 18.
  */
-const withoutOrder = /(?:^|\.)(?:workingDays|totalHoursPerDay|exportFields|features|approvalRoles|roles|roles\[\]\.entities|memberships)$/;
+const withoutOrder = /(?:^|\.)(?:workingDays|totalHoursPerDay|exportFields|features|approvalRoles|roles|roles\[\]\.entities|memberships|visibleZeroFields|timeentries\[\]\.(?:customFields|userCustomFields))$/;
 const ofPeople = /(?:^|\.)(?:userIds|memberships)$/;
 /** The recorder keeps a person and the workspace whole, or a few chosen fields of them. Only the whole record has this field. */
 const wholeBy = { users: "email", workspaces: "name" };
@@ -69,7 +70,7 @@ export const skipped = {
     "field that the recorder cut": ({ recorded, cut, item }) => recorded === undefined && cut && !item,
     "custom field of another run": ({ recorded, twin, key, row, item, fields }) => row.foreignFields > 0 && (item ? recorded === undefined && text(twin?.customFieldId) && !fields.has(twin.customFieldId)
         : /^(customField|userCustomFields$)/.test(key) && Array.isArray(recorded) && !recorded.length && twin === undefined),
-    "count with other records": ({ recorded, twin, key, partial }) => partial && isCount(key, recorded) && Number.isInteger(twin),
+    "count with other records": ({ recorded, twin, key, partial }) => partial && (isCount(key, recorded) || isTotal(key, recorded)) && Number.isInteger(twin),
     "total of a dropped record": ({ recorded, twin, item, row }) => item && recorded === undefined && row.dropped > 0 && plain(twin) && idOf(twin) === undefined,
     "page with other records": ({ recorded, twin, page, partial }) => page && partial && (recorded === undefined || twin === undefined),
     "people found by a masked name": ({ recorded, twin, page, searched }) => page && searched && (recorded === undefined || twin === undefined),
@@ -79,6 +80,8 @@ export const skipped = {
     "custom field from before the recording": ({ recorded, twin }) => twin === undefined && Boolean([recorded].flat().length) && [recorded].flat().every(value => value?.customFieldId === older),
     "count with records from before the recording": ({ recorded, twin, key, before }) => before > 0 && (isCount(key, recorded) || isTotal(key, recorded)) && recorded - twin === before,
     "record that an older probe left out": ({ recorded, twin, row, item, chosen, short }) => (chosen || short) && item && recorded === undefined && plain(twin) && (idOf(twin) ?? "") !== row.probe?.id,
+    // Clockify adds the amounts of a report in an order of its own, and a sum of fractions depends on it in the last digit (reports.json row 33).
+    "last digit of a sum": ({ recorded, twin }) => Number.isFinite(recorded) && Number.isFinite(twin) && !Number.isInteger(recorded) && Math.abs(recorded - twin) <= Math.abs(recorded) * 1e-14,
     "length of a long text": ({ recorded, twin }) => plain(recorded) && Object.keys(recorded).join() === "length" && text(twin) && twin.length === recorded.length,
 };
 /** These rules skip whole records. A row that needs one of them, and has no other difference, is not scored. */
@@ -105,7 +108,9 @@ export function compareReplies(recordedReply, twinReply, { action, row, sent = n
     const query = { ...row.request?.query, ...(plain(row.request?.body) && row.request.body) };
     const users = action.startsWith("users."), wholeKey = wholeBy[action.split(".")[0]];
     const searched = (users || /^scheduling\.(?:list|getUsersCapacityFiltered)$/.test(action)) && [query.name, query.email, query.search].some(Boolean);
-    const partial = others && (Number(query.page ?? 1) > 1 || row.headers?.["last-page"] === "false");
+    // `total` of a list has the records that the probe left out of this page (row.others), and those of the other pages.
+    const onPage = plain(recordedReply) ? (Object.values(recordedReply).find(Array.isArray)?.length ?? 0) + (row.others ?? 0) : 0;
+    const partial = others && (Number(query.page ?? 1) > 1 || row.headers?.["last-page"] === "false" || row.others > 0 && recordedReply?.total > onPage);
     const short = row.count > recordedReply?.length; // admin-domain-reads.json keeps the first rows of a list, and its count beside it.
     const skips = place => {
         const rule = Object.keys(skipped).find(name => skipped[name]({ key: "", row, sent, others, searched, partial, fields, chosen, short, ...place }));
@@ -116,11 +121,17 @@ export function compareReplies(recordedReply, twinReply, { action, row, sent = n
     const ownCounts = object => {
         const pages = Object.values(object).filter(Array.isArray);
         return !others || partial || pages.length !== 1 ? object
-            : Object.fromEntries(Object.entries(object).map(([key, value]) => [key, isCount(key, value) || isTotal(key, value) ? pages[0].length : value]));
+            : Object.fromEntries(Object.entries(object).map(([key, value]) => [key, isCount(key, value) || isTotal(key, value) && value === onPage ? pages[0].length : value]));
     };
-    /** A person or a group that no request and no head of the recording names. The workspace has others than the twin. */
-    const isStranger = (item, field) => [unbound, older].includes(!plain(item) ? /(?:userIds|userGroupIds)\[\]$/.test(field) && item
-        : item.userId ?? (users && /^\[\](?:\.roles\[\]\.entities\[\])?$/.test(field) ? item.id : undefined));
+    /**
+     * A person or a group that no request and no head of the recording names, or a record of such a person. The workspace has others than the twin. A record
+     * that the recording names is none, also when the recording does not name its caller (lag-people.json row 242).
+     */
+    const isStranger = (item, field) => {
+        const isUnknown = id => id === unbound || id === older;
+        if (!plain(item)) return /(?:userIds|userGroupIds)\[\]$/.test(field) && isUnknown(item);
+        return isUnknown(item.userId ?? (users && /^\[\](?:\.roles\[\]\.entities\[\])?$/.test(field) ? item.id : undefined)) && (item.id === undefined || isUnknown(item.id));
+    };
     const keyOf = item => plain(item) ? item.id ?? item._id ?? item.customFieldId : undefined;
     /** The twin has no record from before the recording, so none that it made for a row of the recording is the same. */
     const areTwo = (recorded, twin) => keyOf(recorded) === older && text(keyOf(twin)) && keyOf(twin) !== unbound;

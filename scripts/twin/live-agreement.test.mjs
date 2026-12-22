@@ -61,6 +61,11 @@ test("a list that Clockify gives in two orders, and a page of people, have no or
     // The entities of a role have no order, and the people and days of an attendance report have one.
     const role = names => [{ id: id(2), email: "a", roles: [{ role: "TEAM_MANAGER", entities: names.map(number => ({ id: id(number) })) }] }];
     assert.deepEqual(compare(role([5, 6]), role([6, 5]), { action: "users.list" }), []);
+    assert.deepEqual(compare({ visibleZeroFields: ["TAX", "DISCOUNT"] }, { visibleZeroFields: ["DISCOUNT", "TAX"] }), []);
+    // The custom fields of an entry have an order in the entry itself, and none in the detailed report.
+    const fields = (name, numbers) => ({ [name]: numbers.map(number => ({ customFieldId: id(number), value: null })) });
+    assert.deepEqual(compare({ timeentries: [{ id: id(2), ...fields("customFields", [5, 6]) }] }, { timeentries: [{ id: id(2), ...fields("customFields", [6, 5]) }] }, { action: "reports.detailed" }), []);
+    assert.deepEqual(compare(fields("customFieldValues", [5, 6]), fields("customFieldValues", [6, 5]), { action: "timeEntries.create" }), ["order .customFieldValues[]"]);
     const report = days => ({ entities: days.map(date => ({ date })) });
     assert.deepEqual(compare(report(["2026-01-05", "2026-01-06"]), report(["2026-01-06", "2026-01-05"]), { action: "reports.attendance" }), ["order .entities[]"]);
 });
@@ -73,6 +78,8 @@ test("a person whom the recording does not name is in neither list", () => {
     assert.deepEqual(compare([{ id: unbound, name: "a" }], []), ["missing []"], "A record is no person.");
     assert.deepEqual(compare({ tagIds: [unbound] }, { tagIds: [] }), ["missing .tagIds[]"], "A lost tag counts.");
     assert.deepEqual(compare({ tagIds: [unbound] }, { tagIds: [unbound] }), []);
+    // lag-people.json row 242: the recording names the webhook, and nowhere the person who made it.
+    assert.deepEqual(compare([{ id: id(5), name: "a" }], [{ id: id(5), name: "a", userId: unbound }], { chosen: true }), []);
 });
 
 // For each rule: a place that it skips, and the nearest place that it must not skip, with the difference there.
@@ -135,6 +142,9 @@ const cases = {
     "record that an older probe left out": [
         [[tag(5)], [tag(5), tag(6)], { chosen: true, row: listRow({ probe: { id: id(5) } }) }],
         [[], [tag(5), tag(6)], { chosen: true, row: listRow({ probe: { id: id(5) } }) }, ["extra []"]]],
+    "last digit of a sum": [
+        [{ amount: 8841.708333333332 }, { amount: 8841.708333333334 }],
+        [{ amount: 8841.708333333332, total: 5 }, { amount: 8841.7083333, total: 6 }, {}, ["value .amount", "value .total"]]],
     // input-limits.json keeps a long text as its length.
     "length of a long text": [
         [{ name: { length: 3 } }, { name: "abc" }],
@@ -298,6 +308,11 @@ test("a list of invoices or expenses says how many records of others the probe l
         reply: reply(answer, { recordedIds: new Map([5, 6].map(number => [id(number), id(number)])) }) });
     assert.deepEqual(judge({ total: 2, invoices: [tag(5), tag(6)] }), { class: "equal" });
     assert.deepEqual(judge({ total: 3, invoices: [tag(5), tag(6)] }).differences, [{ kind: "value", field: ".total", recorded: 2, twin: 3 }]);
+    // Row 28 shows 3 of 4 invoices, and none was left out. In row 77 the page of five has five invoices of others, and there are more pages.
+    const page = (own, response, answer) => classify({ action: "invoices.list", row: listRow({ ...own, response }), same: scored, sent: new Set(), others: true, kept: "whole",
+        reply: reply(answer, { recordedIds: new Map([[id(5), id(5)]]) }) });
+    assert.deepEqual(page({}, { total: 4, invoices: [tag(5)] }, { total: 4, invoices: [tag(5)] }), { class: "equal" });
+    assert.deepEqual(page({ others: 5 }, { total: 18, invoices: [] }, { total: 4, invoices: [tag(5)] }), { class: "not scored", rule: "page with other records" });
 });
 
 test("the probe of the entry rules kept some fields of each record, and every record", () => {

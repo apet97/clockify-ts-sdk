@@ -161,7 +161,7 @@ function requestFor(row, known) {
     const body = row.request && Object.hasOwn(row.request, "body") ? translate(row.request.body, known) : undefined;
     const init = { method: row.method };
     if (body !== undefined) {
-        if (["createExpense", "updateExpense"].includes(operationOf(row)) && body && typeof body === "object") init.body = sentForm(body, "Withheld note");
+        if (["createExpense", "updateExpense"].includes(operationOf(row)) && body && typeof body === "object") init.body = sentForm(body, row.response?.notes === "redacted" ? "Withheld note" : undefined);
         else {
             init.body = JSON.stringify(body);
             init.headers = { "Content-Type": "application/json" };
@@ -304,7 +304,7 @@ const zonesOf = ({ rows, context = {} }) => context.timeZones ?? Object.fromEntr
 
 /**
  * The people whose keys sent the rows, by role. The head of a recording names them, or namedCallers. For the other older recordings the accepted rows show
- * them: a caller reads its own profile, creates an entry without a user, or has that entry in the list of its entries. The probes of repeated requests, of input limits and of left-out fields put
+ * them: a caller reads its own profile, creates an entry without a user, has that entry in the list of its entries, or is the one member of its new project. The probes of repeated requests, of input limits and of left-out fields put
  * nobody but the caller into a request that Clockify accepts, except for the person who gets a role or joins a group. A project manager is the person who
  * gets that role. A role for which this finds several people stays without a name.
  */
@@ -317,6 +317,7 @@ function callersOf(file, { producer, rows, context = {} }) {
         const { path = "", body } = row.request ?? {}, role = roleOf(row, context);
         const [, person] = row.method === "GET" && /\/user\/([0-9a-f]{24})\/time-entries$/.exec(path) || [], shown = person && [row.response].flat().find(entry => makers.has(entry?.id));
         if (shown) return [[makers.get(shown.id), person]];
+        if (row.method === "POST" && /\/projects$/.test(path) && row.response?.memberships?.length === 1 && !body?.memberships) return [[role, row.response.memberships[0].userId]];
         if (row.method === "GET" && /\/user$/.test(path)) return [[role, row.response?.id]];
         if (ownEntry(row)) return [[role, row.response?.userId]];
         if (!alone || role !== ofRole) return [];
