@@ -261,6 +261,20 @@ describe("operationInputProblems", () => {
         expect(problems("tags.create", { workspaceId: "w", body: { name: null } })).toEqual(["body.name must be string"]);
     });
 
+    it("says in which order the delivery log answers, as recorded", () => {
+        type Row = { path: string; request: { body?: object }; response: { id: string }[] };
+        const file = new URL("../../spec/evidence/recordings/live-webhooks.json", import.meta.url);
+        const searches = (JSON.parse(readFileSync(file, "utf8")) as { rows: Row[] }).rows.filter(row => row.path.endsWith("/logs"));
+        /** The attempts of the recorded search with this body, in the order of the reply. */
+        const order = (body: object) =>
+            searches.find(row => JSON.stringify(row.request.body) === JSON.stringify(body))!.response.map(attempt => attempt.id);
+        const body = operations().get("webhooks.searchLogs")!.input.properties!.body!;
+        const [{ default: usual }] = body.properties!.sortByNewest!.anyOf as [OperationSchema];
+        expect(order({})).toHaveLength(3);
+        expect(order({})).toEqual(order({ sortByNewest: usual, status: "ALL" }));
+        expect(order({})).not.toEqual(order({ sortByNewest: !usual, status: "ALL" }));
+    });
+
     it("checks a body the spec assembles from two schemas", () => {
         const update = (body: object) => problems("clients.update", { workspaceId: "w", path: { clientId: "c" }, body });
         expect(update({ name: "Acme", ccEmails: ["a@example.com"] })).toEqual([]);

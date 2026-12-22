@@ -152,6 +152,26 @@ describe("measured input limits", () => {
         expect(unproven.map(({ name, refusal }) => `${name} ${refusal!.at}: ${refusal!.message}`)).toEqual([]);
     });
 
+    it("refuses a name with < and > where Clockify did, with its code, in nine kinds of records", () => {
+        // The renames that got 403 are left out: Clockify reads the name before it looks at the role.
+        const named = [...writes].flatMap(([name, all]) => all.filter(({ row, label }) => label.startsWith("live-renamed-tags") && row.status !== 403)
+            .map(({ row, label }) => ({ name, row, label })));
+        expect(new Set(named.filter(({ row }) => row.status === 400).map(({ name }) => name)).size).toBe(18);
+        for (const { name, row, label } of named) {
+            const expected = row.status === 400 ? { status: 400, ...row.response, at: "body.name" } : undefined;
+            expect(inputLimitRefusal(name, row.request.body), label).toEqual(expected);
+        }
+    });
+
+    it("lets a balance go down only with an update", () => {
+        const refusal = (name: string, key: string) => [-1, 0, 0.5].map((amount) => inputLimitRefusal(name, { [key]: amount })?.message);
+        const positive = "Balance has to be a positive value";
+        // live-balances.json rows 112, 113 and 133; live-balance-changes.json rows 17, 32 and 29.
+        expect(refusal("balanceAssignment.createBalanceAssignment", "balance")).toEqual([positive, positive, undefined]);
+        expect(refusal("balanceAssignment.updateBalanceAssignment", "balanceChange")).toEqual([undefined, undefined, undefined]);
+        expect(refusal("balances.update", "value")).toEqual([undefined, undefined, undefined]);
+    });
+
     it("trims names before measuring them and reports where the value is", () => {
         expect(inputLimitRefusal("tags.create", { name: "  " })).toEqual({ status: 400, code: 501, message: "Tag name is required", at: "body.name" });
         expect(inputLimitRefusal("tags.create", { name: ` ${"a".repeat(100)} ` })).toBeUndefined();

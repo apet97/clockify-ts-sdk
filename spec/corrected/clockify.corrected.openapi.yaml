@@ -21776,7 +21776,7 @@ components:
         timeInterval:
           $ref: "#/components/schemas/TimeEntriesTimeIntervalDto"
         type:
-          description: Type of the time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+          description: Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.
           allOf:
             - $ref: "#/components/schemas/TimeEntryType"
         userId:
@@ -21898,7 +21898,7 @@ components:
         timeInterval:
           $ref: "#/components/schemas/DateTimeInterval"
         type:
-          description: Type of the time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+          description: Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.
           allOf:
             - $ref: "#/components/schemas/TimeEntryType"
         user:
@@ -22074,7 +22074,7 @@ components:
         timeInterval:
           $ref: "#/components/schemas/TimeIntervalDtoV1"
         type:
-          description: Type of the time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+          description: Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.
           allOf:
             - $ref: "#/components/schemas/TimeEntryType"
         userId:
@@ -22140,7 +22140,7 @@ components:
         timeInterval:
           $ref: "#/components/schemas/TimeIntervalDto"
         type:
-          description: Type of the time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+          description: Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.
           allOf:
             - $ref: "#/components/schemas/TimeEntryType"
       type: object
@@ -22183,7 +22183,7 @@ components:
         - NONE
       type: string
     TimeEntryType:
-      description: Type of a time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+      description: Type of a time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.
       enum:
         - REGULAR
         - BREAK
@@ -22277,7 +22277,7 @@ components:
         timeInterval:
           $ref: "#/components/schemas/TimeIntervalDtoV1"
         type:
-          description: Type of the time entry. The recordings hold REGULAR and BREAK. HOLIDAY and TIME_OFF are documented by Clockify; no recording shows them.
+          description: Type of the time entry. Clockify writes HOLIDAY and TIME_OFF entries itself, for a holiday and for an approved day off.
           allOf:
             - $ref: "#/components/schemas/TimeEntryType"
         user:
@@ -24060,8 +24060,8 @@ components:
           format: date-time
           type: string
         sortByNewest:
-          default: false
-          description: If set to true, logs will be sorted with most recent first.
+          default: true
+          description: true lists the newest attempt first, false the oldest. Without it the newest comes first.
           nullable: true
           type: boolean
         status:

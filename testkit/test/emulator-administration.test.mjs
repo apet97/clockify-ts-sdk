@@ -52,7 +52,8 @@ async function replay(e, name, { ids: known = {}, skip = [], before = {}, compar
             // A refusal of a request that lacks several fields names one of them, and not always the same one: each text of live-missing-fields.json is right.
             const undated = body && !Date.parse(body.start) && !Date.parse(body.end) && row.operationId;
             const texts = undated ? recording("live-missing-fields").filter(({ operationId }) => operationId === row.operationId).map(({ response }) => response.message) : [];
-            if (texts.length) assert.ok(data.code === row.response.code && texts.includes(data.message), at + " " + data.message);
+            if (body && !Object.keys(body).length) assert.equal(data.code, row.response.code, at);
+            else if (texts.length) assert.ok(data.code === row.response.code && texts.includes(data.message), at + " " + data.message);
             else assert.deepEqual({ code: data.code, message: data.message }, { code: row.response.code, message: mapped(row.response).message }, at);
         }
         else {
@@ -137,6 +138,22 @@ test("webhooks of any event follow the recorded session", async () => {
     await replay(e, "admin-domain-webhooks", { skip: ["create.name-null", "logs.page-negative", "statuses.page-negative"] });
 });
 
+test("the reads and writes of webhooks, their log and their statuses follow the session live-webhooks", async () => {
+    // The receiver of the recorded webhook does not exist, so nobody answered a delivery. The filter `type` has its own test.
+    // Of the missing fields of an empty update, Clockify names one, and not always the same one (write-errors-config.json rows 30 to 34).
+    const { recordedAt, rows: all } = evidence("spec/evidence/recordings/live-webhooks.json"), rows = all.filter(row => !row.case.startsWith("list."));
+    const e = createClockifyEmulator({ ...quiet, now: recordedAt });
+    const before = Object.fromEntries(rows.map(row => [row.case, () => e.advance(1000)]));
+    // The recorder removed its last webhook before this read, and has no row for that.
+    before["logs.after-delete"] = () => send(e, `${root(e)}/webhooks/${e.state.webhooks.at(-1).id}`, "DELETE");
+    const masked = /^(authToken|requestBody|respondedAt|workspaceWebhookCount)$/;
+    const plain = value => JSON.parse(JSON.stringify(value), (key, item) => masked.test(key) ? undefined : item);
+    await replay(e, "live-webhooks", { rows, before, compare: (actual, recorded, ids, at) => {
+        if (Array.isArray(recorded)) assert.equal(actual.length, recorded.length, at);
+        same(plain(actual), plain(recorded), ids, at);
+    } });
+});
+
 test("the list of created records shows them as they are now, and the lists of updates and deletes stay empty", async () => {
     const [, { response: [{ auditMetadata: created }] }, , , , { response: [{ auditMetadata: updated }] }] = recording("admin-domain-changes");
     const e = createClockifyEmulator({ ...quiet, now: created.createdAt });
@@ -144,17 +161,21 @@ test("the list of created records shows them as they are now, and the lists of u
         before: { update: () => e.advance(Date.parse(updated.updatedAt) - Date.parse(created.createdAt)) } });
 });
 
-for (const name of ["live-entity-changes", "live-change-order"]) {
+for (const name of ["live-entity-changes", "live-change-order", "live-change-types"]) {
     test("the lists of created, updated and deleted records follow the session " + name, async () => {
-        const { recordedAt, rows, context: { callers } } = evidence(`spec/evidence/recordings/${name}.json`);
+        const { recordedAt, rows, context: { callers, timeZones = {} } } = evidence(`spec/evidence/recordings/${name}.json`);
         const e = createClockifyEmulator({ ...quiet, decisions: "model", now: recordedAt, timeZone: "Europe/Belgrade" });
+        for (const [role, timeZone] of Object.entries(timeZones)) {
+            const { userId } = role === "owner" ? e : e.asRole(role), person = e.state.users.find(user => user.id === userId);
+            person.settings = { ...person.settings, timeZone };
+        }
         const ids = Object.fromEntries(Object.entries(callers).map(([role, id]) => [id, role === "owner" ? e.userId : e.asRole(role).userId]));
         // A reply arrived some 15 ms after Clockify stamped the record: the seconds of all stamps of both sessions fit that.
         const before = Object.fromEntries(rows.map(row => [row.case, () =>
             e.advance(Math.max(0, Date.parse(recordedAt) + row.observed.receivedMs - 15 - e.now()))]));
         // A new project has a random colour, and Clockify deleted the task of a project 21 ms after the project.
         const alike = value => JSON.parse(JSON.stringify(value).replace(/"color":"#\w{6}"/g, '"color":"#"').replace(/(:\d\d)\.\d{3}Z/g, "$1Z"));
-        await replay(e, name, { ids, before, compare: (actual, recorded, ids, at) => {
+        await replay(e, name, { ids, before, rows: rows.filter(row => !row.case.startsWith("people.")), compare: (actual, recorded, ids, at) => {
             assert.equal(actual.length, recorded.length, at);
             same(alike(actual), alike(recorded), ids, at);
         } });
@@ -164,7 +185,6 @@ for (const name of ["live-entity-changes", "live-change-order"]) {
 test("a changed seeded record is older than any period, and a change list that no recording shows is refused", async () => {
     const e = createClockifyEmulator(quiet), { id } = e.fixtures.projects.public, period = { start: "2026-12-16T00:00:00Z", end: "2026-12-17T00:00:00Z" };
     const list = (kind, query) => send(e, `${root(e)}/entities/${kind}?${new URLSearchParams(query)}`);
-    const add = async (path, body) => (await send(e, root(e) + path, "POST", body)).data;
     await send(e, `${root(e)}/projects/${id}`, "PUT", { name: "Changed" });
     assert.deepEqual((await list("created", { type: "PROJECTS", ...period })).data, []);
     const { data } = await list("updated", { type: "PROJECTS", ...period });
@@ -175,24 +195,19 @@ test("a changed seeded record is older than any period, and a change list that n
     const [listed] = (await list("updated", { type: "PROJECTS", ...period })).data, read = (await send(e, `${root(e)}/projects/${id}`)).data;
     for (const key of ["color", "estimate", "timeEstimate", "budgetEstimate", "note", "clientName"]) assert.deepEqual(listed[key], read[key], key);
 
-    // A running entry that is older than the period and was changed in it.
+    // A running entry that is older than the period and was changed in it is in no list (live-change-types.json row 12).
     const running = structuredClone(e.state.entries[0]);
     Object.assign(running, { id: "5".padStart(24, "0"), timeInterval: { ...running.timeInterval, end: null, duration: null } });
     e.state.entries.push(running);
     const { start } = running.timeInterval;
     assert.equal((await send(e, `${root(e)}/time-entries/${running.id}`, "PUT", { start, projectId: running.projectId, description: "still running" })).status, 200);
     const refused = [["updated", { type: "INVOICES", ...period }, "query.type"], ["updated", { type: "PROJECTS", end: period.end }, "query.start"],
-        ["deleted", { type: "PROJECTS", start: period.start }, "query.end"],
-        ["updated", { type: "TIME_ENTRY", ...period }, "seed.entries"]];
+        ["deleted", { type: "PROJECTS", start: period.start }, "query.end"]];
     for (const [kind, query, parameter] of refused) {
         const { status, data } = await list(kind, query);
         assert.deepEqual([status, data.parameter], [501, parameter], kind + " " + query.type);
     }
-    // The place of a group beside a tag is not recorded.
-    const types = new URLSearchParams([["type", "TAGS"], ["type", "USER_GROUPS"], ...Object.entries(period)]);
-    await add("/tags", { name: "Tag" });
-    await add("/user-groups", { name: "Group" });
-    assert.equal((await send(e, `${root(e)}/entities/created?${types}`)).data.parameter, "query.type");
+    assert.deepEqual((await list("updated", { type: "TIME_ENTRY", ...period })).data, []);
 });
 
 test("a mark as invoiced and its removal are no update of the entry", async () => {
@@ -383,8 +398,8 @@ test("both lists of people show an inactive member with an active account, and i
 test("the list of workspaces holds the workspace, without the rates of its members, for every role", async () => {
     const { response } = recording("live-roles")[4], e = createClockifyEmulator(quiet), member = e.asRole("member");
     assert.equal((await send(e, `${root(e)}/users/${member.userId}/hourly-rate`, "PUT", { amount: 700 })).status, 200);
-    const { data: { memberships, ...workspace } } = await send(e, root(e));
-    for (const caller of [e, e.asRole("admin"), e.asRole("team_manager"), member]) {
+    const callers = [e, e.asRole("admin"), e.asRole("team_manager"), member], { data: { memberships, ...workspace } } = await send(e, root(e));
+    for (const caller of callers) {
         const { status, data } = await send(caller, "/workspaces");
         assert.equal(status, 200);
         assert.deepEqual(data, [{ ...workspace, memberships: memberships.map(row => ({ ...row, hourlyRate: null, costRate: null })) }]);
@@ -723,9 +738,9 @@ test("the list of webhooks holds the type that the request names, as recorded", 
         assert.deepEqual(await list("?type=" + request.query.type), { status, data: response });
     }
     assert.equal((await list("?type=ADDON", e.asRole("member"))).status, 403);
-    // The recorded list of add-on webhooks (row 34) is cut.
-    for (const type of ["ADDON", ""]) {
-        const { status, data } = await list("?type=" + type);
+    // The recorded list of add-on webhooks (row 34) is cut, so no twin answers with the webhooks of users instead.
+    for (const twin of [e, createClockifyEmulator({ ...quiet, decisions: "model" })]) for (const type of ["ADDON", ""]) {
+        const { status, data } = await list("?type=" + type, twin);
         assert.deepEqual([status, data.parameter], [501, "query.type"]);
     }
 });

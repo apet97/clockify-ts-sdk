@@ -50,9 +50,11 @@
       "page of the three entity-change lists starts at 1 and defaults to 1, where the official document says 0: page 0 and page 1 answered the same first page (spec/evidence/recordings/live-entity-changes.json rows 19 to 30)",
       "page of the two lists of a webhook's deliveries starts at 1 and defaults to 1, where the official document says 0: page 0 and page 1 answered the same first page (spec/evidence/recordings/live-webhooks.json rows 47, 48, 58 and 59)",
       "periodStart of an approval request is the first day of the period at 00:00 UTC (CreateApprovalRequestNoType, ResubmitApprovalRequestRequest, SubmitApprovalRequestRequest), and the two lists of people show settings.weekStart MONDAY for everybody (live-approval-weeks.json, live-approval-week-edges.json, live-addon-week-starts.json)",
-      "Attendance report range and page size, and the timeUnit of a time off policy: the descriptions say what the recordings show"
+      "Attendance report range and page size, and the timeUnit of a time off policy: the descriptions say what the recordings show",
+      "the six descriptions of a time entry's type say that Clockify writes HOLIDAY and TIME_OFF entries itself; they said that no recording shows the two types (spec/evidence/recordings/live-time-off-entries.json rows 7 to 105)",
+      "sortByNewest of WebhookLogsRequest defaults to true, where the official document says false: without it the newest attempt comes first (spec/evidence/recordings/live-webhooks.json rows 41, 42 and 45)"
     ],
-    "sha256": "eeba437ef1c55e83119840a9f90f7fe8472cdbfbd14e62f4211f333252b1adc4",
-    "bytes": 853606
+    "sha256": "7a6d20ce6f32e4d15d6bd4186a849800a1791bf6e1db3cd9a976ab805b9ecd4f",
+    "bytes": 853433
   }
 }

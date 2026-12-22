@@ -11,8 +11,12 @@ import { projectDuration, zonedInterval } from "./entry-shapes.mjs";
 /** The types that the twin follows, with the table of each. */
 const tables = { CLIENTS: "clients", CUSTOM_FIELDS: "customFields", HOLIDAYS: "holidays", PROJECTS: "projects", TAGS: "tags", TASKS: "tasks",
     TIME_ENTRY: "entries", USER_GROUPS: "groups" };
-/** The records of these types stand in this order in one list, whatever the order in the request (live-change-order.json rows 16 to 21 and 40 to 44). */
-const joined = ["TASKS", "CLIENTS", "TAGS"];
+/**
+ * The order of the types in one list. The types of one place stand in the order of the request, and the others do not follow it
+ * (live-change-types.json rows 8, 9 and 25, live-change-order.json rows 16 to 21 and 40 to 44).
+ */
+const places = [["CUSTOM_FIELDS"], ["USER_GROUPS", "HOLIDAYS"], ["TIME_ENTRY"], ["TASKS"], ["CLIENTS", "PROJECTS"], ["TAGS"]];
+const place = type => places.findIndex(types => types.includes(type));
 
 export const amountOf = rate => typeof rate === "number" ? rate : rate?.amount ?? null;
 /** A rate in a document has no currency. */
@@ -56,7 +60,6 @@ const documents = {
     USER_GROUPS: ({ id, name, userIds = [] }, { workspaceId }) => ({ id, name, workspaceId, userIds }),
     TIME_ENTRY(row, { state, workspaceId }) {
         const { start, end, duration } = row.timeInterval;
-        if (!end) return outside("No recording shows a running entry in the list of updated records.", "seed.entries");
         const timeZone = row.timeInterval.timeZone ?? find(state.users, row.userId)?.settings?.timeZone ?? "UTC";
         return { id: row.id, description: row.description ?? "", tagIds: row.tagIds ?? [], userId: row.userId, billable: row.billable ?? false,
             taskId: row.taskId ?? null, projectId: row.projectId ?? null, workspaceId,
@@ -117,18 +120,17 @@ export function changes(kind, query, ctx) {
     }
     const found = types.filter(type => tables[type]).map(type => ({ type, rows: state[tables[type]].filter(({ id, timeInterval }) => {
         const created = createdAt(tables[type], id);
-        // A running entry is not in the list of created records (live-change-order.json row 23).
-        return kind === "created" ? inside(created) && !(timeInterval && !timeInterval.end) :
-            created < from && inside(written(tables[type], id, "updated"));
+        // A running entry is in no list, also after a change (live-change-order.json row 23, live-change-types.json row 12).
+        if (timeInterval && !timeInterval.end) return false;
+        return kind === "created" ? inside(created) : created < from && inside(written(tables[type], id, "updated"));
     }) })).filter(({ rows }) => rows.length);
-    if (found.length > 1 && !found.every(({ type }) => joined.includes(type))) {
-        return outside("The twin joins created or updated records only of the types " + joined.join(", ") + ": no recording shows the place of another type.",
-            "query.type");
+    found.sort((a, b) => place(a.type) - place(b.type));
+    // Of two entries of one person, the one that starts later comes first (live-entity-changes.json row 55, live-change-order.json rows 10
+    // and 30). The entries of two people stood person by person (live-change-types.json row 15); that the ID orders the people is inferred.
+    // Other records stand in the order of their creation.
+    for (const { type, rows } of found) {
+        if (type === "TIME_ENTRY") rows.sort((a, b) => (a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0) || Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
     }
-    found.sort((a, b) => joined.indexOf(a.type) - joined.indexOf(b.type));
-    // Of two entries, the one that starts later comes first (row 55, live-change-order.json rows 10 and 30). Other records stand in
-    // the order of their creation.
-    for (const { type, rows } of found) if (type === "TIME_ENTRY") rows.sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
     return complete(paged(found.flatMap(({ type, rows }) => rows.map(row => ({ type, row })))).map(({ type, row }) => {
         const whole = documents[type](row, ctx);
         return whole && { ...audited(tables[type], row.id), documentCode: type, ...(underscored.includes(type) ? renamed(whole) : whole) };

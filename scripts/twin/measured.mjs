@@ -29,7 +29,7 @@ import { activeMembership } from "../../testkit/entry-shapes.mjs";
 import { splitOf } from "./split.mjs";
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
 import { grants } from "./replay.mjs";
-import { sentBody } from "./sent-body.mjs";
+import { sentBody, sentForm } from "./sent-body.mjs";
 
 const root = new URL("../../", import.meta.url);
 const read = path => JSON.parse(readFileSync(new URL(path, root), "utf8"));
@@ -120,19 +120,8 @@ function requestFor(row, known) {
     const body = row.request && Object.hasOwn(row.request, "body") ? translate(row.request.body, known) : undefined;
     const init = { method: row.method };
     if (body !== undefined) {
-        // Clockify's expense create and update take multipart/form-data (the API's own content type for them), so the
-        // recorded form fields are sent as a form, as replay.mjs does for the elevation recordings.
-        if (["createExpense", "updateExpense"].includes(operationOf(row)) && body && typeof body === "object") {
-            const form = new FormData();
-            for (const [key, value] of Object.entries(body)) {
-                // A whole-reply recording keeps the file as { name, type, base64 }, an older one only its name.
-                if (key === "file" && value?.base64 !== undefined) form.append(key, new Blob([Buffer.from(value.base64, "base64")], { type: value.type }), value.name);
-                else if (key === "file") form.append(key, new Blob(["receipt"], { type: "image/png" }), String(value));
-                else form.append(key, String(value));
-            }
-            if (!form.has("notes")) form.append("notes", "Withheld note");
-            init.body = form;
-        } else {
+        if (["createExpense", "updateExpense"].includes(operationOf(row)) && body && typeof body === "object") init.body = sentForm(body, "Withheld note");
+        else {
             init.body = JSON.stringify(body);
             init.headers = { "Content-Type": "application/json" };
         }

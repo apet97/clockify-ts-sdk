@@ -515,6 +515,13 @@ describe("clockify_custom_fields_delete", () => {
 });
 
 describe("clockify_project_custom_fields_list", () => {
+    // Recorded with page-size 1 and two fields: pages 0 to 3 and no page all answered both (live-list-pages.json rows 15 to 19).
+    it("says that every page is the whole list", async () => {
+        const { tools } = await (await connect(customFieldsContext({}))).listTools();
+        const tool = tools.find(({ name }) => name === "clockify_project_custom_fields_list");
+        expect(tool?.description).toContain("Clockify answers with all of them, whatever `page` and `pageSize` say.");
+    });
+
     it("scopes to the project, applies defaults, and counts the rows read-only", async () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(customFieldsContext(captured));

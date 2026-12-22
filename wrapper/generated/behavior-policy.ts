@@ -196,7 +196,7 @@ export const addon = /* @__PURE__ */ deepFreeze({
     "fractionalHint": false,
     /** Retry a failed report for the same week only below this attempt count. The check is independent of paging and destination sends. Unit: attempts. Policy `addon.weeklyBuildAttempts`. */
     "weeklyBuildAttempts": 24,
-    /** Recheck up to this many distinct decided approval requests for one owner after an entry event. Each recheck can read several API pages. Unit: requests. Policy `addon.entryRechecks`. */
+    /** Read again at most this many approval requests of one owner after an entry event, the newest first: those with a decision, and those without one whose period holds the entry. One walk over the pending requests looks all of them up. Unit: requests. Policy `addon.entryRechecks`. */
     "entryRechecks": 10,
     /** Release the inbound delivery lease on a handler response of 429 or at least 500. Redelivery does not establish that an outbound write was refused. Unit: enabled. Policy `addon.releaseOnRetry`. */
     "releaseOnRetry": true,

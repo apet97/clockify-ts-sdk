@@ -29,7 +29,7 @@ export interface InputLimitRefusal {
 
 type Rule =
     | { readonly kind: "length"; readonly at: string; readonly min?: number; readonly max?: number; readonly trim?: true; readonly message: string }
-    | { readonly kind: "forbid"; readonly at: string; readonly pattern: RegExp; readonly message: string }
+    | { readonly kind: "forbid"; readonly at: string; readonly pattern: RegExp; readonly message: string; readonly code: number }
     | { readonly kind: "match"; readonly at: string; readonly pattern: RegExp; readonly message: string }
     | { readonly kind: "number"; readonly at: string; readonly min?: number; readonly max?: number; readonly message: string }
     | { readonly kind: "int32"; readonly at: string }
@@ -104,7 +104,7 @@ const users: Rule = { kind: "items", at: "userIds", min: 1, message: "must not b
 
 /** The measured rules per SDK operation name, checked in order; the first refused value is Clockify's answer. */
 const RULES: Readonly<Record<string, readonly Rule[]>> = {
-    "tags.create": [...tagName, { kind: "forbid", at: "name", pattern: /[<>]/, message: "You entered wrong value. Don't use \"<\" and \">\" characters" }],
+    "tags.create": tagName,
     "tags.update": tagName,
     "userGroups.create": groupName,
     "userGroups.update": groupName,
@@ -166,12 +166,35 @@ const RULES: Readonly<Record<string, readonly Rule[]>> = {
     "timeOffPolicies.create": policy,
     "timeOffPolicies.update": [{ kind: "length", at: "name", min: 1, message: "Name is required" }, ...policy],
     "balances.update": [users, balance("value")],
-    "balanceAssignment.createBalanceAssignment": [users, balance("balance")],
+    "balanceAssignment.createBalanceAssignment": [
+        users,
+        // Every amount above 0; 0 and -1 are refused (live-balances.json rows 112 and 113).
+        { kind: "number", at: "balance", min: Number.MIN_VALUE, message: "Balance has to be a positive value" },
+        balance("balance"),
+    ],
     "balanceAssignment.updateBalanceAssignment": [balance("balanceChange")],
 };
 
+/**
+ * The operations that refuse a name such as `a<b>`, with the code of the refusal (live-renamed-tags.json): "<", then at least
+ * one character, then ">". Clockify takes a name with one of the two alone, `a<>b` and `a>b<c`.
+ */
+const BRACKETS: Readonly<Record<string, number>> = {
+    "tags.create": 501, "tags.update": 501, "clients.create": 501, "clients.update": 501, "projects.create": 501, "projects.update": 501,
+    "tasks.create": 501, "tasks.update": 400, "userGroups.create": 501, "userGroups.update": 501,
+    "expenseCategories.create": 501, "expenseCategories.update": 501,
+    "customFields.createForWorkspace": 501, "customFields.updateForWorkspace": 501,
+    "holidays.create": 501, "holidays.update": 400, "timeOffPolicies.create": 501, "timeOffPolicies.update": 400,
+};
+
+function rulesOf(operationName: string): readonly Rule[] {
+    const rules = RULES[operationName] ?? [], code = BRACKETS[operationName];
+    if (code === undefined) return rules;
+    return [...rules, { kind: "forbid", at: "name", pattern: /<[^>]+>/, message: "You entered wrong value. Don't use \"<\" and \">\" characters", code }];
+}
+
 /** The SDK operation names that carry measured input limits. */
-export const INPUT_LIMIT_OPERATIONS: readonly string[] = Object.freeze(Object.keys(RULES));
+export const INPUT_LIMIT_OPERATIONS: readonly string[] = Object.freeze([...new Set([...Object.keys(RULES), ...Object.keys(BRACKETS)])]);
 
 const INT32_MAX = 2_147_483_647;
 
@@ -225,7 +248,7 @@ function refusalOf(rule: Rule, body: unknown): InputLimitRefusal | undefined {
                 break;
             }
             case "forbid":
-                if (typeof value === "string" && rule.pattern.test(value)) return refuse(at, rule.message);
+                if (typeof value === "string" && rule.pattern.test(value)) return refuse(at, rule.message, rule.code);
                 break;
             case "match":
                 if (typeof value === "string" && !rule.pattern.test(value)) return refuse(at, rule.message);
@@ -263,7 +286,7 @@ function refusalOf(rule: Rule, body: unknown): InputLimitRefusal | undefined {
  * off policy, archived ones included, are refused; another case is accepted).
  */
 export function inputLimitRefusal(operationName: string, body: unknown): InputLimitRefusal | undefined {
-    for (const rule of RULES[operationName] ?? []) {
+    for (const rule of rulesOf(operationName)) {
         const refusal = refusalOf(rule, body);
         if (refusal) return refusal;
     }

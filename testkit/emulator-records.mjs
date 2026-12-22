@@ -28,7 +28,7 @@ import { expense } from "./emulator-expenses.mjs";
 import { fieldResult } from "./emulator-fields.mjs";
 import { balanceRows, readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
 import { approvalList } from "./emulator-approval-list.mjs";
-import { directory, personView, rolesView } from "./emulator-directory.mjs";
+import { directory, personView, rolesView, workspaceMembers } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
 import { automatic, outside, refused, unaccepted } from "./emulator-values.mjs";
@@ -538,12 +538,6 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     // recorded reads, copies and bulk deletes show a string.
     const read = row => row?.description === null ? { ...row, description: "" } : row;
     const shown = row => entryReply(read(masked && row ? { ...row, hourlyRate: null, costRate: null } : row));
-    // Recorded for an entry of an invoice: an update and `invoiced: false` (live-invoiced.json rows 96, 98 and 100), and a
-    // deletion, which leaves the invoice as it is (live-invoiced-records.json rows 30 and 31).
-    const recorded = ["update", "delete"].includes(verb) || (verb === "markInvoiced" && body.invoiced === false);
-    if (!recorded && changedEntries("timeEntries." + verb, params, { body, query }).some(key => heldByInvoice(state, key))) {
-        return outside("No recording shows this write for a time entry that an invoice line holds.", "seed.invoices");
-    }
     if (!recordedChange(changesOf(verb, params, { body, query }, state), state)) return;
     // Clockify calls an entry for a day off or a holiday locked, except in the plain list (live-time-off-entries.json rows 47, 48 and 53).
     const closed = reply => automatic(reply) ? { ...reply, isLocked: true } : reply;
@@ -610,10 +604,16 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     if (verb === "markInvoiced") {
         const marked = body.timeEntryIds.map(key => find(state.entries, key));
         if (!marked.every(Boolean)) return absent("entries");
+        // An invoice that holds an entry stays as it is after every write to the entry but one: `invoiced: false` takes the entry off
+        // (live-invoice-entry-writes.json rows 15 to 47).
+        const holders = body.invoiced ? [] : [...new Set(marked.map(row => heldByInvoice(state, row.id)))].filter(Boolean);
+        if (holders.some(invoice => invoice.items.some(line => line.timeEntryIds?.some(key => !body.timeEntryIds.includes(key))))) {
+            return outside("No recording takes one of several time entries off an invoice.", "seed.invoices");
+        }
         return () => {
             for (const { invoiced: _, ...row } of marked) {
                 const invoice = heldByInvoice(state, row.id);
-                if (invoice) releaseEntry(invoice, row.id);
+                if (invoice && !body.invoiced) releaseEntry(invoice, row.id);
                 view.writeUnlisted("entries", row.id, { ...row, ...(body.invoiced && { invoiced: true }) });
             }
             return null;
@@ -812,11 +812,11 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (table === "webhooks") return hooks.handle(verb, params, body, query, page, ctx.userId);
     switch (action) {
         case "workspaces.get": {
+            const memberships = workspaceMembers(workspace, state);
+            if (administers(ctx.role)) return { ...workspace, memberships };
             // Recorded non-admin reads show no member cost rates, and no member billable rates when only admins see them.
-            if (administers(ctx.role) || !Array.isArray(workspace.memberships)) return workspace;
             const billable = workspace.workspaceSettings?.onlyAdminsSeeBillableRates === true;
-            return { ...workspace, memberships: workspace.memberships.map(row => ({ ...row, costRate: null,
-                ...(billable && { hourlyRate: null }) })) };
+            return { ...workspace, memberships: memberships.map(row => ({ ...row, costRate: null, ...(billable && { hourlyRate: null }) })) };
         }
         case "users.list": return listedUsers(query, "query", page, ctx, modeled);
         case "users.filterWorkspaceUsers": {
