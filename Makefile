@@ -87,7 +87,7 @@ live-harness-tests:
 		scripts/live/role-access-probe.test.mjs scripts/live/write-semantics-round.test.mjs \
 		scripts/live/invoice-units-probe.test.mjs scripts/live/webhook-redelivery-probe.test.mjs \
 		scripts/live/developer-recording.test.mjs scripts/sealed/sealed.test.mjs \
-		scripts/drift/drift.test.mjs
+		scripts/drift/drift.test.mjs scripts/drift/drift-plan.test.mjs
 perfect-live: live-harness-tests sdk-wrapper-build
 	node scripts/run-live-proof.mjs
 

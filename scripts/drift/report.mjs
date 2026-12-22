@@ -25,8 +25,10 @@ export function buildReport({ mode, target, run, planted = [], inconclusive, sta
         valuesCaptured: false,
         reason: inconclusive ?? run?.stopped ?? null,
         planted,
-        totals: { checks: checks.length, pass: count("pass"), drift: count("drift"), inconclusive: count("inconclusive"), excluded: count("excluded"), requests: run?.requests ?? 0 },
+        totals: { checks: checks.length, pass: count("pass"), drift: count("drift"), inconclusive: count("inconclusive"), excluded: count("excluded"), unavailable: count("unavailable"), requests: run?.requests ?? 0 },
         cleanup: run?.marker ?? null,
+        workspace: run?.workspace ?? null,
+        planAnswers: run?.planAnswers ?? null,
         coverage,
         steps: run?.steps ?? [],
     };
@@ -40,7 +42,7 @@ export function renderMarkdown(report) {
     lines.push(`- Mode: ${report.mode}${report.target ? ` (${report.target.name}, ${report.target.environment})` : ""}`);
     lines.push(`- Window: ${report.startedAt} to ${report.finishedAt}`);
     const t = report.totals;
-    lines.push(`- Checks: ${t.checks} (pass ${t.pass}, drift ${t.drift}, inconclusive ${t.inconclusive}${t.excluded ? `, excluded ${t.excluded}` : ""}); requests ${t.requests}`);
+    lines.push(`- Checks: ${t.checks} (pass ${t.pass}, drift ${t.drift}, inconclusive ${t.inconclusive}${t.excluded ? `, excluded ${t.excluded}` : ""}${t.unavailable ? `, not on this plan ${t.unavailable}` : ""}); requests ${t.requests}`);
     if (report.reason) lines.push(`- Inconclusive because: ${report.reason}`);
     if (report.planted.length) lines.push(`- Planted expectations: ${report.planted.join(", ")}`);
     if (report.cleanup) {
@@ -57,6 +59,8 @@ export function renderMarkdown(report) {
     section("Drift: the API no longer behaves as the model says", "drift");
     section("Inconclusive: evidence missing, nothing judged", "inconclusive");
     section("Excluded: known twin divergences from the model, not judged", "excluded");
+    section(`Not checked: the workspace plan${report.workspace?.plan ? ` (${report.workspace.plan})` : ""} has no such feature`, "unavailable");
+    if (report.planAnswers) renderPlanAnswers(lines, report.workspace, report.planAnswers);
     if (report.coverage) renderCoverage(lines, report.coverage);
     lines.push("", "## Probes", "", "| Operation | Status | Checks passed |", "|---|---|---|");
     for (const s of report.steps) {
@@ -64,6 +68,23 @@ export function renderMarkdown(report) {
         lines.push(`| ${s.action} | ${s.abstained ? "twin abstained" : (s.status ?? s.failure)} | ${passed}/${s.checks.length} |`);
     }
     return `${lines.join("\n")}\n`;
+}
+
+const cell = (value) => String(value ?? "").replace(/[|\n\r]/g, " ");
+
+function renderPlanAnswers(lines, workspace, { limit, requests, rows, unmeasured }) {
+    lines.push("", `## What the ${workspace.plan ?? "unknown"} plan answers without a feature`, "",
+        `${rows.length} answers, ${requests} of at most ${limit} requests. They are measured here and not judged.`);
+    if (rows.length) {
+        lines.push("", "| Operation | Request | Lacking feature | Status | Code | Message |", "|---|---|---|---|---|---|");
+        for (const r of rows) {
+            lines.push(`| ${r.action} | ${cell(JSON.stringify(r.request.body ?? r.request.query))} | ${r.features.join(", ")} | ${r.status} | ${cell(r.code)} | ${cell(r.message)} |`);
+        }
+    }
+    if (unmeasured.length) {
+        lines.push("", "| Not measured | Case | Why |", "|---|---|---|");
+        for (const u of unmeasured) lines.push(`| ${u.action} | ${cell(u.condition)} | ${cell(u.reason)} |`);
+    }
 }
 
 function renderCoverage(lines, coverage) {

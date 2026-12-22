@@ -4,10 +4,14 @@
 //
 // Safe on a schedule: reads, plus create, change and delete of the run's own
 // marked records (two tags, a project, a task, a time entry and the run user's
-// rate on that project). The only other writes delete marked tags and projects
-// left by an earlier run that crashed more than an hour ago. No probe touches
-// existing data. Besides the model claims each reply is compared with, the run
-// checks the behaviours the SDK acts on (assumptions.mjs).
+// rate on that project). The only other writes delete marked tags left by an
+// earlier run that crashed more than an hour ago. No probe touches existing
+// data. Besides the model claims each reply is compared with, the run checks
+// the behaviours the SDK acts on (assumptions.mjs).
+//
+// A workspace can lack a paid feature. A refusal for a feature that the workspace
+// does not list is "unavailable": the report names it and it is no drift. On such
+// a workspace the run also records what each gated operation answers (plan-answers.mjs).
 
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
@@ -18,9 +22,12 @@ import YAML from "yaml";
 
 import { createClockifyClient } from "../../wrapper/dist/esm/create-client.js";
 import { entryListBounds } from "../../wrapper/dist/esm/dates.js";
+import { callOperation } from "../../wrapper/dist/esm/operations.js";
+import { workspacePlanFacts } from "../../wrapper/dist/esm/plan-guard.js";
 import { diffOperation, responseSchemaFor } from "../lib/live-differential.mjs";
 import { assumptionCheck, SDK_ASSUMPTIONS, TRANSFERRED_CLAIMS, wallClockMs } from "./assumptions.mjs";
-import { compareReply, indexModel, isTransient, policyValue } from "./expect.mjs";
+import { compareReply, indexModel, isTransient, policyValue, refusalSentence } from "./expect.mjs";
+import { lackingFeatures, planAnswers } from "./plan-answers.mjs";
 import { DriftRefusal, guardRequestUrl } from "./targets.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -85,6 +92,7 @@ export async function runSuite({
     minIntervalMs = 250,
     retryDelayMs = 1000,
     maxRequests = 120,
+    maxPlanRequests,
     deadlineMs = 300_000,
     visibilityAttempts = 4,
     excluded = {},
@@ -104,7 +112,7 @@ export async function runSuite({
 
     const guarded = async (input, init) => {
         const url = input instanceof Request ? input.url : String(input);
-        guardRequestUrl(url, { workspaceId, host: target.host });
+        guardRequestUrl(url, { workspaceId, hosts: target.hosts });
         requests += 1;
         if (!cleaning && requests > maxRequests) throw new DriftRefusal("request_budget", `request budget of ${maxRequests} spent`);
         if (!cleaning && now() - started > deadlineMs) throw new DriftRefusal("deadline", `run deadline of ${deadlineMs} ms passed`);
@@ -128,25 +136,45 @@ export async function runSuite({
         const op = ops.get(operationId);
         if (!op) throw new Error(`drift: ${operationId} is not in the model`);
         const [resource, method] = op.action.split(".");
-        if (stop) return { op, reply: { failure: stop } };
+        return { op, reply: await replyOf((options) => client[resource][method](args, options)) };
+    }
+
+    /**
+     * A refusal because the workspace plan has no such feature, as a check, or undefined. The feature is the flag that the
+     * sentence names, or without a name what the plan table says that the request needs. A refusal that names a feature
+     * which the workspace lists is not one.
+     */
+    function planRefusal(op, reply, body) {
+        if (!facts.features || !(reply.status >= 400 && reply.status < 500) || isTransient(reply.status)) return undefined;
+        const { code, message } = refusalSentence(reply);
+        const named = /\bfeature \(([A-Z][A-Z0-9_]*)\)/.exec(message ?? "")?.[1];
+        const lacks = !named ? lackingFeatures(facts, op.action, { body }) : facts.features.has(named) ? undefined : [named];
+        return lacks && { operationId: op.operationId, check: "plan", result: "unavailable", features: lacks, observed: reply.status,
+            ...(code !== undefined && { observedCode: code }), ...(message !== undefined && { observedMessage: message }),
+            reason: `the workspace has no ${lacks.join(" or ")} feature` };
+    }
+
+    /** One SDK call as { status, body, headers }, or { failure } when no reply came. */
+    async function replyOf(invoke, options = {}) {
+        if (stop) return { failure: stop };
         try {
-            const { data, rawResponse } = await client[resource][method](args, { timeoutInSeconds: 30 }).withRawResponse();
+            const { data, rawResponse } = await invoke({ timeoutInSeconds: 30, ...options }).withRawResponse();
             const headers = rawResponse.headers;
             for (const name of ["x-ratelimit-limit", "x-ratelimit-remaining", "x-ratelimit-reset", "retry-after", "last-page"]) {
                 if (headers?.get?.(name) != null) headersSeen.add(name);
             }
-            return { op, reply: { status: rawResponse.status, body: data, headers } };
+            return { status: rawResponse.status, body: data, headers };
         } catch (error) {
             const refusal = refusalIn(error);
             if (refusal) {
                 if (refusal.code === "workspace_not_pinned" || refusal.code === "host_not_pinned") throw refusal;
                 stop = refusal.message;
-                return { op, reply: { failure: stop } };
+                return { failure: stop };
             }
             if (error?.name !== "ClockifyApiTimeoutError" && typeof error?.statusCode === "number") {
-                return { op, reply: { status: error.statusCode, body: error.body } };
+                return { status: error.statusCode, body: error.body };
             }
-            return { op, reply: { failure: error?.name === "ClockifyApiTimeoutError" ? "timeout" : (error?.name ?? "error") } };
+            return { failure: error?.name === "ClockifyApiTimeoutError" ? "timeout" : (error?.name ?? "error") };
         }
     }
 
@@ -168,10 +196,12 @@ export async function runSuite({
                 const shape = shapeCheck(operationId, reply.body);
                 if (shape) checks.push(shape);
             }
+            const refused = checks.some((c) => c.check === "status" && c.result !== "pass") && planRefusal(op, reply, body);
+            if (refused) checks = [refused];
         }
         steps.push({ operationId, action: op.action, status: reply.status ?? null, failure: reply.failure ?? null,
             ...(abstained && { abstained: true }), checks });
-        return { ...reply, abstained };
+        return { ...reply, abstained, unavailable: checks.find((c) => c.result === "unavailable") };
     }
     const note = (check) => steps.at(-1).checks.push(check);
 
@@ -195,6 +225,11 @@ export async function runSuite({
     const marker = mark();
     const secondMarker = mark();
     const created = { tags: [], project: undefined, task: undefined, entry: undefined };
+    // The calls that remove each record of the plan cases.
+    const planRecords = [];
+    let leftovers = 0;
+    let plan;
+    let facts = workspacePlanFacts({});
     const removed = new Set();
     let swept = 0;
     let createdId;
@@ -204,6 +239,7 @@ export async function runSuite({
         const timeZone = typeof me.body?.settings?.timeZone === "string" ? me.body.settings.timeZone : undefined;
         const info = await call("getWorkspaceInfo", { workspaceId });
         const settings = info.body?.workspaceSettings ?? {};
+        facts = workspacePlanFacts(info.body ?? {});
 
         // Tags: create, read-after-write, filters, two-page walk, change and delete.
         const tag = await call("postWorkspacesWorkspaceIdTags", { workspaceId, name: marker }, { body: { name: marker } });
@@ -261,6 +297,14 @@ export async function runSuite({
         }
 
         await projectLifecycle({ userId, timeZone, settings });
+        const names = [info.body?.name, me.body?.name].filter((name) => typeof name === "string" && name);
+        plan = await planAnswers({
+            facts, userId, mark, now: now(),
+            ...(maxPlanRequests !== undefined && { limit: maxPlanRequests }),
+            send: (action, input) => replyOf((options) => callOperation(client, action, { workspaceId, ...input }, options), { maxRetries: 0 }),
+            track: (calls) => planRecords.push(calls),
+            scrub: (message) => names.reduce((text, name) => text.split(name).join("{name}"), message),
+        });
     } finally {
         cleaning = true;
         // Cleanup outlasts a rate limit: a few spaced attempts, and a 404 on a delete means the record is gone.
@@ -277,6 +321,12 @@ export async function runSuite({
             }
             return false;
         };
+        for (const calls of planRecords.reverse()) {
+            const deleted = await persist(async () => {
+                for (const [action, input] of calls) await callOperation(client, action, { workspaceId, ...input });
+            }, { gone: true });
+            if (!deleted) leftovers += 1;
+        }
         if (created.entry && !removed.has(created.entry)) {
             if (await persist(() => client.timeEntries.delete({ workspaceId, timeEntryId: created.entry }), { gone: true })) removed.add(created.entry);
         }
@@ -299,8 +349,10 @@ export async function runSuite({
     return {
         steps,
         requests,
-        marker: { prefix: MARKER_PREFIX, cleanedUp: mine.every((id) => removed.has(id)), sweptLeftovers: swept },
+        marker: { prefix: MARKER_PREFIX, cleanedUp: leftovers === 0 && mine.every((id) => removed.has(id)), sweptLeftovers: swept },
         stopped: stop ?? null,
+        workspace: { plan: facts.supplied, features: facts.features && [...facts.features].sort() },
+        planAnswers: plan,
         unchecked: [...unchecked].map(([id, reason]) => ({ id, reason })),
         headers: [...headersSeen].sort(),
     };
@@ -367,8 +419,11 @@ export async function runSuite({
 
     async function projectLifecycle({ userId, timeZone, settings }) {
         const name = mark();
-        const body = { name, ...projectBody };
-        const project = await call("createProject", { workspaceId, ...body }, { body, assumption: "clears.project-billable" });
+        const create = (body) => call("createProject", { workspaceId, ...body }, { body, assumption: "clears.project-billable" });
+        let project = await create({ name, ...projectBody });
+        // Without the billable feature the project is created without the field, and the other steps still run.
+        const noBillable = projectBody.billable === true ? project.unavailable : undefined;
+        if (noBillable) project = await create({ name, ...projectBody, billable: undefined });
         const projectId = idOf(project);
         if (!projectId) {
             for (const id of ["clears.project-billable", "money.minor-units", "entries.window", "entries.wall-clock"]) skip(id, "the marked project was not created");
@@ -393,7 +448,7 @@ export async function runSuite({
         if (userId) {
             const rate = await call("updateProjectUserHourlyRate", { workspaceId, projectId, userId, ...rateBody },
                 { state: { ...open, subject: "self" }, body: rateBody, assumption: "money.minor-units" });
-            if (!rate.abstained && !ok(rate)) skip("money.minor-units", `the rate update was refused (status ${rate.status ?? rate.failure})`);
+            if (!rate.abstained && !ok(rate)) skip("money.minor-units", rate.unavailable?.reason ?? `the rate update was refused (status ${rate.status ?? rate.failure})`);
         } else skip("money.minor-units", "the current user has no ID");
 
         await entryLifecycle({ userId, timeZone, settings, projectId, taskId });
@@ -409,12 +464,13 @@ export async function runSuite({
         const before = project.body?.billable;
         const archive = { name, archived: true, isPublic: true };
         const updated = await call("updateProject", { workspaceId, projectId, ...archive }, { state: open, body: archive, assumption: "clears.project-billable" });
-        if (!updated.abstained && ok(updated) && before === false) {
-            const clears = steps.at(-1).checks.find((c) => c.check === "clears");
-            if (clears) clears.reason = "vacuous: the project was created with billable false";
-        }
+        const clears = steps.at(-1).checks.find((c) => c.check === "clears");
+        if (noBillable) {
+            skip("clears.project-billable", noBillable.reason);
+            if (clears) Object.assign(clears, { result: "unavailable", reason: noBillable.reason });
+        } else if (clears && before === false) clears.reason = "vacuous: the project was created with billable false";
         const after = await call("getProjectById", { workspaceId, projectId }, { state: { ...open, archived: true } });
-        if (ok(updated) && ok(after) && typeof after.body?.billable === "boolean") {
+        if (!noBillable && ok(updated) && ok(after) && typeof after.body?.billable === "boolean") {
             const claim = ops.get("updateProject").claims.find((c) => c.id === "updateProject.omit.billable");
             const to = claim?.value?.to;
             note(assumptionCheck("clears.project-billable", "getProjectById", {
