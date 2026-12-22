@@ -192,10 +192,13 @@ test("a list of people finds a name in any letter case, shows the settings and n
     assert.deepEqual([found, mailed].map(rows => rows.map(({ id, settings }) => [id, settings.weekStart])), [[[e.userId, "MONDAY"]], [[e.userId, "MONDAY"]]]);
     // live-addon-week-starts.json rows 0 to 4: the profile and the caller's own read have the day, the lists do not.
     assert.equal(self.settings.weekStart, "WEDNESDAY");
-    const label = async () => (await e.fetch(`${root(e)}/users?include-roles=true`)).headers.get("X-Clockify-Emulator");
-    assert.equal(await label(), "observed");
+    const labels = async () => {
+        const { headers } = await e.fetch(`${root(e)}/users?include-roles=true`);
+        return ["X-Clockify-Emulator", "X-Clockify-Emulator-Evidence"].map(name => headers.get(name));
+    };
+    assert.deepEqual(await labels(), ["observed", null]);
     e.asRole("project_manager");
-    assert.equal(await label(), "inferred");
+    assert.deepEqual(await labels(), ["synthetic", "inferred"]);
 });
 
 test("webhooks of any event follow the recorded session", async () => {
