@@ -339,6 +339,14 @@ export const taskUpdate = entityUpdate<
     {
         read: (client, ref, options) => client.tasks.get(ref, options),
         write: (client, ref, body, options) => client.tasks.update({ ...ref, body }, options),
+        // Clockify clears a list that an update leaves out (omit-defaults.json row 33, omit-defaults-roles.json rows 55 and 96), so an
+        // empty one is not sent. A carried assigneeId beside it would assign that person again (probe-project-writes.json row 17).
+        finish: ({ assigneeId, assigneeIds, userGroupIds, ...body }, _current, patch) => ({
+            ...body,
+            ...(assigneeId !== undefined && (patch.assigneeId !== undefined || !patch.assigneeIds) && { assigneeId }),
+            ...(assigneeIds?.length && { assigneeIds }),
+            ...(userGroupIds?.length && { userGroupIds }),
+        }),
     },
 );
 

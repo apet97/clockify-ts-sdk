@@ -87,7 +87,7 @@ function desiredOf(item: PlannedChange): Json | null {
     if (item.kind === "delete") return null;
     const body = (item.request.body ?? {}) as Json;
     if (item.kind === "create") return body;
-    return Object.fromEntries(Object.keys((item.change.patch ?? {})).map((key) => [key, body[key]]));
+    return Object.fromEntries(Object.entries((item.change.patch ?? {})).map(([key, value]) => [key, body[key] ?? value]));
 }
 
 /** Compare desired, journaled and observed state for every item. Sends reads only. */
