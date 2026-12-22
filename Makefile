@@ -39,6 +39,9 @@ help:
 	'  make perfect-live  live-differential  live-evidence-campaign  mcp-remote-live-proof' \
 	'' \
 	'Regenerate committed truth surfaces:' \
+	'  npm run regenerate    What follows from the recordings and the behaviour model, in the right order.' \
+	'  node scripts/generate-capabilities.mjs    wrapper/internal/capability-data.ts' \
+	'  node scripts/live/write-errors-claims.mjs <recording>    testkit/emulator-write-refusals.mjs' \
 	'  make sdk-codegen  product-surface  openapi-operations  operation-parity  mcp-tool-manifest' \
 	'  make mcp-tool-schemas  error-docs  troubleshooting  readme-tables  llms' \
 	'' \
