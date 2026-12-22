@@ -7,6 +7,7 @@ import {
     measuredDefaultVisibility, measuredProjectVisibility, membershipStates,
 } from "./emulator-admission.mjs";
 import { administrationReads, administrationWrite } from "./emulator-administration.mjs";
+import { approvalFields, recordedChange } from "./emulator-approval-records.mjs";
 import { administers } from "./emulator-controls.mjs";
 import { changedEntries } from "./emulator-entry-controls.mjs";
 import { heldByInvoice, releaseEntry } from "./emulator-money.mjs";
@@ -533,6 +534,17 @@ function fieldValues(timeEntryId, projectId, sent = [], held = [], { customField
                 first(projectDefaultValues, row => row.projectId === projectId) ?? workspaceDefaultValue ?? null, name, type }));
 }
 
+/**
+ * The stored entries that a write changes, each with the person and the start that it gets, or with nothing for a deletion. A bulk edit comes back to
+ * entries() for each of its entries.
+ */
+function changesOf(verb, params, { body, query }, state) {
+    const rows = verb === "updateForUser" ? state.entries.filter(row => row.userId === params.userId && row.timeInterval?.end === null) :
+        ["update", "markInvoiced", "delete", "deleteMany"].includes(verb) ? changedEntries("timeEntries." + verb, params, { body, query }).map(id => find(state.entries, id)) : [];
+    return rows.filter(Boolean).map(row => [row, verb.startsWith("delete") ? undefined :
+        { userId: row.userId, start: (verb === "update" && body.start) || row.timeInterval?.start }]);
+}
+
 function entries({ verb, params, body, query, page, headers, entity, source, fromTimer }, ctx) {
     const { state, view, nextId, workspaceId, userId, notVisible } = ctx;
     const { timeEntryId: id } = params;
@@ -552,6 +564,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     if (!recorded && changedEntries("timeEntries." + verb, params, { body, query }).some(key => heldByInvoice(state, key))) {
         return outside("No recording shows this write for a time entry that an invoice line holds.", "seed.invoices");
     }
+    if (!recordedChange(changesOf(verb, params, { body, query }, state), state)) return;
     // Clockify calls its own entry for a day off or a holiday locked, except in the plain list (live-time-off-entries.json rows 47, 48 and 53).
     const closed = reply => automatic(reply) ? { ...reply, isLocked: true } : reply;
     if (verb === "get") {
@@ -721,15 +734,15 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return outside("No recording shows whether this update keeps the custom field values that it does not send.", "body.customFields");
     }
     const held = unsent ? undefined : current?.customFieldValues;
+    const approval = verb === "update" && !fromTimer ? approvalFields(current, state) : {};
+    if (!approval) return;
     return () => {
         for (const row of stopped) view.write("entries", row.id, row);
         record.id = current?.id ?? nextId();
         record.customFieldValues = fieldValues(record.id, record.projectId, body.customFields, held, state);
         const own = ctx.role === "owner" && verb === "create" && record.userId === ctx.userId;
         view.write("entries", record.id, record, ctx.role, own ? "create" : undefined);
-        // An update reply reports both statuses as UNSUBMITTED; a later read of the same entry reports null.
-        const reply = closed(entryReply(record));
-        return verb === "update" && !fromTimer ? { ...reply, approvalStatus: "UNSUBMITTED", detailedApprovalStatus: "UNSUBMITTED" } : reply;
+        return { ...closed(entryReply(record)), ...approval };
     };
 }
 

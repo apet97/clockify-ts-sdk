@@ -1,7 +1,8 @@
 // The days off in an attendance report: approved time off and holidays. Measured in spec/evidence/recordings/live-attendance-days.json:
 // rows 14 to 24 write one day off of each kind, rows 25 to 33 report them. A case outside these rows gets a reason instead of an answer.
+import { holidaysOf } from "./emulator-holidays.mjs";
 import { localDate, localTime } from "./emulator-report-entries.mjs";
-import { find, refused } from "./emulator-values.mjs";
+import { find, refused, text } from "./emulator-values.mjs";
 import { wallClockInstant } from "./report-rows.mjs";
 
 const unrecorded = (what, where = "seed.timeOffRequests") => refused("No recording shows the attendance of " + what + ".", where);
@@ -21,19 +22,17 @@ function absence({ id, policyId, timeUnit, timeOffPeriod: { period, halfDay } = 
         refused("Time-off request " + id + " is in days, so it runs from 00:00:00 to 23:59:59 in the time zone of its person.", "seed.timeOffRequests");
 }
 
-/** A holiday belongs to everyone, to the people that it names and to their groups. */
-const hasHoliday = (row, userId, groups) => row.everyoneIncludingNew || row.userIds?.includes(userId) ||
-    row.userGroupIds?.some((id) => groups.some((group) => group.id === id && group.userIds?.includes(userId)));
-
 /**
  * What a person has off on each of the dates: a map from the date to the function that takes it from the capacity of the day, or a reason.
  * `zone` is the time zone in which the report counts its days.
  */
 export function daysOff(user, dates, zone, { state }) {
     const own = user.settings?.timeZone ?? "UTC", [first, last] = [dates[0], dates.at(-1)], parts = new Map();
-    const within = (from, to) => from <= last && to >= first;
+    const within = (from, to) => from <= last && to >= first, ownHolidays = holidaysOf(user.id, state);
+    const undated = ownHolidays.find(({ datePeriod }) => !text(datePeriod?.startDate) || !text(datePeriod?.endDate));
+    if (undated) return refused("Holiday " + undated.id + " needs a datePeriod with a startDate and an endDate.", "seed.holidays");
     const requests = state.timeOffRequests.filter((row) => row.userId === user.id && row.status?.statusType === "APPROVED").map((row) => absence(row, own, state));
-    const holidays = state.holidays.filter((row) => hasHoliday(row, user.id, state.groups)).map(({ occursAnnually, datePeriod: { startDate, endDate } }) =>
+    const holidays = ownHolidays.map(({ occursAnnually, datePeriod: { startDate, endDate } }) =>
         occursAnnually && [first, last].some((date) => !startDate.startsWith(date.slice(0, 4))) ? unrecorded("a yearly holiday that began in another year", "seed.holidays") :
             { start: wallClockInstant(startDate + "T00:00:00", own), end: wallClockInstant(endDate + "T23:59:59", own), part: whole });
     for (const off of [...requests, ...holidays]) {
