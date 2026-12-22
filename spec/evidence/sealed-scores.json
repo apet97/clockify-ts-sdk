@@ -1080,6 +1080,3430 @@
           }
         }
       }
+    },
+    {
+      "id": "set-002",
+      "sha256": "a2ca61ec5d5d6459a097fc72b8bc4919f83b06061c57e3d0fdf8d65699741ead",
+      "calls": 5240,
+      "retired": false,
+      "repeats": 0,
+      "firstContact": {
+        "totals": {
+          "rows": 5229,
+          "abstained": 122,
+          "status": {
+            "compared": 5229,
+            "matched": 4893
+          },
+          "code": {
+            "compared": 1575,
+            "matched": 1562
+          },
+          "fields": {
+            "compared": 3202,
+            "matched": 3065
+          },
+          "lastPage": {
+            "compared": 1514,
+            "matched": 1501
+          }
+        },
+        "byOperation": {
+          "balances.getForUser": {
+            "rows": 31,
+            "abstained": 0,
+            "status": {
+              "compared": 31,
+              "matched": 31
+            },
+            "code": {
+              "compared": 0,
+              "matched": 0
+            },
+            "fields": {
+              "compared": 31,
+              "matched": 31
+            },
+            "lastPage": {
+              "compared": 31,
+              "matched": 31
+            }
+          },
+          "balances.listForPolicy": {
+            "rows": 18,
+            "abstained": 0,
+            "status": {
+              "compared": 18,
+              "matched": 18
+            },
+            "code": {
+              "compared": 6,
+              "matched": 6
+            },
+            "fields": {
+              "compared": 12,
+              "matched": 12
+            },
+            "lastPage": {
+              "compared": 12,
+              "matched": 12
+            }
+          },
+          "clients.create": {
+            "rows": 66,
+            "abstained": 0,
+            "status": {
+              "compared": 66,
+              "matched": 66
+            },
+            "code": {
+              "compared": 34,
+              "matched": 34
+            },
+            "fields": {
+              "compared": 32,
+              "matched": 32
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "clients.delete": {
+            "rows": 33,
+            "abstained": 0,
+            "status": {
+              "compared": 33,
+              "matched": 33
+            },
+            "code": {
+              "compared": 29,
+              "matched": 29
+            },
+            "fields": {
+              "compared": 4,
+              "matched": 4
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "clients.get": {
+            "rows": 103,
+            "abstained": 0,
+            "status": {
+              "compared": 103,
+              "matched": 103
+            },
+            "code": {
+              "compared": 21,
+              "matched": 21
+            },
+            "fields": {
+              "compared": 82,
+              "matched": 82
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "clients.list": {
+            "rows": 170,
+            "abstained": 0,
+            "status": {
+              "compared": 170,
+              "matched": 170
+            },
+            "code": {
+              "compared": 10,
+              "matched": 10
+            },
+            "fields": {
+              "compared": 160,
+              "matched": 160
+            },
+            "lastPage": {
+              "compared": 160,
+              "matched": 160
+            }
+          },
+          "clients.update": {
+            "rows": 38,
+            "abstained": 0,
+            "status": {
+              "compared": 38,
+              "matched": 38
+            },
+            "code": {
+              "compared": 13,
+              "matched": 13
+            },
+            "fields": {
+              "compared": 25,
+              "matched": 25
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "customFields.createForWorkspace": {
+            "rows": 26,
+            "abstained": 0,
+            "status": {
+              "compared": 26,
+              "matched": 26
+            },
+            "code": {
+              "compared": 10,
+              "matched": 10
+            },
+            "fields": {
+              "compared": 16,
+              "matched": 16
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "customFields.deleteForWorkspace": {
+            "rows": 14,
+            "abstained": 0,
+            "status": {
+              "compared": 14,
+              "matched": 14
+            },
+            "code": {
+              "compared": 5,
+              "matched": 5
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "customFields.listForProject": {
+            "rows": 29,
+            "abstained": 0,
+            "status": {
+              "compared": 29,
+              "matched": 29
+            },
+            "code": {
+              "compared": 5,
+              "matched": 5
+            },
+            "fields": {
+              "compared": 24,
+              "matched": 24
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "customFields.listForWorkspace": {
+            "rows": 69,
+            "abstained": 0,
+            "status": {
+              "compared": 69,
+              "matched": 69
+            },
+            "code": {
+              "compared": 0,
+              "matched": 0
+            },
+            "fields": {
+              "compared": 69,
+              "matched": 43
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "customFields.removeFromProject": {
+            "rows": 14,
+            "abstained": 0,
+            "status": {
+              "compared": 14,
+              "matched": 14
+            },
+            "code": {
+              "compared": 9,
+              "matched": 9
+            },
+            "fields": {
+              "compared": 5,
+              "matched": 5
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "customFields.updateForProject": {
+            "rows": 23,
+            "abstained": 0,
+            "status": {
+              "compared": 23,
+              "matched": 23
+            },
+            "code": {
+              "compared": 9,
+              "matched": 9
+            },
+            "fields": {
+              "compared": 14,
+              "matched": 14
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "customFields.updateForWorkspace": {
+            "rows": 24,
+            "abstained": 0,
+            "status": {
+              "compared": 24,
+              "matched": 24
+            },
+            "code": {
+              "compared": 7,
+              "matched": 7
+            },
+            "fields": {
+              "compared": 17,
+              "matched": 17
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "expenseCategories.archive": {
+            "rows": 29,
+            "abstained": 0,
+            "status": {
+              "compared": 29,
+              "matched": 18
+            },
+            "code": {
+              "compared": 13,
+              "matched": 13
+            },
+            "fields": {
+              "compared": 5,
+              "matched": 5
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "expenseCategories.create": {
+            "rows": 18,
+            "abstained": 5,
+            "status": {
+              "compared": 18,
+              "matched": 13
+            },
+            "code": {
+              "compared": 8,
+              "matched": 8
+            },
+            "fields": {
+              "compared": 5,
+              "matched": 5
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "expenseCategories.delete": {
+            "rows": 10,
+            "abstained": 0,
+            "status": {
+              "compared": 10,
+              "matched": 10
+            },
+            "code": {
+              "compared": 7,
+              "matched": 7
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "expenseCategories.list": {
+            "rows": 54,
+            "abstained": 16,
+            "status": {
+              "compared": 54,
+              "matched": 38
+            },
+            "code": {
+              "compared": 2,
+              "matched": 2
+            },
+            "fields": {
+              "compared": 36,
+              "matched": 36
+            },
+            "lastPage": {
+              "compared": 36,
+              "matched": 27
+            }
+          },
+          "expenseCategories.update": {
+            "rows": 18,
+            "abstained": 3,
+            "status": {
+              "compared": 18,
+              "matched": 10
+            },
+            "code": {
+              "compared": 9,
+              "matched": 9
+            },
+            "fields": {
+              "compared": 1,
+              "matched": 1
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "expenseReport.generateDetailedReportV1": {
+            "rows": 30,
+            "abstained": 0,
+            "status": {
+              "compared": 30,
+              "matched": 30
+            },
+            "code": {
+              "compared": 0,
+              "matched": 0
+            },
+            "fields": {
+              "compared": 30,
+              "matched": 22
+            },
+            "lastPage": {
+              "compared": 30,
+              "matched": 27
+            }
+          },
+          "expenses.create": {
+            "rows": 53,
+            "abstained": 0,
+            "status": {
+              "compared": 53,
+              "matched": 13
+            },
+            "code": {
+              "compared": 16,
+              "matched": 8
+            },
+            "fields": {
+              "compared": 5,
+              "matched": 5
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "expenses.delete": {
+            "rows": 32,
+            "abstained": 0,
+            "status": {
+              "compared": 32,
+              "matched": 4
+            },
+            "code": {
+              "compared": 3,
+              "matched": 3
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "expenses.get": {
+            "rows": 68,
+            "abstained": 0,
+            "status": {
+              "compared": 68,
+              "matched": 28
+            },
+            "code": {
+              "compared": 23,
+              "matched": 23
+            },
+            "fields": {
+              "compared": 5,
+              "matched": 5
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "expenses.update": {
+            "rows": 48,
+            "abstained": 0,
+            "status": {
+              "compared": 48,
+              "matched": 8
+            },
+            "code": {
+              "compared": 15,
+              "matched": 13
+            },
+            "fields": {
+              "compared": 4,
+              "matched": 4
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "holidays.create": {
+            "rows": 31,
+            "abstained": 0,
+            "status": {
+              "compared": 31,
+              "matched": 30
+            },
+            "code": {
+              "compared": 16,
+              "matched": 16
+            },
+            "fields": {
+              "compared": 15,
+              "matched": 15
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "holidays.delete": {
+            "rows": 12,
+            "abstained": 0,
+            "status": {
+              "compared": 12,
+              "matched": 12
+            },
+            "code": {
+              "compared": 4,
+              "matched": 4
+            },
+            "fields": {
+              "compared": 8,
+              "matched": 8
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "holidays.listInPeriod": {
+            "rows": 24,
+            "abstained": 0,
+            "status": {
+              "compared": 24,
+              "matched": 24
+            },
+            "code": {
+              "compared": 0,
+              "matched": 0
+            },
+            "fields": {
+              "compared": 24,
+              "matched": 24
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "holidays.update": {
+            "rows": 23,
+            "abstained": 0,
+            "status": {
+              "compared": 23,
+              "matched": 23
+            },
+            "code": {
+              "compared": 8,
+              "matched": 8
+            },
+            "fields": {
+              "compared": 12,
+              "matched": 12
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "invoiceItems.create": {
+            "rows": 76,
+            "abstained": 0,
+            "status": {
+              "compared": 76,
+              "matched": 76
+            },
+            "code": {
+              "compared": 34,
+              "matched": 34
+            },
+            "fields": {
+              "compared": 42,
+              "matched": 41
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "invoiceItems.delete": {
+            "rows": 21,
+            "abstained": 0,
+            "status": {
+              "compared": 21,
+              "matched": 21
+            },
+            "code": {
+              "compared": 9,
+              "matched": 9
+            },
+            "fields": {
+              "compared": 12,
+              "matched": 12
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "invoicePayments.create": {
+            "rows": 38,
+            "abstained": 0,
+            "status": {
+              "compared": 38,
+              "matched": 38
+            },
+            "code": {
+              "compared": 14,
+              "matched": 14
+            },
+            "fields": {
+              "compared": 24,
+              "matched": 23
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "invoicePayments.delete": {
+            "rows": 13,
+            "abstained": 0,
+            "status": {
+              "compared": 13,
+              "matched": 0
+            },
+            "code": {
+              "compared": 0,
+              "matched": 0
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "invoicePayments.list": {
+            "rows": 38,
+            "abstained": 0,
+            "status": {
+              "compared": 38,
+              "matched": 38
+            },
+            "code": {
+              "compared": 13,
+              "matched": 13
+            },
+            "fields": {
+              "compared": 25,
+              "matched": 24
+            },
+            "lastPage": {
+              "compared": 25,
+              "matched": 25
+            }
+          },
+          "invoiceSettings.get": {
+            "rows": 13,
+            "abstained": 0,
+            "status": {
+              "compared": 13,
+              "matched": 13
+            },
+            "code": {
+              "compared": 7,
+              "matched": 7
+            },
+            "fields": {
+              "compared": 6,
+              "matched": 6
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "invoices.create": {
+            "rows": 60,
+            "abstained": 0,
+            "status": {
+              "compared": 60,
+              "matched": 60
+            },
+            "code": {
+              "compared": 27,
+              "matched": 27
+            },
+            "fields": {
+              "compared": 33,
+              "matched": 33
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "invoices.delete": {
+            "rows": 31,
+            "abstained": 0,
+            "status": {
+              "compared": 31,
+              "matched": 31
+            },
+            "code": {
+              "compared": 9,
+              "matched": 9
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "invoices.filter": {
+            "rows": 55,
+            "abstained": 0,
+            "status": {
+              "compared": 55,
+              "matched": 55
+            },
+            "code": {
+              "compared": 27,
+              "matched": 27
+            },
+            "fields": {
+              "compared": 28,
+              "matched": 28
+            },
+            "lastPage": {
+              "compared": 28,
+              "matched": 28
+            }
+          },
+          "invoices.get": {
+            "rows": 53,
+            "abstained": 0,
+            "status": {
+              "compared": 53,
+              "matched": 53
+            },
+            "code": {
+              "compared": 28,
+              "matched": 28
+            },
+            "fields": {
+              "compared": 25,
+              "matched": 24
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "invoices.update": {
+            "rows": 40,
+            "abstained": 0,
+            "status": {
+              "compared": 40,
+              "matched": 39
+            },
+            "code": {
+              "compared": 16,
+              "matched": 16
+            },
+            "fields": {
+              "compared": 23,
+              "matched": 23
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "invoices.updateStatus": {
+            "rows": 38,
+            "abstained": 0,
+            "status": {
+              "compared": 38,
+              "matched": 38
+            },
+            "code": {
+              "compared": 14,
+              "matched": 14
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "memberProfiles.get": {
+            "rows": 156,
+            "abstained": 0,
+            "status": {
+              "compared": 156,
+              "matched": 156
+            },
+            "code": {
+              "compared": 112,
+              "matched": 112
+            },
+            "fields": {
+              "compared": 44,
+              "matched": 8
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "projects.create": {
+            "rows": 50,
+            "abstained": 0,
+            "status": {
+              "compared": 50,
+              "matched": 50
+            },
+            "code": {
+              "compared": 19,
+              "matched": 19
+            },
+            "fields": {
+              "compared": 31,
+              "matched": 31
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "projects.delete": {
+            "rows": 32,
+            "abstained": 0,
+            "status": {
+              "compared": 32,
+              "matched": 32
+            },
+            "code": {
+              "compared": 22,
+              "matched": 22
+            },
+            "fields": {
+              "compared": 10,
+              "matched": 10
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "projects.get": {
+            "rows": 104,
+            "abstained": 0,
+            "status": {
+              "compared": 104,
+              "matched": 104
+            },
+            "code": {
+              "compared": 24,
+              "matched": 24
+            },
+            "fields": {
+              "compared": 80,
+              "matched": 80
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "projects.list": {
+            "rows": 135,
+            "abstained": 0,
+            "status": {
+              "compared": 135,
+              "matched": 135
+            },
+            "code": {
+              "compared": 3,
+              "matched": 3
+            },
+            "fields": {
+              "compared": 132,
+              "matched": 124
+            },
+            "lastPage": {
+              "compared": 132,
+              "matched": 132
+            }
+          },
+          "projects.update": {
+            "rows": 51,
+            "abstained": 0,
+            "status": {
+              "compared": 51,
+              "matched": 51
+            },
+            "code": {
+              "compared": 16,
+              "matched": 16
+            },
+            "fields": {
+              "compared": 35,
+              "matched": 35
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "reports.attendance": {
+            "rows": 38,
+            "abstained": 32,
+            "status": {
+              "compared": 38,
+              "matched": 6
+            },
+            "code": {
+              "compared": 6,
+              "matched": 6
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "reports.detailed": {
+            "rows": 68,
+            "abstained": 0,
+            "status": {
+              "compared": 68,
+              "matched": 68
+            },
+            "code": {
+              "compared": 28,
+              "matched": 28
+            },
+            "fields": {
+              "compared": 40,
+              "matched": 36
+            },
+            "lastPage": {
+              "compared": 40,
+              "matched": 40
+            }
+          },
+          "reports.summary": {
+            "rows": 69,
+            "abstained": 0,
+            "status": {
+              "compared": 69,
+              "matched": 69
+            },
+            "code": {
+              "compared": 29,
+              "matched": 29
+            },
+            "fields": {
+              "compared": 40,
+              "matched": 40
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "reports.weekly": {
+            "rows": 68,
+            "abstained": 0,
+            "status": {
+              "compared": 68,
+              "matched": 68
+            },
+            "code": {
+              "compared": 33,
+              "matched": 33
+            },
+            "fields": {
+              "compared": 35,
+              "matched": 28
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "scheduling.changeRecurringPeriod": {
+            "rows": 19,
+            "abstained": 0,
+            "status": {
+              "compared": 19,
+              "matched": 16
+            },
+            "code": {
+              "compared": 7,
+              "matched": 7
+            },
+            "fields": {
+              "compared": 9,
+              "matched": 9
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "scheduling.copy": {
+            "rows": 20,
+            "abstained": 0,
+            "status": {
+              "compared": 20,
+              "matched": 16
+            },
+            "code": {
+              "compared": 4,
+              "matched": 4
+            },
+            "fields": {
+              "compared": 12,
+              "matched": 12
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "scheduling.createRecurring": {
+            "rows": 59,
+            "abstained": 0,
+            "status": {
+              "compared": 59,
+              "matched": 59
+            },
+            "code": {
+              "compared": 29,
+              "matched": 29
+            },
+            "fields": {
+              "compared": 30,
+              "matched": 30
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "scheduling.deleteRecurring": {
+            "rows": 33,
+            "abstained": 0,
+            "status": {
+              "compared": 33,
+              "matched": 26
+            },
+            "code": {
+              "compared": 8,
+              "matched": 8
+            },
+            "fields": {
+              "compared": 18,
+              "matched": 18
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "scheduling.getUserCapacity": {
+            "rows": 61,
+            "abstained": 0,
+            "status": {
+              "compared": 61,
+              "matched": 61
+            },
+            "code": {
+              "compared": 0,
+              "matched": 0
+            },
+            "fields": {
+              "compared": 38,
+              "matched": 38
+            },
+            "lastPage": {
+              "compared": 38,
+              "matched": 38
+            }
+          },
+          "scheduling.getUsersCapacityFiltered": {
+            "rows": 61,
+            "abstained": 0,
+            "status": {
+              "compared": 61,
+              "matched": 61
+            },
+            "code": {
+              "compared": 0,
+              "matched": 0
+            },
+            "fields": {
+              "compared": 61,
+              "matched": 61
+            },
+            "lastPage": {
+              "compared": 61,
+              "matched": 61
+            }
+          },
+          "scheduling.list": {
+            "rows": 95,
+            "abstained": 20,
+            "status": {
+              "compared": 95,
+              "matched": 75
+            },
+            "code": {
+              "compared": 37,
+              "matched": 37
+            },
+            "fields": {
+              "compared": 38,
+              "matched": 19
+            },
+            "lastPage": {
+              "compared": 38,
+              "matched": 38
+            }
+          },
+          "scheduling.listOnProject": {
+            "rows": 59,
+            "abstained": 0,
+            "status": {
+              "compared": 59,
+              "matched": 59
+            },
+            "code": {
+              "compared": 24,
+              "matched": 24
+            },
+            "fields": {
+              "compared": 33,
+              "matched": 33
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "scheduling.listPerProject": {
+            "rows": 61,
+            "abstained": 0,
+            "status": {
+              "compared": 61,
+              "matched": 61
+            },
+            "code": {
+              "compared": 23,
+              "matched": 23
+            },
+            "fields": {
+              "compared": 38,
+              "matched": 38
+            },
+            "lastPage": {
+              "compared": 38,
+              "matched": 38
+            }
+          },
+          "scheduling.updateRecurring": {
+            "rows": 49,
+            "abstained": 0,
+            "status": {
+              "compared": 49,
+              "matched": 42
+            },
+            "code": {
+              "compared": 17,
+              "matched": 17
+            },
+            "fields": {
+              "compared": 25,
+              "matched": 25
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "sharedReports.create": {
+            "rows": 25,
+            "abstained": 8,
+            "status": {
+              "compared": 25,
+              "matched": 17
+            },
+            "code": {
+              "compared": 9,
+              "matched": 8
+            },
+            "fields": {
+              "compared": 9,
+              "matched": 9
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "sharedReports.delete": {
+            "rows": 13,
+            "abstained": 0,
+            "status": {
+              "compared": 13,
+              "matched": 7
+            },
+            "code": {
+              "compared": 2,
+              "matched": 1
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "sharedReports.list": {
+            "rows": 37,
+            "abstained": 24,
+            "status": {
+              "compared": 37,
+              "matched": 13
+            },
+            "code": {
+              "compared": 0,
+              "matched": 0
+            },
+            "fields": {
+              "compared": 13,
+              "matched": 13
+            },
+            "lastPage": {
+              "compared": 13,
+              "matched": 12
+            }
+          },
+          "sharedReports.update": {
+            "rows": 19,
+            "abstained": 0,
+            "status": {
+              "compared": 19,
+              "matched": 12
+            },
+            "code": {
+              "compared": 4,
+              "matched": 4
+            },
+            "fields": {
+              "compared": 8,
+              "matched": 8
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "tags.create": {
+            "rows": 57,
+            "abstained": 0,
+            "status": {
+              "compared": 57,
+              "matched": 57
+            },
+            "code": {
+              "compared": 19,
+              "matched": 19
+            },
+            "fields": {
+              "compared": 38,
+              "matched": 38
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "tags.delete": {
+            "rows": 37,
+            "abstained": 0,
+            "status": {
+              "compared": 37,
+              "matched": 37
+            },
+            "code": {
+              "compared": 17,
+              "matched": 17
+            },
+            "fields": {
+              "compared": 20,
+              "matched": 20
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "tags.get": {
+            "rows": 126,
+            "abstained": 0,
+            "status": {
+              "compared": 126,
+              "matched": 126
+            },
+            "code": {
+              "compared": 21,
+              "matched": 21
+            },
+            "fields": {
+              "compared": 105,
+              "matched": 105
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "tags.list": {
+            "rows": 124,
+            "abstained": 0,
+            "status": {
+              "compared": 124,
+              "matched": 124
+            },
+            "code": {
+              "compared": 6,
+              "matched": 6
+            },
+            "fields": {
+              "compared": 118,
+              "matched": 118
+            },
+            "lastPage": {
+              "compared": 118,
+              "matched": 118
+            }
+          },
+          "tags.update": {
+            "rows": 51,
+            "abstained": 0,
+            "status": {
+              "compared": 51,
+              "matched": 51
+            },
+            "code": {
+              "compared": 24,
+              "matched": 24
+            },
+            "fields": {
+              "compared": 27,
+              "matched": 27
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "tasks.create": {
+            "rows": 68,
+            "abstained": 0,
+            "status": {
+              "compared": 68,
+              "matched": 68
+            },
+            "code": {
+              "compared": 33,
+              "matched": 33
+            },
+            "fields": {
+              "compared": 35,
+              "matched": 35
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "tasks.delete": {
+            "rows": 31,
+            "abstained": 0,
+            "status": {
+              "compared": 31,
+              "matched": 31
+            },
+            "code": {
+              "compared": 21,
+              "matched": 21
+            },
+            "fields": {
+              "compared": 10,
+              "matched": 10
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "tasks.get": {
+            "rows": 105,
+            "abstained": 0,
+            "status": {
+              "compared": 105,
+              "matched": 105
+            },
+            "code": {
+              "compared": 18,
+              "matched": 18
+            },
+            "fields": {
+              "compared": 87,
+              "matched": 87
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "tasks.list": {
+            "rows": 145,
+            "abstained": 0,
+            "status": {
+              "compared": 145,
+              "matched": 144
+            },
+            "code": {
+              "compared": 47,
+              "matched": 47
+            },
+            "fields": {
+              "compared": 98,
+              "matched": 74
+            },
+            "lastPage": {
+              "compared": 98,
+              "matched": 98
+            }
+          },
+          "tasks.update": {
+            "rows": 45,
+            "abstained": 0,
+            "status": {
+              "compared": 45,
+              "matched": 45
+            },
+            "code": {
+              "compared": 1,
+              "matched": 1
+            },
+            "fields": {
+              "compared": 36,
+              "matched": 36
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "timeEntries.create": {
+            "rows": 213,
+            "abstained": 0,
+            "status": {
+              "compared": 213,
+              "matched": 213
+            },
+            "code": {
+              "compared": 162,
+              "matched": 162
+            },
+            "fields": {
+              "compared": 51,
+              "matched": 51
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "timeEntries.delete": {
+            "rows": 37,
+            "abstained": 0,
+            "status": {
+              "compared": 37,
+              "matched": 37
+            },
+            "code": {
+              "compared": 10,
+              "matched": 10
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "timeEntries.get": {
+            "rows": 188,
+            "abstained": 0,
+            "status": {
+              "compared": 188,
+              "matched": 188
+            },
+            "code": {
+              "compared": 40,
+              "matched": 40
+            },
+            "fields": {
+              "compared": 148,
+              "matched": 148
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "timeEntries.listForUser": {
+            "rows": 490,
+            "abstained": 0,
+            "status": {
+              "compared": 490,
+              "matched": 490
+            },
+            "code": {
+              "compared": 15,
+              "matched": 15
+            },
+            "fields": {
+              "compared": 475,
+              "matched": 474
+            },
+            "lastPage": {
+              "compared": 475,
+              "matched": 475
+            }
+          },
+          "timeEntries.update": {
+            "rows": 78,
+            "abstained": 0,
+            "status": {
+              "compared": 78,
+              "matched": 78
+            },
+            "code": {
+              "compared": 50,
+              "matched": 50
+            },
+            "fields": {
+              "compared": 24,
+              "matched": 24
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "timeEntries.updateForUser": {
+            "rows": 20,
+            "abstained": 0,
+            "status": {
+              "compared": 20,
+              "matched": 20
+            },
+            "code": {
+              "compared": 5,
+              "matched": 5
+            },
+            "fields": {
+              "compared": 15,
+              "matched": 15
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "timeOff.list": {
+            "rows": 31,
+            "abstained": 0,
+            "status": {
+              "compared": 31,
+              "matched": 31
+            },
+            "code": {
+              "compared": 0,
+              "matched": 0
+            },
+            "fields": {
+              "compared": 31,
+              "matched": 31
+            },
+            "lastPage": {
+              "compared": 31,
+              "matched": 31
+            }
+          },
+          "timeOffPolicies.create": {
+            "rows": 31,
+            "abstained": 0,
+            "status": {
+              "compared": 31,
+              "matched": 31
+            },
+            "code": {
+              "compared": 16,
+              "matched": 16
+            },
+            "fields": {
+              "compared": 15,
+              "matched": 15
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "timeOffPolicies.delete": {
+            "rows": 14,
+            "abstained": 0,
+            "status": {
+              "compared": 14,
+              "matched": 14
+            },
+            "code": {
+              "compared": 6,
+              "matched": 6
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "timeOffPolicies.get": {
+            "rows": 27,
+            "abstained": 0,
+            "status": {
+              "compared": 27,
+              "matched": 27
+            },
+            "code": {
+              "compared": 15,
+              "matched": 15
+            },
+            "fields": {
+              "compared": 12,
+              "matched": 12
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "timeOffPolicies.list": {
+            "rows": 53,
+            "abstained": 14,
+            "status": {
+              "compared": 53,
+              "matched": 39
+            },
+            "code": {
+              "compared": 1,
+              "matched": 0
+            },
+            "fields": {
+              "compared": 39,
+              "matched": 39
+            },
+            "lastPage": {
+              "compared": 39,
+              "matched": 39
+            }
+          },
+          "timeOffPolicies.update": {
+            "rows": 19,
+            "abstained": 0,
+            "status": {
+              "compared": 19,
+              "matched": 19
+            },
+            "code": {
+              "compared": 7,
+              "matched": 7
+            },
+            "fields": {
+              "compared": 12,
+              "matched": 12
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "timeOffPolicies.updateStatus": {
+            "rows": 26,
+            "abstained": 0,
+            "status": {
+              "compared": 26,
+              "matched": 26
+            },
+            "code": {
+              "compared": 10,
+              "matched": 10
+            },
+            "fields": {
+              "compared": 16,
+              "matched": 16
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "userGroups.create": {
+            "rows": 34,
+            "abstained": 0,
+            "status": {
+              "compared": 34,
+              "matched": 34
+            },
+            "code": {
+              "compared": 21,
+              "matched": 21
+            },
+            "fields": {
+              "compared": 13,
+              "matched": 13
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "userGroups.delete": {
+            "rows": 13,
+            "abstained": 0,
+            "status": {
+              "compared": 13,
+              "matched": 13
+            },
+            "code": {
+              "compared": 4,
+              "matched": 4
+            },
+            "fields": {
+              "compared": 9,
+              "matched": 9
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "userGroups.list": {
+            "rows": 73,
+            "abstained": 0,
+            "status": {
+              "compared": 73,
+              "matched": 73
+            },
+            "code": {
+              "compared": 2,
+              "matched": 2
+            },
+            "fields": {
+              "compared": 71,
+              "matched": 71
+            },
+            "lastPage": {
+              "compared": 71,
+              "matched": 71
+            }
+          },
+          "userGroups.update": {
+            "rows": 19,
+            "abstained": 0,
+            "status": {
+              "compared": 19,
+              "matched": 19
+            },
+            "code": {
+              "compared": 8,
+              "matched": 8
+            },
+            "fields": {
+              "compared": 11,
+              "matched": 11
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "webhooks.get": {
+            "rows": 66,
+            "abstained": 0,
+            "status": {
+              "compared": 66,
+              "matched": 66
+            },
+            "code": {
+              "compared": 42,
+              "matched": 42
+            },
+            "fields": {
+              "compared": 24,
+              "matched": 24
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "webhooks.list": {
+            "rows": 42,
+            "abstained": 0,
+            "status": {
+              "compared": 42,
+              "matched": 42
+            },
+            "code": {
+              "compared": 18,
+              "matched": 18
+            },
+            "fields": {
+              "compared": 24,
+              "matched": 24
+            },
+            "lastPage": {
+              "compared": 0,
+              "matched": 0
+            }
+          }
+        },
+        "byRole": {
+          "admin": {
+            "rows": 1437,
+            "abstained": 47,
+            "status": {
+              "compared": 1437,
+              "matched": 1320
+            },
+            "code": {
+              "compared": 242,
+              "matched": 240
+            },
+            "fields": {
+              "compared": 1024,
+              "matched": 985
+            },
+            "lastPage": {
+              "compared": 428,
+              "matched": 427
+            }
+          },
+          "member": {
+            "rows": 985,
+            "abstained": 22,
+            "status": {
+              "compared": 985,
+              "matched": 928
+            },
+            "code": {
+              "compared": 533,
+              "matched": 525
+            },
+            "fields": {
+              "compared": 390,
+              "matched": 374
+            },
+            "lastPage": {
+              "compared": 281,
+              "matched": 280
+            }
+          },
+          "owner": {
+            "rows": 1754,
+            "abstained": 38,
+            "status": {
+              "compared": 1754,
+              "matched": 1642
+            },
+            "code": {
+              "compared": 258,
+              "matched": 258
+            },
+            "fields": {
+              "compared": 1337,
+              "matched": 1282
+            },
+            "lastPage": {
+              "compared": 490,
+              "matched": 483
+            }
+          },
+          "team_manager": {
+            "rows": 1053,
+            "abstained": 15,
+            "status": {
+              "compared": 1053,
+              "matched": 1003
+            },
+            "code": {
+              "compared": 542,
+              "matched": 539
+            },
+            "fields": {
+              "compared": 451,
+              "matched": 424
+            },
+            "lastPage": {
+              "compared": 315,
+              "matched": 311
+            }
+          }
+        }
+      },
+      "inSample": {
+        "source": "spec/evidence/emulator-agreement.json",
+        "inputSha256": "73e910c8163e43dac5239c80a5c23768fcf5379a297f0729ecd3d9f569a3bf65",
+        "metrics": {
+          "status": "transport",
+          "code": "code",
+          "fields": "fields"
+        },
+        "allRows": {
+          "rows": 212160,
+          "status": {
+            "compared": 203247,
+            "matched": 203157
+          },
+          "code": {
+            "compared": 34834,
+            "matched": 34833
+          },
+          "fields": {
+            "compared": 76488,
+            "matched": 75702
+          }
+        },
+        "heldOut": {
+          "rows": 61984,
+          "status": {
+            "compared": 58302,
+            "matched": 58273
+          },
+          "code": {
+            "compared": 6932,
+            "matched": 6932
+          },
+          "fields": {
+            "compared": 21608,
+            "matched": 20991
+          }
+        },
+        "sameOperations": {
+          "rows": 174854,
+          "status": {
+            "compared": 168891,
+            "matched": 168811
+          },
+          "code": {
+            "compared": 24839,
+            "matched": 24838
+          },
+          "fields": {
+            "compared": 69684,
+            "matched": 68908
+          }
+        },
+        "byOperation": {
+          "balances.getForUser": {
+            "rows": 602,
+            "status": {
+              "compared": 522,
+              "matched": 522
+            },
+            "code": {
+              "compared": 146,
+              "matched": 146
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "balances.listForPolicy": {
+            "rows": 275,
+            "status": {
+              "compared": 262,
+              "matched": 262
+            },
+            "code": {
+              "compared": 181,
+              "matched": 181
+            },
+            "fields": {
+              "compared": 74,
+              "matched": 74
+            }
+          },
+          "clients.create": {
+            "rows": 884,
+            "status": {
+              "compared": 872,
+              "matched": 872
+            },
+            "code": {
+              "compared": 44,
+              "matched": 44
+            },
+            "fields": {
+              "compared": 831,
+              "matched": 831
+            }
+          },
+          "clients.delete": {
+            "rows": 1102,
+            "status": {
+              "compared": 1093,
+              "matched": 1092
+            },
+            "code": {
+              "compared": 290,
+              "matched": 290
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "clients.get": {
+            "rows": 894,
+            "status": {
+              "compared": 875,
+              "matched": 875
+            },
+            "code": {
+              "compared": 27,
+              "matched": 27
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "clients.list": {
+            "rows": 1084,
+            "status": {
+              "compared": 1017,
+              "matched": 1017
+            },
+            "code": {
+              "compared": 10,
+              "matched": 10
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "clients.update": {
+            "rows": 1208,
+            "status": {
+              "compared": 1200,
+              "matched": 1198
+            },
+            "code": {
+              "compared": 273,
+              "matched": 273
+            },
+            "fields": {
+              "compared": 928,
+              "matched": 928
+            }
+          },
+          "customFields.createForWorkspace": {
+            "rows": 1307,
+            "status": {
+              "compared": 1303,
+              "matched": 1303
+            },
+            "code": {
+              "compared": 164,
+              "matched": 164
+            },
+            "fields": {
+              "compared": 1139,
+              "matched": 1139
+            }
+          },
+          "customFields.deleteForWorkspace": {
+            "rows": 1307,
+            "status": {
+              "compared": 1289,
+              "matched": 1289
+            },
+            "code": {
+              "compared": 164,
+              "matched": 164
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "customFields.listForProject": {
+            "rows": 2746,
+            "status": {
+              "compared": 2741,
+              "matched": 2741
+            },
+            "code": {
+              "compared": 55,
+              "matched": 55
+            },
+            "fields": {
+              "compared": 1904,
+              "matched": 1902
+            }
+          },
+          "customFields.listForWorkspace": {
+            "rows": 6789,
+            "status": {
+              "compared": 6716,
+              "matched": 6716
+            },
+            "code": {
+              "compared": 0,
+              "matched": 0
+            },
+            "fields": {
+              "compared": 5168,
+              "matched": 5101
+            }
+          },
+          "customFields.removeFromProject": {
+            "rows": 769,
+            "status": {
+              "compared": 769,
+              "matched": 769
+            },
+            "code": {
+              "compared": 690,
+              "matched": 690
+            },
+            "fields": {
+              "compared": 79,
+              "matched": 79
+            }
+          },
+          "customFields.updateForProject": {
+            "rows": 1123,
+            "status": {
+              "compared": 1123,
+              "matched": 1123
+            },
+            "code": {
+              "compared": 355,
+              "matched": 355
+            },
+            "fields": {
+              "compared": 768,
+              "matched": 768
+            }
+          },
+          "customFields.updateForWorkspace": {
+            "rows": 353,
+            "status": {
+              "compared": 339,
+              "matched": 339
+            },
+            "code": {
+              "compared": 165,
+              "matched": 165
+            },
+            "fields": {
+              "compared": 174,
+              "matched": 174
+            }
+          },
+          "expenseCategories.archive": {
+            "rows": 637,
+            "status": {
+              "compared": 627,
+              "matched": 627
+            },
+            "code": {
+              "compared": 196,
+              "matched": 196
+            },
+            "fields": {
+              "compared": 434,
+              "matched": 433
+            }
+          },
+          "expenseCategories.create": {
+            "rows": 637,
+            "status": {
+              "compared": 633,
+              "matched": 633
+            },
+            "code": {
+              "compared": 196,
+              "matched": 196
+            },
+            "fields": {
+              "compared": 440,
+              "matched": 440
+            }
+          },
+          "expenseCategories.delete": {
+            "rows": 643,
+            "status": {
+              "compared": 628,
+              "matched": 626
+            },
+            "code": {
+              "compared": 200,
+              "matched": 200
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "expenseCategories.list": {
+            "rows": 408,
+            "status": {
+              "compared": 361,
+              "matched": 361
+            },
+            "code": {
+              "compared": 12,
+              "matched": 12
+            },
+            "fields": {
+              "compared": 20,
+              "matched": 20
+            }
+          },
+          "expenseCategories.update": {
+            "rows": 273,
+            "status": {
+              "compared": 269,
+              "matched": 269
+            },
+            "code": {
+              "compared": 196,
+              "matched": 196
+            },
+            "fields": {
+              "compared": 76,
+              "matched": 76
+            }
+          },
+          "expenseReport.generateDetailedReportV1": {
+            "rows": 294,
+            "status": {
+              "compared": 290,
+              "matched": 290
+            },
+            "code": {
+              "compared": 0,
+              "matched": 0
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "expenses.create": {
+            "rows": 1083,
+            "status": {
+              "compared": 0,
+              "matched": 0
+            },
+            "code": {
+              "compared": 410,
+              "matched": 410
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "expenses.delete": {
+            "rows": 884,
+            "status": {
+              "compared": 840,
+              "matched": 840
+            },
+            "code": {
+              "compared": 220,
+              "matched": 220
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "expenses.get": {
+            "rows": 1085,
+            "status": {
+              "compared": 1040,
+              "matched": 1038
+            },
+            "code": {
+              "compared": 26,
+              "matched": 26
+            },
+            "fields": {
+              "compared": 1012,
+              "matched": 1012
+            }
+          },
+          "expenses.update": {
+            "rows": 575,
+            "status": {
+              "compared": 0,
+              "matched": 0
+            },
+            "code": {
+              "compared": 404,
+              "matched": 404
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "holidays.create": {
+            "rows": 689,
+            "status": {
+              "compared": 681,
+              "matched": 681
+            },
+            "code": {
+              "compared": 434,
+              "matched": 434
+            },
+            "fields": {
+              "compared": 247,
+              "matched": 247
+            }
+          },
+          "holidays.delete": {
+            "rows": 426,
+            "status": {
+              "compared": 419,
+              "matched": 419
+            },
+            "code": {
+              "compared": 173,
+              "matched": 173
+            },
+            "fields": {
+              "compared": 246,
+              "matched": 246
+            }
+          },
+          "holidays.listInPeriod": {
+            "rows": 648,
+            "status": {
+              "compared": 634,
+              "matched": 633
+            },
+            "code": {
+              "compared": 0,
+              "matched": 0
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "holidays.update": {
+            "rows": 252,
+            "status": {
+              "compared": 246,
+              "matched": 246
+            },
+            "code": {
+              "compared": 173,
+              "matched": 173
+            },
+            "fields": {
+              "compared": 73,
+              "matched": 73
+            }
+          },
+          "invoiceItems.create": {
+            "rows": 451,
+            "status": {
+              "compared": 447,
+              "matched": 447
+            },
+            "code": {
+              "compared": 187,
+              "matched": 187
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "invoiceItems.delete": {
+            "rows": 445,
+            "status": {
+              "compared": 444,
+              "matched": 444
+            },
+            "code": {
+              "compared": 186,
+              "matched": 186
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "invoicePayments.create": {
+            "rows": 9,
+            "status": {
+              "compared": 4,
+              "matched": 4
+            },
+            "code": {
+              "compared": 4,
+              "matched": 4
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "invoicePayments.delete": {
+            "rows": 8,
+            "status": {
+              "compared": 3,
+              "matched": 3
+            },
+            "code": {
+              "compared": 3,
+              "matched": 3
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "invoicePayments.list": {
+            "rows": 1095,
+            "status": {
+              "compared": 1075,
+              "matched": 1075
+            },
+            "code": {
+              "compared": 188,
+              "matched": 188
+            },
+            "fields": {
+              "compared": 881,
+              "matched": 881
+            }
+          },
+          "invoiceSettings.get": {
+            "rows": 295,
+            "status": {
+              "compared": 295,
+              "matched": 295
+            },
+            "code": {
+              "compared": 211,
+              "matched": 211
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "invoices.create": {
+            "rows": 727,
+            "status": {
+              "compared": 711,
+              "matched": 711
+            },
+            "code": {
+              "compared": 188,
+              "matched": 188
+            },
+            "fields": {
+              "compared": 529,
+              "matched": 529
+            }
+          },
+          "invoices.delete": {
+            "rows": 798,
+            "status": {
+              "compared": 784,
+              "matched": 784
+            },
+            "code": {
+              "compared": 185,
+              "matched": 185
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "invoices.filter": {
+            "rows": 611,
+            "status": {
+              "compared": 591,
+              "matched": 591
+            },
+            "code": {
+              "compared": 208,
+              "matched": 208
+            },
+            "fields": {
+              "compared": 304,
+              "matched": 304
+            }
+          },
+          "invoices.get": {
+            "rows": 2362,
+            "status": {
+              "compared": 2312,
+              "matched": 2308
+            },
+            "code": {
+              "compared": 189,
+              "matched": 189
+            },
+            "fields": {
+              "compared": 2124,
+              "matched": 2124
+            }
+          },
+          "invoices.update": {
+            "rows": 260,
+            "status": {
+              "compared": 255,
+              "matched": 255
+            },
+            "code": {
+              "compared": 184,
+              "matched": 184
+            },
+            "fields": {
+              "compared": 74,
+              "matched": 74
+            }
+          },
+          "invoices.updateStatus": {
+            "rows": 251,
+            "status": {
+              "compared": 245,
+              "matched": 245
+            },
+            "code": {
+              "compared": 177,
+              "matched": 177
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "memberProfiles.get": {
+            "rows": 2669,
+            "status": {
+              "compared": 2652,
+              "matched": 2652
+            },
+            "code": {
+              "compared": 323,
+              "matched": 323
+            },
+            "fields": {
+              "compared": 1989,
+              "matched": 1989
+            }
+          },
+          "projects.create": {
+            "rows": 3622,
+            "status": {
+              "compared": 3599,
+              "matched": 3599
+            },
+            "code": {
+              "compared": 51,
+              "matched": 51
+            },
+            "fields": {
+              "compared": 3551,
+              "matched": 3551
+            }
+          },
+          "projects.delete": {
+            "rows": 4133,
+            "status": {
+              "compared": 4089,
+              "matched": 4085
+            },
+            "code": {
+              "compared": 312,
+              "matched": 312
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "projects.get": {
+            "rows": 9526,
+            "status": {
+              "compared": 9406,
+              "matched": 9395
+            },
+            "code": {
+              "compared": 85,
+              "matched": 85
+            },
+            "fields": {
+              "compared": 8982,
+              "matched": 8407
+            }
+          },
+          "projects.list": {
+            "rows": 2395,
+            "status": {
+              "compared": 2135,
+              "matched": 2135
+            },
+            "code": {
+              "compared": 5,
+              "matched": 5
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "projects.update": {
+            "rows": 4277,
+            "status": {
+              "compared": 4219,
+              "matched": 4218
+            },
+            "code": {
+              "compared": 320,
+              "matched": 320
+            },
+            "fields": {
+              "compared": 3914,
+              "matched": 3869
+            }
+          },
+          "reports.attendance": {
+            "rows": 324,
+            "status": {
+              "compared": 244,
+              "matched": 244
+            },
+            "code": {
+              "compared": 9,
+              "matched": 9
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "reports.detailed": {
+            "rows": 5456,
+            "status": {
+              "compared": 5331,
+              "matched": 5331
+            },
+            "code": {
+              "compared": 2732,
+              "matched": 2732
+            },
+            "fields": {
+              "compared": 2606,
+              "matched": 2606
+            }
+          },
+          "reports.summary": {
+            "rows": 5307,
+            "status": {
+              "compared": 5170,
+              "matched": 5170
+            },
+            "code": {
+              "compared": 2738,
+              "matched": 2738
+            },
+            "fields": {
+              "compared": 2444,
+              "matched": 2444
+            }
+          },
+          "reports.weekly": {
+            "rows": 5262,
+            "status": {
+              "compared": 5179,
+              "matched": 5179
+            },
+            "code": {
+              "compared": 2753,
+              "matched": 2753
+            },
+            "fields": {
+              "compared": 2433,
+              "matched": 2433
+            }
+          },
+          "scheduling.changeRecurringPeriod": {
+            "rows": 231,
+            "status": {
+              "compared": 225,
+              "matched": 225
+            },
+            "code": {
+              "compared": 161,
+              "matched": 161
+            },
+            "fields": {
+              "compared": 66,
+              "matched": 66
+            }
+          },
+          "scheduling.copy": {
+            "rows": 233,
+            "status": {
+              "compared": 227,
+              "matched": 227
+            },
+            "code": {
+              "compared": 163,
+              "matched": 163
+            },
+            "fields": {
+              "compared": 66,
+              "matched": 66
+            }
+          },
+          "scheduling.createRecurring": {
+            "rows": 430,
+            "status": {
+              "compared": 418,
+              "matched": 418
+            },
+            "code": {
+              "compared": 161,
+              "matched": 161
+            },
+            "fields": {
+              "compared": 259,
+              "matched": 259
+            }
+          },
+          "scheduling.deleteRecurring": {
+            "rows": 501,
+            "status": {
+              "compared": 486,
+              "matched": 486
+            },
+            "code": {
+              "compared": 162,
+              "matched": 162
+            },
+            "fields": {
+              "compared": 324,
+              "matched": 324
+            }
+          },
+          "scheduling.getUserCapacity": {
+            "rows": 643,
+            "status": {
+              "compared": 634,
+              "matched": 634
+            },
+            "code": {
+              "compared": 171,
+              "matched": 171
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "scheduling.getUsersCapacityFiltered": {
+            "rows": 304,
+            "status": {
+              "compared": 298,
+              "matched": 298
+            },
+            "code": {
+              "compared": 8,
+              "matched": 8
+            },
+            "fields": {
+              "compared": 4,
+              "matched": 4
+            }
+          },
+          "scheduling.list": {
+            "rows": 2665,
+            "status": {
+              "compared": 2629,
+              "matched": 2629
+            },
+            "code": {
+              "compared": 151,
+              "matched": 151
+            },
+            "fields": {
+              "compared": 2332,
+              "matched": 2330
+            }
+          },
+          "scheduling.listOnProject": {
+            "rows": 941,
+            "status": {
+              "compared": 932,
+              "matched": 932
+            },
+            "code": {
+              "compared": 452,
+              "matched": 452
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "scheduling.listPerProject": {
+            "rows": 305,
+            "status": {
+              "compared": 299,
+              "matched": 299
+            },
+            "code": {
+              "compared": 147,
+              "matched": 147
+            },
+            "fields": {
+              "compared": 4,
+              "matched": 4
+            }
+          },
+          "scheduling.updateRecurring": {
+            "rows": 234,
+            "status": {
+              "compared": 226,
+              "matched": 226
+            },
+            "code": {
+              "compared": 160,
+              "matched": 160
+            },
+            "fields": {
+              "compared": 66,
+              "matched": 66
+            }
+          },
+          "sharedReports.create": {
+            "rows": 421,
+            "status": {
+              "compared": 417,
+              "matched": 417
+            },
+            "code": {
+              "compared": 171,
+              "matched": 171
+            },
+            "fields": {
+              "compared": 249,
+              "matched": 249
+            }
+          },
+          "sharedReports.delete": {
+            "rows": 420,
+            "status": {
+              "compared": 415,
+              "matched": 415
+            },
+            "code": {
+              "compared": 167,
+              "matched": 167
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "sharedReports.list": {
+            "rows": 1810,
+            "status": {
+              "compared": 1790,
+              "matched": 1790
+            },
+            "code": {
+              "compared": 0,
+              "matched": 0
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "sharedReports.update": {
+            "rows": 251,
+            "status": {
+              "compared": 247,
+              "matched": 247
+            },
+            "code": {
+              "compared": 171,
+              "matched": 171
+            },
+            "fields": {
+              "compared": 79,
+              "matched": 79
+            }
+          },
+          "tags.create": {
+            "rows": 1299,
+            "status": {
+              "compared": 1287,
+              "matched": 1287
+            },
+            "code": {
+              "compared": 29,
+              "matched": 29
+            },
+            "fields": {
+              "compared": 1261,
+              "matched": 1261
+            }
+          },
+          "tags.delete": {
+            "rows": 1516,
+            "status": {
+              "compared": 1505,
+              "matched": 1503
+            },
+            "code": {
+              "compared": 277,
+              "matched": 277
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "tags.get": {
+            "rows": 685,
+            "status": {
+              "compared": 669,
+              "matched": 668
+            },
+            "code": {
+              "compared": 22,
+              "matched": 22
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "tags.list": {
+            "rows": 950,
+            "status": {
+              "compared": 885,
+              "matched": 885
+            },
+            "code": {
+              "compared": 3,
+              "matched": 3
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "tags.update": {
+            "rows": 442,
+            "status": {
+              "compared": 438,
+              "matched": 437
+            },
+            "code": {
+              "compared": 285,
+              "matched": 285
+            },
+            "fields": {
+              "compared": 155,
+              "matched": 155
+            }
+          },
+          "tasks.create": {
+            "rows": 1776,
+            "status": {
+              "compared": 1720,
+              "matched": 1719
+            },
+            "code": {
+              "compared": 116,
+              "matched": 116
+            },
+            "fields": {
+              "compared": 1624,
+              "matched": 1624
+            }
+          },
+          "tasks.delete": {
+            "rows": 605,
+            "status": {
+              "compared": 596,
+              "matched": 596
+            },
+            "code": {
+              "compared": 447,
+              "matched": 447
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "tasks.get": {
+            "rows": 991,
+            "status": {
+              "compared": 971,
+              "matched": 969
+            },
+            "code": {
+              "compared": 131,
+              "matched": 131
+            },
+            "fields": {
+              "compared": 836,
+              "matched": 828
+            }
+          },
+          "tasks.list": {
+            "rows": 1043,
+            "status": {
+              "compared": 943,
+              "matched": 941
+            },
+            "code": {
+              "compared": 143,
+              "matched": 143
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "tasks.update": {
+            "rows": 895,
+            "status": {
+              "compared": 877,
+              "matched": 877
+            },
+            "code": {
+              "compared": 108,
+              "matched": 108
+            },
+            "fields": {
+              "compared": 767,
+              "matched": 763
+            }
+          },
+          "timeEntries.create": {
+            "rows": 14438,
+            "status": {
+              "compared": 13839,
+              "matched": 13837
+            },
+            "code": {
+              "compared": 1297,
+              "matched": 1297
+            },
+            "fields": {
+              "compared": 12548,
+              "matched": 12512
+            }
+          },
+          "timeEntries.delete": {
+            "rows": 15542,
+            "status": {
+              "compared": 15509,
+              "matched": 15495
+            },
+            "code": {
+              "compared": 81,
+              "matched": 81
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "timeEntries.get": {
+            "rows": 7511,
+            "status": {
+              "compared": 7457,
+              "matched": 7447
+            },
+            "code": {
+              "compared": 90,
+              "matched": 90
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "timeEntries.listForUser": {
+            "rows": 17651,
+            "status": {
+              "compared": 16491,
+              "matched": 16491
+            },
+            "code": {
+              "compared": 51,
+              "matched": 51
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "timeEntries.update": {
+            "rows": 2480,
+            "status": {
+              "compared": 2437,
+              "matched": 2435
+            },
+            "code": {
+              "compared": 493,
+              "matched": 493
+            },
+            "fields": {
+              "compared": 1957,
+              "matched": 1955
+            }
+          },
+          "timeEntries.updateForUser": {
+            "rows": 2541,
+            "status": {
+              "compared": 2512,
+              "matched": 2500
+            },
+            "code": {
+              "compared": 493,
+              "matched": 493
+            },
+            "fields": {
+              "compared": 2018,
+              "matched": 2007
+            }
+          },
+          "timeOff.list": {
+            "rows": 1122,
+            "status": {
+              "compared": 1038,
+              "matched": 1038
+            },
+            "code": {
+              "compared": 5,
+              "matched": 5
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "timeOffPolicies.create": {
+            "rows": 745,
+            "status": {
+              "compared": 731,
+              "matched": 731
+            },
+            "code": {
+              "compared": 439,
+              "matched": 438
+            },
+            "fields": {
+              "compared": 301,
+              "matched": 278
+            }
+          },
+          "timeOffPolicies.delete": {
+            "rows": 489,
+            "status": {
+              "compared": 478,
+              "matched": 478
+            },
+            "code": {
+              "compared": 184,
+              "matched": 184
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "timeOffPolicies.get": {
+            "rows": 551,
+            "status": {
+              "compared": 536,
+              "matched": 535
+            },
+            "code": {
+              "compared": 183,
+              "matched": 183
+            },
+            "fields": {
+              "compared": 355,
+              "matched": 355
+            }
+          },
+          "timeOffPolicies.list": {
+            "rows": 490,
+            "status": {
+              "compared": 465,
+              "matched": 465
+            },
+            "code": {
+              "compared": 4,
+              "matched": 4
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "timeOffPolicies.update": {
+            "rows": 266,
+            "status": {
+              "compared": 255,
+              "matched": 255
+            },
+            "code": {
+              "compared": 186,
+              "matched": 186
+            },
+            "fields": {
+              "compared": 75,
+              "matched": 75
+            }
+          },
+          "timeOffPolicies.updateStatus": {
+            "rows": 493,
+            "status": {
+              "compared": 478,
+              "matched": 478
+            },
+            "code": {
+              "compared": 184,
+              "matched": 184
+            },
+            "fields": {
+              "compared": 300,
+              "matched": 300
+            }
+          },
+          "userGroups.create": {
+            "rows": 704,
+            "status": {
+              "compared": 700,
+              "matched": 700
+            },
+            "code": {
+              "compared": 185,
+              "matched": 185
+            },
+            "fields": {
+              "compared": 518,
+              "matched": 518
+            }
+          },
+          "userGroups.delete": {
+            "rows": 705,
+            "status": {
+              "compared": 699,
+              "matched": 699
+            },
+            "code": {
+              "compared": 186,
+              "matched": 186
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "userGroups.list": {
+            "rows": 5367,
+            "status": {
+              "compared": 5336,
+              "matched": 5336
+            },
+            "code": {
+              "compared": 7,
+              "matched": 7
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "userGroups.update": {
+            "rows": 262,
+            "status": {
+              "compared": 258,
+              "matched": 258
+            },
+            "code": {
+              "compared": 185,
+              "matched": 185
+            },
+            "fields": {
+              "compared": 76,
+              "matched": 76
+            }
+          },
+          "webhooks.get": {
+            "rows": 933,
+            "status": {
+              "compared": 925,
+              "matched": 925
+            },
+            "code": {
+              "compared": 164,
+              "matched": 164
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          },
+          "webhooks.list": {
+            "rows": 3713,
+            "status": {
+              "compared": 3634,
+              "matched": 3632
+            },
+            "code": {
+              "compared": 174,
+              "matched": 174
+            },
+            "fields": {
+              "compared": 0,
+              "matched": 0
+            }
+          }
+        }
+      }
     }
   ]
 }
