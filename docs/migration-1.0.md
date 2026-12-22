@@ -1,6 +1,6 @@
 # Migrating to 1.0
 
-The next release of `@apet97/clockify115-sdk` is 1.0.0, with the CLI and the testkit released alongside it. This page collects every breaking change of that release and what to change. Each change is also in the package changelog under "Breaking changes", with the reason: [SDK](../wrapper/CHANGELOG.md), [CLI](../cli/CHANGELOG.md), [testkit](../testkit/CHANGELOG.md).
+Each breaking change of the next release (`@apet97/clockify115-sdk` 1.0.0, with the CLI and the testkit) and what to change. The reason of each change is in the package changelog under "Breaking changes": [SDK](../wrapper/CHANGELOG.md), [CLI](../cli/CHANGELOG.md), [testkit](../testkit/CHANGELOG.md).
 
 ## SDK
 
@@ -21,7 +21,7 @@ The next release of `@apet97/clockify115-sdk` is 1.0.0, with the CLI and the tes
 | `clockifyErrorDetail` returns Clockify's sentence alone, without the class name and the status line. | Read `err.name` and `err.statusCode` if you need them. |
 | `MAX_WALK_PAGES`, `LAST_PAGE`, `DEFAULT_REPORT_PAGE_SIZE` and `MAX_REPORT_PAGE_SIZE` are typed `number`, not literal types. | Compare at run time or widen your own type to `number`. The values are unchanged. |
 
-The invoice money helpers (`invoiceItemToWire`, `invoiceItemFromWire`, `invoiceUpdate`) keep their behaviour. Their scales now come from the behaviour model (policies `money.invoiceQuantity`, `money.invoiceUnitPrice` and `money.invoicePercent`), recorded in `spec/evidence/recordings/invoice-units.json`.
+The invoice money helpers (`invoiceItemToWire`, `invoiceItemFromWire`, `invoiceUpdate`) behave as before. Their scales are the policies `money.invoiceQuantity`, `money.invoiceUnitPrice` and `money.invoicePercent` of the behavior model, recorded in `spec/evidence/recordings/invoice-units.json`.
 
 ## CLI
 

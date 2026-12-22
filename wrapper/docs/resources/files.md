@@ -1,16 +1,11 @@
 # files
 
-1 methods on `client.files`.
+`client.files`: 1 method. [Full types](https://apet97.github.io/clockify-ts-sdk/).
 
-> Compact reference auto-generated from the synced SDK. For full type expansions, see the [TypeDoc reference](../../../docs/api/).
+A request type with body fields also accepts them nested: the path and query fields, then `body: { ... }`.
 
-## Methods
+## `uploadImage`
 
-### `uploadImage`
+`UploadImageFilesRequest`:
 
-**Request fields** (`UploadImageFilesRequest`):
-
-- `file` (`Blob \| File \| Buffer \| Uint8Array \| string`, required) — Image to be uploaded
-- `body` (`UploadImageFilesRequestBody`, required)
-- `file` (`Blob \| File \| Buffer \| Uint8Array \| string`, required) — Image to be uploaded
-
+- `file` (`Blob | File | Buffer | Uint8Array | string`, required) — Image to be uploaded

@@ -2,215 +2,131 @@
 
 # Troubleshooting
 
-Use stable error codes before matching message text. Messages may change; codes, retryable hints, and recovery guidance are the contract.
+Match on the stable code, not on the message text: messages can change. Each section gives the meaning of a code and the recovery. [Error codes](./error-codes.md) lists the HTTP status, the retry hint and the surfaces of each code.
 
 ## `invalid_request`
 
-Meaning: The request is malformed, missing required fields, or locally invalid before Clockify accepts it, including "Approval period has changed, please update your app version." when an approval request's period does not match the workspace approval period.
-
-Retryable: no
+The request is malformed, missing required fields, or locally invalid before Clockify accepts it, including "Approval period has changed, please update your app version." when an approval request's period does not match the workspace approval period.
 
 Recovery: Fix the request fields, IDs, dates, pagination values, or enum values, then retry. For "Approval period has changed", send the period matching the workspace's approvalSettings.approvalPeriod (expense approvals: expenseApprovalSettings.approvalPeriod); read it from the workspace settings first. For "Not explicitly possible to change to this status" on an invoice, record a payment of the balance instead: Clockify sets PAID and PARTIALLY_PAID from the payments.
 
-Surfaces: sdk, cli, mcp
-
 ## `auth_or_permission`
 
-Meaning: The token is missing, invalid, expired, pointed at the wrong workspace, or lacks permission for the operation.
-
-Retryable: no
+The token is missing, invalid, expired, pointed at the wrong workspace, or lacks permission for the operation.
 
 Recovery: Check CLOCKIFY_API_KEY or addon token, workspace ID, and the user's Clockify role or plan permissions.
 
-Surfaces: sdk, cli, mcp
-
 ## `feature_unavailable`
 
-Meaning: The endpoint exists but the workspace plan or feature configuration does not expose it: HTTP 402, or HTTP 401/403 whose body is exactly "Wrong subscription plan" (Clockify's plan gate on Enterprise-only endpoints), or HTTP 400 when a workspace setting the request needs is switched off ("Action cannot be performed because Original time view is disabled on workspace." for timeViewMode=AGGREGATED_TIME_VIEW; "...since break feature is not enabled." for a BREAK entry); HTTP 403 code 501 "Action not allowed. Enable rates in your workspace settings." on a rate write; HTTP 400 code 501 "Export type: ... is not supported on current plan."; or an HTTP 400 plan quota identified by body code alone (4000 seat limit, 4033 custom-field limit, 40999 organization workspace cap).
-
-Retryable: no
+The endpoint exists but the workspace plan or feature configuration does not expose it: HTTP 402, or HTTP 401/403 whose body is exactly "Wrong subscription plan" (Clockify's plan gate on Enterprise-only endpoints), or HTTP 400 when a workspace setting the request needs is switched off ("Action cannot be performed because Original time view is disabled on workspace." for timeViewMode=AGGREGATED_TIME_VIEW; "...since break feature is not enabled." for a BREAK entry); HTTP 403 code 501 "Action not allowed. Enable rates in your workspace settings." on a rate write; HTTP 400 code 501 "Export type: ... is not supported on current plan."; or an HTTP 400 plan quota identified by body code alone (4000 seat limit, 4033 custom-field limit, 40999 organization workspace cap).
 
 Recovery: Use a supported workspace plan, skip the gated workflow, or fall back to a lower-level read operation. For a disabled workspace setting, omit the option (timeViewMode, type BREAK) or have an admin enable Original time view or Breaks. For rates, have an admin enable rates in workspace settings. For an export type, use one the plan supports (or upgrade). For a seat, custom-field, or workspace quota (codes 4000, 4033, 40999), free capacity or upgrade the plan; retrying does not help.
 
-Surfaces: sdk, cli, mcp
-
 ## `not_found`
 
-Meaning: The requested object does not exist, is archived/deleted, or is outside the active workspace.
-
-Retryable: no
+The requested object does not exist, is archived/deleted, or is outside the active workspace.
 
 Recovery: List the resource again, use returned IDs instead of names, and confirm the workspace ID.
 
-Surfaces: sdk, cli, mcp
-
 ## `conflict`
 
-Meaning: Clockify rejected the write because it conflicts with existing state, uniqueness, or a concurrent update.
-
-Retryable: no
+Clockify rejected the write because it conflicts with existing state, uniqueness, or a concurrent update.
 
 Recovery: Fetch current state, reuse the existing object when appropriate, or retry with a different name or payload.
 
-Surfaces: sdk, cli, mcp
-
 ## `rate_limited`
 
-Meaning: Clockify rate-limited the caller.
-
-Retryable: yes
+Clockify rate-limited the caller.
 
 Recovery: Wait out Retry-After or X-RateLimit-Reset if sent, else back off; retry reads only. Read a write back, never resend it.
 
-Surfaces: sdk, cli, mcp
-
 ## `clockify_upstream_error`
 
-Meaning: Clockify returned a server-side or temporary upstream failure.
-
-Retryable: yes
+Clockify returned a server-side or temporary upstream failure.
 
 Recovery: Retry idempotent reads/writes with backoff; preserve request IDs for support/debugging.
 
-Surfaces: sdk, cli, mcp
-
 ## `connection_error`
 
-Meaning: The process could not reach Clockify before receiving an HTTP response.
-
-Retryable: yes
+The process could not reach Clockify before receiving an HTTP response.
 
 Recovery: Check network, proxy, DNS, TLS, base URL, and retry with backoff.
 
-Surfaces: sdk, cli, mcp
-
 ## `aborted`
 
-Meaning: The caller cancelled the operation with an AbortSignal or equivalent stop request.
-
-Retryable: no
+The caller cancelled the operation with an AbortSignal or equivalent stop request.
 
 Recovery: Do not retry automatically; surface cancellation to the caller.
 
-Surfaces: sdk, cli, mcp
-
 ## `rate_limited_retry_after`
 
-Meaning: Clockify returned 429 with a Retry-After or X-RateLimit-Reset header naming when the caller may resume.
-
-Retryable: yes
+Clockify returned 429 with a Retry-After or X-RateLimit-Reset header naming when the caller may resume.
 
 Recovery: Wait the Retry-After seconds or until the X-RateLimit-Reset epoch; retry a read once, never a write.
 
-Surfaces: sdk, cli, mcp
-
 ## `addon_token_restricted`
 
-Meaning: An X-Addon-Token request reached an endpoint outside the add-on token's allowed surface.
-
-Retryable: no
+An X-Addon-Token request reached an endpoint outside the add-on token's allowed surface.
 
 Recovery: Use a user API key for that endpoint, or restrict the add-on workflow to endpoints its token can call.
 
-Surfaces: sdk, mcp
-
 ## `host_routing_required`
 
-Meaning: Reports, audit-log, or expense-report operations were sent to the default API host instead of their dedicated Clockify host.
-
-Retryable: no
+Reports, audit-log, or expense-report operations were sent to the default API host instead of their dedicated Clockify host.
 
 Recovery: Let the typed SDK method pick its per-operation host, or pass the matching reports/audit-log base URL explicitly.
 
-Surfaces: sdk, cli, mcp
-
 ## `active_resource_delete_blocked`
 
-Meaning: Clockify rejected a bare DELETE of an entity that is still active: a project, task, or client ("Cannot delete an active …"), a time-off policy ("Policy must be archived in order to be deleted"), or an expense category ("Category must be archived to be deleted.").
-
-Retryable: no
+Clockify rejected a bare DELETE of an entity that is still active: a project, task, or client ("Cannot delete an active …"), a time-off policy ("Policy must be archived in order to be deleted"), or an expense category ("Category must be archived to be deleted.").
 
 Recovery: Archive the project, client, time-off policy, or expense category first, or mark a task done first, then issue the delete.
 
-Surfaces: sdk, cli, mcp
-
 ## `manual_time_tracking_disabled`
 
-Meaning: Clockify returned HTTP 403 with code 4030 because Force timer (`STOPWATCH_ONLY`) blocked this request. The restriction depends on the operation, start time and role.
-
-Retryable: no
+Clockify returned HTTP 403 with code 4030 because Force timer (`STOPWATCH_ONLY`) blocked this request. The restriction depends on the operation, start time and role.
 
 Recovery: Start a running timer for new work by sending the current time as `start` and omitting `end`. Stop it when work ends. A backdated timer can also fail. Ask a workspace admin about correcting past entries.
 
-Surfaces: sdk, cli, mcp
-
 ## `entry_locked`
 
-Meaning: The time entry or expense falls inside a locked period (lock time entries / automatic lock): Clockify answers HTTP 403 "Can't edit locked time entry." (code 1003) or "Can't edit locked expense." / "Can't set expense to locked date." (code 1006) to non-admin writes.
-
-Retryable: no
+The time entry or expense falls inside a locked period (lock time entries / automatic lock): Clockify answers HTTP 403 "Can't edit locked time entry." (code 1003) or "Can't edit locked expense." / "Can't set expense to locked date." (code 1006) to non-admin writes.
 
 Recovery: Write to a date outside the locked period, or ask a workspace owner or admin (who bypass the lock) to make the change or move the lock date; retrying the same write does not help.
 
-Surfaces: sdk, cli, mcp
-
 ## `entry_approved`
 
-Meaning: The time entry falls inside an approved timesheet period: Clockify answers HTTP 403 "Can't edit approved time entry." (code 4005) to its edit or delete, for every role, the workspace owner included. A GET of the entry still shows isLocked false, so only the refusal tells.
-
-Retryable: no
+The time entry falls inside an approved timesheet period: Clockify answers HTTP 403 "Can't edit approved time entry." (code 4005) to its edit or delete, for every role, the workspace owner included. A GET of the entry still shows isLocked false, so only the refusal tells.
 
 Recovery: Withdraw the approval of that period first, then edit or delete the entry. Whoever approves the timesheet can withdraw it: the workspace owner, an admin, or the manager role that holds "Approve timesheets"; ask one of them if that is not you. A new entry can still be added to the period. Retrying the same write does not help.
 
-Surfaces: sdk, cli, mcp
-
 ## `dead_route`
 
-Meaning: A documented Clockify route is not served and returns a static-resource 404 or equivalent unsupported response.
-
-Retryable: no
+A documented Clockify route is not served and returns a static-resource 404 or equivalent unsupported response.
 
 Recovery: Use the replacement route listed in docs/api-behavior.md under "Routes that do not work" and treat the response as a quarantined route, not a transient missing object.
 
-Surfaces: sdk, cli, mcp
-
 ## `name_reserved_after_delete`
 
-Meaning: A project, task, tag, client, user group or custom field with that name already exists. Archived entities keep holding their name, and an archived row is easy to miss in a long list even though the list call returns it. (Live probe 2026-08-07: deleting an entity releases its name immediately, so the code's own name is a misnomer kept for compatibility.)
-
-Retryable: no
+A project, task, tag, client, user group or custom field with that name already exists. Archived entities keep holding their name, and an archived row is easy to miss in a long list even though the list call returns it. (Live probe 2026-08-07: deleting an entity releases its name immediately, so the code's own name is a misnomer kept for compatibility.)
 
 Recovery: List the entity type and look for an archived holder — the list returns archived and active rows by default (live probe 2026-08-09) — then reuse it, rename it, or delete it. Waiting does not help: the name is held for as long as the entity exists.
 
-Surfaces: sdk, cli, mcp
-
 ## `error`
 
-Meaning: Unknown local/runtime failure that does not fit a more specific code yet.
-
-Retryable: no
+Unknown local/runtime failure that does not fit a more specific code yet.
 
 Recovery: Preserve the message and request ID if available, then classify the failure into a stable code before broadening behavior.
 
-Surfaces: cli, mcp
-
 ## `setup_required`
 
-Meaning: The MCP server started but required credentials (CLOCKIFY_API_KEY and/or CLOCKIFY_WORKSPACE_ID) are not set, so no Clockify call can be made yet.
-
-Retryable: no
+The MCP server started but required credentials (CLOCKIFY_API_KEY and/or CLOCKIFY_WORKSPACE_ID) are not set, so no Clockify call can be made yet.
 
 Recovery: Set CLOCKIFY_API_KEY and CLOCKIFY_WORKSPACE_ID in the MCP client's env block, then restart the server. Get the API key from Clockify Profile Settings -> API; the workspace ID is in the workspace URL.
 
-Surfaces: mcp
-
 ## `role_access_restricted`
 
-Meaning: A workspace role setting closes the list that a name lookup needs, and no other readable route gave the answer.
-
-Retryable: no
+A workspace role setting closes the list that a name lookup needs, and no other readable route gave the answer.
 
 Recovery: Follow the recovery hint: it names the web-app switch, where it is, and who can change it. Pass an ID instead of a name when one is known.
-
-Surfaces: mcp
 

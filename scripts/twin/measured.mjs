@@ -4,7 +4,7 @@
 // the same body code and a message Clockify gave for the same request. twin:fidelity does not replay
 // these files; this is their own agreement measure. Rows that name a record the recording did not
 // create (pre-existing workspace data the twin cannot hold) are counted as unbound, outside the score, and so are rows
-// whose body the recorder dropped (withheldBody in replay.mjs).
+// whose body lacks a field that nobody can complete (sent-body.mjs).
 //
 // Binding. A path ID is bound three ways, all from what the recording knew before the row was sent:
 // - created: an earlier row's create answer, matched to the record the twin created for the same request;
@@ -28,7 +28,8 @@ import { matchRoute } from "../../testkit/emulator-admission.mjs";
 import { activeMembership } from "../../testkit/entry-shapes.mjs";
 import { splitOf } from "./split.mjs";
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
-import { grants, withheldBody } from "./replay.mjs";
+import { grants } from "./replay.mjs";
+import { sentBody } from "./sent-body.mjs";
 
 const root = new URL("../../", import.meta.url);
 const read = path => JSON.parse(readFileSync(new URL(path, root), "utf8"));
@@ -101,7 +102,7 @@ function translate(value, known, key = "") {
 }
 
 function requestFor(row, known) {
-    const raw = (row.request?.path ?? row.path).replaceAll("{workspaceId}", workspaceId);
+    const raw = row.request.path;
     const unbound = raw.split("/").filter(part => objectId.test(part) && part !== workspaceId && !known.has(part));
     const path = raw.split("/").map(part => known.get(part) ?? part).join("/");
     const query = new URLSearchParams();
@@ -238,7 +239,9 @@ export async function replaySession(file, run, messages, accept) {
             const role = roleOf(row, context);
             const binding = bindIds(row, known, seen, absent, twin, fresh, origin,
                 { recorded: callers.get(role), local: actor(role).userId, administers: role === "owner" || role === "admin" });
-            const { target, init, unbound } = requestFor(row, known);
+            const named = { ...row, request: { ...row.request, path: (row.request?.path ?? row.path).replaceAll("{workspaceId}", workspaceId) } };
+            const { body: sent, withheld } = sentBody(named, {}, index);
+            const { target, init, unbound } = requestFor({ ...named, request: { ...named.request, body: sent } }, known);
             let status, body;
             try {
                 const response = await actor(role).fetch(target, init);
@@ -269,7 +272,7 @@ export async function replaySession(file, run, messages, accept) {
                 code: row.status < 400 || recordedCode === null || codeOf(body) === recordedCode,
                 message: row.status < 400 || recordedMessage === null ||
                     [...messages.get(keyOf(file, row, context)) ?? [recordedMessage]].some(message => comparable(message) === twinMessage) };
-            accept({ file, split, index, operationId: operationOf(row), role, case: row.case ?? null, unbound: row.existing === true || unbound.length > 0 || withheldBody({ ...row, role }), binding,
+            accept({ file, split, index, operationId: operationOf(row), role, case: row.case ?? null, unbound: row.existing === true || unbound.length > 0 || withheld.length > 0, binding,
                 recorded: { status: row.status, code: recordedCode, message: recordedMessage },
                 twin: { status, code: codeOf(body), message: twinMessage }, same,
                 matched: same.status && same.code && same.message }, row, { status, body,
