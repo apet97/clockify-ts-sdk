@@ -398,8 +398,8 @@ describe("a publication of scheduled assignments", () => {
     /** The twin has two people, one group with both, one without members, and a draft of each person. */
     async function drafts() {
         const world = await session(), { twin, client, workspaceId } = world;
-        const [first, second] = twin.state.users.map(({ id }: { id: string }) => id) as [string, string];
-        const projectId = String(twin.state.projects[0].id), group = String(twin.state.groups[0].id);
+        const [first, second] = twin.state.users.map(({ id }) => String(id)) as [string, string];
+        const projectId = String(twin.state.projects[0]!.id), group = String(twin.state.groups[0]!.id);
         const empty = String((await client.userGroups.create({ workspaceId, name: "Nobody" })).id);
         for (const userId of [first, second]) await client.scheduling.createRecurring({ workspaceId, userId, projectId, hoursPerDay: 1, ...period });
         world.sent.length = 0;
@@ -466,9 +466,9 @@ describe("a publication of scheduled assignments", () => {
         const { twin, group, second, publish } = world;
         const byGroup = { extra: { userGroupFilter: only(group) } }, byPerson = { extra: { userFilter: only(second) } };
         const [first, other] = [await publish({ ...byGroup, dry_run: true }), await publish({ ...byPerson, dry_run: true })];
-        const members = twin.state.groups[0].userIds as string[];
+        const members = twin.state.groups[0]!;
 
-        twin.state.groups[0].userIds = members.slice(0, 1);
+        members.userIds = (members.userIds as string[]).slice(0, 1);
         const changed = await publish({ ...byGroup, confirm_token: first.data.confirm_token });
         expect([changed.isError, changed.text]).toEqual([true, expect.stringContaining("changed after the preview")]);
 
