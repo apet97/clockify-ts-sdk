@@ -321,8 +321,9 @@
     "webhooks.updateToken": {"plan":"FREE","features":["webhooks"]}
   },
   "featureFlags": {
-    "scope": "Each official Feature flag (WorkspaceDtoV1.features) and the reviewed feature that introduces it. null: no official page names the flag as a feature of a plan (ONE_MONTH_RANGE_REPORTS marks the Free 31-day report limit, which an Enterprise workspace does not carry), so neither the SDK nor the twin refuses on it.",
+    "scope": "Each official Feature flag (WorkspaceDtoV1.features) and the reviewed feature that introduces it. null: no official page names the flag as a feature of a plan (ONE_MONTH_RANGE_REPORTS marks the Free 31-day report limit, which an Enterprise workspace does not carry), so neither the SDK nor the twin refuses on it. recorded: the evidence with the whole list that a workspace on the plan carried. That list comes before the table, for example with TOIL on ENTERPRISE, which no page names.",
     "sources": ["featureEnum","pricing"],
+    "recorded": {"FREE":"spec/evidence/plan-free-20261222.json","ENTERPRISE":"spec/evidence/plan-workspace-20261220.json"},
     "flags": {
       "ACTIVITY_MONITORING": "activity-monitoring",
       "ADD_TIME_FOR_OTHERS": "add-time-for-others",

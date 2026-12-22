@@ -4,7 +4,7 @@
 import type { Action, CapabilityEntity, CapabilityPlan } from "./capabilities.js";
 import {
     CAPABILITY_TIERS, OWNER_STATED_PLAN_FACTS, PLAN_ALIASES, PLAN_FEATURE_FLAGS, PLAN_NAME_PATTERN, PLAN_REQUIREMENTS,
-    PLAN_SETTINGS, PLAN_UNAVAILABLE,
+    PLAN_RECORDED_FLAGS, PLAN_SETTINGS, PLAN_UNAVAILABLE,
 } from "./internal/capability-data.js";
 import { includesPlan } from "./internal/capability-result.js";
 import { canonical } from "./internal/plan-digest.js";
@@ -457,8 +457,7 @@ export function planGuard(client: ClockifyApiClient, workspaceId: string): PlanG
 
 /** The Feature flags a workspace on this tier carries: the recorded list, else every flag whose documented tier the plan includes. */
 export function planFeatureFlags(plan: CapabilityPlan): readonly string[] {
-    if (plan === PLAN_UNAVAILABLE.onPlan.plan) return PLAN_UNAVAILABLE.onPlan.features;
-    return Object.entries(PLAN_FEATURE_FLAGS)
+    return PLAN_RECORDED_FLAGS[plan] ?? Object.entries(PLAN_FEATURE_FLAGS)
         .filter(([, entry]) => entry !== null && includesPlan(plan, entry.plan)).map(([flag]) => flag).sort();
 }
 
