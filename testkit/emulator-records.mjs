@@ -601,17 +601,19 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     // (live-project-details.json rows 75 to 86).
     const inactive = (state.customFields ?? []).filter(field => field.entityType === "TIMEENTRY" && field.status === "INACTIVE")
         .flatMap(field => (field.projectDefaultValues ?? []).filter(item => item.status === "VISIBLE").map(({ projectId, value }) => ({ ...field, projectId, value })));
+    // The read of one entry shows the name that a field has now (live-change-links.json rows 17, 23 and 44). Between the new name and that read the
+    // entry lost its tag, its task and its project (rows 31, 36 and 41), so the new name on an entry without such a change is inferred. No recording
+    // that a rule may use lists or copies an entry or stops a timer after a new name: those replies keep the stored one. Each of them says `inferred`.
+    const nameNow = item => item.name === undefined ? undefined : find(state.customFields ?? [], item.customFieldId)?.name ?? item.name;
+    const renamed = row => row.customFieldValues?.some(item => nameNow(item) !== item.name);
+    const noteRenamed = rows => { if (rows?.some(renamed)) headers["X-Clockify-Emulator-Evidence"] = "inferred"; };
     const shown = rows => {
         const on = row => inactive.filter(field => field.projectId === row.projectId && !row.customFieldValues?.some(item => item.customFieldId === field.id));
         if (rows?.some(row => on(row).some(field => (field.value ?? field.workspaceDefaultValue ?? null) !== null))) {
             return outside("No recording shows an entry whose project has a default for a field that is inactive in the workspace.", "seed.customFields");
         }
-        // The read of one entry shows the name that a field has now, also when nobody wrote the entry since the field got it (live-change-links.json
-        // rows 17, 23 and 44). No recording that a rule may use lists entries after such a change, so a list keeps the stored name and says so.
-        const nameNow = item => item.name === undefined ? undefined : find(state.customFields ?? [], item.customFieldId)?.name ?? item.name;
-        const renamed = row => row.customFieldValues?.some(item => nameNow(item) !== item.name);
+        noteRenamed(rows);
         if (verb === "get") rows = rows?.map(row => renamed(row) ? { ...row, customFieldValues: row.customFieldValues.map(item => ({ ...item, name: nameNow(item) })) } : row);
-        else if (rows?.some(renamed)) headers["X-Clockify-Emulator-Evidence"] = "inferred";
         return rows?.map(row => entryReply(read({ ...row, ...(masked && { hourlyRate: null, costRate: null }), ...(on(row).length && { customFieldValues: [
             ...row.customFieldValues ?? [], ...on(row).map(({ id: customFieldId, name, type }) => ({ customFieldId, timeEntryId: row.id, value: null, name, type }))] }) })));
     };
@@ -742,6 +744,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
             Object.assign(copy, entryRates(copy, ctx));
             copy.customFieldValues = copy.customFieldValues?.map(value => value.timeEntryId ? { ...value, timeEntryId: copy.id } : value);
             view.write("entries", copy.id, copy, ctx.role);
+            noteRenamed([copy]);
             return closed(entryReply(read(copy)));
         };
     }
@@ -758,6 +761,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         const updated = stoppedTimer(timer, end, locked(start), state);
         return () => {
             view.write("entries", timer.id, updated);
+            noteRenamed([updated]);
             return entryReply(updated);
         };
     }
