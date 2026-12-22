@@ -15,7 +15,7 @@ import { copiedProject, durationForm, hydratedProject, isDuration, projectEstima
 import { memberProfile } from "./emulator-member-profiles.mjs";
 import { assignment } from "./emulator-assignments.mjs";
 import { expenseCategory } from "./emulator-categories.mjs";
-import { draftInvoice } from "./emulator-invoices.mjs";
+import { invoice } from "./emulator-invoices.mjs";
 import { expense } from "./emulator-expenses.mjs";
 import { fieldResult } from "./emulator-fields.mjs";
 import { timeOffRequests } from "./emulator-timeoff.mjs";
@@ -652,7 +652,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (table === "customFields") return fieldResult(verb, params, request, ctx);
     if (table === "scheduling") return assignment(input, ctx);
     if (table === "expenseCategories") return expenseCategory(input, ctx);
-    if (table === "invoices" || table === "invoicePayments" || action === "invoiceItems.import") return draftInvoice(input, ctx);
+    if (["invoices", "invoiceItems", "invoicePayments", "invoiceSettings"].includes(table)) return invoice(input, ctx);
     if (table === "expenses") return expense(input, ctx);
     if (table === "timeEntries") return entries(input, ctx);
     if (action === "webhooks.listForAddon") {

@@ -6,6 +6,7 @@ import { entryAdmission, entryRefusal, storedEntry } from "./emulator-entry-rule
 import { expenseForm } from "./emulator-expenses.mjs";
 import { fieldAnswer } from "./emulator-fields.mjs";
 import { entityAnswer } from "./emulator-entities.mjs";
+import { moneyDecision } from "./emulator-finance.mjs";
 import { inputRefusal, limitForEveryRole, storedInput } from "./emulator-input-limits.mjs";
 import { activeMembership, assertNever } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, roleBindings } from "./emulator-environment.mjs";
@@ -782,6 +783,19 @@ export function createClockifyEmulator(options = {}, addon) {
         if (entity?.message) return rule(json(entity.status, { code: entity.code, message: entity.message }, {}, "observed"), entity.source);
         if (entity && prediction.http !== entity.status) {
             prediction = { action: route.action, status: "supported", http: entity.status, code: null, source: entity.source };
+        }
+        // The operations with money are decided from the state of the twin. A recorded refusal with another status still comes first.
+        const money = prediction.requiredPlan ? undefined :
+            moneyDecision(route, request, { ...local, role: owner ? "owner" : role, settings, recorded: prediction.http });
+        if (money && (prediction.http === null || prediction.http < 400 || money.refusal?.status === prediction.http)) {
+            if (money.refusal) {
+                const { status, code, message } = money.refusal, reply = json(status, { code, message }, {}, "observed");
+                if (status !== prediction.http && cited(reply).source) return rule(reply);
+                if (status === prediction.http) return finish(budget.allow() ? reply : quota(), prediction);
+                return finish(refuse("No recording shows Clockify refusing this operation with HTTP " + status + " and code " + code + "."), prediction);
+            }
+            if (money.why) return finish(unknown(route.action, money.why), prediction);
+            prediction = { ...prediction, status: "supported", http: money.status, source: prediction.http === null ? money.source : prediction.source };
         }
         // Only an owner's refusal was measured; a recorded refusal of the request still comes first.
         const refusedMissing = !prediction.requiredPlan && !deletedAssignment(state, route.params.balanceAssignmentId) &&

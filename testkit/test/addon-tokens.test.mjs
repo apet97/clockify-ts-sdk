@@ -197,11 +197,14 @@ test("the exchange follows the URL claim of the token, as the official document 
 test("without a user, an add-on token lists everybody's expenses to an administrator, and an API key the caller's", async () => {
     const { local, page, call } = twin({ decisions: "model" });
     const member = local.fixtures.otherUserId;
-    const [example] = local.state.expenses;
-    local.state.expenses.splice(0, local.state.expenses.length, { ...example, id: "e00000000000000000000001", userId: local.userId },
-        { ...example, id: "e00000000000000000000002", userId: member });
+    const expense = { workspaceId: local.workspaceId, categoryId: local.state.expenseCategories[0].id, date: "2026-11-10T12:00:00Z", quantity: 1, total: 100, billable: false };
+    local.state.expenses.push({ ...expense, id: "e00000000000000000000001", userId: local.userId }, { ...expense, id: "e00000000000000000000002", userId: member });
     const list = root(local) + "/expenses?page-size=5";
-    const users = ({ status, data }) => (assert.equal(status, 200), data.expenses.expenses ?? data.expenses).map(row => row.userId).sort();
+    const users = ({ status, data }) => {
+        assert.equal(status, 200);
+        assert.equal(data.expenses.count, data.expenses.expenses.length);
+        return data.expenses.expenses.map(row => row.userId).sort();
+    };
     const recorded = expenseRecording.comparisons.find(({ role, note }) => role === "owner" && !note);
     assert.deepEqual(Object.keys(recorded.apiKey.listedOf), ["owner"]);
     assert.ok(Object.keys(recorded.userToken.listedOf).includes("member"));

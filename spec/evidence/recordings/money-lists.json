@@ -1,0 +1,4887 @@
+{
+ "description": "The two invoice lists with one owner key: the filters, the sort orders, the pages, and the answers to an administrator and a member.",
+ "environment": "developer",
+ "recordedAt": "2026-12-22T00:29:40.123Z",
+ "producer": "scripts/live/money-probe.mjs lists",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey",
+  "settings": {
+   "expensesEnabled": true,
+   "invoicingEnabled": true,
+   "lockTimeEntries": null,
+   "automaticLock": null,
+   "onlyAdminsSeeAllTimeEntries": false,
+   "onlyAdminsSeeBillableRates": true,
+   "timeRoundingInReports": false,
+   "round": {
+    "round": "Round to nearest",
+    "minutes": "15"
+   },
+   "decimalFormat": false,
+   "forceProjects": true
+  },
+  "currencies": [
+   {
+    "code": "USD",
+    "isDefault": true
+   }
+  ],
+  "users": {
+   "owner": "000000000000000000000002",
+   "admin": "000000000000000000000003",
+   "team_manager": "000000000000000000000004",
+   "project_manager": "000000000000000000000005",
+   "member": "000000000000000000000006"
+  },
+  "calendars": {
+   "owner": {
+    "weekStart": "WEDNESDAY",
+    "timeZone": "Europe/Belgrade"
+   },
+   "admin": {
+    "weekStart": "MONDAY",
+    "timeZone": "Etc/UTC"
+   },
+   "team_manager": {
+    "weekStart": "MONDAY",
+    "timeZone": "Etc/UTC"
+   },
+   "project_manager": {
+    "weekStart": "MONDAY",
+    "timeZone": "Etc/UTC"
+   },
+   "member": {
+    "weekStart": "MONDAY",
+    "timeZone": "Etc/UTC"
+   }
+  }
+ },
+ "rows": [
+  {
+   "case": "fixture.client",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "query": {},
+    "body": {
+     "name": "zz-money-lists-mxxytvpk-alpha"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-money-lists-mxxytvpk-alpha",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": false,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008",
+    "currencyCode": "USD"
+   }
+  },
+  {
+   "case": "fixture.client",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "query": {},
+    "body": {
+     "name": "zz-money-lists-mxxytvpk-beta"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000009",
+    "name": "zz-money-lists-mxxytvpk-beta",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": false,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008",
+    "currencyCode": "USD"
+   }
+  },
+  {
+   "case": "fixture.invoice",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {},
+    "body": {
+     "currency": "USD",
+     "number": "zz-money-lists-mxxytvpk-inv3",
+     "issuedDate": "2031-01-03T00:00:00Z",
+     "dueDate": "2031-02-10T00:00:00Z",
+     "clientId": "000000000000000000000007"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000010",
+    "clientId": "000000000000000000000007",
+    "currency": "USD",
+    "issuedDate": "2031-01-03T00:00:00Z",
+    "dueDate": "2031-02-10T00:00:00Z",
+    "number": "zz-money-lists-mxxytvpk-inv3",
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "fixture.line",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000010/items",
+    "query": {},
+    "body": {
+     "description": "zz-money-line",
+     "itemType": "Service",
+     "quantity": 100,
+     "unitPrice": 3000,
+     "applyTaxes": "NONE"
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000010",
+    "number": "zz-money-lists-mxxytvpk-inv3",
+    "status": "UNSENT",
+    "issuedDate": "2031-01-03T00:00:00Z",
+    "dueDate": "2031-02-10T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 3000,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 3000,
+    "paid": null,
+    "balance": 3000,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-lists-mxxytvpk-alpha",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 3000,
+      "amount": 3000,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000011",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "fixture.status",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000010/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "fixture.invoice",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {},
+    "body": {
+     "currency": "USD",
+     "number": "zz-money-lists-mxxytvpk-inv4",
+     "issuedDate": "2031-01-01T00:00:00Z",
+     "dueDate": "2031-02-20T00:00:00Z",
+     "clientId": "000000000000000000000009"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000012",
+    "clientId": "000000000000000000000009",
+    "currency": "USD",
+    "issuedDate": "2031-01-01T00:00:00Z",
+    "dueDate": "2031-02-20T00:00:00Z",
+    "number": "zz-money-lists-mxxytvpk-inv4",
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "fixture.line",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000012/items",
+    "query": {},
+    "body": {
+     "description": "zz-money-line",
+     "itemType": "Service",
+     "quantity": 100,
+     "unitPrice": 1000,
+     "applyTaxes": "NONE"
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000012",
+    "number": "zz-money-lists-mxxytvpk-inv4",
+    "status": "UNSENT",
+    "issuedDate": "2031-01-01T00:00:00Z",
+    "dueDate": "2031-02-20T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 1000,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 1000,
+    "paid": null,
+    "balance": 1000,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000009",
+    "clientName": "zz-money-lists-mxxytvpk-beta",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 1000,
+      "amount": 1000,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000011",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "fixture.invoice",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {},
+    "body": {
+     "currency": "USD",
+     "number": "zz-money-lists-mxxytvpk-inv5",
+     "issuedDate": "2023-01-02T00:00:00Z",
+     "dueDate": "2023-02-15T00:00:00Z",
+     "clientId": "000000000000000000000007"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000013",
+    "clientId": "000000000000000000000007",
+    "currency": "USD",
+    "issuedDate": "2023-01-02T00:00:00Z",
+    "dueDate": "2023-02-15T00:00:00Z",
+    "number": "zz-money-lists-mxxytvpk-inv5",
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "fixture.line",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000013/items",
+    "query": {},
+    "body": {
+     "description": "zz-money-line",
+     "itemType": "Service",
+     "quantity": 100,
+     "unitPrice": 2000,
+     "applyTaxes": "NONE"
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000013",
+    "number": "zz-money-lists-mxxytvpk-inv5",
+    "status": "UNSENT",
+    "issuedDate": "2023-01-02T00:00:00Z",
+    "dueDate": "2023-02-15T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 2000,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 2000,
+    "paid": null,
+    "balance": 2000,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-lists-mxxytvpk-alpha",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 2000,
+      "amount": 2000,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000011",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "fixture.status",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000013/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "SENT"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "fixture.invoice",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {},
+    "body": {
+     "currency": "USD",
+     "number": "zz-money-lists-mxxytvpk-inv6",
+     "issuedDate": "2023-01-04T00:00:00Z",
+     "dueDate": "2023-02-05T00:00:00Z",
+     "clientId": "000000000000000000000009"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000014",
+    "clientId": "000000000000000000000009",
+    "currency": "USD",
+    "issuedDate": "2023-01-04T00:00:00Z",
+    "dueDate": "2023-02-05T00:00:00Z",
+    "number": "zz-money-lists-mxxytvpk-inv6",
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "fixture.line",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000014/items",
+    "query": {},
+    "body": {
+     "description": "zz-money-line",
+     "itemType": "Service",
+     "quantity": 100,
+     "unitPrice": 4000,
+     "applyTaxes": "NONE"
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000014",
+    "number": "zz-money-lists-mxxytvpk-inv6",
+    "status": "UNSENT",
+    "issuedDate": "2023-01-04T00:00:00Z",
+    "dueDate": "2023-02-05T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 4000,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 4000,
+    "paid": null,
+    "balance": 4000,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000009",
+    "clientName": "zz-money-lists-mxxytvpk-beta",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 4000,
+      "amount": 4000,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000011",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "fixture.status",
+   "role": "owner",
+   "method": "PATCH",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000014/status",
+    "query": {},
+    "body": {
+     "invoiceStatus": "VOID"
+    }
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "fixture.payment",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000010/payments",
+    "query": {},
+    "body": {
+     "amount": 1000,
+     "paymentDate": "2026-12-01T00:00:00Z"
+    }
+   },
+   "status": 201,
+   "response": {
+    "id": "000000000000000000000010",
+    "number": "zz-money-lists-mxxytvpk-inv3",
+    "status": "PARTIALLY_PAID",
+    "issuedDate": "2031-01-03T00:00:00Z",
+    "dueDate": "2031-02-10T00:00:00Z",
+    "calculationType": "ITEM_BASED",
+    "subtotal": 3000,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 3000,
+    "paid": 1000,
+    "balance": 2000,
+    "currency": "USD",
+    "subject": "",
+    "note": "",
+    "clientId": "000000000000000000000007",
+    "clientName": "zz-money-lists-mxxytvpk-alpha",
+    "clientAddress": null,
+    "userId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "description": "zz-money-line",
+      "quantity": 100,
+      "unitPrice": 3000,
+      "amount": 3000,
+      "itemType": "redacted",
+      "importType": "NOT_IMPORTED",
+      "timeEntryIds": [],
+      "expenseIds": [],
+      "applyTaxes": "NONE"
+     }
+    ],
+    "visibleZeroFields": [],
+    "companyId": "000000000000000000000011",
+    "containsImportedTimes": false,
+    "containsImportedExpenses": false,
+    "billFrom": "redacted"
+   }
+  },
+  {
+   "case": "info.clients",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     }
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.sort.ID.ASCENDING",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "sortColumn": "ID",
+     "sortOrder": "ASCENDING"
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.sort.ID.DESCENDING",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "sortColumn": "ID",
+     "sortOrder": "DESCENDING"
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.sort.CLIENT.ASCENDING",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "sortColumn": "CLIENT",
+     "sortOrder": "ASCENDING"
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.sort.CLIENT.DESCENDING",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "sortColumn": "CLIENT",
+     "sortOrder": "DESCENDING"
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.sort.DUE_ON.ASCENDING",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "sortColumn": "DUE_ON",
+     "sortOrder": "ASCENDING"
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.sort.DUE_ON.DESCENDING",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "sortColumn": "DUE_ON",
+     "sortOrder": "DESCENDING"
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.sort.ISSUE_DATE.ASCENDING",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "sortColumn": "ISSUE_DATE",
+     "sortOrder": "ASCENDING"
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.sort.ISSUE_DATE.DESCENDING",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "sortColumn": "ISSUE_DATE",
+     "sortOrder": "DESCENDING"
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.sort.AMOUNT.ASCENDING",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "sortColumn": "AMOUNT",
+     "sortOrder": "ASCENDING"
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.sort.AMOUNT.DESCENDING",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "sortColumn": "AMOUNT",
+     "sortOrder": "DESCENDING"
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.sort.BALANCE.ASCENDING",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "sortColumn": "BALANCE",
+     "sortOrder": "ASCENDING"
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.sort.BALANCE.DESCENDING",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "sortColumn": "BALANCE",
+     "sortOrder": "DESCENDING"
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.sort.no-order",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "sortColumn": "AMOUNT"
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.page-1",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 3,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     }
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": false
+  },
+  {
+   "case": "info.page-2",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 2,
+     "pageSize": 3,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     }
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.page-3",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 3,
+     "pageSize": 3,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     }
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 0,
+    "invoices": []
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.page-0",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 0,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     }
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.no-page",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     }
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.one-client",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007"
+      ],
+      "status": "ACTIVE"
+     }
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 2,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.not-client",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "DOES_NOT_CONTAIN",
+      "ids": [
+       "000000000000000000000007"
+      ],
+      "status": "ACTIVE"
+     }
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 16,
+    "invoices": [
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "others": 14,
+   "lastPage": true
+  },
+  {
+   "case": "info.clients-archived",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ARCHIVED"
+     }
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 0,
+    "invoices": []
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.clients-all",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ALL"
+     }
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.clients-no-status",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007"
+      ]
+     }
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "You entered invalid value for field: [status]. This field can't be empty and can't be null. Make sure that every value representing: [status] must be from the following set: ACTIVE, ARCHIVED, ALL.",
+    "code": 501
+   }
+  },
+  {
+   "case": "info.status-sent",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "statuses": [
+      "SENT"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 0,
+    "invoices": []
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.status-overdue",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "statuses": [
+      "OVERDUE"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 1,
+    "invoices": [
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.status-part",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "statuses": [
+      "PARTIALLY_PAID"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 1,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.status-two",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "statuses": [
+      "UNSENT",
+      "VOID"
+     ]
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 2,
+    "invoices": [
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.status-none",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "statuses": []
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.status-unknown",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "statuses": [
+      "LATE"
+     ]
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "You entered invalid value for collection field: [statuses]. This field can be empty and can be null. Make sure that each of the collection values provided with: [statuses] must be from the following set: UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE.",
+    "code": 501
+   }
+  },
+  {
+   "case": "info.exact-amount",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "exactAmount": 2000
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 1,
+    "invoices": [
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.greater-amount",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "greaterThanAmount": 2000
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 2,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.less-amount",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "lessThanAmount": 2000
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 1,
+    "invoices": [
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.exact-balance",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "exactBalance": 2000
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 2,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.greater-balance",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "greaterThanBalance": 2000
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 1,
+    "invoices": [
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.less-balance",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "lessThanBalance": 2000
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 1,
+    "invoices": [
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.between-amount",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "greaterThanAmount": 1000,
+     "lessThanAmount": 4000
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 2,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.issue-date",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "issueDate": {
+      "issue-date-start": "2023-01-01T00:00:00Z",
+      "issue-date-end": "2023-01-02T00:00:00Z"
+     }
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 1,
+    "invoices": [
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.issue-date-start",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "issueDate": {
+      "issue-date-start": "2031-01-01T00:00:00Z"
+     }
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.issue-date-only",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "issueDate": {
+      "issue-date-start": "2023-01-01",
+      "issue-date-end": "2023-12-31"
+     }
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "You entered invalid value for field : [issue-date-end]. Values that represent [issue-date-end] can be null and can't be empty. Please make sure that the [issue-date-end] date is not greater than 9999-12-31 and not less than 0001-01-01. Ensure that the [issue-date-end] date is in following format: \"yyyy-MM-ddThh:mm:ssZ\" Example: 2018-11-29T13:00:46Z.",
+    "code": 501
+   }
+  },
+  {
+   "case": "info.number",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "invoiceNumber": "zz-money-lists-mxxytvpk-inv3"
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 1,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.number-part",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "invoiceNumber": "money-lists-mxxytvpk"
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.number-upper",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "invoiceNumber": "ZZ-MONEY-LISTS-MXXYTVPK-INV3"
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 1,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.number-strict",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "invoiceNumber": "zz-money-lists-mxxytvpk-inv3",
+     "strictSearch": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 1,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.number-part-strict",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     },
+     "invoiceNumber": "zz-money-lists-mxxytvpk",
+     "strictSearch": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 0,
+    "invoices": []
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.unknown-client",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 5,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000015"
+      ],
+      "status": "ACTIVE"
+     }
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 0,
+    "invoices": []
+   },
+   "lastPage": true
+  },
+  {
+   "case": "info.page-size-5001",
+   "role": "owner",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 5001
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 18,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "others": 14,
+   "lastPage": true
+  },
+  {
+   "case": "list.default",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "total": 18,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD"
+     }
+    ]
+   },
+   "others": 14,
+   "lastPage": true
+  },
+  {
+   "case": "list.sort.ID",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "sort-column": "ID",
+     "sort-order": "DESCENDING",
+     "page-size": 200
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 18,
+    "invoices": [
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD"
+     }
+    ]
+   },
+   "others": 14,
+   "lastPage": true
+  },
+  {
+   "case": "list.sort.CLIENT",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "sort-column": "CLIENT",
+     "sort-order": "DESCENDING",
+     "page-size": 200
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 18,
+    "invoices": [
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD"
+     }
+    ]
+   },
+   "others": 14,
+   "lastPage": true
+  },
+  {
+   "case": "list.sort.DUE_ON",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "sort-column": "DUE_ON",
+     "sort-order": "DESCENDING",
+     "page-size": 200
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 18,
+    "invoices": [
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD"
+     }
+    ]
+   },
+   "others": 14,
+   "lastPage": true
+  },
+  {
+   "case": "list.sort.ISSUE_DATE",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "sort-column": "ISSUE_DATE",
+     "sort-order": "DESCENDING",
+     "page-size": 200
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 18,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD"
+     }
+    ]
+   },
+   "others": 14,
+   "lastPage": true
+  },
+  {
+   "case": "list.sort.AMOUNT",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "sort-column": "AMOUNT",
+     "sort-order": "DESCENDING",
+     "page-size": 200
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 18,
+    "invoices": [
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD"
+     }
+    ]
+   },
+   "others": 14,
+   "lastPage": true
+  },
+  {
+   "case": "list.sort.BALANCE",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "sort-column": "BALANCE",
+     "sort-order": "DESCENDING",
+     "page-size": 200
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 18,
+    "invoices": [
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD"
+     }
+    ]
+   },
+   "others": 14,
+   "lastPage": true
+  },
+  {
+   "case": "list.sort.lower-case",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "sort-column": "amount"
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 18,
+    "invoices": [
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD"
+     }
+    ]
+   },
+   "others": 14,
+   "lastPage": true
+  },
+  {
+   "case": "list.status-overdue",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "statuses": "OVERDUE",
+     "page-size": 200
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 6,
+    "invoices": [
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD"
+     }
+    ]
+   },
+   "others": 5,
+   "lastPage": true
+  },
+  {
+   "case": "list.status-two",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "statuses": [
+      "OVERDUE",
+      "UNSENT"
+     ],
+     "page-size": 200
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 10,
+    "invoices": [
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD"
+     }
+    ]
+   },
+   "others": 8,
+   "lastPage": true
+  },
+  {
+   "case": "list.status-comma",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "statuses": "OVERDUE,UNSENT",
+     "page-size": 200
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 10,
+    "invoices": [
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD"
+     }
+    ]
+   },
+   "others": 8,
+   "lastPage": true
+  },
+  {
+   "case": "list.status-unknown",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "statuses": "LATE"
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "You entered invalid value for field: [statuses]. This field can be empty and can be null. Make sure that every value representing: [statuses] must be from the following set: UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE.",
+    "code": 501
+   }
+  },
+  {
+   "case": "list.page-0",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "page": 0
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 18,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD"
+     }
+    ]
+   },
+   "others": 14,
+   "lastPage": true
+  },
+  {
+   "case": "list.page-size-0",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "page-size": 0
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Page size must be a positive value",
+    "code": 501
+   }
+  },
+  {
+   "case": "list.page-size-5001",
+   "role": "owner",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "page-size": 5001
+    }
+   },
+   "status": 400,
+   "response": {
+    "message": "Page size cannot be larger than 5,000.",
+    "code": 501
+   }
+  },
+  {
+   "case": "info.role",
+   "role": "admin",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     }
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 4,
+    "invoices": [
+     {
+      "id": "000000000000000000000010",
+      "number": "zz-money-lists-mxxytvpk-inv3",
+      "status": "PARTIALLY_PAID",
+      "issuedDate": "2031-01-03T00:00:00Z",
+      "dueDate": "2031-02-10T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 3000,
+      "paid": 1000,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000012",
+      "number": "zz-money-lists-mxxytvpk-inv4",
+      "status": "UNSENT",
+      "issuedDate": "2031-01-01T00:00:00Z",
+      "dueDate": "2031-02-20T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 1000,
+      "paid": null,
+      "balance": 1000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000013",
+      "number": "zz-money-lists-mxxytvpk-inv5",
+      "status": "OVERDUE",
+      "issuedDate": "2023-01-02T00:00:00Z",
+      "dueDate": "2023-02-15T00:00:00Z",
+      "daysOverdue": 1406,
+      "clientId": "000000000000000000000007",
+      "clientName": "zz-money-lists-mxxytvpk-alpha",
+      "amount": 2000,
+      "paid": null,
+      "balance": 2000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     },
+     {
+      "id": "000000000000000000000014",
+      "number": "zz-money-lists-mxxytvpk-inv6",
+      "status": "VOID",
+      "issuedDate": "2023-01-04T00:00:00Z",
+      "dueDate": "2023-02-05T00:00:00Z",
+      "daysOverdue": 0,
+      "clientId": "000000000000000000000009",
+      "clientName": "zz-money-lists-mxxytvpk-beta",
+      "amount": 4000,
+      "paid": null,
+      "balance": 4000,
+      "currency": "USD",
+      "visibleZeroFields": [],
+      "billFrom": "redacted"
+     }
+    ]
+   },
+   "lastPage": true
+  },
+  {
+   "case": "list.role",
+   "role": "admin",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "page-size": 5
+    }
+   },
+   "status": 200,
+   "response": {
+    "total": 18,
+    "invoices": []
+   },
+   "others": 5,
+   "lastPage": false
+  },
+  {
+   "case": "info.role",
+   "role": "member",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/info",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/info",
+    "query": {},
+    "body": {
+     "page": 1,
+     "pageSize": 50,
+     "clients": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000007",
+       "000000000000000000000009"
+      ],
+      "status": "ACTIVE"
+     }
+    }
+   },
+   "status": 403,
+   "response": {
+    "message": "Access Denied",
+    "code": 501
+   }
+  },
+  {
+   "case": "list.role",
+   "role": "member",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "query": {
+     "page-size": 5
+    }
+   },
+   "status": 403,
+   "response": {
+    "message": "Access Denied",
+    "code": 501
+   }
+  },
+  {
+   "case": "cleanup.invoice",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000014",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.invoice",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000013",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.invoice",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000012",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.invoice",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000010",
+    "query": {}
+   },
+   "status": 200,
+   "response": null
+  },
+  {
+   "case": "cleanup.client-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000009",
+    "query": {},
+    "body": {
+     "name": "zz-money-lists-mxxytvpk-beta",
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "name": "zz-money-lists-mxxytvpk-beta",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": true,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "cleanup.client",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000009",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000009",
+    "name": "zz-money-lists-mxxytvpk-beta",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": true,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "cleanup.client-archive",
+   "role": "owner",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000007",
+    "query": {},
+    "body": {
+     "name": "zz-money-lists-mxxytvpk-alpha",
+     "archived": true
+    }
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-money-lists-mxxytvpk-alpha",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": true,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008"
+   }
+  },
+  {
+   "case": "cleanup.client",
+   "role": "owner",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000007",
+    "query": {}
+   },
+   "status": 200,
+   "response": {
+    "id": "000000000000000000000007",
+    "name": "zz-money-lists-mxxytvpk-alpha",
+    "email": null,
+    "ccEmails": null,
+    "workspaceId": "000000000000000000000001",
+    "archived": true,
+    "address": null,
+    "note": null,
+    "currencyId": "000000000000000000000008"
+   }
+  }
+ ]
+}

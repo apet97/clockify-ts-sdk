@@ -14,7 +14,7 @@ test("expense categories keep their wrapper and move between the active and arch
     const created = await write(local, path, "POST", { name: "Seaplane" });
     assert.equal(created.status, 201);
     const item = await created.json();
-    assert.deepEqual(item, { name: "Seaplane", id: item.id, workspaceId: local.workspaceId, archived: false });
+    assert.deepEqual(item, { name: "Seaplane", id: item.id, workspaceId: local.workspaceId, archived: false, hasUnitPrice: false, priceInCents: 0, unit: "" });
     const single = path + "/" + item.id;
     const denied = await write(member, single, "PUT", { name: "Other" });
     assert.equal(denied.status, 403);
@@ -24,7 +24,9 @@ test("expense categories keep their wrapper and move between the active and arch
     assert.equal((await write(member, single + "/status", "PATCH", { archived: true })).status, 403);
     const archived = { ...renamed, archived: true };
     assert.deepEqual(await (await write(local, single + "/status", "PATCH", { archived: true })).json(), archived);
-    assert.deepEqual(await (await local.fetch(path + "?name=Rail")).json(), { count: 0, categories: [] });
+    // Without `archived` the list holds both kinds.
+    assert.deepEqual(await (await local.fetch(path + "?name=Rail")).json(), { count: 1, categories: [archived] });
+    assert.deepEqual(await (await local.fetch(path + "?archived=false&name=Rail")).json(), { count: 0, categories: [] });
     const selected = path + "?archived=true&name=Rail";
     assert.deepEqual(await (await local.fetch(selected)).json(), { count: 1, categories: [archived] });
     assert.equal((await write(member, single, "DELETE")).status, 403);
@@ -32,31 +34,34 @@ test("expense categories keep their wrapper and move between the active and arch
     assert.deepEqual(await (await local.fetch(selected)).json(), { count: 0, categories: [] });
 });
 
-test("unmeasured categories abstain and an exhausted owner budget cannot archive", async () => {
-    const id = "4".repeat(24);
-    const category = { id, name: "Hotels", archived: false };
-    const seed = { expenseCategories: [category] };
-    const local = createClockifyEmulator({ seed, rateLimit: { limit: 1, windowMs: 5000 } });
-    const path = route(local);
-    const item = path + "/" + id;
-    assert.equal((await write(local, item, "DELETE")).status, 501);
-    assert.equal((await write(local, item + "/status", "PATCH", { archived: false })).status, 501);
-    assert.equal((await write(local, path, "POST", { name: "Meals", hasUnitPrice: true, priceInCents: 75 })).status, 501);
-    assert.equal((await local.fetch(path + "?name=tels")).status, 501);
-    assert.equal((await local.fetch(path + "?page=2")).status, 501);
-    const filter = path + "?name=Hot&archived=false&page-size=200";
-    assert.deepEqual(await (await local.fetch(filter)).json(), { count: 1, categories: [category] });
-    assert.equal((await write(local, item + "/status", "PATCH", { archived: true })).status, 429);
-    await local.advance(5000);
-    assert.deepEqual(await (await local.fetch(filter)).json(), { count: 1, categories: [category] });
+test("with expenses off no caller reads or changes a category", async () => {
+    // Recorded in capabilities-sweep-targets-expenses-20261213221233896.json (rows 64 to 78) and -20261214020659164.json (rows 1149 and 1234).
+    const id = "4".repeat(24), category = { id, name: "Hotels", archived: true };
+    const local = createClockifyEmulator({ seed: { expenseCategories: [category] }, rateLimit: false });
+    const path = route(local), item = path + "/" + id;
+    local.settings.expensesEnabled = false;
+    for (const [target, method, body] of [[path, "GET"], [path, "POST", { name: "Meals" }], [item, "PUT", { name: "Meals" }],
+        [item + "/status", "PATCH", { archived: false }], [item, "DELETE"]]) {
+        const response = await write(local, target, method, body);
+        assert.equal(response.status, 403, method);
+        assert.equal((await response.json()).code, 501, method);
+    }
+    assert.deepEqual(local.state.expenseCategories.at(-1), category);
 });
 
-test("a category tied to a saved expense is outside the empty category controls", async () => {
-    const id = "3".repeat(24);
-    const local = createClockifyEmulator({ seed: {
-        expenseCategories: [{ id, name: "Supplies", archived: true }],
-        expenses: [{ id: "5".repeat(24), categoryId: id }],
-    } });
-    assert.equal((await write(local, route(local) + "/" + id, "DELETE")).status, 501);
-    assert.ok(local.state.expenseCategories.some(row => row.id === id));
+test("a category request outside the recordings is not answered, and an exhausted budget cannot archive", async () => {
+    const id = "4".repeat(24), category = { id, name: "Hotels", archived: false };
+    const local = createClockifyEmulator({ seed: { expenseCategories: [category] }, rateLimit: { limit: 1, windowMs: 5000 } });
+    const path = route(local), item = path + "/" + id;
+    for (const [target, method, body, parameter] of [[path, "POST", { name: "Meals", priceInCents: "75", unit: "km" }, "body.priceInCents"],
+        [path, "POST", { name: "Meals", hasUnitPrice: true }, "body.unit"], [path + "?sort-column=UNIT", "GET", undefined, "query.sort-column"], [path + "?status=x", "GET", undefined, "query.status"]]) {
+        const response = await write(local, target, method, body);
+        assert.equal(response.status, 501, target);
+        assert.equal((await response.json()).parameter, parameter);
+    }
+    const listed = async () => (await (await local.fetch(path + "?name=TEL")).json()).categories.map(row => row.archived);
+    assert.deepEqual(await listed(), [false]);
+    assert.equal((await write(local, item + "/status", "PATCH", { archived: true })).status, 429);
+    await local.advance(5000);
+    assert.deepEqual(await listed(), [false]);
 });
