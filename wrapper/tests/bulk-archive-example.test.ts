@@ -1,11 +1,13 @@
 import { readFileSync } from "node:fs";
+
 import { afterEach, expect, it, vi } from "vitest";
 
 import { projectArchiveThenDeleteAdapter } from "../examples/archive-then-delete-adapter.js";
+import type { ClockifyApi } from "../requests.js";
 
 // Row 51 is a public and billable project, and row 52 its update with a name and `archived` alone: it became private and non-billable.
 const recorded = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/admin-domain-scheduling.json", import.meta.url), "utf8")) as {
-    rows: { request: { body?: object } | null; response: { id: string; name: string; public: boolean; billable: boolean } }[];
+    rows: { request: { body?: object } | null; response: ClockifyApi.Project & { name: string } }[];
 };
 const project = recorded.rows[51]!.response;
 
