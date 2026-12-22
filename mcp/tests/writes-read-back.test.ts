@@ -41,9 +41,9 @@ async function session(world: { timeZone?: string } = {}) {
     const warnings: string[] = [];
     const call = async (name: string, args: Json) => {
         const result = await client.callTool({ name, arguments: args });
-        const envelope = (result.structuredContent ?? {}) as { data?: Json; warnings?: { code?: string }[] };
+        const envelope = (result.structuredContent ?? {}) as { data?: Json; warnings?: { code?: string }[]; next?: { tool: string; args: Json }[] };
         warnings.push(...(envelope.warnings ?? []).map(({ code }) => String(code)));
-        return { isError: result.isError === true, text: JSON.stringify(result.structuredContent ?? result.content), data: envelope.data ?? {} };
+        return { isError: result.isError === true, text: JSON.stringify(result.structuredContent ?? result.content), data: envelope.data ?? {}, next: envelope.next ?? [] };
     };
     const write = async (name: string, args: Json) => {
         const preview = await call(name, { ...args, dry_run: true });
@@ -211,9 +211,9 @@ describe("an invoice payment", () => {
     it("without a date is recorded as of now", async () => {
         const { invoiceId, write, payments } = await unpaid();
         const before = Date.now();
-        await write("clockify_invoices_payments_create", { invoiceId, amount: 600 });
+        const { paymentId } = await write("clockify_invoices_payments_create", { invoiceId, amount: 600 });
         const [payment] = await payments();
-        expect(payment).toMatchObject({ amount: 600 });
+        expect(payment).toMatchObject({ id: paymentId, amount: 600 });
         expect(Math.abs(Date.parse(payment!.date!) - before)).toBeLessThan(60_000);
     });
 
@@ -221,5 +221,48 @@ describe("an invoice payment", () => {
         const { invoiceId, write, payments } = await unpaid();
         await write("clockify_invoices_payments_create", { invoiceId, amount: 600, paymentDate: "2026-12-03" });
         expect(await payments()).toMatchObject([{ amount: 600, date: "2026-12-03T00:00:00Z" }]);
+    });
+});
+
+describe("a flag that Clockify does not keep", () => {
+    // Without the workspace setting taskBillableEnabled, a task's billable follows its project (omit-defaults.json rows 12 and 17).
+    it("is named by the task update", async () => {
+        const { twin, client, workspaceId, call, warnings } = await session();
+        const projectId = (await client.projects.create({ workspaceId, name: "Internal", billable: false })).id!;
+        const group = await client.userGroups.create({ workspaceId, name: "Designers" });
+        const taskId = (await client.tasks.create({ workspaceId, projectId, body: { name: "Design", assigneeIds: [twin.userId], userGroupIds: [group.id!] } })).id!;
+
+        const { isError, text } = await call("clockify_tasks_update", { projectId, taskId, name: "Design 2", billable: true });
+
+        expect(isError, text).toBe(false);
+        expect(await client.tasks.get({ workspaceId, projectId, taskId })).toMatchObject({ name: "Design 2", billable: false });
+        expect(warnings).toEqual(["value_not_kept"]);
+        expect(text).toContain("billable: false");
+        await call("clockify_tasks_update", { projectId, taskId, name: "Design 3" });
+        expect(warnings).toHaveLength(1);
+    });
+
+    // A create ignores required (directory-custom-fields.json row 11), an update keeps it only for a VISIBLE field
+    // (directory-custom-field-required.json rows 10 and 11).
+    it("is named by the custom field tools, with the step that sets it", async () => {
+        const { client, workspaceId, call, warnings } = await session();
+        const required = async (id: unknown) => (await client.customFields.listForWorkspace({ workspaceId })).find((field) => field.id === id)?.required;
+
+        const created = await call("clockify_custom_fields_create", { name: "Cost center", type: "TXT", required: true });
+        expect(created.isError, created.text).toBe(false);
+        expect(await required(created.data.id)).toBe(false);
+        expect(warnings).toEqual(["value_not_kept"]);
+
+        const hidden = await call("clockify_custom_fields_update", { customFieldId: created.data.id, required: true });
+        expect(await required(created.data.id)).toBe(false);
+        expect(warnings, hidden.text).toEqual(["value_not_kept", "value_not_kept"]);
+
+        for (const { next } of [created, hidden]) {
+            expect(next).toEqual([{ tool: "clockify_custom_fields_update", args: { customFieldId: created.data.id, required: true, status: "VISIBLE" }, reason: expect.any(String) }]);
+        }
+        const step = await call(created.next[0]!.tool, created.next[0]!.args);
+        expect(step.isError, step.text).toBe(false);
+        expect(await required(created.data.id)).toBe(true);
+        expect(warnings).toHaveLength(2);
     });
 });
