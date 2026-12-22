@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {validate} from "./schema.mjs";
-import {checkPolicies,checkPolicyLinks,handKept,locateSources,readsGenerated,sourceHash} from "./policies.mjs";
+import {checkPolicies,checkPolicyLinks,handKept,locateSources,readsGenerated,source,sourceHash} from "./policies.mjs";
 
 function fixture(){
     const source=[{repo:"C",file:"wrapper/errors.ts",hash:sourceHash("  const LIMIT = 100; ")}];
@@ -427,4 +427,16 @@ test("a citation finds its line by content: a move passes, a change, deletion or
     const twice={...policies[0],source:[policies[0].source[0],policies[0].source[0]]};
     assert.deepEqual(locateSources(twice,()=>"const LIMIT = 100;\n\nconst LIMIT = 100;\n"),{lines:[1,3],problems:[]});
     assert.match(locateSources(twice,()=>base).problems[0],/cited 2× but found 1×/);
+});
+
+test("a kit file that is gone fails, and a run without the kit beside it counts the lines that it did not check",()=>{
+    const {policies,index,read}=fixture();
+    policies[0].source=[...policies[0].source,{repo:"A",file:"examples/gone/src/jobs.ts",hash:sourceHash("const SIZE = 200;")}];
+    const check=kit=>checkPolicyLinks({policies},index,(repo,file)=>repo==="A"?kit:read(repo,file)).unread;
+    assert.equal(check("const SIZE = 200;\n"),0);
+    assert.throws(()=>check(null),/source file A\/examples\/gone\/src\/jobs\.ts is missing/);
+    assert.equal(check(undefined),1);
+    // The reader tells the two cases apart.
+    assert.equal(source("C","wrapper/gone.ts"),null);
+    assert.equal(source("A","examples/gone.ts"),existsSync(new URL("../../../addon-ts-sdk/",import.meta.url))?null:undefined);
 });
