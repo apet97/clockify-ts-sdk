@@ -179,7 +179,7 @@
       "predicted": 200,
       "transport": 200
     },
-    "reason": "A project manager created the entry one row earlier with 201, and the owner's read did not find it yet. The same read found it in row 18. The two other rows of this group also read an entry right after its creation: row 482 of the file ending in 20261214121452634 and row 349 of the file ending in 20261214163137146.",
+    "reason": "Held-out recording: it tests the rules, so no rule of the emulator comes from it and no cause is given here. On 2026-12-22 the emulator agrees with 3,366 of the 3,374 rows of this operation in the other recordings. The newest recordings that show it are of the same day: live-settings-billable.json, live-settings-entries.json and live-settings-lock.json in spec/evidence/recordings/.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entries-20261214102927930.json#rows/17"
   },
   {
@@ -193,7 +193,7 @@
       "predicted": 200,
       "transport": 200
     },
-    "reason": "The same project manager created the entry one row earlier with 201, and the update did not find it yet. The owner deleted it with 204 one row later.",
+    "reason": "Held-out recording: it tests the rules, so no rule of the emulator comes from it and no cause is given here. On 2026-12-22 the emulator agrees with 1,829 of the 1,837 rows of this operation in the other recordings. The newest recordings that show it are of the same day: live-settings-billable.json, live-settings-lock.json and live-day-off-writes.json in spec/evidence/recordings/.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entries-20261214120223081.json#rows/407"
   },
   {
@@ -207,7 +207,7 @@
       "predicted": 200,
       "transport": 200
     },
-    "reason": "The same member created the entry one row earlier with 201, and the update got code 501, the answer for an entry that is not there. The owner's delete one row later got the same answer.",
+    "reason": "Held-out recording: it tests the rules, so no rule of the emulator comes from it and no cause is given here. On 2026-12-22 the emulator agrees with 1,829 of the 1,837 rows of this operation in the other recordings. The newest recordings that show it are of the same day: live-settings-billable.json, live-settings-lock.json and live-day-off-writes.json in spec/evidence/recordings/.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-entries-20261214133204774.json#rows/444"
   },
   {
@@ -222,7 +222,7 @@
         "tagIds"
       ]
     },
-    "reason": "The copy was made of the entry as it was before the update one row earlier. That update answered 200 with a new description and an empty list of tags, and the copy has the description and the null of row 481.",
+    "reason": "Held-out recording: it tests the rules, so no rule of the emulator comes from it and no cause is given here. On 2026-12-22 the emulator agrees with 422 of the 430 rows of this operation in the other recordings. The newest recordings that show it are of the same day: live-settings-lock.json, live-day-off-writes.json and live-timers.json in spec/evidence/recordings/.",
     "evidence": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-entries-20261214155411108.json#rows/483"
   }
 ]

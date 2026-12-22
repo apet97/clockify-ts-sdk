@@ -455,7 +455,10 @@ function balanceUsers(ids, policy, ctx) {
 const expires = policy => "hasExpiration" in policy && policy.hasExpiration === undefined ?
     outside("The policy was updated without hasExpiration. No recording shows whether its balances still expire.", "seed.policies") : policy.hasExpiration === true;
 
-/** Adds the value to the balance of each person (live-balances.json rows 8 to 29, omissions-balances-owner.json rows 4 to 17). */
+/**
+ * Adds the value to the balance of each person (live-balances.json rows 8 to 29, omissions-balances-owner.json rows 4 to 17). It may take time
+ * that a request uses, and the request stays (live-used-balances.json rows 10 to 108).
+ */
 function updateBalances({ params, body }, ctx) {
     const { state, role } = ctx;
     if (!Array.isArray(body.userIds) || !body.userIds.length) return refusal(400, 501, "must not be empty");
@@ -466,8 +469,6 @@ function updateBalances({ params, body }, ctx) {
     const users = balanceUsers(body.userIds, policy, ctx), ending = expires(policy);
     if (value === undefined || !users || ending === undefined) return;
     if (ending) return outside("No recording updates the balances of a policy whose balances expire.", "seed.policies");
-    const usesMore = id => { const { total, used } = balanceOf(policy, id, state); return used > Math.max(total + value, 0); };
-    if (value < 0 && users.some(usesMore)) return outside("No recording takes time that a request uses from a balance.", "body.value");
     return success(204, "live-balances.json#/rows/8", () => {
         for (const id of users) addBalance(policy.id, id, value, null, ctx);
         return null;

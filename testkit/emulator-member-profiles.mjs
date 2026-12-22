@@ -32,7 +32,7 @@ function savedValues(profiles, field, users, workspaceId) {
     const saved = new Map();
     for (const row of profiles) {
         const { weekStart, workCapacity, workingDays, ...own } = row;
-        if (own.customFieldId === undefined && only(own, ["id", "workspaceId"])) continue;
+        if ((own.customFieldId === undefined && only(own, ["id", "workspaceId"])) || own.value === null) continue;
         if (!field || !only(own, ["id", "workspaceId", "customFieldId", "value"]) ||
             (row.workspaceId !== undefined && row.workspaceId !== workspaceId) ||
             row.customFieldId !== field.id || !text(row.value) || saved.has(row.id) ||
@@ -210,6 +210,33 @@ export function profileAnswer(action, { params, query, body }, ctx) {
 
 export function profileFacts(action, params, request, ctx) {
     return control(action, params, request, ctx)?.facts;
+}
+
+/**
+ * The value that one person has for a field of the workspace (reads-effect-e1-admin.json rows 63 and 64). An administrator writes it, also the value
+ * that is there (repeats-projects.json rows 73 and 75), and a body without a value clears it (clears-admin.json rows 37 to 40, with a dropdown field).
+ * Clockify refuses each other role before it reads the body, also for the own value (effects-w-e1.json rows 188 to 190, 192 and 193).
+ */
+export function fieldValueAnswer(action, { params, query, body }, { state, role }) {
+    if (!administers(role)) return denied;
+    if (!onlyQuery(query)) return;
+    const user = find(state.users, params.userId), field = find(state.customFields, params.customFieldId), { value = null } = body;
+    if (user?.status !== "ACTIVE") return outside("No recording writes a field of a person who is not active in the workspace.", "path.userId");
+    if (field?.entityType !== "USER" || !["TXT", "DROPDOWN_SINGLE"].includes(field.type) || field.status !== "VISIBLE" || field.required) {
+        return outside("The value of a person is recorded only for a visible field of the kind USER with the type TXT or DROPDOWN_SINGLE that is not required.", "path.customFieldId");
+    }
+    if (!only(body, ["value"])) return unaccepted("body", body, ["value"]);
+    if (value !== null && (field.type === "TXT" ? !text(value) : !field.allowedValues?.includes(value))) {
+        return outside("The value is recorded only as " + (field.type === "TXT" ? "one line of text with no space at either end" : "a choice of the field") + ", or absent.", "body.value");
+    }
+    const saved = find(state.memberProfiles, user.id);
+    if (saved?.customFieldId !== undefined && saved.customFieldId !== field.id) return outside("The twin keeps one custom field value for each member.", "seed.memberProfiles");
+    return success(201, "reads-effect-e1-admin.json#/rows/63", () => {
+        const own = { customFieldId: field.id, value };
+        if (saved) Object.assign(saved, own);
+        else (state.memberProfiles ??= []).push({ id: user.id, ...own });
+        return { ...own, userId: user.id, customFieldName: field.name, customFieldType: field.type };
+    });
 }
 
 export function memberProfile(action, params, request, ctx) {
