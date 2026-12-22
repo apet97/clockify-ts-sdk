@@ -812,9 +812,9 @@ export function createClockifyEmulator(options = {}, addon) {
     }
 
     /** Adds one reply to the request log. A refusal keeps its operation, parameter, reason and closest answer there, and joins the probe queue. */
-    function logged(reply, { method, path, role, userId, route, query, body }, evidence) {
+    function logged(reply, { method, path, role, userId, route, query, body, question }, evidence) {
         const refusal = refusals.get(reply), action = route?.action;
-        if (refusal) queueProbe({ method, path, route, query, body, role, refusal });
+        if (refusal) queueProbe({ method, path, route, query, body, role, refusal: { ...refusal, ...question } });
         if (requests.length >= maxRequests) requests.shift();
         requests.push({ method, role, userId, path, status: reply.status, action: action ?? "unknown",
             at: clock.now(), kind: reply.headers.get(marker) ?? "synthetic", ...(evidence?.source && { source: evidence.source }),
@@ -827,10 +827,11 @@ export function createClockifyEmulator(options = {}, addon) {
     /** The refusal for a request that made the twin throw. The HTTP listener has no caller of its own, so the log names the primary one. */
     function failed(method, url, error, actor = primary) {
         const path = addon ? addon.operationPath(url) : url.pathname;
-        const route = matchRoute({ method, path });
-        return logged(unknown(route?.action ?? null, { reason: "The twin raised an error while it answered " + method + " " + path + ": " +
-            String(error).split("\n")[0] + ". An invalid seed record or a defect of the twin causes this. It is not an answer of Clockify." }),
-        { ...actor.identity, method, path, route, query: queryObject(url.searchParams) });
+        const route = matchRoute({ method, path }), raised = "The twin raised an error while it answered " + method + " " + path;
+        const cause = ". An invalid seed record or a defect of the twin causes this. It is not an answer of Clockify.";
+        const reply = unknown(route?.action ?? null, { reason: raised + ": " + String(error).split("\n")[0].replace(/\.$/, "") + cause });
+        // An error can quote a value of the request, and the probe queue holds none.
+        return logged(reply, { ...actor.identity, method, path, route, query: queryObject(url.searchParams), question: { reason: raised + cause } });
     }
 
     async function dispatch(method, url, bytes, incoming, bound = primary, signal) {

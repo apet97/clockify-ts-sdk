@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 
 import { operations } from "@apet97/clockify115-sdk/operations";
@@ -73,4 +76,21 @@ test("an error inside the twin is a 501 with the operation and the error, and ne
         assert.equal(local.requests.at(-1).role, role);
     }
     await assert.rejects(local.fetch(`/workspaces/${local.workspaceId}/tags`, { signal: AbortSignal.abort() }), { name: "AbortError" });
+});
+
+test("an error that quotes a value of the request names it in the answer and not in the probe queue", async (t) => {
+    const folder = mkdtempSync(join(tmpdir(), "twin-queue-")), queue = join(folder, "queue.jsonl"), before = process.env.CLOCKIFY_TWIN_PROBE_QUEUE;
+    t.after(() => {
+        if (before === undefined) delete process.env.CLOCKIFY_TWIN_PROBE_QUEUE;
+        else process.env.CLOCKIFY_TWIN_PROBE_QUEUE = before;
+        rmSync(folder, { recursive: true });
+    });
+    process.env.CLOCKIFY_TWIN_PROBE_QUEUE = queue;
+    const local = createClockifyEmulator();
+    Object.defineProperty(local.state, "tags", { get() { throw new RangeError("No tag Secret."); } });
+    const answer = await local.fetch(`/workspaces/${local.workspaceId}/tags`, { method: "POST", body: JSON.stringify({ name: "Secret" }) });
+    assert.match((await answer.json()).reason, /: RangeError: No tag Secret\. An invalid seed record/);
+    const line = readFileSync(queue, "utf8");
+    assert.match(line, /"operation":"tags\.create".+The twin raised an error while it answered/);
+    assert.doesNotMatch(line, /Secret/);
 });
