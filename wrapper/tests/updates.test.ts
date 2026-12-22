@@ -1284,6 +1284,13 @@ describe("project memberships body", () => {
         });
     });
 
+    it("takes a rate away with null, and carries the stored rate only for one that is not given", () => {
+        // live-rates-after-updates.json row 74: a member with an hourly rate of 2700 has none after null.
+        expect(projectMembershipsBody(project, { memberships: [{ userId: "a", hourlyRate: null }, { userId: "b", costRate: null }] })).toEqual({
+            memberships: [{ userId: "a", hourlyRate: null, costRate: { amount: 3300 } }, { userId: "b", costRate: null }],
+        });
+    });
+
     it("keeps an unlisted member with its stored rates, and drops it only when asked to replace the set", () => {
         expect(projectMembershipsBody(project, { memberships: [{ userId: "b" }] }).memberships).toEqual([
             { userId: "b" },

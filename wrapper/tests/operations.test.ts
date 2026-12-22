@@ -346,6 +346,7 @@ describe("operationInputProblems", () => {
             "live-holiday-parts": [2, 5, 7, 10], "live-time-off-entries": [22], "live-project-details": [13],
             "probe-project-lists": [64, 65, 66], "report-surface-detailed": [90], "live-empty-report-filters": [64, 65], "directory-clients": [90],
             "live-project-writes": [175], "live-plan-lists": [144], "live-tag-null": [11, 15],
+            "live-rates-after-updates": [74],
         };
         type Row = { operationId: string; status: number; request: { body: object } };
         const hasNull = (value: unknown): boolean => value === null || (typeof value === "object" && Object.values(value).some(hasNull));

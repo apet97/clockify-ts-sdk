@@ -978,7 +978,8 @@ export type ProjectMembershipsBody = ClockifyRequestBody<ClockifyApi.UpdateMembe
  * (spec/evidence/recordings/clears-owner.json, clears-memberships-set.json): the PATCH replaces the member set, so a
  * member left out of the list loses the project, and a membership sent without hourlyRate or costRate has that project
  * rate cleared. Each listed member's stored rates are carried, and every current member the list leaves out is kept
- * with its rates. Pass `{ replace: true }` to send the list as the whole member set (stored rates are still carried).
+ * with its rates. A rate of null takes the stored one away (live-rates-after-updates.json row 74). Pass `{ replace: true }`
+ * to send the list as the whole member set (stored rates are still carried).
  * Not measured: memberships a project holds through a user group (membershipType other than PROJECT). They are not
  * carried, because the body's memberships list names users and groups go in userGroups.
  */
@@ -994,8 +995,8 @@ export function projectMembershipsBody(
     };
     const carried = (userId: string, given: Partial<ClockifyApi.UserIdWithRatesRequest> = {}): ClockifyApi.UserIdWithRatesRequest => {
         const stored = held.find((membership) => membership.userId === userId);
-        const hourlyRate = given.hourlyRate ?? rateOf(stored, "hourlyRate");
-        const costRate = given.costRate ?? rateOf(stored, "costRate");
+        const hourlyRate = given.hourlyRate === undefined ? rateOf(stored, "hourlyRate") : given.hourlyRate;
+        const costRate = given.costRate === undefined ? rateOf(stored, "costRate") : given.costRate;
         return { ...given, userId, ...(hourlyRate && { hourlyRate }), ...(costRate && { costRate }) };
     };
     const listed = new Set(body.memberships.map((membership) => membership.userId));

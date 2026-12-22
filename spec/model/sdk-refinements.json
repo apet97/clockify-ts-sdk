@@ -71801,10 +71801,20 @@
    "value": "#/components/schemas/RateRequest"
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UserIdWithRatesRequest/properties/costRate/nullable",
+   "value": true
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/UserIdWithRatesRequest/properties/hourlyRate/$ref",
    "was": "3f865ab7bb0600a6",
    "value": "#/components/schemas/RateRequest"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/UserIdWithRatesRequest/properties/hourlyRate/nullable",
+   "value": true
   },
   {
    "op": "remove",
