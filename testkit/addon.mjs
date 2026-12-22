@@ -8,6 +8,7 @@ import { requestView } from "./emulator-approval-list.mjs";
 import { heldRecords, inSubmittedWeek, keepSubmissions } from "./emulator-approval-records.mjs";
 import { approvalPerson, approvals, weekly } from "./emulator-approvals.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
+import { fromTasks, projectFields } from "./emulator-project-controls.mjs";
 import { levelAmount, membershipState, rateLevels, setMembershipStatus, workspaceMember } from "./emulator-people-rules.mjs";
 import { explained, malformedId } from "./emulator-values.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
@@ -663,6 +664,15 @@ function noteGaps(local, hooks, action, change, pending) {
         const imported = items?.some(item => item.timeEntryIds?.length || item.expenseIds?.length);
         if ((discount || tax || tax2 || imported) && hooks.some(hook => hook.event === event)) {
             note(event, "No recording holds a delivery of an invoice with a discount, a tax or an imported line. The twin gave them as a read does.");
+        }
+    }
+    for (const [event, row] of change) {
+        // The project that the delivery shows: the changed one, or that of the entry. The new rate of a member comes with the membership alone.
+        const project = action.startsWith("timeEntries.") ? byId(local.state.projects, row.projectId) :
+            action.startsWith("projects.") && event !== "TASK_DELETED" && !(action.startsWith("projects.updateUser") && event !== "PROJECT_UPDATED") ? row : undefined;
+        const { timeEstimate, budgetEstimate } = project ? projectFields(project, local) : {};
+        if ((fromTasks(timeEstimate) || fromTasks(budgetEstimate)) && hooks.some(hook => hook.event === event)) {
+            note(event, "No recording holds a delivery with a project whose estimate comes from its tasks. The estimate in this one is made up.");
         }
     }
     if (heldAfter[action] && change.some(([, row]) => inSubmittedWeek(row, local.state))) note(null, heldAfter[action]);

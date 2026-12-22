@@ -4,7 +4,7 @@
 // record of each type and read the three lists after every write.
 import { isTime } from "./emulator-assignments.mjs";
 import { holidayDocument } from "./emulator-holidays.mjs";
-import { projectFields } from "./emulator-project-controls.mjs";
+import { estimateSeen, projectFields } from "./emulator-project-controls.mjs";
 import { seconds, wholeTask } from "./emulator-projects.mjs";
 import { find, outside } from "./emulator-values.mjs";
 import { projectDuration, zonedInterval } from "./entry-shapes.mjs";
@@ -54,7 +54,7 @@ export function taskDocument(stored, ctx) {
 
 /** The document of a record in these lists. Undefined, with a reason, for a form that no recording shows. */
 const documents = {
-    PROJECTS: projectDocument,
+    PROJECTS: (row, ctx) => estimateSeen(projectFields(row, ctx), ctx) && projectDocument(row, ctx),
     CLIENTS: clientDocument,
     TASKS: (row, ctx) => ({ ...taskDocument(row, ctx), estimate: seconds(row.estimate) }),
     TAGS: ({ id, name, archived = false }, { workspaceId }) => ({ id, workspaceId, name, archived }),

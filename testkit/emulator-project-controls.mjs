@@ -46,6 +46,13 @@ export function projectFields(row, { state, workspace }) {
             ({ ...noRates, membershipStatus: "ACTIVE", ...member, targetId: row.id, membershipType: "PROJECT" })) };
 }
 
+/** Whether a recording shows the estimate that this project takes from its tasks. `row` has every field. */
+export function estimateSeen(row, { state }) {
+    const parts = key => fromTasks(row[key]) ? estimatedTasks(state, row.id, key) : [], times = parts("timeEstimate");
+    return times.length > 1 || times[0]?.status === "DONE" || parts("budgetEstimate").length ?
+        outside("A project whose estimate comes from its tasks is recorded only with one open task that has a time estimate, or with none that has an estimate.", "seed.tasks") : true;
+}
+
 /**
  * A project as a reply shows it to the caller, or undefined where no recording shows its amounts to this role. The setting
  * onlyAdminsSeeBillableRates decides for every role below admin. On, the rates and the amount of the budget are null
@@ -55,10 +62,7 @@ export function projectFields(row, { state, workspace }) {
  */
 export function projectReply(row, ctx) {
     const full = projectFields(row, ctx), { memberships, budgetEstimate } = full;
-    const parts = key => fromTasks(full[key]) ? estimatedTasks(ctx.state, row.id, key) : [], times = parts("timeEstimate");
-    if (times.length > 1 || times[0]?.status === "DONE" || parts("budgetEstimate").length) {
-        return outside("A project whose estimate comes from its tasks is recorded only with one open task that has a time estimate, or with none that has an estimate.", "seed.tasks");
-    }
+    if (!estimateSeen(full, ctx)) return undefined;
     const hides = ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates;
     if (administers(ctx.role) || hides === false) return full;
     if (hides === undefined && (budgetEstimate || [row, ...memberships].some(item => item.hourlyRate || item.costRate))) {

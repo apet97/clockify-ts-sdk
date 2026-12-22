@@ -521,6 +521,26 @@ test("unrecorded() names each change whose events no recording shows, once an ad
     assert.deepEqual(await changes([]), []);
 });
 
+test("unrecorded() names each delivery with a project whose estimate comes from its tasks", async () => {
+    const { local, call, take } = workspace(["PROJECT_UPDATED", "BILLABLE_RATE_UPDATED", "NEW_TIME_ENTRY"], { forceProjects: false }, { at: "2026-12-16T12:00:00Z" });
+    const { data: project } = await call("owner", "POST", "/projects", { name: "zz-project", isPublic: true }), path = "/projects/" + project.id;
+    async function named(...request) {
+        const known = local.unrecorded().length, reply = await call("owner", ...request);
+        assert.ok(reply.ok, request.slice(0, 2).join(" ") + ": " + reply.status);
+        return [take().map(({ event }) => event), local.unrecorded().slice(known).map(({ event, reason }) => [event, reason])];
+    }
+    const entry = day => ["POST", "/time-entries", { projectId: project.id, start: "2026-12-0" + day + "T10:00:00Z", end: "2026-12-0" + day + "T11:00:00Z" }];
+    await named("POST", path + "/tasks", { name: "zz-task", estimate: "PT2H" });
+    assert.deepEqual(await named(...entry(1)), [["NEW_TIME_ENTRY"], []]);
+    const reason = "No recording holds a delivery with a project whose estimate comes from its tasks. The estimate in this one is made up.";
+    assert.deepEqual(await named("PATCH", path + "/estimate", { timeEstimate: { active: true } }), [["PROJECT_UPDATED"], [["PROJECT_UPDATED", reason]]]);
+    assert.deepEqual(await named(...entry(2)), [["NEW_TIME_ENTRY"], [["NEW_TIME_ENTRY", reason]]]);
+    // The delivery of a member's new rate holds the membership and not the project.
+    const { memberships: [{ userId }] } = project;
+    assert.deepEqual(await named("PUT", path + "/users/" + userId + "/hourly-rate", { amount: 1500 }), [["PROJECT_UPDATED", "BILLABLE_RATE_UPDATED"], [["PROJECT_UPDATED", reason]]]);
+    await local.close();
+});
+
 test("unrecorded() names an event that the twin sends by the rule of another route", async () => {
     const now = "2026-12-16T12:00:00Z";
     const { local, call, users: { member }, take } = workspace(["NEW_TIMER_STARTED", "TIMER_STOPPED", "TIME_OFF_REQUESTED"], { forceProjects: false }, { at: now, now });
