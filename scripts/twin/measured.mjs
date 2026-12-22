@@ -276,7 +276,10 @@ export async function replaySession(file, run, messages, accept) {
             const { body: sent, withheld } = sentBody(named, {}, index);
             const { target, init, unbound } = requestFor({ ...named, request: { ...named.request, body: sent } }, known);
             // The clock follows the recording, because a period can lie between two of its writes. A row without a time does not move it.
-            const time = Date.parse(run.recordedAt) + row.observed?.sentMs;
+            // Clockify stamps a change of an approval in whole seconds. A stamp after the request was sent means that the change fell into the next second,
+            // which a report shows (live-approval-columns.json rows 45 and 46).
+            const asked = Date.parse(run.recordedAt) + row.observed?.sentMs, stamped = Date.parse(row.response?.status?.updatedAt);
+            const time = stamped > asked && stamped - asked < 1000 ? stamped : asked;
             if (time > twin.now()) await twin.advance(time - twin.now());
             let status, body;
             try {

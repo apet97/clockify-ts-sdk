@@ -183,6 +183,18 @@ test("a replayed attendance report has neither the twin's own time entries nor a
     }
 });
 
+test("a replayed report shows the second in which Clockify changed an approval", async () => {
+    for (const [name, at, field] of [["live-approval-columns", 46, "approvalTime"], ["live-moved-records", 65, "approvalSubmissionTime"]]) {
+        const file = "spec/evidence/recordings/" + name + ".json", times = (body) => body.timeentries.map((entry) => entry[field]);
+        let found;
+        await replaySession(file, JSON.parse(readFileSync(new URL(file, root), "utf8")), new Map(), ({ index }, row, { body }) => {
+            if (index === at) found = [times(body), times(row.response)];
+        });
+        assert.ok(found[1].some(Boolean), name);
+        assert.deepEqual(found[0], found[1], name);
+    }
+});
+
 test("the head of a recording names its callers with their time zones and rates", async () => {
     const ws = "000000000000000000000001", owner = "000000000000000000000002", member = "000000000000000000000003";
     const create = { case: "create", role: "member", method: "POST", path: "/workspaces/{workspaceId}/time-entries", status: 201, response: {},
