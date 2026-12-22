@@ -969,7 +969,8 @@ export function createClockifyEmulator(options = {}, addon) {
         });
         request.body = storedEntry(route, stated.body, entryRules);
         const entryReceipt = entryReceipts.get(route.params.timeEntryId);
-        // In a twin with an add-on, or with this fault, the owner writes a rate under every setting. The write itself is the same as in any other twin.
+        // In a twin with an add-on, or with this fault, the owner may also write a rate under settings that no recording has. The write is that of every
+        // other twin, and it still answers 501 where no recording shows the result.
         const rated = (addon || faults.rateWrites) && ratedProject(route, request, local);
         // The reply to an add-on token and the memberships of the caller are not recorded.
         const ownSource = token === null && !request.query["include-memberships"] ? ownReads[route.action] : undefined;
