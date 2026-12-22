@@ -140,6 +140,18 @@ const unanswered = [
     [{ role: "project_manager", settings: weekly, decisions: "model" }, "attendance", {}, /project manager's attendance report with settings\.overtimeCalculationPeriod/],
     ...[{ attendanceFilter: { groups: ["USER"] } }, { users: only([other]) }, { userGroups: only([hex(7)]) }].map((changes) => [{ role: "project_manager" }, "attendance", changes, /project manager's attendance/]),
 ];
+test("the refusal of the first attendance group names a group of the request before the other one", async () => {
+    // Every recorded row with this text.
+    for (const [name, ...rows] of [["report-surface-attendance-expenses-shared", 110], ["report-surface-edges", 132], ["live-attendance-groups", 17, 19, 20], ["live-settings-overtime", 29, 31]]) {
+        const caller = twin({ settings: name === "live-settings-overtime" ? weekly : {} });
+        for (const row of rows) {
+            const { request, response } = recording(name)[row], { groups } = request.body.attendanceFilter;
+            const { status, body } = await ask(caller, "attendance", { attendanceFilter: { groups } });
+            assert.deepEqual([status, body.code, body.message], [400, response.code, response.message], name + " row " + row);
+        }
+    }
+});
+
 // live-settings-lock.json rows 219 to 222: only the start of a record counts, also for a record that the seed calls locked.
 test("a record that starts before the lock date is locked in the detailed report and in the expense report", async () => {
     const settings = { lockTimeEntries: "2026-12-02T00:00:00Z" }, at = (start, end) => ({ timeInterval: { start, end, duration: "PT1H", timeZone: "UTC" } });
