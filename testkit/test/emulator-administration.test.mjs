@@ -145,6 +145,22 @@ test("a member's rate is stored for a person of the roster that had no rate befo
     }
 });
 
+test("a rate is stored for a person that only the membership list of the workspace names, as recorded", async () => {
+    const file = "spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658.json";
+    const { rows } = evidence(file);
+    for (const [index, field] of [[55, "hourlyRate"], [68, "costRate"]]) {
+        const { request, status, response } = rows[index], id = request.path.split("/")[4];
+        const e = createClockifyEmulator({ ...quiet, workspaceId: request.path.split("/")[2] });
+        // The read before the write (row 50) shows the members and their rates.
+        e.workspace.memberships = structuredClone(rows[50].response.memberships);
+        const reply = await send(e, request.path, "PUT", request.body);
+        assert.equal(reply.status, status);
+        assert.deepEqual(reply.data.memberships.find(row => row.userId === id)[field], response.memberships.find(row => row.userId === id)[field]);
+        assert.deepEqual(reply.data.hourlyRate, e.workspace.hourlyRate);
+        assert.equal((await send(e, request.path.replace(id, "f".repeat(24)), "PUT", request.body)).data.message, "User doesn't belong to Workspace");
+    }
+});
+
 test("with the scheduling module off, every role is refused every scheduling request", async () => {
     const e = createClockifyEmulator(quiet);
     e.configure({ settings: { schedulingEnabled: false } });
