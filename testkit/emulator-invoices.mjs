@@ -1,5 +1,5 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
-import { absent, cents, dated, decimal, denied, first, firstPage, heldByInvoice, invalidChoice, moment, pageRefusal, refusal, required, stamp, whole } from "./emulator-money.mjs";
+import { absent, cents, dated, decimal, denied, first, firstPage, heldByInvoice, invalidChoice, invoicing, moment, pageRefusal, refusal, required, stamp, whole } from "./emulator-money.mjs";
 import { find, outside, unaccepted } from "./emulator-values.mjs";
 import { zonedWallClock } from "./entry-shapes.mjs";
 import { entriesInListWindow, reportRounder } from "./report-rows.mjs";
@@ -533,7 +533,7 @@ function importable(body, current, { state, userId }) {
     if (!Array.isArray(ids) || !clientStates.includes(status)) return unclear("projectFilter", "a list of IDs with a status");
     const free = row => {
         const project = find(state.projects, row.projectId);
-        return row.billable === true && !heldByInvoice(state, row.id) && project?.clientId === current.clientId &&
+        return row.billable === true && !invoicing(row, state)?.invoiceId && project?.clientId === current.clientId &&
             // An empty list of IDs filters nothing.
             (!ids.length || ids.includes(project.id) === (mode === "CONTAINS")) && (status === "ALL" || (project.archived === true) === (status === "ARCHIVED"));
     };
@@ -542,7 +542,9 @@ function importable(body, current, { state, userId }) {
     const expenses = entriesInListWindow(body.importExpenses ? state.expenses.filter(free).map(row => ({ row, timeInterval: { start: row.date } })) : [], window, zone);
     const refused = entries.refused ?? expenses.refused;
     if (refused) return outside(...refused);
-    if (entries.rows.some(row => row.invoiced)) return outside("No recording imports time that is marked as invoiced.", "seed.entries");
+    if (entries.rows.some(row => row.invoiced || heldByInvoice(state, row.id))) {
+        return outside("No recording imports time that is marked as invoiced, or that was taken off an invoice by `invoiced: false`.", "seed.entries");
+    }
     if (entries.rows.some(row => !Number.isFinite(row.hourlyRate?.amount))) {
         return outside("The import needs the hourly rate of each time entry, and the twin does not know one of them.", "seed.entries");
     }
