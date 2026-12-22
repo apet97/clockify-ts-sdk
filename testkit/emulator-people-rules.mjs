@@ -1,6 +1,6 @@
 // What the time-off, holiday and approval answers share: refusals, successes with their recording, roles and lists.
 import { inputLimitRefusal } from "@apet97/clockify115-sdk/input-limits";
-import { administers } from "./emulator-controls.mjs";
+import { administers, coversPerson } from "./emulator-controls.mjs";
 import { find, outside, plain } from "./emulator-values.mjs";
 
 const recorded = row => row.startsWith("spec/") ? row : "spec/evidence/recordings/" + row;
@@ -145,7 +145,7 @@ export function manages({ state, userId }, target) {
     if (!Array.isArray(binding?.entities)) {
         return outside("The seeded role of this team manager does not list the users that the manager manages (roles[].entities).", "seed.users");
     }
-    return binding.entities.some(item => item?.id === target);
+    return coversPerson(binding.entities, target, state.groups);
 }
 
 /**
