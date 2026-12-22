@@ -4,6 +4,7 @@ import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-ev
 import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
 import { emulatorRoles, rosterAssignment } from "./emulator-controls.mjs";
+import { workspaceMember } from "./emulator-people-rules.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
 import { assertNever, isoDuration, projectDuration, zonedWallClock } from "./entry-shapes.mjs";
 import { wallClockInstant } from "./report-rows.mjs";
@@ -410,7 +411,7 @@ function zoned(start, end, timeZone) {
 function entryRate(local, row, project, key) {
     if (key === "hourlyRate" && !row.billable) return 0;
     const member = rows => rows?.find(item => item.userId === row.userId);
-    return amountOf(row[key]) ?? ([member(project?.memberships), project, member(local.workspace.memberships)]
+    return amountOf(row[key]) ?? ([member(project?.memberships), project, ...workspaceMember(row.userId, local)]
         .map(level => amountOf(level?.[key])).find(Boolean) ?? 0);
 }
 
@@ -447,7 +448,7 @@ function entryPayload(local, event, row) {
     const deleted = event === "TIME_ENTRY_DELETED";
     const rate = key => deleted ? null : entryRate(local, row, project, key);
     const own = rows => rows?.find(item => item.userId === row.userId);
-    const userRate = key => money(own(local.workspace.memberships)?.[key]);
+    const userRate = key => money(workspaceMember(row.userId, local)[0]?.[key]);
     const { active, estimate, ...timeEstimate } = project ? projectPayload(local, project).timeEstimate : {};
     const seconds = text => ["H", "M", "S"].reduce((sum, unit, index) => sum + Number(new RegExp("(\\d+)" + unit).exec(text)?.[1] ?? 0) * 60 ** (2 - index), 0);
     const { currency: _currency, memberships: _memberships, ...shown } = project ? projectPayload(local, project) : {};

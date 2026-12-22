@@ -47,6 +47,14 @@ export function paged(rows, query = {}) {
     return { rows: rows.slice(Math.max(page - 1, 0) * size, Math.max(page, 1) * size) };
 }
 
+/**
+ * What the workspace says about a member: the row of the workspace's own list, then the row of the person's record. Clockify shows one row
+ * in both places: the rates in the context of the live-*.json recordings come from the list, and report-surface-people.json row 1 shows
+ * the same ones on the people. A seed may state the row in either place.
+ */
+export const workspaceMember = (userId, { workspace, state }) => [workspace.memberships?.find(row => row.userId === userId),
+    find(state.users, userId)?.memberships?.find(row => row.membershipType === "WORKSPACE" && row.targetId === workspace.id)].filter(Boolean);
+
 /** Whether the calling team manager manages the user. Undefined when the roster does not say whom the caller manages. */
 export function manages({ state, userId }, target) {
     const binding = find(state.users, userId)?.roles?.find(item => item?.role === "TEAM_MANAGER");
