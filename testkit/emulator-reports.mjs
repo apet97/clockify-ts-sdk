@@ -91,7 +91,9 @@ function detailedReport(body, page, ctx) {
     const request = readRequest(body, ctx, recordedFormats);
     if (typeof request === "string") return request;
     const { page: number = 1, pageSize = defaultReportPageSize, sortColumn = "DATE", options, auditFilter, ...extra } = body.detailedFilter;
-    if (Object.keys(extra).length) return refused("No recording covers this key of detailedFilter.", "body.detailedFilter." + Object.keys(extra)[0]);
+    // Clockify ignores types here, as it does in the body (live-break-reports.json rows 15 to 22).
+    const unknown = Object.keys(extra).find((name) => name !== "types");
+    if (unknown) return refused("No recording covers this key of detailedFilter.", "body.detailedFilter." + unknown);
     if (!wholePage({ page: number, pageSize })) {
         return refused("detailedFilter needs a page and pageSize of 1 or more.", "body.detailedFilter");
     }
