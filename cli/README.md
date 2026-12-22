@@ -162,8 +162,9 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 
 ### Money units
 
-- `expenses create --amount` and `expenses update --amount` take major currency units: `42.50` is 42.50. An amount above
-  9007199254740991 exits 2, because the number that is sent could differ from yours.
+- `expenses create --amount` and `expenses update --amount` take major currency units: `42.50` is 42.50. In a category
+  with a unit price, amount is the number of units and Clockify computes the total. An amount above 9007199254740991
+  exits 2, because the number that is sent could differ from yours.
 - `expenses list` gives `totalMinor` in minor units (42.50 is `4250` for two decimals) with `amountSource: "total"`.
   Without a total it gives `totalMinor: null`, `amountSource: "unavailable"` and an em dash in the table. The JSON
   `amount` then is the per-unit amount, the quantity or zero.

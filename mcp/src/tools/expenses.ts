@@ -28,10 +28,13 @@ function normaliseExpenseDate(value: string): string {
     return /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00Z` : value;
 }
 
+/** Clockify multiplies the amount by the category's unit price when it has one (money-expenses.json rows 19 and 20). */
+export const expenseAmount = zNumberLike(
+    z.number().describe("MAJOR currency units (19.99 = $19.99), not cents. In a category with a unit price, amount is the number of units and Clockify computes the total."),
+);
+
 const expenseAmountAndCategory = {
-    amount: zNumberLike(
-        z.number().describe("Amount in MAJOR currency units (19.99 = $19.99). Expense amounts are NOT cents, unlike invoice and rate fields."),
-    ),
+    amount: expenseAmount,
     categoryId: z.string().min(1).describe("Category id (24-hex) or exact category name."),
 };
 
@@ -178,7 +181,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
         {
             title: "Create an expense",
             description:
-                "Create an expense by category, project and date. Amount in MAJOR units (19.99 = $19.99). Defaults to the caller.",
+                "Create an expense by category, project and date. Defaults to the caller.",
             inputSchema: {
                 ...expenseAmountAndCategory,
                 projectId: z.string().min(1),
@@ -220,7 +223,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
         {
             title: "Update an expense",
             description:
-                "Update an expense by ID (full replace of amount, category, date, plus any optional fields supplied). The amount is in MAJOR currency units (19.99 = $19.99), not cents.",
+                "Update an expense by ID (full replace of amount, category, date, plus any optional fields supplied).",
             inputSchema: {
                 expenseId: z.string().min(1),
                 ...expenseAmountAndCategory,

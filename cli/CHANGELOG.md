@@ -38,6 +38,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Fixed
 
+- The help of `expenses create` and `expenses update` and the README say what `--amount` means in a category with a unit price: the number of units. They called it money in every case, so 120 km at 0.45 could be entered as 54 and be recorded as 54 km.
 - `timeoff submit` sends `halfDayPeriod` only when `--half-day-period` names a half. It sent `NOT_DEFINED` with every other request, a value that no recording shows Clockify accepting.
 - `reports summary`, `detailed`, `weekly` and `attendance` count days, weeks and months in the time zone of your Clockify profile. Before, they counted them in UTC, but Clockify reads the bounds in your time zone: at 20:00 in Los Angeles `--period today` asked for tomorrow, and at 08:00 in Tokyo the default report left out the entries of the last hours. A timestamp with `Z` or an offset in `--from` or `--to` is now that instant, `this_week`, `last_week` and `next_week` start on your own week start, and each request names the time zone. When it cannot be read, the report runs in UTC and a warning says so. A script that relied on UTC days gets other bounds unless the profile is in UTC.
 - `reports attendance` without dates, and with every period that runs until now, works: it ends with today. Before, Clockify refused it with 400, because an attendance report takes whole days only.

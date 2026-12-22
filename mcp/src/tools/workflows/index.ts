@@ -6,6 +6,7 @@ import { timeOffPeriodInput, zNumberLike, zStringList } from "../../arg-shapes.j
 import type { Context } from "../../client.js";
 import { offeredActions, offeredTools } from "../../read-only.js";
 import { defineGuardedTool, defineTool, successResult } from "../../result.js";
+import { expenseAmount } from "../expenses.js";
 
 import {
     executeInvoiceClientWork,
@@ -315,15 +316,9 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Record expense",
             description:
-                "Record an expense with category and project names or IDs. The amount is in MAJOR currency units (19.99 = $19.99), not cents.",
+                "Record an expense with category and project names or IDs.",
             inputSchema: {
-                amount: zNumberLike(
-                    z
-                        .number()
-                        .describe(
-                            "Amount in MAJOR currency units (19.99 = $19.99). Expense amounts are NOT cents, unlike invoice and rate fields.",
-                        ),
-                ),
+                amount: expenseAmount,
                 date: z.string().optional(),
                 category: z.string().optional(),
                 category_id: z.string().optional(),
