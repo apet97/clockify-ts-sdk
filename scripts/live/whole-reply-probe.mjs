@@ -346,6 +346,9 @@ export async function record(topic, name, out, { keys, send, producer = "scripts
     const run = session({ send, users, zones, stamp: Date.now().toString(36), journal, roster, existing: topic.existing, tokenOf: addon?.tokenOf });
     let failure;
     try {
+        // What a team manager may do and see depends on whom they manage, so each recording starts with the managers of every person.
+        const others = roster.map(({ id }) => id).filter((id) => !Object.values(users).includes(id));
+        for (const [label, id] of [...Object.entries(users), ...others.map((id, i) => ["person-" + (i + 1), id])]) await run.call("owner", "managers.of-" + label, "GET", "/users/" + id + "/managers", { query: { "page-size": "200" }, all: true });
         await topic.run(run);
     } catch (error) {
         failure = error;
@@ -388,7 +391,7 @@ async function main() {
         process.exitCode = left.length ? 1 : 0;
         return;
     }
-    const topics = Object.assign({}, ...(await Promise.all(["topics", "states", "leave", "areas", "money", "addon"].map((part) => import("./whole-reply-" + part + ".mjs")))).map((part) => part.topics));
+    const topics = Object.assign({}, ...(await Promise.all(["topics", "states", "leave", "areas", "money", "addon", "lists"].map((part) => import("./whole-reply-" + part + ".mjs")))).map((part) => part.topics));
     if (!Object.hasOwn(topics, name ?? "") || !values.out) throw new Error("usage: <" + Object.keys(topics).join("|") + "> --out <file>, or --leftovers [--sweep]");
     await record(topics[name], name, values.out, { keys, send });
 }

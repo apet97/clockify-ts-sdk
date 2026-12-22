@@ -86,6 +86,8 @@ const routes = (() => {
     const { operations } = read("spec/surface/operation-parity.json");
     return new Map(operations.map(op => [op.method + " " + op.path, op.operationId]));
 })();
+/** The searches that are sent with POST and answer with a list of records. */
+const searches = new Set(["filterWorkspaceUsers", "getWebhookLogs"]);
 const operationOf = row => row.operationId ?? routes.get(row.method + " " + (row.path ?? "").split("?")[0]) ?? row.method + " " + row.path;
 // A row that names an actor was sent by that caller instead: the owner prepares and removes the records of a role recording.
 const roleOf = (row, context) => (row.role ?? row.actor ?? context?.role ?? "owner").replaceAll("-", "_");
@@ -227,6 +229,11 @@ export async function replaySession(file, run, messages, accept) {
         known.set(id, local);
         origin.set(id, "caller");
         callers.set(role, id);
+        // The team manager of the developer workspace manages two people, and neither of them is a caller (live-roles.json row 8).
+        if (role === "team_manager" && run.environment === "developer") {
+            person.roles.find(binding => binding.role === "TEAM_MANAGER").entities = [];
+            actors.delete(role);
+        }
     }
     // A recording of a changed setting names the values before the change (context.baseline), and marks the rows of that time.
     let before = false;
@@ -249,6 +256,9 @@ export async function replaySession(file, run, messages, accept) {
             const named = { ...row, request: { ...row.request, path: (row.request?.path ?? row.path).replaceAll("{workspaceId}", workspaceId) } };
             const { body: sent, withheld } = sentBody(named, {}, index);
             const { target, init, unbound } = requestFor({ ...named, request: { ...named.request, body: sent } }, known);
+            // The clock follows the recording, because a period can lie between two of its writes. A row without a time does not move it.
+            const time = Date.parse(run.recordedAt) + row.observed?.sentMs;
+            if (time > twin.now()) await twin.advance(time - twin.now());
             let status, body;
             try {
                 const response = await actor(role).fetch(target, init);
@@ -259,11 +269,15 @@ export async function replaySession(file, run, messages, accept) {
                 status = "throws";
                 body = { message: String(error.message) };
             }
-            // Bind a record the recording created to the one the twin created.
-            const made = Array.isArray(body) && body.length === 1 ? body[0] : body;
+            // Bind a record the recording created to the one the twin created. A write can answer with several records in one order, such as
+            // a series of assignments. A search creates none, so the place in its list says nothing.
             const answer = Array.isArray(row.response) && row.response.length === 1 ? row.response[0] : row.response;
-            if (row.method === "POST" && row.status < 300 && status < 300 && typeof made?.id === "string" && typeof answer?.id === "string" && !known.has(answer.id)) {
-                known.set(answer.id, made.id);
+            const [made, recorded] = [body, row.response].map(reply => Array.isArray(reply) ? reply : [reply]);
+            const writes = row.method === "POST" ? made.length === 1 || !searches.has(operationOf(row)) : row.method !== "GET" && Array.isArray(row.response);
+            if (row.status < 300 && status < 300 && made.length === recorded.length && writes) {
+                for (const [i, item] of recorded.entries()) {
+                    if (typeof made[i]?.id === "string" && typeof item?.id === "string" && !known.has(item.id)) known.set(item.id, made[i].id);
+                }
             }
             // Only now, after the row ran, does its answer become something later rows may be seeded from.
             if (row.status < 300) for (const record of shownRecords(row.response)) seen.set(record.id, record);

@@ -83,7 +83,7 @@ describe(TOOL_NAME, () => {
 
         expect(result.isError).toBeFalsy();
         expect(seen.diagnose).toEqual([
-            { workspaceId: "workspace-1", webhookId: "webhook-1", page: 0, size: 50 },
+            { workspaceId: "workspace-1", webhookId: "webhook-1", page: 1, size: 50 },
         ]);
         const json = envelope(result);
         expect(json.ok).toBe(true);
@@ -108,6 +108,21 @@ describe(TOOL_NAME, () => {
         });
     });
 
+    it("shows each delivery once over its pages, although page 0 and page 1 are the same page", async () => {
+        // Measured: the first page is page 1, and page 0 answers it too (live-webhooks.json rows 58 and 59).
+        const deliveries = ["a", "b", "c"].map((id) => ({ id, status: "FAILED" }));
+        const client = await connect(webhooksContext(calls(), async (request) => {
+            const { page, size } = request as { page: number; size: number };
+            return deliveries.slice((Math.max(1, page) - 1) * size, Math.max(1, page) * size);
+        }));
+        const shown: unknown[] = [];
+        for (const page of [1, 2, 3]) {
+            const result = await client.callTool({ name: TOOL_NAME, arguments: { webhookId: "webhook-1", page, pageSize: 1 } });
+            shown.push(...(envelope(result).data as { id: string }[]).map(({ id }) => id));
+        }
+        expect(shown).toEqual(["a", "b", "c"]);
+    });
+
     it("maps pageSize to size and status only to statuses", async () => {
         const seen = calls();
         const client = await connect(webhooksContext(seen));
@@ -121,7 +136,7 @@ describe(TOOL_NAME, () => {
             {
                 workspaceId: "workspace-1",
                 webhookId: "webhook-2",
-                page: 2,
+                page: 3,
                 size: 25,
                 statuses: "RETRYING",
             },

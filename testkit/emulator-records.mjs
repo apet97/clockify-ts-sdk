@@ -16,17 +16,18 @@ import { hydratedEntry } from "./emulator-entry-list.mjs";
 import { sharedReport } from "./emulator-shared-reports.mjs";
 import { entriesInListWindow } from "./report-rows.mjs";
 import { projectControl, projectReply } from "./emulator-project-controls.mjs";
-import { copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, projectEstimate, projectNameTaken, projectRows, taskNameTaken, taskPlan, taskRows, taskTotal, visibleProjects } from "./emulator-projects.mjs";
+import { copiedProject, durationForm, estimatesAfter, hydratedProject, hydrationUnseen, isDuration, projectEstimate, projectNameTaken, projectRows, taskNameTaken, taskPlan, taskReply, taskRows, visibleProjects } from "./emulator-projects.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
+import { workspaceMember } from "./emulator-people-rules.mjs";
 import { assignment } from "./emulator-assignments.mjs";
 import { unrecordedValue } from "./emulator-entry-rules.mjs";
 import { expenseCategory } from "./emulator-categories.mjs";
 import { invoice } from "./emulator-invoices.mjs";
 import { expense } from "./emulator-expenses.mjs";
 import { fieldResult } from "./emulator-fields.mjs";
-import { timeOffRequests } from "./emulator-timeoff.mjs";
-import { approvalItem, approvalRows } from "./emulator-approvals.mjs";
-import { directory } from "./emulator-directory.mjs";
+import { readablePolicies, timeOffRequests } from "./emulator-timeoff.mjs";
+import { approvalList } from "./emulator-approval-list.mjs";
+import { directory, personView, rolesView } from "./emulator-directory.mjs";
 import { entityRequest } from "./emulator-entities.mjs";
 import { PAGING } from "./emulator-behavior.generated.mjs";
 import { outside, refused, unaccepted } from "./emulator-values.mjs";
@@ -34,8 +35,9 @@ import { outside, refused, unaccepted } from "./emulator-values.mjs";
 const maxPageSize = 200;
 const defaultPageSize = 50;
 const timerSchemaDefault = 10;
-// The numbers that ask for the first page of a list, beside 1 (live-other-entries.json rows 48 to 50 for the entries).
-const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "timeEntries.listForUser": ["0"] };
+// The numbers that ask for the first page of a list, beside 1 (live-other-entries.json rows 48 to 50 for the entries, live-approval-requests.json
+// row 25 for the approval requests). The page -1 of a list of policies does not come this far.
+const firstPageAlso = { "projects.list": ["0", "-1"], "tasks.list": ["0", "-1"], "timeOffPolicies.list": ["0"], "timeEntries.listForUser": ["0"], "approvals.list": ["0"] };
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
 const find = (rows, id) => rows.find((row) => row.id === id);
@@ -59,7 +61,7 @@ const badInstants = () => outside("The twin lists time entries only when each se
 // and 60).
 const foldsNames = new Set(["projects", "tasks"]);
 
-function matching(rows, field, needle, table, exact = false) {
+function matching(rows, field, needle, table, exact = false, at = "query") {
     if (needle === undefined) return rows;
     const compare = (text, term) => exact ? text === term : text.includes(term);
     const matches = [];
@@ -73,7 +75,7 @@ function matching(rows, field, needle, table, exact = false) {
                 if (!exact) matches.push(row);
                 continue;
             }
-            return outside("A seeded " + field + " matches this filter only in another letter case. The twin has no answer for that match.", "query." + field);
+            return outside("A seeded " + field + " matches this filter only in another letter case. The twin has no answer for that match.", at + "." + field);
         }
     }
     return matches;
@@ -93,17 +95,39 @@ function listed(rows, query, table) {
     return matching(rows, "name", query.name, table, query["strict-name-search"] === "true");
 }
 
-function listedUsers(rows, query, page, workspaceId, modeled) {
-    const accounts = query["account-statuses"] ? [query["account-statuses"]] : defaultAccounts;
+// The filter names the role of the owner OWNER, and the person holds it as WORKSPACE_OWN (live-roles.json row 17).
+const holds = (user, role) => user.roles.some(binding => binding.role === role || (role === "OWNER" && binding.role === "WORKSPACE_OWN"));
+
+/** The questions of the filter of people, under the names that the list gives them. */
+const asListQuery = ({ page, pageSize, name, email, status, memberships, includeRoles, roles, accountStatuses }) => ({ page, "page-size": pageSize,
+    name, email, status, memberships, "include-roles": String(includeRoles === true), roles, "account-statuses": accountStatuses });
+
+/**
+ * The people that a list (`at` is query) or a filter (body) asks for. Both answered the same question with the same rows
+ * (live-roles.json rows 8 to 15, live-inactive-members.json rows 0 to 31).
+ */
+function listedUsers(query, at, paged, ctx, modeled) {
+    const { state, workspaceId } = ctx, accounts = query["account-statuses"] ? [query["account-statuses"]].flat() : defaultAccounts;
+    // Page 0 and a page below it answer the first page, as recorded.
+    const page = rows => paged(rows, false, { ...query, page: Math.max(1, Number(query.page ?? 1)) });
+    if (!["NONE", "WORKSPACE", "PROJECT"].includes(query.memberships || "NONE")) {
+        return outside("The memberships of this list are recorded only for WORKSPACE and PROJECT.", at + ".memberships");
+    }
+    let rows = state.users;
     if (rows.some(row => !accountStates.includes(row.status))) return unfiltered("status", "users", "one of " + accountStates.join(", "));
     rows = rows.filter(row => accounts.includes(row.status));
-    rows = matching(rows, "name", query.name, "users");
+    if (query.roles) {
+        if (rows.some(row => !Array.isArray(row.roles))) return unfiltered("roles", "users", "a list");
+        rows = rows.filter(row => query.roles.some(role => holds(row, role)));
+    }
+    rows = matching(rows, "name", query.name, "users", false, at);
     if (!rows) return;
-    rows = matching(rows, "email", query.email, "users");
+    rows = matching(rows, "email", query.email, "users", false, at);
     if (!rows) return;
     const selected = [];
     const filterMembership = query.status && query.status !== "ALL";
-    for (const { memberships, roles, ...user } of rows) {
+    for (const row of rows) {
+        const { memberships, roles } = row, user = personView(row, workspaceId);
         if (filterMembership || query.memberships === "WORKSPACE") {
             const bindings = Array.isArray(memberships)
                 ? memberships.filter(item => item?.membershipType === "WORKSPACE" && item.targetId === workspaceId) : [];
@@ -112,17 +136,33 @@ function listedUsers(rows, query, page, workspaceId, modeled) {
                 const filter = filterMembership ? "status" : "memberships";
                 return refused("The twin cannot answer `" + filter + "` for the seeded users. " +
                     "Each user in the seed needs memberships with exactly one entry of membershipType WORKSPACE for this workspace " +
-                    "(targetId) and a membershipStatus of " + membershipStates.join(", ") + ".", "query." + filter);
+                    "(targetId) and a membershipStatus of " + membershipStates.join(", ") + ".", at + "." + filter);
             }
             if (filterMembership && bindings[0].membershipStatus !== query.status) continue;
             if (query.memberships === "WORKSPACE") user.memberships = bindings;
         }
+        if (query.memberships === "PROJECT") {
+            user.memberships = state.projects.flatMap(({ id: targetId, memberships = [] }) => memberships.filter(({ userId }) => userId === user.id)
+                .map(({ userId, hourlyRate = null, costRate = null, membershipStatus = "ACTIVE" }) =>
+                    ({ userId, hourlyRate, costRate, targetId, membershipType: "PROJECT", membershipStatus })));
+            if (user.memberships.length > 1) return outside("No recording shows the order of a person's memberships in several projects.", at + ".memberships");
+            const project = find(state.projects, user.memberships[0]?.targetId);
+            if (project && !project.public && !administers(ctx.role) && !project.memberships.some(({ userId }) => userId === ctx.userId)) {
+                return outside("No recording shows whether this role sees who is in a private project of others.", at + ".memberships");
+            }
+        }
+        // live-people-rates.json rows 2 to 9: null for both rates, also in the caller's own membership. Only administrators saw billable rates.
+        if (!administers(ctx.role) && user.memberships?.some(({ hourlyRate, costRate }) => hourlyRate || costRate)) {
+            if (ctx.workspace.workspaceSettings?.onlyAdminsSeeBillableRates !== true) {
+                return outside("What this role sees of the rates in a list of people is recorded only with onlyAdminsSeeBillableRates on.", at + ".memberships");
+            }
+            user.memberships = user.memberships.map(binding => ({ ...binding, hourlyRate: null, costRate: null }));
+        }
         if (query["include-roles"] === "true") {
             if (!Array.isArray(roles)) return outside("The twin answers include-roles only when each seeded user holds roles as a list.", "seed.users");
-            user.roles = roles;
+            user.roles = rolesView(row, ctx);
         }
-        // Recorded lists carry custom field values and an empty membership list unless memberships are asked for.
-        selected.push(modeled ? { customFields: [], memberships: [], ...user } : user);
+        selected.push(user);
     }
     if (selected.every(user => typeof user.email === "string" && user.email !== "redacted")) {
         selected.sort((a, b) => a.email < b.email ? -1 : a.email > b.email ? 1 : 0);
@@ -157,16 +197,17 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
     const tasks = table === "tasks";
     const projects = table === "projects";
     const id = params.taskId ?? params.projectId;
-    const withDuration = (row) => tasks ? taskTotal(row, ctx) : ({ ...row, duration: projectDuration(row.id, view.totals("projects")) });
+    const withDuration = (row) => tasks ? row : ({ ...row, duration: projectDuration(row.id, view.totals("projects")) });
     const statusSetting = ctx.workspace.workspaceSettings.onlyAdminsSeeProjectStatus;
     const hidden = role === "member" && statusSetting === true;
     const missingStatus = role === "member" && typeof statusSetting !== "boolean";
     const present = (row) => {
-        const visible = projects ? projectReply(row, ctx) : row;
+        const visible = projects ? projectReply(row, ctx) : tasks ? taskReply(row, ctx) : row;
         return visible && hidden ? { ...visible, duration: null } : visible;
     };
     if (verb === "list") {
         let rows = tasks ? taskRows(params.projectId, ctx, query) : view.read(table);
+        if (!rows) return;
         if (projects) {
             rows = visibleProjects(rows, ctx).map(withDuration);
             if (!rows.every(present)) return;
@@ -201,7 +242,7 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         return full ?? ctx.notVisible;
     }
     const current = !tasks || params.taskId ? find(state[table], id) : undefined;
-    if (projects && current && !present(current)) return;
+    if (current && !present(current)) return;
     if (verb === "delete" && current) {
         // Recorded deletes of an archived project succeed and take its tasks and assignments with it.
         const cascade = projects && current.archived === true;
@@ -218,14 +259,14 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         };
         if (cascade) return () => {
             release("projectId");
-            for (const table of ["tasks", "assignments"]) {
-                for (let i = state[table].length - 1; i >= 0; i--) if (state[table][i].projectId === id) state[table].splice(i, 1);
-            }
             view.write(table, id, null);
+            for (const table of ["tasks", "assignments"]) {
+                for (const row of state[table].filter(row => row.projectId === id)) view.write(table, row.id, null);
+            }
             return present({ ...current, duration: "PT0S" });
         };
         return () => {
-            const shown = tasks ? taskTotal(current, ctx) : present(current);
+            const shown = present(current);
             release(field);
             view.write(table, id, null);
             return shown;
@@ -342,9 +383,9 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
             if (typeof body.color === "string") record.color = body.color;
             if (body.note !== undefined) record.note = body.note ?? "";
             record.clientId ??= "";
-            if (!present(record)) return;
         }
     }
+    if (!present(record)) return;
     return () => {
         record.id ??= nextId();
         if (projects) Object.assign(record, { color: projectColor(record), duration: projectDuration(record.id, state.entries) });
@@ -352,7 +393,7 @@ function namedRecord({ table, verb, params, body, query, page, source, modeled }
         if (projects) for (const task of body.tasks ?? []) {
             namedRecord({ table: "tasks", verb: "create", params: { projectId: record.id }, body: task, query: {}, modeled }, ctx)();
         }
-        return present(tasks ? taskTotal(record, ctx) : record);
+        return present(record);
     };
 }
 
@@ -410,11 +451,11 @@ function rateWrite(action, params, body, ctx) {
     if (action.startsWith("tasks.")) {
         const task = find(state.tasks, params.taskId);
         if (!task || task.projectId !== project.id) return outside("The seed holds no task with this ID in this project.", "seed.tasks");
-        return () => {
-            const updated = { ...task, [key]: rate };
+        const updated = { ...task, [key]: rate }, reply = taskReply(updated, ctx);
+        return reply && (() => {
             view.write("tasks", task.id, updated);
-            return taskTotal(updated, ctx);
-        };
+            return reply;
+        });
     }
     if (!memberships.some(row => row.userId === params.userId)) return outside("The seeded project has no member with this user ID.", "path.userId");
     return store({ memberships: memberships.map(row => row.userId === params.userId ? { ...row, [key]: rate } : row) });
@@ -433,7 +474,7 @@ function entryRates({ userId, projectId, taskId, billable }, { state, workspace 
     const client = state.clients.find(row => row.id === project?.clientId);
     const task = find(state.tasks, taskId);
     const member = rows => rows?.find(row => row.userId === userId);
-    const levels = [member(project?.memberships), project, member(workspace.memberships)];
+    const levels = [member(project?.memberships), project, ...workspaceMember(userId, { workspace, state })];
     const unmeasured = field => rateSet(task?.[field]) || (rateSet(workspace[field]) && !levels.some(row => rateSet(row?.[field])));
     if (!currency || (client?.currencyId && client.currencyId !== currency.id) || unmeasured("hourlyRate") || unmeasured("costRate") ||
         (levels.some(row => rateSet(row?.costRate)) && workspace.workspaceSettings.isCostRateActive !== true)) return {};
@@ -508,7 +549,10 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     if (!recorded && changedEntries("timeEntries." + verb, params, { body, query }).some(key => heldByInvoice(state, key))) {
         return outside("No recording shows this write for a time entry that an invoice line holds.", "seed.invoices");
     }
-    if (verb === "get") return shown(find(visible, id)) ?? notVisible;
+    if (verb === "get") {
+        const reply = shown(find(visible, id));
+        return reply && query.hydrated === "true" ? hydratedEntry(reply, ctx) : reply ?? notVisible;
+    }
     if (verb === "listInProgress") {
         if (visible.some(row => !listInstant(row.timeInterval?.start) ||
             (row.timeInterval.end !== null && !listInstant(row.timeInterval.end)))) return badInstants();
@@ -519,7 +563,10 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         return page(timers)?.map(shown);
     }
     if (verb === "listForUser") {
-        if (!find(state.users, params.userId)) return outside("The list of an unknown person's entries is recorded only for a member.", "path.userId");
+        // The roster lacks the add-on's own user, whose list is empty (addon-user-tokens.json, a row of `installation`).
+        if (!find(state.users, params.userId) && !ctx.ownUser?.(params.userId)) {
+            return outside("The list of an unknown person's entries is recorded only for a member.", "path.userId");
+        }
         const hydrate = replies => {
             const full = query.hydrated === "true" ? replies?.map(reply => hydratedEntry(reply, ctx)) : replies;
             return full?.every(Boolean) ? full : undefined;
@@ -571,7 +618,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
             for (const { invoiced: _, ...row } of marked) {
                 const invoice = heldByInvoice(state, row.id);
                 if (invoice) releaseEntry(invoice, row.id);
-                view.write("entries", row.id, { ...row, ...(body.invoiced && { invoiced: true }) });
+                view.writeUnlisted("entries", row.id, { ...row, ...(body.invoiced && { invoiced: true }) });
             }
             return null;
         };
@@ -691,8 +738,10 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     const [table, verb] = action.split(".");
     const { body = {}, query = {} } = request;
     const { state, hooks, workspace } = ctx;
-    if (verb === "get" && ["tasks", "timeEntries", "clients", "tags"].includes(table) &&
-        Object.keys(query).length) return outside("The twin reads one record only without query parameters.", "query." + Object.keys(query)[0]);
+    const asked = Object.keys(query).find(key => action !== "timeEntries.get" || key !== "hydrated" || !["true", "false"].includes(query.hydrated));
+    if (verb === "get" && ["tasks", "timeEntries", "clients", "tags"].includes(table) && asked) {
+        return outside("The twin reads one record only without query parameters, and a time entry also with hydrated.", "query." + asked);
+    }
     // A measured list keeps its own default and largest page size.
     const measured = PAGING.operations[action];
     function page(rows, zeroBased = false, at = query, limit = measured?.maxPageSize ?? maxPageSize) {
@@ -731,11 +780,12 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (table === "projects" && ["updateTemplate", "setMembers", "updateMemberships"].includes(verb)) {
         return modeled && administers(ctx.role) ? rateWrite(action, params, body, ctx) : projectControl(action, params, request, ctx);
     }
-    if (action === "timeOff.list") return timeOffRequests(request, ctx);
-    if (action === "approvals.list") {
-        const rows = approvalRows(request, ctx), items = rows && page(rows)?.map(row => approvalItem(row, ctx));
-        return items?.includes(undefined) ? undefined : items;
+    if (action === "timeOff.list") {
+        // Page 0 is the first page, and the count is the count of all pages.
+        const rows = timeOffRequests(request, ctx), shown = rows && page(rows, false, { ...body, page: Math.max(1, body.page ?? 1) });
+        return shown && { count: rows.length, requests: shown };
     }
+    if (action === "approvals.list") return approvalList(request, page, ctx);
     const stated = fromState();
     if (stated !== undefined) return stated;
     if (/^(projects\.updateUser(Hourly|Cost)Rate|tasks\.update(Billable|Cost)Rate|projects\.updateEstimate)$/.test(action)) {
@@ -771,13 +821,15 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
             return { ...workspace, memberships: workspace.memberships.map(row => ({ ...row, costRate: null,
                 ...(billable && { hourlyRate: null }) })) };
         }
-        // Page 0 and a page below it answer the first page, as recorded.
-        case "users.list": return listedUsers(state.users, query, rows => page(rows, false, { ...query, page: Math.max(1, Number(query.page ?? 1)) }),
-            ctx.workspaceId, modeled);
+        case "users.list": return listedUsers(query, "query", page, ctx, modeled);
+        case "users.filterWorkspaceUsers": {
+            const known = ["page", "pageSize", "name", "email", "status", "memberships", "includeRoles", "roles", "accountStatuses"];
+            return only(body, known) ? listedUsers(asListQuery(body), "body", page, ctx, modeled) : unaccepted("body", body, known);
+        }
         // Clockify does not page this list: page 2 of size 1 has the one holiday again (reads-holidays-paging.json row 2).
         case "holidays.list": return state.holidays;
         case "timeOffPolicies.list": {
-            let rows = matching(state.policies, "name", query.name, "policies");
+            let rows = matching(readablePolicies(ctx), "name", query.name, "policies");
             if (!rows) return;
             if (query.status && query.status !== "ALL") {
                 if (rows.some(row => typeof row.archived !== "boolean")) return unfiltered("archived", "policies", flag);

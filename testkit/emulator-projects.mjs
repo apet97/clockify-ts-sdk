@@ -2,7 +2,7 @@ import { administers, rosterAssignment } from "./emulator-controls.mjs";
 import { seesProject } from "./emulator-entities.mjs";
 import { noTimeEstimate } from "./emulator-project-controls.mjs";
 import { formatDuration, projectColor, projectDuration } from "./entry-shapes.mjs";
-import { find, nameTaken, outside, text as filled } from "./emulator-values.mjs";
+import { find, malformedId, nameTaken, outside, text as filled } from "./emulator-values.mjs";
 
 const text = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 const seconds = duration => {
@@ -30,16 +30,33 @@ function ordered(rows, column, order, compare = columns[column]) {
     return [...rows].sort((a, b) => sign * compare(a, b) || text(a.id, b.id));
 }
 
-/** A task with the total of its completed entries. Without any, a list shows null and a single reply shows PT0S. */
-export function taskTotal(row, { view }, inList = false) {
-    const duration = projectDuration(row.projectId, view.totals("tasks"), row.id);
-    return { ...row, duration: inList && duration === "PT0S" ? null : duration };
+/** A task with every field of the recorded replies (live-task-rates.json rows 11 to 29) but its total, as an administrator reads it. */
+export const wholeTask = (row, { state }) => ({ assigneeIds: [], assigneeId: null, userGroupIds: [], estimate: "PT0S", status: "ACTIVE",
+    billable: find(state.projects, row.projectId)?.billable, hourlyRate: null, costRate: null, ...row, budgetEstimate: row.budgetEstimate ?? 0 });
+
+/** The same with the total of its completed entries. Without such an entry a list shows null and a single reply shows PT0S. */
+export function taskFields(row, ctx, inList = false) {
+    const total = projectDuration(row.projectId, ctx.view.totals("tasks"), row.id);
+    return { ...wholeTask(row, ctx), duration: inList && total === "PT0S" ? null : total };
 }
 
-/** The tasks of one project as a list shows them, the newest first unless the request sorts them. */
+/**
+ * A task as a reply shows it to the caller. Below admin the budget is null, also without one, while onlyAdminsSeeBillableRates is on.
+ * Undefined where no recording shows the amounts of the task to this role.
+ */
+export function taskReply(row, ctx, inList = false) {
+    const full = taskFields(row, ctx, inList);
+    if (administers(ctx.role)) return full;
+    if (full.hourlyRate || full.costRate) return outside("No recording shows a task with a rate to a role below admin.", "seed.tasks");
+    if (ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates !== false) return { ...full, budgetEstimate: null };
+    return full.budgetEstimate ? outside("With onlyAdminsSeeBillableRates off, no recording shows a task with a budget to a role below admin.",
+        "settings.onlyAdminsSeeBillableRates") : full;
+}
+
+/** The tasks of one project as a list shows them, the newest first unless the request sorts them, or undefined as for `taskReply`. */
 export function taskRows(projectId, ctx, query = {}) {
-    const rows = ctx.view.read("tasks").filter(task => task.projectId === projectId).map(task => taskTotal(task, ctx, true));
-    return ordered(rows, query["sort-column"] ?? "ID", query["sort-order"] ?? "DESCENDING");
+    const rows = ctx.view.read("tasks").filter(task => task.projectId === projectId).map(task => taskReply(task, ctx, true));
+    return rows.every(Boolean) ? ordered(rows, query["sort-column"] ?? "ID", query["sort-order"] ?? "DESCENDING") : undefined;
 }
 
 /** A project's name is taken by another project of the same client, or of none, and a task's name by another task of its project. */
@@ -78,6 +95,7 @@ function projectField({ id, name, type, status, workspaceDefaultValue, projectDe
 
 /** Whether the twin has no answer for a hydrated project: no recording shows a caller who is no administrator a task's rate or an expense. */
 export function hydrationUnseen(rows, { role, workspace }) {
+    if (!rows.every(Boolean)) return true;
     if (administers(role)) return false;
     const hides = role === "member" && workspace.workspaceSettings.onlyAdminsSeeProjectStatus !== false;
     if (!rows.some(row => row.expenses.length || row.tasks.some(task => task.hourlyRate || task.costRate || (hides && task.duration)))) return false;
@@ -88,7 +106,7 @@ export function hydrationUnseen(rows, { role, workspace }) {
 /**
  * One project as a request with hydrated=true shows it (spec/evidence/recordings/probe-project-lists.json, rows 31, 48 and 50,
  * probe-project-records.json, rows 9 to 11 and 33). A read shows the time-entry fields unless it asks for the user fields; a
- * list shows both. A task without a budget shows null here, and 0 in a read of the task.
+ * list shows both. A task without a budget shows null here, and 0 in a read of the task. Undefined as for `taskReply`.
  */
 export function hydratedProject({ clientName, estimateReset, ...row }, ctx, entityType) {
     const { state, workspace } = ctx;
@@ -98,7 +116,8 @@ export function hydratedProject({ clientName, estimateReset, ...row }, ctx, enti
         workspaceId: expense.workspaceId, userId: expense.userId, date: expense.date, projectId: row.id, taskId: expense.taskId ?? null,
         categoryId: expense.categoryId, notes: expense.notes ?? null, quantity: expense.quantity, billable: expense.billable,
         fileId: expense.fileId ?? null, fileUrl: expense.fileUrl ?? "", total: expense.total, locked: expense.locked ?? false }));
-    return { ...row, client, tasks: ordered(taskRows(row.id, ctx), "ID").map(task => ({ ...task, budgetEstimate: task.budgetEstimate || null, favorite: false })),
+    const tasks = taskRows(row.id, ctx);
+    return tasks && { ...row, client, tasks: ordered(tasks, "ID").map(task => ({ ...task, budgetEstimate: task.budgetEstimate || null, favorite: false })),
         customFields: state.customFields.filter(field => entityType === undefined || field.entityType === entityType).map(field => projectField(field, row.id)),
         ...(currency && { currency: { id: currency.id, code: currency.code } }), expenses, favorite: false };
 }
@@ -187,17 +206,22 @@ export const isDuration = value => typeof value === "string" && /^PT(?=\d)(\d+H)
 const assignees = ({ assigneeIds, assigneeId }) => assigneeIds ?? (assigneeId ? [assigneeId] : []);
 
 /**
- * Why Clockify refuses the assignees of an administrator's task write, or undefined: write-errors-admin.json rows 62 and 63,
- * probe-project-writes.json rows 3 to 6 and 15. A public project accepts an assignee who is no member of it.
+ * Why Clockify refuses the assignees of an administrator's task write, `{ message }`, `{ why }` when no recording shows it, or
+ * undefined: write-errors-admin.json rows 62 and 63, probe-project-writes.json rows 3 to 6 and 15. A public project accepts
+ * an assignee who is no member of it.
  */
 export function assigneeRefusal(body, project, { users, groups }, creates) {
     const people = assignees(body), teams = body.userGroupIds ?? [];
     if (![people, teams].every(Array.isArray)) return undefined;
-    if (people.includes("z".repeat(24))) return "invalid hexadecimal character: [z]";
-    if ((creates || project.public === true) && !people.every(id => find(users, id))) return "User doesn't belong to Workspace";
-    if (!teams.every(id => find(groups ?? [], id))) return "User group doesn't belong to Workspace";
+    const strangers = people.filter(id => !find(users, id)), unknownTeams = teams.filter(id => !find(groups ?? [], id));
+    const malformed = strangers.map(id => malformedId(id, "body.assigneeIds")).find(Boolean) ??
+        unknownTeams.map(id => malformedId(id, "body.userGroupIds", null)).find(Boolean);
+    if (malformed) return malformed;
+    if ((creates || project.public === true) && strangers.length) return { message: "User doesn't belong to Workspace" };
+    if (unknownTeams.length) return { message: "User group doesn't belong to Workspace" };
     if (project.public === true || !Array.isArray(project.memberships)) return undefined;
-    return [...people, ...teams].every(id => project.memberships.some(row => row.userId === id)) ? undefined : "Assignee is not a member of project";
+    return [...people, ...teams].every(id => project.memberships.some(row => row.userId === id)) ? undefined :
+        { message: "Assignee is not a member of project" };
 }
 
 /**

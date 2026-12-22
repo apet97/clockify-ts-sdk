@@ -27,6 +27,16 @@ export function outside(reason, parameter, closest) {
 /** The same for a rule that returns its answer: the reason of the 501, and the parameter that decides. */
 export const unseen = (reason, parameter) => ({ why: { reason, parameter } });
 
+const sentMalformed = "z".repeat(24);
+/**
+ * What Clockify answers to an ID that is not 24 hexadecimal digits, or undefined for one that is. The recordings hold one
+ * such ID, 24 times z (write-errors-*.json), and Clockify's text quotes it. So that ID gets `{ message }`, and every other
+ * one `{ why }`. A request that was never recorded with a malformed ID passes null as the `message`.
+ */
+export const malformedId = (id, parameter, message = "invalid hexadecimal character: [z]") => /^[0-9a-f]{24}$/.test(id) ? undefined :
+    message !== null && id === sentMalformed ? { message } :
+        unseen("No recording of this request has an ID that is not 24 hexadecimal digits" + (message === null ? "." : ", except 24 times z."), parameter);
+
 /**
  * The reason for a query or body that is no object, or that holds a key outside `keys`. It names that key, and gives the
  * keys that the twin answers as `closest`. `where` is `query` or `body`.

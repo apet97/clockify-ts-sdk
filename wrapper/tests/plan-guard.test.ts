@@ -85,30 +85,40 @@ describe("plan × representative feature", () => {
         }
     }
 
-    it("carries the recorded answer of the FREE plan, and the same answer as inferred for another request or plan", () => {
-        const answer = (action: Parameters<typeof checkPlan>[0], plan: string, body: Record<string, unknown>) =>
-            (caught(() => checkPlan(action, facts(plan), { body })) as PlanUnavailableError).answer;
-        const refused = recorded.rows.find((row) => row.case === "projects.create" && row.when?.billable)!;
-        const billable = { status: refused.status, body: refused.response };
-        expect(answer("projects.create", "FREE", { name: "p", billable: true })).toMatchObject({ ...billable, label: "recorded",
-            source: "spec/evidence/plan-free-20261222.json#/rows/" + String(recorded.rows.indexOf(refused)) });
-        expect(answer("projects.create", "FREE", { name: "p", hourlyRate: { amount: 100 } })).toMatchObject({ ...billable, label: "inferred" });
-        const entry = recorded.rows.find((row) => row.case === "timeEntries.update" && row.when?.changesBillable)!;
-        // The feature refuses each kind of record with its own answer, so another operation on time entries takes that one.
-        expect(answer("timeEntries.createForUser", "FREE", { billable: true })).toMatchObject({ status: entry.status, body: entry.response, label: "inferred" });
+    const answer = (action: Parameters<typeof checkPlan>[0], plan: string, body?: Record<string, unknown>) =>
+        (caught(() => checkPlan(action, facts(plan), { body })) as PlanUnavailableError).answer;
+    const refusal = (action: string, field?: string) => {
+        const row = recorded.rows.find((candidate) => candidate.case === action && (field ? candidate.when?.[field] : !candidate.when))!;
+        return { status: row.status, body: row.response, source: "spec/evidence/plan-free-20261222.json#/rows/" + String(recorded.rows.indexOf(row)) };
+    };
+
+    it("carries the recorded answer of the FREE plan, and infers it for another plan and for a feature that always answers alike", () => {
+        expect(answer("projects.create", "FREE", { name: "p", billable: true })).toEqual({ ...refusal("projects.create", "billable"), label: "recorded" });
+        expect(answer("invoices.create", "BASIC")).toEqual({ ...refusal("invoices.create"), label: "inferred" });
+        // The four recorded refusals of the invoicing feature are the same.
+        expect(answer("invoices.list", "FREE")).toEqual({ ...refusal("invoices.create"), label: "inferred" });
         expect(answer("reports.summary", "FREE", { exportType: "XLSX" })).toMatchObject({ status: 400, label: "inferred",
             body: { code: 501, message: "Export type: XLSX is not supported on current plan. Please upgrade your subscription plan." } });
     });
 
+    it("has no answer for a request whose feature gave a different refusal to each recorded request", () => {
+        const billing = [refusal("projects.create", "billable"), refusal("projects.update", "changesBillable"),
+            refusal("timeEntries.update", "changesBillable"), refusal("projects.updateUserHourlyRate")];
+        expect(new Set(billing.map(({ status, body }) => JSON.stringify([status, body?.code]))).size).toBe(4);
+        for (const [action, body] of [
+            ["projects.create", { name: "p", hourlyRate: { amount: 100 } }],
+            ["timeEntries.create", { billable: true }],
+            ["workspaces.updateUserHourlyRate", { amount: 100 }],
+        ] as const) expect(answer(action, "FREE", body), action).toBeUndefined();
+    });
+
     it("labels the answer inferred when the request meets two gates, because each recording holds one", () => {
-        const answer = (action: Parameters<typeof checkPlan>[0], body: Record<string, unknown>) =>
-            (caught(() => checkPlan(action, facts("FREE"), { body })) as PlanUnavailableError).answer;
-        expect(answer("projects.create", { billable: true })).toMatchObject({ status: 400, label: "recorded" });
-        expect(answer("projects.create", { billable: true, isPublic: false })).toMatchObject({ status: 400, label: "inferred" });
-        expect(answer("projects.create", { billable: true, costRate: { amount: 1 } })).toMatchObject({ status: 400, label: "inferred" });
+        expect(answer("projects.create", "FREE", { billable: true })).toMatchObject({ status: 400, label: "recorded" });
+        expect(answer("projects.create", "FREE", { billable: true, isPublic: false })).toMatchObject({ status: 400, label: "inferred" });
+        expect(answer("projects.create", "FREE", { billable: true, costRate: { amount: 1 } })).toMatchObject({ status: 400, label: "inferred" });
         // isPublic false is one gate, whichever rule names it.
-        expect(answer("projects.update", { isPublic: false })).toMatchObject({ status: 403, label: "recorded" });
-        expect(answer("projects.update", {})).toMatchObject({ status: 403, label: "recorded" });
+        expect(answer("projects.update", "FREE", { isPublic: false })).toMatchObject({ status: 403, label: "recorded" });
+        expect(answer("projects.update", "FREE", {})).toMatchObject({ status: 403, label: "recorded" });
     });
 
     it("lets a request through that the FREE plan answered, whatever the documents say", () => {

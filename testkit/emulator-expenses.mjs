@@ -315,13 +315,14 @@ function listed({ query, page }, { state, userId, addonToken }) {
         return [...totals].sort(([a], [b]) => a - b);
     };
     return {
-        expenses: { expenses: shown.map(({ row }) => listRow(row, state)), count: rows.length },
+        expenses: { expenses: shown.map(({ row }) => expenseRow(row, state)), count: rows.length },
         weeklyTotals: sums(weekOf).map(([time, total]) => ({ date: dayText(time), total })),
         dailyTotals: sums(dayOf).map(([time, total]) => ({ date: dayText(time), total, dateAsInstant: stamp(time) })),
     };
 }
 
-function listRow({ projectId, taskId, categoryId, ...row }, state) {
+/** An expense as the list of expenses and a list of approval requests show it. */
+export function expenseRow({ projectId, taskId, categoryId, ...row }, state) {
     const project = find(state.projects, projectId), task = find(state.tasks, taskId), category = find(state.expenseCategories, categoryId);
     return { id: row.id, workspaceId: row.workspaceId, userId: row.userId, date: row.date,
         project: project ? { id: project.id, name: project.name, color: project.color, clientId: project.clientId || "",

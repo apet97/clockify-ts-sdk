@@ -85,6 +85,7 @@ test("the withheld-body exclusion covers exactly the rows whose lost field has n
             counts[key] = (counts[key] ?? 0) + 1;
         }
     }
-    assert.deepEqual(counts, { "derive timeEntries.getMultipleTimeEntries": 1, "derive timeOff.submit": 65,
+    assert.deepEqual(counts, { "derive users.giveRole": 9, "derive users.removeRole": 9, "other users.giveRole": 4, "other users.removeRole": 8,
+        "derive timeEntries.getMultipleTimeEntries": 1, "derive timeOff.submit": 65,
         "derive timeOff.submitForUser": 232, "heldOut timeOff.submit": 21, "heldOut timeOff.submitForUser": 70, "interrupted timeOff.submitForUser": 2, "other timeOff.submit": 1 });
 });

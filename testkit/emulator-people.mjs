@@ -9,11 +9,12 @@ import { denied } from "./emulator-people-rules.mjs";
 import { outside, plain } from "./emulator-values.mjs";
 
 const families = { approvals, holidays, timeOff, timeOffPolicies: timeOff, balances: timeOff, balanceAssignment: timeOff, memberProfiles: profileAnswer };
-const lists = new Set(["holidays.list", "holidays.listInPeriod", "timeOff.list", "timeOffPolicies.list"]);
+const lists = new Set(["holidays.list", "holidays.listInPeriod"]);
 
 // With the time-off module off, Clockify refuses these for every role, also for the owner
 // (spec/evidence/cassettes/elevation/capabilities-sweep-targets-time-off-20261214050522978.json, settings profile-dac6b47bb429).
-const offReads = new Set(["timeOff.list", "timeOffPolicies.get", "balances.getForUser", "balances.listForPolicy", "balanceAssignment.getBalanceAssignmentsForUserAndPolicy"]);
+const offReads = new Set(["timeOff.list", "timeOffPolicies.list", "timeOffPolicies.get", "balances.getForUser", "balances.listForPolicy",
+    "balanceAssignment.getBalanceAssignmentsForUserAndPolicy"]);
 const moduleOff = (action, request, ctx) => {
     if (offReads.has(action)) return denied;
     // The recorded writes are complete. Clockify answers the owner as it answers a member with the module on.
@@ -25,8 +26,8 @@ const moduleOff = (action, request, ctx) => {
 };
 
 /** Whether the time-off module of the operation is switched off. */
-export const timeOffIsOff = (action, settings) => settings?.timeOff?.active === false &&
-    (action === "timeOff.list" || (answersPeople(action) && !/^(?:approvals|memberProfiles)\./.test(action)));
+export const timeOffIsOff = (action, settings) => settings?.timeOff?.active === false && answersPeople(action) &&
+    !/^(?:approvals|memberProfiles)\./.test(action);
 
 /** Whether this module answers the operation. */
 export const answersPeople = action => Object.hasOwn(families, action.split(".")[0]) && !lists.has(action);

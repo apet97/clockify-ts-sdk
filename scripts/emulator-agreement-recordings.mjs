@@ -115,7 +115,7 @@ function callers(run, actionFor) {
 function memory() {
     return {
         actor: new Map(), zones: new Map(), callerSettings: new Map(), entryInputs: new Map(), switches: new Map(), deleted: new Set(),
-        workspace: undefined, unverifiedTasks: new Set(), entryReceipts: new Map(), invoiceLines: new Map(),
+        workspace: undefined, shown: new Set(), unverifiedTasks: new Set(), entryReceipts: new Map(), invoiceLines: new Map(),
         seed: Object.fromEntries([...collections.values()].map((name) => [name, new Map()])),
     };
 }
@@ -246,6 +246,24 @@ function rememberRequests({ seed: { timeOffRequests, policies }, deleted }, verb
     }
 }
 
+/** The entries that a list of approval requests shows. The owner of a request owns its entries. A fuller record of an entry stays. */
+function rememberApproved({ seed: { entries }, deleted }, { response }) {
+    for (const { approvalRequest, entries: linked } of Array.isArray(response) ? response : []) {
+        const { workspaceId, owner } = approvalRequest ?? {};
+        for (const item of linked ?? []) {
+            if (!id(item?.id) || !item.timeInterval || !id(owner?.userId) || entries.has(item.id) || deleted.has("timeEntries/" + item.id)) continue;
+            entries.set(item.id, { ...item, workspaceId, userId: owner.userId });
+        }
+    }
+}
+
+/** Collects the ID of each record in a reply, also of a record that the replay does not remember. */
+function collectShown(shown, value) {
+    if (value === null || typeof value !== "object") return;
+    if (id(value.id)) shown.add(value.id);
+    for (const item of Object.values(value)) collectShown(shown, item);
+}
+
 function remember(state, action, row, run, index) {
     const { response, role, status, entity, request } = row;
     if (holdsRole(role, "team_manager") && typeof entity?.teamManagerCreation === "boolean" &&
@@ -257,6 +275,7 @@ function remember(state, action, row, run, index) {
         state.switches.set(row.settings + "/projects", status === 201);
     }
     if (!ok(status)) return;
+    collectShown(state.shown, response);
     if (action.startsWith("timeEntries.") && state.workspace?.confirmed &&
         row.settings === state.workspace.label && row.plan === state.workspace.plan &&
         request.path.split("/")[2] === state.workspace.workspaceId) {
@@ -342,6 +361,7 @@ function remember(state, action, row, run, index) {
             return;
         }
     }
+    if (action === "approvals.list") return rememberApproved(state, row);
     if (family === "templateDeprecated") return rememberTemplates(state, verb, row);
     if (family === "projects" && row.method !== "GET" &&
         !["create", "updateTemplate", "setMembers", "updateMemberships"].includes(verb)) {
@@ -711,13 +731,14 @@ const pathTables = { timeEntryId: "entries", projectId: "projects", taskId: "tas
 
 /**
  * Whether Clockify gave a record that no earlier row shows. Its 2xx proves that the record exists, and the emulator cannot know it. A
- * refused read stays compared, and so does one of a record that the recording deleted.
+ * refused read stays compared. So does one of a record that the recording deleted, and one of a record that an earlier reply shows but
+ * the replay does not remember.
  */
-function unshown({ seed, deleted }, { method, status }, params) {
+function unshown({ seed, shown, deleted }, { method, status }, params) {
     return ok(status) && Object.entries(params).some(([name, key]) => {
         if (!Object.hasOwn(pathTables, name)) return false;
         const table = pathTables[name];
-        return !table || (method === "GET" && !seed[table].has(key) && ![...deleted].some(item => item.endsWith("/" + key)));
+        return !table || (method === "GET" && !seed[table].has(key) && !shown.has(key) && ![...deleted].some(item => item.endsWith("/" + key)));
     });
 }
 

@@ -98,21 +98,37 @@ test("BASIC creates the billable project that FREE refuses, and FREE creates one
 
 test("the recorded refusal answers other requests of the same feature, labelled inferred", async () => {
     const e = createClockifyEmulator({ plan: "FREE", rateLimit: false });
-    const billable = { code: 400, message: "This feature (BILLABLE_HOURS) is not available on your current plan. Please upgrade to continue." };
     const xlsx = { dateRangeStart: "2026-12-01T00:00:00Z", dateRangeEnd: "2026-12-02T00:00:00Z", exportType: "XLSX", summaryFilter: { groups: ["PROJECT"] } };
-    for (const [response, status, body] of [
-        [await send(e, "/projects", "POST", { name: "zz-plan", isPublic: true, hourlyRate: { amount: 100 } }), 400, billable],
+    for (const [response, status, body, plan] of [
+        // The four recorded requests of the invoicing feature got this answer.
+        [await call(e, "/invoices"), 403, { code: 501, message: "Access Denied" }, "STANDARD"],
         [await send(e, "/reports/summary", "POST", xlsx), 400,
-            { code: 501, message: "Export type: XLSX is not supported on current plan. Please upgrade your subscription plan." }],
+            { code: 501, message: "Export type: XLSX is not supported on current plan. Please upgrade your subscription plan." }, "BASIC"],
     ]) {
         assert.equal(response.status, status);
         assert.deepEqual(await response.json(), body);
         assert.equal(response.headers.get("X-Clockify-Emulator"), "synthetic");
         assert.equal(response.headers.get("X-Clockify-Emulator-Evidence"), "inferred");
-        assert.equal(response.headers.get("X-Clockify-Emulator-Plan"), "BASIC");
+        assert.equal(response.headers.get("X-Clockify-Emulator-Plan"), plan);
     }
+});
+
+test("a feature that refused each recorded request in its own way has no answer for another request", async () => {
+    const e = createClockifyEmulator({ plan: "FREE", rateLimit: false });
+    const project = e.state.projects[0];
+    Object.assign(project, { billable: false, hourlyRate: { amount: 5000, currency: "USD" } });
     const entry = { start: "2026-12-14T09:00:00Z", end: "2026-12-14T10:00:00Z", description: "zz-plan" };
-    assert.equal((await send(e, "/time-entries", "POST", { ...entry, billable: true })).headers.get("X-Clockify-Emulator-Plan"), "BASIC");
+    for (const [url, method, body] of [
+        ["/projects", "POST", { name: "zz-plan", isPublic: true, hourlyRate: { amount: 100 } }],
+        ["/projects/" + project.id, "PUT", { name: project.name, isPublic: true, billable: false, hourlyRate: { amount: 5001 } }],
+        ["/time-entries", "POST", { ...entry, billable: true }],
+    ]) {
+        const response = await send(e, url, method, body);
+        assert.equal(response.status, 501, url);
+        const { parameter, message } = await response.json();
+        assert.equal(parameter, "plan");
+        assert.match(message, /no billable-rates feature \(it needs BASIC\)/);
+    }
     assert.equal((await send(e, "/time-entries", "POST", { ...entry, billable: false })).status, 201);
 });
 
@@ -137,8 +153,10 @@ test("an update on FREE that keeps a paid rate, break or field value gets a loca
     const entry = e.state.entries.find((row) => row.userId === e.userId && row.timeInterval.end);
     Object.assign(entry, { type: "BREAK", billable: false });
     const { start, end } = entry.timeInterval;
-    const rate = (amount) => ["/projects/" + project.id, { name: project.name, isPublic: true, billable: false, hourlyRate: { amount } }];
-    const kept = [rate(5000), ["/time-entries/" + entry.id, { start, end, type: "BREAK", description: "zz-plan" }]];
+    const kept = [
+        ["/projects/" + project.id, { name: project.name, isPublic: true, billable: false, hourlyRate: { amount: 5000 } }],
+        ["/time-entries/" + entry.id, { start, end, type: "BREAK", description: "zz-plan" }],
+    ];
     for (const [url, body] of kept) {
         const response = await send(e, url, "PUT", body);
         assert.equal(response.status, 501);
@@ -146,9 +164,6 @@ test("an update on FREE that keeps a paid rate, break or field value gets a loca
         assert.equal(parameter, "plan");
         assert.match(reason, /already has this value.*no recording shows whether.*accepts/i);
     }
-    const changed = await send(e, rate(5001)[0], "PUT", rate(5001)[1]);
-    assert.equal(changed.status, 400);
-    assert.deepEqual(label(changed), ["synthetic", "inferred"]);
     const created = await send(e, "/projects", "POST", { name: "zz-plan", isPublic: true, hourlyRate: null });
     assert.equal(created.headers.get("X-Clockify-Emulator-Plan"), null, "a null rate is no rate");
 });
@@ -234,6 +249,19 @@ test("the body is validated (400) before the plan gate, as Clockify does", async
     assert.equal(invalid.status, 400);
     assert.equal(invalid.headers.get("X-Clockify-Emulator"), "observed");
     assert.deepEqual(await invalid.json(), { code: 501, message: "User group name is required" });
+});
+
+test("a value past a limit is refused as inferred on a plan without the feature: no recording has both", async () => {
+    const long = "x".repeat(251), writes = [["/expenses/categories", { name: long }], ["/custom-fields", { name: long, type: "TXT", entityType: "TIMEENTRY" }]];
+    for (const [plan, expected] of [["FREE", ["synthetic", "inferred"]], ["BASIC", ["synthetic", "inferred"]], ["ENTERPRISE", ["observed", null]]]) {
+        const e = createClockifyEmulator({ plan, rateLimit: false });
+        for (const [url, body] of writes) {
+            const response = await send(e, url, "POST", body);
+            assert.equal(response.status, 400, plan + " " + url);
+            assert.equal((await response.json()).code, 501);
+            assert.deepEqual(label(response), expected, plan + " " + url);
+        }
+    }
 });
 
 test("a Free project PUT must send isPublic true, and another plan does not ask for it", async () => {
