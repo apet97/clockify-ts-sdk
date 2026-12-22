@@ -1380,7 +1380,7 @@
     "dependency": {
       "file": "wrapper/internal/change-value.ts",
       "line": 170,
-      "anchor": "estimateReset: optional(resetDate),",
+      "anchor": "estimateReset: nullable(resetDate),",
       "wanted": "List a project with monthly estimate reset enabled and one with it disabled. Compare keys and value kinds."
     }
   },
