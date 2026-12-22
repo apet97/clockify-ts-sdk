@@ -167,8 +167,8 @@ function resubmit(action, { params, body }, ctx) {
     const window = range(periodStart, target, ctx);
     if (!window) return;
     const open = requests(state, target, window).filter(item => ["PENDING", "APPROVED"].includes(item.status?.state));
-    // The type TIMESHEET also finds a request for everything (rows 146 and 147).
-    const found = open.find(item => typeOf(item) === type) ?? (type === "TIMESHEET" ? open.find(item => typeOf(item) === everything) : undefined);
+    // Both types also find a request for everything (rows 146 and 147, live-resubmitted-expenses.json row 27).
+    const found = open.find(item => typeOf(item) === type) ?? open.find(item => typeOf(item) === everything);
     if (found ? found.status.state !== "PENDING" || !sameWeek(found, window) : open.length) {
         return outside("A resubmission is recorded only for a week with a pending request of the type, or without a pending or an approved request.", "seed.approvals");
     }
@@ -178,7 +178,8 @@ function resubmit(action, { params, body }, ctx) {
     // The request stays as it is, also its type and its last change. The reply puts the name of the caller beside the IDs of the persons who made and
     // changed it (row 146).
     const { name: userName = "", email: userEmail = "" } = find(state.users, userId) ?? {};
-    return success(200, forUser ? live + 146 : type === "EXPENSE" ? live + 135 : "effects-r13-effect.json#/rows/106", () => {
+    const source = type === "EXPENSE" ? typeOf(found) === type ? live + 135 : "live-resubmitted-expenses.json#/rows/27" : "effects-r13-effect.json#/rows/106";
+    return success(200, forUser ? live + 146 : source, () => {
         resubmitRecords(found, state, type, seconds(now));
         return { ...found, status: { ...found.status, updatedByUserName: userName }, creator: { ...found.creator, userName, userEmail } };
     });

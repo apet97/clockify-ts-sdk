@@ -51,9 +51,10 @@ export function recordedSession(name, { scopes } = {}) {
     return { rows, twin, async send({ role, method, observed, credential, request: { path, query, body }, status, response }) {
         const caller = role === "owner" ? twin : twin.asUser(callers[role], { settings: twin.settings });
         const init = { method, headers: scopes && credential === "installation token" ? { "X-Addon-Token": twin.authToken } : {} };
-        // A request for approval says when it changed. The clock of Clockify and the one of the recorder differ by some tenths of a second.
+        // A request for approval says when it changed. The clock of Clockify and the one of the recorder differ by some tenths of a second. After a
+        // resubmission it still has the time of the submission.
         const changed = Date.parse(response?.status?.updatedAt);
-        if (observed) await twin.advance(Math.max(0, (changed || began + observed.receivedMs) - twin.now()));
+        if (observed) await twin.advance(Math.max(0, (changed > began + observed.sentMs - 1000 ? changed : began + observed.receivedMs) - twin.now()));
         if (/\/expenses(\/[0-9a-f]{24})?$/.test(path) && body) {
             init.body = new globalThis.FormData();
             for (const [key, value] of Object.entries(body)) {

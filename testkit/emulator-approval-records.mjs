@@ -39,20 +39,15 @@ export const heldRecords = (request, state) => Object.fromEntries(Object.entries
 export const newRecords = (request, state, type) => Object.values(tables).flatMap(table => state[table]).filter(record => covers({ ...request, type }, record) &&
     !state.approvals.some(other => isIn(other, "PENDING", "APPROVED") && holds(other, record)));
 
-/** Adds records to the request. No recording shows the submission time that a report gives a record which a second submission added. */
-export function addRecords(request, state, records) {
-    const list = groups(request, state);
-    for (const kind of Object.keys(tables)) {
-        const added = records.filter(record => kindOf(record) === kind);
-        if (added.length) list[kind].push(group(undefined, added));
-    }
-    taken.set(request, list);
-}
-
-/** A resubmission adds the new records of its type, and then all records of this kind have its time (live-approval-details.json rows 45 to 49). */
+/**
+ * A resubmission takes the new records of its type into the request. All time entries then have its time (live-approval-details.json rows 45 to 49), and
+ * all expenses the time of the first submission (live-resubmitted-expenses.json rows 27 to 30). What the request holds of the other kind stays as it is
+ * (rows 23 to 26).
+ */
 export function resubmitRecords(request, state, type, at) {
-    addRecords(request, state, newRecords(request, state, type));
-    for (const item of taken.get(request)[type]) item.at = at;
+    const list = groups(request, state), added = newRecords(request, state, type), time = type === "EXPENSE" ? list[type][0].at : at;
+    list[type] = [...list[type].map(item => ({ ...item, at: time })), ...(added.length ? [group(time, added)] : [])];
+    taken.set(request, list);
 }
 
 /** The request that decides about a record: an approved one that holds it, else the last one that does. */
