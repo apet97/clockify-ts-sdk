@@ -77,16 +77,11 @@ export function categoryRefusal(verb, { categoryId }, { query = {}, body = {} },
     const current = find(state.expenseCategories, categoryId);
     if (verb !== "create" && !current) return missing;
     if (verb === "delete" && current.archived !== true) return refusal("Category must be archived to be deleted.");
-    if (verb === "archive" && current.archived === true && body.archived === false) {
-        return outside("An archived category is recorded as made active only by an empty body.", "body.archived");
-    }
     if (!write) return;
     if (current?.archived === true) return refusal("Archived category can not be updated.");
     const wanted = body.name.trim();
-    const alike = state.expenseCategories.filter(row => row !== current && row.name?.toLowerCase() === wanted.toLowerCase());
-    if (alike.some(row => row.name === wanted)) return refusal("Category with name '" + wanted + "' already exists");
-    // Clockify creates a category whose name differs from another one only in letter case (input-limits.json row 112).
-    if (alike.length && verb === "update") return outside("No recording renames a category to the name of another one in other letter case.", "body.name");
+    // A name that differs from another one only in letter case is free (input-limits.json row 112, live-small-refusals.json row 8).
+    if (state.expenseCategories.some(row => row !== current && row.name === wanted)) return refusal("Category with name '" + wanted + "' already exists");
     if (body.unit || !(body.hasUnitPrice || body.priceInCents)) return;
     if (body.hasUnitPrice && body.priceInCents) {
         return refusal(verb === "create" ? "Cannot create category with price without unit" : "Cannot edit category with price without unit.");
