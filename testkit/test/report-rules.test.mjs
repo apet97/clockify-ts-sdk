@@ -616,6 +616,19 @@ test("a shared report takes a name of two characters, and its update refuses an 
     for (const reply of [update("A"), share(caller, "", { ...saved, name: "A" })]) assert.equal((await reply).status, 501);
 });
 
+test("a new shared report with a broken body is refused for the owner and an admin, and gets a 501 for the roles below", async () => {
+    // live-shared-reports.json rows 20 to 24 (owner), reads-effect-e3-admin.json rows 90 to 94 (admin)
+    const saved = { name: "Broken", type: "SUMMARY", filter: { ...week, ...filters.summary } };
+    for (const role of Object.keys(grants)) for (const decisions of ["recorded", "model"]) {
+        for (const body of [{ ...saved, filter: null }, { ...saved, name: "" }, { ...saved, type: null }, { ...saved, type: "MONTHLY" }, { ...saved, filter: filters.summary }]) {
+            const { status, body: reply } = await share(twin({ role, decisions }), "", body), known = ["owner", "admin"].includes(role);
+            assert.deepEqual([status, reply.parameter], known ? [400, undefined] : [501, "body"], role + " " + decisions + " " + JSON.stringify(body));
+        }
+        // The generated table of empty bodies answers {} for each role, but not for two roles together.
+        assert.equal((await share(twin({ role, decisions }), "", {})).status, role.includes("+") ? 501 : 400, role + " " + decisions);
+    }
+});
+
 test("a link with an empty exportType has a chart of its days, and gets a 501 for what no link in that form shows", async () => {
     // live-small-gaps.json rows 24 to 26 stand in recorded-reports.test.mjs.
     const lasting = (id, day, hours, changes) => entry({ id: hex(id), timeInterval: { start: day + "T08:00:00Z", end: day + "T" + (10 + hours) + ":00:00Z", duration: "PT" + (2 + hours) + "H", timeZone: "UTC" }, ...changes });
