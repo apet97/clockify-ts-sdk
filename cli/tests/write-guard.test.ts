@@ -15,6 +15,7 @@ let roles: Array<{ role: string }>;
 let writes: string[];
 let reads: string[];
 let err: string[];
+let customFields: unknown[];
 
 beforeEach(() => {
     plan = "FREE";
@@ -22,6 +23,7 @@ beforeEach(() => {
     writes = [];
     reads = [];
     err = [];
+    customFields = [];
     vi.spyOn(console, "log").mockImplementation(() => undefined);
     vi.spyOn(console, "error").mockImplementation((line: unknown) => void err.push(String(line)));
     // A workspace on `plan` whose signed-in user holds `roles`; every write is recorded and answered.
@@ -40,7 +42,7 @@ beforeEach(() => {
         if (pathname.endsWith(`/workspaces/${workspaceId}/users`)) {
             return Response.json([{ id: userId, status: "ACTIVE", roles }]);
         }
-        return Response.json([]);
+        return Response.json(pathname.endsWith("/custom-fields") ? customFields : []);
     });
 });
 
@@ -88,6 +90,16 @@ describe.each(commands)("CLI write guard on %s", (_name, argv, sent, requiredPla
         expect(await run()).toBe(0);
         expect(writes).toEqual([sent]);
     });
+});
+
+it("starts a timer without a required custom field and prints the command that can set one", async () => {
+    plan = "PRO";
+    customFields = [{ id: "f".repeat(24), name: "Ticket", required: true, status: "VISIBLE", entityType: "TIMEENTRY" }];
+    const stderr = vi.spyOn(process.stderr, "write").mockImplementation((line) => err.push(String(line)) > 0);
+    expect(await main(["node", "clk115", "--json", "start", "Work"], services)).toBe(0);
+    stderr.mockRestore();
+    expect(writes).toEqual([`POST /api/v1/workspaces/${workspaceId}/time-entries`]);
+    expect(err.join("")).toMatch(/^warning: This workspace requires a value for custom field "Ticket" .* Set it with `clk115 .*operations call timeEntries\.update`\.\n$/);
 });
 
 describe("CLI write guard on batch", () => {

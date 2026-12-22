@@ -6,7 +6,7 @@ import type { Context } from "../src/client.js";
 import { createWorkPackage, resolveUserId } from "../src/tools/workflows/resolve.js";
 import { reviewPeriod } from "../src/tools/workflows/review.js";
 import { runWorkflow } from "../src/tools/workflows/run.js";
-import { logWork, startWork, stopWork } from "../src/tools/workflows/time-tracking.js";
+import { logWork, stopWork } from "../src/tools/workflows/time-tracking.js";
 
 const WS = "5f0000000000000000000001";
 const PROJECT = { id: "5f0000000000000000000301", name: "Website" };
@@ -316,18 +316,6 @@ describe("required fields", () => {
 
         expect(result.ok).toBe(true);
         expect(created).toHaveLength(1);
-    });
-
-    it("starts a timer without the required task and warns that it cannot be stopped until the task is set", async () => {
-        const { ctx, created } = roleContext({ required: ["project", "task"] });
-
-        const result = envelope(await runWorkflow("clockify_start_work", {}, () => startWork(ctx, { project: "Website" })));
-
-        expect(result.ok).toBe(true);
-        expect(created).toHaveLength(1);
-        expect(result.warnings).toEqual([expect.objectContaining({ code: "required_field_missing" })]);
-        expect(result.warnings?.[0]?.message).toContain("task");
-        expect(result.next?.[0]).toMatchObject({ tool: "clockify_fix_entry", args: { entry_id: "5f0000000000000000000501" } });
     });
 
     it("explains a refused stop: names the field, the setting and the tool that sets it", async () => {

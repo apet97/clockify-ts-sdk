@@ -41,8 +41,6 @@ export interface RecordedWrite {
     readonly operation: Operation;
     readonly role: string | undefined;
     readonly status: number;
-    readonly settings: Fields;
-    readonly body: Fields;
     /** What the guard says about this write. */
     readonly verdict: WriteVerdict;
 }
@@ -130,7 +128,7 @@ export function* recordedWrites(): Generator<RecordedWrite> {
                 caller: role === undefined ? undefined : { role, settings },
                 customFields: [], storedStart, now: Date.parse(recording.recordedAt ?? "") || Date.parse("2026-12-20T12:00:00Z"),
             });
-            yield { source: `${file}#/rows/${index}`, operation, role, status, settings, body: fields(body), verdict };
+            yield { source: `${file}#/rows/${index}`, operation, role, status, verdict };
         }
     }
 }

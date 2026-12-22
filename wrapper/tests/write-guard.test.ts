@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createClockifyClient, type ClockifyClient } from "../create-client.js";
 import { classifyWriteOutcome } from "../errors.js";
-import { decideWrite, PlanUnavailableError, RoleDeniedError, SettingsConflictError, workspacePlanFacts, writeGuard, type WriteFacts } from "../index.js";
+import { decideWrite, PlanUnavailableError, RoleDeniedError, workspacePlanFacts, writeGuard, type WriteFacts } from "../index.js";
 import { callOperation, operations, type OperationInput, type OperationName } from "../operations.js";
 
 import { inputFor } from "./operation-samples.js";
@@ -385,14 +385,20 @@ describe("the facts the write guard keeps", () => {
         expect(count("/user")).toBe(1);
     });
 
-    it("reads the facts again after its own client changes a custom field, so a timer that the new field would strand is refused", async () => {
-        const { world, call, writes } = workspace({ roles: [{ role: "WORKSPACE_ADMIN" }] });
+    it("reads the facts again after its own client changes a custom field, so it warns about each timer without the new field", async () => {
+        const { world, call, writes, warnings } = workspace({ settings: dev, roles: [{ role: "WORKSPACE_ADMIN" }] });
         await call("timeEntries.create", timer("2026-12-21T09:00:00Z"));
         const customFieldId = "f".repeat(24);
         world.fields = [{ id: customFieldId, name: "Ticket", required: true, status: "VISIBLE", entityType: "TIMEENTRY" }];
         await call("customFields.updateForWorkspace", { path: { customFieldId }, body: { name: "Ticket", type: "TXT", required: true } });
-        await expect(call("timeEntries.create", timer("2026-12-21T10:00:00Z"))).rejects.toMatchObject({ reason: "required-custom-field" });
-        expect(writes).toHaveLength(2);
+        expect(warnings).toEqual([]);
+        await call("timeEntries.create", timer("2026-12-21T10:00:00Z"));
+        await call("timeEntries.create", timer("2026-12-21T11:00:00Z"));
+        expect(writes).toHaveLength(4);
+        const warning = expect.stringMatching(/custom field "Ticket" .* refuses to stop the timer/) as unknown;
+        expect(warnings).toEqual([warning, warning]);
+        await expect(call("timeEntries.create", entry("2026-12-21T09:00:00Z"))).rejects.toMatchObject({ reason: "required-custom-field" });
+        expect(writes).toHaveLength(4);
     });
 
     it("reads the custom fields once for several entry creates", async () => {
@@ -459,9 +465,15 @@ describe("decideWrite", () => {
         expect(decideWrite("invoices.create", { body: invoice }, facts("PRO", "admin"))).toEqual({ kind: "allow", warnings: [] });
     });
 
-    it("refuses a write the settings would strand", () => {
-        const verdict = decideWrite("timeEntries.create", { body: { start: "2026-12-21T09:00:00Z" } }, facts("PRO", "admin", { ...dev, forceProjects: true }));
-        expect(verdict).toMatchObject({ kind: "refuse", error: expect.any(SettingsConflictError) as unknown });
+    it("sends a timer without a required field and says what Clockify will refuse, and refuses the finished entry", () => {
+        const decide = (body: Record<string, unknown>, settings: Record<string, unknown> = {}, role = "admin") =>
+            decideWrite("timeEntries.create", { body }, facts("PRO", role, { ...dev, forceProjects: true, ...settings }));
+        const start = "2026-12-21T09:00:00Z", needs = { reason: "required-fields", missing: ["project"], text: expect.stringMatching(/projectId \(forceProjects\).*timeEntries\.update sets it/) as unknown };
+        expect(decide({ start })).toEqual({ kind: "allow", warnings: [], timer: [needs] });
+        // The timer starts before the lock date too, which binds a member.
+        expect(decide({ start: "2026-12-19T09:00:00Z" }, locked, "member")).toEqual({ kind: "allow", warnings: [], timer: [needs, { reason: "lock-date", missing: [], text: expect.any(String) as unknown }] });
+        expect(decide({ start, projectId: "p" })).toEqual({ kind: "allow", warnings: [] });
+        expect(decide({ start, end: "2026-12-21T10:00:00Z" })).toMatchObject({ kind: "refuse", error: { reason: "required-project" } });
     });
 
     it("allows on an undefined fact, for a read and for an operation it does not know", () => {
@@ -484,7 +496,7 @@ describe("decideWrite", () => {
         expect(at("2026-12-21T09:00:00Z").kind).toBe("allow");
         expect(at(undefined)).toEqual({ kind: "allow", warnings: [expect.stringMatching(/could not be read/)] });
         const start = (now: string) => decideWrite("timeEntries.create", timer(undefined), { ...facts("PRO", "member", locked), now: Date.parse(now) });
-        expect(start("2026-12-19T12:00:00Z")).toEqual({ kind: "allow", warnings: [expect.stringMatching(/refuses to stop the timer/)] });
+        expect(start("2026-12-19T12:00:00Z")).toEqual({ kind: "allow", warnings: [], timer: [{ reason: "lock-date", missing: [], text: expect.stringMatching(/refuses to stop the timer/) as unknown }] });
         expect(start("2026-12-21T12:00:00Z")).toEqual({ kind: "allow", warnings: [] });
     });
 });

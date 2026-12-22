@@ -362,17 +362,28 @@ const entryCreates = new Set<Action>(["timeEntries.create", "timeEntries.createF
 const moduleSwitches: Readonly<Record<string, string>> = Object.fromEntries(
     Object.entries(PLAN_UNAVAILABLE.features).filter(([, entry]) => entry.featureOff).map(([feature, entry]) => [feature, entry.setting]));
 
+/** Why Clockify will refuse to stop a timer that it starts. */
+export interface TimerWarning {
+    /** The timer starts before the lock date, or it lacks fields that the workspace requires. */
+    readonly reason: "lock-date" | "required-fields";
+    /** The fields that it lacks: "project", "task", "tag", "description" or the ID of a custom field. */
+    readonly missing: readonly string[];
+    readonly text: string;
+}
+
 /**
- * Throw SettingsConflictError for a write the current settings refuse or that would strand data: a timer started
- * without a required project, task, tag, description or custom field cannot be stopped later, and Force timer
- * refuses a new entry of the caller with an end time. Under Force timer an owner can still add an entry for a person
- * and give a stored entry its end, so checkRole answers for those two. Pass the workspace custom fields to check
- * required ones.
+ * Throw SettingsConflictError for a write the current settings refuse: a finished entry without a required project,
+ * task, tag, description or custom field, and under Force timer a new entry of the caller with an end time. There an
+ * owner can still add an entry for a person and give a stored entry its end, so checkRole answers for those two. Pass
+ * the workspace custom fields to check required ones.
+ *
+ * Clockify starts a timer without a required field and refuses to stop it until the field is set. So such a start is
+ * not refused, and the return value is the warning about it.
  */
 export function checkSettings(
     action: Action, settings: Readonly<Record<string, unknown>>, input: OperationInput = {},
     customFields: readonly RequiredFieldFacts[] = [],
-): void {
+): TimerWarning | undefined {
     // An action name from untyped callers may have no entry.
     const rule = PLAN_REQUIREMENTS[action] as (typeof PLAN_REQUIREMENTS)[Action] | undefined;
     for (const feature of rule?.features ?? []) {
@@ -382,7 +393,7 @@ export function checkSettings(
                 unavailableAnswer(feature, "featureOff"));
         }
     }
-    if (!entryCreates.has(action)) return;
+    if (!entryCreates.has(action)) return undefined;
     const body = record(input.body);
     const timer = body.end === undefined || body.end === null;
     if (action === "timeEntries.create" && settings.timeTrackingMode === "STOPWATCH_ONLY" && !timer) {
@@ -392,16 +403,13 @@ export function checkSettings(
     }
     const blank = (value: unknown) => value === undefined || value === null || (typeof value === "string" && !value.trim()) ||
         (Array.isArray(value) && !value.length);
-    const required: [string, string, SettingsConflictReason][] = [
-        ["forceProjects", "projectId", "required-project"], ["forceTasks", "taskId", "required-task"],
-        ["forceTags", "tagIds", "required-tags"], ["forceDescription", "description", "required-description"],
+    const required: [string, string, SettingsConflictReason, string][] = [
+        ["forceProjects", "projectId", "required-project", "project"], ["forceTasks", "taskId", "required-task", "task"],
+        ["forceTags", "tagIds", "required-tags", "tag"], ["forceDescription", "description", "required-description", "description"],
     ];
-    for (const [setting, field, reason] of required) {
-        if (settings[setting] === true && blank(body[field])) {
-            throw new SettingsConflictError(action, setting, reason, timer
-                ? "Supply " + field + " when starting the timer: Clockify refuses to stop a timer without it."
-                : "Supply " + field + ".");
-        }
+    const missing: { readonly name: string; readonly setting: string; readonly reason: SettingsConflictReason; readonly supply: string; readonly needs: string }[] = [];
+    for (const [setting, field, reason, name] of required) {
+        if (settings[setting] === true && blank(body[field])) missing.push({ name, setting, reason, supply: field, needs: `${field} (${setting})` });
     }
     // Measured (m-settings): a required custom field lets a timer start (201), then its stop answers 400 code 501.
     // A field that is inactive, or inactive on the entry's project, or that has a default value, is not checked.
@@ -412,11 +420,15 @@ export function checkSettings(
         const onProject = (field.projectDefaultValues ?? []).find((entry) => entry.projectId === body.projectId);
         if (onProject?.status === "INACTIVE" || !blank(onProject?.value) || !blank(field.workspaceDefaultValue)) continue;
         if (supplied.some((value) => value.customFieldId === field.id && !blank(value.value))) continue;
-        const named = "custom field " + JSON.stringify(field.name ?? field.id) + " (customFieldId " + field.id + ")";
-        throw new SettingsConflictError(action, "customFields." + field.id + ".required", "required-custom-field", timer
-            ? "Supply a value for " + named + " in customFields when starting the timer: Clockify refuses to stop a timer without it."
-            : "Supply a value for " + named + " in customFields.");
+        const needs = "a value for custom field " + JSON.stringify(field.name ?? field.id) + " (customFieldId " + field.id + ")";
+        missing.push({ name: field.id, setting: "customFields." + field.id + ".required", reason: "required-custom-field", supply: needs + " in customFields", needs });
     }
+    const [first] = missing;
+    if (!first) return undefined;
+    if (!timer) throw new SettingsConflictError(action, first.setting, first.reason, `Supply ${first.supply}.`);
+    const it = missing.length > 1 ? "them" : "it";
+    return { reason: "required-fields", missing: missing.map(({ name }) => name), text: `This workspace requires ${missing.map(({ needs }) => needs).join(" and ")}, and this timer starts without ${it}. ` +
+        `Clockify accepts the start and then refuses to stop the timer (400 code 501) until timeEntries.update sets ${it}.` };
 }
 
 /** Whether a call's settings check reads the workspace custom fields: an entry create on a plan that can have them. */
@@ -446,8 +458,11 @@ export async function readRequiredFields(client: ClockifyApiClient, workspaceId:
 export interface PlanGuard {
     /** Read the workspace once. Later calls reuse the same read. */
     facts(): Promise<WorkspacePlanFacts>;
-    /** Throw PlanUnavailableError or SettingsConflictError for a call the workspace cannot do. */
-    check(action: Action, input?: OperationInput, entity?: CapabilityEntity): Promise<void>;
+    /**
+     * Throw PlanUnavailableError or SettingsConflictError for a call the workspace cannot do. The result is a warning
+     * when Clockify starts this timer and then refuses to stop it (checkSettings).
+     */
+    check(action: Action, input?: OperationInput, entity?: CapabilityEntity): Promise<TimerWarning | undefined>;
     /** Check, then send the call through callOperation. */
     call<Name extends OperationName>(action: Name, input?: OperationInput): OperationCall<Name> extends PromiseLike<unknown>
         ? Promise<Awaited<OperationCall<Name>>> : Promise<unknown>;
@@ -473,7 +488,7 @@ export function planGuard(client: ClockifyApiClient, workspaceId: string): PlanG
         const { refusal } = judgePlan(action, current, input, entity);
         if (refusal) throw refusal;
         // Custom fields are read once, only for an entry create on a plan that can have them.
-        checkSettings(action, current.settings, input, readsRequiredFields(action, current) ? await fields() : []);
+        return checkSettings(action, current.settings, input, readsRequiredFields(action, current) ? await fields() : []);
     };
     return {
         facts,
