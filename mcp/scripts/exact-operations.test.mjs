@@ -268,12 +268,22 @@ function lookup(id) {
 // The preview of a replacing PUT reads the record it carries fields from (mcp/src/exact/replacing-updates.ts). Before
 // a write is sent, the client's write guard reads the caller and the workspace (wrapper/write-guard.ts), unless it
 // keeps them from an earlier write. Only those GETs inside the caller's own workspace may come before the write.
-// A full-replace PUT sends each value the caller gave. Inside an object the caller gave, the builder carries the
-// fields the caller left out.
+// A replacing update sends each value the caller gave. Inside an object the caller gave, also one of a list, the
+// builder carries the fields the caller left out.
+const plain = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 function assertSentAsGiven(sent, given, label) {
-    const plain = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+    if (Array.isArray(given) && Array.isArray(sent)) {
+        assert.equal(sent.length, given.length, label);
+        return given.forEach((value, i) => assertSentAsGiven(sent[i], value, `${label}[${i}]`));
+    }
     if (!plain(given) || !plain(sent)) return assert.deepEqual(sent, given, label);
     for (const [key, value] of Object.entries(given)) assertSentAsGiven(sent[key], value, `${label}.${key}`);
+}
+/** The path of every field that is sent and was not given. */
+function added(sent, given, path) {
+    if (Array.isArray(sent)) return sent.flatMap((value, i) => added(value, given[i], `${path}[${i}]`));
+    if (!plain(sent)) return [];
+    return Object.keys(sent).flatMap((key) => (key in given ? added(sent[key], given[key], `${path}.${key}`) : [`${path}.${key}`]));
 }
 function assertOnlyPreparationReads(start, end = seen.length) {
     // The API host serves /api/v1 and the reports host /v1.
@@ -407,19 +417,15 @@ for (const row of corrected) {
                 if (replaces) {
                     // The caller's fields are sent as given; the rest are carried from the record and named.
                     sentBody = preview.data.preview.body;
-                    const pairs = Array.isArray(args.body)
-                        ? args.body.map((given, i) => [given, sentBody[i], `[${i}].`])
-                        : [[args.body, sentBody, ""]];
-                    const carried = [];
-                    for (const [given, sent, prefix] of pairs) {
+                    const pairs = Array.isArray(args.body) ? args.body.map((given, i) => [given, sentBody[i]]) : [[args.body, sentBody]];
+                    for (const [given, sent] of pairs) {
                         for (const [key, value] of Object.entries(given)) {
                             // expenseUpdate derives changeFields from the fields it sends.
                             if (op.operationId === "updateExpense" && key === "changeFields") continue;
                             assertSentAsGiven(sent[key], value, key);
                         }
-                        carried.push(...Object.keys(sent).filter((key) => !(key in given)).map((key) => prefix + key));
                     }
-                    assert.deepEqual(preview.data.preview.carried ?? [], carried);
+                    assert.deepEqual(preview.data.preview.carried ?? [], added(sentBody, args.body, "").map((path) => path.replace(/^\./, "")));
                 } else assert.deepEqual(preview.data.preview.body, args.body);
                 token = preview.data.confirm_token;
                 const changed = changedArgs(tool, args, all);

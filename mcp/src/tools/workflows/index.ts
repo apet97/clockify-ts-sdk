@@ -144,7 +144,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Create work package",
             description:
-                "Create or reuse a client, project, task, and tags from names or IDs. With upsert:false every named entity is created anew, so repeating the call creates duplicates.",
+                "Create or reuse a client, project, task, and tags from names or IDs. With upsert:false every named entity is created anew, so repeating the call fails.",
             inputSchema: {
                 client: z.string().optional(),
                 client_id: z.string().optional(),
@@ -172,7 +172,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Log finished work",
             description:
-                "Log a finished time entry from names or IDs; accepts start/end or duration_seconds plus end.",
+                "Log a finished time entry from names or IDs and two of start, end and duration_seconds.",
             inputSchema: timeEntryInputSchema({ finished: true }),
         },
         async (args) => runWorkflow("clockify_log_work", args, () => logWork(ctx, args)),

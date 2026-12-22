@@ -89,7 +89,8 @@ describe("single-operation write tools", () => {
                 to: "2026-05-31T00:00:00Z",
                 importExpenses: false,
                 timeEntryGroupType: "GROUPED",
-                projectFilter: { status: "ACTIVE" },
+                timeEntryPrimaryGroupBy: "PROJECT",
+                projectFilter: { contains: "CONTAINS", ids: [], status: "ACTIVE" },
             },
         });
         const json = envelope(res);

@@ -57,8 +57,8 @@ A higher item in this list wins:
 
 `--region` is `global`, `eu`, `us`, `uk`, `au` or `developer`. `--subdomain` selects a workspace subdomain and needs
 `--region` `eu`, `us`, `uk` or `au`. Neither goes with `--base-url` or `CLOCKIFY_BASE_URL`. Each region follows the base
-URLs in Clockify's [API docs](https://docs.clockify.me/#section/API-URLs). Only `global` is checked live, and the CLI
-says so on stderr when you use another one.
+URLs in Clockify's [API docs](https://docs.clockify.me/#section/API-URLs). `global` and `developer` are checked live. The CLI
+still prints a notice on stderr for each value but `global`.
 
 Do not set `baseUrl` for normal Clockify use. It is for tests against a mock or a gateway on this machine, for example
 with `make mock-clockify`. The CLI accepts only a Clockify host or a loopback host there.
@@ -102,6 +102,8 @@ with `make mock-clockify`. The CLI accepts only a Clockify host or a loopback ho
   cell that is alone on its line is `""`.
 - `clk115 reports` prints the rows of a report, one entry or group each. Other commands print Clockify's answer, one
   line per record. `reports detailed` reads one page and warns when the page is full.
+- In a report row, a duration is in seconds and money is in minor units: 5 hours is `18000`, 500.00 is `50000`.
+  `reports detailed` has the duration inside `timeInterval`.
 - Color is off when a stream is not a terminal, when `NO_COLOR` is set or `TERM` is `dumb`. `FORCE_COLOR` turns it on.
 - When the output cannot be written, the command exits 1 with `fatal: the output could not be written`. When the reader
   closes the pipe (`| head -1`), the command ends quietly. `batch` and `webhooks listen` stop and exit 1.
@@ -151,6 +153,14 @@ and exits 0, or exits 1 with `--require-complete`. To continue, keep the filters
 `--with-meta` adds the scan data: JSON is `{"items":[…],"meta":{…}}`, and NDJSON ends with one `{"meta":{…}}` line,
 also for zero rows. `--select` then applies to the NDJSON rows. A complete scan has `meta.hasMore: false`. Otherwise
 `nextPage`, `nextOffset` (default 0) and `nextMaxPages` are the values to continue with.
+
+### Dates in reports
+
+- `reports` counts days, weeks and months in the time zone of your Clockify profile, and a week starts on your own week
+  start. One extra request reads both before the report.
+- In `--from` and `--to`, a timestamp with `Z` or an offset is that instant. Without one it is the time in your time zone.
+- When your time zone cannot be read, the report runs in UTC and a warning on stderr says so.
+- `reports attendance` covers whole days, so a period that runs until now ends with today.
 
 ### Money units
 

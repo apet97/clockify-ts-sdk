@@ -16,9 +16,7 @@ import {
 } from "../result.js";
 
 import { pageWithMeta } from "./paging.js";
-
-/** A date and time with Z or a numeric offset. */
-const INSTANT = /^\d{4}-\d{2}-\d{2}T.*(?:[zZ]|[+-]\d{2}:?\d{2})$/;
+import { instantMs, workedInterval } from "./worked-interval.js";
 
 export function registerEntriesTools(server: McpServer, ctx: Context): void {
     defineTool(
@@ -62,12 +60,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
             for (const bound of ["start", "end"] as const) {
                 const value = args[bound];
                 if (!value) continue;
-                if (!INSTANT.test(value) || Number.isNaN(Date.parse(value))) {
-                    return errorResult(
-                        "clockify_entries_list",
-                        new Error(`invalid ${bound} ${JSON.stringify(value)}: give an instant with Z or an offset, such as 2026-06-01T00:00:00Z`),
-                    );
-                }
+                instantMs(bound, value);
                 window[bound] = value;
                 req[bound] = entryListBounds({ start: value, end: value })[bound];
             }
@@ -96,13 +89,13 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
         {
             title: "Log a finished time entry",
             description:
-                "Create a finished time entry from an explicit start + end, or duration + end.",
+                "Create a finished time entry from any two of start, end and durationSeconds.",
             inputSchema: {
                 description: z.string().min(1),
                 start: z.string().describe("ISO 8601 start timestamp.").optional(),
                 end: z.string().describe("ISO 8601 end timestamp (defaults to now).").optional(),
                 durationSeconds: zNumberLike(z.number().int().min(1))
-                    .describe("If set with `end`, computes start = end - durationSeconds.")
+                    .describe("Sets the end after `start` or the start before `end`; must agree with both.")
                     .optional(),
                 projectId: z.string().optional(),
                 taskId: z.string().optional(),
@@ -111,32 +104,20 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
             },
         },
         async (args) => {
-            let start = args.start;
-            const endIso = args.end ?? new Date().toISOString();
-            if (!start) {
-                if (args.durationSeconds === undefined) {
-                    return errorResult(
-                        "clockify_entries_log",
-                        new Error(
-                            "provide either `start` or `durationSeconds` (with optional `end`)",
-                        ),
-                        "Pass start as an ISO 8601 string, or durationSeconds to anchor against end (defaults to now).",
-                    );
-                }
-                const endMs = Date.parse(endIso);
-                if (Number.isNaN(endMs)) {
-                    return errorResult(
-                        "clockify_entries_log",
-                        new Error(
-                            `invalid end ${JSON.stringify(args.end)}: not a valid ISO 8601 timestamp`,
-                        ),
-                    );
-                }
-                start = new Date(endMs - args.durationSeconds * 1000).toISOString();
+            let interval: { start: string; end: string };
+            if (args.durationSeconds !== undefined) {
+                interval = workedInterval(args, args.durationSeconds, "durationSeconds");
+            } else if (args.start) {
+                interval = { start: args.start, end: args.end ?? new Date().toISOString() };
+            } else {
+                return errorResult(
+                    "clockify_entries_log",
+                    new Error("provide `start` or `durationSeconds`"),
+                    "Pass start as an ISO 8601 string, or durationSeconds with end (defaults to now).",
+                );
             }
             const body: ClockifyRequestBody<ClockifyApi.CreateTimeEntryRequest> = {
-                start,
-                end: endIso,
+                ...interval,
                 description: args.description,
             };
             if (args.projectId) body.projectId = args.projectId;

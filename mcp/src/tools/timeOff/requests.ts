@@ -12,6 +12,7 @@ import {
     defineTool,
     entityId,
     errorResult,
+    InvalidToolArguments,
     successResult,
     writeReceipt,
 } from "../../result.js";
@@ -21,7 +22,13 @@ import { resolvePolicyId, validateDatePrefix } from "../workflows/resolve.js";
 
 const REQUEST_SEARCH_STATUSES = ["ALL", "PENDING", "APPROVED", "REJECTED"] as const;
 
+/** A DAYS-unit policy counts `days` from `start` and an HOURS-unit policy ends at `end`, so a period holds one of the two. */
 function timeOffPeriod(args: { start: string; end?: string | undefined; days?: number | undefined }): ClockifyApi.PeriodV1Request {
+    if ((args.end === undefined) === (args.days === undefined)) {
+        throw new InvalidToolArguments(
+            "provide exactly one of `end` (date-range / HOURS-unit policies) or `days` (DAYS-unit policies)",
+        );
+    }
     const period: ClockifyApi.PeriodV1Request = { start: validateDatePrefix(args.start) };
     if (args.end !== undefined) period.end = validateDatePrefix(args.end);
     if (args.days !== undefined) period.days = args.days;
@@ -126,26 +133,18 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
                 halfDayPeriod: z
                     .enum(["FIRST_HALF", "SECOND_HALF", "NOT_DEFINED"])
                     .optional()
-                    .describe("FIRST_HALF | SECOND_HALF | NOT_DEFINED."),
+                    .describe("Which half, with isHalfDay."),
             },
         },
         {
             preview: async (args) => {
-                if ((args.end === undefined) === (args.days === undefined)) {
-                    return errorResult(
-                        "clockify_time_off_requests_submit",
-                        new Error(
-                            "provide exactly one of `end` (date-range / HOURS-unit policies) or `days` (DAYS-unit policies)",
-                        ),
-                    );
-                }
                 const period = timeOffPeriod(args);
                 const policyId = await resolvePolicyId(ctx, args.policyId);
                 const body: ClockifyRequestBody<ClockifyApi.SubmitTimeOffRequest> = {
                     note: args.note ?? "",
                     timeOffPeriod: {
                         isHalfDay: args.isHalfDay === true,
-                        halfDayPeriod: args.halfDayPeriod ?? "NOT_DEFINED",
+                        ...(args.halfDayPeriod && args.halfDayPeriod !== "NOT_DEFINED" && { halfDayPeriod: args.halfDayPeriod }),
                         period,
                     },
                 };
@@ -296,11 +295,6 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
         },
         {
             preview: async (args) => {
-                if (args.end === undefined && args.days === undefined) {
-                    throw new Error(
-                        "provide end (date-range / HOURS-unit policies) or days (DAYS-unit policies)",
-                    );
-                }
                 const period = timeOffPeriod(args);
                 const policyId = await resolvePolicyId(ctx, args.policyId);
                 const user = await verifyOneUser(ctx, "clockify_time_off_requests_create_for_user", "request time off for", args.userId);
@@ -317,11 +311,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
                         userId,
                         body: {
                             note: args.note ?? "",
-                            timeOffPeriod: {
-                                isHalfDay: false,
-                                halfDayPeriod: "NOT_DEFINED",
-                                period,
-                            },
+                            timeOffPeriod: { isHalfDay: false, period },
                         },
                     } satisfies ClockifyApi.SubmitForUserTimeOffRequest,
                 };

@@ -217,7 +217,7 @@ describe("timeoff list", () => {
 });
 
 describe("timeoff submit", () => {
-    it("builds the minimal body (note defaults empty, NOT_DEFINED half-day, no days)", async () => {
+    it("builds the minimal body (note defaults empty, no half, no days)", async () => {
         const { client, calls } = makeClient();
         await makeProgram(registerTimeOffCommand, client).parseAsync([
             "node", "clk115", "--json", "timeoff", "submit", "--policy", "pol-1", "--start", HOURS_START, "--end",
@@ -235,7 +235,7 @@ describe("timeoff submit", () => {
         };
         expect(body.note).toBe("");
         expect(body.timeOffPeriod.isHalfDay).toBe(false);
-        expect(body.timeOffPeriod.halfDayPeriod).toBe("NOT_DEFINED");
+        expect(body.timeOffPeriod).not.toHaveProperty("halfDayPeriod");
         expect(body.timeOffPeriod.period).toEqual({ start: HOURS_START, end: HOURS_END });
         expect(body.timeOffPeriod.period).not.toHaveProperty("days");
     });

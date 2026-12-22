@@ -34,7 +34,7 @@ function invoiceStatusRecovery(err: unknown, code: ClockifyErrorCode): RecoveryH
     };
 }
 
-function normaliseInvoiceDate(value: string): string {
+function normaliseInvoiceDate(value: string, dayAs = "T00:00:00Z"): string {
     const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
     const rfc3339 = /^\d{4}-\d{2}-\d{2}[Tt](?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:[Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(
         value,
@@ -42,7 +42,7 @@ function normaliseInvoiceDate(value: string): string {
     if (!dateOnly && !rfc3339) throw new TypeError("not a date or RFC3339 datetime");
 
     normalizeDate(value.slice(0, 10));
-    return dateOnly ? `${value}T00:00:00Z` : value;
+    return dateOnly ? value + dayAs : value;
 }
 
 const invoiceDateSchema = z
@@ -361,8 +361,8 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 "Requires invoice management access. Import dated time and optional expenses.",
             inputSchema: {
                 invoiceId: z.string().min(1),
-                from: invoiceDateSchema.describe("ISO start of the import window"),
-                to: invoiceDateSchema.describe("ISO end of the import window"),
+                from: invoiceDateSchema.describe("First day, or a time in your time zone (a Z is ignored)."),
+                to: invoiceDateSchema.describe("Last day, or a time as in from."),
                 importExpenses: z.boolean().default(false).optional(),
                 timeEntryGroupType: z
                     .enum(["SINGLE_ITEM", "GROUPED", "DETAILED"])
@@ -378,7 +378,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                     })
                     .strict()
                     .optional()
-                    .describe('Project filter; status is required, e.g. { "status": "ACTIVE" }'),
+                    .describe("Default: every active project."),
                 expenseFieldsForDetailedGroup: z
                     .array(z.enum(["PROJECT", "TASK", "CATEGORY", "NOTE", "DATE", "USER"]))
                     .optional(),
@@ -388,7 +388,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 timeEntryFieldsForDetailedGroup: z
                     .array(z.enum(["PROJECT", "TASK", "TAGS", "DESCRIPTION", "DATE", "USER"]))
                     .optional(),
-                timeEntryPrimaryGroupBy: z.enum(["USER", "PROJECT", "DATE"]).optional(),
+                timeEntryPrimaryGroupBy: z.enum(["USER", "PROJECT", "DATE"]).optional().describe("GROUPED: default PROJECT."),
                 timeEntrySecondaryGroupBy: z
                     .enum(["PROJECT", "USER", "TASK", "DATE", "DESCRIPTION", "NONE"])
                     .optional(),
@@ -396,12 +396,15 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         },
         {
             preview: async (args) => {
-                const { invoiceId, projectFilter, importExpenses = false, timeEntryGroupType = "GROUPED", ...fields } = args;
+                const { invoiceId, projectFilter, importExpenses = false, timeEntryGroupType = "GROUPED", from, to, ...fields } = args;
                 const body: ClockifyRequestBody<ClockifyApi.ImportInvoiceItemsRequest> = defined({
-                    ...fields,
+                    ...(timeEntryGroupType === "GROUPED" && { timeEntryPrimaryGroupBy: "PROJECT" as const }),
+                    ...defined(fields),
+                    from: normaliseInvoiceDate(from),
+                    to: normaliseInvoiceDate(to, "T23:59:59Z"),
                     importExpenses,
                     timeEntryGroupType,
-                    projectFilter: { ...projectFilter, status: projectFilter?.status ?? "ACTIVE" },
+                    projectFilter: { contains: "CONTAINS" as const, ids: [], status: "ACTIVE" as const, ...defined(projectFilter ?? {}) },
                 });
                 const request: ClockifyApi.ImportInvoiceItemsRequest = {
                     workspaceId: ctx.workspaceId,

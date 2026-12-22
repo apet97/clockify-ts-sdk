@@ -636,7 +636,6 @@ const cases: readonly MutationCase[] = [
                         note: "",
                         timeOffPeriod: {
                             isHalfDay: false,
-                            halfDayPeriod: "NOT_DEFINED",
                             period: { start: "2026-07-12", days: 1 },
                         },
                     },
