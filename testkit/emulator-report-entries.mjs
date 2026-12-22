@@ -242,7 +242,6 @@ export function reportRows(body, request, ctx, rates = request.hidden ? [] : bot
         if (!Number.isSafeInteger(elapsed) || elapsed < 0 || start % 1000) return unrecorded(id + " needs whole-second start and end instants.");
         const locked = lockedAt(start, entry.isLocked === true, id, "entries", ctx);
         if (typeof locked === "string") return locked;
-        if (entry.invoiced && row.invoicing.invoiceId) return unrecorded(id + " was marked as invoiced while an invoice held it; no recording shows its row.");
         const approval = approvalOf(entry, ctx);
         if (typeof approval === "string") return approval;
         if (!inApprovalState(body.approvalState, approval)) continue;

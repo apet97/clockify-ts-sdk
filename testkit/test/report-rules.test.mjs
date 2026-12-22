@@ -384,6 +384,14 @@ test("a description of spaces and an empty list of custom fields filter nothing"
     }
 });
 
+test("an entry that an invoice holds keeps that invoice in the report after it is marked as invoiced once more", async () => {
+    // live-invoiced-cases.json rows 40 to 43.
+    const caller = twin({ entries: [entry({ invoiced: true })], invoices: [{ id: hex(9), number: "INV-1", items: [{ timeEntryIds: [hex(16)] }] }] });
+    const { status, body } = await ask(caller, "detailed");
+    assert.equal(status, 200, body.message);
+    assert.deepEqual(body.timeentries[0].invoicingInfo, { invoiceId: hex(9), invoiceNumber: "INV-1", manuallyInvoiced: false });
+});
+
 test("an entry that starts exactly on a bound is in the report", async () => {
     const rows = recording("reports"), made = rows.slice(5, 14).map(({ response }) => response), rate = new Map(rows.slice(1, 3).map(({ response }) => [response.id, response]));
     const caller = twin({ projects: [...rate.values()].map(({ id, clientId }) => ({ id, name: id, public: true, clientId: clientId || null })), clients: [{ id: rows[0].response.id, name: "Client" }],
